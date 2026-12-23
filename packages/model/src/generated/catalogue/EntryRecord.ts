@@ -32,10 +32,6 @@ description: string,
  */
 movedFrom?: string,
 /**
- * Historical document links or labels.
- */
-relatedDocs: Array<string>,
-/**
  * Historical source file.
  */
 sourcePath: string,
@@ -92,10 +88,6 @@ description: string,
  */
 movedFrom?: string,
 /**
- * Historical document links or labels.
- */
-relatedDocs: Array<string>,
-/**
  * Historical source file.
  */
 sourcePath: string,
@@ -140,10 +132,6 @@ description: string,
  */
 movedFrom?: string,
 /**
- * Historical document links or labels.
- */
-relatedDocs: Array<string>,
-/**
  * Historical source file.
  */
 sourcePath: string,
@@ -175,10 +163,6 @@ description: string,
  * Authored earlier path, not an inferred move.
  */
 movedFrom?: string,
-/**
- * Historical document links or labels.
- */
-relatedDocs: Array<string>,
 /**
  * Historical source file.
  */

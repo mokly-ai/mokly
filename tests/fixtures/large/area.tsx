@@ -7,13 +7,11 @@ import { DesktopScreen, MobileScreen } from "./screens.js";
 export function createArea(area: string, count: number, rows: number) {
   const components = createComponents(area);
   const { screens: screenPaths, flows } = areaPaths(area, count);
-  const metadata = { relatedDocs: ["notes.md"] };
   return {
     action: components.action,
     panel: components.panel,
     flows: flows.map((group, i) =>
       defineUseCase({
-        ...metadata,
         path: `${area}/flows/flow-${i + 1}`,
         title: `Activity journey ${i + 1}`,
         description: "Review connected activities.",
@@ -22,7 +20,6 @@ export function createArea(area: string, count: number, rows: number) {
     ),
     screens: screenPaths.map((screenPath, index) =>
       defineScreen({
-        ...metadata,
         path: screenPath,
         title: `Activity ${index + 1}`,
         description: "Review and manage workspace activity.",
@@ -40,7 +37,6 @@ export function createArea(area: string, count: number, rows: number) {
       }),
     ),
     guide: definePage({
-      ...metadata,
       path: `${area}/guide`,
       title: "Getting started",
       description: "A guide to workspace activity.",

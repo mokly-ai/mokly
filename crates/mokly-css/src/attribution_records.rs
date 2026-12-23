@@ -1,12 +1,13 @@
 //! One wire-record reduction shared by owned, ownerless, and linked CSS.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 use mokly_model::evidence::{EvidenceOwner, RuleEvidence, RuleStatus};
 use mokly_model::review_order::rule_key;
 
 use crate::attribution::{OwnPageMatches, PageObservation};
 use crate::attribution_membership;
+use crate::selector_evidence::SelectorOutcome;
 
 pub(crate) fn reduce(
     pages: &[&PageObservation],
@@ -16,48 +17,37 @@ pub(crate) fn reduce(
     pages
         .iter()
         .map(|page| {
-            let mut records = Vec::new();
-            let mut examined = BTreeSet::new();
+            let mut sheets = BTreeMap::new();
             for rule in &page.rules {
-                examined.insert(&*rule.stylesheet);
+                let records = sheets
+                    .entry(rule.stylesheet.as_ref())
+                    .or_insert_with(BTreeMap::new);
+                let changed = changed.get(&rule.identity);
+                let unfiltered = unfiltered.get(&rule.identity);
                 for selector in &rule.selectors {
-                    if !selector.unresolved && selector.matches.is_empty() {
-                        continue;
-                    }
-                    let changed = changed.get(&rule.identity);
-                    let owners: BTreeSet<_> = if selector.unresolved {
-                        BTreeSet::from([None])
-                    } else {
-                        selector
-                            .matches
-                            .iter()
-                            .map(|matched| {
-                                attribution_membership::owner(
-                                    matched,
-                                    changed,
-                                    unfiltered.get(&rule.identity),
-                                )
-                            })
-                            .collect()
-                    };
-                    for owner in owners {
-                        records.push(RuleEvidence {
-                            stylesheet: str::to_owned(&rule.stylesheet),
-                            selector: selector.selector.clone(),
-                            status: if selector.unresolved {
-                                RuleStatus::Unresolved
-                            } else {
-                                RuleStatus::Matched
-                            },
-                            owner: owner.map_or(EvidenceOwner::Entry, |path| {
-                                EvidenceOwner::Component { path }
-                            }),
-                        });
+                    let text = selector.selector.as_str();
+                    match &selector.outcome {
+                        SelectorOutcome::Unresolved => {
+                            records.insert(
+                                (text, None, rule.identity.as_ref()),
+                                RuleStatus::Unresolved,
+                            );
+                        }
+                        SelectorOutcome::Matched(matches) => {
+                            for matched in matches {
+                                let owner =
+                                    attribution_membership::owner(matched, changed, unfiltered);
+                                records
+                                    .entry((text, owner, rule.identity.as_ref()))
+                                    .or_insert(RuleStatus::Matched);
+                            }
+                        }
                     }
                 }
             }
-            for stylesheet in examined {
-                if !records.iter().any(|record| record.stylesheet == stylesheet) {
+            let mut records = Vec::new();
+            for (stylesheet, outcomes) in sheets {
+                if outcomes.is_empty() {
                     records.push(RuleEvidence {
                         stylesheet: stylesheet.to_owned(),
                         selector: String::new(),
@@ -65,6 +55,16 @@ pub(crate) fn reduce(
                         owner: EvidenceOwner::Entry,
                     });
                 }
+                records.extend(outcomes.into_iter().map(|((selector, owner, _), status)| {
+                    RuleEvidence {
+                        stylesheet: stylesheet.to_owned(),
+                        selector: selector.to_owned(),
+                        status,
+                        owner: owner.map_or(EvidenceOwner::Entry, |path| {
+                            EvidenceOwner::Component { path }
+                        }),
+                    }
+                }));
             }
             records.sort_by(|left, right| rule_key(left).cmp(&rule_key(right)));
             records.dedup();

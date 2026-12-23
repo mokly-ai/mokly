@@ -63,6 +63,9 @@ test("native base-ref changes reclassify the accepted head without a page reload
     const restored = await fixture.ready(unavailable.revision);
     expect(restored.removedEntries).toHaveLength(2);
     expect(restored.live).toEqual(first.live);
+    // The page reads the entry's detail again after each publication, so it
+    // leaves Serve before Serve stops.
+    await page.goto("about:blank");
   } finally {
     await fixture.close();
   }

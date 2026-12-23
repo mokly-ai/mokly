@@ -1,6 +1,6 @@
 # Agent Sessions: Routes
 
-Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report.
+Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report. The hosted server does not take the `attachments` of the starts and of the message route yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds that server work in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
 
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
@@ -24,7 +24,7 @@ A supplied invalid or expired credential gets the refusal that
 
 - `POST /v1/projects/{projectId}/agent-branches` starts an agent branch. It
   takes the start branch and the first message, as `startBranch` and
-  `message`, and an optional proposed name. It makes the agent branch, its
+  `message`. It makes the agent branch, its
   first session with the agent `claude`, and the message together, or none of
   them, and it starts the branch's [sandbox](./agent-sessions-sandbox.md#start).
   It answers 201 with the branch and the session, as `branch` and `session`.
@@ -34,6 +34,11 @@ A supplied invalid or expired credential gets the refusal that
 - Both starts also take an optional `model` and an optional `effort` for the
   first message, as
   [Model And Effort](./agent-sessions-turns.md#model-and-effort) defines them.
+- Both starts and the message route also take an optional `attachments`, the
+  IDs of the attachments of the message, as
+  [Attachments Of A Message](./agent-sessions-attachments.md#attachments-of-a-message)
+  says. That page also owns the upload route and the read route of
+  attachments.
 - The first message of a new session, and each later message, resumes the
   branch's paused sandbox. For a branch with no sandbox, such as after a
   loss, it starts a new one. A sandbox that starts or runs stays as it is, as
@@ -78,8 +83,8 @@ A supplied invalid or expired credential gets the refusal that
   branch outside this rule. The API does not check that the start branch exists, as
   [Start](./agent-sessions-sandbox.md#start) says.
 - [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
-  owns the route of the proposed name, the routes that hide and show a tab,
-  the proposed name of a start, and the `hidden` field of each session.
+  owns the name of a new agent branch, the routes that hide and show a tab,
+  and the `hidden` field of each session.
 - [Agent sessions: diffs](./agent-sessions-diffs.md) owns the diff read of a
   changed file of a turn.
 - The [session host](./catalogue-session-host.md#screen-grants) page owns the

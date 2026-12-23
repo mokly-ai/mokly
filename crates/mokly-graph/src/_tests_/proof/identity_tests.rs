@@ -10,7 +10,7 @@ use crate::types::RenderGeneration;
 use super::support::{config, session};
 
 fn catalogue() -> PreparedCatalogue {
-    PreparedCatalogue { model: CatalogueModel { entries: vec![serde_json::from_value(json!({"metadata":{"path":"sample","title":"Title","description":"","tags":[],"relatedDocs":[],"isIndex":false,"rootIndex":0,"source":{"path":"sample.mockup.ts","line":1,"column":1,"export":"sample"}},"content":{"kind":"page"}})).unwrap()], folders: vec![], sources: vec![], color_schemes: vec![] }, inventory: Default::default(), templates: Default::default(), documents: Default::default(), slot_fragments: Default::default(), elements: Default::default(), prop_validators: Default::default(), javascript: Default::default(), dependency_directories: Default::default(), warnings: vec![] }
+    PreparedCatalogue { model: CatalogueModel { entries: vec![serde_json::from_value(json!({"metadata":{"path":"sample","title":"Title","description":"","tags":[],"isIndex":false,"rootIndex":0,"source":{"path":"sample.mockup.ts","line":1,"column":1,"export":"sample"}},"content":{"kind":"page"}})).unwrap()], folders: vec![], sources: vec![], color_schemes: vec![] }, inventory: Default::default(), templates: Default::default(), documents: Default::default(), slot_fragments: Default::default(), elements: Default::default(), prop_validators: Default::default(), javascript: Default::default(), dependency_directories: Default::default(), warnings: vec![] }
 }
 
 #[test]

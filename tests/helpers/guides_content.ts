@@ -30,10 +30,13 @@ export interface GuideContent {
   tables: readonly GuideTable[];
 }
 
-/** A `mokly` command line of a guide, split into its arguments. */
-export interface GuideCommandLine extends GuideCode {
-  words: readonly string[];
+interface CommandArguments {
+  command: string;
+  args: readonly string[];
 }
+
+/** A `mokly` command line of a guide, with its command and remaining arguments. */
+export type GuideCommandLine = GuideCode & CommandArguments;
 
 /** One import declaration of a guide's code example. */
 export interface GuideImport {
@@ -45,6 +48,7 @@ export interface GuideImport {
 const parser = new Marked({ gfm: true });
 const SHELL_LANGUAGES = new Set(["bash", "console", "sh", "shell"]);
 const SCRIPT_LANGUAGES = new Set(["js", "jsx", "mjs", "ts", "tsx"]);
+const NPX_SWITCHES = new Set(["--no-install", "-y", "--yes"]);
 
 function isToken<K extends MarkedToken["type"]>(
   token: Token,
@@ -89,19 +93,53 @@ export function guideContent(): GuideContent {
   return { fences, spans, tables };
 }
 
-/** The arguments of a `mokly` command line, or nothing for another program. */
+/** Pick the longest command or group prefix, or use default Serve. */
+function splitCommand(
+  words: readonly string[],
+  commands: readonly string[],
+): CommandArguments {
+  for (let length = words.length; length > 0; length -= 1) {
+    const command = words.slice(0, length).join(" ");
+    if (commands.includes(command))
+      return { command, args: words.slice(length) };
+  }
+  return { command: "", args: words };
+}
+
+/** Find the executable after the `npx` options and their values. */
+function npxExecutable(words: readonly string[]): number {
+  let index = 1;
+  for (;;) {
+    const option = words[index];
+    if (option === "--") return index + 1;
+    if (!option?.startsWith("-")) return index;
+    index += 1;
+    const value = words[index];
+    if (
+      !NPX_SWITCHES.has(option) &&
+      !option.includes("=") &&
+      value &&
+      !value.startsWith("-")
+    )
+      index += 1;
+  }
+}
+
+/** A `mokly` invocation, or nothing for another program. */
 function moklyArguments(
   line: string,
   commands: readonly string[],
-): string[] | undefined {
+): CommandArguments | undefined {
   const words = line.trim().split(/\s+/u);
   if (words[0] === "npx") {
-    const program = words.indexOf("mokly");
-    return program < 0 ? undefined : words.slice(program + 1);
+    const program = npxExecutable(words);
+    return words[program] === "mokly"
+      ? splitCommand(words.slice(program + 1), commands)
+      : undefined;
   }
-  if (words[0] === "mokly") return words.slice(1);
-  if (commands.includes(words[0] ?? "") && words[1]?.startsWith("-"))
-    return words;
+  if (words[0] === "mokly") return splitCommand(words.slice(1), commands);
+  const match = splitCommand(words, commands);
+  if (match.command && match.args[0]?.startsWith("-")) return match;
   return undefined;
 }
 
@@ -122,8 +160,8 @@ export function moklyCommandLines(
     ...content.spans,
   ];
   return lines.flatMap((line) => {
-    const words = moklyArguments(line.text, commands);
-    return words ? [{ ...line, words }] : [];
+    const match = moklyArguments(line.text, commands);
+    return match ? [{ ...line, ...match }] : [];
   });
 }
 

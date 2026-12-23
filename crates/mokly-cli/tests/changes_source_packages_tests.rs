@@ -103,7 +103,10 @@ fn changes_keep_a_tracked_base_stylesheet_when_the_working_build_is_absent() {
                 "packages/ui/package.json",
                 r#"{"name":"@acme/ui","exports":{".":"./source/index.ts","./skin.css":"./esm/skin.css"}}"#,
             ),
-            (built, ".workspace-card { --workspace-tone: base-build; }"),
+            (
+                built,
+                ".workspace-card { --workspace-tone: base-build; color: var(--workspace-tone); }",
+            ),
         ],
     );
     let root = root.path();
@@ -179,7 +182,7 @@ fn workspace_fixture(config: &str, stylesheet: &str, additional: &[(&str, &str)]
         (STYLESHEET_PATH, stylesheet),
         (
             "app/specs/card.mockup.tsx",
-            "import {defineComponent} from '@mokly/mokly'; import {label} from '@acme/ui'; export const card=defineComponent({title:'Card',description:'',relatedDocs:[],props:{},element:'ui-card',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p className='workspace-card'>{label}</p>});",
+            "import {defineComponent} from '@mokly/mokly'; import {label} from '@acme/ui'; export const card=defineComponent({title:'Card',description:'',props:{},element:'ui-card',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p className='workspace-card'>{label}</p>});",
         ),
         (
             "packages/ui/package.json",

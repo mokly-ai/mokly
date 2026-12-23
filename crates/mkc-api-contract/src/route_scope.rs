@@ -77,7 +77,13 @@ impl Operation {
             | Self::GetPublication
             | Self::ListScreens
             | Self::GetShareLink
-            | Self::IssueCatalogueGrant => ScopeRequirement::Required(Scope::PublicationsRead),
+            | Self::IssueCatalogueGrant
+            | Self::StartViewSandbox
+            | Self::GetViewSandbox
+            | Self::ReportViewSandboxReader
+            | Self::IssueViewSandboxScreenGrant => {
+                ScopeRequirement::Required(Scope::PublicationsRead)
+            }
             Self::ListPublishTargets
             | Self::UploadPublication
             | Self::UploadPublicationBlob
@@ -120,16 +126,17 @@ impl Operation {
             | Self::CreateProjectApiKey
             | Self::RevokeProjectApiKey => ScopeRequirement::Required(Scope::KeysWrite),
             Self::ListAgentBranches
-            | Self::SuggestAgentBranchName
             | Self::GetAgentBranch
             | Self::ListAgentSessions
             | Self::GetAgentSession
+            | Self::GetAgentSessionAttachment
             | Self::ListAgentSessionEvents
             | Self::GetAgentTurnFileDiff
             | Self::ListStartBranches
             | Self::ListAccountAgentLogins
             | Self::ListWorkspaceAgentLogins => ScopeRequirement::Required(Scope::AgentsRead),
-            Self::CreateAgentBranch
+            Self::UploadAgentAttachment
+            | Self::CreateAgentBranch
             | Self::OpenAgentBranchPullRequest
             | Self::ReportAgentBranchReader
             | Self::IssueScreenGrant

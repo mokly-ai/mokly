@@ -64,19 +64,6 @@ export const agentCopy = {
   /** The note over the start branch's screens while the sandbox starts. */
   stageNote: (branch: string) =>
     `Screens of ${branch} until the live screens start`,
-  /**
-   * What the stage's tag row says in place of Live while serve's newest
-   * rebuild failed and none waits or runs.
-   */
-  buildFailed: "Build failed",
-  /** The start of the sandbox, and its steps. */
-  starting: "Starting the sandbox",
-  steps: {
-    created: (name: string) => `Created the branch ${name}`,
-    cloning: (repository: string) => `Cloning ${repository}`,
-    installing: "Installing dependencies",
-    screens: "Starting live screens",
-  },
   /** The line that folds a turn's work, and the line of a subagent's thread. */
   work: (calls: number, messages: number) =>
     [

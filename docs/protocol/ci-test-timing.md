@@ -1,14 +1,13 @@
 # CI Test Timing
 
-Status: Follow-up work remains in the viewer clock lint item (`plans/follow-ups/viewer-clock-lint.md`).
-
 Required tests check correctness without depending on machine speed. This
 contract applies to every Node test file that the viewer suite discovers under
 `tests/`, `packages/viewer/tests/`, `packages/ui/tests/`,
-`packages/model/tests/`, and `packages/frame/tests/`, and to the browser specs
-under `tests/browser/`. Rust tests under `crates/` and `xtask/` follow the same
-assertion rule. Their test runner is their hang guard, locally and in CI. Rust
-doc tests, which the runner does not run, keep the job timeout of the
+`packages/model/tests/`, and `packages/frame/tests/`, to the Node test files
+under `packages/app/scripts/`, and to the browser specs under `tests/browser/`.
+Rust tests under `crates/` and `xtask/` follow the same assertion rule. Their
+test runner is their hang guard, locally and in CI. Rust doc tests, which the
+runner does not run, keep the job timeout of the
 [CI workflow contract](./ci-workflow.md#job-execution) as their hang guard. It
 supplements [CI suite evidence](./ci-suite-evidence.md).
 
@@ -22,12 +21,16 @@ Waiting for the `Mokly listening at` line of `mokly serve`, or for a frame's
 `ready` reply, is an expected-state wait. Its test-supplied allowance must
 allow at least 10 seconds.
 
-A test that starts a Mokly Cloud server process, the API or the catalogue
-server, waits for the process to report its address. The test waits up to the
-start allowance of 60 seconds for each start. Every test uses the same
-allowance. The wait ends at once when the process exits. A start that passes
-the allowance fails the test. The failure names the allowance and keeps the
-output of the process.
+A test that starts a Mokly Cloud server process waits for the start line of
+the process. A start line is the one line in which the process reports that it
+can answer. The test waits up to the start allowance of 60 seconds for each
+start. Every test uses the same allowance. The wait ends at once when the
+process exits. A start that passes the allowance fails the test. The failure
+names the allowance and keeps the output of the process.
+
+The rule applies to each server that reports a start line, so a new server
+needs no new entry here. The API and the catalogue server report their
+address.
 
 Decision: one start allowance for every server start of the tests, from one
 shared value. A test starts at most three server processes, so at the full
@@ -67,9 +70,17 @@ The two journeys of `tests/browser/serve_removed_evidence.spec.ts` use
 `test.slow()`, a 180,000 ms runner timeout. On a loaded 4-CPU machine the
 longer one takes about 23 seconds, and one Serve process carries each journey
 through its base moves and edits. Shorter tests were rejected, because each
-one would start its own Serve and repeat the base moves. Optimised
-dependencies in the dev profile were rejected, because they slow every clean
-debug build for a gain that no measurement showed.
+one would start its own Serve and repeat the base moves.
+
+The dev profile builds the hash crates and the hot dependencies of a render
+optimised, and every other crate without optimisation. The hot dependencies
+stand in `.cargo/config.toml`, because the
+[Rust build cache](./ci-verification-security.md#rust-build-cache) of CI hashes
+that file into its key. On a 4-CPU machine they cut the CPU time of a strict
+build of the root catalogue by about 40 percent and add about 25 seconds to a
+clean debug build of `mokly`. Optimising every dependency was rejected, because
+it triples the time of that clean build and renders no faster. Optimising the
+hot `mokly-*` crates was rejected, because CI compiles them in every job.
 
 Full catalogue setup uses a 600,000 ms budget. Isolated catalogue setup uses a
 180,000 ms budget. Their test bodies keep the normal 60,000 ms timeout.
@@ -91,15 +102,27 @@ budgets and their thresholds.
 
 ## ESLint Guard
 
-ESLint rejects two elapsed-time patterns in every JavaScript and TypeScript
+ESLint rejects three elapsed-time patterns in every JavaScript and TypeScript
 file under `tests/`, `packages/viewer/tests/`, `packages/ui/tests/`,
-`packages/model/tests/`, and `packages/frame/tests/`, including browser specs
-and `page.evaluate` callbacks:
+`packages/model/tests/`, and `packages/frame/tests/`, and in every test file
+(`*.test.*`) under `packages/app/scripts/`. The guard covers browser specs and
+`page.evaluate` callbacks:
 
-- A subtraction with a clock call on the left and a nonliteral operand on the
-  right. The clock calls are `performance.now()`, `Date.now()`, and
-  `process.hrtime.bigint()`.
-- `performance.now()` or `Date.now()` plus a number literal below 10,000.
+- A subtraction with a clock read on the left and a nonliteral operand on the
+  right.
+- A subtraction with a nonliteral operand on the right and a sum on the left
+  that has a clock read as a direct operand, such as
+  `performance.timeOrigin + performance.now() - started`.
+- A clock read plus a number literal below 10,000. This pattern does not apply
+  to `process.hrtime.bigint()`.
+
+The clock reads are `performance.now()`, `Date.now()`,
+`process.hrtime.bigint()`, and `new Date().getTime()` without constructor
+arguments. The clock object can also be a dotted property, such as `Date` in
+`globalThis.Date.now()`, `performance` in `window.performance.now()`, or
+`Date` in `new globalThis.Date().getTime()`. A bracket key, an optional chain,
+or a TypeScript assertion on the clock object puts the read outside the guard.
+A parsed date, such as `new Date(value).getTime()`, is not a clock read.
 
 `tests/helpers/durations.ts` is the only exempt file. Each lint message names
 this page.

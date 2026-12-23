@@ -6,7 +6,7 @@ import type { ViewStyle } from "react-native";
 
 import type { ColorScheme } from "@mokly/mokly";
 
-import { Segmented } from "../../../entries/design/segmented.mockup";
+import { Segmented } from "../../../entries/forms/segmented.mockup";
 import { sample } from "../../../fixtures/product";
 import { site } from "../../../fixtures/site";
 import { Icon } from "../icons";
@@ -87,7 +87,7 @@ const accountItems: readonly DrawnRow[] = [
     id: "settings",
     label: "Settings",
     glyph: <Icon name="settings" />,
-    to: "product/settings/sections",
+    to: "app/settings/sections",
   },
   {
     id: "docs",
@@ -105,7 +105,7 @@ const accountItems: readonly DrawnRow[] = [
     id: "sign-out",
     label: "Sign out",
     glyph: <Icon name="signOut" />,
-    to: "product/account/sign-in",
+    to: "app/account/sign-in",
   },
 ];
 
@@ -139,8 +139,7 @@ function AccountRows({
 
 /**
  * More's own rows, above the account rows: the project, History and Share.
- * The package keeps its own search control in the compact bar, so More
- * carries no Search.
+ * The package keeps its search in the catalogue, so More carries no Search.
  */
 function MoreRows({ marked }: { marked: boolean }) {
   return (
@@ -152,19 +151,19 @@ function MoreRows({ marked }: { marked: boolean }) {
           id: "project",
           label: sample.workspace + " / " + sample.project,
           glyph: <Icon name="project" />,
-          to: "product/viewer/projects",
+          to: "app/viewer/menus/projects",
         },
         {
           id: "history",
           label: "History",
           glyph: <Icon name="history" />,
-          to: "product/viewer/history",
+          to: "app/viewer/menus/history",
         },
         {
           id: "share",
           label: "Share",
           glyph: <ShareGlyph />,
-          to: "product/viewer/share",
+          to: "app/viewer/menus/share",
         },
       ]}
     />

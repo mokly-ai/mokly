@@ -12,11 +12,7 @@ import type { ComponentWireProps } from "./prop_types.js";
 import type { ComponentViewRecord } from "./view_types.js";
 
 /** Component metadata accepted by existing hosts. */
-export interface ComponentMetadata extends Omit<
-  CatalogueDetails,
-  "relatedDocs"
-> {
-  relatedDocs: readonly string[];
+export interface ComponentMetadata extends CatalogueDetails {
   path: string;
   title: string;
   kind: CatalogueComponent["kind"];

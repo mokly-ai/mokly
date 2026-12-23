@@ -12,7 +12,7 @@ import {
 import { publishedCatalogue } from "./published_model_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
-/** One routed entry of each kind, each with a related document. */
+/** One routed entry of each kind. */
 const records = {
   pages: [publishedPage("page", "Example")],
   screens: [
@@ -24,7 +24,6 @@ const records = {
 const PATHS = ["page", "screen", "flow", "component"] as const;
 const catalogue = publishedCatalogue({
   ...records,
-  relatedDocs: Object.fromEntries(PATHS.map((path) => [path, ["notes.md"]])),
   tree: PATHS.map((path) => ({ kind: "entry", path })),
 });
 
@@ -43,10 +42,6 @@ test("details omit authoring dependencies for every routed entry kind", () => {
       <EntryInspectHead catalogue={catalogue} entry={legacyEntry} />,
     );
     assert.match(markup, /<span class="mbk-meta-k mbk-reset">Source<\/span>/);
-    assert.match(
-      markup,
-      /<span class="mbk-meta-k mbk-reset">Related docs<\/span>/,
-    );
     assert.doesNotMatch(
       markup,
       /Dependencies|legacy\/source-only\.ts|legacy\/owned\.css/,

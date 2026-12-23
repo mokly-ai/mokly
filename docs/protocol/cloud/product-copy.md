@@ -102,8 +102,10 @@ Other examples:
   approved and the pull request check has been updated."
 - Check summary: "3 screens changed, 1 added" with links, not a paragraph
   about how Mokly compares branches.
-- Empty state: "No publications yet" with a **Set up publishing** action,
-  without a paragraph explaining what a publication is.
+- Empty state: "Nothing to show yet", with no action where the bar already
+  offers the next step, without a paragraph explaining what a publication is.
+- Wait: "Opening live screens" over the steps it runs, not "Please wait
+  while Mokly starts a sandbox for this branch".
 - Helper text: omit "Enter a name for the project" under a **Project name**
   label.
 - Useful detail to keep: "Approval is from an earlier version. Review the

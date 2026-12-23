@@ -78,7 +78,7 @@ const cases = {
   retry: () => <Outer ref={ObjectRef} label="Retried" />,
 };
 export default defineScreen({
-  title: "Explicit refs", description: "", relatedDocs: [],
+  title: "Explicit refs", description: "",
   render({ scenario }) { return cases[scenario](); },
 });
 `;

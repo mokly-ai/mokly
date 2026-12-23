@@ -16,12 +16,28 @@ import type {
   StageViewEvent,
   StageViewOptions,
 } from "./presence.js";
+import type {
+  ElementRef,
+  InstanceRef,
+  MarkerState,
+  ViewerMarker,
+} from "./targets.js";
 
 export type {
   DetailResult,
   DetailSource,
   IndexSource,
 } from "../catalogue/sources.js";
+export type {
+  ElementMatch,
+  ElementOwner,
+  ElementRef,
+  InstanceRef,
+  MarkerCause,
+  MarkerState,
+  MarkerStatus,
+  ViewerMarker,
+} from "./targets.js";
 
 export interface ViewerSelection {
   screenPath: string | null;
@@ -33,57 +49,12 @@ export interface ViewerSelection {
   search: string;
   tags: readonly string[];
 }
-export interface InstanceRef {
-  screenPath: string;
-  /** Required for a flow occurrence; absent for a standalone screen or component. */
-  stepIndex?: number;
-  viewport: "mobile" | "desktop";
-  colorScheme: "light" | "dark";
-  key: string;
-}
-/**
- * The owner region of a described element: the root region of a component's
- * own page, or the copy of an instance or slot region, counted from 0 in
- * the order of the view's usage records.
- */
-export type ElementOwner =
-  { kind: "root" } | { kind: "instance" | "slot"; key: string; copy: number };
-/** One element of one view, described by its place and its details. */
-export interface ElementRef {
-  screenPath: string;
-  stepIndex?: number;
-  viewport: "mobile" | "desktop";
-  colorScheme: "light" | "dark";
-  /** The owner region, or null for an element outside every region. */
-  owner: ElementOwner | null;
-  /** The child indexes from the owner region down to the element. */
-  path: readonly number[];
-  tag: string;
-  id: string | null;
-  className: string | null;
-  /** The own-text digest. */
-  text: number;
-  /** The element's place in the owner box, or null without a box. */
-  position: { x: number; y: number } | null;
-}
-/** How the viewer found a described element: at its place, or by a score. */
-export type ElementMatch = "exact" | "guess";
 export interface InstanceEvent {
   instance: InstanceRef | null;
   /** The element under the pointer, beside the instance. */
   element: ElementRef | null;
   boxes: readonly Box[];
   frame: { entryPath: string; stepIndex?: number };
-}
-export type ViewerMarker =
-  | { id: string; instance: InstanceRef; content: ReactNode }
-  | { id: string; element: ElementRef; content: ReactNode };
-export type MarkerStatus = "visible" | "hidden" | "unavailable";
-export interface MarkerState {
-  id: string;
-  status: MarkerStatus;
-  /** For an element marker that is `visible` or `hidden` only. */
-  match?: ElementMatch;
 }
 export interface ScreenNavigateEvent {
   screenPath: string;
@@ -193,6 +164,13 @@ export interface ViewerEvents {
    * viewer keeps the tab, each change of it.
    */
   onPanelTabChange?: (tab: ViewerPanelTab) => void;
+  /**
+   * Takes the search keys, ⌘K, Ctrl+K and `/`, where the viewer hears them:
+   * on its embedded root and from a canvas frame. The viewer calls it in
+   * place of opening the catalogue's search, which then names no key. A host
+   * opens its own search with it, such as a command palette.
+   */
+  onSearchKey?: () => void;
   onError?: (error: ViewerError) => void;
 }
 export type SelectionProps =

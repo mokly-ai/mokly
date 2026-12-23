@@ -12,6 +12,7 @@ use mokly_html::composition::{Composed, ComposerMock};
 use mokly_html::parse;
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry};
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
@@ -47,7 +48,7 @@ pub(super) fn warning(path: &str) -> Warning {
     Warning {
         code: "base-dependencies",
         subject: WarningSubject::Entry(path.into()),
-        message: format!("warning {path}"),
+        message: MessageText::new().input(format!("warning {path}")),
     }
 }
 
@@ -189,7 +190,7 @@ fn build_probe(
     };
     let entries = (0..count).map(|index| {
         let path = format!("page-{index:03}");
-        ModelEntry { metadata: serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"relatedDocs":[],"isIndex":false,"rootIndex":0,"source":{"path":format!("{path}.page.html"),"line":1,"column":1}})).unwrap(), content: EntryContent::Page }
+        ModelEntry { metadata: serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"isIndex":false,"rootIndex":0,"source":{"path":format!("{path}.page.html"),"line":1,"column":1}})).unwrap(), content: EntryContent::Page }
     }).collect();
     let catalogue = PreparedCatalogue {
         model: CatalogueModel {

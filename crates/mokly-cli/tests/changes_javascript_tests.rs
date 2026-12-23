@@ -7,7 +7,7 @@ use std::process::Output;
 mod changes_support;
 use changes_support::{base, run, run_configured, run_with_node, write};
 
-const CARD: &str = "import {defineComponent} from '@mokly/mokly'; export const card=defineComponent({title:'Card',description:'',relatedDocs:[],props:{},element:'ui-card',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p className='card'>Before</p>});";
+const CARD: &str = "import {defineComponent} from '@mokly/mokly'; export const card=defineComponent({title:'Card',description:'',props:{},element:'ui-card',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p className='card'>Before</p>});";
 const HOME: &str = "---\ntitle: Home\n---\n<h1 class=\"html-title\">Before</h1><ui-card></ui-card>";
 const CONFIG: &str = r#"{"review":{"base":"fixture-base"},"stylesheets":[{"match":"**","stylesheets":["style.css"]}]}"#;
 
@@ -179,17 +179,14 @@ fn a_hanging_base_render_keeps_the_current_static_build_available() {
     ]);
     dependencies(root.path());
     fs::remove_file(root.path().join("specs/card.mockup.tsx")).unwrap();
-    // The sidecar start and the bundle calls keep a 10-second deadline. Only
+    // The sidecar start and the bundle calls keep their product deadlines. Only
     // render calls take the debug render deadline, so both attempts of the
     // hanging render end after one second.
     let output = changes_support::run_with_environment(
         root.path(),
         &["build"],
         None,
-        &[
-            ("MOKLY_SIDECAR_TIMEOUT_MS", "10000"),
-            ("MOKLY_TEST_SIDECAR_RENDER_TIMEOUT_MS", "1000"),
-        ],
+        &[("MOKLY_TEST_SIDECAR_RENDER_TIMEOUT_MS", "1000")],
     );
     assert_eq!(
         output.status.code(),

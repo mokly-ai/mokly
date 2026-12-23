@@ -27,6 +27,7 @@ fn fact() -> ResourceFact {
         unavailable: false,
         digest: Some("same".into()),
         imports: vec![],
+        unresolved_import: false,
         references: vec![],
     }
 }

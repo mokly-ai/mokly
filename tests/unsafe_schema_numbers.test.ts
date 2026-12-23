@@ -85,7 +85,7 @@ test(
       "specs/number.mockup.ts": `import React from 'react';
 import {defineScreen} from '@mokly/mokly';
 const count=1000000000000000100;
-export default defineScreen({title:'Number',description:'',relatedDocs:[],
+export default defineScreen({title:'Number',description:'',
   propSchema:{type:'object',additionalProperties:false,properties:{count:{const:count}}},
   props:{count},render:({count})=>React.createElement('p',null,count)});`,
     });

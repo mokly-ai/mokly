@@ -3,8 +3,15 @@ import { useCallback } from "react";
 import { undoAddress, writeAddress } from "../../navigation/address";
 import { overlayOpening } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
+import { openingOpener } from "../../viewer/panels/palette-tabs";
 import { viewerHref } from "../../viewer/selection";
-import type { PanelId, SelectionDefaults } from "../../viewer/selection";
+import type {
+  PanelId,
+  SelectionDefaults,
+  ViewerUrlState,
+} from "../../viewer/selection";
+
+import { sharedScreen } from "./address-state";
 
 /**
  * The viewer's writes of its own address: a change of the selection or of
@@ -14,11 +21,12 @@ export function usePanelAddress(input: {
   pathname: string;
   search: string;
   defaults: SelectionDefaults;
-  selection: ViewerSelection;
+  state: ViewerUrlState;
   panel: PanelId | undefined;
   closeMenus: () => void;
 }) {
-  const { pathname, search, defaults, selection, panel, closeMenus } = input;
+  const { pathname, search, defaults, state, panel, closeMenus } = input;
+  const { selection } = state;
   const go = useCallback(
     (next: { selection: ViewerSelection; panel?: PanelId }, push: boolean) => {
       // Every viewer change is a change to this page's own query, so it is
@@ -33,11 +41,13 @@ export function usePanelAddress(input: {
 
   // One overlay is one entry: reaching another panel from the one that is open
   // replaces it, so closing either lands on the publication rather than on the
-  // panel the reader came through.
+  // panel the reader came through. A change of the palette's tab keeps the
+  // control that opened the palette, which takes the focus back.
   const openPanel = useCallback(
     (next: PanelId) => {
       closeMenus();
-      overlayOpening(next);
+      const opener = openingOpener(panel, next);
+      if (opener !== undefined) overlayOpening(opener);
       go({ selection, panel: next }, panel === undefined);
     },
     [closeMenus, go, selection, panel],
@@ -49,5 +59,12 @@ export function usePanelAddress(input: {
     if (undoAddress()) return;
     go({ selection }, false);
   }, [go, selection]);
-  return { go, openPanel, closePanel };
+  const selectScreen = (screen?: string) =>
+    go({ selection: sharedScreen(selection, screen), panel }, false);
+  // A previous version belongs to one publication, so it ends when the reader
+  // leaves that publication for a newer one at the same address.
+  const leaveSnapshot = () => {
+    if (selection.snapshotId !== undefined) selectScreen(selection.screen);
+  };
+  return { go, openPanel, closePanel, selectScreen, leaveSnapshot };
 }

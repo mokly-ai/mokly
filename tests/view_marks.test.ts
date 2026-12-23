@@ -3,19 +3,10 @@ import test from "node:test";
 
 import { createCatalogue } from "../packages/viewer/dist/shell/catalogue.js";
 import { publicWorkspace } from "../packages/viewer/dist/shell/public_workspace.js";
-import {
-  changedViewsLabel,
-  type ChangedView,
-} from "../packages/viewer/dist/shell/view_marks.js";
 
 import { catalogueModel } from "./helpers/viewer_catalogue.js";
 
-const DARK_ONLY: readonly ChangedView[] = [
-  { viewport: "mobile", colorScheme: "dark" },
-  { viewport: "desktop", colorScheme: "dark" },
-];
-
-test("changed views are ordered and named mobile first, light before dark", () => {
+test("a screen's changed views are the changed ones alone", () => {
   const fixture = catalogueModel();
   const original = fixture.screens[1]!;
   const mobile = original.views[0]!;
@@ -44,11 +35,10 @@ test("changed views are ordered and named mobile first, light before dark", () =
     ),
   };
   const data = publicWorkspace(createCatalogue(model), model, screen);
-  assert.deepEqual(data.changedViews[screen.path], [
-    { viewport: "mobile", colorScheme: "light" },
-    { viewport: "mobile", colorScheme: "dark" },
-    { viewport: "desktop", colorScheme: "dark" },
-  ]);
-  assert.equal(changedViewsLabel(DARK_ONLY), "Mobile · Dark, Desktop · Dark");
-  assert.equal(changedViewsLabel([]), "");
+  assert.deepEqual(
+    data.changedViews[screen.path]
+      ?.map(({ colorScheme, viewport }) => `${viewport} ${colorScheme}`)
+      .sort(),
+    ["desktop dark", "mobile dark", "mobile light"],
+  );
 });

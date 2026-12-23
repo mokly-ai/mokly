@@ -4,11 +4,10 @@ import type { Build, Project } from "../api/types";
 import { Action } from "../components/action";
 import { CheckoutUpgrade } from "../components/checkout-upgrade";
 import { Icon } from "../components/icons";
-import { ExternalLink, Pending } from "../components/page-parts";
+import { Pending } from "../components/page-parts";
 import { ControlPlaceholder } from "../components/placeholders";
-import { site } from "../config";
 import { cancelBuild } from "../data/builds";
-import { buildPath, publicationPath } from "../navigation/paths";
+import { buildPath } from "../navigation/paths";
 import { alwaysSendable, nothingToDo, useWrite } from "../settings/write";
 
 import { awaitsOwnerAction, buildAction } from "./build-action";
@@ -18,7 +17,6 @@ import {
   buildLine,
   buildTitle,
   cancellingOperation,
-  publishFromCiLabel,
   publishingLabel,
   publishingOperation,
 } from "./build-copy";
@@ -34,6 +32,7 @@ import { BuildTime } from "./build-time";
 import { ControlWithGuide } from "./control-guide";
 import { refusedLabel } from "./request-controls";
 import { shortSha } from "./resolution";
+import { builtCatalogue } from "./share-target";
 import { viewerCheckout } from "./upgrade";
 import type { WorkspaceRole } from "./workspace-role";
 
@@ -133,9 +132,8 @@ function TryAgain({
 }
 
 /**
- * The control that draws one action the card offers. Publish from CI is a
- * link, like every other control that offers the CI setup guide. Upgrade
- * starts Stripe's Checkout from the build's page, which Checkout returns to.
+ * The control that draws one action the card offers. Upgrade starts Stripe's
+ * Checkout from the build's page, which Checkout returns to.
  */
 function ActionControl({
   action,
@@ -146,13 +144,13 @@ function ActionControl({
     case "cancel":
       return <CancelBuild {...props} />;
     case "open-catalogue": {
-      const target = publicationPath(workspaceSlug, slug, action.publicationId);
+      const target = builtCatalogue(props.project, props.build);
       return (
         <Action
           label={buildCardLabels.openCatalogue}
           tone="primary"
           size="md"
-          href={action.changes ? target + "?view=changes" : target}
+          href={action.changes ? target + "&view=changes" : target}
           testID="build-open-catalogue"
         />
       );
@@ -175,10 +173,6 @@ function ActionControl({
           size="md"
           testID="build-upgrade"
         />
-      );
-    case "publish-from-ci":
-      return (
-        <ExternalLink to={site.publishFromCi} label={publishFromCiLabel} />
       );
     case "try-again":
       return <TryAgain {...props} />;

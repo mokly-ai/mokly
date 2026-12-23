@@ -3,11 +3,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use cssparser::{Parser, ParserInput, Token};
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_model::material::digest;
+use mokly_model::message_text::MessageText;
 
 use crate::error::{CssError, Result, TransformFailure};
 use crate::rename_output::Scoped;
-use crate::source_position::line_column;
+use crate::source_position::{line_column, located};
 use crate::syntax;
 use crate::token_tree::Tokens;
 
@@ -88,8 +91,8 @@ impl Renamer<'_> {
             let Some(own) = own else {
                 return Err(self.error(
                     property_offset,
-                    "CSS Modules composition requires a single local class",
-                    "compose from a local class selector",
+                    fixed!("CSS Modules composition requires a single local class"),
+                    fixed!("compose from a local class selector"),
                 ));
             };
             let mut names = Vec::new();
@@ -102,10 +105,13 @@ impl Renamer<'_> {
                     Token::QuotedString(specifier) if from => {
                         return Err(CssError::Transform {
                             kind: TransformFailure::Modules,
-                            message: format!(
-                                "CSS Modules cross-file composes is unsupported in {}: {specifier}; compose within this file or use a global name",
-                                self.path
-                            ),
+                            message: MessageText::from(fixed!(
+                                "CSS Modules cross-file composes is unsupported in "
+                            ))
+                            .input(self.path)
+                            .fixed(fixed!(": "))
+                            .input(specifier)
+                            .fixed(fixed!("; compose within this file or use a global name")),
                         });
                     }
                     Token::Ident(name) if !from => names.push(name.to_string()),
@@ -122,10 +128,13 @@ impl Renamer<'_> {
                     let (line, column) = self.position(property_offset);
                     return Err(CssError::Transform {
                         kind: TransformFailure::Modules,
-                        message: format!(
-                            "CSS Modules composition refers to a class not yet defined in {}:{line}:{column}: {name}; define the composed class before this rule",
-                            self.path
-                        ),
+                        message: MessageText::from(fixed!(
+                            "CSS Modules composition refers to a class not yet defined in "
+                        ))
+                        .append(located(self.path, line, column))
+                        .fixed(fixed!(": "))
+                        .input(name)
+                        .fixed(fixed!("; define the composed class before this rule")),
                     });
                 }
             }
@@ -145,11 +154,23 @@ impl Renamer<'_> {
         line_column(self.source, offset)
     }
 
-    pub(crate) fn error(&self, offset: usize, reason: &str, action: &str) -> CssError {
+    /// A CSS Modules failure at a byte offset: the reason, the place, and the
+    /// action. The reason keeps its own parts, and the action is fixed.
+    pub(crate) fn error(
+        &self,
+        offset: usize,
+        reason: impl Into<MessageText>,
+        action: Fixed,
+    ) -> CssError {
         let (line, column) = self.position(offset);
         CssError::Transform {
             kind: TransformFailure::Modules,
-            message: format!("{reason} in {}:{line}:{column}; {action}", self.path),
+            message: reason
+                .into()
+                .fixed(fixed!(" in "))
+                .append(located(self.path, line, column))
+                .fixed(fixed!("; "))
+                .fixed(action),
         }
     }
 }

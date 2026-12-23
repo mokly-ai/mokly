@@ -6,9 +6,10 @@ import { viewerFailures } from "../host/failures.js";
 import type { ViewerEvents, ViewerMarker } from "../host/types.js";
 
 import { runCleanup } from "./cleanup.js";
-import { useShellComparisonMode } from "./comparison_mode.js";
 import { ShellFrameMarkers } from "./frame_markers.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
+import { readMarkerTargets } from "./host_targets.js";
+import type { MissingViewCause } from "./marker_cause.js";
 import { MarkerLayer } from "./marker_layer.js";
 import { MarkerStore } from "./marker_store.js";
 import { useShellRoot } from "./root_context.js";
@@ -22,19 +23,18 @@ interface MarkerRuntime {
 /** Render host marker React nodes while frame sessions supply placement only. */
 export function ShellFrameMarkerLayer({
   markers,
+  missingView,
   onError,
   onMarkerChange,
 }: {
   markers: readonly ViewerMarker[];
+  missingView: MissingViewCause;
   onError?: ViewerEvents["onError"];
   onMarkerChange?: ViewerEvents["onMarkerChange"];
 }) {
   const shellRoot = useShellRoot();
   const elements = shellRoot?.elements;
   const root = shellRoot?.element;
-  const mode = useShellComparisonMode();
-  const currentMode = useRef(mode);
-  currentMode.current = mode;
   const registry = useOptionalShellFrameRegistry();
   const [store] = useState(() => new MarkerStore());
   const localLayer = useRef<HTMLDivElement>(null);
@@ -45,6 +45,8 @@ export function ShellFrameMarkerLayer({
   const callbacks = useRef<ViewerEvents>(markerEvents(onError, onMarkerChange));
   callbacks.current = markerEvents(onError, onMarkerChange);
   latestMarkers.current = markers;
+  const latestMissing = useRef(missingView);
+  latestMissing.current = missingView;
   const [report] = useState(() =>
     viewerFailures(
       () => callbacks.current,
@@ -64,10 +66,8 @@ export function ShellFrameMarkerLayer({
       store,
       () => callbacks.current,
       (error) => report(error, "markers"),
-      {
-        current: () => currentMode.current === "current",
-        layer: () => layer.current,
-      },
+      () => layer.current,
+      (scope) => latestMissing.current(scope),
     );
     const sync = () => {
       registry.refreshGeometry();
@@ -85,7 +85,8 @@ export function ShellFrameMarkerLayer({
     const current: MarkerRuntime = {
       sync,
       update(next) {
-        if (next.some((marker) => "element" in marker)) {
+        const targets = readMarkerTargets(next);
+        if (targets.list.some((target) => "element" in target)) {
           releaseElements ??= acquireMarkerElementGeometry(
             registry,
             owner,
@@ -95,7 +96,7 @@ export function ShellFrameMarkerLayer({
           releaseElements?.();
           releaseElements = undefined;
         }
-        owner.update(next);
+        owner.update(targets);
       },
       dispose() {
         if (disposed) return;

@@ -19,33 +19,34 @@ origin. The site owns `/`, its declared first segments and built root files;
 those values, app static first segments and policy names are reserved against
 workspace slugs. See [Marketing site](./marketing-site.md).
 
-| Route                                                     | Purpose / next action                                                                 |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `/sign-up`, `/sign-in`                                    | Account entry; preserve `returnTo`; linked from the public site                       |
-| `/auth/email`                                             | Magic link sent; resend or change address                                             |
-| `/auth/email/callback`                                    | Consume a one-use email link; restore the stored return destination                   |
-| `/workspaces/:uuid/invitations/:uuid/accept`              | Accept a pending invitation for the signed-in address                                 |
-| `/auth/github/callback`, `/auth/github/install`           | Complete GitHub authorization or installation                                         |
-| `/oauth/authorize`                                        | Approve a known client, such as the CLI or the desktop app, for the signed-in account |
-| `/oauth/code`                                             | Show a one-use code to paste into a CLI on another computer                           |
-| `/auth/desktop/callback`                                  | Exchange the desktop app's code in the app; restore the stored destination            |
-| `/dashboard`                                              | Last opened project; otherwise continue onboarding                                    |
-| `/new`, `/new?installationId=:id`                         | Create a workspace; carry a candidate installation into onboarding                    |
-| `/install`, `/install?workspaceId=:uuid`                  | Install the App for a workspace                                                       |
-| `/install?installationId=:id`                             | Connect a GitHub account to a workspace                                               |
-| `/:workspace`                                             | Resolve the workspace's last opened project, or create one                            |
-| `/:workspace/-/new`                                       | Choose an installed repository from a select, and the config path                     |
-| `/:workspace/-/new/cli`                                   | Create a project that publishes with the CLI                                          |
-| `/:workspace/:project/setup`                              | Project created; configure publishing                                                 |
-| `/:workspace/:project`                                    | Default branch's latest ready publication viewer                                      |
-| `/:workspace/:project/branches?branch=...`                | Resolve a branch to its latest ready publication                                      |
-| `/:workspace/:project/pull-requests/:number`              | Resolve a PR to its latest ready publication                                          |
-| `/:workspace/:project/publications/:publicationId`        | Immutable publication viewer                                                          |
-| `/:workspace/:project/builds/:buildId`                    | One build's details in the viewer stage                                               |
-| `?settings=<pane>` and the settings route forms           | Settings dialog panes; see [Settings dialog](./settings-dialog.md)                    |
-| `/:workspace/-/settings/github`                           | GitHub accounts settings pane                                                         |
-| `/workspaces/:uuid`, `/projects/:uuid/…`                  | UUID permalink resolver; replace with the slug route                                  |
-| `/:retired-workspace/…`, `/:workspace/:retired-project/…` | Replace retired slugs with both current slugs                                         |
+| Route                                                      | Purpose / next action                                                                 |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `/sign-up`, `/sign-in`                                     | Account entry; preserve `returnTo`; linked from the public site                       |
+| `/auth/email`                                              | Magic link sent; resend or change address                                             |
+| `/auth/email/callback`                                     | Consume a one-use email link; restore the stored return destination                   |
+| `/workspaces/:uuid/invitations/:uuid/accept`               | Accept a pending invitation for the signed-in address                                 |
+| `/auth/github/callback`, `/auth/github/install`            | Complete GitHub authorization or installation                                         |
+| `/oauth/authorize`                                         | Approve a known client, such as the CLI or the desktop app, for the signed-in account |
+| `/oauth/code`                                              | Show a one-use code to paste into a CLI on another computer                           |
+| `/auth/desktop/callback`                                   | Exchange the desktop app's code in the app; restore the stored destination            |
+| `/dashboard`                                               | Last opened project; otherwise continue onboarding                                    |
+| `/new`, `/new?installationId=:id`                          | Create a workspace; carry a candidate installation into onboarding                    |
+| `/install`, `/install?workspaceId=:uuid`                   | Install the App for a workspace                                                       |
+| `/install?installationId=:id`                              | Connect a GitHub account to a workspace                                               |
+| `/:workspace`                                              | Resolve the workspace's last opened project, or create one                            |
+| `/:workspace/-/new`                                        | Choose an installed repository from a select, and the config path                     |
+| `/:workspace/-/new/cli`                                    | Create a project that publishes with the CLI                                          |
+| `/:workspace/:project/setup`                               | Project created; configure publishing                                                 |
+| `/:workspace/:project`                                     | Default branch's latest ready publication, shown at this address                      |
+| `/:workspace/:project/branches?branch=...`                 | A branch: its latest ready publication, which follows the branch as it moves          |
+| `/:workspace/:project/pull-requests/:number`               | A PR: its latest ready publication, which follows the PR as it moves                  |
+| `…/branches?branch=...&commit=...`, `…/:number?commit=...` | A branch or PR at one commit: its ready publication, or a view sandbox of the commit  |
+| `/:workspace/:project/publications/:publicationId`         | Outside links only: replace with the publication's reference at its commit            |
+| `/:workspace/:project/builds/:buildId`                     | One build's details in the viewer stage                                               |
+| `?settings=<pane>` and the settings route forms            | Settings dialog panes; see [Settings dialog](./settings-dialog.md)                    |
+| `/:workspace/-/settings/github`                            | GitHub accounts settings pane                                                         |
+| `/workspaces/:uuid`, `/projects/:uuid/…`                   | UUID permalink resolver; replace with the slug route                                  |
+| `/:retired-workspace/…`, `/:workspace/:retired-project/…`  | Replace retired slugs with both current slugs                                         |
 
 Inside the desktop app, `/sign-in` and `/sign-up` show the entry screen of
 [Desktop sign-in](./desktop-sign-in.md#entry-screen), which opens the approval
@@ -170,10 +171,10 @@ retry. An unmatched app path renders the Mokly not-found screen instead.
 | `/dashboard`, a last opened project                        | That project's current slug viewer                                                                           |
 | `/:workspace`, no project                                  | `/install?workspaceId=W` until the installation is connected, otherwise that workspace's `/:workspace/-/new` |
 | Named workspace unknown or inaccessible                    | Replace with `/dashboard`, then use its ordinary authorized destination                                      |
-| `/:workspace/:project`, no ready publication on any ref    | The project's viewer, the default branch's build or publishing card in the stage                             |
+| `/:workspace/:project`, no ready publication on any ref    | The project's viewer, the default branch's view sandbox or card in the stage                                 |
 | UUID permalink                                             | The subject's current slug route with tail and query preserved                                               |
 | Retired workspace or project slug                          | The route with both current slugs, tail and query preserved                                                  |
-| Branch or pull request alias with no ready publication     | The project's viewer for that ref, its build or publishing card in the stage                                 |
+| Branch or pull request alias with no ready publication     | The project's viewer for that ref, its view sandbox or card in the stage                                     |
 | Publication expired, deleted or on another project         | The project's viewer, “This publication is unavailable” in the stage, switcher to recover                    |
 | Build unknown, deleted, elsewhere or not visible           | The project's viewer, “This build is unavailable” in the stage, switcher to recover                          |
 | Project unauthorized, another project accessible           | The last accessible project's viewer with the project switcher open                                          |
@@ -191,24 +192,22 @@ retry. An unmatched app path renders the Mokly not-found screen instead.
 | Signed out: `settings`, setup or workspace route           | Sign-in with the whole address as `returnTo`                                                                 |
 
 With no ready publication, the project and alias rows show the reference's
-build, its failed newest publication or the publishing card, as
-[Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
-orders them; the publishing card is Set up
-publishing for a project that cannot build. Its
-[reference stage order](./viewer-builds.md#references-without-a-ready-publication)
-places an active build before the closed or fork card, then applies the plan
-cards, for every project and plan.
+closed, fork or plan card, a member's [view sandbox](./view-sandboxes.md), a
+build card, a failed newest publication or Nothing to show yet, in the
+[reference stage order](./viewer-builds.md#references-without-a-ready-publication),
+for every project and plan.
 
 A project is in scope for the Project panes when the viewer beneath names one,
 or when an account or onboarding route names it with `settingsProject`.
 “You need access to this project” is the message the recovery carries; it never
 names the project, its workspace or its publications.
 
-The check's details URL resolves to the immutable publication route with
+The check's details URL names the publication's reference at its commit, with
 `view=changes`. Screen links add `catalogueScreen`, `viewport`, and `scheme` as
-defined in [Viewer address state](./viewer-address-state.md). Share links always pin a publication; they never follow a branch
-silently. Refreshing a branch/PR alias may select a newer ready publication,
-but refreshing a publication URL never does. Failed uploads do not replace
+defined in [Viewer address state](./viewer-address-state.md). A Share link of a
+branch or a PR follows it. Only an address that names a commit pins what it
+shows. Refreshing a branch/PR alias may select a newer ready publication,
+but refreshing an address at one commit never moves to a newer commit. Failed uploads do not replace
 the latest ready publication. An unpublished branch uses the reference stage
 that [Viewer builds](./viewer-builds.md#references-without-a-ready-publication) defines.
 A build check (`docs/protocol/cloud/changes-check-builds.md`) links its build route
@@ -231,8 +230,8 @@ settings are its panes, not pages. Docs and Changelog open the site's `/docs/`
 and `/changelog/`, as
 [Marketing site](./marketing-site.md#links-from-the-app-to-the-site) defines.
 The only full pages outside the viewer are account entry and onboarding, which
-end by opening the new project's viewer with its build or publishing card until
-the first publication arrives.
+end by opening the new project's viewer with its default branch's view
+sandbox until the first publication arrives.
 
 The package host contract, the mapping of the cloud actions into the package's
 three top-bar slots, and the mockup representation are in [Viewer

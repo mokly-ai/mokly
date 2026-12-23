@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, VecDeque};
 use mokly_model::review_affected::ReviewSide;
 use serde::{Deserialize, Serialize};
 
+use crate::token_change;
+
 /// Unevaluated condition kinds retained in authored nesting order.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -65,7 +67,7 @@ pub struct Rule {
     pub conditions: Vec<Condition>,
     /// Present on a selector-less rule.
     pub at_rule: Option<AtRule>,
-    /// Complete normalized custom declarations, used by the keep rule.
+    /// Complete normalized custom declarations used to classify the change.
     pub custom: Vec<String>,
     /// URL and import identities, used by the changed-reference keep rule.
     pub references: Vec<String>,
@@ -93,9 +95,27 @@ pub struct RuleChange {
     pub before: Option<Rule>,
     /// Original occurrence on the current side.
     pub after: Option<Rule>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    token_names: Option<Vec<String>>,
 }
 
 impl RuleChange {
+    /// Record the rule occurrence and compute its changed token names once.
+    pub fn new(before: Option<Rule>, after: Option<Rule>) -> Self {
+        let mut change = Self {
+            before,
+            after,
+            token_names: None,
+        };
+        change.token_names = token_change::names(&change);
+        change
+    }
+
+    /// Names with different declaration values or presence in a token-only change.
+    pub fn token_names(&self) -> Option<&[String]> {
+        self.token_names.as_deref()
+    }
+
     /// Cross-stylesheet identity excludes conditions, paths, and ordinals.
     pub fn identity(&self) -> BorrowedRuleIdentity<'_> {
         (
@@ -108,7 +128,7 @@ impl RuleChange {
         )
     }
 
-    /// A changed custom declaration, kept wherever the rule's selector matches.
+    /// Whether the normalized custom declarations differ between the sides.
     pub fn custom_changed(&self) -> bool {
         listed(&self.before, |rule| &rule.custom) != listed(&self.after, |rule| &rule.custom)
     }
@@ -150,6 +170,14 @@ pub enum RuleDiff {
     },
     /// Both sides' failures in before/after order.
     Unresolved(Vec<RuleFailure>),
+}
+
+impl RuleDiff {
+    /// Whether any occurrence needs a document's token readers.
+    pub fn has_token_changes(&self) -> bool {
+        matches!(self, Self::Resolved { added, removed, changed }
+            if added.iter().chain(removed).chain(changed).any(|rule| rule.token_names().is_some()))
+    }
 }
 
 /// Cancel equal occurrences first, then pair equal selector and condition keys.
@@ -205,25 +233,19 @@ pub fn diff(before: &ParsedCss, after: &ParsedCss) -> RuleDiff {
     {
         if let Some(previous) = remaining.get_mut(&key(rule)).and_then(VecDeque::pop_front) {
             used_before[previous] = true;
-            changed.push(RuleChange {
-                before: Some(before[previous].clone()),
-                after: Some(rule.clone()),
-            });
+            changed.push(RuleChange::new(
+                Some(before[previous].clone()),
+                Some(rule.clone()),
+            ));
         } else {
-            added.push(RuleChange {
-                before: None,
-                after: Some(rule.clone()),
-            });
+            added.push(RuleChange::new(None, Some(rule.clone())));
         }
     }
     let removed = before
         .iter()
         .enumerate()
         .filter(|(i, _)| !used_before[*i])
-        .map(|(_, rule)| RuleChange {
-            before: Some(rule.clone()),
-            after: None,
-        })
+        .map(|(_, rule)| RuleChange::new(Some(rule.clone()), None))
         .collect();
     RuleDiff::Resolved {
         added,

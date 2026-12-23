@@ -99,7 +99,6 @@ async function slotInput(drawn: Drawn): Promise<SlotInput> {
     project,
     subject: subjectOf(drawn),
     newBranch: drawn.newBranch ?? { kind: "hidden" },
-    view: "all",
     overlayOpen: drawn.overlayOpen ?? false,
     agentCurrent: drawn.agentCurrent ?? false,
     placement: barPlacement(false),
@@ -148,24 +147,15 @@ async function pillTitle(author: string | null): Promise<string> {
   );
 }
 
-test("a pull request's author leads the publication's state", async () => {
-  assert.equal(
-    await pillTitle("octocat"),
-    "#8 Retain the author login, octocat · Ready, 76d15b6",
-  );
+test("a pull request's pill names its title and short SHA, and no author or state", async () => {
+  for (const author of ["octocat", null])
+    assert.equal(
+      await pillTitle(author),
+      "#8 Retain the author login, 76d15b6",
+    );
 });
 
-test("a pull request without an observed author names no author", async () => {
-  // An author would lead the phrase, attached by a separator of its own. The
-  // phrase leading with the state says nothing was put where the author is
-  // not known.
-  assert.equal(
-    await pillTitle(null),
-    "#8 Retain the author login, Ready, 76d15b6",
-  );
-});
-
-test("on an agent branch the pill says what the stage shows, and only Paused names the short SHA of the publication on it", async () => {
+test("on an agent branch the pill names the short SHA of a publication on the stage, and nothing of the sandbox", async () => {
   const link = { id: "link", online: true, serve: "ready" } as const;
   const sandbox = (
     state: AgentBranch["sandbox"]["state"],
@@ -176,46 +166,47 @@ test("on an agent branch the pill says what the stage shows, and only Paused nam
   const onStage = { kind: "publication", publication: shown } as const;
   const running = buildFixture({ state: "running", branch: "jo/lima-1a2b" });
   const card = { kind: "build", buildId: running.id, route: false } as const;
+  const name = "jo/lima-1a2b";
+  const withSha = name + ", 76d15b6";
   const cases: [
     string,
     AgentBranch["sandbox"],
     AgentBranchEntry["stage"],
     string,
   ][] = [
-    ["live screens", sandbox("running"), live, "Live"],
-    ["live screens while it installs", sandbox("starting"), live, "Live"],
-    // The stage keeps the live screens over an offline link, and they no
-    // longer follow the sandbox.
+    // The live screens have no commit of their own.
+    ["live screens", sandbox("running"), live, name],
+    ["live screens while it installs", sandbox("starting"), live, name],
     [
       "live screens over an offline link",
       sandbox("running", { ...link, online: false }),
       live,
-      "Starting",
+      name,
     ],
-    ["a start", sandbox("starting", null), onStage, "Starting"],
+    ["a start", sandbox("starting", null), onStage, withSha],
     [
       "serve starting",
       sandbox("running", { ...link, serve: "starting" }),
       onStage,
-      "Starting",
+      withSha,
     ],
-    ["no link", sandbox("running", null), onStage, "Starting"],
-    ["a pause", sandbox("paused", null), onStage, "Paused, 76d15b6"],
+    ["no link", sandbox("running", null), onStage, withSha],
+    ["a pause", sandbox("paused", null), onStage, withSha],
     // Beside the card of a build that the branch's address shows, the pill
-    // says the sandbox's state, not the build's.
-    ["a loss beside a build card", sandbox("lost", null), card, "Paused"],
+    // names no publication.
+    ["a loss beside a build card", sandbox("lost", null), card, name],
   ];
-  for (const [name, state, stage, said] of cases) {
+  for (const [title, state, stage, said] of cases) {
     const html = await publicationSlot({
       pullRequest: null,
       agent: {
         kind: "agent-branch",
-        branch: agentBranch({ name: "jo/lima-1a2b", sandbox: state }),
+        branch: agentBranch({ name, sandbox: state }),
         stage,
       },
       ...(stage.kind === "build" ? { build: running } : {}),
     });
-    assert.equal(titleOf(html), "jo/lima-1a2b, " + said, name);
+    assert.equal(titleOf(html), said, title);
   }
 });
 

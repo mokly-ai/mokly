@@ -2,6 +2,7 @@ import type { Viewport } from "@mokly/mokly";
 
 import { defaultBranch, turn } from "../../../fixtures/agent-session";
 
+import { attachmentsPath } from "./agent-attachment-screens";
 import { FinishedPanel } from "./agent-branch-panel";
 import { AgentPage } from "./agent-page";
 import type { ShownBranch } from "./agent-page";
@@ -34,7 +35,8 @@ export const mainBranch: ShownBranch = {
 /**
  * The canonical drawing: Cal's agent branch with its two session tabs after
  * a turn that changed two files and pushed one commit, with Open pull
- * request, and its live screens on the stage.
+ * request, and its live screens on the stage. Its clip leads to the drawing
+ * of the files that the device's file picker gave.
  */
 export function AgentScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -42,7 +44,13 @@ export function AgentScreen({ viewport }: { viewport: Viewport }) {
       viewport={viewport}
       screen={agentPath}
       stage={{ kind: "live", edited: true }}
-      panel={<FinishedPanel viewport={viewport} screen={agentPath} />}
+      panel={
+        <FinishedPanel
+          viewport={viewport}
+          screen={agentPath}
+          under={{ kind: "composer", composer: { clip: attachmentsPath } }}
+        />
+      }
     />
   );
 }
@@ -107,7 +115,7 @@ export function AgentEmptyScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * The new branch's sandbox starts: its steps in the log, and the start
+ * The new branch's sandbox starts: Working in the log, and the start
  * branch's screens dimmed on the stage under their note.
  */
 export function AgentLoadingScreen({ viewport }: { viewport: Viewport }) {
@@ -143,25 +151,6 @@ export function AgentWorkingScreen({ viewport }: { viewport: Viewport }) {
       viewport={viewport}
       screen={screen}
       stage={{ kind: "live", edited: false }}
-      panel={<WorkingPanel viewport={viewport} screen={screen} />}
-    />
-  );
-}
-
-/**
- * The first turn runs, and serve's newest rebuild failed after its edit,
- * with no rebuild waiting or running: the stage's tag row says Build failed
- * in place of Live, the pill keeps Live, and the screens stay as the last
- * rebuild that worked left them, without the edit. The reader acts through
- * Claude, in the composer.
- */
-export function AgentBuildFailedScreen({ viewport }: { viewport: Viewport }) {
-  const screen = agentPath + "/build-failed";
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={screen}
-      stage={{ kind: "live", edited: false, build: "failed" }}
       panel={<WorkingPanel viewport={viewport} screen={screen} />}
     />
   );

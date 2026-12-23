@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use mokly_css::attribution::{self, PageObservation};
 use mokly_css::containment::ContainmentPath;
+use mokly_css::document_readers::DocumentReaders;
 use mokly_css::match_tree::{Containment, MatchElement, MatchTree};
 use mokly_css::rule_collection::collect;
 use mokly_css::rule_matching::match_document;
@@ -49,6 +50,7 @@ fn page(component: &str, regions: &[(&str, bool)], source: &str) -> PageObservat
         ),
         Some(&tree),
         Some(&tree),
+        &DocumentReaders::default(),
     );
     PageObservation {
         component: Some(component.into()),

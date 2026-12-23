@@ -31,7 +31,7 @@ test("Vite style wrappers keep linked dependencies external and collect their CS
       import { defineScreen } from "@mokly/mokly";
       const Button = styled.button\`color:purple;\`;
       export const screen = defineScreen({
-        path: "style", title: "Style", description: "", relatedDocs: [],
+        path: "style", title: "Style", description: "",
         render: () => <Button>Linked style</Button>,
       });
     `,

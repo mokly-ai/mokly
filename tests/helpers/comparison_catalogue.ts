@@ -118,13 +118,13 @@ async function writeSide(root: string, side: Side): Promise<void> {
     screen("Changed screen", content(side)),
   );
   await write(root, "theme.css", `.accent { color: ${accentColor[side]}; }\n`);
-  // Only the custom property changes. The canvas rule is the same on both
+  // Only the root accent colour changes. The canvas rule is the same on both
   // sides, but only Before's markup matches it, so each version has its own
   // canvas colour.
   await write(
     root,
     "changed.css",
-    `:root { --page-tint: ${before ? "rgb(250, 250, 250)" : "rgb(244, 246, 250)"}; }\nhtml:has(main.shorter) { background: rgb(250, 240, 230); }\n`,
+    `:root { accent-color: ${before ? "rgb(250, 250, 250)" : "rgb(244, 246, 250)"}; }\nhtml:has(main.shorter) { background: rgb(250, 240, 230); }\n`,
   );
   await write(
     root,

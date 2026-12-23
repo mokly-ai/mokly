@@ -1,5 +1,6 @@
 //! Attribution keeps bundle-side categories and lowercase public axes.
 
+use mokly_model::message_text::MessageText;
 use serde_json::json;
 
 use crate::error::{Error, FailureKind};
@@ -59,7 +60,9 @@ fn postcss_timeout_diagnostic_includes_last_known_phases() {
         Error::RequestTimeout {
             call: Box::new(call),
             deadline_ms: 60_000,
-            phase: Some("PostCSS phases: stylesheet-run=running at 123ms".into()),
+            phase: Some(
+                MessageText::new().input("PostCSS phases: stylesheet-run=running at 123ms"),
+            ),
         }
         .diagnostic()
         .unwrap()

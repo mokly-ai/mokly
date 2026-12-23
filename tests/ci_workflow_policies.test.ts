@@ -19,9 +19,8 @@ import { repositoryRoot } from "./helpers/fixture.js";
 import { publicAutomationFiles } from "./helpers/public_workflows.js";
 
 const CI_WORKFLOW = ".github/workflows/ci.yml";
-const TESTBOX_WORKFLOW = ".github/workflows/blacksmith-testbox.yml";
 const FULL_HISTORY_WORKFLOWS = [CI_WORKFLOW];
-const CHECKOUT_ACTIONS = ["useblacksmith/checkout@", "actions/checkout@"];
+const CHECKOUT_ACTIONS = ["actions/checkout@"];
 const PINNED_REVISION = /@[a-f0-9]{40}$/u;
 const UNTRUSTED_PULL_REQUEST_FIELD =
   /\$\{\{[^}]*github\.event\.pull_request\.(?:head\.ref|labels)/u;
@@ -183,43 +182,6 @@ test("Node version files agree with the package engines and README", async () =>
   );
 });
 
-test("the Testbox toolchain matches the CI toolchain", async () => {
-  const ci = (await readDocument(CI_WORKFLOW)).document;
-  const testbox = (await readDocument(TESTBOX_WORKFLOW)).document;
-  const testboxSteps = stepsOf(testbox);
-  const repository =
-    Object.values(ci.jobs ?? {}).find((job) =>
-      job.steps?.some((step) => step.name === "Run repository verification"),
-    )?.steps ?? [];
-  const nativeSteps =
-    Object.values(ci.jobs ?? {}).find((job) =>
-      job.steps?.some((step) =>
-        /cargo xtask check --suite native/.test(step.run ?? ""),
-      ),
-    )?.steps ?? [];
-  const nodeVersion = namedStep(
-    testboxSteps,
-    "Set up Node.js",
-    TESTBOX_WORKFLOW,
-  ).with?.["node-version"];
-  assert.equal(
-    nodeVersion,
-    namedStep(nativeSteps, "Set up Node.js", CI_WORKFLOW).with?.[
-      "node-version"
-    ],
-  );
-  assert.equal(nodeVersion, TESTED_NODE_VERSIONS[0]);
-  for (const name of ["Set up npm", "Set up Rust"]) {
-    const expected = namedStep(repository, name, "ci.yml repository job").run;
-    assert.ok(expected, `the CI repository job's "${name}" step runs a script`);
-    assert.equal(
-      namedStep(testboxSteps, name, TESTBOX_WORKFLOW).run,
-      expected,
-      `the Testbox "${name}" step must match the CI repository job`,
-    );
-  }
-});
-
 test("shared example servers use the reserved unavailable base", () => {
   const args = exampleServerCommand();
   assert.equal(args[args.indexOf("--base") + 1], EXAMPLE_BASE);
@@ -252,19 +214,6 @@ function isCheckout(step: AutomationStep): boolean {
 
 function installsDependencies(step: AutomationStep): boolean {
   return /^\s*npm ci\b/mu.test(step.run ?? "");
-}
-
-function namedStep(
-  steps: readonly AutomationStep[],
-  name: string,
-  owner: string,
-): AutomationStep {
-  const [step, ...others] = steps.filter(
-    (candidate) => candidate.name === name,
-  );
-  assert.ok(step, `${owner} must have a "${name}" step`);
-  assert.equal(others.length, 0, `${owner} must have one "${name}" step`);
-  return step;
 }
 
 async function readDocument(

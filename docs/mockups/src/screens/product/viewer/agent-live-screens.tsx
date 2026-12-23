@@ -1,6 +1,5 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { agentCopy } from "../../../fixtures/agent-copy";
 import { agentBranch } from "../../../fixtures/agent-session";
 
 import { agentPath } from "./agent-tabs";
@@ -16,8 +15,8 @@ import { StandalonePage } from "./standalone-page";
 /**
  * The session host refused the screen cookie of Cal's live agent branch,
  * which another press can still fix. The live screens cannot mount, so the
- * cloud's bar names the branch as Live above the stage's one card, as it
- * does for a publication whose host refused the reader.
+ * cloud's bar names the branch above the stage's one card, as it does for a
+ * publication whose host refused the reader.
  */
 // status: "ahead" (agent sessions)
 export function AgentLiveRefusedScreen({ viewport }: { viewport: Viewport }) {
@@ -27,7 +26,7 @@ export function AgentLiveRefusedScreen({ viewport }: { viewport: Viewport }) {
       state="default"
       screen={agentPath + "/live-refused"}
       subject={agentBranch.name}
-      publicationMeta={{ state: "live", detail: agentCopy.states.live }}
+      publicationMeta={{}}
       stage={<StageAccessRefused source="live" />}
     />
   );

@@ -58,9 +58,9 @@ export type Repository = Schemas["Repository"];
 export type Installation = Schemas["Installation"];
 /** The Mokly configurations found on an installed repository's default branch. */
 export type ConfigPaths = Schemas["ConfigPaths"];
-/** A branch of the project's repository, with its newest ready publication. */
+/** A branch of the project's repository, with its ready target. */
 export type Branch = Schemas["Branch"];
-/** A pull request of the bound repository, with its newest ready publication. */
+/** A pull request of the bound repository, with its ready target. */
 export type PullRequest = Schemas["PullRequest"];
 /** One immutable publication attempt and what the stage can do with it. */
 export type Publication = Schemas["Publication"];
@@ -84,7 +84,10 @@ export type BuildState = Schemas["BuildState"];
 export type BuildStep = Schemas["BuildStep"];
 /** Why a failed or timed-out build ended. */
 export type BuildFailure = Schemas["BuildFailure"];
-/** Why a requested pull request cannot build, as `build-ineligible` names it. */
+/**
+ * Why a pull request cannot build or get a view sandbox, as
+ * `build-ineligible` and `view-sandbox-ineligible` name it.
+ */
 export type IneligibleCause = Schemas["IneligibleCause"];
 /** A reference's newest build in any state, as its own row carries it. */
 export type BuildSummary = Schemas["BuildSummary"];

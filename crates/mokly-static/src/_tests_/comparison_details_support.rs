@@ -47,7 +47,7 @@ fn entry(path: &str, kind: EntryKind) -> ModelEntry {
     };
     let title = if path == "button" { "Button" } else { path };
     ModelEntry {
-        metadata: serde_json::from_value(json!({"path":path,"title":title,"description":"","tags":[],"relatedDocs":[],"isIndex":false,"source":{"path":"specs/input.html","line":1,"column":1},"rootIndex":0})).unwrap(),
+        metadata: serde_json::from_value(json!({"path":path,"title":title,"description":"","tags":[],"isIndex":false,"source":{"path":"specs/input.html","line":1,"column":1},"rootIndex":0})).unwrap(),
         content: match kind {
             EntryKind::Component => EntryContent::Component { visual, element: None, slots: vec![], supplied_slots: vec![], from_stories: false, story: None },
             _ => EntryContent::Screen { visual, address: None, use_case_paths: vec![] },

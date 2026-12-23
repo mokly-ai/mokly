@@ -29,7 +29,7 @@ import {
   modeButton,
   outcomeLines,
 } from "./comparison_ui.js";
-import { openInspectFold, openPanelTab } from "./workspace_actions.js";
+import { openPanelTab, openUsage } from "./workspace_actions.js";
 
 const test = additionsCopyTest(
   "browser-implementation",
@@ -99,8 +99,8 @@ test("desktop: a component changed only where it is used says so before any comp
   await expect(evidence).not.toContainText("Rendered content changed.");
   expect(documents).toEqual([]);
 
-  const usage = await openInspectFold(page, "usage");
-  const affected = usage.locator("[data-usage-section='affected'] a");
+  const usage = await openUsage(page);
+  const affected = usage.locator("[data-inspect-section='affected'] a");
   // The link opens the instance's own view of the consuming screen in its
   // comparison, which the screen offers while it stays Unmodified.
   await expect(affected.first()).toHaveAttribute(

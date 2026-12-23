@@ -19,8 +19,8 @@ import { canvasFrameViolations } from "./viewer-measures";
 /**
  * The ready canvas of a branch's publication: the frames of the current
  * screen with the view that each shows, the floating catalogue, the right
- * panel, the compact layout's entry bar and dock, and the package's search
- * in the bar, each control a native control or a picture of itself. The
+ * panel, the compact layout's entry bar and dock, and the package's closed
+ * search in the catalogue, each control a native control or a picture of itself. The
  * chrome around every viewer screen is checked in `viewer.spec.ts`.
  */
 
@@ -59,7 +59,7 @@ const frameDocument = {
 for (const viewport of ["desktop", "mobile"] as const)
   for (const scheme of ["light", "dark"] as const) {
     const url = pathToFileURL(
-      screenFile("product/viewer/standalone", viewport, scheme),
+      screenFile("app/viewer/branch", viewport, scheme),
     ).href;
     const label = `${viewport} ${scheme}` as const;
     const size = {
@@ -162,29 +162,26 @@ for (const viewport of ["desktop", "mobile"] as const)
         await expect(
           page.getByRole("button", { name: publication.branch }),
         ).toBeVisible();
-        // At 390px the package's search field is its own search button, as
-        // in the app, drawn as a picture of itself because a static search
-        // never opens, and a wider bar shows the field in its place.
+        // The catalogue's search is closed, and its toggle is a picture of
+        // itself, because a static search never opens. At 390px it stands in
+        // the closed sheet, and no part of the bar searches the catalogue.
         const search = viewer.getByRole("img", {
           name: "Search catalogue",
           exact: true,
         });
-        const field = viewer.getByRole("searchbox", {
-          name: "Search catalogue",
-        });
-        await expect(search).toBeVisible({ visible: viewport === "mobile" });
-        await expect(field).toBeVisible({ visible: viewport === "desktop" });
+        await expect(search).toBeVisible({ visible: viewport === "desktop" });
+        await expect(
+          viewer.getByRole("banner").getByLabel("Search catalogue"),
+        ).toHaveCount(0);
+        await expect(
+          viewer.getByRole("searchbox", { name: "Search catalogue" }),
+        ).toBeHidden();
         await expect(
           viewer.getByRole("button", {
             name: "Search catalogue",
             includeHidden: true,
           }),
         ).toHaveCount(0);
-        if (viewport === "mobile") {
-          const box = await search.boundingBox();
-          expect(box?.width).toBe(30);
-          expect(box?.height).toBe(30);
-        }
       },
     );
 
@@ -205,9 +202,7 @@ test("History's glyph form keeps its name and its tooltip, which the control pol
   page,
 }) => {
   const input = controlPolicyInput();
-  const url = pathToFileURL(
-    screenFile("product/viewer/standalone", "desktop"),
-  ).href;
+  const url = pathToFileURL(screenFile("app/viewer/branch", "desktop")).href;
   for (const [part, problem] of [
     ["aria-label", "action label required"],
     ["title", "icon-only action needs its name as its tooltip"],
@@ -230,10 +225,7 @@ test("History's glyph form keeps its name and its tooltip, which the control pol
 });
 
 /** The drawings of the right panel on Inspect and on the cloud's Agent tab. */
-const panelPaths = [
-  "product/viewer/standalone",
-  "product/viewer/standalone/agent",
-] as const;
+const panelPaths = ["app/viewer/branch", "app/viewer/branch/agent"] as const;
 
 /**
  * The right panel's width on each side of the package's 73.75rem panel step,
@@ -279,7 +271,7 @@ test("the frames stay clear of the right panel on Inspect and the Agent tab", as
 test("the narrowest Agent panel shows the full pull request action", async ({
   page,
 }) => {
-  const path = "product/viewer/standalone/agent/from-main";
+  const path = "app/viewer/branch/agent/from-main";
   await page.goto(pathToFileURL(screenFile(path, "desktop")).href);
   const panel = page.locator('[data-floating-panel="right"]');
   // The static drawing has no drag handler. Apply the viewer's minimum width.

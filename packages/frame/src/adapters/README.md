@@ -41,6 +41,12 @@ gives their requirements.
   — `postMessageAdapter`, the opt-in adapter for documents on a separate
   origin. It runs the handshake and the session of a mount, and it joins the
   inspection methods, the element methods, `inspect`, and the state channel.
+- [`frame_navigation.ts`](./frame_navigation.ts) — `hostedFrameUrl`, the
+  address of a cross-origin document with its `mokly-host` parameter,
+  `frameOpening`, the opening with that address, `trackFrameLoads`, which
+  records when a frame has loaded, and `loadFrame`, which navigates a frame
+  unless it still loads that address, from its opening or from an earlier
+  mount
 - [`temporary_post_message_adapter.ts`](./temporary_post_message_adapter.ts)
   — `temporaryPostMessageAdapter` mounts a control preview on a separate
   origin.
@@ -55,8 +61,8 @@ gives their requirements.
   replaced call of a usage update, and gives a waiting state the next free
   request slot
 - [`earlier_probe.ts`](./earlier_probe.ts) — the
-  version 7, 6, 5, 4, and 3 handshakes and the check of their replies, through
-  which `postMessageAdapter` runs a session of version 7, 6, 5, or 4 and
+  version 8, 7, 6, 5, 4, and 3 handshakes and the check of their replies, through
+  which `postMessageAdapter` runs a session of version 8, 7, 6, 5, or 4 and
   rejects a version 3 page with `version`.
 - [`message_elements.ts`](./message_elements.ts) —
   the element methods in wire version 7 and later and the check that a boundary

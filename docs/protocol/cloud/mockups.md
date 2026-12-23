@@ -56,41 +56,40 @@ invalid. Canonical entries never author `path`; the package's path override
 exists for other consumers. This root has no index entry.
 No title, export name or kind changes identity.
 
-| Source below `src/entries/`                  | Entry path                       |
-| -------------------------------------------- | -------------------------------- |
-| `design/tokens.mockup.tsx`                   | `design/tokens`                  |
-| `design/button.mockup.tsx`                   | `design/button`                  |
-| `design/email/sign-in.mockup.tsx`            | `design/email/sign-in`           |
-| `design/site/home.mockup.tsx`                | `design/site/home`               |
-| `product/account/sign-in/index.mockup.tsx`   | `product/account/sign-in`        |
-| `product/settings/billing/index.mockup.tsx`  | `product/settings/billing`       |
-| `product/settings/billing/trial.mockup.tsx`  | `product/settings/billing/trial` |
-| `product/viewer/standalone/index.mockup.tsx` | `product/viewer/standalone`      |
-| `flows/product-browse.mockup.tsx`            | `flows/product-browse`           |
+| Source below `src/entries/`             | Entry path                   |
+| --------------------------------------- | ---------------------------- |
+| `tokens.mockup.tsx`                     | `tokens`                     |
+| `forms/button.mockup.tsx`               | `forms/button`               |
+| `email/sign-in.mockup.tsx`              | `email/sign-in`              |
+| `marketing-site/home.mockup.tsx`        | `marketing-site/home`        |
+| `app/account/sign-in/index.mockup.tsx`  | `app/account/sign-in`        |
+| `app/settings/billing/index.mockup.tsx` | `app/settings/billing`       |
+| `app/settings/billing/trial.mockup.tsx` | `app/settings/billing/trial` |
+| `app/viewer/branch/index.mockup.tsx`    | `app/viewer/branch`          |
+| `app/flows/browse.mockup.tsx`           | `app/flows/browse`           |
 
 A single-file screen may keep its filename when that already gives the desired
 leaf. Directory owners use `index.mockup.tsx`. The four product flows live in
-`flows/product-onboarding.mockup.tsx`, `flows/product-browse.mockup.tsx`,
-`flows/product-invitation.mockup.tsx` and
-`flows/product-private-project.mockup.tsx`.
+`app/flows/onboarding.mockup.tsx`, `app/flows/browse.mockup.tsx`,
+`app/flows/invitation.mockup.tsx` and
+`app/flows/private-project.mockup.tsx`.
 
 Each parent draws its canonical screen. Its at most four states use required
-`slug` values such as `empty`, `loading`, `error`, in authored order. Each
-state is a variant that overrides top-level props of its parent, such as a
-state prop, and shares the parent's render instead of declaring its own.
-A variant path is `<parent-path>/<slug>`; variant `index` does
-not collapse. A variant cannot declare `path` or nested variants. Screen
-variants inherit address, color schemes, related docs and tags unless they
-override them; flow membership never inherits. A further situation is a sibling
-screen in that owner's directory. A situation can own a directory too:
-`product/viewer/standalone/build/index.mockup.tsx` owns the build details, and
-the situations declared its siblings are screens beside it, never its
-variants. Component variants use slugs such as
-`primary`, with the same path rule.
+`slug` values such as `empty`, `loading`, `error`, in authored order. Each state
+is a variant that overrides top-level props of its parent, such as a state prop,
+and shares the parent's render instead of declaring its own. A variant path is
+`<parent-path>/<slug>`; variant `index` does not collapse. A variant cannot
+declare `path` or nested variants. Screen variants inherit address, color
+schemes and tags unless they override them; flow membership never inherits. A
+further situation is a sibling screen in that owner's directory. A situation can
+own a directory too: `app/viewer/branch/build/index.mockup.tsx` owns the build
+details, and the situations declared its siblings are screens beside it, never
+its variants. Component variants use slugs such as `primary`, with the same path
+rule.
 
-The catalogue uses slug-derived titles and default order for Design, Site,
-Flows, Product, Account, Recovery, Settings and Viewer. It needs no
-`_folder.json` records for these folders.
+The catalogue uses slug-derived titles and default order for App, Email,
+Marketing site, Account, Settings, Flows, Viewer, Branch, Menus and Pull
+request. It needs no `_folder.json` records for these folders.
 A folder that owns an index screen or component takes that entry's title. The
 folder stays a folder row, and the entry is its first child row.
 The callback index has the title `Sign-in link · Pending`.
@@ -101,11 +100,19 @@ catalogue authors no folder record and no `movedFrom` hint: folder metadata
 changes presentation, never identity, and directory owners use the single
 filename convention `index.mockup.tsx`.
 
-Design holds Tokens, registered components, the Site folder with its tour,
-and the Email folder. The delivered sign-in and invitation screens use the
-`email` and `folio` tags in both viewports and schemes. They have no variants
-because a delivered document has one state, per [Email](./email.md). Flows
-holds product journeys; Product holds Account, Recovery, Settings and Viewer.
+The top of the Specs section holds four entries: App, Marketing site, Email
+and Design tokens. App holds the Flows of product journeys, Account, Settings,
+Viewer and the Not found screen. Viewer holds the cloud's Branch, Pull
+request and Menus folders, and the design part adds the shell's features
+beside them, as [Mockup catalogues](../repository-mockup-catalogues.md) says.
+The registered components sit in six groups at the top of the Components
+section: Content, Forms, Illustrations, Layout, Settings and Status. The design part adds
+Viewer beside them. Only App screens render them, so an App
+folder above the groups would add nothing to the Components section. Marketing
+site holds the site with its tour. The delivered sign-in
+and invitation screens use the `email` and `folio` tags in both viewports and
+schemes. They have no variants because a delivered document has one state,
+per [Email](./email.md).
 The Review family is deferred. The package's one path tree presents Specs and
 Components. [Product mockups](./product-mockups.md) defines current paths and
 states.
@@ -180,15 +187,15 @@ are plain JSON data. React content belongs in declared `slots`, and a saved
 variant supplies its slot content through its `slots` map.
 Expose finite choices through `enum` or `oneOf` constants and appropriate
 `controls`. Saved variants use a required slug and derive
-`<component-path>/<slug>`, such as `design/button/primary`. Render every
+`<component-path>/<slug>`, such as `forms/button/primary`. Render every
 variant in both viewports and themes; keep each component to five saved
 variants.
 
-`design/textarea` draws the composer of the agents panel.
-`design/comment-thread` is registered with its saved variants and has no
-owning screen until the review phase; `design/switch` draws the project pane's
+`forms/textarea` draws the composer of the agents panel.
+`content/comment-thread` is registered with its saved variants and has no
+owning screen until the review phase; `forms/switch` draws the project pane's
 Automatic builds setting.
-`design/review-illustration` is Design-only material with five saved variants
+`illustrations/review-illustration` is Design-only material with five saved variants
 and no screen consumer; StatusDot and Skeleton keep their Design variants. The
 illustration uses paper and contains fictional design material with an
 accessible illustration label; decorative motifs are hidden from assistive

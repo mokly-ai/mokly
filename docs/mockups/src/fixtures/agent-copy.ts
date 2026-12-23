@@ -65,17 +65,9 @@ export const agentCopy = {
       ", in the same sandbox as the other sessions of this branch.",
   },
   startsFrom: (branch: string) => "Starts a new branch from " + branch,
-  /** What the pill says of an agent branch's sandbox. */
-  states: { live: "Live", starting: "Starting", paused: "Paused" },
   /** The note over the start branch's screens while the sandbox starts. */
   stageNote: (branch: string) =>
     "Screens of " + branch + " until the live screens start",
-  /**
-   * What the stage's tag row says in place of Live while serve's newest
-   * rebuild failed and none waits or runs.
-   */
-  buildFailed: "Build failed",
-  starting: "Starting the sandbox",
   /** The name of a session's log, which a keyboard reader scrolls. */
   log: "Conversation",
   /** The line that folds a turn's work, and the line of a subagent's thread. */
@@ -119,8 +111,6 @@ export const agentCopy = {
     retry: "Try again",
     stop: "Stop",
     attach: "Attach files",
-    /** What the clip's popover says, because the clip attaches nothing. */
-    attachSoon: "Coming soon",
     /**
      * The composer's first choice, Opus at High, which the model menu's face
      * shows. A model is named by its tier alone, because the runner's pin

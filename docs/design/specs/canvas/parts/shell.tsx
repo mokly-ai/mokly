@@ -15,7 +15,7 @@ import {
   useDesignNavigation,
 } from "../../parts/design_navigation.js";
 import { DepictedTabScope } from "../../parts/sketch_links.js";
-import { TopBar } from "../../parts/top_bar.js";
+import { TopBar, type TopBarPeople } from "../../parts/top_bar.js";
 
 import { CanvasCatalogue, type CatalogueView } from "./catalogue.js";
 import { CANVAS_PAGES, type CanvasDestination } from "./destinations.js";
@@ -24,16 +24,6 @@ import { RightPanel, type PanelTab } from "./panel.js";
 
 /** The sheet that a compact artboard shows open. */
 export type CanvasSheet = "catalogue" | "panel";
-
-/** The search field's query and the tag picker of the top bar. */
-export interface CanvasSearch {
-  /** The query in the search field, such as `tag:forms`. */
-  value?: string | undefined;
-  /** The tag that the query enters, whose chip the picker marks. */
-  activeTag?: string | undefined;
-  /** The tag picker open under the search field. */
-  pickerOpen?: boolean | undefined;
-}
 
 /**
  * The selected entry, which the right panel shows, with its selected tab and
@@ -52,7 +42,7 @@ type CanvasSelected =
 type CanvasShellProps = CanvasSelected & {
   design: CanvasDestination;
   viewport: ArtboardViewport;
-  /** The catalogue's filter and its selected row. */
+  /** The catalogue's filter, its search and its selected row. */
   catalogue: CatalogueView;
   /** The sheet that the compact form shows open. */
   sheet?: CanvasSheet | undefined;
@@ -67,8 +57,8 @@ type CanvasShellProps = CanvasSelected & {
    * which the compact form draws a component's frames.
    */
   compactZoom?: number | undefined;
-  /** The top bar's search query and tag picker; an empty, closed field by default. */
-  search?: CanvasSearch | undefined;
+  /** The others who have the project open, whom the cloud's bar shows. */
+  people?: TopBarPeople | undefined;
   /** The stage on the canvas. */
   children: ReactNode;
 };
@@ -129,15 +119,15 @@ export function CanvasShell(props: CanvasShellProps) {
 /**
  * The package top bar, which draws no menu, as the shell's bar does: the
  * dock's Catalogue opens the catalogue sheet, and the sheet's close control
- * closes it. Its brand opens the Canvas home.
+ * closes it. Its brand opens the Canvas home. It is the cloud's bar, with the
+ * cloud's controls in its host slots, unless the design stands in the npm
+ * package's Serve scope.
  */
-function CanvasTopBar({ search, viewport }: CanvasShellProps) {
+function CanvasTopBar({ people, viewport }: CanvasShellProps) {
   return (
     <TopBar
-      activeTag={search?.activeTag}
       links={{ brand: CANVAS_PAGES.home }}
-      searchValue={search?.value}
-      tagPickerOpen={search?.pickerOpen}
+      people={people}
       viewport={viewport}
     />
   );
@@ -210,7 +200,9 @@ function CanvasWork(props: CanvasShellProps) {
       <div className="cv-dock-place">
         <phoneDock.Component
           moklyInstance={dockInstance}
-          catalogueDestination={CANVAS_PAGES.catalogue}
+          catalogueDestination={
+            transitions.catalogueSheet ?? CANVAS_PAGES.catalogue
+          }
           {...optional("tab", props.tab)}
           {...optional("tabDestination", transitions.panelSheet)}
           {...optional(

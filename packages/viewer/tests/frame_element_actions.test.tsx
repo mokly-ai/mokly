@@ -5,7 +5,7 @@ import { act } from "@testing-library/react";
 
 import { FrameError } from "@mokly/frame/internal";
 
-import type { ViewerMarker } from "../src/host/types.js";
+import type { ElementRef, ViewerMarker } from "../src/host/types.js";
 
 import { flush } from "./data_fakes.js";
 import {
@@ -27,15 +27,21 @@ test("element markers measure the visible union and report hidden or unavailable
   };
   const host = await elementHost(t, { mounted });
   const element = host.element;
+  // A host passes back what it stored, which the types cannot check.
+  const stored = null as unknown as ElementRef;
   const markers: readonly ViewerMarker[] = [
     { id: "present", element, content: <span>Comment</span> },
     { id: "wrong-scope", element: { ...element, stepIndex: 0 }, content: null },
     { id: "unmatched", element: { ...element, tag: "aside" }, content: null },
+    { id: "null", element: stored, content: null },
+    null as unknown as ViewerMarker,
   ];
   const states = [
     { id: "present", status: "visible", match: "exact" },
-    { id: "wrong-scope", status: "unavailable" },
-    { id: "unmatched", status: "unavailable" },
+    { id: "wrong-scope", status: "unavailable", cause: "other-view" },
+    { id: "unmatched", status: "unavailable", cause: "absent" },
+    { id: "null", status: "unavailable", cause: "unknown" },
+    { id: "", status: "unavailable", cause: "unknown" },
   ];
   host.update(markers);
   await settleGeometry();
@@ -107,7 +113,7 @@ test("a retargeted element marker is unavailable while its new list is held", as
   await entered.promise;
   await settleGeometry();
   assert.deepEqual(host.markerStates.at(-1), [
-    { id: "comment", status: "unavailable" },
+    { id: "comment", status: "unavailable", cause: "pending" },
   ]);
   assert.equal(host.rendered.queryByText("comment"), null);
   release.resolve();
@@ -150,7 +156,7 @@ test("an unchanged element marker keeps updating while another list is held", as
   host.emit({ type: "geometry" }, "mobile");
   await settleGeometry();
   assert.deepEqual(host.markerStates.at(-1), [
-    { id: "first", status: "unavailable" },
+    { id: "first", status: "unavailable", cause: "pending" },
     { id: "second", status: "visible", match: "exact" },
   ]);
   assert.equal(
@@ -172,7 +178,7 @@ test("element features report a failed list without measuring or scrolling", asy
   host.update([{ id: "comment", element: host.element, content: null }]);
   await settleGeometry();
   assert.deepEqual(host.markerStates.at(-1), [
-    { id: "comment", status: "unavailable" },
+    { id: "comment", status: "unavailable", cause: "unknown" },
   ]);
   await act(async () => {
     await assert.rejects(host.handle().highlightElements([host.element]), {
@@ -208,15 +214,25 @@ test("scroll and highlight require a frame of the description's scope and an ele
   });
   assert.equal(lists, 0);
   const unmatched = { ...host.element, tag: "aside" };
-  await assert.rejects(handle.scrollToElement(unmatched), {
-    code: "missing-instance",
-  });
-  await assert.rejects(handle.highlightElements([unmatched]), {
-    code: "missing-instance",
-  });
+  // A host passes back what it stored, which the types cannot check.
+  const stored = null as unknown as ElementRef;
+  for (const description of [unmatched, stored]) {
+    await assert.rejects(handle.scrollToElement(description), {
+      code: "missing-instance",
+    });
+    await assert.rejects(handle.highlightElements([description]), {
+      code: "missing-instance",
+    });
+  }
   await handle.scrollToElement(host.element);
   assert.deepEqual(calls, [1]);
   assert.equal(lists, 1);
+
+  // A description with an older class scores 9 for the only main.
+  const measures = t.mock.method(mounted, "listElementBoundaries");
+  await handle.scrollToElement({ ...host.element, className: "older" });
+  assert.deepEqual(calls, [1, 1]);
+  assert.equal(measures.mock.callCount(), 0);
 });
 
 async function settleGeometry(): Promise<void> {

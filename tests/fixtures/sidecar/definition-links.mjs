@@ -1,6 +1,6 @@
 import { definePage, mockLink } from "@mokly/mokly";
 
-const metadata = { description: "Definition links.", relatedDocs: [] };
+const metadata = { description: "Definition links." };
 export const destination = definePage({
   ...metadata,
   path: "destination",

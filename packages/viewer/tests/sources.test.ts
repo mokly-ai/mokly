@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { EntryDetailV5 } from "@mokly/model";
+import type { EntryDetailV6 } from "@mokly/model";
 
 import { readDeploymentFile } from "../src/catalogue/deployment_reader.js";
 import {
@@ -204,7 +204,7 @@ test("a detail URL resolves on the artifact origin only", async () => {
   );
   await assert.rejects(
     loadDetailResult(
-      { ...body!, schemaVersion: 2 } as unknown as EntryDetailV5,
+      { ...body!, schemaVersion: 2 } as unknown as EntryDetailV6,
       root,
       signal,
     ),

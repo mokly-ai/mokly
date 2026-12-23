@@ -2,42 +2,41 @@
 
 use mokly_css::attribution::RuleObservation;
 use mokly_css::inline_attribution;
-use mokly_css::match_tree::MatchTree;
-use mokly_css::rule_matching::match_document;
-use mokly_css::syntax;
+use mokly_css::syntax::{self, Reference};
 use mokly_graph::viewer_fonts;
 use mokly_html::tree::{Node, RegionKind};
 use mokly_model::namespace;
 
+use crate::css_documents::ROOT;
+use crate::css_documents::matching::DocumentCss;
 use crate::error::Result;
-use crate::resource_memo::ResourceMemo;
 
 /// Observe the changed ownerless head rules of one view. `sources` are the artifact
 /// paths of the before and after documents, which differ for a moved entry, and
 /// `route` is the evidence source of each observation.
 pub(crate) fn compare(
-    before: Option<&[Node]>,
-    after: Option<&[Node]>,
-    before_tree: Option<&MatchTree>,
-    after_tree: Option<&MatchTree>,
+    [before, after]: [&[Node]; 2],
     sources: [&str; 2],
     route: &str,
-    memo: &dyn ResourceMemo,
+    css: &mut DocumentCss<'_>,
 ) -> Result<Vec<RuleObservation>> {
     let mut left = String::new();
     let mut right = String::new();
-    collect(before.unwrap_or_default(), false, &mut left);
-    collect(after.unwrap_or_default(), false, &mut right);
+    collect(before, false, &mut left);
+    collect(after, false, &mut right);
     if left == right {
         return Ok(Vec::new());
     }
-    let left = faces(&left, sources[0]);
-    let right = faces(&right, sources[1]);
+    let left_references = syntax::references(&left);
+    let right_references = syntax::references(&right);
+    name_faces(&mut left, sources[0], &left_references);
+    name_faces(&mut right, sources[1], &right_references);
     if left == right {
         return Ok(Vec::new());
     }
-    let diff = memo.inline_diff(left.as_bytes(), right.as_bytes())?;
-    let matches = match_document(&diff, before_tree, after_tree);
+    let diff = css.memo.inline_diff(left.as_bytes(), right.as_bytes())?;
+    let matches = css.matching(ROOT, &diff);
+    let [before_tree, after_tree] = css.trees(ROOT);
     Ok(inline_attribution::observe(
         route,
         &matches,
@@ -49,19 +48,17 @@ pub(crate) fn compare(
 /// Name each viewer face by its artifact path. A Markdown document names the
 /// faces through the address of its own route, so its move to another depth
 /// changes no rule.
-fn faces(css: &str, source: &str) -> String {
-    let mut named = css.to_owned();
-    for reference in syntax::references(css).into_iter().rev() {
-        if let Some(face) = viewer_fonts::face(source, &reference)
-            && named.get(reference.start..reference.end).is_some()
+pub(crate) fn name_faces(css: &mut String, source: &str, references: &[Reference]) {
+    for reference in references.iter().rev() {
+        if let Some(face) = viewer_fonts::face(source, reference)
+            && css.get(reference.start..reference.end).is_some()
         {
-            named.replace_range(
+            css.replace_range(
                 reference.start..reference.end,
                 &format!("url(\"{}\")", namespace::viewer(face)),
             );
         }
     }
-    named
 }
 
 fn collect(nodes: &[Node], head: bool, output: &mut String) {

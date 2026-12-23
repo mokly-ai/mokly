@@ -64,7 +64,7 @@ import {defineComponent} from '@mokly/mokly';
 import {createGlobalStyle} from 'styled-components';
 import {buttonRule} from './rules';
 const Styles=createGlobalStyle`${buttonRule}`;
-export const button=defineComponent({title:'Button',description:'',relatedDocs:[],element:'ui-button',
+export const button=defineComponent({title:'Button',description:'',element:'ui-button',
   propSchema:{type:'object',properties:{},additionalProperties:false},props:{},
   render:()=> <><Styles/><button className="button">Button</button></>});
 "#;
@@ -75,7 +75,7 @@ import {createGlobalStyle} from 'styled-components';
 import {button} from './button.mockup';
 import {cardRule} from './rules';
 const Styles=createGlobalStyle`${cardRule}`;
-export const card=defineComponent({title:'Card',description:'',relatedDocs:[],element:'ui-card',
+export const card=defineComponent({title:'Card',description:'',element:'ui-card',
   propSchema:{type:'object',properties:{title:{type:'string'}},required:['title'],additionalProperties:false},
   props:{title:'Preview'},render:props=> <><Styles/><article className="card item">
     <h1>{props.title}</h1><button.Component/></article></>});
@@ -87,7 +87,7 @@ import {createGlobalStyle} from 'styled-components';
 import {stackRule} from './rules';
 import {preview,headStyle} from './settings';
 const Styles=createGlobalStyle`${stackRule}`;
-export const stack=defineComponent({title:'Stack',description:'',relatedDocs:[],element:'ui-stack',
+export const stack=defineComponent({title:'Stack',description:'',element:'ui-stack',
   propSchema:{type:'object',properties:{},additionalProperties:false},props:{},slots:['children'],
   render:props=> <>{headStyle ? (!props.children && <style>{stackRule}</style>) : <Styles/>}
     <div className="stack">{props.children ?? (preview ? <><i className="item">A</i><i className="item">B</i></> : null)}</div></>});
@@ -99,7 +99,7 @@ import {stack} from './stack.mockup';
 import {card} from './card.mockup';
 import {stackRule,pageRule} from './rules';
 import {headStyle} from './settings';
-export const page=defineScreen({title:'Page',description:'',relatedDocs:[],
+export const page=defineScreen({title:'Page',description:'',
   render:()=> <><style>{headStyle ? stackRule : pageRule}</style>
     <stack.Component><card.Component moklyInstance="a" title="A"/><card.Component moklyInstance="b" title="B"/></stack.Component></>});
 "#;

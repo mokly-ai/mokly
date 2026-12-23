@@ -6,8 +6,8 @@ import {
 } from "../../parts/artboards.js";
 import { EmptyState, LoadingState } from "../../parts/stage_content.js";
 import { CANVAS_PAGES as C } from "../parts/destinations.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 
-import { startupMetadata } from "./parts/metadata.js";
 import { StartupPage } from "./parts/startup.js";
 
 /** A state of the page that the shell draws before the catalogue arrives. */
@@ -64,7 +64,7 @@ function Startup({
 }
 
 export const canvasCatalogueLoadingScreen = defineScreen({
-  ...startupMetadata,
+  ...canvasDesignMetadata,
   description:
     "One status line in the reader's appearance until the catalogue arrives. The shell draws no top bar, catalogue, or canvas before then, so the line takes the place of the whole viewer.",
   ...artboardStates(

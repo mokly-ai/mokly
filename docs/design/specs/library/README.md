@@ -1,12 +1,17 @@
-# Shared Design Components
+---
+path: "app/viewer/component-library"
+---
+
+# Viewer Component Library
 
 Status: The Canvas artboards still copy Browse's head, with its waiting and failed line, and the other parts of `@mokly/ui/inspect-panel`. The design copies item (`plans/follow-ups/design-copies-of-package-parts.md`) owns that fix. The failed states of the Canvas stage still copy the title, the sentence, Try again and the noun of each entry kind of the shipped `StageFailure` through `DetailsCard`. The state mockup item (`plans/follow-ups/ui-state-mockup-coverage.md`) owns that fix.
 
 ## Scope
 
 These twenty-five components render both Mokly's design artboards and the
-independent pages under **Components → Design → Shared components**. This is
-the consumer's mockup library. The ten outside the Canvas viewer render the
+independent pages under **Components → Viewer**. Each group folder, such as
+Chrome or Panels, sits directly in that Viewer folder. This is the consumer's
+mockup library. The ten outside the Canvas viewer render the
 `@mokly/ui` component that the shipped shell uses: each view imports its
 component, and each component sheet imports the package stylesheets of the
 component and of each package component that it renders, each by its
@@ -86,7 +91,8 @@ product's row does: a flow row is `use-case` and a folder row has no entry kind.
 The top bar and the catalogue navigation are the shipped `@mokly/ui` components.
 A static artboard runs no script, so their links open the artboards that show
 each state, and each control without a destination is a picture of itself:
-Collapse all, a filter and the separator. The top bar draws no menu, as the
+Collapse all, the search's toggle and Close search, a filter and the separator.
+The top bar draws no menu, as the
 shell's bar does. Their stylesheets follow the shell's breakpoint. A frame
 around the top bar carries a compact flag that draws the narrow bar of a mobile
 render at every width, and a frame around the navigation carries a drawer flag
@@ -94,10 +100,10 @@ that draws the open drawer of the drawer presentation and of every mobile
 render.
 
 The tag picker, the tag chip and the change status are the shipped `@mokly/ui`
-components too. The search field ends with the tag picker: its button links to
+components too. The search field holds the tag picker: its button links to
 the artboard that shows the picker opened or closed, a closed picker draws only
-its button, and each chip of an open picker is the registered tag chip, so Top
-bar → Tag picker → Tag chip records every chip. A chip with a destination links
+its button, and each chip of an open picker is the registered tag chip, so
+Catalogue navigation → Tag picker → Tag chip records every chip. A chip with a destination links
 to the artboard that shows its filter, and a chip without one is a picture of
 itself.
 
@@ -126,7 +132,7 @@ field's Set check box, its control, and its Not set line. The package's rule for
 a static field reads the check box, so the control and Not set swap in place.
 The panels of the artboards render the shipped components as well: the
 comparison evidence, the supplied props and the selected instance's props
-panel, the Usage lists and their loading states, the controls' form with its
+panel, the Used by lists and their loading states, the controls' form with its
 alerts, and the edit status over the preview. The panels' actions link to the
 artboards that show the outcome. Their stylesheets follow the shell's breakpoint, and a mobile
 render draws the narrow field column and status pill at every width.
@@ -166,8 +172,10 @@ without slot content; only its variants and the composing screens fill slots.
 `{slug}.view.tsx` implements its markup, or renders the `@mokly/ui` component
 that provides it. Each `{slug}.mockup.ts` re-exports the
 definition from its group directory, deriving
-`design/library/{group}/{slug}`. Variant slugs append one segment. Folder
-records title the shared library and any named groups.
+`viewer/{group}/{slug}`. Variant slugs append one segment. No folder sits
+between Viewer and a group, and folder records title only named groups. This
+README and `canvas-parts.md` declare paths under `app/viewer`, so the Specs
+section lists them beside the shell designs.
 
 Call the definition's `.Component` from screen adapters. Never import a `.view`
 module into a screen or create a second standalone implementation. Leave whole
@@ -199,8 +207,7 @@ help and error nodes, whose ids are the input id followed by `-help` and
 `-error`, and the surface, border and invalid state of whatever native control
 the caller puts in its slot, so a prop panel reads the same in every host.
 
-Components may compose registered children. Top bar → Tag picker → Tag chip
-records the full nested ownership chain. Components supplied in a caller's slot
+Components may compose registered children. Components supplied in a caller's slot
 retain that caller's ownership.
 
 A design link to the artboard that renders it names the current page with

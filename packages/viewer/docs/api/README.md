@@ -9,7 +9,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | Prop                                 | Purpose                                                                                                                                                                     |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `index`                              | The catalogue index v11 as an object, or its absolute HTTP(S) URL                                                                                                           |
-| `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v5, its URL, or a promise. Required for sources without `live`         |
+| `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v6, its URL, or a promise. Required for sources without `live`         |
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                                                                       |
 | `live`                               | `ViewerLiveSource` for following Serve. Requires a URL `index` on the same origin and excludes `detail`                                                                     |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                                                                        |
@@ -32,11 +32,12 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                                                               |
 | `onInstanceHover`, `onInstanceClick` | Receive `InstanceEvent` for hover and click with an `element` field                                                                                                         |
 | `onPickStart`, `onPickEnd`           | Report the lifecycle of an instance or element pick                                                                                                                         |
+| `onSearchKey`                        | Takes ⌘K, Ctrl+K, and `/` in place of the catalogue's search, which then names no key                                                                                       |
 | `onError`                            | Reports safe errors with code `catalogue`, `version`, `selection`, `frame`, `comparison`, or `markers`                                                                      |
 | `ref`                                | Exposes the `MoklyViewerHandle` methods below                                                                                                                               |
 
 The top bar places `topBarStart` after the Mokly mark, `topBarCenter` in the
-middle of the bar, and `topBarEnd` after the search. `changesStart` adds
+middle of the bar, and `topBarEnd` at the end of the bar. `changesStart` adds
 content to the right panel's Changes tab. `hostTabs` takes a list of
 `{ id, label, icon, content, width, sheetHeight }` and adds each tab to the
 right panel, after Browse, Inspect and Changes, in the list's order: its body
@@ -74,10 +75,10 @@ Import `ElementRef`, `ElementOwner`, `ElementMatch`, `InstanceEvent`,
 `ViewerMarker`, `MarkerState`, `PickTarget`, and `PickEnd` as types from
 `@mokly/viewer`. `ElementRef` describes one element of one view: the view's
 scope, the element's owner region, its path in that region, its tag, its `id`
-and `class`, a digest of its own text, and its position in the owner region.
-The viewer finds the described element in the frame's live element layers,
-as an exact match or a guess, and a visible or hidden element marker's
-`MarkerState` gives that `ElementMatch` in `match`. The
+and `class`, and a digest of its own text. The viewer finds the described
+element in the frame's live element layers, as an exact match or a guess, and
+a visible or hidden element marker's `MarkerState` gives that `ElementMatch`
+in `match`. The
 [element references contract](../../../../docs/protocol/mokly-element-references.md#element-reference)
 gives its fields and the
 [match rules](../../../../docs/protocol/mokly-element-references.md#matching).
@@ -281,3 +282,15 @@ against a schema that the core already accepted. It does not check the schema
 again. `validateProps` checks the schema with `validatePropSchema` first, then
 checks the value in the same way. Each returns the checked props, or throws an
 error whose message names the context and the exact property path.
+
+`catalogueSearch(index, query, view?)` lists the current entries of a
+catalogue index that the shell's
+[search rule](../../../../docs/protocol/mokly-folders.md#titles) keeps for
+`query`, in the order of the catalogue's tree. Each entry gives its `path`,
+`title`, `kind` (`screen`, `component`, `use-case`, or `document`), its parent
+in `variantOf` for a variant, and `changed`, whether Changes includes it.
+Pages, removed entries and the entries below a hidden folder are not listed.
+With `view` set to `changes`, only the entries that Changes includes are
+listed, hidden folders included. A host that lists the
+catalogue's entries itself, such as a command palette, uses it so that its
+search finds what the shell's search finds.

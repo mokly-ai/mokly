@@ -79,7 +79,7 @@ fn a_configured_renderer_requires_a_function_default_export() {
     write(
         root.path(),
         "specs/item.mockup.ts",
-        "import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'A',description:'',relatedDocs:[],props:{},render:()=>null});",
+        "import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'A',description:'',props:{},render:()=>null});",
     );
     for module in [
         "export const named = () => null;",
@@ -108,7 +108,7 @@ fn native_and_sidecar_component_props_errors_put_location_before_code() {
             root.path(),
             "specs/item.mockup.ts",
             &format!(
-                "import {{defineComponent}} from '@mokly/mokly'; export default defineComponent({{title:'A',description:'',relatedDocs:[],{schema},props:{props},render:()=>null}});"
+                "import {{defineComponent}} from '@mokly/mokly'; export default defineComponent({{title:'A',description:'',{schema},props:{props},render:()=>null}});"
             ),
         );
         failure(
@@ -127,7 +127,7 @@ fn hashes_in_module_names_stay_intact_in_screen_and_page_failures() {
     write(
         root.path(),
         "specs/item#tag.mockup.ts",
-        "import {defineScreen} from '@mokly/mokly'; export default defineScreen({path:'item',title:'A',description:'',relatedDocs:[],props:{},render(){throw new Error('render exploded')}});",
+        "import {defineScreen} from '@mokly/mokly'; export default defineScreen({path:'item',title:'A',description:'',props:{},render(){throw new Error('render exploded')}});",
     );
     failure(
         command(&root).output().unwrap(),
@@ -137,7 +137,7 @@ fn hashes_in_module_names_stay_intact_in_screen_and_page_failures() {
     write(
         root.path(),
         "specs/item#tag.mockup.ts",
-        "import {definePage} from '@mokly/mokly'; export default definePage({path:'item',title:'A',description:'',relatedDocs:[],render(){throw new Error('page exploded')}});",
+        "import {definePage} from '@mokly/mokly'; export default definePage({path:'item',title:'A',description:'',render(){throw new Error('page exploded')}});",
     );
     failure(
         command(&root).output().unwrap(),

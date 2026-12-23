@@ -92,11 +92,6 @@ export interface ViewerSlots {
    */
   agent?: ViewerHostTab;
   /**
-   * Live after the entry's change status, in the package's `statusEnd`
-   * slot, while an agent branch's shown screens follow its sandbox.
-   */
-  tag?: ReactNode;
-  /**
    * The cover over the preview, in the package's stage overlay, while an
    * agent branch's stage shows its start branch's screens dimmed.
    */
@@ -186,6 +181,12 @@ export interface ViewerHostProps {
    * opening the right panel's sheet.
    */
   viewerRef?: Ref<MoklyViewerHandle>;
+  /**
+   * Takes the search keys, ⌘K, Ctrl+K and `/`, where the package hears them,
+   * in place of the catalogue's search, such as to open the command
+   * palette.
+   */
+  onSearchKey?: () => void;
 }
 
 /** The selection a route falls back to before any URL state is read. */

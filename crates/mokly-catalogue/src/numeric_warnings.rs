@@ -5,11 +5,14 @@ use std::collections::BTreeMap;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::controls::{ComponentControl, ControlInput};
 use mokly_model::data::{Props, unsafe_integer_paths};
+use mokly_model::escaped_input::Escape;
+use mokly_model::fixed;
 use mokly_model::limits::pointer;
+use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::Primitive;
 use serde_json::Number;
 
-use crate::diagnostic::{Warning, WarningSubject, json_quoted};
+use crate::diagnostic::{Warning, WarningSubject};
 use crate::render_sources::StoryControlHint;
 use crate::schema_warnings;
 
@@ -86,24 +89,26 @@ fn warning(field: Field<'_>, path: &str, entry: &ModelEntry) -> Warning {
     }
 }
 
-fn format_message(field: Field<'_>, path: &str) -> String {
+fn format_message(field: Field<'_>, path: &str) -> MessageText {
     let subject = match field {
-        Field::Prop => format!("prop {}", json_quoted(path)),
+        Field::Prop => MessageText::from(fixed!("prop ")),
         Field::Invocation {
             component,
             instance,
-        } => format!(
-            "component {} instance {} prop {}",
-            json_quoted(component),
-            json_quoted(instance),
-            json_quoted(path),
-        ),
-        Field::Schema => format!("schema keyword {}", json_quoted(path)),
-        Field::Control => format!("control {}", json_quoted(path)),
+        } => MessageText::from(fixed!("component \""))
+            .escaped_input(component, Escape::QuotesAndControls)
+            .fixed(fixed!("\" instance \""))
+            .escaped_input(instance, Escape::QuotesAndControls)
+            .fixed(fixed!("\" prop ")),
+        Field::Schema => MessageText::from(fixed!("schema keyword ")),
+        Field::Control => MessageText::from(fixed!("control ")),
     };
-    format!(
-        "{subject} is outside the JavaScript safe integer range and uses the nearest binary64 value"
-    )
+    subject
+        .fixed(fixed!("\""))
+        .escaped_input(path, Escape::QuotesAndControls)
+        .fixed(fixed!(
+            "\" is outside the JavaScript safe integer range and uses the nearest binary64 value"
+        ))
 }
 
 /// Authored control metadata is checked once, before schema defaults are added.

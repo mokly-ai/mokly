@@ -12,6 +12,7 @@ use mokly_catalogue::working_tree::WorkingTree;
 use mokly_graph::cache::MemoryCache;
 use mokly_graph::types::{GraphFactory, RenderGeneration};
 use mokly_graph::workers::ThreadWorkers;
+use mokly_model::message_text::MessageText;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_render::physical_inputs::SystemPhysicalInputs;
 use mokly_render::runtime::Runtime;
@@ -32,7 +33,6 @@ use super::process_counts::{CountedFactory, ProcessCounts};
 pub(super) mod package_version;
 
 struct Reporter {
-    messages: Mutex<Vec<String>>,
     counts: Arc<ProcessCounts>,
 }
 impl Diagnostics for Reporter {
@@ -40,9 +40,8 @@ impl Diagnostics for Reporter {
         self.counts.record(operation, pid);
     }
 
-    fn emit(&self, message: &str) {
-        eprintln!("{message}");
-        self.messages.lock().unwrap().push(message.into());
+    fn emit(&self, message: &MessageText) {
+        eprintln!("{}", message.joined());
     }
 }
 
@@ -152,7 +151,6 @@ impl Consumer {
                     Arc::new(SystemProcessGroups),
                     clock.clone(),
                     Arc::new(Reporter {
-                        messages: Mutex::default(),
                         counts: processes.clone(),
                     }),
                     Arc::new(SystemMemory),

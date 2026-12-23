@@ -6,6 +6,8 @@ wires the other core crates into the `serve`, `build`, `publish`, `login`, and
 `logout` commands.
 It also holds the hidden `connect` command, which links a checkout to a host,
 and the hidden `mcp` command, which serves the Mokly MCP tools.
+The `skills install` command copies the embedded Mokly skills into the skill
+folders of Claude Code and Codex.
 The npm shim in `@mokly/mokly` starts this binary with inherited streams. No
 other crate depends on it.
 
@@ -488,6 +490,11 @@ agent-runner crates `runner-cli`, `runner-core`, `runner-agents`, and
 `runner-transport` at one pinned Git commit. The command runs the runner over
 the runner channel of the link.
 
+The runner stores message attachments in the private Connect run folder,
+outside the checkout. The agent gets the absolute path of each file. Connect
+removes the attachments with the run folder when it exits. See
+[Mokly Connect Agents](../../docs/protocol/mokly-connect-agents.md#attachments).
+
 When the runner stops early, the command prints a warning and kills each agent
 process of the stopped runner start that still runs. After each of these
 processes has exited, it waits from 1 to 30 seconds and starts the runner
@@ -564,6 +571,7 @@ requirements.
 cargo run -p mokly-cli --bin mokly -- --help
 cargo run -p mokly-cli --bin mokly -- --version
 cargo run -p mokly-cli --bin mokly -- build --help
+cargo run -p mokly-cli --bin mokly -- skills install --help
 ```
 
 The [CLI guides](../../docs/guides/cli/serve.md) show each command in use.
@@ -608,6 +616,20 @@ changed.
   token. `Serve.host_origin` holds the `HostHeaders` of `mokly-server` that
   the grammar builds from the `HostOrigin` of `mokly-model` for
   `--host-origin`.
+- [`src/skills_options.rs`](./src/skills_options.rs) defines the `skills`
+  command group and the options of `skills install`.
+- [`build.rs`](./build.rs) finds each folder under `skills/` with an entry
+  named exactly `SKILL.md`, also on a case-insensitive filesystem, and emits
+  the sorted list that [`src/embedded_skills.rs`](./src/embedded_skills.rs) embeds.
+- [`src/command_suggestion.rs`](./src/command_suggestion.rs) selects recovery
+  commands from the public clap definitions.
+  [`src/value_choices.rs`](./src/value_choices.rs) reads the accepted values
+  of an option from an invalid-value error, which the plain line and the rich
+  hint list.
+- [`src/entry_skills.rs`](./src/entry_skills.rs) selects the scope, skills, and
+  agents, then reports each target's result.
+  [`src/skills_install.rs`](./src/skills_install.rs) finds the repository root,
+  checks the existing skill, and installs the embedded file.
 - [`src/build_prepare.rs`](./src/build_prepare.rs) prepares the head graph,
   records the input digests, and captures the head for head-only builds.
 - [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
@@ -676,10 +698,12 @@ changed.
   `ServeDiagnostics`, which redacts each diagnostic line of Serve once,
   bounds it in rich mode, and writes it through `ServeProgress`.
 - [`src/diagnostic_lines.rs`](./src/diagnostic_lines.rs) defines
-  `DiagnosticLines`, the diagnostic stream of a command. Sidecar text
-  arrives through `Diagnostics::emit` as one input part, and Mokly's own
-  warnings arrive through `DiagnosticLines::line` as a `Message`, so their
-  fixed words print unchanged.
+  `DiagnosticLines`, the diagnostic stream of a command. Sidecar diagnostics
+  arrive through `Diagnostics::emit` as a `MessageText`: the words of the
+  sidecar host and of a sidecar error stay fixed, and the text of the
+  sidecar child process is input. Mokly's own warnings arrive through
+  `DiagnosticLines::line` as a `Message`. So the fixed words of both print
+  unchanged.
 - [`src/serve_terminal.rs`](./src/serve_terminal.rs) defines `ServeTerminal`,
   which writes the JSON state lines to stdout and sends the plain text of
   Serve to stderr when the binary selects `Reporter::Json`.
@@ -805,14 +829,32 @@ changed.
   build, Serve, and cache warning writers share. Each terminal line is
   a `Message` of fixed, computed, and input parts. A fixed part is a
   `Fixed`: a string literal compiled into the binary, which only the
-  `fixed!` macro of `src/redaction/fixed.rs` builds, so no runtime text can
+  `fixed!` macro of `mokly-model` builds, so no runtime text can
   become fixed. A computed part is a value whose type implements
   `Computed`, such as an integer, a `SocketAddr`, or a newtype whose doc
   comment proves that its text holds no input, such as `MoklyVersion` for
   `VERSION`. An input part holds every
-  other text. `Redactor::redact` hides each secret occurrence that overlaps an
-  input part, in one pass over the original text, escapes the control
-  characters of input, and returns `SafeText`. `SafeText` is the only text
+  other text. `Message::text` and `Message::text_with` in
+  [`src/redaction/message_text.rs`](./src/redaction/message_text.rs) add the
+  `MessageText` of a diagnostic or an error that another Mokly crate writes:
+  each fixed part as fixed copy, with `Message::line_feed` for each of its
+  line feeds, each input part as input, and each part that does not print as
+  a part that the match reads and the writer leaves out. `Message::block`
+  in [`src/redaction/block.rs`](./src/redaction/block.rs) adds the lines of
+  one input, such as the lines of one cause, each after an indent: fixed
+  copy before the first line, and layout before each later line. Layout
+  prints as fixed copy does. `Redactor::redact` hides each secret occurrence
+  that overlaps an input part in one of three texts of the message, each
+  with the layout and without it, which
+  [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the
+  text that every part holds, the text that does not print included, the
+  text of the parts that print, and that text with each escaped value in its
+  printed form. It escapes the control characters of input and each line
+  feed that `Message::line_feed` adds to a line of the one-line layout,
+  writes each escaped value of another Mokly crate in its own form after the
+  match, and returns `SafeText`. A hidden
+  occurrence prints one marker at its first byte that prints, and no marker
+  when none of its bytes prints. `SafeText` is the only text
   that `Terminal` and the `connect` `Output` trait accept, and each of its
   methods, such as the display width bound `SafeText::bounded`, only removes
   text or adds fixed, computed, or safe text. The redactor collects the
@@ -824,9 +866,21 @@ changed.
   newtypes `PhaseDuration`, `ServeDuration`, `ClockTime`, and `ServeUrl`,
   which format elapsed times, clock times, and the Serve URL from values
   that Mokly measures or binds.
-  [`src/computed_labels.rs`](./src/computed_labels.rs) defines the computed
-  newtypes `CatalogueCode`, `HtmlCode`, `ModelCode`, and `SubjectKind`,
-  which print the code labels and the warning subject kinds of other crates.
+- [`src/tag_prefixes.rs`](./src/tag_prefixes.rs) holds the rule that leaves
+  the implementation tags of Mokly's crates, such as
+  `[mokly-catalogue/config-missing] `, out of a terminal line.
+  `without_prefixes` applies it to the printed text of a `MessageText`, and
+  each piece that it cuts stays in place as a part that does not print, so
+  the redactor still matches a secret that holds tag text. `untagged`
+  applies it to a library text that prints as input, and
+  `without_leading_tag` leaves out only the tag at the start of a producer's
+  text, as a part that does not print, so each value keeps its bytes.
+- [`src/cause_lines.rs`](./src/cause_lines.rs) splits the text of one cause
+  of the `MOKLY_DIAGNOSTIC=1` cause chain into its detail lines, without
+  tags. Each line keeps the tag text that it holds as text that does not
+  print, and a last line that prints nothing joins the line before it as
+  such text. The chain adds the lines of each cause with `Message::block`,
+  so a secret that crosses a line break of a cause matches.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents
@@ -952,10 +1006,11 @@ changed.
   of `connect`, installs the warning layer, checks the settings, creates the
   HTTP client, prepares the run, and runs `CommandLifecycle` with
   `SystemSignals`. Its `prepare` reads the configuration, the checkout, and the
-  machine ID, and it prepares the runner inputs and the `gh` wrapper, before
-  the exchange. [`src/entry.rs`](./src/entry.rs) runs a runner helper through
-  `runner_cli`, or the `gh` helper through `gh_helper::run`, when
-  `Helper::parse` matches the arguments, before any other parsing.
+  machine ID. It prepares the runner inputs and the `gh` wrapper before the
+  exchange. [`src/entry.rs`](./src/entry.rs) runs
+  a runner helper through `runner_cli`, or the `gh` helper through
+  `gh_helper::run`, when `Helper::parse` matches the arguments before any
+  other parsing.
   `Helper::parse` reads the arguments as the operating system gives them, so
   the `gh` helper passes each argument of the call unchanged. It
   starts `connect` before `options::validate`, so `Settings::new` checks the
@@ -1074,13 +1129,16 @@ changed.
   of those processes has exited and been reaped, and after the runner has tried
   to remove the private files of each one. It has no time limit.
   [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
-  `PathClaude`, and `RunnerInputs`, the private folder of the run with the
-  state and MCP paths. `PathClaude::find` finds `claude` with
-  `mokly_platform::programs::find`. It builds the runner `Settings` from `Prepared`.
+  `PathClaude`, and `RunnerInputs`. `RunnerInputs` prepares the state and MCP
+  paths in the private run folder. It creates `attachments` there with mode
+  `0700`. `PathClaude::find` finds `claude` with `mokly_platform::programs::find`.
+  The `settings` function builds the runner `Settings` from `Prepared`. It sets
+  `files.attachments_dir` to the absolute path of the `attachments` folder and
+  `files.context_folder` to `false`.
   `RunnerInputs::wrap_gh` writes the `gh` wrapper into the run folder through a
   `GhWrapper`, and it keeps the environment file for `AgentSettings.env_file`.
-  `RunnerInputs::delete` removes that folder and returns the error when the
-  removal fails.
+  `RunnerInputs::delete` removes the run folder and its contents. It returns
+  an error if removal fails.
   [`gh_wrapper.rs`](./src/connect/runner/gh_wrapper.rs) defines `GhWrapper`
   and `SystemGhWrapper`, which finds the real `gh` with
   `mokly_platform::programs::find` and writes the wrapper script and the
@@ -1172,7 +1230,8 @@ changed.
   [comparison steps](../../docs/protocol/mokly-terminal-steps.md).
 - [Bundle cache entries](../../docs/protocol/mokly-base-cache.md#bundle-entries)
   and the [render store](../../docs/protocol/mokly-render-store.md).
-- [Terminal errors](../../docs/protocol/mokly-terminal-errors.md).
+- [Terminal errors](../../docs/protocol/mokly-terminal-errors.md) and the
+  [agent skills installer](../../docs/protocol/mokly-skills-install.md).
 - [On-demand Serve](../../docs/protocol/mokly-on-demand.md),
   [watch runtime](../../docs/protocol/mokly-watch-runtime.md), and the
   [serve host origin](../../docs/protocol/mokly-serve-host.md).

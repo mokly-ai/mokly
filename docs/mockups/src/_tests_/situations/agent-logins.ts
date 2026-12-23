@@ -15,14 +15,14 @@ export const agentLoginSituations = [
   // drawing that each pane's three states leave room for, so it is the
   // pane's fourth variant.
   {
-    path: "product/settings/agents/refused",
+    path: "app/settings/agents/refused",
     family: "settings",
     screen: "agents",
     name: "refused",
     states: ["default"],
   },
   {
-    path: "product/settings/workspace-agents/refused",
+    path: "app/settings/workspace-agents/refused",
     family: "settings",
     screen: "workspace-agents",
     name: "refused",
@@ -32,7 +32,7 @@ export const agentLoginSituations = [
   // as its states, as the token create modal draws its own. Both panes open
   // the same modal, so its write is drawn once.
   {
-    path: "product/settings/agents/connect",
+    path: "app/settings/agents/connect",
     family: "settings",
     screen: "agents",
     name: "connect",
@@ -40,25 +40,25 @@ export const agentLoginSituations = [
     overlay: true,
   },
   {
-    path: "product/settings/agents/connect/api-key",
+    path: "app/settings/agents/connect/api-key",
     family: "settings",
     screen: "agents",
     name: "api-key",
-    parent: "product/settings/agents/connect",
+    parent: "app/settings/agents/connect",
     states: ["default"],
     overlay: true,
   },
   {
-    path: "product/settings/agents/connect/endpoint",
+    path: "app/settings/agents/connect/endpoint",
     family: "settings",
     screen: "agents",
     name: "endpoint",
-    parent: "product/settings/agents/connect",
+    parent: "app/settings/agents/connect",
     states: ["default"],
     overlay: true,
   },
   {
-    path: "product/settings/workspace-agents/connect",
+    path: "app/settings/workspace-agents/connect",
     family: "settings",
     screen: "workspace-agents",
     name: "connect",
@@ -66,18 +66,18 @@ export const agentLoginSituations = [
     overlay: true,
   },
   {
-    path: "product/settings/workspace-agents/connect/endpoint",
+    path: "app/settings/workspace-agents/connect/endpoint",
     family: "settings",
     screen: "workspace-agents",
     name: "endpoint",
-    parent: "product/settings/workspace-agents/connect",
+    parent: "app/settings/workspace-agents/connect",
     states: ["default"],
     overlay: true,
   },
   // Remove's question over each pane's login, with its write in flight, as
   // GitHub's Remove draws its own: a screen beside each pane.
   {
-    path: "product/settings/agents/remove",
+    path: "app/settings/agents/remove",
     family: "settings",
     screen: "agents",
     name: "remove",
@@ -85,7 +85,7 @@ export const agentLoginSituations = [
     overlay: true,
   },
   {
-    path: "product/settings/workspace-agents/remove",
+    path: "app/settings/workspace-agents/remove",
     family: "settings",
     screen: "workspace-agents",
     name: "remove",
@@ -95,7 +95,7 @@ export const agentLoginSituations = [
   // Each pane on a deployment without the key that seals logins. Each pane's
   // page already draws its four variants, so it is a screen beside the pane.
   {
-    path: "product/settings/agents/unavailable",
+    path: "app/settings/agents/unavailable",
     family: "settings",
     screen: "agents",
     name: "unavailable",
@@ -103,7 +103,7 @@ export const agentLoginSituations = [
     states: ["default"],
   },
   {
-    path: "product/settings/workspace-agents/unavailable",
+    path: "app/settings/workspace-agents/unavailable",
     family: "settings",
     screen: "workspace-agents",
     name: "unavailable",
@@ -114,7 +114,7 @@ export const agentLoginSituations = [
   // credential action: a screen beside the pane, as GitHub's member drawing,
   // with the workspace's refused login as its variant.
   {
-    path: "product/settings/workspace-agents/member",
+    path: "app/settings/workspace-agents/member",
     family: "settings",
     screen: "workspace-agents",
     name: "member",
@@ -122,18 +122,18 @@ export const agentLoginSituations = [
     states: ["default"],
   },
   {
-    path: "product/settings/workspace-agents/member/refused",
+    path: "app/settings/workspace-agents/member/refused",
     family: "settings",
     screen: "workspace-agents",
     name: "refused",
-    parent: "product/settings/workspace-agents/member",
+    parent: "app/settings/workspace-agents/member",
     states: ["default"],
   },
   // Team past its Mokly credits for the month, which no state of the
   // Billing pane draws: a screen beside the pane, with the overage at the
   // limit as its variant.
   {
-    path: "product/settings/billing/overage",
+    path: "app/settings/billing/overage",
     family: "settings",
     screen: "billing",
     name: "overage",
@@ -141,17 +141,17 @@ export const agentLoginSituations = [
     states: ["default"],
   },
   {
-    path: "product/settings/billing/overage/limit",
+    path: "app/settings/billing/overage/limit",
     family: "settings",
     screen: "billing",
     name: "limit",
-    parent: "product/settings/billing/overage",
+    parent: "app/settings/billing/overage",
     states: ["default"],
   },
   // Save limit's write while it runs, whose field waits disabled, and the
   // write refused while Mokly was busy.
   {
-    path: "product/settings/billing/limit-saving",
+    path: "app/settings/billing/limit-saving",
     family: "settings",
     screen: "billing",
     name: "limit-saving",
@@ -160,7 +160,7 @@ export const agentLoginSituations = [
     pending: true,
   },
   {
-    path: "product/settings/billing/limit-refused",
+    path: "app/settings/billing/limit-refused",
     family: "settings",
     screen: "billing",
     name: "limit-refused",

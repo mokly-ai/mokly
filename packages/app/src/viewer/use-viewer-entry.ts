@@ -11,6 +11,7 @@ import {
   listBranches,
   listPullRequests,
   newestReadyPublication,
+  readyPublicationAt,
 } from "../data/publications";
 import type { PagedItems } from "../data/publications";
 import {
@@ -24,6 +25,7 @@ import { useSettled } from "../data/use-settled";
 import { resolveEntry } from "./entry";
 import type { EntryReads, ViewerAddress, ViewerEntry } from "./entry";
 import { useAgentStage } from "./use-agent-stage";
+import { useViewSandbox } from "./use-view-sandbox";
 
 const apiReads: EntryReads = {
   getAgentBranch,
@@ -33,17 +35,20 @@ const apiReads: EntryReads = {
   listBranches,
   listPullRequests,
   newestReadyPublication,
+  readyPublicationAt,
 };
 
 /**
- * Whether the address resolves through its branch, the one kind of address
- * that can name an agent branch: a build or a publication that it names wins.
+ * Whether the address resolves through a branch, which can be an agent branch:
+ * a branch address, or a project address, which shows one of its branches. A
+ * build or a publication that the address names wins.
  */
-function namesBranch(address: ViewerAddress): boolean {
+function showsBranch(address: ViewerAddress): boolean {
   return (
     address.buildId === undefined &&
     address.publicationId === undefined &&
-    address.ref?.kind === "branch"
+    address.commit === undefined &&
+    address.ref?.kind !== "pull-request"
   );
 }
 
@@ -51,32 +56,37 @@ function addressKey(
   address: ViewerAddress,
   discovery: DiscoveryAnswer,
 ): string {
-  const plan = address.publishingAllowed ? "allowed" : "refused";
+  const plan =
+    (address.publishingAllowed ? "allowed" : "refused") +
+    (address.viewSandbox ? "|live" : "");
   if (address.buildId) return "build:" + address.buildId;
   if (address.publicationId) return "publication:" + address.publicationId;
+  const at = address.commit ? "@" + address.commit : "";
+  const agents = discovery.kind === "on" && !at ? "|agents" : "";
   if (address.ref?.kind === "branch") {
-    const agents = discovery.kind === "on" ? "|agents" : "";
-    return plan + "|branch:" + address.ref.name + agents;
+    return plan + "|branch:" + address.ref.name + at + agents;
   }
   if (address.ref?.kind === "pull-request") {
-    return plan + "|pull:" + address.ref.number;
+    return plan + "|pull:" + address.ref.number + at;
   }
-  return plan + "|standalone";
+  return plan + "|standalone" + agents;
 }
 
 /**
  * Resolve one viewer address with the API's reads. `discovery` is what the
- * page's configuration answer says of agent discovery: a branch address waits
- * while it is pending, because an agent branch keeps its address and an
- * ordinary branch leaves it for its publication, and every other address
+ * page's configuration answer says of agent discovery: a project or branch
+ * address waits while it is pending, because an agent branch has a stage of its
+ * own and an ordinary branch shows its publication, and every other address
  * resolves at once. `pullRequests` is the pull request list the route read for
  * the chrome, when it read one: the entry waits for that read rather than
- * listing the same rows again.
+ * listing the same rows again. A reference that shows its view sandbox starts
+ * and follows it here, and `repositoryConnected` says whether it can start.
  */
 export function useViewerEntry(
   address: ViewerAddress,
   discovery: DiscoveryAnswer,
-  pullRequests?: Resource<PagedItems<PullRequest>>,
+  pullRequests: Resource<PagedItems<PullRequest>> | undefined,
+  repositoryConnected: boolean,
 ): {
   entry: ViewerEntry;
   reload: () => void;
@@ -89,7 +99,7 @@ export function useViewerEntry(
     () =>
       resolveEntry(address, apiReads, routePulls, grantedDiscovery(discovery)),
     key,
-    !(namesBranch(address) && discovery.kind === "pending"),
+    !(showsBranch(address) && discovery.kind === "pending"),
   );
   const { reload: reloadEntry } = resource;
   const first: ViewerEntry =
@@ -103,6 +113,16 @@ export function useViewerEntry(
     projectId,
     address.publishingAllowed,
     apiReads,
+  );
+  const view = useViewSandbox(
+    first.kind === "view-sandbox"
+      ? {
+          projectId,
+          reference: first.reference,
+          commit: first.commit,
+          repositoryConnected,
+        }
+      : undefined,
   );
   const invalidate = useInvalidateResources();
   const latest = useRef({ address, key, pullRequests });
@@ -145,5 +165,9 @@ export function useViewerEntry(
       reloadEntry();
     }
   }, [invalidate, refresh, reloadEntry]);
-  return { entry: entry ?? first, reload, onLatest };
+  const shown: ViewerEntry =
+    first.kind === "view-sandbox"
+      ? { ...first, sandbox: view.stage, onRetry: view.retry }
+      : (entry ?? first);
+  return { entry: shown, reload, onLatest };
 }

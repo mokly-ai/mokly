@@ -1,0 +1,106 @@
+import "../dom";
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { TestContext } from "node:test";
+
+import { act, renderHook } from "@testing-library/react";
+
+import { everyPullRequest } from "../../data/publications";
+import {
+  projectResourceScope,
+  ResourceInvalidationProvider,
+} from "../../data/resource-invalidation";
+import { useResource } from "../../data/use-resource";
+import { branchPath } from "../../navigation/paths";
+import type { ViewerAddress } from "../../viewer/entry";
+import { shownRef } from "../../viewer/entry-parts";
+import { latestPollIntervalMs, useViewLatest } from "../../viewer/latest";
+import { useViewerEntry } from "../../viewer/use-viewer-entry";
+
+import { agentEntryFixture } from "./agent-entry-fixture";
+import { buildPullRequest } from "./build-fixtures";
+
+/** An ordinary branch's viewer, or the one that `named` names. */
+async function viewerAt(t: TestContext, named: Partial<ViewerAddress> = {}) {
+  const app = agentEntryFixture(t);
+  const first = app.save("first");
+  const { projectId, name } = app.state.branch;
+  const address: ViewerAddress = {
+    projectId,
+    ref: { kind: "branch", name },
+    publishingAllowed: true,
+    viewSandbox: false,
+    ...named,
+  };
+  const project = { id: projectId, workspaceSlug: "acme", slug: "web" };
+  const followed: string[] = [];
+  const follow = (href: string) => void followed.push(href);
+  const wrapper = ResourceInvalidationProvider;
+  const { result, unmount } = renderHook(
+    () => {
+      const listed = address.ref?.kind === "pull-request";
+      const { state } = useResource(
+        () => everyPullRequest(projectId),
+        "viewer-pulls:" + projectId,
+        listed,
+        [projectResourceScope(projectId)],
+      );
+      const pulls = listed ? state : undefined;
+      const viewer = useViewerEntry(address, { kind: "off" }, pulls, true);
+      const { entry, reload } = viewer;
+      const shown = {
+        ref: shownRef(address.ref, entry),
+        commit: address.commit,
+      };
+      const latest = useViewLatest(project, entry, shown, { follow, reload });
+      return { entry, latest };
+    },
+    { wrapper },
+  );
+  t.after(unmount);
+  await act(async () => undefined);
+  return { app, first, name, result, followed };
+}
+
+const references: [string, Partial<ViewerAddress>][] = [
+  ["a project", { ref: undefined }],
+  ["a branch", {}],
+  [
+    "a pull request",
+    { ref: { kind: "pull-request", number: buildPullRequest.number } },
+  ],
+];
+for (const [title, named] of references)
+  test(`${title}'s address keeps its publication as the reference moves, and View latest shows the new one at that address`, async (t) => {
+    const { app, first, name, result, followed } = await viewerAt(t, named);
+    // A project address names no branch, so its entry does.
+    const own =
+      "ref" in named && named.ref === undefined
+        ? { reference: { kind: "branch", name } }
+        : {};
+    const shown = { kind: "publication", publication: first, ...own };
+    assert.deepEqual(result.current.entry, shown);
+
+    const next = app.save("next");
+    await app.tick(latestPollIntervalMs);
+    assert.deepEqual(result.current.entry, shown);
+    await act(async () => result.current.latest?.());
+
+    assert.deepEqual(result.current.entry, {
+      kind: "publication",
+      publication: next,
+      ...own,
+    });
+    assert.equal(result.current.latest, undefined);
+    assert.deepEqual(followed, []);
+  });
+
+test("View latest at one commit opens the branch's own address", async (t) => {
+  const commit = "76d15b689ce73bad1e39aa6323368134c7785b1e";
+  const { app, name, result, followed } = await viewerAt(t, { commit });
+  app.save("next");
+  await app.tick(latestPollIntervalMs);
+  await act(async () => result.current.latest?.());
+  assert.deepEqual(followed, [branchPath("acme", "web", name)]);
+});

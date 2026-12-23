@@ -26,9 +26,13 @@ type ViewerMarker =
   | { id: string; instance: InstanceRef; content: ReactNode }
   | { id: string; element: ElementRef; content: ReactNode };
 type MarkerStatus = "visible" | "hidden" | "unavailable";
+type MarkerCause =
+  "absent" | "other-view" | "comparison" | "pending" | "unknown";
 interface MarkerState {
   id: string;
   status: MarkerStatus;
+  /** For an `unavailable` marker only. */
+  cause?: MarkerCause;
   /** For an element marker that is `visible` or `hidden` only. */
   match?: ElementMatch;
 }
@@ -65,16 +69,49 @@ The viewer evaluates every marker to exactly one state:
   or unavailable; the key is absent; the entry is a page or document; the frame
   is showing a non-Current comparison; or boundary measurement fails.
 
+A target with a missing field, or with a field of another type, is
+`unavailable`, as a host can give back any value that it stored. An entry of
+`markers` that is not an object, or whose `id` is not a string, has no id: it
+is `unavailable`, and its state has an empty `id`.
+
+While a measurement is pending, its marker keeps its last state and place, and
+the other markers follow their own frames. The first states of a prop value
+wait until every marker has one.
+
 Unavailable markers do not cause navigation, scrolling or fallback to another
 instance. Marker evaluation does not emit inspection,
 selection or pick events.
 
 `onMarkerChange` receives the complete ordered state list once after the first
 evaluation of each valid prop value, including an empty list. Later evaluations
-emit only when at least one status or `match` changes; position-only changes
-do not emit.
+emit only when at least one status, `cause` or `match` changes; position-only
+changes do not emit.
 Callbacks use the marker prop order and never expose geometry. A measurement
 failure reports at most one safe `markers` error for that refresh generation.
+
+### Causes
+
+Each `unavailable` state has one `cause`, so a host can say that a part is gone
+only when it is:
+
+- `absent`: the current catalogue does not hold the view, or the view's listed
+  usage or elements do not hold the part. A view that the catalogue does not
+  hold is an unknown entry, an entry without that viewport and scheme, or a
+  step that no use case has.
+- `other-view`: the catalogue holds the view, and the stage does not show it.
+  Another entry is open, the Frames filter hides the view, or the compact layout
+  shows another frame.
+- `comparison`: a comparison, or its loading or failure state, takes the place
+  of the view's Current frame.
+- `pending`: the open entry waits for its details or for the mount of the view's
+  frame, or the shown frame waits for its page, its usage or its list of
+  elements. A later evaluation gives the final state.
+- `unknown`: the viewer cannot tell. The entry's details, the page, the usage,
+  the list or the measurement failed or is unavailable, the adapter lists no
+  elements, or the marker's value names no target.
+
+A view that the Frames filter hides reports `other-view` also during a
+comparison. A page that failed to load reports `unknown` until a retry loads it.
 
 ## Placement
 

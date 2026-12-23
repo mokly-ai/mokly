@@ -8,6 +8,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { openSearch } from "./catalogue_search.js";
 import {
   closeServe,
   frameReport,
@@ -80,7 +81,7 @@ test("an event stream that connects after a publication adopts it without a page
     page.on("load", () => {
       loads += 1;
     });
-    const search = page.getByRole("searchbox", { name: "Search catalogue" });
+    const search = await openSearch(page);
     await search.fill("Other");
     const other = page.locator('a[data-entry-id="other"][data-nav-row]');
     await expect(other).toContainText("Other");

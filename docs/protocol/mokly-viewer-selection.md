@@ -1,6 +1,6 @@
 # Viewer Selection, Events And Imperative Use
 
-Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. A usage update that replaces a frame of an active pick, for a custom adapter without `updateUsage`, can end the pick with `evidence` or leave an instance pick active, until the mount replacement item (`plans/follow-ups/element-pick-end-at-mount-replacement.md`) ends it with `navigation`. A late failure of a host highlight can still clear the claim of Highlight components, until the late host highlight item (`plans/follow-ups/workspace-highlight-cleared-by-late-host-highlight.md`) leaves another owner's claim alone. An obsolete `highlightElements` call can still end the activation of a new pick, until the three pick end paths item (`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`) gives the end at another owner one path. A value that `onPickEnd` or `onSelectionChange` throws can still become a viewer error, until the pick end callback item (`plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`) gives such a value back to the host unchanged.
+Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. A usage update that replaces a frame of an active pick, for a custom adapter without `updateUsage`, can end the pick with `evidence` or leave an instance pick active, until the mount replacement item (`plans/follow-ups/element-pick-end-at-mount-replacement.md`) ends it with `navigation`. A late failure of a host highlight can still clear the claim of Highlight components, until the late host highlight item (`plans/follow-ups/workspace-highlight-cleared-by-late-host-highlight.md`) leaves another owner's claim alone. An obsolete `highlightElements` call can still end the activation of a new pick, until the three pick end paths item (`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`) gives the end at another owner one path. A value that `onPickEnd` or `onSelectionChange` throws can still become a viewer error, until the pick end callback item (`plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`) gives such a value back to the host unchanged. Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
 
 This continues the [embeddable viewer contract](./mokly-viewer.md), which
 defines the props and the types that this page uses.
@@ -75,13 +75,12 @@ from the index, so its hierarchy, breadcrumbs, details rows, aggregate mark,
 and removed-variant adoption match Serve; removed variants attach only to a
 current non-variant parent, otherwise each stays one flat fallback row, and
 every removed entry appears exactly once. A catalogue row opens its own
-entry under Changes, including a parent whose variants changed. With Changes
-active, a link from outside a changed entry to a changed destination proposes
-the destination and its first changed view's axes together
-under the [Changes screen controls](./mokly-changes-controls.md#screen-controls),
-unless the link carries a valid explicit axis under the shell destination
-contract. Sticky axes otherwise survive shell links, imperative `select`
-calls and supplied selection props.
+entry under Changes, including a parent whose variants changed. A link that
+the reader activates under Changes keeps the sticky axes, as under the
+[Changes screen controls](./mokly-changes-controls.md#screen-controls), unless
+the link carries a valid explicit axis under the shell destination contract.
+Sticky axes survive shell links, imperative `select` calls and supplied
+selection props.
 
 Free text and tags follow the single [search rule](./mokly-folders.md#titles).
 Public selection carries the normalized phrase as `search` and the deduplicated

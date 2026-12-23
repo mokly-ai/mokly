@@ -1,7 +1,19 @@
 //! Exact front matter delimiters, shared by HTML and Markdown readers.
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::diagnostic::{Code, Issue};
 use crate::locations::at;
+use crate::yaml;
+
+/// Read a top-level string `name` from a closed YAML front matter block.
+/// Return `None` when the bounded YAML reader rejects the block or the name is absent.
+pub fn front_matter_name(text: &str) -> Option<String> {
+    let header = split(text, "", false).ok()?.header?;
+    let document = yaml::parse(header, "", 2).ok()?;
+    document.value.get("name")?.as_str().map(str::to_owned)
+}
 
 /// Byte slices and offsets retain exact original source coordinates.
 pub(crate) struct Block<'a> {
@@ -23,7 +35,7 @@ pub(crate) fn split<'a>(text: &'a str, path: &str, required: bool) -> Result<Blo
     if line(first) != "---" {
         if required {
             return Err(
-                Issue::new(Code::HtmlFrontMatter, "missing front matter block")
+                Issue::new(Code::HtmlFrontMatter, fixed!("missing front matter block"))
                     .at(at(path, text, bom)),
             );
         }
@@ -51,7 +63,9 @@ pub(crate) fn split<'a>(text: &'a str, path: &str, required: bool) -> Result<Blo
         } else {
             Code::DocumentFrontMatter
         },
-        format!("{path}: front matter block is not closed"),
+        MessageText::new()
+            .input(path)
+            .fixed(fixed!(": front matter block is not closed")),
     )
     .at(at(path, text, bom)))
 }
@@ -62,3 +76,7 @@ fn line(text: &str) -> &str {
         .strip_suffix('\r')
         .unwrap_or(text.strip_suffix('\n').unwrap_or(text))
 }
+
+#[cfg(test)]
+#[path = "_tests_/front_matter_tests.rs"]
+mod front_matter_tests;

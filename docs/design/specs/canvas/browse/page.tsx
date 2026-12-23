@@ -4,12 +4,12 @@ import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { PageBrowse } from "../evidence/parts/inspect_entries.js";
 import { handbookFrames } from "../evidence/parts/sketches.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
 
 import { BROWSE_PAGES as B } from "./parts/destinations.js";
-import { browseMetadata } from "./parts/metadata.js";
 
 /**
  * The Getting started page, unmodified on the canonical branch, as one
@@ -41,7 +41,7 @@ function Page({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const browsePageScreen = defineScreen({
-  ...browseMetadata,
+  ...canvasDesignMetadata,
   description:
     "The Getting started page, unmodified on the canonical branch, as one reading frame: its panel shows Browse alone, which holds the page's head, because a page has no Inspect and no change. On a phone, the Browse sheet is open, with Browse alone in its strip.",
   ...artboards({

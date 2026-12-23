@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type {
-  EntryDetailV5,
+  EntryDetailV6,
   FrameErrorCode,
   FrameEvent,
   MoklyViewerHandle,
@@ -10,12 +10,12 @@ import type {
   ViewerTheme,
 } from "@mokly/viewer";
 
-import type { MarkerTarget } from "../../packages/viewer/src/shell/frame_marker_elements.js";
+import type { MarkerTarget } from "../../packages/viewer/src/shell/host_targets.js";
 
 export interface ViewerHost {
   ref: { current: MoklyViewerHandle };
   props: MoklyViewerProps;
-  details: Record<string, EntryDetailV5>;
+  details: Record<string, EntryDetailV6>;
   events: { name: string; value: unknown }[];
   render(): void;
   setMarkers(markers: readonly MarkerTarget[]): void;

@@ -73,17 +73,25 @@ const publicationPath =
 export const publicationAddress = siteOrigin + publicationPath;
 
 /**
- * The mockup-only publication link Share copies; never a live destination.
- * Like `getShareLink`, it carries only the screen and the view values that
- * the selection names, form-encoded in the operation's key order.
+ * The mockup-only link Share copies; never a live destination. It names the
+ * branch alone, so it follows the branch as it moves, and carries only the
+ * screen and the view values that the selection names. It never names a
+ * publication.
  */
 export function publicationLink(
   selection: Partial<ScreenView> & { screen?: string },
 ): string {
-  const query = new URLSearchParams();
+  const query = new URLSearchParams({ branch: "calummoore/sydney-v1" });
   if (selection.screen) query.set("catalogueScreen", selection.screen);
   if (selection.viewport) query.set("viewport", selection.viewport);
   if (selection.scheme) query.set("scheme", selection.scheme);
-  const text = query.toString();
-  return publicationAddress + (text === "" ? "" : "?" + text);
+  return (
+    siteOrigin +
+    "/" +
+    workspace.slug +
+    "/" +
+    project.slug +
+    "/branches?" +
+    query.toString()
+  );
 }

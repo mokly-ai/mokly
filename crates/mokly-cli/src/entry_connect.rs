@@ -6,10 +6,10 @@ use std::sync::Arc;
 use std::{env, path::Path, time::Duration};
 
 use mokly_cli::codes::Code;
-use mokly_cli::fixed;
 use mokly_cli::grammar::Connect;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
+use mokly_model::fixed;
 
 #[cfg(unix)]
 use {
@@ -212,7 +212,7 @@ fn prepare(
     let path = env::var_os("PATH");
     let lookup: &dyn ClaudeLookup = &PathClaude;
     let claude = path.as_deref().and_then(|path| lookup.find(path));
-    let runner = match RunnerInputs::new(claude) {
+    let runner = match RunnerInputs::new(claude, &checkout.root) {
         Ok(mut inputs) => {
             let wrapper: &dyn GhWrapper = &SystemGhWrapper;
             if let Some(path) = &path

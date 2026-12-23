@@ -21,6 +21,7 @@ use mokly_model::catalogue::{
 };
 use mokly_model::data::Props;
 use mokly_model::inference::infer;
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::workers::ClockMock;
 use unimock::{Clause, MockFn, Unimock, matching};
 
@@ -63,7 +64,6 @@ pub(super) fn prepared(warnings: Vec<Warning>) -> PreparedCatalogue {
                 title: "Home".into(),
                 description: String::new(),
                 tags: Vec::new(),
-                related_docs: Vec::new(),
                 moved_from: None,
                 moved_from_source: None,
                 variant_of: (path != "home").then(|| "home".into()),
@@ -166,7 +166,7 @@ fn strict_build_keeps_warnings_and_resolves_output_from_config() {
     let warning = Warning {
         code: "html-unused-props",
         subject: WarningSubject::Entry("home".into()),
-        message: "prop \"label\" is not read by the body".into(),
+        message: MessageText::new().input("prop \"label\" is not read by the body"),
     };
     let loader = Arc::new(Unimock::new(
         ConfigLoaderMock::load
@@ -206,7 +206,7 @@ fn a_loader_failure_preserves_the_typed_error_without_preparing_a_catalogue() {
             .next_call(matching!(_, _))
             .returns(Err(CatalogueError::Config(Issue::new(
                 Code::ConfigInvalid,
-                "bad root",
+                MessageText::new().input("bad root"),
             )))),
     ));
     let service: &dyn BuildService = &CatalogueBuild {

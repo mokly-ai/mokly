@@ -13,6 +13,14 @@ The [package README](./README.md) describes the public entry points and usage.
   bar and the catalogue navigation, and the title and the folder crumbs of a
   view; `nav_rows.ts` and `nav_leaf_rows.ts` build the navigation's records
   from the shell state
+- [`src/shell/search_keys.ts`](./src/shell/search_keys.ts) and
+  [`src/shell/search_key_host.ts`](./src/shell/search_key_host.ts) — the
+  search keys, which open the catalogue's search on its field, or go to a host
+  that passes `onSearchKey`
+- [`src/shell/nav_search.tsx`](./src/shell/nav_search.tsx) and
+  [`src/shell/store_search.ts`](./src/shell/store_search.ts) — the record of
+  the catalogue's search with its focus requests, and the store actions of its
+  open state, its query and its tag picker
 - [`src/shell/tags.tsx`](./src/shell/tags.tsx) — the container of the tag
   picker and the tag chips of the Details rows; `tag_selection.ts`
   returns focus to the picker's button after a tag of the rows, and
@@ -111,7 +119,8 @@ The [package README](./README.md) describes the public entry points and usage.
   and URL source validation and the index, detail, and deployment transports
 - [`src/data.ts`](./src/data.ts) — the `./data` entry: path functions,
   directory names, the path and link grammar, and the prop checks
-  `validatePropSchema`, `validateProps`, and `validatePropValues`; it
+  `validatePropSchema`, `validateProps`, and `validatePropValues`, and the
+  catalogue search `catalogueSearch` of `src/catalogue/catalogue_search.ts`; it
   re-exports the directory names, the current document paths, and the
   grammar from `@mokly/model`
 - [`src/navigation/routes.ts`](./src/navigation/routes.ts) — entry, view,
@@ -144,8 +153,9 @@ The [package README](./README.md) describes the public entry points and usage.
 - [`src/shell/element_match.ts`](./src/shell/element_match.ts) — the match of
   an `ElementRef` description against a frame's live layers, exact or a guess
 - [`src/viewer/host_bridge_events.ts`](./src/viewer/host_bridge_events.ts) —
-  the host's hover and click events, in the order of their frame events; an
-  event that names an element waits for the element's description
+  the host's hover and click events, each with the description of its
+  element, in the order of their frame events, and the selection of a pick's
+  first click
 - [`src/shell/store_host.ts`](./src/shell/store_host.ts) and
   [`src/shell/store_host_routes.ts`](./src/shell/store_host_routes.ts) —
   controlled and uncontrolled selection commits, frame-link misses, and

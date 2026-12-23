@@ -98,8 +98,21 @@ coordinates, not document coordinates, because the host cannot read a
 cross-origin frame's scroll position. It maps a viewport point as it maps a
 box.
 
-The frame sends at most one wheel and one pinch report per animation frame
-and at most 60 of each per second.
+The frame sends at most one wheel and one pinch report per animation frame,
+with no cap per second. Decision: no cap per second, unlike the hover and the
+pointer reports, because the canvas moves with these reports. A cap of 60 per
+second skipped the reports of every other frame on a 120 Hz display and of
+some frames at 60 Hz, so the canvas stalled and then jumped.
+
+## Scroll By
+
+`MountedFrame.scrollBy(deltaY)` scrolls the document's own viewport down by
+`deltaY` CSS pixels, or up for a negative value, at once and without a smooth
+scroll. The browser clamps it at either end. It needs no `canvasInput` and no
+usage. In `postMessageAdapter`, it resolves when the message is sent, and a
+session before version 9 has no `scrollBy`. Decision: the wheel around a
+[fixed document](./mokly-shell-canvas-stage.md#fixed-document) needs it, because
+only the frame can scroll its document across origins.
 
 ## Scroll And Press
 
@@ -115,7 +128,8 @@ the same `deltaMode`, as `canvas-wheel` does. When the mode changes, the
 earlier batch goes out first. A batch whose two sums are zero sends no event.
 A wheel with Shift held and a horizontal delta of zero counts its vertical
 delta as horizontal, as the canvas's own wheel does. The frame sends at most
-one scroll report per animation frame and at most 60 per second.
+one scroll report per animation frame, with no cap per second, for the reason
+that [Wheel And Pinch](#wheel-and-pinch) gives.
 
 `canvas-press` reports each `pointerdown` in the document of the primary
 button, or of any touch or pen contact. The frame hears it before every
@@ -221,7 +235,7 @@ forwards such an Escape, because no listener handled it.
 The viewer treats a forwarded `escape` or `search` from any canvas frame as the
 same key pressed in the shell, under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) and the
-[search keys](./mokly-shell-design-top-bar.md#search-keys).
+[search keys](./mokly-shell-design-search.md#search-keys).
 
 ## Related Docs
 

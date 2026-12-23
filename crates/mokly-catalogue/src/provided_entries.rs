@@ -4,10 +4,13 @@ use std::collections::BTreeMap;
 
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::controls::{ControlInput, ControlOption};
+use mokly_model::escaped_input::Escape;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::Primitive;
 
 use crate::declared_controls;
-use crate::diagnostic::{Code, Issue, Warning, WarningSubject, json_quoted};
+use crate::diagnostic::{Code, Issue, Warning, WarningSubject};
 use crate::numeric_warnings;
 use crate::preparation::PreparedCatalogue;
 use crate::render_sources::{EntryReference, ProvidedRendering, ResolvedDefinition};
@@ -46,17 +49,16 @@ pub(crate) fn attach(
                 .insert(entry.metadata.path.clone(), source.clone());
         }
         if let Some(parameters) = rendering.ignored_parameters.get(slug) {
-            prepared
-                .warnings
-                .extend(parameters.iter().map(|parameter| Warning {
+            prepared.warnings.extend(parameters.iter().map(|parameter| {
+                Warning {
                     code: "storybook-parameter-ignored",
                     subject: WarningSubject::Entry(entry.metadata.path.clone()),
-                    message: format!(
-                        "parameter {} is ignored: {}",
-                        json_quoted(&parameter.path),
-                        parameter.reason
-                    ),
-                }));
+                    message: MessageText::from(fixed!("parameter \""))
+                        .escaped_input(&parameter.path, Escape::QuotesAndControls)
+                        .fixed(fixed!("\" is ignored: "))
+                        .fixed(parameter.reason),
+                }
+            }));
         }
         if let Some(hints) = rendering.story_hints.get(slug) {
             let visual = match &mut entry.content {
@@ -113,7 +115,9 @@ pub(crate) fn attach(
         prepared.warnings.push(Warning {
             code: "props-not-data",
             subject: WarningSubject::Entry(path),
-            message: format!("prop {} is not plain data", excluded.key),
+            message: MessageText::from(fixed!("prop "))
+                .input(&excluded.key)
+                .fixed(fixed!(" is not plain data")),
         });
     }
 }
@@ -171,10 +175,10 @@ fn resolve(
         EntryReference::Handle(handle) => match handles.get(handle) {
             Some(path) => Some(path.clone()),
             None => {
-                issues.push(Issue::new(
-                    Code::UnknownLinkDefinition,
-                    format!("definition handle {handle} is not exported by an entry module"),
-                ));
+                let message = MessageText::from(fixed!("definition handle "))
+                    .input(handle)
+                    .fixed(fixed!(" is not exported by an entry module"));
+                issues.push(Issue::new(Code::UnknownLinkDefinition, message));
                 None
             }
         },

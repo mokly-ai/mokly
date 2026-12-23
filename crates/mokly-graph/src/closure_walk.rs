@@ -3,7 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use mokly_html::tree::Node;
+use mokly_model::escaped_input::Escape;
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::namespace;
 
 use crate::closure::{Closure, Walker};
@@ -50,11 +53,12 @@ pub(crate) fn collect(
             Err(source) => {
                 return Err(invalid(
                     route,
-                    format!(
-                        "{route}: invalid resource URL {:?}: {}",
-                        reference.url,
-                        source.reason()
-                    ),
+                    MessageText::new()
+                        .input(route)
+                        .fixed(fixed!(": invalid resource URL \""))
+                        .escaped_input(&reference.url, Escape::Debug)
+                        .fixed(fixed!("\": "))
+                        .fixed(source.reason()),
                 ));
             }
         };

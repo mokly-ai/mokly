@@ -3,6 +3,8 @@
 use mokly_catalogue::diagnostic::{Code, Issue};
 use mokly_catalogue::error::CatalogueError;
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::build::BuildError;
 use crate::output::{Mode, Style};
@@ -14,14 +16,18 @@ fn invalid_catalogue_issues_print_the_location_before_their_own_code() {
     let failure = BuildError::Catalogue {
         source: CatalogueError::Invalid {
             warnings: vec![],
-            issues: vec![Issue::new(Code::HtmlElement, "unknown element ui-hero").at(
-                SourceLocation {
+            issues: vec![
+                Issue::new(
+                    Code::HtmlElement,
+                    MessageText::from(fixed!("unknown element ")).input("ui-hero"),
+                )
+                .at(SourceLocation {
                     path: "specs/home.screen.html".into(),
                     line: 12,
                     column: 5,
                     export: None,
-                },
-            )],
+                }),
+            ],
         },
     };
     let style = Style {

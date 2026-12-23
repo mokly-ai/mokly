@@ -116,4 +116,9 @@ fn path_display_keeps_outside_paths_absolute_and_escapes_before_printing() {
         path(&cwd.join("secret\nname"), &cwd, &redactor),
         "[redacted]\\u000aname"
     );
+    let control = Redactor::collect(&[], Some("to\tken"));
+    assert_eq!(
+        path(&cwd.join("to\tken/site"), &cwd, &control),
+        "[redacted]/site"
+    );
 }

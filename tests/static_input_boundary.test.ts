@@ -37,7 +37,7 @@ async function render(root: string, mutation: string) {
     `import fs from 'node:fs';
 import {definePage} from '@mokly/mokly';
 import {message} from '../helper.ts';
-export default definePage({title:'Home',description:'',relatedDocs:[],render(){
+export default definePage({title:'Home',description:'',render(){
 ${mutation}
 return '<!doctype html><html><head><title>Home</title></head><body><h1>'+message+'</h1><img src="../../assets/logo.svg"></body></html>';
 }});`,

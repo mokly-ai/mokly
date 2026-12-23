@@ -78,7 +78,7 @@ standalone shell has no account menu, as
 On compact widths, **More** holds the project, History and Share, each with
 its glyph, then a divider, then the same account rows as the account menu: who
 is signed in, Theme, Settings, Docs, Changelog and Sign out. More holds no
-Search, because the package keeps its own search control in the compact bar.
+Search, because the package keeps its search in the catalogue.
 The project, History and Share open the same panels as their full-bar
 triggers.
 
@@ -92,11 +92,12 @@ the page, with its own landmark and heading. On a touch viewport, **More**
 opens as the registered panel's bottom sheet, titled More, with Close, over the
 inert viewer, exactly as a panel opens: the sheet takes the document's `main`
 landmark and `h1`. Escape and a press outside dismiss a menu, and so does the
-sheet's Close; each returns focus to the menu's trigger. In the desktop app,
-choosing Docs or Changelog also returns focus to the menu's trigger, because
-the window keeps the viewer. When a settings dialog that a menu's Settings
-opened closes, focus returns to that menu's trigger: the avatar on the full
-bar, or **More** while the compact bar groups the account rows.
+sheet's Close; each returns focus to the menu's trigger, which draws its focus
+ring only when the reader opened the menu from the keyboard. In the desktop
+app, choosing Docs or Changelog also returns focus to the menu's trigger,
+because the window keeps the viewer. When a settings dialog that a menu's
+Settings opened closes, focus returns to that menu's trigger: the avatar on the
+full bar, or **More** while the compact bar groups the account rows.
 
 ## Composition
 

@@ -157,7 +157,7 @@ codes: `catalogue`, `version`, `selection`, `frame`, `comparison` and
 The public readers check the version of the index and every detail.
 They do not validate content. The
 [reader contract](./mokly-artifact-compatibility.md#frame-boundary)
-applies. They accept catalogue index 11 and entry detail 5 only, and reject any other
+applies. They accept catalogue index 11 and entry detail 6 only, and reject any other
 version before they use an entry or a path. On a rejected
 version the package draws its own headline, without an action and without
 host slots, and reports `onError({ code: "version", message, details })` with
@@ -183,8 +183,8 @@ upstream headline unchanged. Put optional `ViewerError.details` as plain text
 in a closed **Details** disclosure; omit that disclosure when details are
 absent. Do not invent an API request reference.
 
-The sibling `product/viewer/standalone/version` depicts this card in both
-viewports and schemes. The `product/viewer/standalone/error` screen
+The sibling `app/viewer/branch/version` depicts this card in both
+viewports and schemes. The `app/viewer/branch/error` screen
 links to it with a catalogue-only `MockLink` below the artboard.
 The drawing and the app use the same version-failure card.
 

@@ -10,7 +10,7 @@ use crate::detail_placement::{family_paths_valid, holds_own_controls, visual};
 use crate::detail_read::DetailFileRead;
 use crate::detail_records::RecordTable;
 use crate::detail_validation::{invalid, validate_head};
-use crate::public_detail_file::EntryDetailV5;
+use crate::public_detail_file::EntryDetailV6;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 
@@ -66,10 +66,10 @@ pub(crate) fn place_own_controls(value: &mut Value, lenient: bool) -> Result<(),
 }
 
 /// Check a decoded file once: its head, each table record, each view position and each entry.
-pub(crate) fn read(value: EntryDetailV5) -> Result<DetailFileRead, ReadError> {
+pub(crate) fn read(value: EntryDetailV6) -> Result<DetailFileRead, ReadError> {
     let (mut file, revision, snapshot_id) = match value {
-        EntryDetailV5::Current(current) => (current.file, Some(current.revision), None),
-        EntryDetailV5::Historical(historical) => {
+        EntryDetailV6::Current(current) => (current.file, Some(current.revision), None),
+        EntryDetailV6::Historical(historical) => {
             (historical.file, None, Some(historical.snapshot_id))
         }
     };

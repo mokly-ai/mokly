@@ -15,6 +15,7 @@ use mokly_html::{parse, tree};
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry, VisualEntry};
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 use mokly_model::wire_props::{ComponentWireValue, StringTag};
 use serde_json::json;
@@ -257,12 +258,12 @@ fn entry(path: &str) -> ModelEntry {
         controls: Default::default(),
         control_order: vec![],
     };
-    ModelEntry { metadata: serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"relatedDocs":[],"isIndex":false,"source":{"path":format!("specs/{path}.tsx"),"line":1,"column":1},"rootIndex":0})).unwrap(), content: if path == "badge" { EntryContent::Component { visual, element: None, slots: vec![], supplied_slots: vec![], from_stories: false, story: None } } else { EntryContent::Screen { visual, address: Some(format!("/{path}")), use_case_paths: vec![] } } }
+    ModelEntry { metadata: serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"isIndex":false,"source":{"path":format!("specs/{path}.tsx"),"line":1,"column":1},"rootIndex":0})).unwrap(), content: if path == "badge" { EntryContent::Component { visual, element: None, slots: vec![], supplied_slots: vec![], from_stories: false, story: None } } else { EntryContent::Screen { visual, address: Some(format!("/{path}")), use_case_paths: vec![] } } }
 }
 fn warning(code: &'static str, message: &str) -> Warning {
     Warning {
         code,
         subject: WarningSubject::Route("base input".into()),
-        message: message.into(),
+        message: MessageText::new().input(message),
     }
 }

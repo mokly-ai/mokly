@@ -57,7 +57,7 @@ export function fontFixture(context: TestContext) {
       export const WithoutFonts = { render: Plain };`,
     [screen]: `import { defineScreen } from '@mokly/mokly';
       import { Fonts } from './fonts';
-      export default defineScreen({ path: 'fonts', title: 'Fonts', description: '', relatedDocs: [], render: Fonts });`,
+      export default defineScreen({ path: 'fonts', title: 'Fonts', description: '', render: Fonts });`,
   });
 }
 

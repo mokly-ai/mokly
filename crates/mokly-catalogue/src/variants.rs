@@ -3,6 +3,8 @@
 use std::collections::BTreeSet;
 
 use mokly_model::axes::EntryKind;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use serde_json::Value;
 
 use crate::diagnostic::{Code, Issue};
@@ -34,7 +36,7 @@ fn variant(
 ) -> Result<VariantInput, Issue> {
     let slug = value.get("slug").and_then(Value::as_str).unwrap_or("");
     let path = format!("{parent}/{slug}");
-    let failure = |field: &str, code: Code, message: String| {
+    let failure = |field: &str, code: Code, message: MessageText| {
         issue(
             &parsed.document,
             file,
@@ -47,14 +49,14 @@ fn variant(
         return Err(failure(
             "",
             Code::HtmlFrontMatter,
-            "variant must be an object".into(),
+            MessageText::from(fixed!("variant must be an object")),
         ));
     };
     if object.contains_key("variants") {
         return Err(failure(
             "variants",
             Code::InvalidVariants,
-            "a variant cannot declare variants".into(),
+            MessageText::from(fixed!("a variant cannot declare variants")),
         ));
     }
     for key in object.keys() {
@@ -63,10 +65,7 @@ fn variant(
             "slug" | "title" | "description" | "tags" | "movedFrom" | "props"
         );
         let specific = if kind == EntryKind::Screen {
-            matches!(
-                key.as_str(),
-                "colorSchemes" | "address" | "relatedDocs" | "useCasePaths"
-            )
+            matches!(key.as_str(), "colorSchemes" | "address" | "useCasePaths")
         } else {
             key == "slots"
         };
@@ -74,38 +73,52 @@ fn variant(
             return Err(failure(
                 key,
                 Code::InvalidField,
-                format!("{path}: unknown field {key}"),
+                MessageText::new()
+                    .input(&path)
+                    .fixed(fixed!(": unknown field "))
+                    .input(key),
             ));
         }
     }
-    for key in ["description", "movedFrom", "address"] {
-        if object.get(key).is_some_and(|value| !value.is_string()) {
+    for key in [
+        fixed!("description"),
+        fixed!("movedFrom"),
+        fixed!("address"),
+    ] {
+        if object
+            .get(key.as_str())
+            .is_some_and(|value| !value.is_string())
+        {
             return Err(failure(
-                key,
+                key.as_str(),
                 Code::HtmlFrontMatter,
-                format!("{key} must be a string"),
+                MessageText::from(key).fixed(fixed!(" must be a string")),
             ));
         }
     }
-    for key in ["tags", "colorSchemes", "relatedDocs", "useCasePaths"] {
-        if object.get(key).is_some_and(|value| {
+    for key in [
+        fixed!("tags"),
+        fixed!("colorSchemes"),
+        fixed!("useCasePaths"),
+    ] {
+        if object.get(key.as_str()).is_some_and(|value| {
             !value
                 .as_array()
                 .is_some_and(|items| items.iter().all(Value::is_string))
         }) {
             return Err(failure(
-                key,
+                key.as_str(),
                 Code::HtmlFrontMatter,
-                format!("{key} must be an array of strings"),
+                MessageText::from(key).fixed(fixed!(" must be an array of strings")),
             ));
         }
     }
-    for key in ["slug", "title"] {
-        if !object.get(key).is_some_and(Value::is_string) {
+    for key in [fixed!("slug"), fixed!("title")] {
+        if !object.get(key.as_str()).is_some_and(Value::is_string) {
             return Err(failure(
-                key,
+                key.as_str(),
                 Code::HtmlFrontMatter,
-                format!("{key} must be a string"),
+                MessageText::from(key).fixed(fixed!(" must be a string")),
             ));
         }
     }
@@ -113,14 +126,14 @@ fn variant(
         return Err(failure(
             "props",
             Code::HtmlFrontMatter,
-            "props is required for a component variant".into(),
+            MessageText::from(fixed!("props is required for a component variant")),
         ));
     }
     if object.get("props").is_some_and(|value| !value.is_object()) {
         return Err(failure(
             "props",
             Code::HtmlFrontMatter,
-            "props must be an object".into(),
+            MessageText::from(fixed!("props must be an object")),
         ));
     }
     if object
@@ -135,7 +148,7 @@ fn variant(
         return Err(failure(
             "colorSchemes",
             Code::HtmlFrontMatter,
-            "colorSchemes must contain only light or dark".into(),
+            MessageText::from(fixed!("colorSchemes must contain only light or dark")),
         ));
     }
     if let Some(slots) = object.get("slots") {
@@ -143,7 +156,7 @@ fn variant(
             return Err(failure(
                 "slots",
                 Code::HtmlFrontMatter,
-                "slots must be an object".into(),
+                MessageText::from(fixed!("slots must be an object")),
             ));
         };
         for (name, value) in slots {
@@ -151,7 +164,9 @@ fn variant(
                 return Err(failure(
                     &format!("slots/{name}"),
                     Code::HtmlFrontMatter,
-                    format!("slot {name} must be a string"),
+                    MessageText::from(fixed!("slot "))
+                        .input(name)
+                        .fixed(fixed!(" must be a string")),
                 ));
             }
         }
@@ -162,7 +177,10 @@ fn variant(
             return Err(failure(
                 "",
                 Code::HtmlFrontMatter,
-                format!("{path}: {error}"),
+                MessageText::new()
+                    .input(&path)
+                    .fixed(fixed!(": "))
+                    .input(error),
             ));
         }
     };
@@ -171,7 +189,9 @@ fn variant(
         return Err(failure(
             "title",
             Code::HtmlFrontMatter,
-            "title must be a nonempty string without leading or trailing whitespace".into(),
+            MessageText::from(fixed!(
+                "title must be a nonempty string without leading or trailing whitespace"
+            )),
         ));
     }
     if variant
@@ -183,7 +203,9 @@ fn variant(
         return Err(failure(
             "tags",
             Code::HtmlFrontMatter,
-            "tags must be an array of unique lowercase kebab-case tags".into(),
+            MessageText::from(fixed!(
+                "tags must be an array of unique lowercase kebab-case tags"
+            )),
         ));
     }
     Ok(variant)

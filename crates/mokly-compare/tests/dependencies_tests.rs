@@ -14,7 +14,7 @@ use mokly_compare::inputs::{InputReader, SourceInputs};
 use mokly_compare::process::SystemSpawner;
 use mokly_compare::sources::{GitSources, Sources};
 use mokly_compare::working_inputs::{SystemWorkingInputs, WorkingInputs};
-use mokly_git::control::{SystemClock, Token};
+use mokly_git::control::{Clock, SystemClock, Token};
 use mokly_git::disk::SystemDisk;
 use mokly_git::identity::{ObjectId, RepoPath};
 use mokly_git::repository::{GitRepositories, Repositories};
@@ -30,6 +30,20 @@ use support::{cache, git, storage};
     reason = "The support module also serves cache integration tests."
 )]
 mod support;
+
+/// Holds time still, so the speed of the host cannot end an install that the
+/// test expects to succeed. The test runner stops an install that hangs.
+struct HeldClock;
+
+impl Clock for HeldClock {
+    fn now(&self) -> Duration {
+        Duration::ZERO
+    }
+
+    fn pause(&self, duration: Duration) {
+        SystemClock::default().pause(duration);
+    }
+}
 
 fn write(root: &Path, path: &str, bytes: &[u8]) {
     let path = root.join(path);
@@ -71,7 +85,7 @@ fn local_dependencies_install_without_network_or_lifecycle_scripts_and_reuse_the
             clock: clock.clone(),
             groups: groups.clone(),
         }),
-        clock: clock.clone(),
+        clock: Arc::new(HeldClock),
         cancellation: token.clone(),
         storage: storage(temporary.path()),
     });
@@ -136,7 +150,7 @@ fn local_dependencies_install_without_network_or_lifecycle_scripts_and_reuse_the
     );
     let tiers: &dyn Dependencies = &DependencyTiers {
         steps: Arc::new(support::IgnoredSteps),
-        clock: clock.clone(),
+        clock: Arc::new(HeldClock),
         cache,
         commands,
         storage: storage(temporary.path()),

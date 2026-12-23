@@ -4,10 +4,7 @@ import { test } from "node:test";
 import type { ElementLayer } from "@mokly/frame";
 import type { ComponentRangeRecord } from "@mokly/model";
 
-import {
-  describeLayer,
-  placeInOwner,
-} from "../src/shell/element_description.js";
+import { describeLayer } from "../src/shell/element_description.js";
 import { matchElement } from "../src/shell/element_match.js";
 import { frameLayers } from "../src/shell/frame_layers.js";
 
@@ -77,19 +74,8 @@ test("a description names the owner's copy, the path from its top elements, and 
     viewport: "mobile",
     colorScheme: "dark",
   } as const;
-  assert.deepEqual(
-    matchElement({ ...scope, ...em, position: null }, layers, ranges),
-    { kind: "exact", element: 6 },
-  );
-});
-
-test("a place is the first box less the corner of the owner's boxes, and null without a box", () => {
-  const box = (x: number, y: number) => ({ x, y, width: 10, height: 10 });
-  const owner = [box(10, 20), box(5, 40)];
-  assert.deepEqual(placeInOwner([box(30, 50), box(0, 0)], owner), {
-    x: 25,
-    y: 30,
+  assert.deepEqual(matchElement({ ...scope, ...em }, layers, ranges), {
+    kind: "exact",
+    element: 6,
   });
-  assert.equal(placeInOwner([], [box(0, 0)]), null);
-  assert.equal(placeInOwner([box(0, 0)], []), null);
 });

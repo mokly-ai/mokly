@@ -6,7 +6,8 @@
  * request runs, or after it failed, the canvas holds that state in place of
  * the section, so it shows no zoom pill. A removed screen's section, from
  * `canvas_removed_screen.tsx`, holds one canvas frame for each historical
- * view. A removed page or document opens as one reading frame. After Try
+ * view. A removed page or document opens as one reading frame, and the canvas
+ * holds a document's fixed. After Try
  * again, focus moves to the loading state, then to the first frame of the
  * section.
  */
@@ -86,6 +87,7 @@ function RemovedReadingSection({
       colorScheme={colorScheme}
       data={data}
       fitKey={`removed:${data.path}`}
+      fixed={content.kind === "document"}
       frames={[
         {
           column: 0,

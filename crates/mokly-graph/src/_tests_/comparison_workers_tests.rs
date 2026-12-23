@@ -3,6 +3,7 @@
 use std::sync::{Arc, Barrier, Mutex};
 use std::thread;
 
+use mokly_model::fixed;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::Artifact;
@@ -87,7 +88,7 @@ fn parallel_failures_keep_the_requested_route_order() {
     let worker = Unimock::new(
         ComparisonWorkerMock::input
             .each_call(matching!(_))
-            .answers(&|_, route| Err(invalid(route, "fixture failure"))),
+            .answers(&|_, route| Err(invalid(route, fixed!("fixture failure")))),
     );
     let routes = vec!["first".into(), "second".into()];
     let results = collect_inputs(&workers, &routes, worker);

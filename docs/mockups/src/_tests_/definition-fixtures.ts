@@ -14,7 +14,6 @@ import type { CatalogueDefinition } from "./load-catalogue";
 export const fixtureMetadata = {
   title: "Fixture",
   description: "Policy fixture",
-  relatedDocs: [],
 };
 
 export function FixtureScreen() {
@@ -33,14 +32,14 @@ export function fixtureState(slug: string): CatalogueDefinition {
     title: "Fixture state",
     description: "Policy fixture state",
     props: { state: slug },
-    path: "product/screen/" + slug,
-    variantOf: "product/screen",
+    path: "app/screen/" + slug,
+    variantOf: "app/screen",
   };
 }
 
 /**
- * `product/screen`, which draws `FixtureScreen` and its `empty` state
- * `FixtureState`, and `flows/journey`, which steps through it twice.
+ * `app/screen`, which draws `FixtureScreen` and its `empty` state
+ * `FixtureState`, and `app/flows/journey`, which steps through it twice.
  */
 export function fixtureCatalogue(): CatalogueDefinition[] {
   const screen = defineScreen({
@@ -48,7 +47,7 @@ export function fixtureCatalogue(): CatalogueDefinition[] {
     props: { state: "default" },
     render: ({ state }) =>
       createElement(state === "empty" ? FixtureState : FixtureScreen),
-    useCasePaths: ["flows/journey"],
+    useCasePaths: ["app/flows/journey"],
     variants: [
       {
         slug: "empty",
@@ -59,22 +58,19 @@ export function fixtureCatalogue(): CatalogueDefinition[] {
     ],
   });
   return [
-    { ...screen, path: "product/screen" },
+    { ...screen, path: "app/screen" },
     fixtureState("empty"),
     {
       ...defineUseCase({
         ...fixtureMetadata,
-        steps: [
-          { screenPath: "product/screen" },
-          { screenPath: "product/screen" },
-        ],
+        steps: [{ screenPath: "app/screen" }, { screenPath: "app/screen" }],
       }),
-      path: "flows/journey",
+      path: "app/flows/journey",
     },
   ];
 }
 
-/** `design/fixture`, with a `children` slot, and its saved variant `filled`. */
+/** `app/fixture`, with a `children` slot, and its saved variant `filled`. */
 export function fixtureComponent(): CatalogueDefinition[] {
   const registration = defineComponent({
     ...fixtureMetadata,
@@ -90,15 +86,15 @@ export function fixtureComponent(): CatalogueDefinition[] {
       createElement("div", null, label, children),
   });
   return [
-    { ...registration, path: "design/fixture" },
+    { ...registration, path: "app/fixture" },
     {
       kind: "component",
       slug: "filled",
       title: "Filled",
       props: { label: "Filled" },
       slots: { children: "Child" },
-      path: "design/fixture/filled",
-      variantOf: "design/fixture",
+      path: "app/fixture/filled",
+      variantOf: "app/fixture",
     },
   ];
 }

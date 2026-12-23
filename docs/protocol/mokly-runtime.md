@@ -1,6 +1,6 @@
 # Mokly Build And Browse Runtime
 
-Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). A build without Changes, and a build whose base preparation makes Changes unavailable, do not render and write each view in the view pass yet, and an error or a strict warning still fails them before any write. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass. In Serve, a head read can still take a render or a stored document that the base made under an equal key. The Serve one-way sharing item (`plans/follow-ups/serve-head-reads-base-renders.md`) makes Serve share one way.
+Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). A build without Changes, and a build whose base preparation makes Changes unavailable, do not render and write each view in the view pass yet, and an error or a strict warning still fails them before any write. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass. In Serve, a head read can still take a render or a stored document that the base made under an equal key. The Serve one-way sharing item (`plans/follow-ups/serve-head-reads-base-renders.md`) makes Serve share one way. Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
 
 This page is the runtime contract of `mokly serve` and `mokly build`: how a
 catalogue is discovered, rendered, cached, served, written, and shut down. The
@@ -225,9 +225,18 @@ that the search did not find would then survive.
 
 ## No Writes
 
-No command writes into the repository except `build` into its output directory. Serve,
+Two commands write into the repository:
+
+- `build` writes its output directory and the `.mokly-export-reservations/`
+  directory beside it.
+- `skills install` writes the `SKILL.md` of each agent skill under
+  `.claude/skills/` and `.agents/skills/` of the project root, or of the home
+  folder with `--global`. It follows symbolic links on the way.
+  [Skills install](./mokly-skills-install.md#targets) gives the targets.
+
+No other command writes into the repository. Serve,
 Changes, live prop editing, and comparison generations keep every result in process memory.
-The [caches](./mokly-base-cache.md) outside the repository are the only other files Mokly writes, apart from the unnamed temporary copies of asset responses. Serve writes such a copy of a generated or authored asset so that a response sends exactly the bytes of its `ETag`. The copy goes away when the last request or response that holds it ends.
+The [caches](./mokly-base-cache.md) outside the repository are the only other files Mokly writes, apart from the skills of `skills install --global` and the unnamed temporary copies of asset responses. Serve writes such a copy of a generated or authored asset so that a response sends exactly the bytes of its `ETag`. The copy goes away when the last request or response that holds it ends.
 Deleting the caches changes time only, except for [unsupported inputs](./mokly-render-store.md#restarts-and-deletion).
 
 ## Related Docs

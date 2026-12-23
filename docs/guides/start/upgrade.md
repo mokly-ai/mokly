@@ -108,6 +108,11 @@ operating system's cache directory.
   ignores a remaining `rationale` and gives a `removed-field` warning, so
   `mokly build --strict` fails until you delete it. On a component variant,
   the build fails with `unknown field rationale`.
+- Delete the removed `relatedDocs` field from each entry and each screen
+  variant. Details no longer shows a Related docs row. Mokly ignores a remaining
+  `relatedDocs` and gives a `removed-field` warning, so `mokly build --strict`
+  fails until you delete it. In TypeScript, the definition types no longer have
+  the field.
 - Remove each backslash (`\`) and each colon (`:`) from the repository paths
   of your sources. Rename the file or the directory that has one. The build
   fails with `invalid-source-path` for each file that a root matches, also a
@@ -161,6 +166,9 @@ as unavailable with the diagnostics.
   `ComponentResourceOwnership`, `ComponentSourceLocation`,
   `ComponentStyleOwnership`, `InsertedComponentStylesheet`, `PropPrimitive`,
   and `PropValue` from `@mokly/viewer`.
+- Remove `relatedDocs` from each `ManifestComponent` and
+  `ManifestComponentVariant` value, and each read of it. The types no longer
+  have the field.
 - `@mokly/viewer/data` exports only the path functions, the directory names,
   the path and link grammar, and the prop schema validators. Its other
   removed exports have no public replacement.
@@ -206,6 +214,16 @@ subpaths and exports:
   component instances in the Layers tree of `@mokly/ui/layers-tree` instead.
 - `InspectRationale` of `@mokly/ui/inspect-panel`, because entries have no
   rationale.
+- `SearchShortcut` and `TopBarHandle` of `@mokly/ui/top-bar`. The search now
+  stands in the catalogue, so `TopBar` no longer takes `onSearch`, `query`,
+  `ref`, `searchId`, `searchShortcut`, `searchKeys`, or `tagPicker`. Pass a `search` record to
+  `CatalogueNavigation` of `@mokly/ui/catalogue-navigation`, which also
+  exports `SearchShortcut`.
+
+A `UsageRow` of `@mokly/ui/usage-list` takes the `kind` of its consumer, and
+it holds `direct` and `instances` in `use`. It no longer takes `views`.
+`UsageList` and `UsageStatus` draw their own section and heading, so show them
+outside a fold, at the end of the Browse tab.
 
 Handle the new value `"browse"` of `PanelTab` from `@mokly/ui/panel-tabs` in
 each `switch` or `Record` that covers every tab.
@@ -291,6 +309,25 @@ before it compiles.
   current tab. A proxy calls the method of the viewer's handle, and a test
   double can do nothing.
 
+## Update element references
+
+`ElementRef` of `@mokly/viewer` has no `position`. Code that reads the field,
+or that writes it, needs a change before it compiles. The viewer now
+describes an element without its place on the page.
+
+- Remove each read of `position` from an `ElementRef`.
+- Remove `position` from each `ElementRef` that you write, such as a test
+  double.
+- Keep the references that you stored. The viewer ignores their `position`
+  and matches them by the rules of this release.
+- Expect the same description of an element after a scroll, or when other
+  content covers the element. The viewer gave a different description in
+  these cases before.
+- Expect fewer guesses among equal siblings, such as the rows of a list. A
+  guess scores only the element's details and its path. An element whose own
+  text changed can match no element among such siblings, and the state of its
+  marker is then `unavailable`. An earlier release gave a guess in this case.
+
 ## Upgrade to frame wire version 7
 
 Frame wire version 7 lets each preview report its own HTML elements. Mokly
@@ -331,10 +368,10 @@ no longer writes element maps, and element inspection needs no extra file.
   list reply: first the layers of each part in order, then the places. A part
   can hold only layers or only places.
 - An `ElementRef` now describes its element: its owner, its path in the
-  owner, its tag, its `id`, its `class`, a digest of its own text, and its
-  position in the owner's box. It no longer holds `documentKey` and
-  `element`. Store the references that the viewer gives you again. A
-  reference from an earlier release matches no element.
+  owner, its tag, its `id`, its `class`, and a digest of its own text. It no
+  longer holds `documentKey` and `element`. Store the references that the
+  viewer gives you again. A reference from an earlier release matches no
+  element.
 - The viewer finds a described element exactly or by a guess. The state of a
   visible or hidden element marker gives `match`, `"exact"` or `"guess"`.
   Show a guess to your readers as a guess.
@@ -580,8 +617,10 @@ one.
 - If you read the index, read the moved fields from the detail file of the
   entry: the file of its family, or the historical file of a removed entry.
   Index records no longer carry `propSchema`, `props`, `controls`,
-  `details.description`, or `details.relatedDocs`.
+  or `details.description`.
   Views and pages no longer carry `documentKey`, and documents no longer carry `documentKeys`.
+- Index records no longer carry `details.relatedDocs`. Entry detail version 6
+  removes the field, so remove each read of it.
 - Remove reads of `details.rationale`. Use the entry description to show the
   design reason.
 - A folder node of `tree` has no `order`, and the index has no top-level
@@ -703,3 +742,23 @@ one.
   later release adds needs no host change. Do not use wildcard CORS, cookies,
   authorization headers, or credentials. See
   [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+
+## Upgrade to entry detail version 6
+
+This release removes the related docs of each entry. The index stays at version
+11, so a receiver that checks only the index version accepts the new files.
+
+- Use a CLI that writes entry detail version 6, and upgrade `@mokly/viewer` to
+  the same release. The viewer reads version 6 only. It shows a version error
+  for an entry detail of version 5, so build and deploy again each catalogue
+  that an earlier release built. In Mokly Cloud, publish a new commit, because
+  a second publication of the same commit returns the old one.
+- Upgrade each CLI that serves a live catalogue to Mokly Cloud, and
+  `@mokly/mokly` in each checkout that installs it. Mokly Cloud cannot open the
+  details of a live entry from an older CLI.
+- Remove reads of `details.relatedDocs`. The `details` of an entry hold only
+  the `description`.
+- Import `EntryDetailV6` in place of `EntryDetailV5`. The type still describes a
+  `FamilyDetailFile` or a `HistoricalDetailFile`.
+- Remove `relatedDocs` from each `DetailMetadata`, `EntryMetadata`, and
+  `EntryRecord` value. These types of `@mokly/model` no longer have the field.

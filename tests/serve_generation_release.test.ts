@@ -21,7 +21,7 @@ test(
     context.after(async () => cleanup.stop?.());
     const screen = (label: string) =>
       `import React from 'react'; import {defineScreen} from '@mokly/mokly';
-export default defineScreen({title:'Home',description:'',relatedDocs:[],props:{},render:()=>React.createElement('p',null,${JSON.stringify(label)})});`;
+export default defineScreen({title:'Home',description:'',props:{},render:()=>React.createElement('p',null,${JSON.stringify(label)})});`;
     const file = "specs/home.mockup.ts";
     const root = await consumer(context, { [file]: screen("Initial") });
     const packageRoot = path.join(root, ".context/package");

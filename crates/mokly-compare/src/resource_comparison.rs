@@ -141,15 +141,15 @@ impl Memo {
         {
             return Ok(diff);
         }
-        let before = self.css.parse(left);
-        let after = self.css.parse(right);
+        let before = self.parse(left);
+        let after = self.parse(right);
         let diff = Arc::new(if owned {
             rules::diff(
-                &owned_styles::unique(&before),
-                &owned_styles::unique(&after),
+                &owned_styles::unique(before.rules()),
+                &owned_styles::unique(after.rules()),
             )
         } else {
-            rules::diff(&before, &after)
+            rules::diff(before.rules(), after.rules())
         });
         let bytes = serde_json::to_vec(diff.as_ref())
             .expect("RuleDiff contains only typed JSON fields and string values");

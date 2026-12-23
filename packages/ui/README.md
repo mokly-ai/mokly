@@ -132,21 +132,19 @@ of itself. On `CompareModes`, `interactive={false}` draws a tile or a chip
 without an address as inert text and Refresh as a picture, and Scroll together
 stays a native switch.
 
-`TopBar` and `CatalogueNavigation` draw controls that act through a script.
-A static mockup gives `TopBar` a `brandHref`, which draws
-the brand as a link, and sets `interactive={false}`, which draws a brand
-without an address as a picture of itself. The compact search's toggle is
-then a picture of itself with the toggle's look, which a narrow embedded bar
-shows in place of the field, and Close search is left out, because a static
-search never opens.
-The bar draws no menu, also in a static mockup, because the dock opens the
-catalogue's sheet; its `drawerOpen`, `navigationId`, and `onDrawer` props
-stay for earlier hosts and change nothing. It gives `CatalogueNavigation` a
-`filterHref`, which draws each filter that has an address as a link, and sets
-`operable={false}`, which draws Collapse all and the other filters as text and
-the separator as a picture of its grip. The link or the text of the shown
-filter is marked as the current page. A tree row without an address is a
-picture of the row.
+`TopBar` and `CatalogueNavigation` draw controls that act through a script. A
+static mockup gives `TopBar` a `brandHref`, which draws the brand as a link,
+and sets `interactive={false}`, which draws a brand without an address as a
+picture of itself. The bar draws no menu, also in a static mockup, because the
+dock opens the catalogue's sheet; its `drawerOpen`, `navigationId`, and
+`onDrawer` props stay for earlier hosts and change nothing. It gives
+`CatalogueNavigation` a `filterHref`, which draws each filter that has an
+address as a link, and sets `operable={false}`, which draws Collapse all and
+the other filters as text and the separator as a picture of its grip. The
+`toggleHref` and `closeHref` of its `search` draw the search's toggle and Close
+search as links, and without an address each is a picture of itself. The link
+or the text of the shown filter is marked as the current page. A tree row
+without an address is a picture of the row.
 
 A static mockup gives `TagChip` an `href`, which draws the chip as a link, and
 sets `interactive={false}`, which draws a chip without an address as a
@@ -161,22 +159,33 @@ component, so that the design catalogue records each chip.
 plain records that the host builds: sections, folders, and entry rows, each
 with its keys, label, depth, address, and open, hidden, and changed states. An
 entry row's `readers` draw at its end, before its changed mark, through
-`RowReaders`: the first two avatars and the count of the rest, which
-assistive technology skips. Each disclosure choice reaches
-`onDisclosure` with its key and its new open state, and the resize separator
-reports widths through `onWidth` and `onWidthCommit`. A double click restores
-`startingWidth`, 252px by default, or asks a host that passes `onWidthReset`
-to forget the chosen width. While the Changes filter shows, the foot names
-the comparison `base`. `TopBar` takes the tag
-picker and the end control as slots. An embedded root also gives it `host`,
-the `TopBarHost` containers of its three top-bar slots: the bar places the
-start slot after the brand, the centre slot in its middle column, and the end
-slot after the end control, and a bar with host slots draws the mark alone.
-The search field shows a key hint before the tag picker, a picture of the keys
-that `searchShortcut` names: `⌘K` by default, or `Ctrl K` for `control`. The
-hint hides below the layout breakpoint. The field of an interactive bar names
-the search keys, `⌘K`, Ctrl+K, and `/`, to assistive technology through
-`aria-keyshortcuts`, and its host binds them.
+`RowReaders`: the first two avatars and the count of the rest, which assistive
+technology skips. Each disclosure choice reaches `onDisclosure` with its key
+and its new open state, and the resize separator reports widths through
+`onWidth` and `onWidthCommit`. A double click restores `startingWidth`, 252px
+by default, or asks a host that passes `onWidthReset` to forget the chosen
+width. While the Changes filter shows, the foot names the comparison `base`.
+`TopBar` takes the end control as a slot. An embedded root also gives it
+`host`, the `TopBarHost` containers of its three top-bar slots: the bar places
+the start slot after the brand, the centre slot in its middle column, and the
+end slot after the end control, and a bar with host slots draws the mark alone.
+
+The `search` record of `CatalogueNavigation` draws the search's toggle at the
+end of the head, and the row of its field below the head while `open` is set.
+The toggle opens the row and moves focus to its field. The toggle, Close
+search and Escape close the row and return focus to the toggle. The host holds
+the open state and the query: it receives each request through `onOpenChange`
+and each typed text through `onSearch`, and it clears the query of a search
+that closes. A row that the host opens takes no focus, and `inputRef` gives
+the host the field, so that its search keys can focus it. `tagPicker` is the
+slot before Close search. Escape acts from each control of
+the row. While `tagPickerOpen` is set, the row leaves Escape to the host, which
+closes the picker first. The `shortcut` of the record names the key in the
+toggle's tooltip: `⌘K` for `command`, or `Ctrl K` for `control`. The toggle
+and the field then name the search keys, `⌘K`, Ctrl+K, and `/`, to assistive
+technology through `aria-keyshortcuts`, and the host binds them. A host that
+gives the keys to something else, such as a command palette, passes no
+`shortcut`, and the search names no key.
 
 `TagPicker` draws the tag button of the search field and the picker that it
 opens. The host holds the open state and the focused chip. It receives the
@@ -204,7 +213,7 @@ kind; its help and its error take the ids `{id}-help` and `{id}-error`.
 `ControlsPanel` and `SavedPropsPanel` draw the edit form and the saved props,
 and `EditStatus` draws the status of a render
 of edited props over the preview. `PropsPanel` and `UsageList` draw the
-content of Props and Usage from plain records,
+supplied props and the Used by lists from plain records,
 and `ComparisonEvidence` draws the comparison facts of an entry's Details in
 the designs' order, with the outcome line of each compared frame in a list
 named Compared frames directly after the heading. It draws each changed file
@@ -316,8 +325,7 @@ in a closed sheet that opens. The tree leaves the region where the reader
 scrolled it away from the row, and where a disclosure that the reader made
 moved the rows, and with the same rows and size it scrolls nothing.
 
-`InspectSplit` sets the tree above the details: Selection, Props, and Usage,
-which scroll apart from the tree in a region that `detailsRef` receives. The
+`InspectSplit` sets the tree above the details, such as Selection, which scroll apart from the tree in a region that `detailsRef` receives. The
 split fills the panel's body. The tree takes its share of the split,
 whatever the number of its open rows. `separator` draws the separator on the
 tree's lower hairline, which a drag, Up and Down by 16px, Home and End, and a
@@ -365,7 +373,13 @@ host's own failure frame.
 `AgentLog` draws the session's log, a region named by `label` that a keyboard
 reader can scroll, whose newest entries stay at its foot. Its entries, in the
 order that the host gives them, are `AgentPrompt`, the member's message in an
-ink bubble, whose sender assistive technology hears first; `AgentWork`, a
+ink bubble, whose sender assistive technology hears first;
+`AgentPromptAttachments`, the chips of that message's attachments under the
+bubble, a list named by `label`, each chip with the host's thumbnail, which
+fills its tile and which assistive technology skips, or the host's kind
+glyph, the file's name and its size, where only a chip with a thumbnail opens
+the larger view, through `onOpen` or the host's `href`;
+`AgentWork`, a
 turn's work as a native disclosure with the host's `summary`, one glyph for
 each tool in the order of first use, and its tool calls, messages and the
 host's child threads in order, whose open state the host holds and whose
@@ -376,9 +390,13 @@ disclosure whose line gives the host's glyph, its `title`, which wraps
 rather than shortens, and its `summary`, with `kind` heard first where the
 title does not say it, and whose list gives its steps and then its `reply`,
 with no control, and whose open state the host holds in the same way;
-`AgentReply`, the agent's paragraphs and points with names in code type;
-`AgentWorking`, the running turn's word as a status, which announces it
-once, and its time beside it, outside the status; `AgentTurnFoot`, a
+`AgentReply`, the agent's reply as the blocks that the host parses from its
+Markdown: headings, paragraphs, lists, quotes, code blocks, tables and rules,
+with strong, emphasised, struck and code runs and links, drawn as elements and
+never as host HTML, where only an `http`, `https` or `mailto` link opens;
+`AgentWorking`, the busy line of a running turn or of a message that waits
+for its turn, with its word as a status, which announces it once, and its
+time beside it, outside the status; `AgentTurnFoot`, a
 finished turn's time and a toggle chip for each changed file with
 `+{added} −{removed}`, or no counts for a file with neither, pressed while
 its diff shows, which asks for its file or, pressed, for none through
@@ -390,8 +408,10 @@ content in the counts' place and in
 one line, a quiet `note` in place of the lines, or a `failure` alert with the
 host's action and details; `AgentNote`, a quiet line; `AgentFailure`, a
 failed turn as an alert with the host's action and details; and
-`AgentStartSteps`, the start of the sandbox with each step done, running or
-waiting. Under the log, `AgentNotice` draws a notice of what stops the next
+`AgentStartSteps`, the start of a view sandbox on the stage's card with each
+step done, running or waiting. `AgentPictureView` draws the larger view of a
+picture inside the host's dialog: the host's picture, named by its own text,
+on the muted surface. Under the log, `AgentNotice` draws a notice of what stops the next
 message, with its title, an optional line, the host's rows, actions and
 details, under the log or, `plain`, in a host's frame; `AgentLine` a quiet
 line over the composer with a glyph, its words, an optional control and the
@@ -400,10 +420,19 @@ line in the composer's place or above it; and `AgentRefusal` the frame of a
 refused send, at rest too, with the host's rows above the host's
 write-failure fragment and its control, in one column whose fragment the
 host lays out, under the log or, `plain`, in a host's frame. `AgentComposer` draws the
-composer's frame around the host's field, attach clip with its popover above
-it, model menu and end controls: under the log in the `panel` frame, as the
-`box` alone inside a host's frame, or `plain` in a dialog's body. Its words
-are the host's, so a dialog that writes a first message reuses it.
+composer's frame around the host's attachments over the field, attach clip
+with its popover above it, model menu and end controls, and the host's drop
+zone over all of them while the reader drags files over the composer: under
+the log in the `panel` frame, as the `box` alone inside a host's frame, or
+`plain` in a dialog's body. Its words are the host's, so a dialog that writes
+a first message reuses it. `AgentComposerAttachments` draws the chips of the
+message's attachments, a list named by `label`: each chip gives the file's
+thumbnail or kind glyph, its name and its size, a ring that reads the share
+of an upload as a progress bar while the upload runs, and after a failure the
+cause in place of the size, with its own Try again where the host names one,
+and every chip ends with its own Remove; each press reports the chip's key
+through `onRetry` or `onRemove`. `AgentDropZone` draws the drop zone's glyph
+and words.
 `AgentModelFace` draws the model, its effort and a chevron inside the host's
 menu control, and `AgentPopoverStatus` the popover's one line as a status.
 
@@ -473,6 +502,12 @@ A `panBy` with `"host"` is not a reader move, so it leaves that revision as it i
 currently shows. Pass the revision last reported to the host to give a reader
 move priority until its report. A host can pass `fitFilter` to count a refit
 from its reader's filter as a reader move.
+
+With `fixed`, the canvas holds its section where Fit places it, such as one
+document to read. It draws no zoom pill and gives the section the pill's room.
+No drag, pinch, zoom wheel, or handle command moves it, and it asks for no
+`keptView`. `onScroll` hears of each vertical wheel distance over the canvas in
+CSS pixels, so that the host scrolls the document.
 
 A host that keeps the reader's view across sections gives `keptView`: as a section
 opens, the canvas asks it for a `CanvasKeptView`, a view and its section's
@@ -604,7 +639,8 @@ colour scheme that the shell root states for its appearance.
 unavailable or that failed to load, which `CanvasFrame` holds in its note.
 The failed line shows Try again when the host passes `retry`: a callback, or
 an address in a static depiction. `PreviewIframe` is the `<iframe>` element
-itself, always sandboxed without scripts. The host passes the frame's `ref`,
+itself, sandboxed without scripts unless the host passes the `sandbox` of a
+frame on a separate origin. The host passes the frame's `ref`,
 its `src` or `srcDoc`, its `key`, and its data attributes in their order, and
 it loads and reads the frame's document; no component reads it. With
 `inert`, no press, click, hover, key, wheel, swipe, or move of focus by the
@@ -691,9 +727,7 @@ switch to `highlightRef`. `InspectSelection` gives its section to `sectionRef`, 
 the host scrolls into view. `CatalogueNavigation` gives the current page's row
 to `currentRowRef`, and each section and folder summary, by its disclosure
 key, to `summaryRef`. `EmbeddedLayout` names each host slot's container
-through `slotRef`. `TopBar` gives its `TopBarHandle` to `ref`: `focusSearch()`
-moves focus to the search field, and where the compact search hides the
-field, it opens the compact search first, whose field then takes focus.
+through `slotRef`.
 
 In a static mockup, `PropFieldFrame` frames a native control that the mockup
 draws itself in the field's label column, Set check box, Not set line, help,
@@ -749,7 +783,10 @@ the tab as a link, the current tab as the current page, and sets
 `interactive={false}`, which draws a tab without an address as a picture of
 itself. The folds of `AgentWork` and `AgentThread` are native disclosures,
 which open without a script, and the chips of `AgentTurnFoot` stay toggle
-buttons that report their pressed state, because a link reports none. The
+buttons that report their pressed state, because a link reports none. A
+static mockup gives the picture chips of `AgentPromptAttachments` an `href`,
+which draws each one as a link to its larger view, and passes no callback to
+`AgentComposerAttachments`, whose Try again and Remove stay buttons. The
 other Agent tab parts act only through the host's slots.
 
 ## Development
@@ -821,7 +858,7 @@ for a control in a container that clips or scrolls, which draws the inset
 glow, as a catalogue row does on its pill. Write one for a drawn control
 under a transparent native control, which shows the glow with `:has()` and
 adds its own forced-colours outline. The baseline rule leaves a search input
-to its field, so the top bar's search field draws its input's glow the same
+to its field, so the catalogue's search field draws its input's glow the same
 way. A focus rule sets only the shadow, so the baseline keeps the
 forced-colours outline. `palette.test.ts` holds the glow at 3:1 on each
 surface in both appearances.
@@ -881,13 +918,9 @@ override the desktop layout rules.
 - [`src/appearance-selector/appearance-selector.tsx`](./src/appearance-selector/appearance-selector.tsx)
   — `AppearanceSelector`, the Auto, Light, and Dark control of the standalone
   shell
-- [`src/top-bar/top-bar.tsx`](./src/top-bar/top-bar.tsx) — `TopBar`,
-  `TopBarHost`, and `TopBarHandle`: the three columns with the brand, the
-  catalogue search with its compact form, its focus return, and the handle
-  that moves focus to it, and an embedded root's top-bar slots
-- [`src/top-bar/search-hint.tsx`](./src/top-bar/search-hint.tsx) —
-  `SearchHint`, the search field's key cap of `⌘K` or `Ctrl K`, and the
-  `SearchShortcut` that it names
+- [`src/top-bar/top-bar.tsx`](./src/top-bar/top-bar.tsx) — `TopBar` and
+  `TopBarHost`: the three columns with the brand, the end control, and an
+  embedded root's top-bar slots
 - [`src/top-bar/top-bar-links.tsx`](./src/top-bar/top-bar-links.tsx) — the
   brand, as a control, a link, or a picture
 - [`src/top-bar/brand-icon.tsx`](./src/top-bar/brand-icon.tsx) — `BrandIcon`,
@@ -896,6 +929,9 @@ override the desktop layout rules.
   — `CatalogueNavigation`: the column, the All and Changes filter, the status
   line, the foot of the comparison base, and the resize separator with its
   drag and keys
+- [`src/catalogue-navigation/navigation-search.tsx`](./src/catalogue-navigation/navigation-search.tsx)
+  — the search of the catalogue: its toggle, the row of its field with the tag
+  picker and Close search, and their focus
 - [`src/catalogue-tree/catalogue-tree.tsx`](./src/catalogue-tree/catalogue-tree.tsx)
   — `CatalogueTree`: the sections, folders, and entry rows with their changed
   mark, drawn from the records of `tree-records.ts`
@@ -936,7 +972,9 @@ override the desktop layout rules.
   end control, which keeps one height
 - [`src/agent-log/agent-log.tsx`](./src/agent-log/agent-log.tsx) — `AgentLog`,
   `AgentPrompt`, `AgentNote`, `AgentWorking`, and `AgentFailure`: the log and
-  its plain entries, with `AgentReply` of `agent-reply.tsx`
+  its plain entries, with `AgentReply` of `agent-reply.tsx`, and
+  `AgentPromptAttachments` and `AgentPictureView` of
+  `agent-log-attachments.tsx`
 - [`src/agent-work/agent-work.tsx`](./src/agent-work/agent-work.tsx) —
   `AgentWork`: a turn's tool calls, messages and child threads in one fold,
   with `AgentThread` of `agent-thread.tsx`, a subagent's read-only thread,
@@ -947,7 +985,7 @@ override the desktop layout rules.
   `AgentDiff` of `agent-diff.tsx`, one file's diff and what stands in place
   of its lines
 - [`src/agent-start-steps/agent-start-steps.tsx`](./src/agent-start-steps/agent-start-steps.tsx)
-  — `AgentStartSteps`: the start of the sandbox and its steps
+  — `AgentStartSteps`: the start of a view sandbox and its steps
 - [`src/agent-notices/agent-notices.tsx`](./src/agent-notices/agent-notices.tsx)
   — `AgentNotice`, `AgentLine`, `AgentAside`, and `AgentRefusal`: the
   notice, the quiet line over the composer, the aside under the log, and the
@@ -955,7 +993,11 @@ override the desktop layout rules.
 - [`src/agent-composer/agent-composer.tsx`](./src/agent-composer/agent-composer.tsx)
   — `AgentComposer`, `AgentModelFace`, and `AgentPopoverStatus`: the
   composer's frame in its three frames, the model menu's face, and the
-  popover's status line
+  popover's status line, with `AgentComposerAttachments` and `AgentDropZone`
+  of `agent-composer-attachments.tsx`
+- [`src/agent-attachment/agent-attachment.tsx`](./src/agent-attachment/agent-attachment.tsx)
+  — the internal face of every attachment chip: its tile, its upload ring,
+  its name and its detail line
 - [`src/agent-shared/agent-shared.tsx`](./src/agent-shared/agent-shared.tsx)
   — the internal glyph frame and hidden words of the Agent tab parts
 - [`src/inspect-panel/inspect-panel.tsx`](./src/inspect-panel/inspect-panel.tsx)
@@ -1029,8 +1071,9 @@ override the desktop layout rules.
   the supplied props and slots, the line of an empty tab, and its loading and
   failed states
 - [`src/usage-list/usage-list.tsx`](./src/usage-list/usage-list.tsx) —
-  `UsageList` and `UsageStatus`: the Used by and affected consumers, and the
-  tab's loading, failed, and unchecked states
+  `UsageList` and `UsageStatus`: the Used by and affected consumers, each list
+  with its count, its first five rows and Show all, and the section's loading,
+  failed, and unchecked states
 - [`src/count/count.ts`](./src/count/count.ts) — `count`, the internal count
   wording of the usage list and the Layers head, such as "1 instance" and
   "3 instances"
@@ -1085,6 +1128,8 @@ override the desktop layout rules.
 - [`src/canvas-stage/canvas-gesture-pinch.ts`](./src/canvas-stage/canvas-gesture-pinch.ts)
   — Safari's pinch: `bindGestureScale`, which reads the zoom factor of the
   gesture events on any target, and the canvas's pinch about their point
+- [`src/canvas-stage/canvas-fixed-input.ts`](./src/canvas-stage/canvas-fixed-input.ts)
+  — the wheel of a `fixed` canvas, and the zoom gestures that it cancels
 - [`src/canvas-stage/canvas-keys.ts`](./src/canvas-stage/canvas-keys.ts) —
   `canvasKeyCommand`: the keys of the canvas and the rules of a text field and
   the modifiers

@@ -5,9 +5,13 @@ use std::path::Path;
 
 use mokly_catalogue::diagnostic::{self, Issue, Warning, WarningSubject};
 use mokly_catalogue::error::CatalogueError;
+use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_graph::cache::Artifact;
 use mokly_graph::document_codec::EncodedView;
 use mokly_html::composition::Composed;
+use mokly_html::{controls, parse};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::build::BuildError;
@@ -27,7 +31,7 @@ fn configuration_tags_survive_inside_build_failures() {
         let issue = || {
             Issue::new(
                 diagnostic::Code::ConfigInvalid,
-                "invalid inventoried source bad",
+                MessageText::from(fixed!("invalid inventoried source ")).input("bad"),
             )
         };
         let build = BuildError::Catalogue {
@@ -87,7 +91,7 @@ fn build_warning_subjects_escape_controls_and_redact_secrets_in_both_modes() {
                 &[Warning {
                     code: "html-unused-props",
                     subject,
-                    message: "ignored secret-token\n\u{1b}\u{85}".into(),
+                    message: MessageText::new().input("ignored secret-token\n\u{1b}\u{85}"),
                 }],
                 &redactor,
             );
@@ -117,13 +121,13 @@ fn build_warning_strict_failures_count_all_but_base_dependencies_in_both_numbers
             .map(|index| Warning {
                 code: "html-unused-props",
                 subject: WarningSubject::Entry(format!("entry-{index}")),
-                message: "unused prop".into(),
+                message: MessageText::from(fixed!("unused prop")),
             })
             .collect();
         records.push(Warning {
             code: "base-dependencies",
             subject: WarningSubject::Configuration("mokly.config.json".into()),
-            message: "Base dependencies differ.".into(),
+            message: MessageText::from(fixed!("Base dependencies differ.")),
         });
         let text = failure(
             &style,
@@ -145,7 +149,7 @@ fn short_secrets_leave_build_error_words_and_counts_unchanged() {
             .map(|index| Warning {
                 code: "html-unused-props",
                 subject: WarningSubject::Entry(format!("entry-{index}")),
-                message: "unused prop".into(),
+                message: MessageText::from(fixed!("unused prop")),
             })
             .collect(),
     };
@@ -184,7 +188,7 @@ fn short_secret_leaves_build_warning_words_unchanged() {
     let warning = Warning {
         code: "html-unused-props",
         subject: WarningSubject::Component("hero".into()),
-        message: "unused prop here".into(),
+        message: MessageText::new().input("unused prop here"),
     };
     let redactor = Redactor::collect(&[], Some("e"));
     for (mode, prefix) in [(Mode::Plain, "[mokly/warning]"), (Mode::Rich, "  !")] {
@@ -202,6 +206,24 @@ fn short_secret_leaves_build_warning_words_unchanged() {
             "{mode:?}"
         );
     }
+}
+
+#[test]
+fn short_secret_leaves_the_words_of_a_produced_warning_unchanged() {
+    let mut nodes = parse::html(DeliveredHtml::fragment(
+        "<label><span to=\"home\">Go</span></label>",
+    ));
+    let records = controls::adapt(&mut nodes, "home/index.html").unwrap();
+    let style = Style {
+        mode: Mode::Plain,
+        color: false,
+        ascii: false,
+        columns: 80,
+    };
+    assert_eq!(
+        warnings(&style, &records, &Redactor::collect(&[], Some("e"))),
+        "[mokly/warning] hom[redacted]/ind[redacted]x.html: MockLink child control is inside <lab[redacted]l>; one click or key press has two targets\n"
+    );
 }
 
 fn assert_warning_terminal_text(records: &[Warning], line: &str) {
@@ -224,7 +246,7 @@ fn stylesheet_extglob_warning_has_exact_plain_and_rich_terminal_text() {
     let warning = Warning {
         code: "stylesheet-extglob",
         subject: WarningSubject::Configuration("tools/mokly.json".into()),
-        message: "stylesheet match \"@(a|b)\" uses unsupported extglob syntax. Use brace alternatives such as \"{a,b}\" instead.".into(),
+        message: MessageText::new().input("stylesheet match \"@(a|b)\" uses unsupported extglob syntax. Use brace alternatives such as \"{a,b}\" instead."),
     };
     assert_warning_terminal_text(
         &[warning],
@@ -237,7 +259,9 @@ fn stored_vite_replaced_setting_warning_has_exact_plain_and_rich_terminal_text()
     let warning = Warning {
         code: "vite-replaced-setting",
         subject: WarningSubject::Configuration("tools/mokly.json".into()),
-        message: "setting \"moduleResolution.conditions\" has no effect under the Vite adapter, because the Vite setup replaces it. Remove it, or move it to the Vite setup.".into(),
+        message: MessageText::from(fixed!(
+            "setting \"moduleResolution.conditions\" has no effect under the Vite adapter, because the Vite setup replaces it. Remove it, or move it to the Vite setup."
+        )),
     };
     let artifact = Artifact {
         bytes: Vec::new(),

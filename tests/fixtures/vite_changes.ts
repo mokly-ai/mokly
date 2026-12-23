@@ -33,7 +33,7 @@ function screen(side: string) {
     import message from "@fixture/message";
     const dependency = parse("dependency").program.body[0].expression.name;
     export const screen = defineScreen({
-      path: "vite", title: "Vite", description: "", relatedDocs: [],
+      path: "vite", title: "Vite", description: "",
       render: () => <h1>{message}|{import.meta.env.VITE_FIXTURE}|${side}|{dependency}|{__CONFIG_DEP__}|modules={String(__HAS_MODULES__)}</h1>,
     });
   `;

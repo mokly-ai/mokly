@@ -18,16 +18,17 @@ through a shared fixture. The shell owns one main window and loads
 project or to account entry exactly as [Navigation](./product-navigation.md)
 describes.
 
-The scheme handler serves the export with the app server's rules: an existing
-file resolves from the export root, an extensionless path falls back to
-`index.html`, a missing asset is 404, a path that escapes the root or follows a symlink outside it is 404,
-malformed percent escapes return 400, and only GET and HEAD are answered.
-The app server returns 400 for an escaping path; the shell uses 404 so its
-response does not disclose whether an outside file exists. Every response carries
-`X-Content-Type-Options: nosniff` and the app server's
-`Content-Security-Policy`, with `'self'` now the desktop origin;
-nothing is served over a network, so there are no cache headers, and the
-`/_health` and `/_config` routes do not exist.
+The scheme handler serves the export with its own lookup rule. `/_health` and
+`/_config` return 404, because the shell has no health or configuration route.
+Every other path that names an existing file resolves from the export root,
+also when the name has no extension. Any other extensionless path falls back
+to `index.html`, and a missing asset returns 404. A path that escapes the root
+or follows a symlink outside it is 404, so the response does not disclose
+whether an outside file exists. Malformed percent escapes return 400, and only
+GET and HEAD are answered. Every response carries
+`X-Content-Type-Options: nosniff` and the `Content-Security-Policy` of the
+[web app](./web-app.md#builds-and-serving), with `'self'` now the desktop
+origin; nothing is served over a network, so there are no cache headers.
 
 The two baked origins stay the hosted ones. The public app origin supplies the
 addresses the product shows. [Outbound links](./web-product-shell.md#outbound-links)
@@ -94,14 +95,13 @@ Every screen has a top area that moves the window when the reader drags it:
 its whole top bar, or a 48px band at the top of a screen without one. In the
 viewer's top bar this is every part that takes no click: the cloud's slots,
 the free room between the controls, and the padding beside the buttons. Every
-control in that area stays clickable, the whole search field included, and
-so does every dialog, sheet or menu over it. The area stays active while a
-dialog or a menu is open, so the window still moves. While a surface that the
-viewer package draws, such as its open search, or a focused skip link covers
-a cloud slot, that slot does not move the window, so the surface's controls
-take presses. The slot moves the window again when the surface goes.
-The page title still names the window in the Window menu and in Mission
-Control.
+control in that area stays clickable, and so does every dialog, sheet or menu
+over it. The area stays active while a dialog or a menu is open, so the window
+still moves. While a surface that the viewer package draws, such as its
+focused skip link, covers a cloud slot, that slot does not move the window, so
+the surface's controls take presses. The slot moves the window again when the
+surface goes. The page title still names the window in the Window menu and in
+Mission Control.
 
 Decision: the buttons sit in the app's own top bar rather than in a native
 title bar or in a separate strip that the app draws, because a second bar

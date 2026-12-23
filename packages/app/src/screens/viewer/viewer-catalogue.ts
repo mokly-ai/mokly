@@ -1,7 +1,6 @@
 import type { Project, Publication } from "../../api/types";
 import { accessOpen, useCatalogueAccess } from "../../viewer/access";
 import type { CatalogueAccess } from "../../viewer/access";
-import type { HostRead } from "../../viewer/catalogue-source.web";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { HostedCatalogue } from "../../viewer/host";
 import type { StageCatalogue } from "../../viewer/stage-view";
@@ -15,11 +14,6 @@ export interface ViewerCatalogue {
   hosted?: HostedCatalogue;
   publication?: Publication;
   liveOrigin?: string;
-  /**
-   * The app's own reads of the live screens' origin, such as serve's build
-   * state, while the package mounts the live screens.
-   */
-  liveRead?: HostRead;
 }
 
 /**
@@ -75,13 +69,15 @@ export function useViewerCatalogue(
   const stage = entry.kind === "agent-branch" ? entry.stage : entry;
   const publication =
     stage.kind === "publication" ? stage.publication : undefined;
-  const branchId =
+  const sandbox =
     entry.kind === "agent-branch" && stage.kind === "live"
-      ? entry.branch.id
-      : undefined;
+      ? { branchId: entry.branch.id }
+      : entry.kind === "view-sandbox" && entry.sandbox.kind === "live"
+        ? { viewSandboxId: entry.sandbox.sandbox.id }
+        : undefined;
   const published = usePublishedCatalogue(project, publication);
-  const live = useLiveScreenAccess(project.id, branchId, holdReady);
-  if (branchId === undefined) return { ...published, publication };
+  const live = useLiveScreenAccess(project.id, sandbox, holdReady);
+  if (sandbox === undefined) return { ...published, publication };
 
   const { state, retry, report, failure, mountKey } = live;
   return {
@@ -100,7 +96,6 @@ export function useViewerCatalogue(
             mountKey,
             onError: report,
           },
-          liveRead: state.read,
         }
       : {}),
   };

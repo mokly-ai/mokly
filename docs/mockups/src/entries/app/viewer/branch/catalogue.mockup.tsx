@@ -1,0 +1,53 @@
+import { defineScreen } from "@mokly/mokly";
+
+import {
+  ViewerStandaloneCatalogueErrorScreen,
+  ViewerStandaloneCatalogueLoadingScreen,
+  ViewerStandaloneCatalogueScreen,
+} from "../../../../screens/product/viewer/standalone-screen";
+
+/** The named screen component that each state draws. */
+const screens = {
+  default: ViewerStandaloneCatalogueScreen,
+  loading: ViewerStandaloneCatalogueLoadingScreen,
+  error: ViewerStandaloneCatalogueErrorScreen,
+};
+
+export default defineScreen({
+  title: "Branch · Catalogue",
+  description:
+    "Standalone — the browser keeps the publication host\u2019s cookie out of this page, so the catalogue is offered in its own tab, where the same credential works.",
+
+  tags: ["product", "canvas", "viewer", "catalogue"],
+  propSchema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["state"],
+    properties: {
+      state: { enum: ["default", "loading", "error"] },
+    },
+  } as const,
+  props: { state: "default" },
+  render: ({ state }, { viewport }) => {
+    const Screen = screens[state];
+    return <Screen viewport={viewport} />;
+  },
+  variants: [
+    {
+      slug: "loading",
+      title: "Branch · Catalogue · Loading",
+      description:
+        "Standalone — the publication\u2019s own host is exchanging the reader\u2019s grant for its cookie, which it needs before the catalogue can mount. The stage's waiting card names the exchange in its title.",
+      tags: ["product", "canvas", "viewer", "loading"],
+      props: { state: "loading" },
+    },
+    {
+      slug: "error",
+      title: "Branch · Catalogue · Error",
+      description:
+        "Standalone — the publication\u2019s host refused the reader\u2019s credential, which another press can still fix.",
+      tags: ["product", "canvas", "viewer", "error"],
+      props: { state: "error" },
+    },
+  ],
+});

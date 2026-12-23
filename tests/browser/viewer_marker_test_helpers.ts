@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import type { InstanceRef } from "@mokly/viewer";
+import type { InstanceRef, MarkerCause, MarkerState } from "@mokly/viewer";
 
 import { readDetailEntry } from "../helpers/detail_files.js";
 
@@ -30,12 +30,14 @@ export function screenInstance(
 }
 
 /**
- * The Action instance of the saved variant `pane/second` in one viewport's
- * Light view: the canvas shows a component's desktop views.
+ * The Action instance of a saved variant of `pane`, `pane/second` unless
+ * given, in one viewport's Light view: the canvas shows a component's
+ * desktop views.
  */
 export function variantInstance(
   fixture: MarkerFixture,
   viewport: "mobile" | "desktop" = "mobile",
+  path = "pane/second",
 ): InstanceRef {
   const component = fixture.index.components.find(
     ({ path }) => path === "pane",
@@ -44,7 +46,7 @@ export function variantInstance(
     .filter(
       (entry) => "variantOf" in entry && entry.variantOf === component.path,
     )
-    .find(({ path }) => path === "pane/second")!;
+    .find((entry) => entry.path === path)!;
   const detail = readDetailEntry(
     fixture.details.current[component.path],
     variant.path,
@@ -54,7 +56,7 @@ export function variantInstance(
   )!;
   if (view.usage.status !== "ready") throw new Error("Expected ready usage");
   return {
-    screenPath: "pane/second",
+    screenPath: path,
     viewport,
     colorScheme: "light",
     key: view.usage.instances.find(
@@ -108,20 +110,33 @@ export async function expectMarkerState(
   hostId = "one",
 ) {
   await expect
-    .poll(() =>
-      page.evaluate(
-        ({ markerId, hostId }) => {
-          const events = window.viewerHarness
-            .get(hostId)
-            .events.filter((event) => event.name === "markers");
-          const states = events.at(-1)?.value as
-            { id: string; status: string }[] | undefined;
-          return states?.find((state) => state.id === markerId)?.status;
-        },
-        { markerId, hostId },
-      ),
-    )
+    .poll(async () => (await markerState(page, markerId, hostId))?.status)
     .toBe(status);
+}
+
+/** Wait until a marker is unavailable for one cause. */
+export async function expectMarkerUnavailable(
+  page: Page,
+  markerId: string,
+  cause: MarkerCause,
+) {
+  await expect
+    .poll(() => markerState(page, markerId, "one"))
+    .toEqual({ id: markerId, status: "unavailable", cause });
+}
+
+/** The last state that a host received for one marker. */
+function markerState(page: Page, markerId: string, hostId: string) {
+  return page.evaluate(
+    ({ markerId, hostId }) => {
+      const events = window.viewerHarness
+        .get(hostId)
+        .events.filter((event) => event.name === "markers");
+      const states = events.at(-1)?.value as MarkerState[] | undefined;
+      return states?.find((state) => state.id === markerId);
+    },
+    { markerId, hostId },
+  );
 }
 
 /**

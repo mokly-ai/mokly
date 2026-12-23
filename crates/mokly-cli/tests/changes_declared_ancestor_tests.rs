@@ -11,7 +11,7 @@ mod containment_support;
 
 fn sources(margin: u8) -> Vec<(String, String)> {
     vec![
-        ("receiver.mockup.tsx".into(), format!("import {{defineComponent}} from '@mokly/mokly'; import {{createGlobalStyle}} from 'styled-components'; const Styles=createGlobalStyle`.hit{{margin-left:{margin}px}}`; export const receiver=defineComponent({{title:'Receiver',description:'',relatedDocs:[],element:'ui-receiver',propSchema:{{type:'object',properties:{{}},additionalProperties:false}},props:{{}},slots:['children'],render:props=><><Styles/><section>{{props.children ?? <p>No hit</p>}}</section></>}});")),
+        ("receiver.mockup.tsx".into(), format!("import {{defineComponent}} from '@mokly/mokly'; import {{createGlobalStyle}} from 'styled-components'; const Styles=createGlobalStyle`.hit{{margin-left:{margin}px}}`; export const receiver=defineComponent({{title:'Receiver',description:'',element:'ui-receiver',propSchema:{{type:'object',properties:{{}},additionalProperties:false}},props:{{}},slots:['children'],render:props=><><Styles/><section>{{props.children ?? <p>No hit</p>}}</section></>}});")),
         ("supplier.component.html".into(), "---\ntitle: Supplier\nelement: ui-supplier\npropSchema: {type: object, additionalProperties: false, properties: {}}\n---\n<article><p class='hit'>Supplier own</p><ui-receiver><span class='hit'>Supplied</span></ui-receiver></article>".into()),
         ("home.screen.html".into(),"---\ntitle: Home\n---\n<ui-supplier></ui-supplier>".into()),
         ("styles.css".into(),format!(".hit{{margin-left:{margin}px}}")),

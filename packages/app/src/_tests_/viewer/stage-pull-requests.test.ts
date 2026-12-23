@@ -5,7 +5,7 @@ import { closedState, fromFork } from "../../viewer/resolution";
 import { unpublishedStage } from "../../viewer/stage-view-decision";
 
 import { branchRow, pullRow } from "./build-fixtures";
-import { building, owner, pull, branch, reviewer } from "./stage-view-fixtures";
+import { building, owner, reviewer } from "./stage-view-fixtures";
 
 test("a pull request row says how it closed, and a branch row never does", () => {
   assert.equal(closedState(pullRow({ state: "closed" })), "closed");
@@ -30,17 +30,11 @@ test("a closed or merged pull request names how it closed, for every project and
     const closed = closedState(pullRow({ state }));
     for (const each of [building, reviewer, unable, refused])
       for (const workspace of [owner, { status: "loading" } as const])
-        for (const member of [true, false])
-          for (const fork of [false, true])
-            assert.deepEqual(
-              unpublishedStage(each, workspace, true, {
-                reference: pull,
-                member,
-                closed,
-                fork,
-              }),
-              { kind: "closed-pull-request", state },
-            );
+        for (const fork of [false, true])
+          assert.deepEqual(
+            unpublishedStage(each, workspace, true, { closed, fork }),
+            { kind: "closed-pull-request", state },
+          );
   }
 });
 
@@ -58,24 +52,19 @@ test("an open pull request from a fork says so, for every project and plan", () 
   assert.equal(fromFork(branchRow("topic")), false);
   for (const each of [building, reviewer, unable, refused])
     for (const workspace of [owner, { status: "loading" } as const])
-      for (const member of [true, false])
-        assert.deepEqual(
-          unpublishedStage(each, workspace, true, {
-            reference: pull,
-            member,
-            closed: undefined,
-            fork: fromFork(pullRow({ fork: true })),
-          }),
-          { kind: "fork-pull-request" },
-        );
+      assert.deepEqual(
+        unpublishedStage(each, workspace, true, {
+          closed: undefined,
+          fork: fromFork(pullRow({ fork: true })),
+        }),
+        { kind: "fork-pull-request" },
+      );
 });
 
 test("an open pull request of the bound repository shows the Team card", () => {
   const refused = { ...building, publishingAllowed: false };
   assert.deepEqual(
     unpublishedStage(refused, owner, true, {
-      reference: pull,
-      member: true,
       closed: undefined,
       fork: false,
     }),
@@ -86,22 +75,15 @@ test("an open pull request of the bound repository shows the Team card", () => {
 test("only a pull request closes or comes from a fork", () => {
   // A branch keeps the card its project offers.
   assert.deepEqual(
-    unpublishedStage(building, owner, false, {
-      reference: branch,
-      member: true,
-      closed: "closed",
-      fork: true,
-    }),
-    { kind: "publish", reference: branch },
+    unpublishedStage(building, owner, false, { closed: "closed", fork: true }),
+    { kind: "nothing" },
   );
-  // The same pull request, open again, is offered to publish.
+  // The same pull request, open again, has nothing to show.
   assert.deepEqual(
     unpublishedStage(building, owner, true, {
-      reference: pull,
-      member: true,
       closed: closedState(pullRow()),
       fork: false,
     }),
-    { kind: "publish", reference: pull },
+    { kind: "nothing" },
   );
 });

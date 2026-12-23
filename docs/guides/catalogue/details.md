@@ -17,10 +17,10 @@ have no Inspect tab. The Changes tab compares shown views with your base, as
 the entry or a shown view can compare. In a component's variant set, that
 view can be in any shown row.
 
-A full page load opens the Browse tab. A Used by link opens Inspect, with its
-component selected, and a link that asks for a comparison opens Changes. The
-tab you choose stays as you move to another entry that has it. Otherwise the
-Browse tab opens.
+A full page load opens the Browse tab. A component's Used by link opens
+Inspect, with the component selected, and a link that asks for a comparison
+opens Changes. The tab you choose stays as you move to another entry that has
+it. Otherwise the Browse tab opens.
 
 ## What the Browse tab holds
 
@@ -28,14 +28,21 @@ The Browse tab lists these parts from the top, each when the entry has it:
 
 - The entry's title, its kind, its change status and its description, then
   its details: its path and source file, the address that a screen declares,
-  the previous path when Changes paired a moved entry, its schemes, the views
-  that changed, its tags as chips you can search from, its related documents
-  and the flows that use it. Each folder of its path is a breadcrumb.
+  the previous path when Changes paired a moved entry, and its tags as chips
+  you can search from. Each folder of its path is a breadcrumb.
 - The comparison details of an entry without a Changes tab, as Stylesheet
   evidence below explains.
 - Variants: the entry and its saved variants. Choose one to open it.
 - Frames: the toggles of the frames that the canvas shows, and the Highlight
   components switch.
+- Used by: the screens and components that use a component, or the flows that
+  use a screen. Each row opens its entry, and a component's rows count its
+  instances. A second list names the screens and components that a changed
+  component affects. A list shows its first five rows, and Show all shows the
+  rest.
+
+Catalogue-wide usage is explicitly unavailable until the background check has
+finished; it is never shown as zero consumers.
 
 A Markdown document's Browse tab holds its head alone.
 
@@ -52,11 +59,6 @@ Inspect lists these parts from the top:
   top of the Inspect sheet.
 - Selection: the component, the element or the frame that you selected. While
   the details of a frame's elements load, it reads `Loading element details…`.
-- Props and Usage, folded until you open them. Usage lists where a component
-  is used and the screens that its change affects.
-
-Catalogue-wide usage is explicitly unavailable until the background check has
-finished; it is never shown as zero consumers.
 
 ## Select on a frame
 
@@ -175,14 +177,11 @@ this page.”
 
 ## Component props
 
-A component opens as its variant set, and Props in Inspect edits one saved
-variant: the variant of the selected frame, or of the frame that holds the
-selected element. Choose a variant under Variants in the Browse tab, or click
-a frame's label, to select its frame; while nothing is selected, Props asks
-you to choose a variant. While serving locally you can edit text, boolean,
-number and preset controls and see the result immediately; Reset restores the
-variant's declared props. A published catalogue keeps the variants and the
-inspection with the controls read only.
+A component opens as its variant set. Choose a variant under Variants in the
+Browse tab, or click a frame's label, to select its frame. To see the props
+that a screen gives a component, select the component on one of the screen's
+frames. The viewer has no controls that edit props. To see other props, add a
+variant to the entry.
 
 Serve and exported shells can also show changed saved inputs as Before and
 Current props. Embedded viewers show current props only: their public catalogue

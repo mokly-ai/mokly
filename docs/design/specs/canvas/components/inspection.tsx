@@ -7,6 +7,7 @@ import {
 import { detailsFrames } from "../parts/changes_sketches.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { shownFrames } from "../parts/inspect_layers.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
@@ -17,7 +18,7 @@ import {
   InspectionInspect,
   type InspectionState,
 } from "./parts/inspect_states.js";
-import { explorerMetadata, explorerState } from "./parts/metadata.js";
+import { explorerState } from "./parts/metadata.js";
 
 /** The artboard of each inspection state, on Inspect and on Browse. */
 const INSPECTION_PAGES = {
@@ -85,9 +86,9 @@ function Inspection({
 }
 
 export const canvasExplorerInspectionScreen = defineScreen({
-  ...explorerMetadata,
+  ...canvasDesignMetadata,
   description:
-    "Screen inspection before a view's usage is ready: the head of Details' Layers tree reads Waiting for the component preview. until the frame adopts its usage, and Props waits with it.",
+    "Screen inspection before a view's usage is ready: the head of Details' Layers tree reads Waiting for the component preview. until the frame adopts its usage.",
   ...artboardStates(
     {
       state: "waiting",
@@ -99,7 +100,7 @@ export const canvasExplorerInspectionScreen = defineScreen({
       explorerState(
         "unavailable",
         "Inspection unavailable",
-        "The view has no inspection metadata: the Layers tree's head says that inspection is unavailable, Props that props are unavailable, and Usage that the catalogue has not been checked. Nothing claims an empty list.",
+        "The view has no inspection metadata: the Layers tree's head says that inspection is unavailable, and never claims an empty list.",
         (viewport) => (
           <Inspection state="unavailable" tab="inspect" viewport={viewport} />
         ),

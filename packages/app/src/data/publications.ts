@@ -10,7 +10,6 @@ import type {
   Publication,
   PullRequest,
   Screen,
-  ShareLink,
 } from "../api/types";
 
 /** The ref a viewer entry names before a publication is resolved. */
@@ -180,25 +179,43 @@ export function readReferenceRow(
   );
 }
 
+/** Find the first ready catalogue of a filter in its newest-first history. */
+function firstReady(
+  projectId: string,
+  filter: { branch: string } | { commit: string },
+  accepts: (row: Publication) => boolean = () => true,
+): Promise<Publication | undefined> {
+  return findRow(
+    (cursor) =>
+      expectBody((id) =>
+        api.GET("/v1/projects/{projectId}/publications", {
+          params: { path: { projectId }, query: { ...filter, cursor } },
+          headers: correlationHeader(id),
+        }),
+      ),
+    (row) => row.state === "ready" && row.catalogueUrl !== null && accepts(row),
+    Infinity,
+  );
+}
+
 /** Find the first ready catalogue in the branch's newest-first history. */
-export async function newestReadyPublication(
+export function newestReadyPublication(
   projectId: string,
   branch: string,
 ): Promise<Publication | undefined> {
-  const listPublications = (cursor?: string) =>
-    expectBody((id) =>
-      api.GET("/v1/projects/{projectId}/publications", {
-        params: { path: { projectId }, query: { branch, cursor } },
-        headers: correlationHeader(id),
-      }),
-    );
-  for await (const page of pages(listPublications, Infinity)) {
-    const ready = page.items.find(
-      (row) => row.state === "ready" && row.catalogueUrl,
-    );
-    if (ready) return ready;
-  }
-  return undefined;
+  return firstReady(projectId, { branch });
+}
+
+/**
+ * The project's newest ready publication whose head is `commit`, whichever
+ * branch or pull request uploaded it. A row whose head differs is never
+ * taken, so a server that ignores the filter shows no wrong commit.
+ */
+export function readyPublicationAt(
+  projectId: string,
+  commit: string,
+): Promise<Publication | undefined> {
+  return firstReady(projectId, { commit }, (row) => row.headSha === commit);
 }
 
 /** One immutable publication, scoped to the project that owns it. */
@@ -226,31 +243,6 @@ export function listScreens(
         headers: correlationHeader(id),
       }),
     ),
-  );
-}
-
-/** The canonical link for one publication and selection; grants no access. */
-export function getShareLink(
-  projectId: string,
-  publicationId: string,
-  selection: {
-    screen?: string;
-    viewport?: "desktop" | "mobile";
-    scheme?: "light" | "dark";
-  },
-): Promise<ShareLink> {
-  return expectBody((id) =>
-    api.GET("/v1/projects/{projectId}/publications/{publicationId}/share", {
-      params: {
-        path: { projectId, publicationId },
-        query: {
-          catalogueScreen: selection.screen,
-          viewport: selection.viewport,
-          scheme: selection.scheme,
-        },
-      },
-      headers: correlationHeader(id),
-    }),
   );
 }
 

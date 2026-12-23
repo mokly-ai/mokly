@@ -7,6 +7,8 @@ use mokly_model::catalogue::{
     EntryContent, EntryMetadata, ModelEntry, SourceLocation, VisualEntry,
 };
 use mokly_model::data::merge_props;
+use mokly_model::fixed;
+use mokly_model::removed_field::RemovedField;
 use mokly_model::validation::PropValidator;
 use serde_json::Value;
 
@@ -38,16 +40,12 @@ pub(crate) fn prepare(
     let story = file.kind == SourceKind::Stories;
     let path_source = parsed.document.positions.get("/path").unwrap_or(&source);
     let (path, is_index) = derive(input, file, root, path_source)?;
-    let mut warnings = Vec::new();
-    if input.removed_rationale.entry {
-        warnings.push(removed_rationale_warning(kind, path.clone()));
-    }
+    let mut warnings = removed_field_warnings(kind, &path, &input.removed_fields.entry);
     let metadata = EntryMetadata {
         path: path.clone(),
         title: input.title.clone(),
         description: input.description.clone(),
         tags: input.tags.clone(),
-        related_docs: input.related_docs.clone(),
         moved_from: input.moved_from.clone(),
         moved_from_source: parsed.document.positions.get("/movedFrom").cloned(),
         variant_of: None,
@@ -121,13 +119,13 @@ pub(crate) fn prepare(
             .get(&format!("/variants/{index}/slug"))
             .cloned()
             .unwrap_or(source.clone());
-        if let Err(issue) = segment(&variant.slug, "slug", &variant_source) {
+        if let Err(issue) = segment(&variant.slug, fixed!("slug"), &variant_source) {
             issues.push(issue);
             continue;
         }
         let variant_path = format!("{path}/{}", variant.slug);
-        if input.removed_rationale.variants.contains(&index) {
-            warnings.push(removed_rationale_warning(kind, variant_path.clone()));
+        if let Some(fields) = input.removed_fields.variants.get(&index) {
+            warnings.extend(removed_field_warnings(kind, &variant_path, fields));
         }
         let complete = variant.props;
         if let Some(validator) = &validator
@@ -160,10 +158,6 @@ pub(crate) fn prepare(
             .clone()
             .unwrap_or_else(|| input.description.clone());
         entry.metadata.tags = variant.tags.clone().unwrap_or_else(|| input.tags.clone());
-        entry.metadata.related_docs = variant
-            .related_docs
-            .clone()
-            .unwrap_or_else(|| input.related_docs.clone());
         entry.metadata.moved_from = variant.moved_from.clone();
         entry.metadata.moved_from_source = parsed
             .document
@@ -209,7 +203,7 @@ pub(crate) fn prepare(
                 &file.path,
                 &format!("variants/{index}/slots"),
                 Code::HtmlSlot,
-                "content for an undeclared slot",
+                fixed!("content for an undeclared slot"),
             ));
             continue;
         }
@@ -235,17 +229,19 @@ pub(crate) fn prepare(
     })
 }
 
-fn removed_rationale_warning(kind: EntryKind, path: String) -> Warning {
-    let subject = if kind == EntryKind::Component {
-        WarningSubject::Component(path)
-    } else {
-        WarningSubject::Entry(path)
-    };
-    Warning {
-        code: "removed-field",
-        subject,
-        message: "rationale was removed. Move its text into the description.".into(),
-    }
+fn removed_field_warnings(kind: EntryKind, path: &str, fields: &[RemovedField]) -> Vec<Warning> {
+    fields
+        .iter()
+        .map(|field| Warning {
+            code: "removed-field",
+            subject: if kind == EntryKind::Component {
+                WarningSubject::Component(path.into())
+            } else {
+                WarningSubject::Entry(path.into())
+            },
+            message: field.message().into(),
+        })
+        .collect()
 }
 
 fn visual_content(

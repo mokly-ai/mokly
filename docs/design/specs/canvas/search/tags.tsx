@@ -30,7 +30,7 @@ function filtered(
 export const canvasTagSearchScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Welcome with the search field's tag picker open, an empty query, and the whole catalogue: the picker lists every tag that the catalogue declares. On a phone, the picker drops as a sheet under the bar. Selecting a chip writes its tag into the search field, and selecting it again clears it.",
+    "Welcome with the search field's tag picker open, an empty query, and the whole catalogue: the picker lists every tag that the catalogue declares. On a phone, the search and its picker stand in the catalogue sheet. Selecting a chip writes its tag into the search field, and selecting it again clears it.",
   ...artboardStates(
     {
       state: "picker",

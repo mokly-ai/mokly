@@ -3,12 +3,18 @@ import type {
   FrameEvent,
   MountedFrame,
 } from "../frame_adapter.js";
-import { hostOrigin, origin } from "../probe/values.js";
+import { origin } from "../probe/values.js";
 
 import { earlierHandshake, earlierReady } from "./earlier_probe.js";
 import { FrameError } from "./frame_error.js";
 import { notifyFrameListeners } from "./frame_event_listeners.js";
 import { frameUrl, ownFrame } from "./frame_mount.js";
+import {
+  frameOpening,
+  hostedFrameUrl,
+  loadFrame,
+  trackFrameLoads,
+} from "./frame_navigation.js";
 import {
   frameEvents,
   frameUsage,
@@ -34,17 +40,15 @@ export function createPostMessageAdapter(
   resolveUrl: typeof frameUrl,
 ): FrameAdapter {
   if (!origin(frameOrigin)) throw new FrameError("origin");
+  const hostedUrl = hostedFrameUrl(frameOrigin, resolveUrl);
   return {
+    opening: frameOpening(hostedUrl),
     async mount(frame, view) {
+      trackFrameLoads(frame);
       view.signal?.throwIfAborted();
       const win = frame.ownerDocument.defaultView;
-      if (
-        !win ||
-        !hostOrigin(win.location.origin) ||
-        frameOrigin === win.location.origin
-      )
-        throw new FrameError("origin");
-      const url = resolveUrl(frame, view, frameOrigin);
+      if (!win) throw new FrameError("origin");
+      const url = hostedUrl(frame, view, win.location.origin);
       let usage = frameUsage(view.usage);
       const { canvasInput } = view;
       let canvasScroll = view.canvasScroll;
@@ -56,7 +60,6 @@ export function createPostMessageAdapter(
           transport.version,
         );
       let allowedEvents: ReturnType<typeof permitted> = [];
-      url.searchParams.set("mokly-host", win.location.origin);
       const bytes = win.crypto.getRandomValues(new Uint8Array(16));
       const nonce = [...bytes]
         .map((byte) => byte.toString(16).padStart(2, "0"))
@@ -235,6 +238,9 @@ export function createPostMessageAdapter(
                 messageInspect(channel, () => disposed),
                 transport.version >= 7 ? elements.methods : {},
               );
+            if (transport.version >= 9)
+              mounted.scrollBy = async (deltaY) =>
+                transport.send({ type: "scroll-by", deltaY });
             if (listeners.size) subscribed();
             resolveReady(mounted);
           }
@@ -273,10 +279,8 @@ export function createPostMessageAdapter(
       win.addEventListener("message", receive);
       win.addEventListener("pagehide", unload);
       frame.addEventListener("load", load);
-      frame.setAttribute("sandbox", "allow-same-origin allow-scripts");
       try {
-        if (!frame.contentWindow) throw new FrameError("unavailable");
-        frame.contentWindow.location.replace(url.href);
+        loadFrame(frame, url.href);
       } catch {
         dispose();
       }

@@ -61,9 +61,9 @@ The default is first if it occurs in the union, followed by name ascending;
 that pair is the cursor key.
 
 Each row retains `name`, nullable `latestPublicationId` and `updatedAt`.
-`latestPublicationId` is the newest ready, unexpired publication for this
-project and branch. `updatedAt` is the maximum provider observation time and
-publication admission time for the branch. Neither field is fabricated for
+`latestPublicationId` is the branch's [ready target](#ready-target).
+`updatedAt` is the maximum provider observation time and publication admission
+time for the branch. Neither field is fabricated for
 provider-only or publication-only branches.
 
 Both branch and PR rows also carry required nullable `newestPublication` with
@@ -73,8 +73,23 @@ ID, across all states, including failed and expired history, except unfinished
 and failed build uploads and [replay attempts](./cloud-build-api.md#listhistory).
 It is null when the reference has no included
 publication; provider observation time/SHA never substitute for publication
-data. `latestPublicationId` is the newest retained ready navigation target, even
-when the newest attempt failed.
+data. `latestPublicationId` keeps the ready target, even when the newest
+attempt failed.
+
+### Ready Target
+
+A publication belongs to its commit, whichever branch or pull request uploaded
+it. Decision: the commit finds the publication, rather than the reference with
+the commit, so a published commit shows at once (Cal, 2026-12-22). The ready
+target of a reference is the newer of these ready, unexpired publications:
+
+- The newest one whose upload named the reference, at its admission time.
+- The one of the reference's observed head commit, at the time when that
+  commit became the observed head. A later observation of the same head does
+  not change the time.
+
+Without an observed time, the first one wins. A target that another reference
+uploaded can have no comparison, or a comparison with another base.
 
 ## Pull Requests — `listPullRequests`
 
@@ -83,8 +98,8 @@ list. Sort open first, then newest provider observation, then highest number.
 Rows retain number, title, author, branch, state (`merged` takes precedence
 over `closed`), canonical GitHub URL and nullable latest publication ID. Build
 the URL from the bound repository's canonical full name and positive PR number.
-The latest publication matches this project and the stored upload PR number,
-not merely the branch or SHA.
+The latest publication is the pull request's [ready target](#ready-target). Its
+own uploads are those with the stored upload PR number, not merely its branch.
 
 `author` is nullable: an observation stored without an author login returns
 `author: null` until provider reconciliation refreshes it. The schema permits
@@ -102,8 +117,9 @@ The list's `fork` fact and the fork eligibility of builds never disagree.
 
 ## History And Publication Context
 
-`listPublications` accepts optional `branch` (nonempty, no controls) and
-`pullRequest` (positive integer); both together mean intersection. Branch and
+`listPublications` accepts optional `branch` (nonempty, no controls),
+`pullRequest` (positive integer) and `commit` (a full lowercase SHA, the head
+of the publication); filters together mean intersection. Branch and
 share screen query values are limited to 2048 UTF-8 bytes. Order newest
 admission first, UUID breaking ties, and include all states, including failed
 and expired rows. Metadata-free admission failures appear only in unfiltered

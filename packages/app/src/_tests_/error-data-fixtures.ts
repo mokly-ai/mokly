@@ -95,6 +95,7 @@ export const carried: ApiErrorData = {
   "slug-taken": { field: "slug", suggestedSlug: "mokly-team-2" },
   "slug-reserved": { field: "slug", suggestedSlug: "mokly-team-2" },
   "build-ineligible": { cause: "fork-pull-request" },
+  "view-sandbox-ineligible": { cause: "closed-pull-request" },
   "build-already-active": { buildId: uuid },
   "build-already-published": { publicationId: uuid },
 };

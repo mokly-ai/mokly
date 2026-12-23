@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import { LayerBeneath } from "../../../components/layer-beneath";
-import { Panel } from "../../../entries/design/panel.mockup";
+import { Panel } from "../../../entries/layout/panel.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
 import { MacWindowControls, macWindowClass } from "../mac-window";
@@ -16,9 +16,8 @@ import type { PublishedSubject } from "./published-slots";
 import type { AgentAccess, AgentTab } from "./published-viewer";
 
 /**
- * Whether a page takes the published path, from its state and the stage body
- * that its fallback path draws. Only the `default` state with an `undefined`
- * body takes it. Any other body, also `false`, takes the fallback path.
+ * Whether a page takes the published path: only the `default` state with an
+ * `undefined` stage body does. Any other body, also `false`, takes the fallback.
  */
 export function isPublishedPath(state: ScreenState, body: ReactNode): boolean {
   return state === "default" && body === undefined;
@@ -26,13 +25,11 @@ export function isPublishedPath(state: ScreenState, body: ReactNode): boolean {
 
 /**
  * The two forms of a viewer entry. The published form draws the ready viewer,
- * whose own slots name the publication, so it takes the subject, the view
- * and the people in the bar of that viewer, and refuses a `publication` and a
- * stage body. The fallback form draws the
- * cloud's bar, which shows the `publication` that it requires, above the stage
- * body, and refuses the ready viewer's props. While the route reads the
- * project, the fallback form takes that read as `waiting` in place of the
- * heading and the stage body.
+ * whose own slots name the publication: it takes the subject, the view, the
+ * people in its bar, and refuses a
+ * `publication` and a stage body. The fallback form draws the cloud's bar,
+ * which shows the `publication` that it requires, above the stage body. While
+ * the route reads the project, it takes that read as `waiting` instead.
  */
 type ViewerScreenProps = {
   id: string;
@@ -73,10 +70,8 @@ type ViewerScreenProps = {
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
       /**
-       * The project read the route still runs. The whole frame waits for it,
-       * and the heading names it, because the heading's own text, the
-       * project, is the read's to give. The frame draws the stage's waiting
-       * card itself.
+       * The project read the route still runs: the whole frame waits for it,
+       * the heading names it, and the frame draws the stage's waiting card.
        */
       | { waiting: string; heading?: never; children?: never }
     ))
@@ -154,7 +149,7 @@ export function ViewerScreen({
 }
 
 /** What a panel's key strip names: whether a row is active for its keys. */
-interface PanelKeys {
+export interface PanelKeys {
   rowActive: boolean;
 }
 
@@ -173,7 +168,7 @@ const keyHints = [
  * is active, and Close always, each key in a small cap before what it does.
  * Like the app's strip, it is hidden from assistive technology.
  */
-function KeyStrip({ rowActive }: PanelKeys) {
+export function KeyStrip({ rowActive }: PanelKeys) {
   const shown = keyHints.filter((hint) => rowActive || !hint.onRow);
   return (
     <div className="fo-panel-keys" aria-hidden="true">

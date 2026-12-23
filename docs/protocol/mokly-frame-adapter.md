@@ -1,6 +1,6 @@
 # Viewer Frame Adapter
 
-Status: During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until the frame mode clears item (`plans/follow-ups/frame-mode-clears-lack-one-owner.md`) gives the clears one owner. Frame boxes still ignore `clip-path`, until the clip path item (`plans/follow-ups/frame-clip-ignores-clip-path.md`) reads it. Frame boxes still ignore clip margins and clip at overflow ancestors that do not clip the box in CSS, until the containing blocks item (`plans/follow-ups/frame-clip-edges-follow-containing-blocks.md`) follows the CSS model. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. Frame boxes still miss three paint cases of CSS, such as a visible child of a hidden wrapper, until the paint rule item (`plans/follow-ups/frame-paint-rule-misses-css-cases.md`) applies them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint. A hover or a click of a replaced frame whose custom adapter settles its measurement late still holds the replacement's host events, until the obsolete hover item (`plans/follow-ups/obsolete-hover-blocks-host-events.md`) ends that wait. A late box model request of a custom adapter of a replaced frame still holds the selection box and its tags of the next selection, until the box reader item (`plans/follow-ups/box-reader-waits-across-sessions.md`) ends that wait.
+Status: During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until the frame mode clears item (`plans/follow-ups/frame-mode-clears-lack-one-owner.md`) gives the clears one owner. Frame boxes still ignore `clip-path`, until the clip path item (`plans/follow-ups/frame-clip-ignores-clip-path.md`) reads it. Frame boxes still ignore clip margins and clip at overflow ancestors that do not clip the box in CSS, until the containing blocks item (`plans/follow-ups/frame-clip-edges-follow-containing-blocks.md`) follows the CSS model. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. Frame boxes still miss three paint cases of CSS, such as a visible child of a hidden wrapper, until the paint rule item (`plans/follow-ups/frame-paint-rule-misses-css-cases.md`) applies them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint. A late box model request of a custom adapter of a replaced frame still holds the selection box and its tags of the next selection, until the box reader item (`plans/follow-ups/box-reader-waits-across-sessions.md`) ends that wait.
 
 ## Public Interface
 
@@ -89,11 +89,13 @@ interface MountedFrame {
   boxModel?(key: string): Promise<InstanceBoxModel | null>;
   contentBox?(): Promise<Box | null>;
   canvasScroll?(forward: boolean): Promise<void>;
+  scrollBy?(deltaY: number): Promise<void>;
   inspect?(on: boolean): Promise<void>;
   subscribe(listener: (event: FrameEvent) => void): () => void;
   dispose(): void;
 }
 interface FrameAdapter {
+  opening?(url: URL, hostOrigin: string): FrameOpening | undefined;
   mount(frame: HTMLIFrameElement, view: FrameMount): Promise<MountedFrame>;
 }
 declare function sameOriginAdapter(): FrameAdapter;
@@ -165,10 +167,9 @@ above; diagnostics are not extracted from consumer text.
 After a mount settles, a later load of its frame ends the mount unless the
 mount accepts the new document. The mount then sends no event, and each later
 request rejects with `disposed`. The
-[frame mount lifecycle](./mokly-frame-mount-lifecycle.md) defines the time
-limits of a mount, how a new session replaces an old one, which later loads
-each built-in adapter accepts, and when a host and the React shell mount the
-frame again.
+[frame mount lifecycle](./mokly-frame-mount-lifecycle.md) defines
+`FrameOpening`, the time limits of a mount, how a new session replaces an old
+one, which later loads each adapter accepts, and when a host mounts again.
 
 ## Usage
 
@@ -200,9 +201,8 @@ that the viewer can size a component's frame to it. The
 
 Set `canvasInput` to forward canvas input and focus from the frame's document.
 `canvasScroll` and `canvasScroll(forward)` choose whether the document's plain
-wheel scrolls it or reaches the canvas. The
-[frame canvas input contract](./mokly-frame-canvas-input.md#events-and-adapters)
-defines `CanvasInputEvent`, both choices, and the subscription.
+wheel scrolls it or reaches the canvas, and `scrollBy` scrolls it. The
+[frame canvas input contract](./mokly-frame-canvas-input.md) defines them.
 
 ## Inspect State
 

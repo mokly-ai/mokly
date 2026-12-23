@@ -30,7 +30,7 @@ export const metadataRow = defineComponent({
     "A labelled value in the details or props panel.",
   ),
   propSchema,
-  props: { label: "Schemes", presentation: "metadata" },
+  props: { label: "Location", presentation: "metadata" },
   slots,
   controls: { label: { kind: "text", label: "Label" } },
   render: MetadataRowView,
@@ -38,8 +38,8 @@ export const metadataRow = defineComponent({
     {
       slug: "text",
       title: "Text",
-      props: { label: "Schemes", presentation: "metadata" },
-      slots: { children: "Light, Dark" },
+      props: { label: "Location", presentation: "metadata" },
+      slots: { children: "Example › Screens" },
     },
     {
       slug: "code",
@@ -48,11 +48,10 @@ export const metadataRow = defineComponent({
       slots: { children: <code>Continue</code> },
     },
     {
-      // A related document opens its reading frame, as the Related
-      // docs row does in the Canvas artboards.
+      // A link in a value opens the document's reading frame.
       slug: "linked",
       title: "Linked",
-      props: { label: "Related docs", presentation: "metadata" },
+      props: { label: "Document", presentation: "metadata" },
       slots: {
         children: (
           <MetadataChips>

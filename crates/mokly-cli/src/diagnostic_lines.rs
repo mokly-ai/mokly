@@ -7,10 +7,11 @@ use std::sync::Arc;
 use mokly_cli::redaction::Message;
 use mokly_sidecar::workers::Diagnostics;
 
-/// The diagnostic stream of a command. Sidecar text arrives through
-/// [`Diagnostics::emit`] and is input. Mokly's own warnings arrive through
-/// [`DiagnosticLines::line`] as messages, so their fixed words print
-/// unchanged.
+/// The diagnostic stream of a command. Sidecar diagnostics arrive through
+/// [`Diagnostics::emit`] as message text: the words of the sidecar host and of
+/// a sidecar error stay fixed, and the text of the sidecar child process is
+/// input. Mokly's own warnings arrive through [`DiagnosticLines::line`] as
+/// messages. So the fixed words of both print unchanged.
 #[cfg_attr(test, unimock::unimock(api = DiagnosticLinesMock))]
 pub trait DiagnosticLines: Diagnostics {
     /// Print one diagnostic line built from message parts.

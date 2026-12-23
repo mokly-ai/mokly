@@ -3,39 +3,39 @@ import type { DocumentPalette } from "@mokly-cloud/tokens/palettes";
 import { variantParent } from "./catalogue-variants";
 import type { InventoryRecord } from "./catalogue-variants";
 
-/** The account and settings screens with permanent paths and Product folders. */
+/** The account and settings screens with permanent paths and App folders. */
 const accountScreens = [
   {
-    path: "product/account/sign-up",
-    folder: ["Product", "Account", "Sign up"],
+    path: "app/account/sign-up",
+    folder: ["App", "Account", "Sign up"],
   },
   {
-    path: "product/account/project-created",
-    folder: ["Product", "Account", "Project created"],
+    path: "app/account/project-created",
+    folder: ["App", "Account", "Project created"],
   },
-  { path: "product/settings/sections", folder: ["Product", "Settings"] },
+  { path: "app/settings/sections", folder: ["App", "Settings"] },
   {
-    path: "product/settings/project",
-    folder: ["Product", "Settings", "Project"],
+    path: "app/settings/project",
+    folder: ["App", "Settings", "Project"],
   },
   {
-    path: "product/settings/workspace",
-    folder: ["Product", "Settings", "Workspace"],
+    path: "app/settings/workspace",
+    folder: ["App", "Settings", "Workspace"],
   },
 ] as const;
 
 /**
- * The viewer's permanent screens, which keep their paths and Product folders
+ * The viewer's permanent screens, which keep their paths and App folders
  * and render in the Canvas palette.
  */
 const viewerScreens = [
   {
-    path: "product/viewer/standalone",
-    folder: ["Product", "Viewer", "Standalone"],
+    path: "app/viewer/branch",
+    folder: ["App", "Viewer", "Branch"],
   },
-  { path: "product/viewer/pull-request", folder: ["Product", "Viewer"] },
-  { path: "product/viewer/switcher", folder: ["Product", "Viewer"] },
-  { path: "product/viewer/share", folder: ["Product", "Viewer"] },
+  { path: "app/viewer/pull-request", folder: ["App", "Viewer"] },
+  { path: "app/viewer/menus/switcher", folder: ["App", "Viewer"] },
+  { path: "app/viewer/menus/share", folder: ["App", "Viewer"] },
 ] as const;
 
 /** Every permanent screen, with the palette its rendered documents carry. */
@@ -83,7 +83,8 @@ export function folioInventoryViolations(
   for (const entry of entries)
     for (const family of retired)
       if (
-        entry.path.startsWith(family + "-") ||
+        (entry.path.startsWith(family + "-") &&
+          !entry.path.startsWith("marketing-site/")) ||
         entry.path === family ||
         entry.path === "product-" + family ||
         entry.path.startsWith("flow-" + family + "-") ||

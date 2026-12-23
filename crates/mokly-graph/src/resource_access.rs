@@ -1,6 +1,8 @@
 //! Confined reads of public resource routes for comparison and static capture.
 
+use mokly_model::fixed;
 use mokly_model::material::digest;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::error::SourceError;
 
 use crate::closure::GeneratedResources;
@@ -24,27 +26,22 @@ impl Session {
         }
         let path = route
             .strip_prefix("static/")
-            .ok_or_else(|| invalid(route, "resource is outside the static namespace"))?;
+            .ok_or_else(|| invalid(route, fixed!("resource is outside the static namespace")))?;
         let file = match self.state.policy.check(path) {
             Ok(file) => file,
             Err(PublicDenial::Missing) => return Ok(None),
-            Err(reason) => {
-                return Err(invalid(
-                    route,
-                    format!("protected target {route}: {}", reason.reason()),
-                ));
-            }
+            Err(reason) => return Err(protected(route, &reason)),
         };
         match self.state.tree.digest(&file.absolute) {
             Ok(hash) => Ok(Some(hash)),
-            Err(SourceError::Unavailable { message, .. }) => Err(GraphError::ResourceUnavailable {
-                route: route.into(),
-                message,
-            }),
+            Err(SourceError::Unavailable { message, .. }) => Err(unavailable(route, message)),
             Err(source) if source.is_vanished() => Ok(None),
             Err(source) => Err(invalid(
                 route,
-                format!("resource {route} could not be hashed: {source}"),
+                MessageText::from(fixed!("resource "))
+                    .input(route)
+                    .fixed(fixed!(" could not be hashed: "))
+                    .input(source),
             )),
         }
     }
@@ -57,29 +54,47 @@ impl Session {
             return self.resource(generated);
         }
         let Some(path) = route.strip_prefix("static/") else {
-            return Err(invalid(route, "resource is outside the static namespace"));
+            return Err(invalid(
+                route,
+                fixed!("resource is outside the static namespace"),
+            ));
         };
         let file = match self.state.policy.check(path) {
             Ok(file) => file,
             Err(PublicDenial::Missing) => return Ok(None),
-            Err(reason) => {
-                return Err(invalid(
-                    route,
-                    format!("protected target {route}: {}", reason.reason()),
-                ));
-            }
+            Err(reason) => return Err(protected(route, &reason)),
         };
         match self.state.tree.read_public(&file.absolute) {
             Ok(bytes) => Ok(Some(bytes)),
-            Err(SourceError::Unavailable { message, .. }) => Err(GraphError::ResourceUnavailable {
-                route: route.into(),
-                message,
-            }),
+            Err(SourceError::Unavailable { message, .. }) => Err(unavailable(route, message)),
             Err(source) if source.is_vanished() => Ok(None),
             Err(source) => Err(invalid(
                 route,
-                format!("resource {route} could not be read: {source}"),
+                MessageText::from(fixed!("resource "))
+                    .input(route)
+                    .fixed(fixed!(" could not be read: "))
+                    .input(source),
             )),
         }
+    }
+}
+
+/// A resource that the public-file policy denies: the route is input, and the
+/// cause keeps its own parts.
+fn protected(route: &str, reason: &PublicDenial) -> GraphError {
+    invalid(
+        route,
+        MessageText::from(fixed!("protected target "))
+            .input(route)
+            .fixed(fixed!(": "))
+            .append(reason.reason()),
+    )
+}
+
+/// A resource that the source tree could not convert: its text is input.
+fn unavailable(route: &str, message: String) -> GraphError {
+    GraphError::ResourceUnavailable {
+        route: route.into(),
+        message: MessageText::new().input(message),
     }
 }

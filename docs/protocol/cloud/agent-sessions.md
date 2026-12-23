@@ -12,6 +12,8 @@ This page owns the agent branches, their sessions and the roles.
 [Agent sessions: turns](./agent-sessions-turns.md) owns the turns of each
 session. [Agent sessions: routes](./agent-sessions-routes.md) owns the REST
 routes of agent branches, their sessions and their start branches.
+[Agent sessions: attachments](./agent-sessions-attachments.md) owns the files
+that a starter attaches to a message, and their routes.
 [Agent sessions: the pull request route](./agent-sessions-pull-request-route.md)
 owns Open pull request and its route.
 [Agent sessions: diffs](./agent-sessions-diffs.md) owns the diff read of a
@@ -65,7 +67,7 @@ branch selector, the New branch dialog, the Agent tab and the live stage.
   pushes with `git` and `gh`, and the change reaches its start branch only
   through a pull request.
 - [Branch names](./agent-sessions-names-and-tabs.md#branch-names) owns the
-  name of an agent branch and the proposed name.
+  name of an agent branch.
 - No agent branch and no session ends. A branch's sandbox pauses when it is
   idle, as [Pause and resume](./agent-sessions-sandbox.md#pause-and-resume)
   says.

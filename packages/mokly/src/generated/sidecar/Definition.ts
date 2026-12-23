@@ -5,6 +5,7 @@ import type { Control } from "./Control.js";
 import type { EntryReference } from "./EntryReference.js";
 import type { IgnoredParameter } from "./IgnoredParameter.js";
 import type { JsonValue } from "./JsonValue.js";
+import type { RemovedField } from "./RemovedField.js";
 import type { StoryHints } from "./StoryHints.js";
 import type { UseCaseStep } from "./UseCaseStep.js";
 import type { Variant } from "./Variant.js";
@@ -28,9 +29,9 @@ handle: string,
  */
 sourcePath?: string,
 /**
- * The entry declares the removed `rationale` field.
+ * Removed fields that the entry declares.
  */
-removedRationale?: boolean,
+removedFields?: Array<RemovedField>,
 /**
  * Authored schema JSON; only the core's PropValidator interprets it.
  */
@@ -107,10 +108,6 @@ title?: string,
  * Description.
  */
 description?: string,
-/**
- * Ordered related document paths.
- */
-relatedDocs: Array<string>,
 /**
  * Ordered authored tags.
  */

@@ -7,20 +7,20 @@ in-place comparisons. The shell draws the Canvas design language: a dot-grid
 canvas, labelled frames, panels that float over the canvas, Geist type and one
 signal green. The visual source of truth is the
 [design mockups](./repository-layout.md#mockup-catalogues), whose entry paths
-start with `design/canvas` and `design/library`. This contract fixes the
+start with `app/viewer` and `viewer`. This contract fixes the
 palette, the type, the dimensions and the responsive behaviour that the
 implementation and the tests must keep. Runtime behaviour stays in
 [mokly-runtime.md](./mokly-runtime.md).
 
 ## Design Mockups
 
-The design screens are the `design/canvas` entries of the design mockups.
+The design screens are the `app/viewer` entries of the design mockups.
 Decision: one Canvas family of Browse designs (decision 11, option D), not a second
 family that draws the one-frame stage with the inspector below it, because the
 canvas stage and the right panel replace that layout.
 
 The [Canvas design inventory](./mokly-shell-canvas-inventory.md), with the
-pages that it links, lists the `design/canvas` screens, and it owns their
+pages that it links, lists the `app/viewer` screens, and it owns their
 family rules. They depict the canvas stage, the floating panels, the Browse
 tab, Inspect with its Layers tree, Changes and the compact layout. They also
 depict a use case, loading and recovery, the tag search, the added and moved
@@ -101,15 +101,17 @@ panels, the selected entry's section, pan, zoom and Fit. The
 [canvas frames contract](./mokly-shell-device-chrome.md) fixes each frame, the
 preview scheme and the compact layout.
 
-- **Top bar** — one 48px row with the Mokly mark, the host slots, the search
-  field and its keys, and the end control, under the
-  [top bar design](./mokly-shell-design-top-bar.md).
-- **Tag picker** — the tag-icon control at the trailing edge of the search
-  field and the panel of tag chips that it opens, under the
-  [tag picker design](./mokly-shell-design-tag-picker.md).
-- **Catalogue** — the floating catalogue panel with its All/Changes filter and
-  its tree, under the
+- **Top bar** — one 48px row with the Mokly mark, the host slots, and the end
+  control, under the [top bar design](./mokly-shell-design-top-bar.md).
+- **Catalogue** — the floating catalogue panel with its search, its
+  All/Changes filter and its tree, under the
   [navigation design](./mokly-shell-design-navigation.md).
+- **Search** — the toggle in the catalogue's head, the field that it opens and
+  the search keys, under the
+  [catalogue search design](./mokly-shell-design-search.md).
+- **Tag picker** — the tag-icon control in the search field and the panel of
+  tag chips that it opens, under the
+  [tag picker design](./mokly-shell-design-tag-picker.md).
 - **Canvas** — the selected entry's section and its frames on the dot grid,
   with the zoom pill at the bottom centre, under the
   [canvas stage](./mokly-shell-canvas-stage.md).
@@ -127,15 +129,15 @@ preview scheme and the compact layout.
 The head of the [Browse tab](./mokly-component-inspector-design.md#browse)
 names the entry, its kind and its change status, and shows its
 description and its Details rows: Path, Source, Story, Storybook, Address,
-Moved from, Schemes,
-Changed views, Tags, Related docs, Dependencies and Used by, in that order.
-Paths render as monospace chips that may wrap after each `/`; use
-cases render as pill chips with the flow icon; a related doc that is itself a
-catalogue document links to its entry; the Schemes row is plain text naming the
-schemes the screen renders in (`light, dark`). The Changed views row is plain
-text naming the views a ready classification marked changed
-(`Mobile · Dark, Desktop · Dark`), mobile before desktop and light before dark;
-it is hidden while no view is named. The Tags row lists the tags the entry
+Moved from, Tags and Dependencies, in that order. The use
+cases of a screen are rows of
+[Used by](./mokly-component-inspector-sections.md#used-by).
+Decision: no Details row names the schemes that an entry renders in, its
+changed views, or the parent of a variant. The
+[Frames filter](./mokly-shell-canvas-stage.md#frames-filter) of the same tab
+shows the schemes and marks a toggle that hides a changed view, and its
+Variants list names the parent first.
+Paths render as monospace chips that may wrap after each `/`. The Tags row lists the tags the entry
 declares as pill chips with the tag icon: selecting one enters `tag:<tag>` in
 the search field, so the filter stays visible and clearable there, and the chip
 whose tag is in the entered query carries the accent active state with contrast
@@ -196,17 +198,17 @@ scrolling and controls, and the
 [Changes tab](./mokly-changes-controls.md#changes-tab) section of the Changes
 controls fixes the tab.
 
-The canonical Canvas states are `design/canvas/changes/current`,
-`design/canvas/changes/side-by-side`, `design/canvas/changes/overlay`,
-`design/canvas/changes/difference` and `design/canvas/changes/swipe`, each with
+The canonical Canvas states are `app/viewer/changes/current`,
+`app/viewer/changes/side-by-side`, `app/viewer/changes/overlay`,
+`app/viewer/changes/difference` and `app/viewer/changes/swipe`, each with
 path-derived `index.<viewport>.html` documents and mobile and desktop
-artboards. `design/canvas/outcomes/added/changes` depicts an added entry, which
-offers Current alone. `design/canvas/outcomes/moved` depicts a moved entry,
+artboards. `app/viewer/outcomes/added/changes` depicts an added entry, which
+offers Current alone. `app/viewer/outcomes/moved` depicts a moved entry,
 which compares with the version at its previous path. The
-`design/canvas/components` screens depict a component's comparison on its
-variant set, and the `design/canvas/evidence` screens the comparison evidence.
-`design/canvas/outcomes/removed`, `design/canvas/outcomes/removed-document`
-and `design/canvas/outcomes/removed-variant` depict the previous versions of a
+`app/viewer/components` screens depict a component's comparison on its
+variant set, and the `app/viewer/evidence` screens the comparison evidence.
+`app/viewer/outcomes/removed`, `app/viewer/outcomes/removed-document`
+and `app/viewer/outcomes/removed-variant` depict the previous versions of a
 removed screen, document and screen variant. None of them offers a compare
 mode. See [Changes](./mokly-changes.md),
 [component designs](./mokly-component-design.md), and
@@ -220,5 +222,6 @@ mode. See [Changes](./mokly-changes.md),
 - [Shell canvas frames, preview scheme and compact layout](./mokly-shell-device-chrome.md)
 - [Shell focus design](./mokly-shell-design-focus.md)
 - [Shell top bar design](./mokly-shell-design-top-bar.md)
+- [Shell catalogue search design](./mokly-shell-design-search.md)
 - [Shell tag picker design](./mokly-shell-design-tag-picker.md)
 - [Canvas design inventory](./mokly-shell-canvas-inventory.md)

@@ -1,10 +1,4 @@
-import { mockLink } from "@mokly/mokly";
-
-import {
-  EntryChip,
-  MetadataChips,
-  MetadataCode,
-} from "../../../../../packages/ui/src/metadata-row/metadata-row.js";
+import { MetadataCode } from "../../../../../packages/ui/src/metadata-row/metadata-row.js";
 import { PREVIOUS_PATHS } from "../../parts/entry_paths.js";
 import { MetaRow } from "../../parts/metadata_row.js";
 import { SUBJECTS, type ScreenSubject } from "../../parts/subjects.js";
@@ -12,7 +6,6 @@ import { TagChips } from "../../parts/tag_filter.js";
 import type { CatalogueTag } from "../../parts/tags.js";
 import type { PendingDetails } from "../loading/parts/details.js";
 
-import { CANVAS_PAGES } from "./destinations.js";
 import { CANVAS_ENTRIES } from "./entries.js";
 import { InspectFrames, InspectHead, WrappingPath } from "./inspect.js";
 import { InspectVariants } from "./inspect_variants.js";
@@ -20,20 +13,13 @@ import { InspectVariants } from "./inspect_variants.js";
 /**
  * The Details rows of today's inspector that a depicted screen has, after
  * its path and source: the address that the screen declares comes first, in
- * the mono face. A related doc that no Canvas artboard shows is named as
- * text, because Canvas links stay inside the Canvas family. The use case in
- * Used by opens its Canvas artboard. The chip of the tag that the search
- * enters reads active. The related docs come with the route's details, so
- * their row shows only once the details arrive.
+ * the mono face. The chip of the tag that the search enters reads active.
  */
 export function SubjectRows({
   activeTag,
-  details,
   subject,
 }: {
   activeTag?: CatalogueTag | undefined;
-  /** The route's details while they load or failed; they arrived by default. */
-  details?: PendingDetails | undefined;
   subject: ScreenSubject;
 }) {
   const metadata = SUBJECTS[subject];
@@ -51,30 +37,9 @@ export function SubjectRows({
           </MetadataCode>
         </MetaRow>
       ) : null}
-      <MetaRow name="schemes" label="Schemes">
-        {metadata.schemes}
-      </MetaRow>
       {metadata.tags.length > 0 ? (
         <MetaRow name="tags" label="Tags">
           <TagChips activeTag={activeTag} tags={metadata.tags} />
-        </MetaRow>
-      ) : null}
-      {metadata.relatedDocs && details === undefined ? (
-        <MetaRow name="related-docs" label="Related docs">
-          <MetadataChips>
-            <MetadataCode>Example notes</MetadataCode>
-          </MetadataChips>
-        </MetaRow>
-      ) : null}
-      {metadata.tour ? (
-        <MetaRow name="used-by" label="Used by">
-          <MetadataChips>
-            <EntryChip
-              href={mockLink(CANVAS_PAGES.useCase)}
-              kind="use-case"
-              title="Example tour"
-            />
-          </MetadataChips>
         </MetaRow>
       ) : null}
     </>

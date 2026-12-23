@@ -19,7 +19,7 @@ The package has four entry points:
   `data-mokly-shell` element of the stub that the
   [shell delivery contract](./mokly-shell-delivery.md) defines. Serve and
   `build` deliver it as `/mokly-viewer/client/shell.js`.
-- `./data` exports, with no React dependency, the pure path functions and directory names of the [artifact path contract](./mokly-artifact-paths.md), the path grammar of the [path contract](./mokly-paths.md), the link grammar of the [authoring links contract](./mokly-authoring.md#links), and the prop schema validators of the [entry props contract](./mokly-entry-props.md#prop-schema-profile); `./styles.css` is the stylesheet of an embedded root.
+- `./data` exports, with no React dependency, the pure path functions and directory names of the [artifact path contract](./mokly-artifact-paths.md), the path grammar of the [path contract](./mokly-paths.md), the link grammar of the [authoring links contract](./mokly-authoring.md#links), the prop schema validators of the [entry props contract](./mokly-entry-props.md#prop-schema-profile), and `catalogueSearch`, which the root entry also exports and which lists the current entries of a catalogue index that the [search rule](./mokly-folders.md#titles) keeps, in tree order; `./styles.css` is the stylesheet of an embedded root.
 
 The viewer renders every element of its shell with the components of the
 [shared UI package](./mokly-ui-package.md), and every style rule of its shell
@@ -62,7 +62,7 @@ second copy of the rules, and the two copies drift.
 For a source without `live`, `detail` supplies one detail file. The viewer
 calls it with the path of a current family's parent, or with a removed entry's
 path and its `snapshotId`, when it commits a selection whose file it does not
-hold. A current variant uses its parent's family file. The stage, Props, Usage
+hold. A current variant uses its parent's family file. The stage, Props, Used by
 and the text of the Browse tab's head that the details carry wait for all route
 details under the
 [route delivery rules](./mokly-shell-fences.md#fetch-and-fences).
@@ -117,7 +117,7 @@ content takes focus [as soon as it can](./mokly-viewer-selection-canvas.md#click
 | The routed stage                        | `Loading preview…`                        | The first preview frame                                       |
 | The previous version of a removed entry | `Loading previous version…`               | The first frame of its section                                |
 | Props                                   | `Loading props…`                          | The panel heading                                             |
-| Usage                                   | `Loading usage…`                          | The first section heading                                     |
+| Used by                                 | `Loading usage…`                          | The heading of Used by                                        |
 | The Browse tab's head                   | `Loading description…`                    | The description, or the entry's title when the entry has none |
 
 Decision (2026-11-20): one rule covers each Try again of the shell, so a
@@ -150,7 +150,7 @@ detail. A removed variant shows those lists from its own detail.
 
 Slots are optional React-owned content containers. The top bar places
 `topBarStart` after the Mokly mark, `topBarCenter` in its middle column, and
-`topBarEnd` after the search and the end control, in the order of the [shell
+`topBarEnd` after the end control, in the order of the [shell
 design](./mokly-shell-design.md#layout); `railStart` and `railEnd` adjoin the
 catalogue. `changesStart` adds host content to the Changes tab of the right
 panel, after the change stepper and before Compared, as the [Changes
@@ -185,15 +185,12 @@ the mark. Its content can grow into that room and truncate when the room runs
 short, and the end column keeps the width of its content. Decision: the free
 room, not the middle of the bar, because beside an empty start slot the equal
 outer columns give the empty start column as much room as the end column and
-squeeze the search at mid widths. At a container width of 560px or less, the
+squeeze the centre at mid widths. At a container width of 560px or less, the
 compact bar holds, in one row: the mark, `topBarStart`, which takes the free
 room and lets its content truncate, `topBarCenter` where a host fills it, the
-search control, the end control and `topBarEnd`. There the package-owned
-search field becomes a 30px square search control. Activating it opens a
-full-width search surface over the same row, focuses an input at least 160px
-wide down to a 320px viewer, and leaves every host slot subtree mounted.
-Close or Escape restores the search control and its focus. This behaviour
-follows the viewer container, not the browser viewport.
+end control and `topBarEnd`. This behaviour follows the viewer container, not
+the browser viewport. The bar holds no search at any width: the
+[catalogue search](./mokly-shell-design-search.md) stands in the catalogue.
 
 ## Theming And Ownership
 

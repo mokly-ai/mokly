@@ -5,6 +5,7 @@ import type { MoklyViewerHandle, ViewerSelection } from "@mokly/viewer";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { openSearch } from "./catalogue_search.js";
 import { startViewerPick } from "./viewer_pick.js";
 import { clickRouteProbe, lastSelection } from "./viewer_route_probe.js";
 import { canvasFrame } from "./workspace_actions.js";
@@ -94,7 +95,7 @@ test("controlled search keeps raw spacing through normalized prop echoes", async
   await page.evaluate(() =>
     window.viewerHarness.start("one", { controlled: true, accept: true }),
   );
-  const search = page.getByRole("searchbox", { name: "Search catalogue" });
+  const search = await openSearch(page);
   await search.pressSequentially("alpha beta ");
   await expect(search).toHaveValue("alpha beta ");
   expect(

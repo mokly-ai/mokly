@@ -192,7 +192,7 @@ fn html_base_uses_the_working_source_package_layout_without_node() {
         ),
         (
             "packages/theme/source/skin.css",
-            ".theme { --workspace-tone: base-source; }",
+            ".theme { --workspace-tone: base-source; color: var(--workspace-tone); }",
         ),
     ]);
     let root = fixture.path();
@@ -208,7 +208,7 @@ fn html_base_uses_the_working_source_package_layout_without_node() {
     write(
         root,
         "packages/theme/source/skin.css",
-        ".theme { --workspace-tone: working-source; }",
+        ".theme { --workspace-tone: working-source; color: var(--workspace-tone); }",
     );
 
     let output = run_configured(

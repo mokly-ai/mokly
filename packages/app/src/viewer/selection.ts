@@ -9,8 +9,19 @@ import type {
 } from "./host";
 import { isScreenPath } from "./screen-path";
 
-/** The overlays a viewer slot opens; an absent value means every one is shut. */
-export type PanelId = "projects" | "switcher" | "history" | "share";
+/**
+ * The overlays over the viewer; an absent value means every one is shut. The
+ * command palette's tabs are panels too: All is `search`, Branches is
+ * `switcher`, History is `history`, and Screens and Actions are their own.
+ */
+export type PanelId =
+  | "projects"
+  | "switcher"
+  | "history"
+  | "share"
+  | "search"
+  | "screens"
+  | "actions";
 
 /** The viewer's complete URL state: what the stage shows, and what is over it. */
 export interface ViewerUrlState {
@@ -22,9 +33,9 @@ export interface ViewerUrlState {
 export interface SelectionDefaults {
   scheme: ViewerScheme;
   /**
-   * Whether this address has a publication a panel could act on. A panel that
-   * needs one is not a value this address can honour, so it is corrected away
-   * rather than opened over nothing.
+   * Whether this address has a link that Share could copy. Share without one
+   * is not a value this address can honour, so it is corrected away rather
+   * than opened over nothing.
    */
   publication?: boolean;
 }
@@ -32,9 +43,17 @@ export interface SelectionDefaults {
 const views: readonly ViewerView[] = ["all", "changes"];
 const viewports: readonly ViewerViewport[] = ["desktop", "mobile", "both"];
 const schemes: readonly ViewerScheme[] = ["light", "dark"];
-const panels: readonly PanelId[] = ["projects", "switcher", "history", "share"];
+const panels: readonly PanelId[] = [
+  "projects",
+  "switcher",
+  "history",
+  "share",
+  "search",
+  "screens",
+  "actions",
+];
 
-/** The panels that can only act on a publication the address resolved. */
+/** The panels that can only act on a link the address has. */
 const publicationPanels: readonly PanelId[] = ["share"];
 
 /** The grammar of a package snapshot identity: 64 lowercase hex digits. */
@@ -211,17 +230,17 @@ export function viewerHref(
 /**
  * The query keys a resolution leaves behind.
  *
- * `branch` names the reference the address asked for, and the address that
- * replaces it names the publication instead. `screen` is the key React
+ * `branch` and `commit` name the reference the address asked for, and the
+ * address that replaces it names its own. `screen` is the key React
  * Navigation reserves for navigating into a nested navigator: the application
  * neither reads nor writes it, and this is the one place a query the reader
  * supplied crosses into a router navigation, so it is where that property is
  * enforced rather than only documented.
  */
-const droppedKeys = new Set(["branch", "screen"]);
+const droppedKeys = new Set(["branch", "commit", "screen"]);
 
 /**
- * The query a reference alias hands on to the publication it resolved to.
+ * The query an address hands on to the reference that it leads to.
  *
  * The resolution is a router navigation rather than a write, so the query it
  * arrives with is the one built here. Everything the reader's link named
@@ -257,9 +276,9 @@ export function startedQuery(search: string): string {
 }
 
 /**
- * Replace a reference alias with its publication while preserving every query
- * byte the resolution does not own. Invalid viewer state is the one exception:
- * its normal correction deliberately writes canonical values.
+ * Replace an address with the reference that it leads to, while preserving
+ * every query byte the resolution does not own. Invalid viewer state is the
+ * one exception: its normal correction deliberately writes canonical values.
  */
 export function referenceResolutionHref(
   pathname: string,
@@ -268,9 +287,11 @@ export function referenceResolutionHref(
   defaults: SelectionDefaults,
   corrected: boolean,
 ): string {
-  const carried = carriedQuery(search);
+  // The target names its own reference in its query, before what travels.
+  const [path, own = ""] = pathname.split("?");
+  const carried = [own, carriedQuery(search)].filter(Boolean).join("&");
   const rawSearch = carried.length > 0 ? `?${carried}` : "";
   return corrected
-    ? viewerHref(pathname, state, defaults, rawSearch)
-    : pathname + rawSearch;
+    ? viewerHref(path, state, defaults, rawSearch)
+    : path + rawSearch;
 }

@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { accentFill, shellRoot } from "./browse_assertions.js";
+import { searchCatalogue } from "./catalogue_search.js";
 import { expectNoComparison } from "./comparison_absence.js";
 import { isCurrentPaneFetch } from "./comparison_frames.js";
 import { comparisonPaths, test } from "./comparison_test.js";
@@ -118,8 +119,6 @@ test("a dark-only change marks the views it hides and opens on one", async ({
     shadow: "rgb(255, 255, 255) 0px 0px 0px 1.5px",
     width: "6px",
   });
-  const row = page.locator("[data-workspace-changed-views]");
-  await expect(row).toHaveText("Changed viewsMobile · Dark, Desktop · Dark");
 
   // With Desktop off too, the Desktop toggle hides Desktop · Dark.
   await setFrames(page, { mobile: true, desktop: false });
@@ -192,7 +191,7 @@ test("a light fallback rejects an ineligible comparison deep link", async ({
 test("a light-only screen keeps light frames and says so", async ({ page }) => {
   await page.goto(`/view/${comparisonPaths.consumer}/`);
   await chooseScheme(page, "dark");
-  await page.fill("[data-mokly-search]", "stable");
+  await searchCatalogue(page, "stable");
   await page.click(
     `a[data-nav-row][data-route="${comparisonPaths.unchanged}/index.html"]`,
   );

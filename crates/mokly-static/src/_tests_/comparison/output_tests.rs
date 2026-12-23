@@ -208,7 +208,7 @@ fn the_generation_holds_no_review_file_and_its_removed_detail_is_compact() {
     );
     assert_eq!(detail.matches('\n').count(), 1, "{detail}");
     readers::detail(&detail).unwrap();
-    let file: mokly_model::public_detail_file::EntryDetailV5 =
+    let file: mokly_model::public_detail_file::EntryDetailV6 =
         serde_json::from_str(&detail).unwrap();
     assert_eq!(detail, canonical::to_string(&file).unwrap());
 }

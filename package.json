@@ -1,6 +1,6 @@
 {
   "name": "mokly-workspace",
-  "version": "0.30.0",
+  "version": "0.32.0",
   "description": "App-independent static mockup catalogues, development browsing, and on-demand visual comparisons.",
   "type": "module",
   "license": "MIT",
@@ -70,10 +70,10 @@
     "@firna/ui": "4.0.0",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@happy-dom/global-registrator": "^21.0.4",
-    "@mokly/frame": "0.30.0",
-    "@mokly/model": "0.30.0",
-    "@mokly/ui": "0.30.0",
-    "@mokly/viewer": "0.30.0",
+    "@mokly/frame": "0.32.0",
+    "@mokly/model": "0.32.0",
+    "@mokly/ui": "0.32.0",
+    "@mokly/viewer": "0.32.0",
     "@playwright/test": "^1.61.1",
     "@storybook/builder-vite": "10.6.2",
     "@storybook/nextjs-vite": "10.6.2",
@@ -101,7 +101,7 @@
     "lucide-react": "^0.577.0",
     "lucide-react-native": "^0.577.0",
     "marked": "^18.1.0",
-    "parse5": "^8.0.1",
+    "parse5": "^8.1.1",
     "pnpm": "10.34.7",
     "pnpm-modern": "npm:pnpm@11.20.0",
     "pnpm-native": "npm:pnpm@12.14.0",
@@ -128,7 +128,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.1",
     "vite": "^8.3.8",
-    "vite-floor": "npm:vite@8.1.6",
+    "vite-floor": "npm:vite@8.1.7",
     "vite-plugin-svgr": "^5.2.0",
     "wrangler": "4.164.0",
     "yaml": "^2.9.1",
@@ -138,8 +138,11 @@
     "@joshwooding/vite-plugin-react-docgen-typescript": {
       "glob": "14.0.6"
     },
-    "code-suggester": {
-      "minimatch": "11.0.10"
+    "app-builder-lib": {
+      "semver@~7.7.3": "7.8.6"
+    },
+    "electron-updater": {
+      "semver@~7.7.3": "7.8.6"
     },
     "miniflare": {
       "ws": "8.23.1"

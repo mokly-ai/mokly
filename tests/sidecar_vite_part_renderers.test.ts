@@ -18,7 +18,7 @@ const axes = { viewport: "mobile", colorScheme: "light" } as const;
 
 function screen(title: string) {
   return `import React from 'react'; import { defineScreen } from '@mokly/mokly';
-    export default defineScreen({ title: '${title}', description: '', relatedDocs: [], render: () => <p>${title}</p> });`;
+    export default defineScreen({ title: '${title}', description: '', render: () => <p>${title}</p> });`;
 }
 
 function renderer(part: string) {
@@ -31,7 +31,7 @@ test("two parts in one Storybook folder graph wrap their own screens and compone
     [home]: screen("Home"),
     [away]: screen("Away"),
     [badge]: `import React from 'react'; import { defineComponent } from '@mokly/mokly';
-      export default defineComponent({ element: 'app-badge', title: 'Badge', description: '', relatedDocs: [],
+      export default defineComponent({ element: 'app-badge', title: 'Badge', description: '',
         propSchema: { type: 'object', additionalProperties: false, properties: {} }, props: {},
         render: () => <b>Badge</b> });`,
     "first/renderer.tsx": renderer("first"),

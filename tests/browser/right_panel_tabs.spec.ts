@@ -9,13 +9,15 @@
 
 import { expect, type Page } from "@playwright/test";
 
+import { revealNavRow } from "./nav_reveal.js";
 import {
   closeReadOnlyCatalogue,
   test,
 } from "./serve_comparison_read_only_test.js";
 import {
   canvasFrame,
-  openInspectFold,
+  openUsage,
+  usageRow,
   openPanelSheet,
   openPanelTab,
 } from "./workspace_actions.js";
@@ -35,7 +37,9 @@ async function expectTabs(
 
 /** Open an entry through its catalogue row, inside the shell. */
 async function openRow(page: Page, path: string): Promise<void> {
-  await page.locator(`a[data-nav-row][data-entry-id="${path}"]`).click();
+  const row = `a[data-nav-row][data-entry-id="${path}"]`;
+  await revealNavRow(page, row);
+  await page.locator(row).click();
   await expect(page).toHaveURL(new RegExp(`/view/${path}/(?:\\?|$)`, "u"));
 }
 
@@ -71,6 +75,13 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
   // An unchanged screen has no Changes, and the shell then selects Browse.
   await openRow(page, changes.paths.unchanged);
   await expectTabs(page, ["Browse", "Inspect"], "Browse");
+  // The strip shows Browse before the entry's details arrive, but the shell
+  // keeps Changes until they show that the entry lacks it. The frames render
+  // from the same details.
+  await expect(page.locator(canvasFrame("mobile"))).toHaveAttribute(
+    "data-mokly-frame-state",
+    "ready",
+  );
   await openRow(page, changes.paths.changed);
   await expectTabs(page, ["Browse", "Inspect", "Changes"], "Browse");
 
@@ -105,11 +116,8 @@ test("a route that names an instance opens Inspect, at a full page load and on a
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/view/${changes.paths.component}/`);
-  const usage = await openInspectFold(page, "usage");
-  await usage
-    .getByRole("link", { name: "Consumer screen", exact: true })
-    .first()
-    .click();
+  const usage = await openUsage(page);
+  await usageRow(usage, "Consumer screen").first().click();
   await expect(page).toHaveURL(/[?&]instance=[a-f0-9]{64}/u);
   const named = page.url();
   // A changed component renders in the consumer, so it also has Changes.

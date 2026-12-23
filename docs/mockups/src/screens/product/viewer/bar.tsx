@@ -23,7 +23,7 @@ const projectTriggerWidth = 200;
 
 /**
  * The fallback header: the Canvas composition of the ready bar around the
- * cloud's own mark, with no search, because no catalogue is mounted. The full
+ * cloud's own mark. The full
  * bar holds the mark and the project switcher, the publication pill in the
  * middle of the bar, then History, Share and the account's avatar; the
  * compact bar holds the mark, the pill and More, matching the package-slot
@@ -88,11 +88,11 @@ export function ViewerBar({
       </span>
       <span className="fo-top-slot fo-top-trail">
         <span className="fo-top-fixed fo-full-bar-only fo-bar-label-only">
-          <HistoryTrigger to="product/viewer/history" disabled={waiting} />
+          <HistoryTrigger to="app/viewer/menus/history" disabled={waiting} />
         </span>
         <span className="fo-top-fixed fo-full-bar-only fo-bar-glyph-only">
           <HistoryTrigger
-            to="product/viewer/history"
+            to="app/viewer/menus/history"
             disabled={waiting}
             iconOnly
           />
@@ -100,7 +100,7 @@ export function ViewerBar({
         <span className="fo-top-fixed fo-full-bar-only">
           <ShareTrigger
             tone="secondary"
-            to="product/viewer/share"
+            to="app/viewer/menus/share"
             disabled={waiting}
           />
         </span>

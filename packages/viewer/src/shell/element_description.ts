@@ -1,15 +1,13 @@
 /**
- * The parts of an element description that a frame's layers and boxes give,
+ * The parts of an element description that a frame's layers give,
  * under the
  * [element references contract](../../../../docs/protocol/mokly-element-references.md#element-reference):
- * the owner region with its copy, the path from the owner's top elements, the
- * layer's details, and the place in the owner box. One table, which one pass
- * over a list of the frame's layers fills, gives each element's index among
- * its siblings, its path length, and the top elements of each owner, so
- * neither a path nor a walk down a path scans the layers.
+ * the owner region with its copy, the path from the owner's top elements,
+ * and the layer's details. One pass over the layers fills a table with each
+ * layer's sibling index, its path length, and the top elements of each
+ * owner. The table lets the viewer build and follow a path directly.
  */
 
-import type { Box } from "@mokly/frame";
 import type { ComponentRangeRecord, ComponentRangeTarget } from "@mokly/model";
 
 import type { ElementOwner, ElementRef } from "../host/types.js";
@@ -82,9 +80,8 @@ export function elementPlaces(layers: FrameLayers): ElementPlaces {
 }
 
 /**
- * The path of the layer at `position`: the index of its top element among
- * its owner's top elements, then the index of each next element among the
- * layers with the element before it as parent, down to the layer.
+ * The path down to a layer. It starts with the index among the owner's top
+ * elements. Each step gives the index of the next child.
  */
 function elementPath(
   layers: FrameLayers,
@@ -184,36 +181,4 @@ export function describeLayer(
     className: layer.className,
     text: layer.text,
   };
-}
-
-/** The session ids of the top elements of the owner of a listed element. */
-export function ownerTops(
-  layers: FrameLayers,
-  element: number,
-): readonly number[] {
-  const position = layers.positions.get(element);
-  if (position === undefined) return [];
-  const tops = elementPlaces(layers).tops.get(layers.owners[position]!) ?? [];
-  return tops.map((top) => layers.layers[top]!.element);
-}
-
-/**
- * An element's place in its owner box: the top-left corner of its first box
- * less the top-left corner of the smallest rectangle that holds the boxes of
- * its owner's top elements, or null when the element or the owner renders no
- * box.
- */
-export function placeInOwner(
-  boxes: readonly Box[],
-  ownerBoxes: readonly Box[],
-): { x: number; y: number } | null {
-  const first = boxes[0];
-  if (!first || !ownerBoxes.length) return null;
-  let left = Infinity;
-  let top = Infinity;
-  for (const box of ownerBoxes) {
-    left = Math.min(left, box.x);
-    top = Math.min(top, box.y);
-  }
-  return { x: first.x - left, y: first.y - top };
 }

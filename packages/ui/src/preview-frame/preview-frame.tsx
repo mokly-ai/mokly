@@ -64,7 +64,8 @@ export function FrameOutdated() {
 }
 
 /**
- * The `<iframe>` element of a preview, sandboxed without scripts. The host
+ * The `<iframe>` element of a preview, sandboxed without scripts unless the
+ * host passes the sandbox of a frame on a separate origin. The host
  * passes its document as `src` or `srcDoc` and the attributes through which
  * it finds and drives the frame, and it reads the document through `ref`.
  */
@@ -73,6 +74,7 @@ export function PreviewIframe({
   data,
   inert = false,
   ref,
+  sandbox = "allow-same-origin",
   scrollable = true,
   src,
   srcDoc,
@@ -95,6 +97,11 @@ export function PreviewIframe({
   /** Receives the `<iframe>` element. */
   ref?: Ref<HTMLIFrameElement> | undefined;
   /**
+   * The sandbox with which the frame enters the page. Only a frame whose
+   * document has a separate origin may allow scripts.
+   */
+  sandbox?: "allow-same-origin" | "allow-same-origin allow-scripts" | undefined;
+  /**
    * Whether the reader can scroll the frame. A comparison pane scrolls its
    * frame's document from its own viewport instead.
    */
@@ -112,7 +119,7 @@ export function PreviewIframe({
       {...data}
       inert={inert}
       ref={ref}
-      sandbox="allow-same-origin"
+      sandbox={sandbox}
       scrolling={scrollable ? undefined : "no"}
       src={src}
       srcDoc={srcDoc}

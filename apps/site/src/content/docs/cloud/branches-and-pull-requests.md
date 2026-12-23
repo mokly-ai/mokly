@@ -24,6 +24,10 @@ Opening a branch or a pull request resolves to its latest ready publication.
 Open it again after a new publish and you may get a newer one; open a
 publication address again and you always get the same screens.
 
+A publication belongs to its commit. When a branch or a pull request moves to a
+commit that is already published, it shows that publication at once, whichever
+branch published it.
+
 A failed upload never replaces the publication that is ready, so what your team
 is reading stays readable while a build is being fixed.
 
@@ -42,14 +46,18 @@ details instead of opening a catalogue that is not there.
 
 ## What a viewer link carries
 
-The address of what you are reading holds the publication and your place in it:
+The address of what you are reading holds the branch or pull request and your
+place in it. The project's own address holds neither, and shows the default
+branch. Without a commit, an address follows the branch as it moves. It
+holds one commit after you open that commit in History, or when you come from
+a build, a GitHub check or the link that `mokly publish` prints.
 
-| Key        | Values                                              |
-| ---------- | --------------------------------------------------- |
-| `view`     | `all` or `changes`; a check link asks for `changes` |
-| `screen`   | The screen you have open; absent is the catalogue   |
-| `viewport` | `desktop` or `mobile`                               |
-| `scheme`   | `light` or `dark`                                   |
+| Key               | Values                                              |
+| ----------------- | --------------------------------------------------- |
+| `view`            | `all` or `changes`; a check link asks for `changes` |
+| `catalogueScreen` | The screen you have open; absent is the catalogue   |
+| `viewport`        | `desktop` or `mobile`                               |
+| `scheme`          | `light` or `dark`                                   |
 
 A value that does not fit the publication falls back to the default rather than
 failing the page. Back and forward restore what you were reading. A link to a

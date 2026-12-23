@@ -10,6 +10,7 @@ import {
   awaitRoutedDetail,
   chooseFilter,
   expectNoCompareModes,
+  inspectVariant,
 } from "./comparison_ui.js";
 import {
   ACTION,
@@ -154,9 +155,7 @@ export function registerMovedRowCases(
       .getByRole("link", { name: "invoice", exact: true });
     await expect(crumb).toHaveAttribute("href", `/view/${INVOICE}/`);
     await showDetails(page);
-    const parent = page
-      .locator(".mbk-meta-row", { hasText: "Variant of" })
-      .getByRole("link", { name: "Invoice" });
+    const parent = inspectVariant(page, INVOICE);
     await expect(parent).toHaveAttribute("href", `/view/${INVOICE}/`);
   });
 }

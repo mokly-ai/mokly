@@ -1,7 +1,13 @@
 //! Concrete client session with one deadline shared by all diagnostic frames.
+//!
+//! The memory warning of the host gives Mokly's words as one fixed part, and
+//! each diagnostic event of the child process is one input part.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::client::{Events, SidecarClient};
 use crate::error::Result;
@@ -64,7 +70,9 @@ impl Worker for ProcessWorker {
     }
 
     fn memory_pressure(&self) {
-        self.diagnostics.emit("Sidecar replacement remains above 1 GiB resident memory; backing off memory checks up to 500 completed requests.");
+        self.diagnostics.emit(&MessageText::from(fixed!(
+            "Sidecar replacement remains above 1 GiB resident memory; backing off memory checks up to 500 completed requests."
+        )));
     }
     fn resident_bytes(&self) -> Result<u64> {
         self.memory
@@ -83,7 +91,7 @@ impl Events for ForwardEvents {
         match event {
             Event::Diagnostic { message } => {
                 if !self.phases.record(&message) {
-                    self.diagnostics.emit(&message);
+                    self.diagnostics.emit(&MessageText::new().input(message));
                 }
             }
             Event::Operation { operation, pid } => {

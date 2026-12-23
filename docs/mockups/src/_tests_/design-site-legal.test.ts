@@ -23,7 +23,7 @@ import { wrapperMarkup } from "./wrapper-markup";
  */
 const policies = [
   [
-    "design/site/terms",
+    "marketing-site/terms",
     "Terms of Service",
     "1. What Mokly does",
     "legal/terms.md",
@@ -31,7 +31,7 @@ const policies = [
     "14 December 2026",
   ],
   [
-    "design/site/privacy",
+    "marketing-site/privacy",
     "Privacy Policy",
     "1. Controller and service role",
     "legal/privacy.md",
@@ -39,7 +39,7 @@ const policies = [
     "14 December 2026",
   ],
   [
-    "design/site/complaints",
+    "marketing-site/complaints",
     "Complaints",
     "1. How to complain",
     "legal/complaints.md",
@@ -47,7 +47,7 @@ const policies = [
     "14 December 2026",
   ],
   [
-    "design/site/security",
+    "marketing-site/security",
     "Security",
     "1. Hosting and isolation",
     "legal/security.md",

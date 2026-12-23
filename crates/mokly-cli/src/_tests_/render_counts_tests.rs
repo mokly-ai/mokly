@@ -10,6 +10,8 @@ use mokly_graph::error::{GraphError, Result};
 use mokly_graph::types::{RenderGeneration, RenderGenerationMock, RenderSummary};
 use mokly_graph::workers::{ComparisonTaskMock, DocumentWorker, ValidatedView};
 use mokly_html::error::HtmlError;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use unimock::{MockFn, Unimock, matching};
 
@@ -102,7 +104,7 @@ fn interrupt_keeps_the_last_successful_count_when_queued_documents_are_cancelled
                 return Err(HtmlError::Runtime {
                     source: RuntimeDiagnostic {
                         code: RuntimeCode::Cancelled,
-                        message: "build cancelled".into(),
+                        message: MessageText::from(fixed!("build cancelled")),
                     },
                 });
             }

@@ -2,6 +2,7 @@
 
 use std::io;
 
+use mokly_compare::error::Error;
 use mokly_server::error::{InternalError, ServerError};
 
 use crate::output::{Mode, Style};
@@ -65,5 +66,27 @@ fn oversized_comparison_metadata_does_not_offer_retry() {
             Mode::Plain
         )),
         "Comparison data exceeds the 64 MiB limit."
+    );
+}
+
+#[test]
+fn a_secret_that_starts_in_the_tag_of_a_git_error_is_hidden() {
+    let style = Style {
+        mode: Mode::Plain,
+        color: false,
+        ascii: true,
+        columns: 100,
+    };
+    let error = ServerError::Comparison {
+        source: Box::new(Error::Git {
+            source: mokly_git::error::Error::MissingBlob {
+                path: "src/a.png".into(),
+            },
+        }),
+    };
+    let redactor = Redactor::collect(&[], Some("read] no regular blob at sr"));
+    assert_eq!(
+        failure(&style, &error, &redactor),
+        "[mokly/git-failed] [redacted]c/a.png\n"
     );
 }

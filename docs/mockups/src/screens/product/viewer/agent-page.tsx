@@ -2,15 +2,16 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
-import { agentCopy } from "../../../fixtures/agent-copy";
+import { LayerBeneath } from "../../../components/layer-beneath";
 import { agentBranch } from "../../../fixtures/agent-session";
 import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
-import { BuildFailedTag, LiveTag, StartCover } from "./agent-stage";
+import { StartCover } from "./agent-stage";
+import { ViewerChrome } from "./chrome";
 import type { PublishedSubject } from "./published-slots";
-import type { AgentAccess } from "./published-viewer";
+import type { AgentAccess, AgentTab } from "./published-viewer";
 import { ViewerScreen } from "./screen";
 
 /**
@@ -29,23 +30,22 @@ export interface ShownBranch extends StagePublication {
 }
 
 /**
- * What the stage of an agent drawing shows, and what the pill says of it:
+ * What the stage of an agent drawing shows. The pill names the branch, and
+ * the short SHA of a publication that the stage shows:
  *
  * - `live`: the agent branch's live screens, as the session changed them or
- *   not, with Live in the pill and in the stage's tag row, or, while serve's
- *   newest rebuild `failed`, Build failed in the tag row in place of Live.
+ *   not.
  * - `starting`: the start branch's screens, dimmed under their note, while
- *   the sandbox starts, and Starting in the pill.
+ *   the sandbox starts.
  * - `paused`: the publication that a paused or lost sandbox leaves on the
  *   stage, the branch's newest or, while it has none, its start branch's,
- *   and Paused with its short SHA in the pill.
- * - `published`: a branch's publication, with the Ready check and short SHA
- *   in the pill. This is a branch that Mokly did not make, or an agent branch
+ *   with its short SHA in the pill.
+ * - `published`: a branch's publication, with its short SHA in the pill. This is a branch that Mokly did not make, or an agent branch
  *   while the Agent tab reads it. The pill and stage keep that publication
  *   until the read answers.
  */
 export type AgentStage =
-  | { kind: "live"; edited: boolean; build?: "failed" }
+  | { kind: "live"; edited: boolean }
   | { kind: "starting" }
   | { kind: "paused"; publication: StagePublication }
   | { kind: "published"; branch: ShownBranch };
@@ -72,15 +72,12 @@ function stageSubject(stage: AgentStage): PublishedSubject {
     return {
       label: stage.branch.name,
       kind: "branch",
-      meta: { state: "ready", detail: "Ready", sha: stage.branch.sha },
+      meta: { sha: stage.branch.sha },
     };
-  const state = stage.kind;
-  const meta = { state, detail: agentCopy.states[state] } as const;
   return {
     label: agentBranch.name,
     kind: "branch",
-    meta:
-      stage.kind === "paused" ? { ...meta, sha: stage.publication.sha } : meta,
+    meta: stage.kind === "paused" ? { sha: stage.publication.sha } : {},
   };
 }
 
@@ -96,6 +93,17 @@ function stageEdited(stage: AgentStage): boolean {
     case "published":
       return stage.branch.edited;
   }
+}
+
+/** The Agent tab of a drawing: its panel over the stage that `stage` names. */
+function agentTab(stage: AgentStage, panel: ReactNode): AgentTab {
+  return {
+    panel,
+    edited: stageEdited(stage),
+    ...(stage.kind === "starting"
+      ? { cover: <StartCover from={agentBranch.from} /> }
+      : {}),
+  };
 }
 
 /**
@@ -130,7 +138,7 @@ export function AgentPage({
   const shown = stageSubject(stage);
   return (
     <ViewerScreen
-      id="product/viewer/standalone"
+      id="app/viewer/branch"
       state="default"
       screen={screen}
       viewport={viewport}
@@ -140,18 +148,48 @@ export function AgentPage({
       published
       publishedSubject={shown}
       access={access}
-      agent={{
-        panel,
-        edited: stageEdited(stage),
-        ...(stage.kind === "live"
-          ? {
-              tag: stage.build === "failed" ? <BuildFailedTag /> : <LiveTag />,
-            }
-          : {}),
-        ...(stage.kind === "starting"
-          ? { cover: <StartCover from={agentBranch.from} /> }
-          : {}),
-      }}
+      agent={agentTab(stage, panel)}
     />
+  );
+}
+
+/**
+ * A drawing of the agents panel with a dialog open over it, such as the
+ * larger view of a picture: the dialog takes the document's main landmark
+ * and heading, and the viewer with its Agent tab stays beneath it, inert, as
+ * `ViewerPanelScreen` hosts a panel. `dialog` is the registered panel frame
+ * with its content.
+ */
+// status: "ahead" (agent sessions, Claude)
+export function AgentLayerPage({
+  viewport,
+  screen,
+  panel,
+  stage,
+  dialog,
+}: {
+  viewport: Viewport;
+  /** The drawing's own entry path. */
+  screen: string;
+  /** The Agent tab beneath the dialog. */
+  panel: ReactNode;
+  stage: AgentStage;
+  dialog: ReactNode;
+}) {
+  return (
+    <div className="folio-root fo-viewer-screen" data-mkc-screen={screen}>
+      <LayerBeneath className="fo-viewer-backdrop">
+        <ViewerChrome
+          viewport={viewport}
+          published
+          layered
+          publishedSubject={stageSubject(stage)}
+          agent={agentTab(stage, panel)}
+        />
+      </LayerBeneath>
+      <div id="main" role="main" className="fo-viewer-surface fo-canvas-panel">
+        {dialog}
+      </div>
+    </div>
   );
 }

@@ -15,6 +15,7 @@ import noLateFixtureTeardown from "./scripts/eslint/no-late-fixture-teardown.mjs
 import noViewerIntrinsicElements, {
   viewerIntrinsicExemptions,
 } from "./scripts/eslint/no-viewer-intrinsic-elements.mjs";
+import { testTimingRestrictions } from "./scripts/eslint/test-timing-selectors.mjs";
 
 const gitignorePath = path.join(import.meta.dirname, ".gitignore");
 const uiPackage = path.join(import.meta.dirname, "packages/ui");
@@ -90,10 +91,8 @@ export default tseslint.config(
       ],
     },
   },
-  // Tests must not assert elapsed time. The selectors reject a clock call
-  // minus a non-literal and a clock call plus a literal below 10,000 ms;
-  // variable deadlines and indirect clock calls pass both.
-  // tests/test_timing_lint.test.ts checks each form with `ESLint.lintText`.
+  // Tests must not assert elapsed time. The selectors and their forms are in
+  // scripts/eslint/test-timing-selectors.mjs.
   {
     files: [
       "tests/**/*.{js,mjs,cjs,ts,tsx,mts,cts}",
@@ -101,24 +100,11 @@ export default tseslint.config(
       "packages/ui/tests/**/*.{js,mjs,cjs,ts,tsx,mts,cts}",
       "packages/model/tests/**/*.{js,mjs,cjs,ts,tsx,mts,cts}",
       "packages/frame/tests/**/*.{js,mjs,cjs,ts,tsx,mts,cts}",
+      "packages/app/scripts/**/*.test.{js,mjs,cjs,ts,tsx,mts,cts}",
     ],
     ignores: ["tests/helpers/durations.ts"],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector:
-            "BinaryExpression[operator='-'][right.type!='Literal']:matches([left.type='CallExpression'][left.callee.property.name='now'][left.callee.object.name=/^(performance|Date)$/], [left.callee.property.name='bigint'][left.callee.object.property.name='hrtime'])",
-          message:
-            "Use operation counts, captured watcher targets, event order, or fake clocks in tests. Report duration text with tests/helpers/durations.ts. See docs/protocol/ci-test-timing.md.",
-        },
-        {
-          selector:
-            "BinaryExpression[operator='+'][left.callee.property.name='now'][left.callee.object.name=/^(performance|Date)$/][right.type='Literal'][right.value<10000]",
-          message:
-            "Use polling deadlines of at least 10,000 ms. See docs/protocol/ci-test-timing.md.",
-        },
-      ],
+      "no-restricted-syntax": ["error", ...testTimingRestrictions],
     },
   },
   {

@@ -8,6 +8,7 @@
 import { Component, useMemo, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 
+import { record } from "../components/data.js";
 import type {
   MoklyLiveViewerProps,
   MoklyViewerHandle,
@@ -136,6 +137,8 @@ function hostEvents(events: ViewerEvents, errors: HostErrors): ViewerEvents {
     guarded.onPickStart = hostCall(events.onPickStart, errors);
   if (events.onScreenNavigate)
     guarded.onScreenNavigate = hostCall(events.onScreenNavigate, errors);
+  if (events.onSearchKey)
+    guarded.onSearchKey = hostCall(events.onSearchKey, errors);
   if (events.onSelectionChange)
     guarded.onSelectionChange = hostCall(events.onSelectionChange, errors);
   if (events.onStagePointer)
@@ -208,10 +211,17 @@ function hostMarkers(
   markers: readonly ViewerMarker[],
   errors: HostErrors,
 ): readonly ViewerMarker[] {
-  return markers.map((marker) => ({
-    ...marker,
-    content: <HostContent mark={errors.mark}>{marker.content}</HostContent>,
-  }));
+  // An entry that is not an object stays as it is, for the marker reader.
+  return markers.map((marker) =>
+    record(marker)
+      ? {
+          ...marker,
+          content: (
+            <HostContent mark={errors.mark}>{marker.content}</HostContent>
+          ),
+        }
+      : marker,
+  );
 }
 
 /**

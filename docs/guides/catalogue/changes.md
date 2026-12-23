@@ -30,7 +30,9 @@ in the right panel even when no Changes row exists.
 
 The same rule applies to configured stylesheets, component declarations,
 imports from another stylesheet and CSS imported by JavaScript. Mokly checks
-the elements that each changed rule matches before or after the change.
+the elements that each changed rule matches before or after the change. A rule
+with a state such as `:hover` or `:focus-visible` matches the elements that
+the rest of its selector matches.
 
 Mokly first finds each component's matches on its own saved pages, across
 variants, viewports and color schemes. A component then keeps only matches
@@ -48,9 +50,15 @@ screen alone never changes the invoked component.
 A screen gets its own Changes row when a rule matches outside components
 changed by that rule. This page test includes all nested output inside each
 changed component's occurrence. It also gets a row when Mokly cannot resolve the rule,
-such as a global style, or a custom property change whose rule matches an
-element on the screen. Otherwise the screen is
-under the changed components' Affected screens. Those links show usage, not
+such as a global style. When a rule changes only custom properties, such as
+design tokens in `:root`, Mokly follows each changed property to the rules and
+`style` attributes that read it through `var()`. The matches of these readers
+count as the matches of the changed rule for the tests above, and the evidence
+names the reader's selector. A reader match inside a component on its own
+pages can therefore change that component, as a match of any rule can. A
+source or a reader that Mokly cannot resolve gives the screen a row, as an
+unresolved rule does. Otherwise the screen is under the changed components'
+Affected screens. Those links show usage, not
 proof that every use looks different. In Serve and in a static build, each one
 opens that screen's comparison in Side by side when the linked view has a base
 side, also when Changes lists the screen for another reason, such as a move.
@@ -115,7 +123,6 @@ import { defineScreen } from "@mokly/mokly";
 export default defineScreen({
   title: "Account home",
   description: "The account landing screen.",
-  relatedDocs: [],
   movedFrom: "account/overview",
   render: () => <main>Account</main>,
 });
@@ -221,14 +228,14 @@ Removed row of its own at the top level.
 
 A change confined to one viewport or scheme, such as a dark-only edit, shows
 on that view's frame. When a toggle under Frames in the Browse tab hides a
-frame whose view changed, that toggle carries a dot. The Browse tab names
-those views under Changed views. On a narrow screen, where one frame shows at
-a time, opening the entry from Changes takes you straight to the first of
-them. Opening it from All, following a link with a viewport or scheme in it,
-or reloading keeps the view you were on. The status beside the title describes
+frame whose view changed, that toggle carries a dot. Opening an entry from All
+or from Changes keeps the viewport and scheme you were on, unless the link
+names others. On a narrow screen, a screen shows one frame at a time, and the
+changed frame can be another one. Turn on each toggle that carries a dot, then
+choose each frame in the frame picker. The status beside the title describes
 the shown frames of the entry you opened. If their statuses differ, Changed
-wins over Added, then Removed, then Unmodified, while the toggle dots and
-Changed views point to changes in hidden frames.
+wins over Added, then Removed, then Unmodified, while the toggle dots point to
+changes in hidden frames.
 
 ## Added and removed
 

@@ -45,7 +45,7 @@ export function definitionShapes(
   ])
     if (input[key] !== undefined && typeof input[key] !== "string")
       add(`${key} must be a string`);
-  for (const key of ["relatedDocs", "tags", "stylesheets", "order", "slots"]) {
+  for (const key of ["tags", "stylesheets", "order", "slots"]) {
     if (key === "slots" && variant) continue;
     if (input[key] !== undefined && !strings(input[key]))
       add(
@@ -53,8 +53,6 @@ export function definitionShapes(
         key === "slots" ? "component-slots" : "invalid-definition",
       );
   }
-  if (!variant && kind !== "folder" && !strings(input.relatedDocs))
-    add("relatedDocs must be a string array");
   if (
     input.colorSchemes !== undefined &&
     (!strings(input.colorSchemes) ||

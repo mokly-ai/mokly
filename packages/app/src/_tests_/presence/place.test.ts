@@ -3,8 +3,15 @@ import { test } from "node:test";
 
 import { PEOPLE_COLORS } from "@mokly/ui/palette";
 
+import type { PullRequest } from "../../api/types";
+import type { PublicationRef } from "../../data/publications";
 import { personColor, personColors } from "../../presence/colors";
-import { placeLabel, readerLocation } from "../../presence/place";
+import {
+  placeLabel,
+  readerLocation,
+  shownReference,
+} from "../../presence/place";
+import { publication, pullRequest } from "../viewer/fixtures";
 
 import { place } from "./fixture";
 
@@ -38,6 +45,29 @@ test("the reader's place names the bar's reference, and a long path goes as cata
     long.slice(0, 256),
   );
   assert.equal(readerLocation(null), null);
+});
+
+test("a place names the address's reference when another reference uploaded the publication", () => {
+  const uploaded = publication({
+    branch: "feature",
+    pullRequest: { ...pullRequest(), number: 42 },
+  });
+  const names = (ref?: PublicationRef, addressed?: PullRequest) =>
+    shownReference(uploaded, ref, addressed);
+  const own = { branch: "feature", pullRequest: 42 };
+  assert.deepEqual(names(), own);
+  assert.deepEqual(names({ kind: "branch", name: "feature" }), own);
+  assert.deepEqual(names({ kind: "branch", name: "main" }), {
+    branch: "main",
+    pullRequest: null,
+  });
+  assert.deepEqual(
+    names(
+      { kind: "pull-request", number: 4 },
+      pullRequest({ branch: "copy", number: 4 }),
+    ),
+    { branch: "copy", pullRequest: 4 },
+  );
 });
 
 test("a page whose branch the contract cannot carry sends no place", () => {

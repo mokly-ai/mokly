@@ -1,10 +1,11 @@
 import type { Viewport } from "@mokly/mokly";
 
 import { LayerBeneath } from "../../../components/layer-beneath";
-import { Panel } from "../../../entries/design/panel.mockup";
+import { Panel } from "../../../entries/layout/panel.mockup";
 import { newBranchCopy } from "../../../fixtures/agent-copy";
 import { Action } from "../page-parts";
 
+import type { ComposerAttachments } from "./agent-composer";
 import { FirstMessage, LimitedMessage } from "./agent-new-branch-message";
 import { TopRow } from "./agent-new-branch-top";
 import type { TopState } from "./agent-new-branch-top";
@@ -17,7 +18,8 @@ import { ViewerChrome } from "./chrome";
  * the viewer: its top row with the branch control, the new branch's name and
  * the project, the field of the first message, and its foot with the attach
  * clip, the model menu and the filled Create. The branch control opens the
- * Start from list, and the clip its popover. The dialog is the registered
+ * Start from list, and the clip the device's file picker, whose files show
+ * as chips over the field. The dialog is the registered
  * panel frame, a modal on desktop and a bottom sheet on a phone, which keeps
  * a Close of its own, because a touch reader has no Escape. While the
  * workspace gets no new sandbox time, the spent notice stands in place of
@@ -27,56 +29,56 @@ import { ViewerChrome } from "./chrome";
 
 /**
  * The drawings of the dialog: at rest, with its Start from list open, with
- * its clip's popover open, on a spent pool, and with a GitHub token that
- * Mokly cannot use.
+ * the chips of the files that the clip picked, on a spent pool, and with a
+ * GitHub token that Mokly cannot use.
  */
 export const dialogPath = agentPath + "/new-branch";
 const listPath = dialogPath + "/start-from";
-const attachPath = dialogPath + "/attach";
+export const dialogAttachmentsPath = dialogPath + "/attachments";
 const spentPath = dialogPath + "/spent";
 const signInPath = dialogPath + "/sign-in";
 
 /**
- * What the dialog's body holds: Cal's first message, with the clip's
- * popover open or not; on a spent pool, the spent notice of Cal's Team
- * workspace with his Open billing; or, while Mokly cannot use his GitHub
- * token, the sign-in notice. No message can be sent with a notice. In a
- * drawing whose clip leads to no drawing of its popover, the message is
- * `ready`. While
+ * What the dialog's body holds: Cal's first message, whose clip leads to
+ * the drawing of the files that it picked; on a spent pool, the spent notice
+ * of Cal's Team workspace with his Open billing; or, while Mokly cannot use
+ * his GitHub token, the sign-in notice. No message can be sent with a
+ * notice. In a drawing whose clip leads to no other drawing, such as one
+ * that shows attachments, the message is `ready`. While
  * the reads that Create needs run, or after the Start from list's read
  * failed, Create waits disabled; while Create's write runs, it is busy; and
  * after the limit of two refused the start, the refusal stands around the
  * field and the foot.
  */
 export type DialogBody =
-  | "message"
-  | "ready"
-  | "attach"
-  | "spent"
-  | "sign-in"
-  | "waiting"
-  | "creating"
-  | "limit";
+  "message" | "ready" | "spent" | "sign-in" | "waiting" | "creating" | "limit";
+
+/**
+ * What a drawing of the dialog's attachments holds: the message, which can
+ * be blank, and the chips over it or the drop zone.
+ */
+export interface DialogDraft {
+  value: string;
+  attachments: ComposerAttachments;
+}
 
 /** The message and the foot, by what the body holds. */
 function MessageBody({
   body,
+  draft,
 }: {
   body: Exclude<DialogBody, "spent" | "sign-in">;
+  draft: DialogDraft | undefined;
 }) {
   switch (body) {
     case "message":
-    case "attach":
-      return (
-        <FirstMessage
-          clip={{
-            open: body === "attach",
-            to: body === "attach" ? dialogPath : attachPath,
-          }}
-        />
-      );
+      return <FirstMessage clip={dialogAttachmentsPath} />;
     case "ready":
-      return <FirstMessage />;
+      return draft === undefined ? (
+        <FirstMessage />
+      ) : (
+        <FirstMessage value={draft.value} attachments={draft.attachments} />
+      );
     case "waiting":
       return <FirstMessage create="waiting" />;
     case "creating":
@@ -100,7 +102,8 @@ function DialogNotice({ body }: { body: "spent" | "sign-in" }) {
 
 /**
  * The dialog over the viewer. Every drawing of the dialog with a field holds
- * the same message, so no link between them fills or empties the field.
+ * the same message, so no link between them fills or empties the field, but
+ * a drawing of attachments, whose `draft` gives its message.
  * `top` is what its top row draws: by default at rest with the Start from
  * list closed. With a notice the branch control leads to no other drawing,
  * because each drawing of the Start from list holds the field.
@@ -110,11 +113,14 @@ export function NewBranchDialog({
   screen,
   top,
   body = "message",
+  draft,
 }: {
   viewport: Viewport;
   screen: string;
   top: TopState;
   body?: DialogBody;
+  /** The message and the attachments of a `ready` body that has some. */
+  draft?: DialogDraft;
 }) {
   return (
     <div className="folio-root fo-viewer-screen" data-mkc-screen={screen}>
@@ -138,7 +144,7 @@ export function NewBranchDialog({
                     label={newBranchCopy.close}
                     tone="quiet"
                     size="sm"
-                    to="product/viewer/standalone"
+                    to="app/viewer/branch"
                   />
                 ),
               }
@@ -148,7 +154,7 @@ export function NewBranchDialog({
             {body === "spent" || body === "sign-in" ? (
               <DialogNotice body={body} />
             ) : (
-              <MessageBody body={body} />
+              <MessageBody body={body} draft={draft} />
             )}
           </div>
         </Panel>
@@ -179,25 +185,6 @@ export function AgentNewBranchListScreen({ viewport }: { viewport: Viewport }) {
       viewport={viewport}
       screen={listPath}
       top={{ kind: "ready", open: true, control: dialogPath }}
-    />
-  );
-}
-
-/**
- * The dialog after a press on its clip: the popover over the clip says
- * "Coming soon".
- */
-export function AgentNewBranchAttachScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <NewBranchDialog
-      viewport={viewport}
-      screen={attachPath}
-      top={{ kind: "ready", open: false, control: listPath }}
-      body="attach"
     />
   );
 }

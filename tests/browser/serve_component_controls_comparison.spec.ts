@@ -18,6 +18,7 @@ import {
   canvasFrame,
   chooseViewport,
   openPanelTab,
+  showPropsSection,
 } from "./workspace_actions.js";
 
 test("failed and superseded edits keep the last valid preview; comparisons restore saved props", async ({
@@ -28,6 +29,7 @@ test("failed and superseded edits keep the last valid preview; comparisons resto
   allowBrowserError(
     responseFailure(changes.url, "/mokly-viewer/components/render", 422),
   );
+  await showPropsSection(page);
   await page.goto(`/view/${changes.paths.component}/`);
   await chooseViewport(page, "desktop");
   const props = await showProps(page);

@@ -1052,6 +1052,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{projectId}/agent-attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload one attachment for a message in a project.
+         * @description A project member or admin can upload any file, including an empty file. The file can hold up to 64,000,000 bytes. A private project on Free receives `plan-required`.
+         */
+        post: operations["uploadAgentAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the bytes of an attachment of an agent session.
+         * @description Any reader of the session can read attachments named by its messages. Other attachment IDs receive `not-found`.
+         */
+        get: operations["getAgentSessionAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff": {
         parameters: {
             query?: never;
@@ -1120,23 +1160,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/projects/{projectId}/agent-branches/name-suggestion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Suggest a free agent branch name for the reader without reserving it. */
-        get: operations["suggestAgentBranchName"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/projects/{projectId}/agent-sessions/{sessionId}/hidden": {
         parameters: {
             query?: never;
@@ -1166,6 +1189,77 @@ export interface paths {
         get: operations["listStartBranches"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/view-sandboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start, resume or return the view sandbox of a branch or an open pull request from the project's repository, at its head or at one commit.
+         * @description Needs project read access. A reader with no credential may start the view sandbox of a public project.
+         */
+        post: operations["startViewSandbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a view sandbox of the project. */
+        get: operations["getViewSandbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/reader": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that a reader shows the view sandbox, while its sandbox starts or runs. The report never starts or resumes a sandbox. */
+        post: operations["reportViewSandboxReader"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/screen-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue one-use access to the live screens of a view sandbox. */
+        post: operations["issueViewSandboxScreenGrant"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1230,7 +1324,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List publication history, optionally filtered by branch or PR. */
+        /** List publication history, optionally filtered by branch or PR, and by the commit that a publication shows. */
         get: operations["listPublications"];
         put?: never;
         /**
@@ -1647,6 +1741,28 @@ export interface components {
              */
             buildId: string;
         };
+        /** @description The metadata of one uploaded file. */
+        AgentAttachment: {
+            /**
+             * Format: uuid
+             * @description A new ID for each upload.
+             */
+            attachmentId: string;
+            /** @description The file name after cleaning, or `attachment` when no usable name was given. */
+            name: string;
+            /** @description The media type that the API found from the file bytes. */
+            mediaType: components["schemas"]["AgentAttachmentMediaType"];
+            /**
+             * Format: int64
+             * @description The number of bytes in the file.
+             */
+            sizeBytes: number;
+        };
+        /**
+         * @description A media type that the API can assign to an attachment.
+         * @enum {string}
+         */
+        AgentAttachmentMediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "text/plain; charset=utf-8" | "application/octet-stream";
         AgentBranch: {
             /** Format: uuid */
             id: string;
@@ -1677,14 +1793,6 @@ export interface components {
         AgentBranchCreated: {
             branch: components["schemas"]["AgentBranch"];
             session: components["schemas"]["AgentSession"];
-        };
-        /** @description A free branch name for the reader, which nothing reserves. */
-        AgentBranchNameSuggestion: {
-            /**
-             * @description A name of the form {login}/{city}-{suffix} that no agent branch of the project had
-             *     when the API read it.
-             */
-            name: string;
         };
         /** @description The pull request of an agent branch. */
         AgentBranchPullRequest: {
@@ -1938,6 +2046,8 @@ export interface components {
             /** Format: uuid */
             messageId: string;
             body: string;
+            /** @description Attachments in request order. An unattached message has an empty list. */
+            attachments: components["schemas"]["AgentAttachment"][];
             /** @enum {string} */
             kind: "message";
         } | {
@@ -2250,11 +2360,11 @@ export interface components {
         BuildFailure: {
             step: components["schemas"]["BuildStep"];
             /** @enum {string} */
-            cause: "exit" | "upload-rejected" | "unsupported-lockfile" | "unsupported-mokly-version" | "uncommitted-changes" | "output-limit" | "deadline" | "idle" | "plan-required" | "infrastructure" | "repository-unavailable";
+            cause: "exit" | "upload-rejected" | "unsupported-mokly-version" | "uncommitted-changes" | "output-limit" | "deadline" | "idle" | "plan-required" | "infrastructure" | "repository-unavailable";
             /** Format: int32 */
             exitCode: number | null;
         };
-        /** @description Safe eligibility refusal context. */
+        /** @description Safe eligibility refusal context of a cloud build or a view sandbox. */
         BuildIneligible: {
             /** @description Condition the caller can address through CI or another reference. */
             cause: components["schemas"]["IneligibleCause"];
@@ -2468,22 +2578,18 @@ export interface components {
             startBranch: string;
             /** @description Non-empty after trimming whitespace. */
             message: string;
+            /** @description IDs of attachments in message order. Defaults to an empty list. */
+            attachments?: string[];
             /** @description Model of the composer. Defaults to opus. */
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
             effort?: components["schemas"]["AgentEffort"];
-            /**
-             * @description A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps
-             *     it when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in
-             *     lower case, a city of the API's list and four characters from a to z and 0 to 9, and
-             *     no agent branch of the project has it. Else the start makes a new name instead of
-             *     refusing the request.
-             */
-            name?: string;
         };
         CreateAgentBranchSession: {
             /** @description Non-empty after trimming whitespace. */
             message: string;
+            /** @description IDs of attachments in message order. Defaults to an empty list. */
+            attachments?: string[];
             /** @description Model of the composer. Defaults to opus. */
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
@@ -2636,7 +2742,7 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
-                reason: "build-ineligible";
+                reason: "build-ineligible" | "view-sandbox-ineligible";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
@@ -2693,7 +2799,7 @@ export interface components {
             kind: "build";
         };
         /**
-         * @description Pull request condition that prevents a cloud build.
+         * @description Pull request condition that prevents a cloud build or a view sandbox.
          * @enum {string}
          */
         IneligibleCause: "closed-pull-request" | "fork-pull-request";
@@ -3523,6 +3629,8 @@ export interface components {
         SendAgentSessionMessage: {
             /** @description Non-empty after trimming whitespace. */
             body: string;
+            /** @description IDs of attachments in message order. Defaults to an empty list. */
+            attachments?: string[];
             /** @description Model of the composer. Defaults to opus. */
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
@@ -3608,6 +3716,12 @@ export interface components {
              *     holds no date for it.
              */
             committedAt: string | null;
+        };
+        /** @description The body of the view sandbox start. */
+        StartViewSandbox: {
+            reference: components["schemas"]["ViewSandboxReference"];
+            /** @description The pinned commit that the sandbox checks out, or null for the head of the reference. */
+            commit: string | null;
         };
         Subscription: {
             /** @enum {string} */
@@ -3763,6 +3877,42 @@ export interface components {
              * @description Version the client must read before submitting a new mutation.
              */
             currentVersion: number;
+        };
+        /**
+         * @description The live sandbox that shows a project reader a reference, or one commit of it, with no ready
+         *     publication.
+         */
+        ViewSandbox: {
+            /**
+             * Format: uuid
+             * @description The view sandbox ID, the same while its sandbox pauses and resumes. A view sandbox that
+             *     ended gets a new ID at its next start.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description A project identifier.
+             */
+            projectId: string;
+            reference: components["schemas"]["ViewSandboxReference"];
+            /** @description The pinned commit, or null for a view sandbox that follows the head of the reference. */
+            commit: string | null;
+            /** @description The head that the sandbox checked out, or null before its first checkout. */
+            headSha: string | null;
+            /** @description The state of the view sandbox's sandbox, its setup step and its link. */
+            sandbox: components["schemas"]["AgentBranchSandbox"];
+        };
+        /** @description The branch or pull request that a view sandbox shows. */
+        ViewSandboxReference: {
+            /** @description Nonempty branch name with no control characters and at most 255 UTF-8 bytes. */
+            name: string;
+            /** @enum {string} */
+            kind: "branch";
+        } | {
+            /** Format: int64 */
+            number: number;
+            /** @enum {string} */
+            kind: "pull-request";
         };
         /**
          * @description Whether anonymous reads are permitted.
@@ -6336,6 +6486,81 @@ export interface operations {
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
+    uploadAgentAttachment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description File name in percent-encoded UTF-8. A missing or unusable name becomes attachment. */
+                "X-Mokly-Attachment-Name"?: string;
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Metadata of the new attachment. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentAttachment"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getAgentSessionAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                sessionId: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Raw file bytes. Content-Type is the recorded media type. */
+            200: {
+                headers: {
+                    /** @description The attachment disposition with the file name. */
+                    "Content-Disposition"?: string;
+                    /** @description sandbox */
+                    "Content-Security-Policy"?: string;
+                    /** @description nosniff */
+                    "X-Content-Type-Options"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                    "image/gif": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                    "text/plain; charset=utf-8": string;
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
     getAgentTurnFileDiff: {
         parameters: {
             query?: never;
@@ -6469,30 +6694,6 @@ export interface operations {
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    suggestAgentBranchName: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description A name for the reader's GitHub login that no agent branch of the project had when read. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentBranchNameSuggestion"];
-                };
-            };
-            "4XX": components["responses"]["ErrorResponse"];
-            "5XX": components["responses"]["ErrorResponse"];
-        };
-    };
     hideAgentSessionTab: {
         parameters: {
             query?: never;
@@ -6578,6 +6779,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_StartBranch"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    startViewSandbox: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartViewSandbox"];
+            };
+        };
+        responses: {
+            /** @description The view sandbox, as it starts or runs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewSandbox"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getViewSandbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                viewSandboxId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description View sandbox. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewSandbox"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    reportViewSandboxReader: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+                viewSandboxId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report recorded, or the view sandbox's sandbox is paused or lost. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    issueViewSandboxScreenGrant: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+                viewSandboxId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One-use screen grant. The response uses no-store. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenGrant"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
@@ -6679,6 +7005,8 @@ export interface operations {
             query?: {
                 branch?: string;
                 pullRequest?: number;
+                /** @description Only the publications whose head is this full commit SHA. */
+                commit?: string;
                 cursor?: string;
                 limit?: number;
             };

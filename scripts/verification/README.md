@@ -65,9 +65,9 @@ Public test commands and strict evidence rules live in the
 
 Run `actionlint` without arguments from the repository root to check every
 GitHub Actions workflow. It automatically reads
-[`.github/actionlint.yaml`](../../.github/actionlint.yaml), which lists the
-Blacksmith Testbox runner label. All other jobs use GitHub-hosted standard
-runners under the [runner rule](../../docs/protocol/ci-workflow.md#job-execution).
+[`.github/actionlint.yaml`](../../.github/actionlint.yaml), which lists no
+self-hosted runner label. Every job uses a GitHub-hosted standard runner under
+the [runner rule](../../docs/protocol/ci-workflow.md#job-execution).
 Use no runner-label ignore pattern or alternate
 configuration file. This is a separate manual check.
 
@@ -185,27 +185,3 @@ No browser command also runs delivery. The remote plan gives static delivery
 its own Testbox and requires its exit result. Its reports stay out of the
 viewer and browser report aggregate. The delivery parent
 validates its own HTTP and file reports before returning success.
-
-### Testbox workflow reference
-
-[`tests/ci_workflow_scripts.test.ts`](../../tests/ci_workflow_scripts.test.ts)
-executes the lockfile stamp step and the environment step on Linux hosts with
-controlled inputs and asserts the written files. The environment run redirects
-`/etc/environment` to a temporary file and stubs `sudo`. It also requires the
-environment step to write every workflow `env` entry.
-[`tests/ci_testbox_alignment.test.ts`](../../tests/ci_testbox_alignment.test.ts)
-keeps the Testbox workflow `env` equal to the CI workflow `env`. It keeps the
-Testbox Rust cache options equal to those of the CI viewer, browser, and
-static-delivery jobs, and requires the Testbox cache to never save. Step order
-and action pins are review-owned literals.
-
-Pin each action to these immutable revisions. Keep the version comments.
-
-| Action                        | Commit                                     | Comment     |
-| ----------------------------- | ------------------------------------------ | ----------- |
-| `useblacksmith/checkout`      | `25227e61ff9dafe400e22fa487b673eac4e4409a` | `# v1`      |
-| `useblacksmith/begin-testbox` | `233448af4bfdc6fca509a7f0974411ac6d8a8043` | `# v2`      |
-| `actions/setup-node`          | `249970729cb0ef3589644e2896645e5dc5ba9c38` | `# v6.5.0`  |
-| `Swatinem/rust-cache`         | `d1527c8f67ef9af357290475d4af4b0fab8f12e0` | `# v2.9.3`  |
-| `taiki-e/install-action`      | `fe3acb53a98b62c772db35de75ce0e4595e7ca8c` | `# v2.90.8` |
-| `useblacksmith/run-testbox`   | `5ca05834db1d3813554d1dd109e5f2087a8d7cbc` | `# v2`      |

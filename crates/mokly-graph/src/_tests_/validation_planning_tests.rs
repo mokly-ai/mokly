@@ -38,7 +38,7 @@ fn planned() -> Session {
     catalogue.model.entries.push(page.clone());
     let document: ModelEntry = serde_json::from_value(json!({
         "metadata":{"path":"notes","title":"Notes","description":"","tags":[],
-            "relatedDocs":[],"isIndex":false,"rootIndex":0,
+            "isIndex":false,"rootIndex":0,
             "source":{"path":"notes.md","line":1,"column":1}},
         "content":{"kind":"document","colorSchemes":["light","dark"],"resources":[]}
     }))
@@ -130,7 +130,7 @@ fn planned_screen_document_page_and_use_case_targets_keep_anchor_checks_and_rout
         };
         assert_eq!(route, "caller/index.desktop.html");
         assert_eq!(
-            message,
+            message.joined(),
             format!(
                 "caller/index.desktop.html: logical fragment \"absent\" is missing from {first_route}"
             )

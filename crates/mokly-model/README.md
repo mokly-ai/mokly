@@ -69,10 +69,10 @@ per file. The [`@mokly/model`](../../packages/model/README.md) package ships
 them. `catalogue::CatalogueModel` is private in-memory state. `SourceLocation`
 coordinates are one-based; a zero line or column means the coordinate is
 unavailable. JavaScript diagnostics can use the module and export instead. The public
-roots are `CatalogueReadModel`, `DeploymentFileV1`, `EntryDetailV5`, and
+roots are `CatalogueReadModel`, `DeploymentFileV1`, `EntryDetailV6`, and
 `LiveDescriptorV3`.
 Their readers gate the version before decoding payload fields.
-`EntryDetailV5` is one detail file: the family file of a current parent entry
+`EntryDetailV6` is one detail file: the family file of a current parent entry
 and its variants, or the historical file of one removed entry. The file's head
 holds the shared fields once, and `records` holds the distinct usage records
 without `key`, `propsKey`, `order`, or `source`. A current component variant
@@ -220,6 +220,29 @@ rejects that value. Numeric options compare by value, so `1` and `1.0` count
 as the same value.
 `controls::with_bounds` supplies the narrowed schema for temporary prop checks.
 `runtime_diagnostic` carries expected runtime categories across adapters.
+`RuntimeDiagnostic::build_cancelled` gives the diagnostic of a cancelled
+build, with the words `BUILD_CANCELLED`, which each crate that reports a
+cancelled build prints.
+
+`message_text::MessageText` holds the text of a diagnostic or an error as
+fixed words of Mokly's source code and input values. Each fixed word is a
+`fixed::Fixed`, which only the `fixed!` macro builds, from string literals. A
+Mokly crate gives each word that it picks from a closed set, such as a
+diagnostic code or the kind word of a warning subject, as a `Fixed` from its
+own `fixed!` call, such as `DiagnosticCode::as_fixed`. A computed newtype of
+the CLI is only for a value that no Mokly crate writes as a literal, such as
+the version that `env!` gives or `CLAUDE_VERSION` of the agent runner. A
+value that prints escaped, such as a path in the body of a JSON string, is an
+escaped input part: an `escaped_input::EscapedInput` holds the raw value and
+its `Escape` form. A reader that hides secrets matches the raw value, and
+`MessageText::joined` prints the escaped form. Each form reproduces the bytes
+of an earlier escape, such as the body of a JSON string, a Rust `Debug`
+string, or an attribute value on one line. `MessageText::debug_path` adds a
+native path in the `Debug` form: each run that is valid Unicode as an escaped
+value, and each other unit as input in the text of the standard library. A
+part that does not print, `MessagePart::LeftOut`, holds text that a reader
+matches but that `joined` leaves out, such as white space that an attribute
+value joins, or the implementation tag that the CLI cuts.
 
 `host_origin::HostOrigin` holds one valid host origin, under the rules of
 [the option](../../docs/protocol/mokly-serve-host.md#the-option) of Serve.
@@ -368,6 +391,10 @@ detail fixture as `EntryDetail` values, to tests.
   warning, and above 64 MiB it refuses a build family.
   It returns `EncodeError::Placement` when a record names a key that no record
   of the family holds.
+  [`src/detail_encode_text.rs`](./src/detail_encode_text.rs) gives
+  `EncodeError::text`, the text of an encoding failure as a `MessageText`: the
+  crate tag, Mokly's words, and the broken placement rule are fixed parts, and
+  each path is an input part. Its `Display` prints the joined text.
 - [`src/canonical_view.rs`](./src/canonical_view.rs) provides `pretty`, the
   readable snapshot view of checked canonical JSON, under `test-support`.
 - [`src/validation.rs`](./src/validation.rs) defines `PropValidator`, the one
@@ -386,7 +413,7 @@ detail fixture as `EntryDetail` values, to tests.
 - [`src/public_index.rs`](./src/public_index.rs),
   [`src/public_detail_file.rs`](./src/public_detail_file.rs), and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
-  `CatalogueReadModel`, `EntryDetailV5`, and `LiveDescriptorV3`.
+  `CatalogueReadModel`, `EntryDetailV6`, and `LiveDescriptorV3`.
   `public_detail.rs` also defines `EntryDetail`, the in-memory detail of one
   entry that the producers build and the encoder writes.
 - [`src/public_records.rs`](./src/public_records.rs) defines shared index
@@ -456,6 +483,26 @@ detail fixture as `EntryDetail` values, to tests.
 - [`src/host_origin.rs`](./src/host_origin.rs) defines `HostOrigin`, the
   serialized host origin with its `FromStr` parser, and `HostOriginError`,
   the three refusals of the parser.
+- [`src/fixed.rs`](./src/fixed.rs) defines `Fixed`, a string literal of
+  Mokly's source code, and the exported `fixed!` macro, the only way to build
+  one, so no runtime text becomes fixed. The macro takes one or more string
+  literals and joins them at compile time, so a macro of a Mokly crate can
+  write a word once and use it in more than one fixed text.
+  `split_line_feeds` gives the pieces of a literal between its line feeds,
+  each also a `Fixed`.
+- [`src/message_text.rs`](./src/message_text.rs) defines `MessageText`, the
+  text of a diagnostic or an error as fixed words of Mokly's source code and
+  input values, which compares and sorts by its joined text.
+- [`src/debug_path.rs`](./src/debug_path.rs) defines
+  `MessageText::debug_path`, which adds a native path in Rust's `Debug` form
+  between fixed quotes, and keeps the whole `Debug` text as input when its
+  parts would not give the same bytes.
+- [`src/escaped_input.rs`](./src/escaped_input.rs) defines `EscapedInput`, an
+  input value that keeps its raw text and prints escaped, and `Escape`, its
+  forms: control characters, quotes and control characters, the body of a
+  JSON string, the same body as `serde_json` writes it, a Rust `Debug`
+  string, and an attribute value on one line. `Escape::write_for_terminal`
+  also escapes each control character that a form keeps.
 
 ### Related Docs
 

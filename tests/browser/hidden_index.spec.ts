@@ -9,7 +9,7 @@ test.beforeAll(async () => {
     "specs/index.mockup.tsx": `
 import React from "react";
 import {defineComponent, defineScreen, defineFolder} from "@mokly/mokly";
-const meta = {relatedDocs: [], description: "Hidden folders"};
+const meta = {description: "Hidden folders"};
 const shot = (path, title, extra = {}) => defineScreen({...meta, path, title, props: {}, render: () => <main>{title}</main>, ...extra});
 const part = (path, title, extra = {}) => defineComponent({...meta, path, title, propSchema: {type: "object", properties: {}, additionalProperties: false}, props: {}, render: () => <span>{title}</span>, ...extra});
 export const kit = part("fx/kit", "Kit", {slug: "index", variants: [{slug: "sealed", title: "Kit sealed", props: {}}]});
@@ -32,6 +32,12 @@ for (const [kind, member, own, variant] of [
   }) => {
     await page.goto(`${server.url}/view/${member}/`);
     await expect(page.locator("#mb-main h2")).toBeVisible();
+    // The default closes the Specs folder off a component route.
+    const specs = page.locator(
+      '[data-nav-section="specs"] details[data-nav-folder="folder:fx"]',
+    );
+    if ((await specs.getAttribute("open")) === null)
+      await specs.locator(":scope > summary").click();
     await page.locator('a[data-entry-id="fx/open"][data-nav-row]').click();
     await expect(page).toHaveURL(/\/view\/fx\/open\/$/);
     await expect(page.locator(`a[data-entry-id="${own}"]`)).toBeHidden();

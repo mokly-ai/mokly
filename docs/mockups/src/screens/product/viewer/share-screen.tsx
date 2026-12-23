@@ -44,7 +44,7 @@ function screenOffers(viewport: Viewport, scheme: ColorScheme): ScreenOffer[] {
 }
 
 /** A row that is one button, which selects a screen or the whole catalogue. */
-const choose = { to: "product/viewer/share", choose: true } as const;
+const choose = { to: "app/viewer/menus/share", choose: true } as const;
 
 /** The row that the link points at, which says so and is no button. */
 const chosen = { current: true, mark: "Selected" } as const;
@@ -52,7 +52,7 @@ const chosen = { current: true, mark: "Selected" } as const;
 /**
  * Which screen the link points at: the whole catalogue or one offer. Each
  * other row is one button that selects it. The selected row is no button: it
- * takes the signal-soft fill and says Selected. While the screens are read,
+ * takes the neutral fill and says Selected. While the screens are read,
  * the whole catalogue keeps its known name, one placeholder row stands for
  * the screens, and which row is selected is the read's, so no row is a
  * button or says Selected yet.
@@ -129,71 +129,58 @@ function SharePage({
   // reader's own scheme, and so does the link. Only a screen that the light
   // fallback shows names its scheme, so that the link opens the view the
   // reader sees.
-  const link = publicationLink({
-    screen: selected?.screen.id,
-    viewport,
-    scheme: selected?.scheme === colorScheme ? undefined : selected?.scheme,
-  });
+  // A view sandbox has no screen list: its link carries the screen and the
+  // view that the address names.
+  const live = state === "empty";
+  const link = live
+    ? publicationLink({ screen: shareSelection.screen, viewport })
+    : publicationLink({
+        screen: state === "error" ? undefined : selected?.screen.id,
+        viewport,
+        scheme: selected?.scheme === colorScheme ? undefined : selected?.scheme,
+      });
   return (
     <ViewerPanelScreen
-      id="product/viewer/share"
+      id="app/viewer/menus/share"
       state={state}
       viewport={viewport}
       title={title}
-      close="product/viewer/standalone"
+      close="app/viewer/branch"
       screen={screen}
     >
       <div className="fo-panel-stack">
-        {state === "empty" ? (
+        {state === "loading" ? (
+          <Pending label="Preparing the link">
+            {(name) => <ShareLink hold={name} />}
+          </Pending>
+        ) : (
+          <ShareLink link={link} />
+        )}
+        {state === "error" ? (
           <StateMessage
-            title="No publications yet"
-            icon="branch"
+            title="Screens couldn’t load"
+            error
+            reference={failureReference}
             action={
               <Action
-                instance="share-set-up-publishing"
-                label="Set up publishing"
-                to="product/account/project-created"
-                tone="primary"
+                instance="share-retry"
+                label="Try again"
+                to="app/viewer/menus/share"
+                tone="secondary"
                 size="md"
-                icon="external"
+                icon="retry"
               />
             }
-          >
-            A link points at one publication, so this branch needs one first.
-          </StateMessage>
+          />
         ) : (
-          <>
-            {state === "loading" ? (
-              <Pending label="Preparing the publication link">
-                {(name) => <ShareLink hold={name} />}
-              </Pending>
-            ) : state === "error" ? (
-              <StateMessage
-                title="The link couldn’t be prepared"
-                error
-                reference={failureReference}
-                action={
-                  <Action
-                    instance="share-retry"
-                    label="Try again"
-                    to="product/viewer/share"
-                    tone="primary"
-                    size="md"
-                    icon="retry"
-                  />
-                }
-              />
-            ) : (
-              <ShareLink link={link} />
-            )}
-            {screens && (
-              <ScreenChoice
-                offers={offers}
-                selected={selected}
-                waiting={state === "loading"}
-              />
-            )}
-          </>
+          screens &&
+          !live && (
+            <ScreenChoice
+              offers={offers}
+              selected={selected}
+              waiting={state === "loading"}
+            />
+          )
         )}
       </div>
     </ViewerPanelScreen>
@@ -229,7 +216,7 @@ export function ViewerShareCatalogueScreen({
     <SharePage
       viewport={viewport}
       state="default"
-      screen="product/viewer/share/catalogue"
+      screen="app/viewer/menus/share/catalogue"
       screens={false}
     />
   );

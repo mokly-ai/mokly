@@ -7,7 +7,12 @@ import {
 } from "../../library/chrome/row-readers.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { floatingPanel } from "../../library/panels/floating-panel.js";
-import { NavTree, type ChangesStatus, type NavNode } from "../../parts/nav.js";
+import {
+  NavTree,
+  type CatalogueSearch,
+  type ChangesStatus,
+  type NavNode,
+} from "../../parts/nav.js";
 
 import type { CanvasDestination } from "./destinations.js";
 import { CANVAS_ALL_ROWS, CANVAS_CHANGES_ROWS, retarget } from "./nav_rows.js";
@@ -30,6 +35,8 @@ export interface CatalogueView {
    * such as a catalogue that a tag filters.
    */
   rows?: readonly NavNode[] | undefined;
+  /** The open search over the rows; the search is closed by default. */
+  search?: CatalogueSearch | undefined;
   /** The Changes filter's availability, while the comparison is not ready. */
   changesStatus?: ChangesStatus | undefined;
   /** The count beside the Changes filter; the canonical branch's by default. */
@@ -127,6 +134,7 @@ export function CanvasCatalogue({
         changes={view.showChanges}
         changesStatus={view.changesStatus}
         changedCount={view.changedCount}
+        search={view.search}
         nodes={rows.map((row) => {
           const to = target(row);
           return to === undefined ? row : retarget(row, to);

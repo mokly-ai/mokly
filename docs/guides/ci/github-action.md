@@ -28,7 +28,7 @@ interface, so it works with any service that implements the upload contract.
 
 It is maintained in the Mokly repository at
 `.github/actions/publish`. Pin it to a reviewed commit, and set `version` to
-an exact published release such as 0.30.0; a range or a tag is refused.
+an exact published release such as 0.32.0; a range or a tag is refused.
 <!-- x-release-please-end -->
 
 ## A workflow
@@ -52,7 +52,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v6
         with:
-          node-version: "24.21"
+          node-version: "24.24"
       - run: npm ci
       - uses: mokly-ai/mokly/.github/actions/publish@COMMIT_SHA
         with:
@@ -81,8 +81,8 @@ Set the `MOKLY_TOKEN` secret to an [API key](/docs/ci/project-tokens/) with the
 
 ## What it leaves to you
 
-The action uses the tested Node 24.21 lane and runs the command. Published Mokly
-releases support Node.js 22.15 or newer except Node 23 and Node 24.14 through 24.18; 24.21
+The action uses the tested Node 24.24 lane and runs the command. Published Mokly
+releases support Node.js 22.15 or newer except Node 23 and Node 24.14 through 24.18; 24.24
 is a tested representative, not the lower bound. Checking out your repository,
 installing its dependencies, fetching enough history for the comparison, and
 any comment you want on the pull request are yours. The action has no input

@@ -1,7 +1,10 @@
 //! Reject authored CSS Modules at-rules before rename-only scoping.
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::error::{CssError, Result, TransformFailure};
-use crate::source_position::line_column;
+use crate::source_position::{line_column, located};
 use crate::token_sections::{self, Grammar, Statement};
 use crate::token_tree::Tokens;
 
@@ -22,9 +25,9 @@ pub(crate) fn check(path: &str, source: &str) -> Result<()> {
             let (line, column) = line_column(source, section.lead());
             return Err(CssError::Transform {
                 kind: TransformFailure::Modules,
-                message: format!(
-                    "CSS Modules @value is unsupported in {path}:{line}:{column}; use a CSS custom property or JavaScript constant"
-                ),
+                message: MessageText::from(fixed!("CSS Modules @value is unsupported in "))
+                    .append(located(path, line, column))
+                    .fixed(fixed!("; use a CSS custom property or JavaScript constant")),
             });
         }
         if !section.custom_property(&tokens)

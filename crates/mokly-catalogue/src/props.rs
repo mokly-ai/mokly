@@ -7,6 +7,9 @@ use mokly_model::catalogue::SourceLocation;
 use mokly_model::data::Props;
 use mokly_model::diagnostic::{AuthoringKind, Context};
 use mokly_model::error::ModelError;
+use mokly_model::escaped_input::Escape;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::PropSchema;
 use mokly_model::validation::PropValidator;
 use serde_json::Value;
@@ -80,7 +83,11 @@ fn from_model(
                     Code::HtmlAttribute
                 }
             };
-            let prefix = variant.map_or(String::new(), |(slug, _)| format!("variant {slug} "));
+            let prefix = variant.map_or_else(MessageText::new, |(slug, _)| {
+                MessageText::from(fixed!("variant "))
+                    .input(slug)
+                    .fixed(fixed!(" "))
+            });
             let pointer = if let Some((_, index)) = variant {
                 format!("variants/{index}/{field}{}", diagnostic.path)
             } else {
@@ -91,11 +98,15 @@ fn from_model(
                 &source.path,
                 &pointer,
                 code,
-                format!("{prefix}at {:?}: {}", diagnostic.path, diagnostic.message),
+                prefix
+                    .fixed(fixed!("at \""))
+                    .escaped_input(&diagnostic.path, Escape::Debug)
+                    .fixed(fixed!("\": "))
+                    .append(diagnostic.message),
             )
         }
         ModelError::Internal(error) => {
-            Issue::new(Code::HtmlFrontMatter, error.to_string()).at(source.clone())
+            Issue::new(Code::HtmlFrontMatter, error.text()).at(source.clone())
         }
     }
 }
@@ -115,7 +126,7 @@ pub(crate) fn schemes(
     {
         return Err(Issue::new(
             Code::HtmlFrontMatter,
-            "colorSchemes must be a nonempty unique subset including light",
+            fixed!("colorSchemes must be a nonempty unique subset including light"),
         )
         .at(source.clone()));
     }
@@ -144,7 +155,7 @@ pub(crate) fn declarations(
                 &source.path,
                 &field,
                 Code::HtmlFrontMatter,
-                format!("invalid prop name {name}"),
+                MessageText::from(fixed!("invalid prop name ")).input(name),
             ));
         }
         let reserved_input = component
@@ -173,7 +184,7 @@ pub(crate) fn declarations(
                 } else {
                     Code::HtmlAttribute
                 },
-                format!("reserved prop name {name}"),
+                MessageText::from(fixed!("reserved prop name ")).input(name),
             ));
         }
     }
@@ -195,7 +206,7 @@ pub(crate) fn declarations(
                 } else {
                     Code::HtmlSlot
                 },
-                format!("invalid or conflicting slot name {name}"),
+                MessageText::from(fixed!("invalid or conflicting slot name ")).input(name),
             ));
         }
     }

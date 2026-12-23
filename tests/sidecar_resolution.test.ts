@@ -42,7 +42,7 @@ test("React resolves from the configuration directory and obeys side aliases", a
     );
   await fs.writeFile(
     path.join(root, "entry.mjs"),
-    `import {createElement} from 'react'; import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Config',description:'',relatedDocs:[],render:()=>createElement('main',null,'Config React')});`,
+    `import {createElement} from 'react'; import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Config',description:'',render:()=>createElement('main',null,'Config React')});`,
   );
   const sidecar = startSidecar(context);
   await sidecar.call("hello");
