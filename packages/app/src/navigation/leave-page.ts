@@ -1,14 +1,27 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import { unexpectedError } from "../api/errors";
-import type { Connection } from "../api/types";
+import type { Connection, GoogleConnection } from "../api/types";
 
 import { storeGitHubFlow } from "./github-flow";
 import type { GitHubFlowPurpose } from "./github-flow";
+import { storeGoogleFlow } from "./google-flow";
 
-/** A hosted page's URL, or the purpose and API answer for one GitHub trip. */
+/**
+ * A hosted page's URL, the purpose and API answer for one GitHub trip, or the
+ * API answer for one Google sign-in.
+ */
 export type PageTrip =
-  [url: string] | [purpose: GitHubFlowPurpose, connection: Connection];
+  | [url: string]
+  | [purpose: GitHubFlowPurpose, connection: Connection]
+  | [provider: "google", connection: GoogleConnection];
+
+/** Keep a provider trip's record in the tab; a hosted page keeps none. */
+function storeTrip(trip: PageTrip): boolean {
+  if (trip.length === 1) return true;
+  if (trip[0] === "google") return storeGoogleFlow(trip[1]);
+  return storeGitHubFlow(trip[0], trip[1]);
+}
 
 /**
  * How a screen hands this tab to another site at the end of a write, as
@@ -27,8 +40,9 @@ export type PageTrip =
  * unloaded: it returns with the state it had when it left, so `restored` runs
  * and the screen returns to rest.
  *
- * A GitHub trip stores its record after the shown check, in the same step as
- * leaving. An abandoned screen's late answer cannot replace a newer record.
+ * A GitHub or Google trip stores its record after the shown check, in the same
+ * step as leaving. An abandoned screen's late answer cannot replace a newer
+ * record.
  */
 export function useLeavePage(
   restored: () => void,
@@ -74,9 +88,7 @@ export function useLeavePage(
   return useCallback(
     (...trip: PageTrip) => {
       if (!shown.current) return false;
-      if (trip.length === 2 && !storeGitHubFlow(trip[0], trip[1])) {
-        throw unexpectedError();
-      }
+      if (!storeTrip(trip)) throw unexpectedError();
       const url = trip.length === 1 ? trip[0] : trip[1].authorizeUrl;
       window.location.assign(url);
       leaving.current = true;

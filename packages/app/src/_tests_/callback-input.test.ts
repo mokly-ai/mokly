@@ -152,6 +152,25 @@ test("GitHub's query leaves both GitHub landings, which send no referrer", () =>
   );
 });
 
+test("Google's whole query leaves its landing in place, which sends no referrer", () => {
+  withDocument(
+    "https://app.test/auth/google/callback?code=provider-code&state=abc&scope=email&authuser=0",
+    (browser) => {
+      captureCallbackInput();
+      // One write, in place: the router starts on the bare landing, and Back
+      // does not return to an address that carries Google's code.
+      assert.equal(browser.address(), "https://app.test/auth/google/callback");
+      assert.equal(browser.writes(), 1);
+      assert.equal(browser.referrer(), "no-referrer");
+      assert.equal(takeCallbackInput("github-callback").toString(), "");
+      const input = takeCallbackInput("google-callback");
+      assert.equal(input.get("code"), "provider-code");
+      assert.equal(input.get("state"), "abc");
+      assert.equal(takeCallbackInput("google-callback").toString(), "");
+    },
+  );
+});
+
 test("the code page's code leaves the query, and the page sends no referrer", () => {
   withDocument(
     "https://app.test/oauth/code?code=" + "c".repeat(64) + "&state=xyz",

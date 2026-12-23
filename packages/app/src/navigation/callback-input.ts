@@ -3,15 +3,20 @@ import { connectInstallationPath } from "./paths";
 
 /** The authentication landings whose address arrives carrying provider input. */
 export type CallbackLanding =
-  "email" | "desktop" | "github-callback" | "github-install" | "oauth-code";
+  | "email"
+  | "desktop"
+  | "github-callback"
+  | "github-install"
+  | "google-callback"
+  | "oauth-code";
 
 /** Where a landing's provider input arrives in its address. */
 export type CallbackCarrier = "fragment" | "query";
 
 /**
  * Each landing's public route and the part of its address the provider's input
- * arrives in: email links carry a fragment, and GitHub and OAuth return
- * their values in the query.
+ * arrives in: email links carry a fragment, and GitHub, Google and OAuth
+ * return their values in the query.
  */
 export const callbackLandings: Record<
   CallbackLanding,
@@ -21,6 +26,7 @@ export const callbackLandings: Record<
   desktop: { route: "/auth/desktop/callback", carrier: "query" },
   "github-callback": { route: "/auth/github/callback", carrier: "query" },
   "github-install": { route: "/auth/github/install", carrier: "query" },
+  "google-callback": { route: "/auth/google/callback", carrier: "query" },
   "oauth-code": { route: "/oauth/code", carrier: "query" },
 };
 

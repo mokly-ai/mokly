@@ -5,7 +5,6 @@ Upgrade offer when its confirmation is delayed and the reader reloads or
 resizes the window.
 The delayed Checkout item (`plans/follow-ups/delayed-checkout-offers-upgrade-again.md`)
 keeps the return until a billing read reports Team.
-The Google landing `/auth/google/callback` does not exist yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
 
 `packages/app` is the Expo application that serves Mokly Cloud's account entry and
 its logged-in product. It targets the web. The account and settings surfaces

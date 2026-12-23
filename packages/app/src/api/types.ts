@@ -129,6 +129,10 @@ export type HistoryEntry = Schemas["HistoryEntry"];
 export type MagicLinkResult = Schemas["MagicLinkResult"];
 /** A provider authorization URL and the tab-scoped values that bind it. */
 export type Connection = Schemas["Connection"];
+/** Google's authorization URL and the tab-scoped values that bind it. */
+export type GoogleConnection = Schemas["GoogleConnection"];
+/** What completes Google sign-in: Google's code, its state and the verifier. */
+export type GoogleCallback = Schemas["GoogleCallback"];
 /** The session issued by consuming a sign-in link, with its destination. */
 export type SessionIssued = Schemas["SessionIssued"];
 /** What sign in's password section sends: the password and `returnTo`. */

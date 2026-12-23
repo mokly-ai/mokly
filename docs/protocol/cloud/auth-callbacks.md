@@ -1,7 +1,5 @@
 # Authentication Callback Landings
 
-Status: The application has no Google landing yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds `/auth/google/callback` in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
-
 Email, the desktop app's OAuth code, GitHub identity authorization, GitHub App
 setup and Google sign-in return to separate application routes. A
 landing never guesses its provider from a shared query,
