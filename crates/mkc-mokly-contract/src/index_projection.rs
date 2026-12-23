@@ -3,14 +3,16 @@
 use crate::index::CatalogueIndex;
 use crate::index_document::{CurrentRecord, Document, Step};
 use crate::index_records::{ChangesCount, CountedRecord, Entry, Screen};
+use crate::index_validation::path;
 use crate::index_values::{ChangeBucket, ChangeKind, EntryKind};
+use crate::limits::Limits;
 
-pub(crate) fn project(document: Document) -> CatalogueIndex {
+pub(crate) fn project(document: Document, limits: Limits) -> CatalogueIndex {
     let mut records = Vec::new();
     let mut entries = Vec::new();
-    entries.extend(current(document.components, EntryKind::Component));
-    entries.extend(current(document.documents, EntryKind::Document));
-    entries.extend(current(document.pages, EntryKind::Page));
+    entries.extend(current(document.components, EntryKind::Component, limits));
+    entries.extend(current(document.documents, EntryKind::Document, limits));
+    entries.extend(current(document.pages, EntryKind::Page, limits));
     let mut screens = Vec::with_capacity(document.screens.len());
     for record in document.screens {
         screens.push(Screen {
@@ -22,7 +24,7 @@ pub(crate) fn project(document: Document) -> CatalogueIndex {
             path: record.path,
             title: record.title,
             kind: EntryKind::Screen,
-            variant_of: record.variant_of,
+            variant_of: variant_path(record.variant_of, limits),
             previous_path: record.previous_path,
             views: record.views,
             color_schemes: Vec::new(),
@@ -31,7 +33,7 @@ pub(crate) fn project(document: Document) -> CatalogueIndex {
             counted_kind: record.changes.counted_kind(),
         });
     }
-    entries.extend(current(document.use_cases, EntryKind::UseCase));
+    entries.extend(current(document.use_cases, EntryKind::UseCase, limits));
     records.extend(entries.iter().filter_map(|entry| {
         counted(
             &entry.path,
@@ -53,11 +55,11 @@ pub(crate) fn project(document: Document) -> CatalogueIndex {
                 path: record.path,
                 title: record.title,
                 kind,
-                variant_of: record.variant_of,
+                variant_of: variant_path(record.variant_of, limits),
                 previous_path: None,
                 views: record.views.unwrap_or_default(),
                 color_schemes: record.color_schemes.unwrap_or_default(),
-                steps: step_paths(record.steps),
+                steps: step_paths(record.steps, limits),
                 removed: true,
                 counted_kind: record.changes.counted_kind(),
             });
@@ -84,26 +86,35 @@ pub(crate) fn project(document: Document) -> CatalogueIndex {
     }
 }
 
-fn current(records: Vec<CurrentRecord>, kind: EntryKind) -> impl Iterator<Item = Entry> {
+fn current(
+    records: Vec<CurrentRecord>,
+    kind: EntryKind,
+    limits: Limits,
+) -> impl Iterator<Item = Entry> {
     records.into_iter().map(move |record| Entry {
         path: record.path,
         title: record.title,
         kind,
-        variant_of: record.variant_of,
+        variant_of: variant_path(record.variant_of, limits),
         previous_path: record.previous_path,
         views: record.views.unwrap_or_default(),
         color_schemes: record.color_schemes.unwrap_or_default(),
-        steps: step_paths(record.steps),
+        steps: step_paths(record.steps, limits),
         removed: false,
         counted_kind: record.changes.counted_kind(),
     })
 }
 
-fn step_paths(steps: Option<Vec<Step>>) -> Vec<String> {
+fn variant_path(value: Option<String>, limits: Limits) -> Option<String> {
+    value.filter(|value| path(value, limits).is_ok())
+}
+
+fn step_paths(steps: Option<Vec<Step>>, limits: Limits) -> Vec<String> {
     steps
         .unwrap_or_default()
         .into_iter()
         .map(|step| step.screen_path)
+        .filter(|value| path(value, limits).is_ok())
         .collect()
 }
 
