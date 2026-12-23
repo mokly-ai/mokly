@@ -33,9 +33,8 @@ export const SET_FILTER = {
 
 /**
  * The head of a component's Browse, as its definition declares it: its
- * description, its source, its schemes, and its tags where it has any.
- * Until the route's details arrive, the description's place holds their
- * state.
+ * description, its source, and its tags where it has any. Until the
+ * route's details arrive, the description's place holds their state.
  */
 export function ComponentHead({
   component,
@@ -53,16 +52,11 @@ export function ComponentHead({
       details={details}
       entry={entry}
       rows={
-        <>
-          <MetaRow name="schemes" label="Schemes">
-            light, dark
+        component.tags.length > 0 ? (
+          <MetaRow name="tags" label="Tags">
+            <TagChips tags={component.tags} />
           </MetaRow>
-          {component.tags.length > 0 ? (
-            <MetaRow name="tags" label="Tags">
-              <TagChips tags={component.tags} />
-            </MetaRow>
-          ) : null}
-        </>
+        ) : null
       }
       source={component.source}
     />

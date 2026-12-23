@@ -129,16 +129,16 @@ preview scheme and the compact layout.
 The head of the [Browse tab](./mokly-component-inspector-design.md#browse)
 names the entry, its kind and its change status, and shows its
 description and its Details rows: Path, Source, Story, Storybook, Address,
-Moved from, Schemes,
-Changed views, Tags, Related docs and Dependencies, in that order. The use
+Moved from, Tags, Related docs and Dependencies, in that order. The use
 cases of a screen are rows of
 [Used by](./mokly-component-inspector-sections.md#used-by).
+Decision: no Details row names the schemes that an entry renders in, its
+changed views, or the parent of a variant. The
+[Frames filter](./mokly-shell-canvas-stage.md#frames-filter) of the same tab
+shows the schemes and marks a toggle that hides a changed view, and its
+Variants list names the parent first.
 Paths render as monospace chips that may wrap after each `/`; a related doc that is itself a
-catalogue document links to its entry; the Schemes row is plain text naming the
-schemes the screen renders in (`light, dark`). The Changed views row is plain
-text naming the views a ready classification marked changed
-(`Mobile · Dark, Desktop · Dark`), mobile before desktop and light before dark;
-it is hidden while no view is named. The Tags row lists the tags the entry
+catalogue document links to its entry. The Tags row lists the tags the entry
 declares as pill chips with the tag icon: selecting one enters `tag:<tag>` in
 the search field, so the filter stays visible and clearable there, and the chip
 whose tag is in the entered query carries the accent active state with contrast

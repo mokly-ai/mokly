@@ -124,15 +124,14 @@ and names each removed one `{title} · Removed`. The shared typed query
 parser applies each valid viewport or scheme independently and ignores invalid
 or repeated values; the embedded host and standalone router consume the same
 route result. `details_rows.tsx` resolves the lookups of the entry's
-Details rows, including links between a screen and its variants, the
-`Changed views` row, and Related docs links, and `@mokly/ui/metadata-row`
-draws them. A related doc links to its
+Details rows, including the Related docs links and the flows of Used by, and
+`@mokly/ui/metadata-row` draws them. A related doc links to its
 document when it is a public `mock:<path>` reference or, in Serve and the
 static build, the source path of a current document; a removed entry keeps
 plain labels.
 
 `view_marks.ts` is the shared vocabulary for per-view change evidence: the two
-axes that name a view, their reader labels, the wording of the change marks,
+axes that name a view, the reader labels of the schemes, the wording of the change marks,
 and the id of the Appearance's mark; each toggle of the Frames filter names
 its own wording's id. `frames_filter.ts` holds the Frames choice of the screens
 and the rule that marks a toggle while it hides a changed view. Its viewport

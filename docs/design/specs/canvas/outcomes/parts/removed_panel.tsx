@@ -49,18 +49,13 @@ export function RemovedChanges({ step }: { step: RemovedStep }) {
 
 /**
  * The Details rows of a removed entry's base-commit record after its path
- * and source, as the shell's Details show them: a screen's schemes, the
- * folders that held the entry, which stand for its breadcrumbs, and its
- * tags, which a removed entry offers as pictures.
+ * and source, as the shell's Details show them: the folders that held the
+ * entry, which stand for its breadcrumbs, and its tags, which a removed
+ * entry offers as pictures.
  */
 function RemovedRows({ record }: { record: RemovedRecord }) {
   return (
     <>
-      {record.entry.kind === "screen" ? (
-        <MetaRow name="schemes" label="Schemes">
-          {record.schemes}
-        </MetaRow>
-      ) : null}
       <MetaRow name="location" label="Location">
         {record.location}
       </MetaRow>

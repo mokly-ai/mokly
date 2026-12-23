@@ -30,7 +30,7 @@ export const metadataRow = defineComponent({
     "A labelled value in the details or props panel.",
   ),
   propSchema,
-  props: { label: "Schemes", presentation: "metadata" },
+  props: { label: "Location", presentation: "metadata" },
   slots,
   controls: { label: { kind: "text", label: "Label" } },
   render: MetadataRowView,
@@ -38,8 +38,8 @@ export const metadataRow = defineComponent({
     {
       slug: "text",
       title: "Text",
-      props: { label: "Schemes", presentation: "metadata" },
-      slots: { children: "Light, Dark" },
+      props: { label: "Location", presentation: "metadata" },
+      slots: { children: "Example › Screens" },
     },
     {
       slug: "code",
