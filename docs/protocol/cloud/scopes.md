@@ -1,5 +1,7 @@
 # Scopes
 
+Status: No access token is limited to the MCP endpoint yet. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds that limit in Milestone 4 (`plans/remote-mcp-server.md#milestone-4-oauth-for-outside-apps`).
+
 Every request that carries a credential acts as one identity with scopes. A
 browser session, an [OAuth login](./oauth-server.md#logins) and an
 [API key](./api-keys.md) pass the same [check point](#the-check-point). The check point
@@ -12,7 +14,8 @@ the OAuth logins and the API keys use the same scopes. Rejected: logins for
 one project, logins for every project with `publish` only, and account scopes
 without one shared system. Decision: the desktop app becomes a known OAuth
 client, and the web app keeps its cookie. Rejected: tokens in the web app too,
-because page scripts could read them.
+because page scripts could read them. An outside app holds two read scopes at
+most, for the [MCP endpoint](./mcp-endpoint.md) alone.
 
 ## Scope List
 
@@ -57,12 +60,13 @@ project key names its Projects area `Project`, because it reads one project.
 
 ## What Each Credential Holds
 
-| Credential       | Acts as                               | Scopes                                                                                    |
-| ---------------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Browser session  | Its user                              | Every scope                                                                               |
-| OAuth login      | Its user                              | The scopes that the person approved, within the scopes of its client                      |
-| Personal API key | Its user, within its list of projects | The scopes chosen at creation, never `keys:write`                                         |
-| Project API key  | Its project                           | At most `publish`, `publications:read`, `projects:read`, `builds:read` and `builds:write` |
+| Credential                                               | Acts as                               | Scopes                                                                                    |
+| -------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Browser session                                          | Its user                              | Every scope                                                                               |
+| OAuth login                                              | Its user                              | The scopes that the person approved, within the scopes of its client                      |
+| OAuth login of an [outside app](./oauth-outside-apps.md) | Its user, on the MCP endpoint only    | At most `projects:read` and `publications:read`                                           |
+| Personal API key                                         | Its user, within its list of projects | The scopes chosen at creation, never `keys:write`                                         |
+| Project API key                                          | Its project                           | At most `publish`, `publications:read`, `projects:read`, `builds:read` and `builds:write` |
 
 Decision: no token creates a token, so a leaked key cannot make itself
 permanent. Only a browser session and the desktop app hold `keys:write`.
@@ -107,14 +111,15 @@ Each route names exactly one scope, or is credential-only or anonymous. The
 API checks a request with a credential in this order, and the first failed
 check refuses it:
 
-| Check                                                                              | Refusal                                                     |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| The credential names an existing session, key or login that is not revoked         | 401 `unauthenticated`                                       |
-| A session has not reached a deadline, and a key or a login has not ended           | 401 `session-expired` for a session, `unauthenticated` else |
-| A mutation with the cookie carries an admitted Origin and the CSRF token           | 403 `csrf-rejected`                                         |
-| The credential holds the scope of the route                                        | 403 `scope-missing`                                         |
-| A personal key has no project list when the route changes the workspace as a whole | 403 `permission-denied`                                     |
-| The role checks of the service pass; a project key skips them                      | The refusal of that service, such as `permission-denied`    |
+| Check                                                                                                             | Refusal                                                     |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| The credential names an existing session, key or login that is not revoked                                        | 401 `unauthenticated`                                       |
+| A session has not reached a deadline, and a key or a login has not ended                                          | 401 `session-expired` for a session, `unauthenticated` else |
+| A mutation with the cookie carries an admitted Origin and the CSRF token                                          | 403 `csrf-rejected`                                         |
+| An access token names no resource; a token of the [MCP endpoint](./oauth-outside-apps.md#resource) opens no route | 403 `permission-denied`                                     |
+| The credential holds the scope of the route                                                                       | 403 `scope-missing`                                         |
+| A personal key has no project list when the route changes the workspace as a whole                                | 403 `permission-denied`                                     |
+| The role checks of the service pass; a project key skips them                                                     | The refusal of that service, such as `permission-denied`    |
 
 The upload routes refuse a missing, unknown or revoked bearer with
 `upload-unauthorized`, as the
@@ -125,9 +130,12 @@ by itself. Scope checks on the server
 (`docs/protocol/cloud/scopes-server.md#the-check-point`) define where the API
 resolves the caller.
 
-Session rotation, sign-out, OAuth authorization and the connect link are
-credential-only routes. A session read needs `account:read`.
+Session rotation, sign-out, OAuth authorization, the read of an outside app
+and the connect link are credential-only routes. A session read needs `account:read`.
 [Sessions](./auth-sessions.md#sessions)
+
+The [MCP endpoint](./mcp-endpoint.md#credentials) uses the same check point for
+its own credentials and names the scope of each tool.
 
 Anonymous routes take no credential. An anonymous read of a public project
 carries no credential, so no scope applies to it.

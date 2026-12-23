@@ -1,13 +1,14 @@
 # REST API Surface
 
-Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first.
+Status: The routes for outside apps do not exist yet. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds them in Milestone 4 (`plans/remote-mcp-server.md#milestone-4-oauth-for-outside-apps`). Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first.
 
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 
 ## Implemented Surface
 
 The API implements magic-link issue/exchange, the OAuth discovery document
-and its authorization, token and revoke routes, session
+and its authorization, token and revoke routes, the routes for
+[outside apps](./oauth-outside-apps.md), session
 read/rotation/sign-out, account name editing, the Signed-in apps list
 `GET /v1/account/logins` and revoke `DELETE /v1/account/logins/{loginId}`,
 personal workspace creation/read/edit/deletion, members and

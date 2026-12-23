@@ -50,8 +50,11 @@ The private repository holds the other cloud protocol pages and their index
   owns the password exchange, the configuration answer's password field and the
   sign-in section.
 - [OAuth server](./oauth-server.md) — known clients, discovery, codes, tokens,
-  logins and revoke. [OAuth pages](./oauth-pages.md) covers the approval and
-  code pages.
+  logins and revoke. [OAuth for outside apps](./oauth-outside-apps.md) owns the
+  identity, the redirects, the scopes and the resource of an app that Mokly did
+  not make. [OAuth pages](./oauth-pages.md) covers the approval and code pages.
+- [MCP endpoint](./mcp-endpoint.md) — the server that outside AI agents call:
+  credentials, transport, protocol versions and tools.
 - [Scopes](./scopes.md) — the scope list, what each credential holds and the
   check point. [Route scopes](./scope-routes.md) lists the scope of each route.
 - [API keys](./api-keys.md) — personal and project keys.

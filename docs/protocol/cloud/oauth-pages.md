@@ -1,5 +1,7 @@
 # OAuth Pages
 
+Status: The approval page shows no outside app yet, and its invalid state still names the Mokly CLI and app. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds both changes in Milestone 5 (`plans/remote-mcp-server.md#milestone-5-the-approval-page-and-signed-in-apps`).
+
 This is the screen sub-contract of [OAuth server](./oauth-server.md): the
 approval page `/oauth/authorize` and the code page `/oauth/code`. Both are
 account-shell pages on the public app origin.
@@ -8,7 +10,9 @@ their drawings, and copy follows [Product copy](./product-copy.md).
 
 ## Approval Page
 
-`/oauth/authorize` asks the reader to let one known client act as them. It
+`/oauth/authorize` asks the reader to let one client act as them. This section
+gives the page of a known client, and [Outside apps](#outside-apps) gives the
+differences for every other app. It
 checks the request first, under the
 [request rules](./oauth-server.md#authorization-request), against the shared
 list of [known clients](./oauth-server.md#known-clients). A request from an
@@ -21,12 +25,12 @@ complete address as `returnTo`, so the reader signs in with any method and
 comes back. The header names the reader, as on every signed-in account
 screen.
 
-| State           | Title                       | Line                                     | Actions                                             |
-| --------------- | --------------------------- | ---------------------------------------- | --------------------------------------------------- |
-| Confirmation    | `Sign in to the {client}`   | `Signed in as {email}`                   | **Allow**, **Use another account**, then **Cancel** |
-| Session loading | `Sign in to the {client}`   | `Loading your account…`                  | The same three actions, disabled                    |
-| Invalid request | `This link isn’t valid`     | `Start again from the Mokly CLI or app.` | None                                                |
-| Done            | `Continue in the Mokly app` | None                                     | **Open Mokly**                                      |
+| State           | Title                       | Line                                           | Actions                                             |
+| --------------- | --------------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| Confirmation    | `Sign in to the {client}`   | `Signed in as {email}`                         | **Allow**, **Use another account**, then **Cancel** |
+| Session loading | `Sign in to the {client}`   | `Loading your account…`                        | The same three actions, disabled                    |
+| Invalid request | `This link isn’t valid`     | `Start again from the app that sent you here.` | None                                                |
+| Done            | `Continue in the Mokly app` | None                                           | **Open Mokly**                                      |
 
 `{client}` is the client's name of [known clients](./oauth-server.md#known-clients):
 `Mokly CLI` or `Mokly app`. Under the line, the **Access** fact names what
@@ -57,6 +61,37 @@ the page with `/sign-in`, with the page's complete address as `returnTo`.
 The controls are package Buttons, which render no anchor, so no `href` shows
 the code on hover or offers to copy it. The page renders no part of the code
 as text.
+
+## Outside Apps
+
+An [outside app](./oauth-outside-apps.md) gives its own name, so the name
+proves nothing. The page first reads the session, and then what the
+[server says about the app](./oauth-outside-apps.md#what-the-server-says-about-an-app).
+
+| State                     | Title                   | Line                                             | Actions                                             |
+| ------------------------- | ----------------------- | ------------------------------------------------ | --------------------------------------------------- |
+| Confirmation              | `Connect {name}`        | `Signed in as {email}`                           | **Allow**, **Use another account**, then **Cancel** |
+| Loading                   | `Connect an app`        | `Loading your account…`, then `Loading the app…` | The same three actions, disabled                    |
+| Unknown app or redirect   | `This link isn’t valid` | `Start again from the app that sent you here.`   | None                                                |
+| The app could not be read | `Connect an app`        | The failed read with its reference               | **Try again**                                       |
+
+The confirmation shows these facts:
+
+| Fact                | Value                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **App**             | The name with a **Not verified** badge. An app that Mokly has checked has no such fact, because the title names it |
+| **Sends access to** | The host that receives the code, or `An app on this computer`                                                      |
+| **Access**          | What the app gets, in the words of [Words on screens](./scopes.md#words-on-screens)                                |
+
+Decision: the title holds the app's name, and a badge marks a name that Mokly
+has not checked. Rejected: a title with the host and a notice of the risk, and
+an **Allow** that waits for a confirmation of where the reader started.
+
+**Allow** and **Cancel** open the redirect and draw as for the CLI. The page
+keeps the confirmation when a private scheme opens an app and leaves the
+browser. A redirect that the
+[redirect rules](./oauth-outside-apps.md#redirects) refuse is never opened, also
+when the server gave it.
 
 ## Clients
 
