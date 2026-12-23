@@ -218,3 +218,69 @@ fn ignored_siblings_shape_selectors_and_ignored_links_stay_ignored() {
         ["home"]
     );
 }
+
+#[test]
+fn a_document_that_an_object_or_embed_loads_supplies_rules_despite_an_unused_srcdoc() {
+    let child = |styles: &str| {
+        format!(
+            "<!doctype html><html><head><link rel=\"stylesheet\" href=\"{styles}\"></head><body><p class=\"inside\">Loaded</p></body></html>"
+        )
+    };
+    let fixture = Fixture::new(&[
+        ("data.css", ".inside { color: red }"),
+        ("source.css", ".inside { color: red }"),
+        ("data.html", &child("data.css")),
+        ("source.html", &child("source.css")),
+        (
+            "specs/object.screen.html",
+            "---\ntitle: Object\n---\n<object data=\"../../data.html\" srcdoc=\"&lt;p&gt;Unused&lt;/p&gt;\"></object>",
+        ),
+        (
+            "specs/embed.screen.html",
+            "---\ntitle: Embed\n---\n<embed src=\"../../source.html\" srcdoc=\"&lt;p&gt;Unused&lt;/p&gt;\">",
+        ),
+    ]);
+    for (styles, path) in [("data.css", "object"), ("source.css", "embed")] {
+        fixture.edit(styles, ".inside { color: blue }");
+        let result = fixture.compare().unwrap();
+        fixture.edit(styles, ".inside { color: red }");
+        assert_eq!(result.snapshot.changed_entries, [path]);
+        let rules = &entry(&result, path).views[0].rules;
+        assert_eq!(rules.len(), 1, "{path}: {rules:?}");
+        assert_eq!(rules[0].selector, ".inside", "{path}");
+        assert_eq!(rules[0].status, RuleStatus::Matched, "{path}");
+    }
+}
+
+#[test]
+fn an_ignored_element_leaves_the_pairing_of_later_srcdoc_frames_unchanged() {
+    let home = |clock: &str| {
+        format!(
+            "---\ntitle: Home\n---\n<mokly-ignore id=\"clock\">{clock}</mokly-ignore><iframe srcdoc=\"&lt;link rel=stylesheet href=../../theme.css&gt;&lt;p class=linked&gt;A&lt;/p&gt;\"></iframe><iframe srcdoc=\"&lt;p class=target&gt;B&lt;/p&gt;\"></iframe>"
+        )
+    };
+    let theme = ".linked { color: red } .target { color: red }";
+    let fixture = Fixture::new(&[
+        ("theme.css", theme),
+        ("specs/home.screen.html", &home("<i>1</i>")),
+    ]);
+    fixture.edit("specs/home.screen.html", &home("<i>1</i><i>2</i>"));
+    fixture.edit(
+        "theme.css",
+        &theme.replace(".target { color: red }", ".target { color: blue }"),
+    );
+    let result = fixture.compare().unwrap();
+    let rules = &entry(&result, "home").views[0].rules;
+    assert_eq!(rules.len(), 1, "{rules:?}");
+    assert_eq!(rules[0].status, RuleStatus::Excluded, "{rules:?}");
+    assert!(result.snapshot.changed_entries.is_empty());
+
+    fixture.edit(
+        "theme.css",
+        &theme.replace(".linked { color: red }", ".linked { color: blue }"),
+    );
+    assert_eq!(
+        fixture.compare().unwrap().snapshot.changed_entries,
+        ["home"]
+    );
+}

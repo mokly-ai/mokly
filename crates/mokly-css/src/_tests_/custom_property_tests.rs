@@ -56,9 +56,9 @@ fn changed_custom_properties_are_kept_only_where_a_side_matches() {
     let svg_icon = tree("svg", SVG, &[("class", "icon"), ("xml:lang", "en")]);
     let html_icon = tree("main", HTML, &[("class", "icon"), ("xml:lang", "en")]);
     let svg_root = tree("svg", SVG, &[("xmlns", "http://www.w3.org/2000/svg")]);
-    let svg_written = tree("svg", SVG, &[(":xmlns", "http://www.w3.org/2000/svg")]);
+    let svg_literal = tree("svg", SVG, &[(":xmlns", "http://www.w3.org/2000/svg")]);
     let both = [(ReviewSide::Before, 0), (ReviewSide::After, 0)];
-    let cases: [Case<'_>; 13] = [
+    let cases: [Case<'_>; 14] = [
         (
             ".match{--x:1;color:red}",
             ".match{--x:1;color:blue}",
@@ -146,8 +146,15 @@ fn changed_custom_properties_are_kept_only_where_a_side_matches() {
         (
             "svg[*|xmlns]{--x:1}",
             "svg[*|xmlns]{--x:2}",
-            &svg_written,
-            &svg_written,
+            &svg_root,
+            &svg_root,
+            Some((true, &[])),
+        ),
+        (
+            "svg:not([*|xmlns]){--x:1}",
+            "svg:not([*|xmlns]){--x:2}",
+            &svg_literal,
+            &svg_literal,
             Some((true, &[])),
         ),
     ];
