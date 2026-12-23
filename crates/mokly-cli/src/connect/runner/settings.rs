@@ -106,8 +106,14 @@ impl RunnerInputs {
         executable: &Path,
         path: &OsStr,
     ) -> Result<(), GhWrapperError> {
-        self.env_file = wrapper.write(self.run_folder.path(), &launch_path(executable), path)?;
+        self.env_file =
+            wrapper.write(self.run_folder.path(), &self.launch_path(executable), path)?;
         Ok(())
+    }
+
+    /// Give the path that the agent processes use to start `executable`.
+    pub(super) fn launch_path(&self, executable: &Path) -> PathBuf {
+        launch_path(executable, self.run_folder.path())
     }
 
     /// Delete the private runner folder and return any file system error.

@@ -15,7 +15,7 @@ use crate::connect::lines::Reporter;
 use crate::connect::own_warnings::ConnectWarning;
 use crate::connect::run::Prepared;
 
-use super::helpers::{helper_commands, launch_path};
+use super::helpers::helper_commands;
 use super::mcp::McpFile;
 use super::settings::{RunnerInputs, settings};
 
@@ -118,7 +118,7 @@ impl RunnerSupervisor<'_> {
         connector: Arc<dyn Connector>,
         stop: &CancellationToken,
     ) {
-        let executable = launch_path(&prepared.bundled.executable);
+        let executable = inputs.launch_path(&prepared.bundled.executable);
         let registered = match self.mcp.write(&inputs.mcp_file, &executable, origin) {
             Ok(()) => true,
             Err(error) => {

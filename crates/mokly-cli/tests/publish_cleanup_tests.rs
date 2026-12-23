@@ -120,9 +120,11 @@ fn successful_cleanup_removes_owned_siblings_but_preserves_symlink_targets() {
     );
 }
 
+/// A repository with a head commit, whose cold base extraction makes both Git scratch
+/// directories. The root has a fixed modification time, so a new or removed entry shows.
+/// Its ignored `.context` folder takes the output of a build.
 #[cfg(target_os = "linux")]
-#[test]
-fn publish_with_empty_tmpdir_keeps_cold_git_scratch_outside_the_checkout() {
+fn cold_base_repository(unchanged: SystemTime) -> tempfile::TempDir {
     let repository = changes_support::base(&[
         (
             "mokly.config.json",
@@ -153,11 +155,20 @@ fn publish_with_empty_tmpdir_keeps_cold_git_scratch_outside_the_checkout() {
             "fixture head",
         ],
     );
-    let unchanged = SystemTime::UNIX_EPOCH + Duration::from_secs(946_684_800);
+    fs::create_dir(root.join(".context")).unwrap();
     fs::File::open(root)
         .unwrap()
         .set_modified(unchanged)
         .unwrap();
+    repository
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn publish_with_empty_tmpdir_keeps_cold_git_scratch_outside_the_checkout() {
+    let unchanged = SystemTime::UNIX_EPOCH + Duration::from_secs(946_684_800);
+    let repository = cold_base_repository(unchanged);
+    let root = repository.path();
     let endpoint = publish_support::rejecting_endpoint();
     let output = changes_support::run_configured(
         root,
@@ -202,15 +213,53 @@ fn publish_with_empty_tmpdir_keeps_cold_git_scratch_outside_the_checkout() {
     fs::remove_dir_all(private).unwrap();
     assert_eq!(output.status.code(), Some(1), "{stderr}");
     assert!(stderr.contains("[mokly/upload-failed]"), "{stderr}");
+    assert_cold_extraction(&stderr);
+    assert_eq!(
+        fs::metadata(root).unwrap().modified().unwrap(),
+        unchanged,
+        "cold publish added or removed an entry in the checkout root"
+    );
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn build_with_empty_tmpdir_keeps_cold_git_scratch_outside_the_checkout() {
+    let unchanged = SystemTime::UNIX_EPOCH + Duration::from_secs(946_684_800);
+    let repository = cold_base_repository(unchanged);
+    let root = repository.path();
+    let output = changes_support::run_configured(
+        root,
+        &[
+            "build",
+            "--base",
+            "fixture-base",
+            "--debug-timings",
+            "--out",
+            ".context/site",
+        ],
+        None,
+        &[("TMPDIR", ""), ("MOKLY_SIDECARS", "1")],
+        "plain",
+    );
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(output.status.code(), Some(0), "{stderr}");
+    assert_cold_extraction(&stderr);
+    assert_eq!(
+        fs::metadata(root).unwrap().modified().unwrap(),
+        unchanged,
+        "cold build added or removed an entry in the checkout root"
+    );
+}
+
+#[cfg(target_os = "linux")]
+fn assert_cold_extraction(stderr: &str) {
     let extracted = stderr
         .lines()
         .filter_map(|line| line.strip_prefix("[mokly:timing] "))
         .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
         .any(|event| event["stage"] == "review.base-extraction" && event["action"] == "extract");
-    assert!(extracted, "publish did not extract the cold base: {stderr}");
-    assert_eq!(
-        fs::metadata(root).unwrap().modified().unwrap(),
-        unchanged,
-        "cold publish added or removed an entry in the checkout root"
+    assert!(
+        extracted,
+        "the command did not extract the cold base: {stderr}"
     );
 }
