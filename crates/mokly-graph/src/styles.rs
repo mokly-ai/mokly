@@ -73,11 +73,11 @@ impl Matchers {
 
     pub(crate) fn routes(
         &self,
-        config: &ResolvedConfig,
+        inputs: &DeliveryInputs,
         resources: &BTreeMap<String, ResourcePlan>,
     ) -> &StylesheetRoutes {
         self.routes
-            .get_or_init(|| StylesheetRoutes::registered(resources, &config.modules.renderers))
+            .get_or_init(|| StylesheetRoutes::registered(resources, &inputs.renderer_links.parts))
     }
 }
 

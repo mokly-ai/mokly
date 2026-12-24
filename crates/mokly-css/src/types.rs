@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use mokly_source_interface::read_evidence::ReadEvidence;
 
+use crate::delivery_record::DeliveryRecord;
 use crate::dependencies::{DirectoryDependency, PluginInput};
 use crate::error::Result;
 
@@ -21,8 +22,8 @@ pub struct StylesheetRoot {
     pub vite_folder: Option<ViteStylesheetFolder>,
     /// Direct CSS inputs in first-reachability order.
     pub stylesheets: Vec<String>,
-    /// Renderer-owned files pruned at every import depth.
-    pub excluded: BTreeSet<String>,
+    /// The stylesheets that earlier roots delivered, pruned at every import depth.
+    pub excluded: DeliveryRecord,
     /// True for a local configured or component-declared stylesheet.
     pub local_css: bool,
     /// The repository-relative PostCSS module of the owner part of the root,
@@ -135,6 +136,9 @@ pub struct Bundle {
     pub css_modules: BTreeMap<String, BTreeMap<String, String>>,
     /// Native named CSS Module bindings, present for Vite modules.
     pub css_module_named_exports: BTreeMap<String, BTreeMap<String, String>>,
+    /// The path of each stylesheet that the CSS holds, apart from its other names in
+    /// `inputs`, which watches and source protection keep.
+    pub delivered: BTreeSet<String>,
     /// Parsed CSS source bytes used by the graph key, keyed by logical path.
     pub inputs: BTreeMap<String, Vec<u8>>,
     /// Importing stylesheet for each protected source and asset.
@@ -168,12 +172,7 @@ pub struct ProcessedCss {
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = CssProcessorMock))]
 pub trait CssProcessor: Send + Sync {
     /// Process after import pruning and before CSS Modules scoping.
-    fn process(
-        &self,
-        path: &str,
-        source: &str,
-        excluded: &BTreeSet<String>,
-    ) -> Result<ProcessedCss>;
+    fn process(&self, path: &str, source: &str, excluded: &DeliveryRecord) -> Result<ProcessedCss>;
 }
 
 /// No consumer plugins configured.
@@ -184,7 +183,7 @@ impl CssProcessor for IdentityProcessor {
         &self,
         _path: &str,
         source: &str,
-        _excluded: &BTreeSet<String>,
+        _excluded: &DeliveryRecord,
     ) -> Result<ProcessedCss> {
         Ok(ProcessedCss {
             read_evidence: ReadEvidence::default(),

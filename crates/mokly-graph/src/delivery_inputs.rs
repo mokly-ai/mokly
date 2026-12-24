@@ -28,7 +28,7 @@ pub struct ImportedAsset {
 /// One bundled copy of the stylesheet of a renderer module.
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct RendererCopy {
-    /// Repository-relative renderer module.
+    /// The name of the renderer module in the module graph that bundles the copy.
     pub module: String,
     /// Under folder graphs, the name of the graph that bundles the copy: its
     /// Storybook folder, or, for the graph of an app setup, `./` and the base
@@ -49,7 +49,7 @@ pub struct DeclaredStylesheets {
 #[derive(Clone, Debug, Default)]
 pub struct RendererLinks {
     /// The copy of the renderer stylesheet that the documents of each part link, in
-    /// configuration order, and none for a part without a renderer.
+    /// configuration order, and none for a part without a renderer in its graph.
     pub parts: Vec<Option<RendererCopy>>,
     /// React screen and component modules mapped to their parts.
     pub react_modules: BTreeMap<String, usize>,

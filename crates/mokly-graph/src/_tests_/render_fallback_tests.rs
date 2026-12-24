@@ -25,6 +25,7 @@ fn keys(renderer: &str, preview: &str, named: bool, resolution: &[(&str, &str)])
             .into_iter()
             .map(|path| (path.to_owned(), Vec::new()))
             .collect(),
+        root_modules: BTreeMap::from([("renderer.tsx".into(), "renderer.tsx".into())]),
         storybook_previews: BTreeMap::from([(
             ".storybook".into(),
             named.then(|| preview.to_owned()),

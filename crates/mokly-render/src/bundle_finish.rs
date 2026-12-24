@@ -48,6 +48,7 @@ pub(crate) fn finish(
             environment: bundle.render.environment.clone(),
             resolution_digests: bundle.render.resolution_digests.clone(),
             storybook_previews: bundle.render.storybook_previews.clone(),
+            root_modules: bundle.root_modules.clone(),
             preview_stylesheet_digests: bundle.render.preview_stylesheet_digests.clone(),
             class_map_digests: bundle.render.class_map_digests.clone(),
             runtime_packages: bundle.render.runtime_packages.clone(),

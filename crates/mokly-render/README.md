@@ -43,16 +43,16 @@ The adapter preserves control and prop declaration order for the entry detail.
 Non-data inference warnings use the final entry path. Props diagnostics carry
 their detail separately from the module-and-export location, so Rust prints
 one location before the diagnostic code. Bundle requests list the parts, each
-with the renderer that `ResolvedModules::renderers` gives it, the resolved
-repository-relative path under which the module graph names it, with the
+with the renderer that `ResolvedModules::renderers` gives it, its resolved
+repository-relative path, with the
 effective Storybook folder of the part, and with its base folder. They give
 each entry module and stories file its part, from which the sidecar takes
 the Storybook folder of each stories file and, under the Vite adapter, the
 setup of each file. The render environment leaves out the folders of a part,
 which reach the keys through the folder graph, its setup digest, and the
-selected preview of each entry. Render input keys and stylesheet
-roots use the same form of the renderer of each part, which
-`ResolvedConfig::part_renderer` gives. PostCSS requests carry logical
+selected preview of each entry. `ResolvedConfig::part_renderer` gives the
+configured renderer of each part, and render input keys and stylesheet roots
+use the name that the module graph gives it. PostCSS requests carry logical
 stylesheet paths; the worker resolves their physical input on the chosen side.
 Each stylesheet root carries the PostCSS module of its owner part, in the same
 form as the renderer, and each PostCSS request names the module of its root.
@@ -199,7 +199,9 @@ The recording tree keeps each read, digest, unretained digest, and projection
 of the core CSS compiler, its resolver, and the nested-import check of
 PostCSS. A read keeps the digest of the returned bytes, so a `package.json`
 read covers every field of that file. A projection keeps the returned node. A
-read or a projection that finds nothing keeps that absence. Projections
+read or a projection that finds nothing keeps that absence. The tree also keeps
+the physical path of each stylesheet that the compiler or the nested-import
+check compares with the delivered stylesheets of earlier roots. Projections
 include resolver candidates that find no file, each path part that the
 confinement walk checks, and the alias check of each source and asset. The
 stamp checks each captured result again before reuse. A changed package entry
@@ -552,23 +554,25 @@ view after the edit and counts real process starts and hello calls.
 - [`src/bundle_style_roots.rs`](./src/bundle_style_roots.rs) holds
   `prepare_roots`, which excludes from each later root the stylesheets that a
   renderer or the selected preview already delivers. It reads each such
-  closure with `ClassMapCompiler::closure_bundle`. It counts a CSS
-  Module as delivered only when that earlier bundle has a class map for its
-  path. An entry module or stories file root leaves out the closure of the
+  closure with `ClassMapCompiler::closure_bundle` and makes the
+  `DeliveryRecord` of `mokly-css` from it, so a plain stylesheet drops under
+  each path of its physical file, and a CSS Module only under the path of its
+  class map. An entry module or stories file root leaves out the closure of the
   renderer of its own part, and a preview root only the files that the
   closures of the renderers of all parts with its Storybook folder hold. With
   several folder graphs, it reads the renderer, preview, and entry roots from
   the module graph of their own graph, gives each root its folder, and leaves
   out the closures of that graph. Each renderer copy that the stylesheet list
-  selects is a root of its graph, and a selected copy that did not compile
-  fails with `RenderError::Renderer`. Each copy of a renderer module after the
+  selects is a root of its graph. Each copy of a renderer module after the
   first gets `ViteStylesheetFolder::PrefixedRenderer` with the name of its
   graph and the `ViteRouteSetup` that the name gives: the Storybook folder, or
   the base folder of an app setup, whose name is `./` and that folder.
   `mokly-css` writes the route that names that setup.
 - [`src/renderer_copies.rs`](./src/renderer_copies.rs) selects the renderer
   stylesheets. `RendererRoots` holds the renderer roots of a generation and
-  the renderers whose closures the other roots leave out: each renderer once
+  the renderers whose closures the other roots leave out, by their graph names.
+  A copy that a document links and that did not compile fails with
+  `RenderError::Renderer`. The roots are each renderer once
   with one graph, and under folder graphs the copy of each part whose
   renderer stylesheet a document links, in the graph of the part's setup: the
   graph of its Storybook folder, or else the graph of the app setup of its
@@ -577,6 +581,12 @@ view after the edit and counts real process starts and hello calls.
   gives the parts with a screen, a component, or a story.
   [`src/module_styles.rs`](./src/module_styles.rs) prepares the module roots of
   a generation with both.
+- [`src/graph_names.rs`](./src/graph_names.rs) defines `GraphNames`, which
+  finds the graph of each part and the name that a module graph gives a
+  configured renderer. A renderer without a name has no stylesheet copy.
+- [`src/sources_physical.rs`](./src/sources_physical.rs) gives `SideTree` the
+  physical path of a dependency file, in its logical form inside an
+  installation, while its projection keeps the path that the caller asked for.
 - [`src/vite_folder_graphs.rs`](./src/vite_folder_graphs.rs) turns the folder
   graphs of a Vite result into the `JavaScriptFolderGraph` render inputs of
   `mokly-catalogue`. Each Vite folder graph gives its entries their import

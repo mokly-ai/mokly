@@ -43,6 +43,19 @@ pub(crate) fn source_node(
     Ok(None)
 }
 
+/// The logical name of a repository path in an authored dependency root, or none outside
+/// these roots.
+pub(crate) fn logical_source(aliases: &BTreeMap<String, String>, path: &str) -> Option<String> {
+    aliases
+        .iter()
+        .filter(|(alias, _)| {
+            path.strip_prefix(alias.as_str())
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
+        .max_by_key(|(alias, _)| alias.len())
+        .map(|(alias, logical)| format!("{logical}{}", &path[alias.len()..]))
+}
+
 /// The repository paths that may hold a logical dependency name, longest first.
 pub(crate) fn source_candidates(aliases: &BTreeMap<String, String>, path: &str) -> Vec<String> {
     if path.starts_with(INSTALLED_INPUT_PREFIX) || dependency_directory(path).is_none() {

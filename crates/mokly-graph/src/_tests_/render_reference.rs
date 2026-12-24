@@ -89,8 +89,10 @@ pub(super) fn build(inputs: &RenderInputs<'_>, fallback: NodeKey) -> RenderKeys 
             // A renderer or preview that the module graph does not name has no content to
             // key, so the modules that render with it keep the whole-bundle fallback.
             renderer = match inputs.renderers.get(module) {
-                Some(renderer) if !graph.contains_key(renderer) => continue,
-                Some(renderer) => Some(closure(graph, [renderer.clone()])),
+                Some(renderer) => match generation.root_modules.get(renderer) {
+                    Some(name) if graph.contains_key(name) => Some(closure(graph, [name.clone()])),
+                    _ => continue,
+                },
                 None => None,
             };
             renderer.as_ref()

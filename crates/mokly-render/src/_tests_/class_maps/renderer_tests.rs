@@ -16,6 +16,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::dependency_usage::{DependencyUsage, UsedDependencies};
 use crate::error::{RenderError, Result};
+use crate::graph_names::GraphNames;
 use crate::postcss_owners::PostcssOwners;
 use crate::renderer_copies::RendererRoots;
 use crate::stylesheet_class_maps::ClassMapCompiler;
@@ -47,6 +48,10 @@ fn modules() -> BTreeMap<String, Vec<String>> {
 /// Observations and stamps of the records that the batch commits.
 fn tree() -> Arc<dyn SourceTree> {
     Arc::new(Unimock::new((
+        SourceTreeMock::physical
+            .each_call(matching!(_))
+            .answers(&|_, path| Ok(Some(path.into())))
+            .at_least_times(0),
         SourceTreeMock::observe_inputs
             .each_call(matching!(_, _))
             .answers(&|_, _, _| Ok(()))
@@ -80,13 +85,18 @@ fn prepare_modules(
             .collect(),
         previews: BTreeMap::new(),
     };
+    let names = GraphNames {
+        previews: &BTreeMap::new(),
+        roots: &BTreeMap::new(),
+        graphs: &[],
+    };
     prepare_roots(
         compiler,
         ModuleRoots {
-            graphs: &[],
+            graphs: names.graphs,
             modules,
             renderers: &renderers,
-            postcss: &PostcssOwners::new(&config(), &[], &BTreeMap::new()),
+            postcss: &PostcssOwners::new(&config(), &[], names),
             entries: &entries,
             previews: &BTreeMap::new(),
             loaders: &BTreeMap::new(),
@@ -111,6 +121,7 @@ fn a_renderer_closure_keeps_the_cold_head_batch_parallel() {
                 ("theme.css".into(), b"@import './tokens.css';".to_vec()),
                 ("tokens.css".into(), b"a{}".to_vec()),
             ]);
+            compilation.bundle.delivered = compilation.bundle.inputs.keys().cloned().collect();
         }
         Ok(compilation)
     });
@@ -123,7 +134,7 @@ fn a_renderer_closure_keeps_the_cold_head_batch_parallel() {
         roots
             .iter()
             .map(|root| {
-                let excluded: Vec<_> = root.excluded.iter().map(String::as_str).collect();
+                let excluded: Vec<_> = root.excluded.files.iter().map(String::as_str).collect();
                 (root.path.as_str(), root.stylesheets.clone(), excluded)
             })
             .collect::<Vec<_>>(),
@@ -194,6 +205,7 @@ fn serial_class_maps_reuse_the_renderer_closure() {
                     ("theme.css".into(), b"@import './tokens.css';".to_vec()),
                     ("tokens.css".into(), b"a{}".to_vec()),
                 ]);
+                compilation.bundle.delivered = compilation.bundle.inputs.keys().cloned().collect();
                 compilation.bundle.css_modules = maps("e2.tsx");
             }
             Ok(compilation)

@@ -4,6 +4,8 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use mokly_catalogue::config::normalize;
+use mokly_css::compiler::compiled_module;
+use mokly_css::delivery_record::{DeliveryRecord, physical_path};
 use mokly_css::resolver::ImportResolver;
 use mokly_css::{paths, syntax};
 use mokly_sidecar::results::{Dependency, DependencyKind};
@@ -20,8 +22,27 @@ pub(crate) struct Input<'a> {
     pub(crate) side: &'a SideInputs,
     pub(crate) path: &'a str,
     pub(crate) source: &'a str,
-    pub(crate) excluded: &'a BTreeSet<String>,
+    pub(crate) excluded: &'a DeliveryRecord,
     pub(crate) dependencies: &'a [Dependency],
+}
+
+impl Input<'_> {
+    fn physical(&self, path: &str) -> String {
+        physical_path(self.tree, self.root, path)
+    }
+
+    fn drops(&self, path: &str) -> bool {
+        self.excluded
+            .holds(path, compiled_module(path), |path| self.physical(path))
+    }
+
+    /// Whether two paths reach one stylesheet. A CSS Module has one path.
+    fn same(&self, left: &str, right: &str) -> bool {
+        left == right
+            || !compiled_module(left)
+                && !compiled_module(right)
+                && self.physical(left) == self.physical(right)
+    }
 }
 
 pub(crate) fn validate(input: &Input<'_>) -> Result<()> {
@@ -53,7 +74,7 @@ pub(crate) fn validate(input: &Input<'_>) -> Result<()> {
                 .ok()
                 .map(|path| path.to_string_lossy().replace('\\', "/"))
         });
-        let Some(target) = logical.filter(|path| input.excluded.contains(path)) else {
+        let Some(target) = logical.filter(|path| input.drops(path)) else {
             continue;
         };
         if let Some(intermediate) = find(
@@ -97,13 +118,13 @@ fn find(
             Ok(imported) => imported,
             Err(source) => return Err(RenderError::Css { source }),
         };
-        if imported == target {
+        if input.same(&imported, target) {
             if depth > 0 {
                 return Ok(Some(path.into()));
             }
             continue;
         }
-        if input.excluded.contains(&imported) {
+        if input.drops(&imported) {
             continue;
         }
         let node = match input.tree.project(&input.root.join(&imported)) {

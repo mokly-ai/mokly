@@ -8,6 +8,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::bundle_outcomes::CacheOutcome;
 use crate::codec;
 use crate::compiled::{CompiledGeneration, RestoreGeneration, ReuseEvidence, UncapturedEvidence};
+use crate::compiled_fixture;
 use crate::fixture_leases::FixtureLeases;
 use crate::methods::{Bundle, BundleCapture, BundleRequest, Call, Generation};
 use crate::pool::{Pool, SidecarPool};
@@ -43,29 +44,16 @@ pub(super) fn settings(entry: &str, evaluation: &str) -> Bundle {
 fn compiled(id: &str, capture: BundleCapture, inputs: Inputs) -> CompiledGeneration {
     let captured = capture == BundleCapture::Full;
     CompiledGeneration {
-        toolchain: "fixture".into(),
-        metadata_identity: None,
         reuse_evidence: Arc::new(ReuseEvidence {
             uncaptured: (!captured).then_some(UncapturedEvidence::ServeEdit),
             durable: captured,
             complete: captured,
             inputs: Default::default(),
         }),
-        identity: id.into(),
         code: "quoted \"code\" with a newline\n and Unicode \u{e9}".repeat(4),
-        vite: None,
         runtime_key: "runtime".into(),
-        dependency_roots: Vec::new(),
-        css_modules: Vec::new(),
-        sources: BTreeMap::new(),
-        peers: BTreeMap::new(),
-        storybook_react: Default::default(),
-        storybook_previews: Default::default(),
         inputs,
-        metadata_inputs: BTreeMap::new(),
-        input_directories: BTreeMap::new(),
-        metadata_directories: BTreeMap::new(),
-        unmapped_dependency_directories: None,
+        ..compiled_fixture::compiled(id)
     }
 }
 

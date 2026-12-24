@@ -38,6 +38,7 @@ pub(crate) fn graphs(result: &results::Bundle) -> Vec<JavaScriptFolderGraph> {
                     (module.clone(), state)
                 })
                 .collect(),
+            root_modules: graph.root_modules.clone(),
             modules: graph
                 .module_graph
                 .iter()

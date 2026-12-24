@@ -42,14 +42,14 @@ pub(crate) struct ModuleDocument<'a> {
 }
 
 impl StylesheetRoutes {
-    /// Index the routes of the delivered stylesheets. A root of one of the
-    /// `renderers` is a renderer copy, keyed by its module and, under folder
-    /// graphs, by the folder of its graph.
+    /// Index the routes of the delivered stylesheets. A root of one of the renderer
+    /// `copies` that parts link is that copy, by its module and, under folder graphs,
+    /// by the folder of its graph.
     pub(crate) fn registered(
         resources: &BTreeMap<String, ResourcePlan>,
-        renderers: &[Option<String>],
+        copies: &[Option<RendererCopy>],
     ) -> Self {
-        let renderers: BTreeSet<_> = renderers.iter().flatten().map(String::as_str).collect();
+        let copies: BTreeSet<_> = copies.iter().flatten().collect();
         let mut routes = Self::default();
         for (route, resource) in resources {
             if resource.asset.is_some() {
@@ -58,15 +58,17 @@ impl StylesheetRoutes {
             let root = &resource.root;
             if root.local_css {
                 routes.local.insert(root.path.clone(), route.clone());
-            } else if renderers.contains(root.path.as_str()) {
-                let copy = RendererCopy {
-                    module: root.path.clone(),
-                    folder: root
-                        .vite_folder
-                        .as_ref()
-                        .and_then(ViteStylesheetFolder::graph)
-                        .map(str::to_owned),
-                };
+                continue;
+            }
+            let copy = RendererCopy {
+                module: root.path.clone(),
+                folder: root
+                    .vite_folder
+                    .as_ref()
+                    .and_then(ViteStylesheetFolder::graph)
+                    .map(str::to_owned),
+            };
+            if copies.contains(&copy) {
                 routes.renderers.insert(copy, route.clone());
             } else {
                 routes.modules.insert(root.path.clone(), route.clone());
