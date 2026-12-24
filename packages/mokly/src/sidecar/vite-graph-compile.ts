@@ -14,7 +14,10 @@ import { createViteFetch } from "./vite-fetch.js";
 import type { ViteImports } from "./vite-fetch.js";
 import { viteGraph, walkVite } from "./vite-graph.js";
 import { verifyViteInputs } from "./vite-inputs.js";
-import { snapshotViteInputs } from "./vite-invalidation.js";
+import {
+  invalidateViteImporters,
+  snapshotViteInputs,
+} from "./vite-invalidation.js";
 import { viteMetadata } from "./vite-metadata.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { verifySetup } from "./vite-setup-snapshot.js";
@@ -29,6 +32,9 @@ export async function compileViteGraph(
 ) {
   const { paths } = input;
   for (const file of entry.previews.values()) paths.addConfigured(file);
+  const importers = input.lookup.configuredTargets.takeChanged(paths);
+  invalidateViteImporters(setup.server, importers);
+  for (const importer of importers) input.resolutions.delete(importer);
   const { recipe, children, mocks, renderers } = await withViteConfigResolution(
     input.lookup,
     async () => {

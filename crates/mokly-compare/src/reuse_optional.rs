@@ -1,4 +1,5 @@
 //! Optional arenas are borrowed under the registry guard and hold no escaping owners.
+//! A borrow makes no call into a generation or an observer.
 
 use std::sync::{Arc, RwLock, Weak};
 

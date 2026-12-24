@@ -5,6 +5,9 @@ import type { ViteBaseEnv as BaseEnvInputs } from "../generated/sidecar/ViteBase
 
 import { inside, logical } from "./path-scope.js";
 
+/** The operating systems stop at a similar count. */
+const LINK_LIMIT = 40;
+
 export interface EnvSelection {
   file: string | null;
   working: boolean;
@@ -27,10 +30,47 @@ export class ViteBaseEnv {
     this.indexed = new Set(inputs.indexed);
   }
 
-  select(candidate: string): EnvSelection {
-    if (!inside(this.sourceRoot, candidate))
-      return { file: candidate, working: false };
-    const target = this.target(logical(this.sourceRoot, candidate));
+  /**
+   * The repository path of a candidate outside the extraction that enters the
+   * working checkout. Links outside the checkout and links of installed
+   * packages come from the working filesystem. The walk stops where the path
+   * enters the checkout, so that the base's own links apply to the rest.
+   */
+  workingName(candidate: string): string | undefined {
+    const steps = (file: string) =>
+      file.split(path.sep === "\\" ? /[\\/]/ : "/").filter(Boolean);
+    let { root: location } = path.parse(candidate);
+    let pending = steps(candidate.slice(location.length));
+    try {
+      for (let links = 0; links < LINK_LIMIT;) {
+        if (inside(this.workingRoot, location)) {
+          const entered = steps(location.slice(this.workingRoot.length));
+          const name = [...entered, ...pending];
+          if (!name.includes("node_modules") && !name.includes(".."))
+            return name.join("/");
+        }
+        const step = pending.shift();
+        if (step === undefined) return;
+        // `location` holds no link, so its parent is the native parent.
+        const next = path.join(location, step);
+        if (!fs.lstatSync(next).isSymbolicLink()) {
+          location = fs.realpathSync.native(next);
+          continue;
+        }
+        const target = fs.readlinkSync(next);
+        const { root } = path.parse(target);
+        if (root) location = path.resolve(location, root);
+        pending = [...steps(target.slice(root.length)), ...pending];
+        links += 1;
+      }
+    } catch {
+      return;
+    }
+  }
+
+  /** Select the file of one repository path under the base rules. */
+  select(repositoryPath: string): EnvSelection {
+    const target = this.target(repositoryPath);
     if (target === null) return { file: null, working: false };
     if (inside(this.workingRoot, target)) {
       const name = logical(this.workingRoot, target);

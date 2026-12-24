@@ -90,7 +90,7 @@ export class ViteEnv {
         this.storybookNames?.has(name) ||
         ((this.storybookNames || !existsProbe) && this.names.has(name))
       ) ||
-      (!inside(this.paths.sourceRoot, candidate) &&
+      (this.repositoryPath(candidate) === undefined &&
         !this.paths.dependencyDirectory(candidate))
     )
       return;
@@ -107,8 +107,18 @@ export class ViteEnv {
     return observed;
   }
 
+  /** On the base side, a path into the working checkout is a repository path too. */
+  private repositoryPath(candidate: string): string | undefined {
+    const root = this.paths.sourceRoot;
+    if (inside(root, candidate)) return logical(root, candidate);
+    return this.base?.workingName(candidate);
+  }
+
   private select(candidate: string): EnvSelection {
-    return this.base?.select(candidate) ?? { file: candidate, working: false };
+    const name = this.repositoryPath(candidate);
+    return this.base && name !== undefined
+      ? this.base.select(name)
+      : { file: candidate, working: false };
   }
 
   async snapshot(files: readonly string[]): Promise<Map<string, ViteEnvInput>> {
@@ -118,12 +128,9 @@ export class ViteEnv {
       await Promise.all(
         [...candidates].map(async (candidate) => {
           const { file, working } = this.select(candidate);
-          const root = this.paths.sourceRoot;
-          const name = inside(root, candidate)
-            ? logical(root, candidate)
-            : this.paths.metadataName(
-                await metadataPath(this.paths, candidate),
-              );
+          const name =
+            this.repositoryPath(candidate) ??
+            this.paths.metadataName(await metadataPath(this.paths, candidate));
           const digest =
             file === null ? null : (await setupCandidate(name, file)).digest;
           return [

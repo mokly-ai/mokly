@@ -182,8 +182,8 @@ publish, the workflow downloads the registry artifact and rechecks integrity,
 shasum, file inventory, version, optional `gitHead`, the `latest` dist-tag, and
 npm signatures and provenance. Registry metadata and tarball endpoints can
 become consistent at different times, so recognized missing-version or stale
-dist-tag responses retry the complete check after 2, 4, 8, and 16 seconds, then
-every 30 seconds until the cumulative delay reaches five minutes. Content,
+dist-tag responses retry the complete check after 2, 4, 8, 16, and 30 seconds,
+then every 60 seconds until the cumulative delay reaches 30 minutes. Content,
 provenance, and unexpected transport failures fail closed. The
 [release management contract](./npm-release-management.md) owns Release Please,
 the tags, and the workflow steps; the

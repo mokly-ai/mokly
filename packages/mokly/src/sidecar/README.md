@@ -584,7 +584,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   with comments and trailing commas. Its `parseEsbuildConfig` reads a
   repeated key as esbuild does: the first value, and the joined targets of
   a repeated `paths` pattern. The workspace layout reader keeps the last
-  value.
+  value. `ConfigInputs` leaves out a `paths` pattern without targets, as
+  esbuild does. Such a `paths` map still hides an inherited one, and its
+  `pathKeys` keep each written key for `ServeEditImports`.
+- [`src/sidecar/package-scope.ts`](./package-scope.ts) holds `PackageScope`,
+  which gives the package `type`, the side-effect flag, and the parse options
+  that esbuild applies to a file. It reads them with `parsePackageJson` and
+  `parseEsbuildConfig`, so the first value of a repeated key counts.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
   `resolveSync` add the `moduleResolution.sourcePackages` hint when lookup
@@ -863,7 +869,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   snapshots while the presets of a folder load, and it records the `.env`
   files that Storybook's setup can read.
   [`vite-base-env.ts`](./vite-base-env.ts) selects
-  its historical or working file and resolves committed links.
+  its historical or working file and resolves committed links. Its
+  `workingName` gives the repository path of a candidate that enters the
+  working checkout from outside the extraction.
 - [`vite-config.ts`](./vite-config.ts) loads the app's config in memory on both
   sides with Vite's default loader semantics. A function export receives `serve`
   and `development`. `loadViteConfig` resolves a named file, such as the file
@@ -1035,7 +1043,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   and TypeScript config candidates, and consumed files outside the graph.
   [`vite-invalidation.ts`](./vite-invalidation.ts) compares the last input snapshot
   with the disk. It invalidates virtual, changed, and unsnapshotted modules, or
-  all modules when a directory list changes. [`vite-watch-events.ts`](./vite-watch-events.ts)
+  all modules when a directory list changes.
+  [`vite-configured-targets.ts`](./vite-configured-targets.ts) records whether
+  each workspace target of an importer was a configured file. `compileViteGraph`
+  transforms an importer again when that answer changes for the request.
+  [`vite-watch-events.ts`](./vite-watch-events.ts)
   passes each change to the setup's watcher listeners and to Vite's environment
   containers before transforms run again or the server is replaced in the
   same process.

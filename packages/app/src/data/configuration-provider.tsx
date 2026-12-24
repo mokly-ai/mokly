@@ -14,9 +14,9 @@ import { api, correlationHeader, expectBody } from "../api/client";
 import { asApiError, unexpectedError } from "../api/errors";
 import type { Configuration } from "../api/types";
 
-import { browserSchedule } from "./agent-reader";
-import { useConfigurationRefresh } from "./configuration-refresh";
-import type { ConfigurationSchedule } from "./configuration-refresh";
+import { configurationRefreshMs } from "./configuration-refresh";
+import { browserTabSchedule, useTabRefresh } from "./tab-refresh";
+import type { TabSchedule } from "./tab-refresh";
 import type { Resource } from "./use-resource";
 
 /**
@@ -65,22 +65,16 @@ function sameAnswer(
   );
 }
 
-/** The browser tab's visibility, timers and clock. */
-const browserConfigurationSchedule: ConfigurationSchedule = {
-  ...browserSchedule,
-  now: () => Date.now(),
-};
-
 /**
  * Reads the configuration answer once per page load, beside the session read,
  * so sign in, the viewer, its routes and their waits share one answer that
  * has normally settled before they mount. The answer needs no session, and
  * the API builds it in memory.
  *
- * An open tab reads the answer again, as `configuration-refresh.ts` says, so
- * it learns of a new notice or a changed switch without a reload. Such a read
- * never turns a settled answer back into a pending one, and a failed one
- * changes nothing.
+ * An open tab reads the answer again, as `tab-refresh.ts` says, so it learns
+ * of a new notice or a changed switch without a reload. Such a read never
+ * turns a settled answer back into a pending one, and a failed one changes
+ * nothing.
  *
  * A failed read stays failed, which every surface treats as off, until a
  * surface that uses the answer mounts: that surface reads it again. The
@@ -89,11 +83,11 @@ const browserConfigurationSchedule: ConfigurationSchedule = {
  */
 export function ConfigurationProvider({
   children,
-  schedule = browserConfigurationSchedule,
+  schedule = browserTabSchedule,
 }: {
   children: ReactNode;
   /** The tab's visibility, timers and clock, which a test replaces. */
-  schedule?: ConfigurationSchedule;
+  schedule?: TabSchedule;
 }) {
   const [held, setHeld] = useState<ConfigurationRead>({
     state: { status: "loading" },
@@ -144,7 +138,7 @@ export function ConfigurationProvider({
   );
   useEffect(() => read("page"), [read]);
   const refresh = useCallback(() => read("refresh"), [read]);
-  useConfigurationRefresh(refresh, readAt, schedule);
+  useTabRefresh(refresh, readAt, schedule, configurationRefreshMs);
   const retryFailed = useCallback(() => {
     if (failed.current) read("page");
   }, [read]);

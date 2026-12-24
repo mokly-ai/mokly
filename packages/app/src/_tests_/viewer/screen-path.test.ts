@@ -25,7 +25,7 @@ test("valid entry paths keep their case and share identity", () => {
       catalogueScreen,
     );
     const href = viewerHref("/org/project", state, defaults);
-    assert.equal(href, "/org/project/screens/" + catalogueScreen);
+    assert.equal(href, "/org/project/~/" + catalogueScreen);
     assert.equal(pagePath(href), "/org/project");
   }
 });

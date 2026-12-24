@@ -132,7 +132,6 @@ for (const viewport of ["mobile", "desktop"] as const) {
     ).slice(1);
     assert.deepEqual(headerLinks.map(label), [
       "Docs",
-      "Changelog",
       "Gallery",
       "Pricing",
       "GitHub",
@@ -142,7 +141,6 @@ for (const viewport of ["mobile", "desktop"] as const) {
       headerLinks.map((node) => attribute(node, "data-mokly-link")),
       [
         "marketing-site/docs",
-        "marketing-site/changelog",
         "marketing-site/gallery",
         "marketing-site/pricing",
         undefined,
