@@ -228,11 +228,15 @@ test("Vite keeps the Node environment through transforms, evaluation and renderi
 
 test("Next.js defines each folder's dotenv values and restores the process environment before other hooks", async (context) => {
   const nextConfig = `export default () => ({ env: { MOKLY_NEXT_CONFIG: process.env.NEXT_PUBLIC_MOKLY_LABEL } });`;
-  const main = `export default {
+  const main = `import { createRequire } from 'node:module';
+  const label = () => String(process.env.NEXT_PUBLIC_MOKLY_LABEL);
+  export default {
     framework: { name: '@storybook/nextjs-vite', options: { nextConfigPath: new URL('../next.config.mjs', import.meta.url).pathname } },
     viteFinal(config) { return { ...config, plugins: [...config.plugins, {
       name: 'fixture-restored-env', config() {
-        return { define: { __NEXT_ENV_RESTORED__: JSON.stringify(String(process.env.NEXT_PUBLIC_MOKLY_LABEL)) } };
+        const restored = label();
+        createRequire(import.meta.url)('@next/env').resetEnv();
+        return { define: { __NEXT_ENV_RESTORED__: JSON.stringify(restored + ':' + label()) } };
       },
     }] }; },
   };`;
@@ -259,11 +263,11 @@ test("Next.js defines each folder's dotenv values and restores the process envir
   await installBindings(sidecar, generation);
   assert.equal(
     await renderGraphStory(sidecar, generation, uiStory),
-    "<output>central|central|first|undefined|undefined</output>",
+    "<output>central|central|first|undefined:undefined|undefined</output>",
   );
   assert.equal(
     await renderGraphStory(sidecar, generation, appStory),
-    "<output>app|app|undefined|undefined|undefined</output>",
+    "<output>app|app|undefined|undefined:undefined|undefined</output>",
   );
 });
 

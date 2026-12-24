@@ -20,8 +20,11 @@ export async function withViteRequestEnvironment<T>(
   }
 }
 
-export function restoreEnvironment(snapshot: NodeJS.ProcessEnv): void {
-  for (const name of Object.keys(process.env))
-    if (!Object.hasOwn(snapshot, name)) delete process.env[name];
-  Object.assign(process.env, snapshot);
+export function restoreEnvironment(
+  snapshot: NodeJS.ProcessEnv,
+  target = process.env,
+): void {
+  for (const name of Object.keys(target))
+    if (!Object.hasOwn(snapshot, name)) delete target[name];
+  Object.assign(target, snapshot);
 }

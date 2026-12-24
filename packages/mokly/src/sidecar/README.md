@@ -258,7 +258,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
     does nothing.
   - The `viteFinal` hook of the `@storybook/nextjs-vite` preset runs through
     `withNextPostcss`, also when another preset loads that preset.
-  - The `env` hook of Storybook's common preset gives its result to
+  - The `env` hook of Storybook's common preset runs through
     `replaceStorybookEnv`.
   - The plugin factory of `vite-plugin-storybook-nextjs` gets its `dir` from
     `nextDirectory`. It first calls `refreshNextEnv`, and it passes its plugins
@@ -690,7 +690,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `folderRowBytes`, the marked table's staging charge, within the same
   `EVIDENCE_LIMIT`, and it releases every path at overflow. For the `full`
   audit, it keeps no path and reserves nothing. Its `present` flag tells
-  whether a candidate exists. `collectFolderCandidates` adds the candidates
+  whether a candidate exists. Its `targets` gives each package target and
+  whether it is exact. `collectFolderCandidates` adds the candidates
   of one mapped folder, and at overflow it throws for a placed or unknown
   selection, so each caller fails closed.
   [`src/sidecar/package-folder-lookups.ts`](./package-folder-lookups.ts) holds
@@ -711,6 +712,19 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `finish` returns no evidence when the table passes `EVIDENCE_LIMIT`, holds
   another kind, or fails a fresh read. Otherwise it adds the candidate
   folders to the live lookup directories.
+  [`src/sidecar/folder-order.ts`](./folder-order.ts) holds `FolderOrder`, which
+  `ServeEditImports` gives to the folder recorder. `accept` calls its `place`
+  for each target of a selection, and withholds the marker when neither a
+  target nor an `exact` target outside the folder checks reaches the module.
+  For a workspace source, `place` reads the built file from the `remapped` map
+  of `WorkspaceSources`, so it records no new lookup.
+  After `resolutionInputs`, `bundleRecipe` calls `ServeEditImports.ordered`.
+  Its `FolderOrder.skippedLinks` reads the recorded listings under the paths
+  that `resolutionInputs` gave to `listed`. `ordered` adds a link entry with
+  its own path as target for each earlier candidate that is a skipped link. For
+  any other earlier candidate it withholds the marker.
+  [`src/sidecar/folder-candidate-order.ts`](./folder-candidate-order.ts) gives
+  the candidate order and the name folding of esbuild 0.28.2.
 - [`src/sidecar/pnp-locations.ts`](./pnp-locations.ts) holds `PnpLocations`,
   the shared catalogue of PnP package roots. On first use, it reads the
   present PnP state file through `PhysicalInputs` and parses it with `pnpJson`
@@ -877,6 +891,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   per candidate during setup. Its `ViteEnv.storybook` also serves these
   snapshots while the presets of a folder load, and it records the `.env`
   files that Storybook's setup can read.
+  During `ViteEnv.storybookDotenv`, a dotenv read of Storybook's loader gives
+  the file with the same name in the folder's working directory.
   [`vite-base-env.ts`](./vite-base-env.ts) selects
   its historical or working file and resolves committed links. Its
   `workingName` gives the repository path of a candidate that enters the
@@ -1144,19 +1160,24 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   functions that the adapter modules of `storybook-load.ts` call.
   `withStorybookPresets` keeps the setup of the loading folder in an
   `AsyncLocalStorage`, so each adapter acts only during that load.
-  `replaceStorybookEnv` gives the `env` result of Storybook's common preset
-  the folder's `STORYBOOK_*` values. The `env` hooks of the framework, the
-  addons, and `main.*` then run in Storybook's order. `withNextPostcss` hides
+  `replaceStorybookEnv` runs the `env` hook of Storybook's common preset under
+  `ViteEnv.storybookDotenv`, so that Storybook's dotenv loader reads the files
+  of the folder's working directory in place of those of the source root. It
+  then gives the result the folder's `STORYBOOK_*` values. The `env` hooks of
+  the framework, the addons, and `main.*` then run in Storybook's order.
+  `withNextPostcss` hides
   the Vite root and the PostCSS config path from the `viteFinal` hook of the
   `@storybook/nextjs-vite` preset, so that hook repairs no PostCSS file on
   disk. It then adds the in-memory repair to the result of the hook.
   `nextDirectory` resolves the `dir` of the Next.js plugins from the folder's
   Storybook working directory, which is also its default.
   `refreshNextEnv` loads the Next.js dotenv files of that directory into each
-  copy of `@next/env` before the Next.js config loads. Next.js keeps a value
-  that `process.env` already has, so `refreshNextEnv` first removes the values
-  that Storybook's common preset loaded from the dotenv files of the source
-  root. It puts them back when the source root is the working directory.
+  copy of `@next/env` before the Next.js config loads. `@next/env` loads
+  each project over the process values that its first load saw. So
+  `loadNextEnv` first replaces those values with the current ones, which hold
+  the values of Storybook's dotenv loader for this folder. After the presets
+  load, `loadStorybookVite` gives `@next/env` the process values from before
+  the setup again.
   `captureNextEnv` runs the `config` hook of `vite-plugin-storybook-nextjs-env`
   while those values are in `process.env`, and the plugin gives that result
   again when Vite calls the hook.
