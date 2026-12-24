@@ -4,6 +4,8 @@ import { test } from "node:test";
 import { isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import type { PropSchema } from "@mokly/model";
+
 import { encodeProps } from "../src/components/codec.js";
 import { CONTROLS_COPY } from "../src/shell/component_controls_copy.js";
 import {
@@ -188,6 +190,29 @@ test("saved props without fields name the reason and every control's value", () 
     assert.doesNotMatch(markup, /<input|<table|Reset to|edited/);
     assert.deepEqual(buttons(node), []);
   }
+});
+
+test("saved props show Not set for an unset prop with an inherited name", () => {
+  assert.match(
+    html(
+      "published",
+      {},
+      {
+        shown: {
+          ...target,
+          propSchema: {
+            type: "object",
+            additionalProperties: false,
+            properties: { toString: { type: "string" } },
+          } as unknown as PropSchema,
+          props: encodeProps({}),
+          controls: { toString: { kind: "text" as const } },
+          controlOrder: ["toString"],
+        },
+      },
+    ),
+    /<dt class="mbk-reset">toString<\/dt><dd class="mbk-reset"><code class="mbk-reset">Not set<\/code><\/dd>/,
+  );
 });
 
 test("under the fields, the form lists the props that no control edits, and the slots", () => {
