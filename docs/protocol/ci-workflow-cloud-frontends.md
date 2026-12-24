@@ -88,7 +88,10 @@ Actions event policy allows it.
 
 A deploy, a removal, or a comment changes nothing when, just before the
 change, the pull request no longer has the state and the head commit that the
-change needs. A deploy publishes static files only. It removes a Pages
+change needs. A deploy or a removal takes its Cloudflare branch,
+`pr-<number>`, from this late check of the pull request, never from the job
+that unpacks the record. So that job cannot name the production branch. A
+deploy publishes static files only. It removes a Pages
 Function, `_worker.js` as a file or a folder, and its routes, `_routes.json`,
 from the upload, with a warning for each. It keeps `_headers` and
 `_redirects`. Each deploy gives Cloudflare the head commit of the pull

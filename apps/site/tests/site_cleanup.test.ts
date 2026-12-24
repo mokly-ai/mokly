@@ -31,7 +31,7 @@ const listed = (result: unknown[], totalPages = 1) => ({
 });
 
 test("cleanup deletes only the PR branch across every response page", async (t) => {
-  assert.equal(step.env?.PREVIEW_BRANCH, "${{ needs.check.outputs.branch }}");
+  assert.equal(step.env?.PREVIEW_BRANCH, "${{ steps.closed.outputs.branch }}");
   const result = await cleanup(t, [
     {
       body: listed(
