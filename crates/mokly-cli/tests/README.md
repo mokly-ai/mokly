@@ -100,6 +100,9 @@ Serve printed and that `list_entries` ends with the rebuild line for the
 failure.
 [`serve_process/program_lookup_tests.rs`](./serve_process/program_lookup_tests.rs)
 checks that Serve starts no `git` that only an empty `PATH` entry reaches.
+[`serve_process/browser_opener_tests.rs`](./serve_process/browser_opener_tests.rs)
+checks on Linux that `serve --open` starts the browser opener in its own
+process group.
 
 [`serve_process/lifeline_tests.rs`](./serve_process/lifeline_tests.rs) runs
 JSON Serve with `MOKLY_LIFELINE=stdin`. Like the other tests of the
