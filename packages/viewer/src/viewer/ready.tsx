@@ -101,19 +101,27 @@ export const ReadyViewer = memo(function ReadyViewer(props: ReadyProps) {
     () => shellCatalogueModel(loaded.index, new Map()),
     [loaded.index],
   );
+  // A later source keeps the shell, whose route then shows what it lacks.
+  const [first] = useState(props.shown.source);
+  const later = props.shown.source !== first;
   const normalized = useMemo(() => {
+    const selection = props.selection ??
+      resume?.selection ?? { ...defaultSelection, ...defaults };
     try {
-      const selection = props.selection ??
-        resume?.selection ?? { ...defaultSelection, ...defaults };
-      return live
-        ? readSelection(selection)
-        : normalizeSelection(model, selection);
+      if (live) return readSelection(selection);
+      try {
+        return normalizeSelection(model, selection);
+      } catch (error) {
+        if (later && error instanceof UnavailableSelectionError)
+          return readSelection(selection);
+        throw error;
+      }
     } catch (error) {
       // Other errors come from the catalogue, so the catcher shows its failure.
       if (error instanceof UnavailableSelectionError) return undefined;
       throw error;
     }
-  }, [model, live, resume, props.selection, defaults]);
+  }, [model, live, later, resume, props.selection, defaults]);
   const reported = useRef(false);
   const { callbacks } = props;
   useEffect(() => {

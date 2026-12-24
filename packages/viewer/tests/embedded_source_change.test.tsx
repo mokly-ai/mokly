@@ -237,3 +237,39 @@ test("a detail that the live source answers after the change to stored screens c
   assert.deepEqual(stage.frameOrigins(), [STORED_ORIGIN]);
   assert.deepEqual(errors, []);
 });
+
+test("a removed record that the stored screens do not hold keeps the shell after live screens stop, which shows that the item is not found", async (t) => {
+  const serve = editableEmbeddedServe(5);
+  registerServeDom(t, serve);
+  const shared = {
+    frameAdapter: stubFrameAdapter,
+    onSelectionChange() {},
+    selection: {
+      screenPath: COMPONENT_PATH,
+      snapshotId: "a".repeat(64),
+      view: "all",
+      viewport: "desktop",
+      colorScheme: "light",
+      search: "",
+      tags: [],
+    },
+  } as const;
+  const view = render(<MoklyViewer {...liveSource(serve)} {...shared} />);
+  await act(flush);
+  await act(flush);
+  const shell = view.container.querySelector("[data-mokly-shell]");
+  assert.ok(shell);
+
+  await act(async () => {
+    view.rerender(<MoklyViewer {...storedSource(serve)} {...shared} />);
+    await flush();
+  });
+  assert.ok(
+    view.container.querySelector("[data-mokly-shell]") === shell,
+    "The shell stays mounted",
+  );
+  assert.match(
+    view.container.querySelector("[data-mokly-shell]")?.textContent ?? "",
+    /Item not found/,
+  );
+});
