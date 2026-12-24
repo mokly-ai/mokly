@@ -847,12 +847,12 @@ changed.
   leaves it out. Between two other lines of the text of a failure, a match reads
   the cut text, such as `: `, or all that prints in its place, such as the line
   break and a line that is not part of the text. Each other break is fixed copy.
-  `Message::in_place_of` adds other words that print in the place of a part of
-  the text of a failure, and a match reads the text or the words, never both. In
-  the error of a failed command,
-  [`src/recovery_output.rs`](./src/recovery_output.rs) and
-  [`src/static_errors.rs`](./src/static_errors.rs) use it for the words between
-  two causes, so a secret that spans `; render shutdown failed: ` matches.
+  `Message::in_place_of` adds words that print in the place of a part of the text
+  of a failure. In the error of a failed command,
+  [`src/recovery_output.rs`](./src/recovery_output.rs) uses it for the joining
+  words of a combined failure and for the notice `build cancelled`, and
+  [`src/static_errors.rs`](./src/static_errors.rs) uses it for its own
+  sentences, entry lists, and viewer hint.
   `Redactor::redact` hides each secret occurrence that reads input in one of
   two texts of the message, which
   [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the text

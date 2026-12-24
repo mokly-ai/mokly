@@ -110,10 +110,13 @@ pub(crate) fn shutdown_failed(primary: Message, shutdown: &BuildError) -> Messag
 }
 
 /// The cancelled notice in the place of the text of a cancelled failure. The
-/// text of [`BuildError::Cancelled`] is the notice itself.
+/// text of a plain cancellation is the notice itself, after its tags.
 pub(crate) fn cancelled(error: &BuildError) -> Message {
     match error {
-        BuildError::Cancelled => cause(error),
+        BuildError::Cancelled
+        | BuildError::Static {
+            source: Error::Cancelled,
+        } => cause(error),
         _ => Message::new().in_place_of(&untagged(&error.to_string()), BUILD_CANCELLED),
     }
 }

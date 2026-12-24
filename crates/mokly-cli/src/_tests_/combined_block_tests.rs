@@ -94,6 +94,12 @@ fn a_secret_across_the_joining_words_of_a_failure_block_is_hidden() {
             "cancelled; render shutdown failed: [mokly-cli/build] Build",
             "[mokly/build-invalid] build cancelled\nRender shutdown failed: Build or reinstall the matching @mokly/viewer package.\n",
         ),
+        (
+            "a secret of Mokly's words only, after a cancelled static output",
+            shutdown(output(Error::Cancelled), BuildError::Viewer),
+            "cancelled; render shutdown failed: [mokly-cli/build] Build",
+            "[mokly/build-invalid] build cancelled\nRender shutdown failed: Build or reinstall the matching @mokly/viewer package.\n",
+        ),
     ];
     for (case, error, secret, expected) in cases {
         assert_eq!(block(&error, Some(secret)), expected, "{case}");
