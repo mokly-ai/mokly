@@ -132,6 +132,13 @@ export interface CanonicalCandidate {
   missing: boolean;
 }
 
+export interface ModulePathOptions {
+  mappedTargetHint: true;
+  selected?: CanonicalCandidate;
+  /** Hear each target of the workspace source rule, and whether it is configured. */
+  workspaceTarget?: (file: string, configured: boolean) => void;
+}
+
 export async function canonicalCandidate(
   file: string,
 ): Promise<CanonicalCandidate> {
