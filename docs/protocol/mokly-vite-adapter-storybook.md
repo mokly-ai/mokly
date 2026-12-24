@@ -70,27 +70,35 @@ Storybook:
 - The values of a folder are the `STORYBOOK_*` values that Vite loads for the
   folder's parent, as for a Vite build of that directory.
 - They replace only the `STORYBOOK_*` values that Storybook's common preset
-  reads for the source root.
+  gives.
 - Each other `env` preset, such as one of `main.*`, an addon, or the
   framework, then sets its values in Storybook's preset order.
+- Storybook's common preset also loads the dotenv files of the folder's parent,
+  and not those of the source root, into the process environment. Storybook's
+  loader reads them in its own order, and it keeps each value that the process
+  already has. The later hooks of the presets, such as `viteFinal`, read these
+  values under every framework.
 - After the presets of a folder load, the process environment is the same as
   before.
 
 A read of one `import.meta.env.STORYBOOK_{name}` value gives the value of the
 folder. Each other read of `import.meta.env`, also a read of the whole object,
 gives the value that Vite gives for the setup of the folder, such as its
-`VITE_*` values and `MODE`. Under `@storybook/nextjs-vite`, Next.js loads
+`VITE_*` values and `MODE`. Under `@storybook/nextjs-vite`, Next.js then loads
 the dotenv files of the [Next.js project](#storybooks-merged-setup) of each
-folder. The dotenv values of the source root do not replace them, unless the
-source root is the parent of the folder. The Next.js config of the setup
-reads these values. The env values that the framework defines for the stories
-of the folder hold them too, and no values of another folder.
+folder. A value that Storybook's loader read from the folder's parent wins over
+these files. So a name in both `.env.development` and `.env.local` has the
+value of `.env.development`, as in the folder's own Storybook. The Next.js
+config of the setup reads these values. The env values that the framework
+defines for the stories of the folder hold them too, and no values of another
+folder.
 
 Decision: each folder gets the values that its own Storybook reads when it
-runs from its package, and the `env` presets keep their values. Rejected: one
+runs from its package, and the `env` presets keep their values. Storybook's
+own loader reads the files, so its order and its syntax hold. Rejected: one
 set of values from the source root for every folder, Vite's values without
-Storybook's env plugin, which drop the values of `env` presets, and a process
-for each folder.
+Storybook's env plugin, which drop the values of `env` presets, a process
+for each folder, and a copy of the file order of Storybook's loader.
 
 Decision: Vite builds `import.meta.env` for each setup, and only the reads of
 named `STORYBOOK_*` values get Storybook's values. Storybook's definition of

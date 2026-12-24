@@ -16,8 +16,8 @@ interface StorybookPresetSetup {
   /** The directory where the folder's own Storybook starts. */
   workingDirectory: string;
   env: Record<string, string>;
-  /** Whether Storybook's own dotenv load reads the folder's working directory. */
-  readsWorkingDirectory: boolean;
+  /** Run Storybook's own dotenv load on the files of the working directory. */
+  loadDotenv<T>(load: () => Promise<T>): Promise<T>;
   /** The process values that Storybook's own dotenv load added. */
   dotenv: Map<string, string | undefined>;
   repairPostcss(config: InlineConfig): Promise<InlinePostcss | undefined>;
@@ -32,14 +32,14 @@ export function withStorybookPresets<T>(
   return active.run(setup, run);
 }
 
-/** Replace only the common preset's contribution to Storybook's dotenv values. */
+/** Give the common preset the dotenv values of the folder's working directory. */
 export async function replaceStorybookEnv(
-  result: Promise<Record<string, unknown>>,
+  load: () => Promise<Record<string, unknown>>,
 ) {
   const setup = active.getStore();
+  if (!setup) return load();
   const previous = { ...process.env };
-  const values = await result;
-  if (!setup) return values;
+  const values = await setup.loadDotenv(load);
   for (const [name, value] of Object.entries(process.env))
     if (!Object.hasOwn(previous, name)) setup.dotenv.set(name, value);
   return env(values, { moklyStorybookEnv: setup.env });
@@ -81,7 +81,7 @@ export function refreshNextEnv(
 ): void {
   const setup = active.getStore();
   if (!setup) return;
-  // Next.js keeps each value that the process already has over its own files.
+  // Next.js gives each later folder the process values that its first load saw.
   const dotenv = [...setup.dotenv].filter(
     ([name, value]) => process.env[name] === value,
   );
@@ -102,8 +102,7 @@ export function refreshNextEnv(
     }
   }
   pluginEnv.loadEnvConfig(directory, development, undefined, true);
-  if (setup.readsWorkingDirectory)
-    Object.assign(process.env, Object.fromEntries(dotenv));
+  Object.assign(process.env, Object.fromEntries(dotenv));
 }
 
 /** Read Next.js env defines before the preset scope restores process.env. */

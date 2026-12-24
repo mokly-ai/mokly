@@ -143,9 +143,9 @@ test("the Storybook setup makes Vite resolve server imports with the storybook c
 test("the Storybook env preset uses the folder dotenv values and Vite builds the env object", async (context) => {
   const fixture = await storySidecar(context, {
     ".env":
-      "STORYBOOK_MOKLY_FOREIGN=root\nVITE_MOKLY_LABEL=root\nMOKLY_PRESET_LEAK=root\n",
+      "STORYBOOK_MOKLY_FOREIGN=root\nVITE_MOKLY_LABEL=root\nMOKLY_PRESET_LEAK=root\nMOKLY_PRESET_OWN=root\n",
     "packages/ui/.env":
-      "STORYBOOK_MOKLY_FOLDER=base\nVITE_MOKLY_LABEL=folder\n",
+      "STORYBOOK_MOKLY_FOLDER=base\nVITE_MOKLY_LABEL=folder\nMOKLY_PRESET_OWN=folder\n",
     "packages/ui/.env.development.local": "STORYBOOK_MOKLY_FOLDER=local\n",
     [`${folder}/addon.mjs`]: `export const env = (values) => ({ ...values, STORYBOOK_MOKLY_ADDON: 'addon' });`,
     [`${folder}/main.ts`]: storyMain(
@@ -153,7 +153,7 @@ test("the Storybook env preset uses the folder dotenv values and Vite builds the
       undefined,
       `
       addons: [new URL('./addon.mjs', import.meta.url).pathname],
-      env: (values) => ({ ...values, STORYBOOK_MOKLY_MAIN: 'main' }),`,
+      env: (values) => ({ ...values, STORYBOOK_MOKLY_MAIN: ['main', process.env.MOKLY_PRESET_LEAK, process.env.MOKLY_PRESET_OWN].join(':') }),`,
     ),
     [story]: storySource(`[
       import.meta.env.STORYBOOK_MOKLY_FOLDER, import.meta.env.STORYBOOK_MOKLY_ADDON,
@@ -165,7 +165,7 @@ test("the Storybook env preset uses the folder dotenv values and Vite builds the
   const result = await fixture.compile();
   assert.equal(
     await renderStory(fixture.worker.sidecar, result),
-    "<output>local|addon|main|undefined|development|folder|folder|undefined|undefined</output>",
+    "<output>local|addon|main::folder|undefined|development|folder|folder|undefined|undefined</output>",
   );
 });
 
@@ -195,18 +195,20 @@ for (const [name, options] of [
         "FIXTURE_VALUE=root\nFIXTURE_ROOT=root\nNEXT_PUBLIC_FIXTURE=root\n",
       "packages/ui/next.config.mjs": project("folder"),
       "packages/ui/.env": "FIXTURE_VALUE=folder\nNEXT_PUBLIC_FIXTURE=folder\n",
+      "packages/ui/.env.development": "NEXT_PUBLIC_ORDER=development\n",
+      "packages/ui/.env.local": "NEXT_PUBLIC_ORDER=local\n",
       [`${folder}/main.ts`]: `export default {
         framework: { name: '@storybook/nextjs-vite', options: ${options} },
         stories: ['../specs/*.stories.tsx'],
       };`,
       [story]: storySource(
-        "process.env.FIXTURE_CONFIG + '|' + process.env.NEXT_PUBLIC_FIXTURE",
+        "[process.env.FIXTURE_CONFIG, process.env.NEXT_PUBLIC_FIXTURE, process.env.NEXT_PUBLIC_ORDER].join('|')",
       ),
     });
     const result = await fixture.compile();
     assert.equal(
       await renderStory(fixture.worker.sidecar, result),
-      "<output>folder:folder:undefined|folder</output>",
+      "<output>folder:folder:undefined|folder|development</output>",
     );
     await fixture.write("packages/ui/next.config.js", project("preferred"));
     await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
