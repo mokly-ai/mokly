@@ -80,6 +80,22 @@ const paletteRadii: Record<DocumentPalette, Partial<typeof sharedUiRadii>> = {
   paper: {},
 };
 
+/** A colour at `percent` opacity, as the `rgba()` text that Firna takes. */
+function translucent(color: string, percent: number): string {
+  return `rgba(${channels(color)?.join(", ")}, ${percent / 100})`;
+}
+
+/**
+ * What every dialog, panel and sheet lays over the page: the scrim of the
+ * Overlay role, which is the Canvas ink at 24% in light and the Canvas
+ * background at 60% in dark. The Canvas depth sheet of the drawings mixes the
+ * same colours as `--fo-canvas-scrim`.
+ */
+const scrims: Record<SharedUiScheme, string> = {
+  light: translucent(tokens.color.light.text, 24),
+  dark: translucent(tokens.color.dark.background, 60),
+};
+
 /**
  * The dark scheme extends the dark preset, including package-owned chart
  * roles; a theme built from the light preset with only `scheme` changed is
@@ -95,6 +111,7 @@ function theme(
       colors: sharedUiColors(scheme, palette),
       fonts: { sans: fonts.sans, mono: fonts.mono },
       radii: { ...sharedUiRadii, ...paletteRadii[palette] },
+      scrim: scrims[scheme],
     },
     scheme === "dark" ? darkSharedUiTheme : defaultSharedUiTheme,
   );
