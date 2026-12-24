@@ -32,7 +32,6 @@ async function drawBar(slots: ViewerSlots, compact: boolean) {
   render(
     createElement(CompactBarProvider, {
       compact,
-      labels: true,
       children: createElement(
         Fragment,
         null,

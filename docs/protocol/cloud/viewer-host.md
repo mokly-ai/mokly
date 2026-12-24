@@ -167,7 +167,8 @@ its Project group:
   [command palette](./viewer-chrome-palette.md#opening), as the publication
   pill does.
 - Shift+H, labelled `History`, opens History in the palette, as its control
-  in the bar does.
+  in the bar does. That control's
+  [key hint](../mokly-shell-key-sheet.md#key-hints) names Shift+H.
 
 Each key follows the package's key rules, the off switch included, so the
 cloud binds no key listener of its own. The host marks all three with

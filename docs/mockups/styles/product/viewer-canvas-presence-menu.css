@@ -7,7 +7,7 @@
    `data-color-scheme`. */
 
 /* The open control is the anchor of its menu. The menu stands under it with
-   its end edge on the control's end edge, wherever History's label or the
+   its end edge on the control's end edge, wherever the
    other people move the control. Only one composition of the bar shows, so
    one anchor name serves both. */
 [data-color-scheme] .fo-presence-open {
@@ -15,8 +15,8 @@
 }
 
 /* A browser without anchor positioning keeps the offset of the open control
-   on a bar where History draws its clock alone: after the people, the full
-   bar's end slot holds History's clock, Share and the avatar, and the
+   from the bar's end: after the people, the full
+   bar's end slot holds History, Share and the avatar, and the
    compact bar holds More. `fo-presence-menu-avatar` names the stack's last
    avatar and `fo-presence-menu-overflow` the overflow. */
 [data-color-scheme] .fo-presence-menu-layer.fo-full-bar-only {

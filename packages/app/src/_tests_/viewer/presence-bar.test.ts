@@ -51,7 +51,6 @@ async function drawn(compact: boolean, part: ReactNode): Promise<string> {
       theme: paletteUiTheme("light"),
       children: createElement(CompactBarProvider, {
         compact,
-        labels: true,
         children: part,
       }),
     }),

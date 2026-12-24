@@ -8,8 +8,13 @@
  * `-` as `−`.
  */
 
-/** The platform whose modifiers a cap draws. */
-export type KeyPlatform = "apple" | "other";
+import type { KeyPlatform } from "./key-platform.js";
+
+export {
+  keyPlatform,
+  useKeyPlatform,
+  type KeyPlatform,
+} from "./key-platform.js";
 
 /** A modifier of a key name. */
 type KeyModifier = "Ctrl" | "Mod" | "Shift";

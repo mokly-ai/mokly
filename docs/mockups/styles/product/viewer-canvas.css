@@ -14,3 +14,13 @@
   --fo-canvas-bar-end: var(--mk-space-3);
   --fo-canvas-compact-end: var(--mk-space-2);
 }
+
+/* History under the pointer, as its hover drawing shows it: the wash that the
+   Button draws while a pointer hovers it, and the anchor of its key
+   tooltip. */
+[data-color-scheme] .fo-history-hovered {
+  position: relative;
+  display: flex;
+  border-radius: var(--mk-radius-chrome);
+  background: var(--mk-color-surface-muted);
+}

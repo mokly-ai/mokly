@@ -66,6 +66,26 @@ test("an icon-only Button draws its icon alone, named and titled by its label", 
   assert.equal(attribute(around, "style"), "display:contents");
 });
 
+test("an icon-only Button draws the large icon in the box of its own size", () => {
+  const props = {
+    label: "History",
+    tone: "quiet",
+    size: "sm",
+    icon: "history",
+    iconOnly: true,
+  } as const;
+  for (const [largeIcon, icon] of [
+    [false, "14"],
+    [true, "18"],
+  ] as const) {
+    const button = drawn({ ...props, largeIcon });
+    const [glyph] = elements(button, (element) => element.tagName === "svg");
+    assert.ok(glyph);
+    assert.equal(attribute(glyph, "width"), icon);
+    assert.match(attribute(button, "style") ?? "", /height:30px.*width:30px/);
+  }
+});
+
 test("a caller's accessible name names and titles an icon-only Button", () => {
   const button = drawn({
     label: "Settings",
