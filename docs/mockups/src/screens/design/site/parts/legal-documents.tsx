@@ -25,7 +25,7 @@ export interface LegalDocument {
 
 /** The Terms of Service. */
 export const TERMS: LegalDocument = {
-  effective: "2026-12-23",
+  effective: "2026-12-24",
   file: "legal/terms.md",
   introduction:
     "These Terms of Service govern your access to and use of Mokly Cloud.",
@@ -66,7 +66,7 @@ export const TERMS: LegalDocument = {
 
 /** The Privacy Policy. */
 export const PRIVACY: LegalDocument = {
-  effective: "2026-12-23",
+  effective: "2026-12-24",
   file: "legal/privacy.md",
   introduction: "This Privacy Policy explains how Mokly handles personal data.",
   sections: [
@@ -142,7 +142,7 @@ export const COMPLAINTS: LegalDocument = {
 
 /** The security summary. */
 export const SECURITY: LegalDocument = {
-  effective: "2026-12-23",
+  effective: "2026-12-24",
   file: "legal/security.md",
   introduction:
     "This page summarises how Mokly protects account, project, repository and publication data.",

@@ -56,9 +56,9 @@ test("each legal route has a Markdown source without MDX", () => {
 test("every checked-in legal document parses with its approved effective date", () => {
   const approved = {
     complaints: "2026-12-23",
-    privacy: "2026-12-23",
-    security: "2026-12-23",
-    terms: "2026-12-23",
+    privacy: "2026-12-24",
+    security: "2026-12-24",
+    terms: "2026-12-24",
   };
   for (const id of POLICY_IDS) {
     const parsed = legalSchema.parse(document(id).frontmatter);
