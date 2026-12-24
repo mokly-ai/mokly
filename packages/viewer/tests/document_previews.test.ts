@@ -86,6 +86,13 @@ test("removed preview metadata rejects an invalid response", async (t) => {
     "an unsuccessful status": () => metadata(endpoint, { status: 404 }),
     "another content type": () =>
       metadata(endpoint, { headers: { "content-type": "text/plain" } }),
+    "a body cancel that throws": () => {
+      const response = metadata(endpoint, { status: 404 });
+      response.body!.cancel = () => {
+        throw new Error("host cleanup failed");
+      };
+      return response;
+    },
   };
   const signal = new AbortController().signal;
   for (const [name, answer] of Object.entries(cases)) {
@@ -143,10 +150,7 @@ test("rejected removed preview metadata does not wait for its body cancel", asyn
         return cancelled;
       },
     });
-    const response = new Response(body, {
-      status: 404,
-      headers: { "content-type": "application/json" },
-    });
+    const response = new Response(body, { status: 404 });
     Object.defineProperty(response, "url", { value: endpoint });
     return response;
   };
