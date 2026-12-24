@@ -37,6 +37,8 @@ impl Arena {
     ) -> Option<Arc<Read>> {
         self.value(resident, kind, route, None, Input::Actual(identity))
     }
+    /// Read a missing identity with no `inputs` lock held, and keep the first identity
+    /// that a worker inserts for each input.
     fn value(
         &self,
         resident: &Arc<Resident>,
@@ -47,11 +49,25 @@ impl Arena {
     ) -> Option<Arc<Read>> {
         let guard = self.data.read().unwrap_or_else(|error| error.into_inner());
         let data = guard.as_ref()?;
+        let key = (kind, Arc::from(route));
+        let identity = match input {
+            Input::Current(generation) => {
+                if let Some(value) = data
+                    .inputs
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner())
+                    .get(&key)
+                {
+                    return value.clone();
+                }
+                generation.validation_identity(kind, route)
+            }
+            Input::Actual(identity) => identity,
+        };
         let mut inputs = data
             .inputs
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        let key = (kind, Arc::from(route));
         if let Some(value) = inputs.get(&key) {
             if let Input::Actual(identity) = input
                 && value.as_ref().map(|read| read.identity) != identity
@@ -73,10 +89,6 @@ impl Arena {
             return None;
         }
         data.input_bytes.fetch_add(index_bytes, Ordering::Relaxed);
-        let identity = match input {
-            Input::Current(generation) => generation.validation_identity(kind, route),
-            Input::Actual(identity) => identity,
-        };
         let read = identity.and_then(|identity| {
             if let Some(previous) = previous
                 && previous.identity == identity
@@ -184,3 +196,7 @@ impl Arena {
 pub(crate) fn arena_bytes() -> usize {
     mem::size_of::<Arena>() + 384
 }
+
+#[cfg(test)]
+#[path = "_tests_/validation_inputs_tests.rs"]
+mod validation_inputs_tests;
