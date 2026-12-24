@@ -7,7 +7,6 @@ import type { Project } from "../../../api/types";
 import { commentsAccess, probeAnswer } from "../../../viewer/comments/access";
 import { thread } from "../../data/comment-fixtures";
 import { session } from "../../session/fixture";
-import { publication } from "../fixtures";
 import { project as privateProject } from "../stage-view-fixtures";
 
 /** A public project whose reads prove no member access for the reader. */
@@ -36,7 +35,7 @@ function access(over: Partial<Parameters<typeof commentsAccess>[0]> = {}) {
   return commentsAccess({
     session: session(true),
     project: reviewed,
-    publication: publication(),
+    commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
     agentStage: false,
     probe: undefined,
     ...over,
@@ -64,13 +63,10 @@ test("on a public project the first list read is the probe, and nothing shows un
   assert.equal(access({ probe: "none" }), "hidden");
 });
 
-test("comments need a ready publication outside an agent branch's stage", () => {
+test("comments need the commit of the shown screens outside an agent branch's stage", () => {
   const member = { ...reviewed, canStartAgents: true };
-  assert.equal(access({ project: member, publication: undefined }), "hidden");
-  assert.equal(
-    access({ project: member, publication: publication({ state: "failed" }) }),
-    "hidden",
-  );
+  assert.equal(access({ project: member, commit: undefined }), "hidden");
+  assert.equal(access({ project: member, commit: null }), "hidden");
   assert.equal(access({ project: member, agentStage: true }), "hidden");
 });
 

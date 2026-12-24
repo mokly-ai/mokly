@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import type {
-  Project,
-  Publication,
-  PullRequest,
-  Session,
-} from "../../api/types";
+import type { Project, PullRequest, Session } from "../../api/types";
 import { listScreenThreads } from "../../data/comments";
 import type { Thread, ThreadReference } from "../../data/comments";
 import { everyPullRequest } from "../../data/publications";
@@ -16,6 +11,7 @@ import type {
   ThreadWatchRead,
   ThreadWatchScope,
 } from "../../data/use-thread-watch";
+import type { ShownCommit } from "../shown-commit";
 
 import { commentsAccess, probeAnswer } from "./access";
 import { useThreadAddress } from "./address";
@@ -24,7 +20,7 @@ import { threadHome } from "./entries";
 import type { CommentEntries } from "./entries";
 import { useOpenThread } from "./use-open-thread";
 
-/** What the comments know of the shown publication and its reader. */
+/** What the comments know of the shown screens and their reader. */
 export interface CommentsReads {
   /** Whether the reader sees comments here. */
   shown: boolean;
@@ -33,7 +29,7 @@ export interface CommentsReads {
   watch: ThreadWatchRead;
   /** The open thread of the address. */
   thread: Thread | undefined;
-  /** The displayed publication's reference. */
+  /** The reference of the address, whose threads the list holds. */
   reference: ThreadReference | undefined;
 }
 
@@ -49,8 +45,8 @@ export function useCommentsReads(input: {
   /** Absent for a reader who is not signed in. */
   session: Session | undefined;
   project: Project;
-  publication: Publication | undefined;
-  agentStage: boolean;
+  /** The reference and the commit of the shown screens. */
+  shown: ShownCommit | null | undefined;
   entries: CommentEntries;
   screen: string | undefined;
   pathname: string;
@@ -58,7 +54,7 @@ export function useCommentsReads(input: {
   current: boolean;
   selectScreen: (screen: string) => void;
 }): CommentsReads {
-  const { project, publication, entries, screen } = input;
+  const { project, shown: place, entries, screen } = input;
   const [probe, setProbe] = useState<{ project: string; member: boolean }>();
   const answered =
     probe?.project !== project.id
@@ -66,7 +62,13 @@ export function useCommentsReads(input: {
       : probe.member
         ? ("member" as const)
         : ("none" as const);
-  const access = commentsAccess({ ...input, probe: answered });
+  const access = commentsAccess({
+    session: input.session,
+    project,
+    commit: place?.commit,
+    agentStage: place?.agentBranch === true,
+    probe: answered,
+  });
   const address = useThreadAddress(input.pathname);
   const named = address.thread !== undefined;
   const following =
@@ -74,8 +76,8 @@ export function useCommentsReads(input: {
       ? access !== "hidden" && named
       : access === "probing" ||
         (access === "shown" && (input.current || named));
-  const branch = publication?.branch ?? undefined;
-  const number = publication?.pullRequest?.number;
+  const branch = place?.branch;
+  const number = place?.pullRequest ?? undefined;
   const scope = useMemo((): Omit<ThreadWatchScope, "entry"> | undefined => {
     if (branch === undefined) return undefined;
     return {
@@ -120,8 +122,9 @@ export function useCommentsReads(input: {
 }
 
 /**
- * The state of the pull request that the shown publication names. The
- * address can name another one, so the viewer then reads the state.
+ * The state of the pull request that the address names, from its row in
+ * `listPullRequests`: the route's row when it holds that pull request, else
+ * the viewer's own read of the list.
  */
 export function useCommentPullState(input: {
   project: Project;

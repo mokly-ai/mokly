@@ -140,7 +140,7 @@ export function ViewerScreen({
     placement,
     menu: menus.people,
     menuOpen: menus.slots.menuOpen,
-    catalogue: catalogue.hosted,
+    index: catalogue.index,
     go: screenGo,
     open: guard.follow,
   });
@@ -237,7 +237,7 @@ export function ViewerScreen({
       agent={agent}
       comments={comments}
       panel={tabs.panel}
-      presence={catalogue.hosted?.kind === "live" ? undefined : presence.store}
+      presence={presence.store}
     />
   );
 

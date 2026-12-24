@@ -14,7 +14,6 @@ import { useCommentsReads } from "../../../viewer/comments/use-comments-reads";
 import { shownScreen } from "../../data/comment-fixtures";
 import { session } from "../../session/fixture";
 import { directReviewer } from "../agent-access-fixtures";
-import { publication } from "../fixtures";
 
 const path = "/acme/shop/branches";
 const named = "?branch=main&thread=0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b";
@@ -36,13 +35,18 @@ function comments(t: TestContext, reader: Session | undefined) {
   window.history.replaceState(null, "", path + named);
   t.after(() => window.history.replaceState(null, "", "/"));
   const entries = new Map<string, never>();
-  const shown = publication();
+  const shown = {
+    reference: { kind: "branch", name: "main" },
+    branch: "main",
+    pullRequest: null,
+    commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
+    agentBranch: false,
+  } as const;
   const { result, unmount } = renderHook(() =>
     useCommentsReads({
       session: reader,
       project: directReviewer,
-      publication: shown,
-      agentStage: false,
+      shown,
       entries,
       screen: shownScreen,
       pathname: path,

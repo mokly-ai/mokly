@@ -11,10 +11,7 @@ import type {
   PresenceLocation,
   PresenceSelection,
   PresenceView,
-  Publication,
-  PullRequest,
 } from "../api/types";
-import type { PublicationRef } from "../data/publications";
 import type { ViewerSelection } from "../viewer/host";
 import { compactName } from "../viewer/resolution";
 
@@ -35,27 +32,6 @@ type ShownReference = {
   branch: string | null;
   pullRequest: PresenceLocation["pullRequest"];
 };
-
-/**
- * The branch and pull request that the bar shows. The address's reference
- * takes precedence, even if another reference uploaded the shown commit.
- */
-export function shownReference(
-  publication: Publication,
-  ref: PublicationRef | undefined,
-  addressed: PullRequest | undefined,
-): ShownReference {
-  if (ref?.kind === "branch") return { branch: ref.name, pullRequest: null };
-  if (ref?.kind === "pull-request")
-    return {
-      branch: addressed?.branch ?? publication.branch,
-      pullRequest: ref.number,
-    };
-  return {
-    branch: publication.branch,
-    pullRequest: publication.pullRequest?.number ?? null,
-  };
-}
 
 /** A branch of 1 to 255 UTF-8 bytes with no control character. */
 function sendableBranch(branch: string): boolean {

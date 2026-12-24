@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
+import type { CatalogueReadModel } from "@mokly/viewer";
+
 import type {
   PresenceLocation,
   Project,
-  Publication,
   PullRequest,
   Session,
 } from "../../api/types";
@@ -13,12 +14,7 @@ import { useCompact } from "../../layout/viewport";
 import { referencePath } from "../../navigation/paths";
 import { viewerPage } from "../../navigation/viewer-path";
 import type { Person } from "../../presence/people";
-import {
-  placeLabel,
-  readerLocation,
-  sameScreens,
-  shownReference,
-} from "../../presence/place";
+import { placeLabel, readerLocation, sameScreens } from "../../presence/place";
 import type { ProjectPresence } from "../../presence/store";
 import {
   usePresenceBar,
@@ -27,7 +23,7 @@ import {
 } from "../../presence/use-presence";
 import type { BarPlacement } from "../../viewer/bar";
 import type { ViewerEntry } from "../../viewer/entry";
-import type { HostedCatalogue, ViewerSelection } from "../../viewer/host";
+import type { ViewerSelection } from "../../viewer/host";
 import { memberAccess } from "../../viewer/member-access";
 import type { PeopleMenu } from "../../viewer/menus";
 import { ViewerPanel } from "../../viewer/panel";
@@ -37,6 +33,7 @@ import { PresenceMenuBody, menuPeople } from "../../viewer/presence-menu";
 import type { BarPerson, OpenMenu } from "../../viewer/presence-menu";
 import { viewerHref } from "../../viewer/selection";
 import type { PanelId } from "../../viewer/selection";
+import { shownCommit } from "../../viewer/shown-commit";
 
 import type { ViewerAddressState } from "./address-state";
 
@@ -45,14 +42,13 @@ export interface ViewerPresenceInput {
   session: Session | undefined;
   project: Project;
   entry: ViewerEntry;
-  /** The publication that the stage selected, including on an agent branch. */
-  publication?: Publication;
   /** The reference that the viewer shows, from `shownRef`. */
   publicationRef?: PublicationRef;
   /** The pull request that the route's address names, once it is read. */
   pullRequest?: PullRequest;
   address: ViewerAddressState;
-  catalogue?: HostedCatalogue;
+  /** The index of the shown screens, which names each screen by its title. */
+  index?: CatalogueReadModel;
   placement: BarPlacement;
   /** The menu of the people from the bar's one open menu. */
   menu: PeopleMenu;
@@ -68,9 +64,9 @@ export interface ViewerPresenceInput {
 }
 
 /** Each entry's title, by its path, from the catalogue that the stage shows. */
-function catalogueTitles(catalogue?: HostedCatalogue): Map<string, string> {
-  if (catalogue?.kind !== "publication") return new Map();
-  const { screens, pages, documents, useCases, components } = catalogue.index;
+function catalogueTitles(index?: CatalogueReadModel): Map<string, string> {
+  if (index === undefined) return new Map();
+  const { screens, pages, documents, useCases, components } = index;
   return new Map(
     [...screens, ...pages, ...documents, ...useCases, ...components].map(
       ({ path, title }) => [path, title],
@@ -79,31 +75,36 @@ function catalogueTitles(catalogue?: HostedCatalogue): Map<string, string> {
 }
 
 /**
- * Where the reader's page is: undefined while it resolves, the shown
- * commit and selection, or no place while it shows no publication. An
- * agent branch keeps its own name when it shows a stored catalogue.
+ * Where the reader's page is: undefined while it resolves, the reference and
+ * the commit of the screens that the stage shows, stored or live, with the
+ * selection, or no place while the
+ * stage shows no screens. The live screens of an agent branch name its branch
+ * and no commit.
  */
 function useReaderPlace(
   input: ViewerPresenceInput,
 ): PresenceLocation | null | undefined {
-  const { entry, publication, publicationRef, pullRequest } = input;
-  const { kind } = entry;
-  const agentBranch = kind === "agent-branch" ? entry.branch.name : undefined;
+  const shown = shownCommit({
+    entry: input.entry,
+    reference: input.publicationRef,
+    pullRequest: input.pullRequest,
+  });
   const { screen, viewport, scheme } = input.address.state.selection;
-  const { branch, pullRequest: number } =
-    publication && agentBranch === undefined
-      ? shownReference(publication, publicationRef, pullRequest)
-      : { branch: agentBranch ?? null, pullRequest: null };
+  const branch = shown?.branch;
+  const pullRequest = shown?.pullRequest;
+  const commit = shown?.commit;
+  const resolved = shown === undefined ? undefined : shown !== null;
   return useMemo(() => {
-    if (kind === "loading" || kind === "redirect") return undefined;
-    if (!publication) return null;
+    if (resolved === undefined) return undefined;
+    if (!resolved || branch === undefined || pullRequest === undefined)
+      return null;
     return readerLocation({
-      commit: publication.headSha,
+      commit: commit ?? null,
       branch,
-      pullRequest: number,
+      pullRequest,
       selection: { screen, viewport, scheme },
     });
-  }, [kind, publication, branch, number, screen, viewport, scheme]);
+  }, [resolved, branch, pullRequest, commit, screen, viewport, scheme]);
 }
 
 /**
@@ -172,7 +173,7 @@ export function useViewerPresence(input: ViewerPresenceInput): {
   slot: PresenceSlotInput | undefined;
   sheet: ReactNode;
 } {
-  const { session, project, catalogue, placement } = input;
+  const { session, project, index, placement } = input;
   const store = useProjectPresence(
     project.id,
     session?.user.id,
@@ -181,7 +182,7 @@ export function useViewerPresence(input: ViewerPresenceInput): {
   const place = useReaderPlace(input);
   usePresencePage(store, place, placeOpener(input, place));
   const bar = usePresenceBar(store);
-  const titles = useMemo(() => catalogueTitles(catalogue), [catalogue]);
+  const titles = useMemo(() => catalogueTitles(index), [index]);
   const reader = place ?? null;
   const people = useMemo(
     () => bar.people.map((person) => barPerson(person, reader, titles)),
