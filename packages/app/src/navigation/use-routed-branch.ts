@@ -12,7 +12,7 @@ function useRouteParameters(): Record<string, unknown> {
 }
 
 /** The branch that the path of a `branches/[...branchPath]` address names. */
-export function usePathBranch(): string {
+export function usePathBranch(): string | undefined {
   return routedBranch(useRouteParameters().branchPath as string[]);
 }
 

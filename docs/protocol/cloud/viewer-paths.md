@@ -7,62 +7,54 @@ address shows and the keys that stay in the query.
 
 ## Grammar
 
-| Address                                                    | Names                            |
-| ---------------------------------------------------------- | -------------------------------- |
-| `/:workspace/:project`                                     | The project                      |
-| `/:workspace/:project/branches/<branch>`                   | A branch                         |
-| `/:workspace/:project/pull-requests/:number`               | A pull request                   |
-| Each address above with `/screens/<entry path>` at the end | One catalogue entry on that page |
+| Address                                              | Names                            |
+| ---------------------------------------------------- | -------------------------------- |
+| `/:workspace/:project`                               | The project                      |
+| `/:workspace/:project/branches/<branch>`             | A branch                         |
+| `/:workspace/:project/pull-requests/:number`         | A pull request                   |
+| Each address above with `/~/<entry path>` at the end | One catalogue entry on that page |
 
 An example is
-`/firna/mokly/branches/calummoore/new-palette/screens/app/home`: the entry
+`/firna/mokly/branches/calummoore/new-palette/~/app/home`: the entry
 `app/home` on the branch `calummoore/new-palette`.
 
-`<branch>` is the branch name with its slashes as they are. In a branch
-address, the first part named `screens` after the first part of the branch
-ends the branch and starts the entry path. `<entry path>` follows the grammar
-of [Selection mapping](./viewer-address-state.md#selection-mapping), so it
-needs no encoding. An address that ends in `/screens` with no entry path names
-the page without an entry.
+The part `~` ends the page and starts the entry path. Git allows `~` in no
+branch name, so a branch never holds it. `<entry path>` follows the grammar of
+[Selection mapping](./viewer-address-state.md#selection-mapping), so it needs
+no encoding. An address that ends in `/~` with no entry path names the page
+without an entry.
 
-Decision: the word `screens` separates the branch from the entry (Cal,
-2026-12-23). `~` was rejected because the address then does not say what
-follows. `/-/screens/` was rejected because it is longer and still needs an
-exception. Escaped slashes were rejected because they are hard to read and
-because [`returnTo`](./product-navigation.md#routes-and-entry) refuses them.
+Decision: `~` separates the branch from the entry, and the path escapes every
+branch name (Cal, 2026-12-24). So every branch has one form of address, with no
+exception. The word `screens`, the choice of the day before, was replaced
+because a branch such as `design/screens` holds it. `/-/screens/` was rejected
+because it is longer and still needs an exception.
 
 The commit, the snapshot, the view, the viewport, the scheme, the search, the
-tags and the overlays stay in the query.
+tags and the overlays stay in the query. The publication and build addresses
+name no entry in their path.
 
-## Names That Stay In The Query
+## Branch Names
 
-A path holds a branch name only when every `/`-separated part of the name
-meets all of these rules:
+`<branch>` is the branch name with its slashes as they are. ASCII letters and
+digits, `.`, `_`, `@`, `+`, `=`, `,` and `-` also stay as they are. Every other
+character is percent-encoded UTF-8 with uppercase digits, so `fix#12` is
+`fix%2312` and `100%` is `100%25`. A reader decodes the name exactly once. The
+viewer replaces an address that escapes the same name in another way.
 
-- The part is not empty, `.` or `..`.
-- Each character is an ASCII letter or digit, one of `.`, `_`, `@`, `+`, `=`,
-  `,` and `-`, or U+00A0 or above.
-- The part is not `screens`, unless it is the first part.
-
-The path holds the ASCII characters as they are and the other characters as
-percent-encoded UTF-8.
-
-Any other name keeps the query form
-`/:workspace/:project/branches?branch=<name>`. An example is
-`design/screens`. The entry then stays in the query too, as
-`catalogueScreen=<entry path>`. The publication and build addresses name no
-entry in their path. Reason: a path that holds such a name reads as another
-branch, or is refused by the browser, the router or `returnTo`.
+[`returnTo`](./product-navigation.md#routes-and-entry) accepts `%23` and `%25`
+in a branch name, so signing in keeps the address of each branch.
 
 ## Earlier Addresses
 
 An address with `branch=` or `catalogueScreen=` in its query continues to
-work. When the path form can hold the value, the viewer replaces the address
-with the path form in the same history entry, and keeps every other key. When
-an address names a value in its path and in its query, the path wins.
+work, and so does `/screens/<entry path>` after a project or a pull request.
+The viewer replaces it with the form above in the same history entry, and
+keeps every other key. When an address names a value in its path and in its
+query, the path wins. A `branch=` value that Git refuses as a name, such as
+`a//b`, stays in the query.
 
-The app, the server's links and Share write the path form where it can hold
-the value.
+`/screens/` after a branch is a part of the branch name.
 
 ## Hosts
 

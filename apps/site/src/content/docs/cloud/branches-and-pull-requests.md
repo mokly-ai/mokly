@@ -48,7 +48,7 @@ details instead of opening a catalogue that is not there.
 
 The address of what you are reading holds the branch or pull request and your
 place in it. The branch and the screen you have open are in the path, such as
-`/acme/website/branches/new-header/screens/home`. The project's own address
+`/acme/website/branches/new-header/~/home`. The project's own address
 names no branch, and shows the default branch. Without a commit, an address follows the branch as it moves. It
 holds one commit after you open that commit in History, or when you come from
 a build, a GitHub check or the link that `mokly publish` prints.

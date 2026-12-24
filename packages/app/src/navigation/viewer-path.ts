@@ -9,44 +9,52 @@ import { keepQueryKeys, removeQueryKeys } from "./query";
  * this module knows which of its two forms an address has.
  */
 
-/** The part that ends the page's own path and starts the screen's. */
-const screenMarker = "screens";
+/**
+ * The part that ends the page's own path and starts the screen's. Git allows
+ * it in no branch name.
+ */
+const screenMarker = "~";
+
+/** The marker of earlier links, which only a branch name can hold too. */
+const earlierMarker = "screens";
 
 const branchKeys = new Set(["branch"]);
 const screenKeys = new Set(["catalogueScreen"]);
 
-/** One part of a branch name that a path holds as it is or percent-encoded. */
-const heldPart = /^[A-Za-z0-9._@+=,\-\u00a0-\ud7ff\ue000-\u{10ffff}]+$/u;
-
-/** Whether a path can name the branch, so that every reader gets it back. */
-export function pathHoldsBranch(branch: string): boolean {
+/**
+ * Whether a path can name the branch. Git refuses every name that it cannot,
+ * so only a query that somebody wrote by hand holds one.
+ */
+function pathHoldsBranch(branch: string): boolean {
   return branch
     .split("/")
-    .every(
-      (part, index) =>
-        heldPart.test(part) &&
-        part !== "." &&
-        part !== ".." &&
-        (index === 0 || part !== screenMarker),
-    );
+    .every((part) => !["", ".", "..", screenMarker].includes(part));
 }
 
-/** The end of a branch's address: its path, or its query where none holds it. */
+/** `encodeURIComponent`, and also the characters that it leaves for a query. */
+function encoded(text: string): string {
+  return encodeURIComponent(text).replace(
+    /[!'()*]/g,
+    (character) => "%" + character.charCodeAt(0).toString(16).toUpperCase(),
+  );
+}
+
+/** The end of a branch's address, with the slashes of its name as they are. */
 export function branchTail(branch: string): string {
-  return pathHoldsBranch(branch)
-    ? "/branches/" + branch.replace(/[^\u0020-\u007e]+/g, encodeURIComponent)
-    : "/branches?" + new URLSearchParams({ branch }).toString();
+  return "/branches/" + branch.replace(/[^\w.@+=,\-/]+/g, encoded);
 }
 
 /** Where the screen's marker stands in the decoded parts after `/branches/`. */
 function markerIn(parts: readonly string[]): number {
-  return parts.indexOf(screenMarker, 1);
+  return parts.indexOf(screenMarker);
 }
 
 /** The branch that the decoded parts after `/branches/` name, without a screen. */
-export function routedBranch(parts: readonly string[]): string {
+export function routedBranch(parts: readonly string[]): string | undefined {
   const marker = markerIn(parts);
-  return (marker === -1 ? parts : parts.slice(0, marker)).join("/");
+  return (
+    (marker === -1 ? parts : parts.slice(0, marker)).join("/") || undefined
+  );
 }
 
 /** One viewer address in the parts that the application works with. */
@@ -88,30 +96,18 @@ function branchPage(
   parts: readonly string[],
   query: string,
 ): Omit<ViewerPage, "query"> & { rest: string } {
-  const own = `${project}/branches`;
+  const own = [project, "branches", ...parts].join("/");
   const named = parts.length > 0;
   const branch = named ? decoded(parts.join("/")) : only(query, "branch");
-  const rest = named ? removeQueryKeys(query, branchKeys) : query;
-  if (branch !== undefined && !pathHoldsBranch(branch)) {
-    const kept = named
-      ? joined(new URLSearchParams({ branch }).toString(), rest)
-      : rest;
-    return { path: own, holdsScreen: false, rest: kept, moved: named };
-  }
-  if (named)
-    return {
-      path: [own, ...parts].join("/"),
-      holdsScreen: true,
-      rest,
-      moved: rest !== query,
-    };
-  if (branch === undefined)
-    return { path: own, holdsScreen: false, rest, moved: false };
+  if (branch === undefined || !pathHoldsBranch(branch))
+    return { path: own, holdsScreen: named, rest: query, moved: false };
+  const path = project + branchTail(branch);
+  const rest = removeQueryKeys(query, branchKeys);
   return {
-    path: project + branchTail(branch),
+    path,
     holdsScreen: true,
-    rest: removeQueryKeys(query, branchKeys),
-    moved: true,
+    rest,
+    moved: path !== own || rest !== query,
   };
 }
 
@@ -130,7 +126,7 @@ export function viewerPage(pathname: string, search = ""): ViewerPage {
   const marker =
     own === 1
       ? markerIn(after.map((part) => decoded(part) ?? part))
-      : after[0] === screenMarker
+      : [screenMarker, earlierMarker].includes(decoded(after[0] ?? "") ?? "")
         ? 0
         : -1;
   if (own !== 1 && marker === -1 && after.length > 0) return plain;
@@ -168,7 +164,7 @@ export function viewerPage(pathname: string, search = ""): ViewerPage {
       removeQueryKeys(page.rest, screenKeys),
       screen && screen.toString(),
     ),
-    moved: moved || inQuery || named === "",
+    moved: moved || inQuery || named === "" || after[marker] !== screenMarker,
   };
 }
 

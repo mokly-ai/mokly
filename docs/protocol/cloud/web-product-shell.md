@@ -58,7 +58,7 @@ the keys naming a reference. A reader who opens a
 shared link with the account dialog named gets the dialog.
 
 The catalogue screen is in the path, as [Viewer paths](./viewer-paths.md)
-defines. Where a path cannot hold it, its key is `catalogueScreen`. The key `screen` was
+defines. On a page whose path names no entry, its key is `catalogueScreen`. The key `screen` was
 rejected because React Navigation reserves it for navigating into a nested
 navigator, and a key the router claims is not a key this contract can own. The
 application neither reads nor writes `screen`, and the one navigation that

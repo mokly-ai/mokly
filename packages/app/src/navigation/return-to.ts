@@ -7,6 +7,7 @@ export const defaultDestination = dashboardPath;
 
 const credentialKeys = ["token", "secret", "code", "session"];
 const encodedPathDelimiters = /%(?:2f|3f|23)/i;
+const branchAddress = /^(\/[^/]+\/[^/]+\/branches\/)(.*)$/;
 const siteFirstSegments = new Set<string>([...siteSegments, ".well-known"]);
 
 function strictDecode(raw: string): string | undefined {
@@ -50,6 +51,17 @@ function accountOrCallback(path: string): boolean {
     path === "/auth" ||
     path.startsWith("/auth/")
   );
+}
+
+/**
+ * The path to check. A branch name can hold `#` and `%`, which its address
+ * escapes, so there each of the two is plain data.
+ */
+function checkedPath(rawPath: string): string {
+  const [, before, branch] = branchAddress.exec(rawPath) ?? [];
+  return branch === undefined
+    ? rawPath
+    : before + branch.replace(/%2[35]/g, "_");
 }
 
 function queryPartAllowed(
@@ -119,8 +131,9 @@ export function validateReturnTo(raw: string | null | undefined): string {
   }
   const [beforeHash] = canonical.split("#", 1);
   const separator = beforeHash.indexOf("?");
-  const rawPath =
-    separator === -1 ? beforeHash : beforeHash.slice(0, separator);
+  const rawPath = checkedPath(
+    separator === -1 ? beforeHash : beforeHash.slice(0, separator),
+  );
   const query = separator === -1 ? "" : beforeHash.slice(separator + 1);
   const path = strictDecode(rawPath);
   if (

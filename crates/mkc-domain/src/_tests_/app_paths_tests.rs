@@ -8,7 +8,7 @@ use crate::app_paths::{
     workspace_billing,
 };
 use crate::ids::{MemberId, OrganizationId, PublicationId};
-use crate::validation::return_to;
+use crate::validation::{self, return_to};
 use serde::Deserialize;
 use uuid::Uuid;
 
@@ -70,6 +70,7 @@ fn branch_and_screen_addresses_match_the_shared_cases() {
     let workspace = "acme".parse().unwrap();
     let project = "web".parse().unwrap();
     for case in cases {
+        assert!(validation::branch(&case.branch), "{}", case.branch);
         let address = branch(&workspace, &project, &case.branch);
         assert_eq!(address, case.address, "{}", case.branch);
         let screen = screen(&address, "app/Home_1");
@@ -83,7 +84,7 @@ fn branch_and_screen_addresses_match_the_shared_cases() {
 fn a_screen_that_is_no_entry_path_stays_in_the_query() {
     assert_eq!(
         screen("/acme/web/pull-requests/4", "app/home"),
-        "/acme/web/pull-requests/4/screens/app/home"
+        "/acme/web/pull-requests/4/~/app/home"
     );
     assert_eq!(
         screen("/acme/web", "x&view=browse/#)"),

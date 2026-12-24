@@ -44,11 +44,7 @@ function written(href: string): string {
 test("a branch and its screen have the address that the server's links give them", () => {
   for (const { branch, address, screen } of cases) {
     assert.equal(branchPath("acme", "web", branch), address);
-    const added = viewerPageHref(
-      address +
-        (address.includes("?") ? "&" : "?") +
-        "catalogueScreen=app%2FHome_1",
-    );
+    const added = viewerPageHref(address + "?catalogueScreen=app%2FHome_1");
     assert.equal(added, screen);
     assert.equal(validateReturnTo(screen), screen);
   }
@@ -57,31 +53,34 @@ test("a branch and its screen have the address that the server's links give them
 test("an address names the same branch and screen after a browser reads it", () => {
   for (const { branch, screen } of cases) {
     const { page, state, corrected, pathname } = read(screen);
+    assert.equal(pathname, screen);
     assert.equal(state.selection.screen, "app/Home_1", branch);
     assert.equal(corrected || page.moved, false, branch);
     assert.equal(written(screen), screen);
     const parts = pathname.split("/").slice(4).map(decodeURIComponent);
-    assert.equal(
-      page.holdsScreen
-        ? routedBranch(parts)
-        : new URLSearchParams(page.query).get("branch"),
-      branch,
-    );
+    assert.equal(routedBranch(parts), branch);
+    const earlier =
+      "/acme/web/branches?" +
+      new URLSearchParams({ branch, catalogueScreen: "app/Home_1" }).toString();
+    assert.equal(written(earlier), screen);
   }
 });
 
-test("a branch ends at the same part for the route and for the address", () => {
-  for (const [tail, branch, page] of [
-    ["design/%73creens/start", "design", "/branches/design"],
-    ["design/%2573creens", "design/%73creens", "/branches"],
-  ]) {
-    assert.equal(routedBranch(tail.split("/").map(decodeURIComponent)), branch);
-    const read = viewerPage("/acme/web/branches/" + tail);
-    assert.equal(read.path, "/acme/web" + page);
-    assert.equal(
-      new URLSearchParams(read.query).get("branch"),
-      page === "/branches" ? branch : null,
-    );
+test("a branch ends at the marker, however a tool escapes it", () => {
+  const address = "/acme/web/branches/design/%7E/start";
+  assert.equal(routedBranch(["design", "~", "start"]), "design");
+  assert.equal(routedBranch(["~", "start"]), undefined);
+  assert.equal(read(address).page.moved, true);
+  assert.equal(written(address), "/acme/web/branches/design/~/start");
+  assert.equal(written("/acme/web/%7e/start"), "/acme/web/~/start");
+});
+
+test("a query keeps a name that no path can hold", () => {
+  for (const branch of ["a//b", "/a", "a/", "a/../b", "a/~/b"]) {
+    const href =
+      "/acme/web/branches?" + new URLSearchParams({ branch }).toString();
+    assert.equal(read(href).page.moved, false);
+    assert.equal(written(href), href);
   }
 });
 
@@ -94,29 +93,30 @@ test("an earlier query address moves to its path and keeps every other key", () 
   const now = written(earlier);
   assert.equal(
     now,
-    `/acme/web/branches/release/1.2/screens/app/home?commit=${commit}` +
+    `/acme/web/branches/release/1.2/~/app/home?commit=${commit}` +
       "&view=changes&handoff=one%26two&settings=account",
   );
   assert.equal(read(now).page.moved, false);
   for (const page of ["/acme/web", "/acme/web/pull-requests/4"]) {
     const href = `${page}?catalogueScreen=app%2Fhome`;
     assert.equal(read(href).page.moved, true);
-    assert.equal(written(href), `${page}/screens/app/home`);
+    assert.equal(written(href), `${page}/~/app/home`);
   }
 });
 
 test("the path wins over the query, and no form is moved twice", () => {
   for (const [href, expected] of [
-    ["/acme/web/screens/a?catalogueScreen=b", "/acme/web/screens/a"],
+    ["/acme/web/~/a?catalogueScreen=b", "/acme/web/~/a"],
     ["/acme/web/branches/a?branch=b", "/acme/web/branches/a"],
-    ["/acme/web/branches/a/screens", "/acme/web/branches/a"],
-    ["/acme/web/branches/a/screens/b.c", "/acme/web/branches/a"],
+    ["/acme/web/branches/a/~", "/acme/web/branches/a"],
+    ["/acme/web/branches/a/~/b.c", "/acme/web/branches/a"],
+    ["/acme/web/~", "/acme/web"],
+    ["/acme/web/pull-requests/4/~", "/acme/web/pull-requests/4"],
+    ["/acme/web/screens/a", "/acme/web/~/a"],
     ["/acme/web/screens", "/acme/web"],
-    ["/acme/web/pull-requests/4/screens", "/acme/web/pull-requests/4"],
-    [
-      "/acme/web/branches/a%23b/screens/c",
-      "/acme/web/branches?branch=a%23b&catalogueScreen=c",
-    ],
+    ["/acme/web/pull-requests/4/screens/a", "/acme/web/pull-requests/4/~/a"],
+    ["/acme/web/branches/a%28b%29%c3%a9", "/acme/web/branches/a%28b%29%C3%A9"],
+    ["/acme/web/branches/%40bot/a(b)", "/acme/web/branches/@bot/a%28b%29"],
     ["/acme/web?catalogueScreen=a..b", "/acme/web"],
     ["/acme/web?catalogueScreen=a&catalogueScreen=b", "/acme/web"],
   ]) {
@@ -144,7 +144,7 @@ test("the page of an address is the same on each of its screens", () => {
     "/projects/0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b/branches/main",
   ]) {
     assert.equal(pagePath(page), page);
-    assert.equal(pagePath(page + "/screens/app/home"), page);
+    assert.equal(pagePath(page + "/~/app/home"), page);
   }
   for (const other of ["/settings/account", "/acme/-/settings", "/acme", "/"])
     assert.equal(pagePath(other), other);
@@ -159,7 +159,7 @@ test("a publication's screen moves into the path of its reference", () => {
   const moved = (name: string, corrected: boolean) =>
     referenceResolutionHref(target(name), search, state, defaults, corrected);
   const expected =
-    `/acme/web/branches/topic/screens/app/home?commit=${commit}` +
+    `/acme/web/branches/topic/~/app/home?commit=${commit}` +
     "&handoff=one%26two&view=changes";
   assert.equal(
     referenceResolutionHref(
@@ -170,26 +170,23 @@ test("a publication's screen moves into the path of its reference", () => {
       defaults,
       true,
     ),
-    `/acme/web/branches/topic/screens/start?commit=${commit}` +
+    `/acme/web/branches/topic/~/start?commit=${commit}` +
       "&handoff=x%3Fy&settings=account",
   );
   assert.equal(moved("topic", false), expected);
   assert.equal(moved("topic", true), expected);
   assert.equal(
     moved("a#b", false),
-    `/acme/web/branches?branch=a%23b&commit=${commit}&` + search.slice(1),
+    `/acme/web/branches/a%23b/~/app/home?commit=${commit}` +
+      "&handoff=one%26two&view=changes",
   );
 });
 
 test("a start shows the screen of either address form on the new branch", () => {
   const target = branchPath("acme", "web", "cal/new");
-  const expected = "/acme/web/branches/cal/new/screens/app/home?view=changes";
+  const expected = "/acme/web/branches/cal/new/~/app/home?view=changes";
   assert.equal(
-    startedHref(
-      target,
-      "/acme/web/screens/app/home",
-      "?view=changes&panel=share",
-    ),
+    startedHref(target, "/acme/web/~/app/home", "?view=changes&panel=share"),
     expected,
   );
   assert.equal(
