@@ -115,12 +115,9 @@ test("with no unsent draft, the change goes at once", async () => {
 test("only the keys that name the screen and the publication make another stage", async () => {
   const { sameStage } = await import("../../../viewer/comments/discard");
   const at = (path: string) => "https://mokly.test" + path;
-  const home = at("/acme/site/branches/main/screens/app/home?view=all");
+  const home = at("/acme/site/branches/main/~/app/home?view=all");
   assert.equal(sameStage(home, home + "&thread=1&viewport=mobile"), true);
-  assert.equal(
-    sameStage(home, at("/acme/site/branches/main/screens/b")),
-    false,
-  );
+  assert.equal(sameStage(home, at("/acme/site/branches/main/~/b")), false);
   assert.equal(sameStage(home, home.replace("/main/", "/next/")), false);
   assert.equal(sameStage(home, at("/dashboard")), false);
   // An earlier link and the address that the viewer replaces it with.

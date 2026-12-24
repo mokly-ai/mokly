@@ -14,15 +14,15 @@ Every page renders the same header and footer around one `main` landmark.
   alone where the bar cannot hold the wordmark beside Get started and the
   menu control, and keeps its name.
 - Desktop header, in reading order: the brand; the file title
-  `mokly.ai — <page>` with a `main` branch chip; **Docs**, **Changelog**,
-  **Gallery**, **Pricing** and **GitHub**; and the filled **Get started →**.
+  `mokly.ai — <page>` with a `main` branch chip; **Docs**, **Gallery**,
+  **Pricing** and **GitHub**; and the filled **Get started →**.
   The header has no tool glyphs, no search and no scheme control. As the page
   narrows, the branch chip leaves the row first, then the file title. Both
   leave before any link does.
 - Mobile header (below 768px): the brand, **Get started →** and a control
   named "Menu". The control opens a modal dialog named "Menu": a sheet that
-  drops below the bar over the dimmed page and lists **Docs**, **Changelog**,
-  **Gallery**, **Pricing**, **GitHub** and **Get started →**. Its "Close
+  drops below the bar over the dimmed page and lists **Docs**, **Gallery**,
+  **Pricing**, **GitHub** and **Get started →**. Its "Close
   menu" control takes the menu control's place and focus. That control,
   Escape and a press on the dimmed page close the menu and return focus to the
   menu control.

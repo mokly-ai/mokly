@@ -119,7 +119,7 @@ test("the router's own history traversal reaches the router", () => {
 test("a step between two screens of the router's own entry is kept from the router", () => {
   const page = "/acme/site/branches/release/1.2";
   writeEntry(page, "first");
-  writeEntry(page + "/screens/app/home", "first");
+  writeEntry(page + "/~/app/home", "first");
   const before = heard;
   assert.equal(traverse(page, "first"), true);
   assert.equal(heard, before + 1);

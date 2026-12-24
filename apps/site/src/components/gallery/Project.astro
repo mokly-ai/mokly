@@ -11,8 +11,6 @@
  * Each picture loads lazily, so the browser never fetches the hidden one,
  * which takes no space.
  *
- * - `selected`: the frame's label takes the signal colour and the frame
- *   draws its selection with the corner handles, as the first frame does.
  * - `priority`: the pictures take a high fetch priority, so that the shown
  *   one loads early, as the first frame's do.
  */
@@ -24,15 +22,13 @@ import {
   type GalleryScheme,
 } from "../../gallery.js";
 import FrameLabel from "../FrameLabel.astro";
-import Selection from "../Selection.astro";
 
 interface Props {
   readonly priority?: boolean;
   readonly project: GalleryProject;
-  readonly selected?: boolean;
 }
 
-const { priority = false, project, selected = false } = Astro.props;
+const { priority = false, project } = Astro.props;
 
 /** The pictures under `gallery/`, as hashed assets of the build. */
 const PICTURES = import.meta.glob<ImageMetadata>("../../../gallery/*.webp", {
@@ -58,16 +54,10 @@ const id = `gallery-${project.workspace}-${project.project}`;
   <a
     aria-describedby={`${id}-summary`}
     aria-labelledby={`${id}-open ${id}-name`}
-    class:list={[
-      "site-gallery-card",
-      selected && "site-gallery-card--selected",
-    ]}
+    class="site-gallery-card"
     href={projectAddress(project)}
   >
-    <FrameLabel
-      name={`${project.workspace}/${project.project}`}
-      selected={selected}
-    />
+    <FrameLabel name={`${project.workspace}/${project.project}`} />
     <span class="site-gallery-picture">
       {GALLERY_SCHEMES.map((scheme) => {
         const image = picture(scheme);
@@ -101,6 +91,5 @@ const id = `gallery-${project.workspace}-${project.project}`;
         </span>
       </span>
     </div>
-    {selected && <Selection handles="corners" />}
   </a>
 </li>

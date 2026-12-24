@@ -111,12 +111,6 @@
     var(--mk-shadow-medium);
 }
 
-/* The selected frame: the selection sits on the frame's edge */
-
-.site-gallery-card > .site-sel {
-  inset: -1px;
-}
-
 /* The picture keeps the 16:10 window of the captured screen. Only the
    picture of the page's scheme shows, and the hidden picture is not
    announced. */

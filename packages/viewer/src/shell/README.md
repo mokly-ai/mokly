@@ -318,9 +318,9 @@ inspection layers
 draw one `@mokly/ui/highlight-mask` over each highlighted frame from the same
 boundary snapshot as their labels, for same-origin and cross-origin frames.
 The mask clips to the visible frame. Each mask, through
-`frame_inspection_mask.ts`, leaves the areas of the canvas selection's marks
-clear of its scrim, so the selection's outline, handles, and tags read as
-the canvas draws them.
+`frame_inspection_mask.ts`, leaves the areas of the marks of the canvas
+selection and of the hover outline clear of its scrim, so their outlines,
+handles, and tags read as the canvas draws them.
 A local ESLint rule
 rejects every intrinsic JSX element in `packages/viewer/src`, so a container
 renders only package components, fragments, providers, and portals. Text
@@ -1253,13 +1253,18 @@ reader and to the hover outline. Both readers share the reading type
 each `geometry` event, coalesces the requests, and rejects stale session
 results.
 The registry has one geometry scheduler for each boundary kind. Workspace masks
-and labels, public instance inspection, and instance markers share the scheduler
-of instance targets. Host element markers and element highlights share the
-scheduler of element targets in `frame_element_geometry.ts`, which leaves a
-frame whose last list failed until its next `layers` event. A read that the
-frame answers with `missing-instance`, because its page removed a listed
-element, is no error: the read waits for the frame's next list, whose
-refresh reads again.
+and labels, public instance inspection, and instance markers share the
+scheduler of instance targets. Host element markers and element highlights
+share the scheduler of element targets in `frame_element_geometry.ts`, which
+leaves a frame whose last list failed until its next `layers` event. Each new
+element state of a frame refreshes that scheduler, and a list that fails also
+drops the boxes and the running read of its frame and notifies the markers, so
+its element markers become `unavailable` at once. A read uses the frame's last
+good list and never waits for a running one, whose new state starts the next
+read. A read that the frame answers with `missing-instance`, because its page
+removed a listed element, is no error: the read waits for the frame's next
+list, whose refresh reads again. Another failed read hides an element highlight
+on its frame until the next good read, as it hides an instance highlight.
 A host keeps an element by a description, under the
 [element references contract](../../../../docs/protocol/mokly-element-references.md).
 `element_description.ts` gives the parts of a description that a list of the
