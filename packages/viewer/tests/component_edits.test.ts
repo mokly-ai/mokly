@@ -200,3 +200,85 @@ test("the Layers tree marks the edited page or variant row, and each edited comp
     row: undefined,
   });
 });
+
+/** A component whose page gives it `props` that its form cannot all hold. */
+function supplied(
+  props: Parameters<typeof encodeProps>[0],
+  required: readonly string[] = [],
+): ControlTarget {
+  return {
+    ...component("components/story"),
+    propSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: [...required],
+      properties: {
+        label: { type: "string", maxLength: 10 },
+        hint: { type: "string" },
+        size: { type: "string" },
+        on: { type: "boolean" },
+      },
+    } as ControlTarget["propSchema"],
+    props: encodeProps(props),
+    controls: {
+      label: { kind: "text", maxLength: 10 },
+      hint: { kind: "text" },
+      size: { kind: "select", options: [{ label: "Small", value: "s" }] },
+      on: { kind: "boolean" },
+    },
+    controlOrder: ["label", "hint", "size", "on"],
+  };
+}
+
+test("a prop that the reader did not change neither stops nor joins a component's edit", () => {
+  const cases = {
+    "an undeclared prop": { className: "wide" },
+    "a value outside the select options": { size: "xl" },
+    "a number in a text field": { hint: 3 },
+    "null in a text field": { hint: null },
+    "an object in a text field": { hint: { id: 1 } },
+    "a text in a switch": { on: "yes" },
+  };
+  for (const [name, props] of Object.entries(cases)) {
+    const story = supplied({ label: "Continue", ...props });
+    const edits = withField(noEdits("home"), "a", story, "label", text("Go"));
+    const form = editorState(edits, "a", story);
+    assert.deepEqual([form.errors, form.notice], [{}, undefined], name);
+    assert.deepEqual([...form.edited], ["label"], name);
+    assert.deepEqual(
+      requestOverrides(wantedOverrides(edits.targets)).instances,
+      { a: { componentPath: story.path, overrides: { label: set("Go") } } },
+      name,
+    );
+  }
+});
+
+test("a component's unset prop that a republished schema requires shows its error", () => {
+  const props = { label: "Continue", hint: "Soon" };
+  const unset = { supplied: false, value: "Soon" };
+  const edits = withField(noEdits("home"), "a", supplied(props), "hint", unset);
+  assert.deepEqual(wantedOverrides(edits.targets).get("a")?.overrides, {
+    hint: { kind: "unset" },
+  });
+  const required = supplied(props, ["hint"]);
+  const checked = revalidated(edits, "a", required);
+  assert.deepEqual(editorState(checked, "a", required).errors, {
+    hint: "Enter an allowed value.",
+  });
+  assert.equal(wantedOverrides(checked.targets).size, 0);
+});
+
+test("an untouched saved value of the page keeps its error and offers no Undo", () => {
+  const page = supplied({ label: "Continue", size: "xl" });
+  const edits = withField(
+    noEdits("home"),
+    ENTRY_EDIT,
+    page,
+    "label",
+    text("Go"),
+  );
+  const form = editorState(edits, ENTRY_EDIT, page);
+  assert.deepEqual(form.errors, { size: "Choose an available value." });
+  assert.deepEqual([...form.edited], ["label"]);
+  assert.equal(wantedOverrides(edits.targets).size, 0);
+});

@@ -15,6 +15,7 @@ import {
   type ControlsNotice,
 } from "./component_controls_state.js";
 import {
+  changedFields,
   controlDraft,
   validateControlDraft,
   type ControlDraft,
@@ -31,7 +32,7 @@ import {
 interface TargetEdit extends TargetOverrides {
   /** The fields that the reader changed, as entered. */
   draft: ControlDraft;
-  /** The props whose value differs from the saved one, or is not valid. */
+  /** The changed props whose value differs from the saved one, or is not valid. */
   edited: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
 }
@@ -191,21 +192,12 @@ function withDraft(
   target: ControlTarget,
   draft: ControlDraft,
 ): ComponentEdits {
-  const before = controlDraft(target);
-  const entered = Object.fromEntries(
-    Object.entries(draft).filter(([name, field]) => {
-      const old = before[name];
-      return (
-        old !== undefined &&
-        (old.supplied !== field.supplied ||
-          (field.supplied && old.value !== field.value))
-      );
-    }),
+  const entered = changedFields(target, draft);
+  const { edited, errors, overrides } = validateControlDraft(
+    target,
+    entered,
+    key === ENTRY_EDIT ? "complete" : "changed",
   );
-  const { edited, errors, overrides } = validateControlDraft(target, {
-    ...before,
-    ...entered,
-  });
   const targets = new Map(edits.targets);
   if (Object.keys(entered).length)
     targets.set(key, {

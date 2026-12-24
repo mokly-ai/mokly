@@ -14,7 +14,11 @@ import {
   validateProfileValue,
 } from "../components/profile_value.js";
 import type { PropPrimitive } from "../components/prop_types.js";
-import { propertySchema, validatePropValues } from "../components/props.js";
+import {
+  optionalProperty,
+  propertySchema,
+  validatePropValues,
+} from "../components/props.js";
 import type { ComponentOverride } from "../components/render_types.js";
 
 import { CONTROLS_COPY } from "./component_controls_copy.js";
@@ -42,9 +46,19 @@ export type ControlDraft = Readonly<Record<string, ControlDraftField>>;
 /** The error key of props whose values are not valid together. */
 export const WHOLE_PROPS_ERROR = "";
 
+/**
+ * What a draft's check covers: the `complete` props of an entry, or only the
+ * fields of an instance that the reader `changed`. The view gives an instance
+ * its other props, so Serve checks only the changed ones too.
+ */
+export type ControlDraftScope = "changed" | "complete";
+
 /** Validated overrides and field-specific product errors. */
 export interface ValidatedControlDraft {
-  /** The props whose value differs from the saved one, or is not valid. */
+  /**
+   * The props that the reader changed whose value differs from the saved one,
+   * or is not valid.
+   */
   edited: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
   overrides?: Readonly<Record<string, ComponentOverride>>;
@@ -87,25 +101,53 @@ export function controlDraft(target: ControlTarget): ControlDraft {
   );
 }
 
+/** The fields of `draft` that do not show the saved props of `target`. */
+export function changedFields(
+  target: ControlTarget,
+  draft: ControlDraft,
+): ControlDraft {
+  const before = controlDraft(target);
+  return Object.fromEntries(
+    Object.entries(draft).filter(([name, field]) => {
+      const old = before[name];
+      return (
+        old !== undefined &&
+        (old.supplied !== field.supplied ||
+          (field.supplied && old.value !== field.value))
+      );
+    }),
+  );
+}
+
 /**
- * Validate the complete draft with the profile validator and the controls'
- * own bounds, including the zero-based step, without generating code. The
- * draft is merged into a fresh copy of the decoded saved props, so the props
- * without a control get the same whole-set validation.
+ * Validate a draft with the profile validator and the controls' own bounds,
+ * including the zero-based step, without generating code. A field that the
+ * draft lacks shows its saved value. Only a changed field gives an override or
+ * an edited mark. In the `complete` scope, the changed fields are merged into
+ * a fresh copy of the decoded saved props, so every field and the props
+ * without a control get the whole-set validation too. In the `changed` scope,
+ * no other prop can add an error, and only an optional prop can be unset.
  */
 export function validateControlDraft(
   target: ControlTarget,
   draft: ControlDraft,
+  scope: ControlDraftScope = "complete",
 ): ValidatedControlDraft {
   const saved = decodeProps(target.props);
   const merged: Record<string, unknown> = { ...saved };
   const overrides: Record<string, ComponentOverride> = {};
   const errors: Record<string, string> = {};
+  const changed = changedFields(target, draft);
+  const fields =
+    scope === "changed" ? changed : { ...controlDraft(target), ...draft };
   for (const [key, control] of controlEntries(target)) {
-    const field = draft[key]!;
+    const field = fields[key];
+    if (!field) continue;
     if (!field.supplied) {
+      if (scope === "changed" && !optionalProperty(target.propSchema, key))
+        errors[key] = fieldError(target, key, control, field);
+      else if (saved[key] !== undefined) overrides[key] = { kind: "unset" };
       delete merged[key];
-      if (saved[key] !== undefined) overrides[key] = { kind: "unset" };
       continue;
     }
     try {
@@ -120,6 +162,7 @@ export function validateControlDraft(
         !isMultipleOf(value as number, control.step)
       )
         throw new Error("off step");
+      if (!changed[key]) continue;
       merged[key] = value;
       if (!Object.is(value, saved[key]))
         overrides[key] = { kind: "set", value };
@@ -127,7 +170,7 @@ export function validateControlDraft(
       errors[key] = fieldError(target, key, control, field);
     }
   }
-  if (!Object.keys(errors).length)
+  if (scope === "complete" && !Object.keys(errors).length)
     try {
       validatePropValues(target.propSchema, merged, target.path);
     } catch {
@@ -136,10 +179,14 @@ export function validateControlDraft(
         errors: { [WHOLE_PROPS_ERROR]: CONTROLS_COPY.invalidTogether },
       };
     }
+  const invalid = Object.keys(errors);
   return {
-    edited: new Set([...Object.keys(overrides), ...Object.keys(errors)]),
+    edited: new Set([
+      ...Object.keys(overrides),
+      ...invalid.filter((key) => changed[key] !== undefined),
+    ]),
     errors,
-    ...(Object.keys(errors).length ? {} : { overrides }),
+    ...(invalid.length ? {} : { overrides }),
   };
 }
 
