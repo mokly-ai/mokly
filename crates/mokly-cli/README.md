@@ -847,6 +847,12 @@ changed.
   leaves it out. Between two other lines of the text of a failure, a match reads
   the cut text, such as `: `, or all that prints in its place, such as the line
   break and a line that is not part of the text. Each other break is fixed copy.
+  `Message::in_place_of` adds words that print in the place of a part of the text
+  of a failure. In the error of a failed command,
+  [`src/recovery_output.rs`](./src/recovery_output.rs) uses it for the joining
+  words of a combined failure and for the notice `build cancelled`, and
+  [`src/static_errors.rs`](./src/static_errors.rs) uses it for its own
+  sentences, entry lists, and viewer hint.
   `Redactor::redact` hides each secret occurrence that reads input in one of
   two texts of the message, which
   [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the text
@@ -886,7 +892,9 @@ changed.
   before a nested cause, matches. For a failure that joins its errors, such as
   a render failure with a failed shutdown, it prints a line of other words and
   adds the joining words of the failure's text, such as
-  `; render shutdown failed: `, as cut text.
+  `; render shutdown failed: `, as cut text. Each joining word is a constant
+  beside its error, in `src/build.rs` or in `error_text.rs` of `mokly-static`,
+  which the text of the error reads too.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents
