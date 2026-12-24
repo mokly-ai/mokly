@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 use mokly_css::syntax;
 use mokly_graph::urls::local_target;
+use mokly_html::embeds;
 use mokly_html::tree::{Element, Node, RegionKind};
 use mokly_model::review_affected::ReviewSide;
 
@@ -35,12 +36,18 @@ pub(crate) struct StyleSources<'a> {
 /// Every stylesheet that a document reaches, `@import` chains included.
 #[derive(Clone, Default)]
 pub(crate) struct Sheets {
-    pub(crate) routes: BTreeSet<String>,
+    /// Each route once, in the order that the walks found it.
+    routes: Vec<String>,
+    seen: BTreeSet<String>,
     /// Whether an `@import` names no local file.
     pub(crate) incomplete: bool,
 }
 
 impl Sheets {
+    pub(crate) fn routes(&self) -> &[String] {
+        &self.routes
+    }
+
     /// Add stylesheets and the `@import` chain that the comparison validated for each `.css` file.
     /// The content of another file stays unread, because no view depends on it.
     pub(crate) fn follow(
@@ -50,13 +57,14 @@ impl Sheets {
         mut pending: Vec<String>,
     ) -> Result<()> {
         while let Some(route) = pending.pop() {
-            if self.routes.contains(&route) {
+            if self.seen.contains(&route) {
                 continue;
             }
             let fact = memo.fact(side, &route)?;
             self.incomplete |= fact.unresolved_import;
             pending.extend(fact.imports);
-            self.routes.insert(route);
+            self.seen.insert(route.clone());
+            self.routes.push(route);
         }
         Ok(())
     }
@@ -135,7 +143,7 @@ impl<'a> StyleSources<'a> {
 
     fn add(&mut self, element: &'a Element, source: &str, position: Position) {
         if element.name == "style" {
-            if css_type(element) {
+            if embeds::holds_css(element) {
                 self.add_style(element, source, position);
             }
         } else if stylesheet_link(element) {
@@ -160,7 +168,7 @@ impl<'a> StyleSources<'a> {
                 })
                 .collect(),
         };
-        for import in syntax::leading_imports(&text) {
+        for import in syntax::imports(&text) {
             self.add_sheet(local_target(source, &import.value).ok().flatten());
         }
         self.entries.push(StyleSource::Style {
@@ -209,13 +217,6 @@ impl<'a> StyleSources<'a> {
             }
         }
     }
-}
-
-/// Whether a browser reads a `<style>` element as CSS.
-fn css_type(element: &Element) -> bool {
-    element
-        .get("type")
-        .is_none_or(|kind| kind.is_empty() || kind.eq_ignore_ascii_case("text/css"))
 }
 
 fn stylesheet_link(element: &Element) -> bool {

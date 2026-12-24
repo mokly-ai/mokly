@@ -1,9 +1,10 @@
-//! Elements that decide which documents a document loads: the elements that load
-//! another document, and the `base` element, which sets the address that they load.
+//! Elements that decide what a document loads: the elements that load another document,
+//! the `base` element, which sets the address that they load, and the `style` element.
 
-use crate::tree::{self, Node};
+use crate::tree::{self, Element, Node};
 
 const HTML: &str = "http://www.w3.org/1999/xhtml";
+const SVG: &str = "http://www.w3.org/2000/svg";
 
 /// The document that a browser loads in the nested frame of an element.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -56,4 +57,14 @@ pub fn holds_embed_markup(nodes: &[Node]) -> bool {
         matches!(node, Node::Element(element)
             if element.name == "base" || source_attribute(&element.name).is_some())
     })
+}
+
+/// Whether a browser reads the text of an element as a stylesheet: a `style` element of
+/// HTML or SVG whose `type` is absent, empty, or `text/css`.
+pub fn holds_css(element: &Element) -> bool {
+    element.name == "style"
+        && (element.namespace == HTML || element.namespace == SVG)
+        && element
+            .get("type")
+            .is_none_or(|kind| kind.is_empty() || kind.eq_ignore_ascii_case("text/css"))
 }

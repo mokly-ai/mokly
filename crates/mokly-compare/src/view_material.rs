@@ -1,7 +1,6 @@
 //! Paired canonical equality and caller-owned instance input signals.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::mem;
 
 use mokly_html::composition::Composed;
 use mokly_html::tree::{self, Node, RegionKind};
@@ -14,37 +13,39 @@ use crate::{instance_impact, instance_inputs};
 pub(crate) struct MaterialComparison {
     pub(crate) changed: bool,
     pub(crate) ignored_only: bool,
-    pub(crate) ignored_ids: BTreeSet<String>,
+    pub(crate) ignored_ids: Vec<String>,
     pub(crate) inputs: bool,
     pub(crate) structure: bool,
     pub(crate) root_changed: bool,
     pub(crate) instances: Vec<instance_impact::PairedInstance>,
 }
 
+/// Compare the canonical forms of a pair. `ignored` holds the ignore regions of both sides.
 pub(crate) fn compare(
     before: &Composed,
     after: &Composed,
-    before_route: &str,
-    after_route: &str,
+    [before_route, after_route]: [&str; 2],
     paths: &BTreeMap<String, String>,
     resources: &BTreeMap<String, String>,
     transparent: &Transparency,
+    ignored: &BTreeSet<String>,
 ) -> MaterialComparison {
     let (mut left, mut right) = projections(
         before,
         after,
-        before_route,
-        after_route,
+        [before_route, after_route],
         paths,
         resources,
         transparent,
+        ignored,
     );
     let changed =
         material::canonical(&before.tree, &left) != material::canonical(&after.tree, &right);
     let root_changed = material::canonical(root(&before.tree).unwrap_or_default(), &left)
         != material::canonical(root(&after.tree).unwrap_or_default(), &right);
     let instances = instance_impact::collect(&before.tree, &after.tree, &left, &right);
-    let ignored_ids = mem::take(&mut left.ignored);
+    let ignored_ids = ignored.iter().cloned().collect();
+    left.ignored.clear();
     right.ignored.clear();
     let ignored_only = !changed
         && material::canonical(&before.tree, &left) != material::canonical(&after.tree, &right);
@@ -63,13 +64,12 @@ pub(crate) fn compare(
 pub(crate) fn projections(
     before: &Composed,
     after: &Composed,
-    before_route: &str,
-    after_route: &str,
+    [before_route, after_route]: [&str; 2],
     paths: &BTreeMap<String, String>,
     resources: &BTreeMap<String, String>,
     transparent: &Transparency,
+    ignored: &BTreeSet<String>,
 ) -> (Projection, Projection) {
-    let ignored = material::paired_ignores([Some(&before.tree), Some(&after.tree)]);
     let before_instances = material::instances(&before.tree, paths);
     let after_instances = material::instances(&after.tree, &BTreeMap::new());
     let instances = before_instances
@@ -88,7 +88,7 @@ pub(crate) fn projections(
         inputs: instance_inputs::collect(&before.usage),
     };
     let right = Projection {
-        ignored,
+        ignored: ignored.clone(),
         instances: left.instances.clone(),
         transparent: transparent[1].for_usage(&after.usage),
         route: after_route.into(),

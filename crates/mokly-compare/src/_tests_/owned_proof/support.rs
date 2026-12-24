@@ -136,11 +136,11 @@ pub(super) fn compare_views(
         (Some(before), Some(after)) => Some(view_material::compare(
             before,
             after,
-            "before.html",
-            "after.html",
+            ["before.html", "after.html"],
             paths,
             &BTreeMap::new(),
             &Default::default(),
+            &ignored,
         )),
         _ => None,
     };

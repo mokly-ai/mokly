@@ -23,28 +23,32 @@ pub(crate) fn prepare(
     transparent: &Transparency,
 ) -> PreparedView {
     let [before, after] = documents(&artifacts);
+    let nodes = [before, after].map(|document| document.map(|document| document.tree.as_slice()));
+    let ignored = paired_ignores(if equal_document {
+        [None, nodes[1]]
+    } else {
+        nodes
+    });
     let material = match (moved, before, after) {
         (false, Some(_), Some(document))
             if equal_document && instance_policy::same_for(document, transparent) =>
         {
-            Some(equal_material::compare(document))
+            Some(equal_material::compare(document, &ignored))
         }
         (false, Some(before), Some(after)) => Some(view_material::compare(
             before,
             after,
-            &format!("static/mokly-generated/{}", routes[0].unwrap_or("")),
-            &format!("static/mokly-generated/{}", routes[1].unwrap_or("")),
+            [
+                &format!("static/mokly-generated/{}", routes[0].unwrap_or("")),
+                &format!("static/mokly-generated/{}", routes[1].unwrap_or("")),
+            ],
             paths,
             &BTreeMap::new(),
             transparent,
+            &ignored,
         )),
         _ => None,
     };
-    let nodes = [before, after].map(|document| document.map(|document| document.tree.as_slice()));
-    let ignored = material.as_ref().map_or_else(
-        || paired_ignores(nodes),
-        |material| material.ignored_ids.clone(),
-    );
     let tree = |nodes: &[Node], paths: &BTreeMap<_, _>| {
         Arc::new(matching_tree::document(nodes, paths, &ignored))
     };

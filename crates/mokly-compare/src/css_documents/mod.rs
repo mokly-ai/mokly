@@ -6,6 +6,7 @@ use std::sync::Arc;
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_css::containment::ContainmentPath;
 use mokly_css::match_tree::{MatchElement, MatchTree};
+use mokly_graph::closure::Closure;
 use mokly_graph::urls::local_target;
 use mokly_html::embeds::{self, EmbeddedDocument};
 use mokly_html::parse;
@@ -39,7 +40,7 @@ pub(crate) struct CssDocument<'a> {
     pub(crate) source: String,
     pub(crate) tree: Arc<MatchTree>,
     pub(crate) sources: StyleSources<'a>,
-    /// Empty for a move candidate, whose check matches no linked rule.
+    /// Validated stylesheets, or none for a move candidate, whose check matches no linked rule.
     pub(crate) sheets: Sheets,
     /// Every stylesheet that the document reaches, under its name on the current side.
     pub(crate) stylesheets: BTreeSet<String>,
@@ -74,10 +75,13 @@ impl<'a> CssDocument<'a> {
     }
 }
 
+/// Read the documents of a view and the stylesheets of `closure` that each one reaches. A
+/// stylesheet that the closure lacks gives no evidence, so nothing reads it here.
 pub(crate) fn collect<'a>(
     memo: &dyn ResourceMemo,
     side: ReviewSide,
     root: RootDocument<'a>,
+    closure: &Closure,
     aliases: &BTreeMap<String, String>,
 ) -> Result<Vec<CssDocument<'a>>> {
     let mut queue: VecDeque<_> = CssDocument::from_root(root)
@@ -87,11 +91,12 @@ pub(crate) fn collect<'a>(
     let mut visited = BTreeSet::from([ROOT.to_owned()]);
     let mut documents = Vec::new();
     while let Some((mut document, ancestors)) = queue.pop_front() {
-        let named = document.sources.named_sheets();
+        let mut named = document.sources.named_sheets();
+        named.retain(|route| closure.evidence.iter().any(|item| item.path == *route));
         document.sheets.follow(memo, side, named)?;
         document.stylesheets = document
             .sheets
-            .routes
+            .routes()
             .iter()
             .map(|route| aliases.get(route).unwrap_or(route).clone())
             .collect();

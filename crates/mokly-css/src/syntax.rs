@@ -108,30 +108,25 @@ pub fn references(source: &str) -> Vec<Reference> {
     output
 }
 
-/// The imports that can apply to a document: those before the first block of the stylesheet.
-/// A browser ignores an `@import` after a style rule or inside a block.
-pub fn leading_imports(source: &str) -> Vec<Reference> {
-    let may_import = source.contains('\\')
-        || source
-            .as_bytes()
-            .windows(7)
-            .any(|word| word.eq_ignore_ascii_case(b"@import"));
+/// Extract the `@import` references, without a scan of a stylesheet that can hold none.
+/// An import that a browser ignores because of its position counts too.
+pub fn imports(source: &str) -> Vec<Reference> {
+    let may_import = source.split('@').skip(1).any(|rule| {
+        let bytes = rule.as_bytes();
+        bytes
+            .get(..6)
+            .is_some_and(|word| word.eq_ignore_ascii_case(b"import"))
+            || bytes
+                .iter()
+                .take_while(|byte| !matches!(byte, b';' | b'{'))
+                .any(|byte| *byte == b'\\')
+    });
     if !may_import {
         return Vec::new();
     }
-    let tokens = Tokens::new(source);
-    let mut range = tokens.root();
-    let mut end = source.len();
-    while let Some(index) = tokens.next(&mut range) {
-        if matches!(tokens.nodes[index].token, Token::CurlyBracketBlock) {
-            end = tokens.nodes[index].start;
-            break;
-        }
-    }
-    references(&source[..end])
-        .into_iter()
-        .filter(|reference| reference.import)
-        .collect()
+    let mut references = references(source);
+    references.retain(|reference| reference.import);
+    references
 }
 
 /// Keep escaped names on the tokenizer path and reject only impossible references.

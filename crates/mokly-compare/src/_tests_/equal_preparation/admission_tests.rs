@@ -1,7 +1,5 @@
 //! Exact document bytes and complete annotations govern shared preparation.
 
-use std::collections::BTreeSet;
-
 use mokly_html::tree::{Node, Region, RegionKind};
 use mokly_model::usage::CatalogueUsage;
 
@@ -23,7 +21,7 @@ fn equal_documents_with_identity_path_pairs_avoid_restoration_and_keep_ignore_an
         assert!(!material.changed);
         assert!(!material.root_changed);
         assert!(!material.ignored_only);
-        assert_eq!(material.ignored_ids, BTreeSet::from(["chrome".to_owned()]));
+        assert_eq!(material.ignored_ids, ["chrome"]);
         assert_eq!((material.inputs, material.structure), (!ready, !ready));
     }
 }

@@ -1,7 +1,7 @@
 //! CSS token references handle strings, nested functions, comments, and late imports.
 
 use crate::paths;
-use crate::syntax::{leading_imports, references};
+use crate::syntax::{imports, references};
 
 #[test]
 fn token_references_distinguish_local_image_strings_and_real_urls() {
@@ -116,21 +116,22 @@ fn legacy_css_reference_boundaries_keep_escapes_comments_and_image_sets() {
 }
 
 #[test]
-fn only_imports_before_the_first_block_can_apply() {
+fn imports_keep_each_spelling_and_position_and_drop_other_references() {
     for (source, expected) in [
         (
-            r#"@import "a.css"; .x{color:red} @import "b.css";"#,
-            vec!["a.css"],
-        ),
-        (r#"@media print{@import "a.css";}"#, vec![]),
-        (
-            r#"@charset "utf-8"; @layer base; @IMPORT url(a.css) layer(base); @\69mport "b.css""#,
+            r#"@import "a.css"; .x{background:url(icon.svg)} @import "b.css";"#,
             vec!["a.css", "b.css"],
         ),
-        (".x{background:url(icon.svg)}", vec![]),
+        (
+            "@layer base; @IMPORT url(a.css) layer(base);",
+            vec!["a.css"],
+        ),
+        (r#"@\69mport "a.css";"#, vec!["a.css"]),
+        (r"@media print{.sm\:x{background:url(icon.svg)}}", vec![]),
+        (r#".x{content:"@import"}"#, vec![]),
     ] {
         assert_eq!(
-            leading_imports(source)
+            imports(source)
                 .iter()
                 .map(|item| item.value.as_str())
                 .collect::<Vec<_>>(),

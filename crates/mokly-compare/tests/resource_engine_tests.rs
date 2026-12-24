@@ -133,6 +133,10 @@ fn a_stylesheet_that_only_a_style_element_imports_matches_the_importing_document
             &screen(" type=\"text/plain\"", import, ""),
         ),
         (
+            "specs/math.screen.html",
+            "---\ntitle: Math\n---\n<math><style>@import url(../../chain.css);</style></math><p class=\"host\">Text</p>",
+        ),
+        (
             "embedded.html",
             "<!doctype html><html><head><link rel=\"stylesheet\" href=\"theme.css\"></head><body><p>Embedded</p></body></html>",
         ),
@@ -147,7 +151,7 @@ fn a_stylesheet_that_only_a_style_element_imports_matches_the_importing_document
         let result = fixture.compare().unwrap();
         assert_eq!(
             result.snapshot.changed_entries,
-            ["alone", "framing"],
+            ["alone", "framing", "late"],
             "{theme}"
         );
         for path in ["alone", "framing"] {
@@ -186,6 +190,22 @@ fn a_stylesheet_link_to_another_file_type_is_not_read_for_its_imports() {
             "---\ntitle: Home\n---\n<link rel=\"stylesheet\" href=\"../../styles.txt\"><p>Home</p>",
         ),
         ("styles.txt", "@import \"specs/home.screen.html\";"),
+    ]);
+    let result = fixture.compare().unwrap();
+    assert!(result.snapshot.changed_entries.is_empty());
+}
+
+#[test]
+fn an_import_that_the_resource_closure_lacks_does_not_stop_the_comparison() {
+    let fixture = Fixture::new(&[
+        (
+            "specs/home.screen.html",
+            "---\ntitle: Home\n---\n<iframe src=\"../../embedded.html\"></iframe>",
+        ),
+        (
+            "embedded.html",
+            "<!doctype html><html><body><svg><style>@im<!--split-->port 'specs/home.screen.html';</style></svg><p>Text</p></body></html>",
+        ),
     ]);
     let result = fixture.compare().unwrap();
     assert!(result.snapshot.changed_entries.is_empty());

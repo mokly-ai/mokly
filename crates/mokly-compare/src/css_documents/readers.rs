@@ -41,24 +41,24 @@ pub(crate) fn add(
     }
     let mut sheets = document.sheets.clone();
     let mut complete = sheets.follow(memo, side, sources.named_sheets()).is_ok();
-    let mut visited = BTreeSet::new();
-    while let Some(route) = sheets.routes.difference(&visited).next().cloned() {
-        if let Ok(Some(bytes)) = memo.read(side, &route) {
-            if !route.ends_with(".css")
-                && let Ok(text) = str::from_utf8(&bytes)
-            {
-                for import in syntax::references(text).iter().filter(|item| item.import) {
-                    complete &= local_target(&route, &import.value)
-                        .ok()
-                        .flatten()
-                        .is_some_and(|target| sheets.follow(memo, side, vec![target]).is_ok());
-                }
-            }
-            readers.add_sheet(memo.parse(&bytes));
-        } else {
+    let mut next = 0;
+    while let Some(route) = sheets.routes().get(next).cloned() {
+        next += 1;
+        let Ok(Some(bytes)) = memo.read(side, &route) else {
             complete = false;
+            continue;
+        };
+        if !route.ends_with(".css")
+            && let Ok(text) = str::from_utf8(&bytes)
+        {
+            for import in syntax::imports(text) {
+                complete &= local_target(&route, &import.value)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|target| sheets.follow(memo, side, vec![target]).is_ok());
+            }
         }
-        visited.insert(route);
+        readers.add_sheet(memo.parse(&bytes));
     }
     if !complete
         || sources.incomplete
