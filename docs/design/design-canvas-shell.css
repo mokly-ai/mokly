@@ -239,12 +239,6 @@
   text-transform: none;
 }
 
-.cv .cv-float .mbk-nav-collapse {
-  color: var(--cv-text-muted);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-
 .cv .cv-float .mbk-nav-filter {
   align-self: stretch;
   display: flex;
