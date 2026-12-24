@@ -135,28 +135,31 @@ fn relocated_image_references_require_paired_byte_proof() {
 
 #[test]
 fn a_moved_screen_reads_the_files_of_an_ignore_region_only_when_one_side_lacks_it() {
-    let screen = |id: &str, image: &str| {
-        format!(
-            "---\ntitle: Image\n---\n<link rel=\"preload\" href=\"../../{image}\"><mokly-ignore id=\"{id}\"><img src=\"../../{image}\"></mokly-ignore><p>Text</p>"
-        )
-    };
-    let fixture = Fixture::new(&[
-        ("specs/old.screen.html", &screen("old", "old.svg")),
-        ("old.svg", "same bytes"),
-    ]);
-    fixture.remove("specs/old.screen.html");
-    for (id, image, bytes, moved) in [
-        ("old", "old.svg", "same bytes", 1),
-        ("old", "old.svg", "different bytes", 1),
-        ("new", "old.svg", "same bytes", 1),
-        ("new", "new.svg", "same bytes", 1),
-        ("new", "old.svg", "different bytes", 0),
-    ] {
-        fixture.edit("new.svg", "same bytes");
-        fixture.edit(image, bytes);
-        fixture.edit("specs/new.screen.html", &screen(id, image));
-        let result = fixture.compare().unwrap();
-        assert_eq!(result.counts.moved, moved, "{id}: {image}: {bytes}");
+    for shared in ["", "<mokly-ignore id=\"both\">Clock</mokly-ignore>"] {
+        let screen = |id: &str, image: &str| {
+            format!(
+                "---\ntitle: Image\n---\n<link rel=\"preload\" href=\"../../{image}\"><mokly-ignore id=\"{id}\"><img src=\"../../{image}\"></mokly-ignore>{shared}<p>Text</p>"
+            )
+        };
+        let fixture = Fixture::new(&[
+            ("specs/old.screen.html", &screen("old", "old.svg")),
+            ("old.svg", "same bytes"),
+        ]);
+        fixture.remove("specs/old.screen.html");
+        for (id, image, bytes, moved) in [
+            ("old", "old.svg", "same bytes", 1),
+            ("old", "old.svg", "different bytes", 1),
+            ("new", "old.svg", "same bytes", 1),
+            ("new", "new.svg", "same bytes", 1),
+            ("new", "old.svg", "different bytes", 0),
+        ] {
+            fixture.edit("new.svg", "same bytes");
+            fixture.edit(image, bytes);
+            fixture.edit("specs/new.screen.html", &screen(id, image));
+            let result = fixture.compare().unwrap();
+            let case = format!("{id}: {image}: {bytes}: {shared}");
+            assert_eq!(result.counts.moved, moved, "{case}");
+        }
     }
 }
 

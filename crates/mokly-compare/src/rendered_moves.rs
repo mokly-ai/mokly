@@ -41,18 +41,13 @@ impl MoveEvidence for RenderedMoves<'_> {
                 .into_keys()
                 .collect();
             let route = format!("static/mokly-generated/{}", plan.route);
-            let closure = generation.closure(&plan.route).compare()?;
-            let unignored_resources = if ignores.is_empty() {
-                None
-            } else {
-                Some(move_fingerprint::resources(
-                    self.memo.as_ref(),
-                    side,
-                    &closure,
-                )?)
-            };
-            let closure = closure.without_ignored(&ignores);
-            let resources = move_fingerprint::resources(self.memo.as_ref(), side, &closure)?;
+            let [resources, unignored_resources] = move_fingerprint::resources(
+                generation,
+                self.memo.as_ref(),
+                side,
+                &plan.route,
+                &ignores,
+            )?;
             let mut projection = Projection {
                 ignored: ignores,
                 instances,
@@ -69,9 +64,7 @@ impl MoveEvidence for RenderedMoves<'_> {
                 material_traits::fingerprint(&material::canonical(&document.tree, &projection)),
             ));
             projection.ignored.clear();
-            if let Some(resources) = unignored_resources {
-                projection.resources = resources;
-            }
+            projection.resources = unignored_resources;
             unignored.push((
                 key.viewport,
                 key.color_scheme,
