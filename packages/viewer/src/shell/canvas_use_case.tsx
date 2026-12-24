@@ -35,6 +35,7 @@ import type { Catalogue } from "./catalogue.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { targetHead } from "./head.js";
 import { publicEntryStatus } from "./public_workspace.js";
+import { useShellRoot } from "./root_context.js";
 import { hoverOverlay } from "./selection_overlay.js";
 import { useCanvasHover } from "./use_canvas_hover.js";
 import { useFrameSessions } from "./use_selection_frames.js";
@@ -74,6 +75,7 @@ export function CanvasUseCaseStage({
     sessions: useFrameSessions(useOptionalShellFrameRegistry(), plans),
     titles: NO_TITLES,
   });
+  const hoverRef = useShellRoot()?.elements.hoverOutline;
   const one = !wide && picked !== undefined;
   return (
     <CanvasEntryStage
@@ -90,7 +92,7 @@ export function CanvasUseCaseStage({
           <CanvasUseCaseFrame
             fragment={plan.step.index === 0 ? fragment : undefined}
             hasDarkFragments={catalogue.hasDarkFragments}
-            marks={hoverOverlay({ hover, plan, size })}
+            marks={hoverOverlay({ hover, plan, ref: hoverRef, size })}
             plan={plan}
             size={size}
           />

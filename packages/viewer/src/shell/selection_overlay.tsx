@@ -41,16 +41,24 @@ export function boxOnFrame(
 export function hoverOverlay({
   hover,
   plan,
+  ref,
   size,
 }: {
   hover: HoverTarget | undefined;
   plan: CanvasFramePlan;
+  /** Receives the drawn outline, such as for a highlight's scrim. */
+  ref?: Ref<HTMLDivElement> | undefined;
   size: CanvasFrameSize;
 }): ReactNode {
   if (hover?.frame !== plan.key) return undefined;
   const box = boxOnFrame(hover.box, size);
   return box ? (
-    <CanvasHoverOutline box={box} kind={hover.kind} name={hover.name} />
+    <CanvasHoverOutline
+      box={box}
+      kind={hover.kind}
+      name={hover.name}
+      {...(ref ? { ref } : {})}
+    />
   ) : undefined;
 }
 
@@ -110,6 +118,7 @@ function selectionMarks({
  */
 export function selectionOverlay({
   hover,
+  hoverRef,
   name,
   plan,
   reading,
@@ -119,6 +128,8 @@ export function selectionOverlay({
 }: {
   /** The canvas's hover outline, on whichever frame it stands. */
   hover: HoverTarget | undefined;
+  /** Receives the drawn hover outline, such as for a highlight's scrim. */
+  hoverRef?: Ref<HTMLDivElement> | undefined;
   /**
    * The selected instance's component, or the selected element's tag and
    * first class.
@@ -139,7 +150,7 @@ export function selectionOverlay({
     selected,
     size,
   });
-  const outline = hoverOverlay({ hover, plan, size });
+  const outline = hoverOverlay({ hover, plan, ref: hoverRef, size });
   if (selection === undefined && outline === undefined) return undefined;
   return (
     <>

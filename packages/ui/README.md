@@ -469,8 +469,10 @@ handle, size tag or redline, so the reader's own selection hides none of them.
 `CanvasHoverOutline` draws what a click at the pointer would select, an element
 or an instance: a 1px outline at its box with its name in a soft tag, and no
 handles, size tag, or redline. It lets the pointer through to the frame, and
-assistive technology skips it, because it follows the pointer. `CanvasFrame`
-holds the selection as its `marks`, over its document and outside its
+assistive technology skips it, because it follows the pointer. It gives its
+element to `ref`, and `canvasHoverMarkAreas` gives the areas that its ring and
+its name tag paint, for a host that keeps them clear of a highlight's scrim.
+`CanvasFrame` holds the selection as its `marks`, over its document and outside its
 clip. With `selected`, the frame's label reads in the signal colour, and with
 `onSelect`, its name is a button. `CanvasSelection` gives its element to `ref`,
 and `canvasSelectionBoxes` gives the boxes of its outline, handles, tags, and
@@ -770,7 +772,7 @@ show with `depth`, which `labelLayerDepth` reads.
 draws the dimmed layer with a cutout and an outline for each box, in the
 colours of the `--mbk-highlight-scrim` and `--mbk-highlight-edge` roles. It
 leaves each area of `clear` clear of the scrim without an outline, such as
-the marks of a selection over the preview.
+the marks of a selection or of a hover outline over the preview.
 The masks, the label layers and an embedded root's marker layer lie over the
 canvas and under its floating chrome: the zoom pill, the entry bar, the
 dock, the floating panels and the top bar cover them, as they cover the
@@ -1112,7 +1114,8 @@ override the desktop layout rules.
   tag of other readers' selection; `selection-readers.ts` holds
   `canvasSelectionBoxes`, `canvasSelectionNameTag`, and
   `canvasSelectionMarkAreas`, the functions that read the boxes of a drawn
-  selection from the page; `canvas-hover-outline.tsx` holds
+  selection from the page, and `canvasHoverMarkAreas`, which reads a drawn
+  hover outline; `canvas-hover-outline.tsx` holds
   `CanvasHoverOutline`, and `selection-box.ts` the box that both place
 - [`src/person-avatar/person-avatar.tsx`](./src/person-avatar/person-avatar.tsx)
   — `PersonAvatar`, `personInitials`, and `personColorStyle`: another

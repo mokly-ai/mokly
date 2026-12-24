@@ -78,6 +78,8 @@ export class ShellElements {
   readonly entryBar = createRef<HTMLDivElement>();
   /** The canvas selection, whose marks the sheet pan measures. */
   readonly selection = createRef<HTMLDivElement>();
+  /** The canvas's hover outline, whose marks each highlight leaves clear. */
+  readonly hoverOutline = createRef<HTMLDivElement>();
   /** The label of the frame that the canvas draws selected. */
   readonly selectedFrameLabel = createRef<HTMLElement>();
   /** The layer of the workspace's highlight labels. */

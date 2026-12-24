@@ -118,7 +118,8 @@ export class ShellFrameRegistry {
       () => this.values(),
       () => this.elements.inspectShown(),
     );
-    // A new list can hold an element that a marker or a highlight names.
+    // A new list can hold an element that a marker or a highlight names, and
+    // a failed one ends the boxes that they show.
     this.elements = new ShellFrameElementController(
       () => this.inspectState.changed(),
       (session) =>
