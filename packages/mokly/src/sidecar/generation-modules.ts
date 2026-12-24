@@ -10,6 +10,8 @@ import {
   evaluateBeside,
   generationUrl,
   installGenerationHooks,
+  loadShared,
+  Module,
   withModuleCache,
 } from "./generation-module-hooks.js";
 import type { CompiledModule, ModuleTable } from "./generation-module-hooks.js";
@@ -62,11 +64,17 @@ export class GenerationModules implements ModuleTable {
       {
         get: (_, file) => Reflect.get(select(file), file) as unknown,
         has: (_, file) => Reflect.has(select(file), file),
-        set: (_, file, module: CompiledModule) => {
+        set: (_, file, module: NodeJS.Module) => {
           const modules = select(file);
-          if (modules === this.modules) this.adopt(module);
+          // Authored code can replace a module with a plain object.
+          if (module instanceof Module) {
+            if (modules === this.modules) this.adopt(module);
+            else loadShared(module, this.shared);
+          }
           return Reflect.set(modules, file, module);
         },
+        defineProperty: (_, file, descriptor) =>
+          Reflect.defineProperty(select(file), file, descriptor),
         deleteProperty: (_, file) => Reflect.deleteProperty(select(file), file),
         ownKeys: () => [
           ...Object.keys(this.shared).filter((file) => !this.owns(file)),
@@ -80,10 +88,9 @@ export class GenerationModules implements ModuleTable {
 
   /** Keep the later loads of a module in this generation. */
   private adopt(module: CompiledModule): void {
-    const local = createRequire(module.id);
     const load = module.require.bind(module) as NodeJS.Require;
     module.require = ((name: string) =>
-      this.load(local.resolve(name), load)) as NodeJS.Require;
+      this.load(Module._resolveFilename(name, module), load)) as NodeJS.Require;
     const compile = module._compile.bind(module);
     module._compile = (contents, name, format) => {
       if (esModule(contents, format)) this.loadEsModule(module);

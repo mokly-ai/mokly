@@ -1,6 +1,6 @@
 # Sidecar Module Sources
 
-Status: An installed package that a repository module loads through an ES `import` or a direct call of `createRequire` can still get the copy of a repository file of one generation. The shared package copies item (`plans/follow-ups/shared-packages-load-generation-copies.md`) owns this work.
+Status: An installed ES module that a repository ES module imports can still get the copy of a repository file of one generation. The installed ES module item (`plans/follow-ups/installed-es-module-keeps-generation-copy.md`) owns this work.
 
 This page expands the [sidecar bundling contract](./mokly-sidecar.md#bundling).
 The source root and dependency roots identify one comparison side. All roots

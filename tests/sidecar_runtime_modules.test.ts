@@ -151,6 +151,68 @@ test("an installed package shares the React of a workspace package with the bund
   await page.sidecar.call("shutdown");
 });
 
+for (const [scenario, files, text] of [
+  [
+    "can replace another module in require.cache",
+    {
+      "index.cjs": `const { cache, resolve } = require;
+        cache[resolve("./first.cjs")] = { exports: "mock" };
+        Object.defineProperty(cache, resolve("./second.cjs"),
+          { configurable: true, value: { exports: "mock" } });
+        exports.text = [require("./first.cjs"), require("./second.cjs")].join();`,
+      "first.cjs": 'module.exports = "authored";',
+      "second.cjs": 'module.exports = "authored";',
+    },
+    "mock,mock",
+  ],
+  [
+    "can add a folder to its module.paths",
+    {
+      "index.cjs": `module.paths.unshift(require("node:path").join(__dirname, "plugins"));
+        exports.text = [require("checker"), require("checker/own.cjs")].join();`,
+      "plugins/checker/index.js": 'module.exports = "plugin";',
+      "plugins/checker/own.cjs": 'module.exports = "file";',
+    },
+    "plugin,file",
+  ],
+] as const) {
+  test(`a run-time module ${scenario}`, async (context) => {
+    const page = await runtimePage(context);
+    for (const [file, contents] of Object.entries(files))
+      await page.write(file, contents);
+    const render = await page.compile(
+      'require(["./index", "cjs"].join(".")).text',
+    );
+    assert.equal(await render(), text);
+    await page.sidecar.call("shutdown");
+  });
+}
+
+test("an installed package gets one copy of a repository file through an ES import and createRequire", async (context) => {
+  const page = await runtimePage(context);
+  await page.write("settings.cjs", "exports.name = 'settings';");
+  for (const name of ["imported", "created"])
+    await packageAt(
+      path.join(page.root, "node_modules", name),
+      name,
+      `const settings = require("../../settings.cjs");
+       exports.same = () => settings === require("../../settings.cjs");`,
+      "index.cjs",
+    );
+  await page.write(
+    "index.mjs",
+    `import { createRequire } from "node:module";
+     import imported from "imported";
+     const created = createRequire(import.meta.url)("created");
+     export const same = () => [imported.same(), created.same()].join();`,
+  );
+  const render = await page.compile(
+    'require(["./index", "mjs"].join(".")).same()',
+  );
+  assert.equal(await render(), "true,true");
+  await page.sidecar.call("shutdown");
+});
+
 test("an ES module of each generation gets its own imports with their authored names and URLs", async (context) => {
   const page = await runtimePage(context);
   await page.write(

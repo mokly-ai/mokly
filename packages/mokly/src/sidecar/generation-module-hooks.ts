@@ -17,11 +17,13 @@ type ModuleCache = NodeJS.Dict<NodeJS.Module>;
 /** Node's loader calls `_compile` with the module format that it selected. */
 export interface CompiledModule extends NodeJS.Module {
   _compile(contents: string, file: string, format?: string): unknown;
+  load(file: string): void;
 }
 
-const Module = nodeModule as unknown as {
+export const Module = nodeModule as unknown as {
   new (file: string, parent?: NodeJS.Module): CompiledModule;
   _cache: ModuleCache;
+  _resolveFilename(name: string, parent: NodeJS.Module): string;
 };
 const loadKey = Symbol.for("mokly.generationModule");
 /**
@@ -42,6 +44,12 @@ export function withModuleCache<T>(cache: ModuleCache, run: () => T): T {
   } finally {
     Module._cache = previous;
   }
+}
+
+/** Keep the loads of a shared module in the shared cache while it evaluates. */
+export function loadShared(module: CompiledModule, shared: ModuleCache): void {
+  const load = module.load.bind(module);
+  module.load = (file) => withModuleCache(shared, () => load(file));
 }
 
 /** Evaluate an ES module text beside `file`, and return its namespace. */
