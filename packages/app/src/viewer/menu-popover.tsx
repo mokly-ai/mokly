@@ -4,7 +4,7 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode, RefCallback, RefObject } from "react";
 import type { View } from "react-native";
 
-import { giveFocus, showsRing } from "./focus";
+import { giveFocus, inFrame, showsRing } from "./focus";
 
 /**
  * Where the bar's menus open on a pointer viewport: a 260px non-modal popover
@@ -15,7 +15,7 @@ export const menuPopover = {
   align: "end",
   minWidth: 260,
   maxWidth: 260,
-  maxHeight: 480,
+  maxHeight: 560,
 } as const;
 
 /** The popover surface's padding and border, above and below, in px. */
@@ -59,8 +59,8 @@ function OpenFocus({
 }
 
 /**
- * One menu of the viewer's bar: the account menu, More, or a menu of the
- * people, as a non-modal popover under its trigger. Firna places it and
+ * One menu of the viewer's bar: the account menu, More, the cloud machine's
+ * status, or a menu of the people, as a non-modal popover under its trigger. Firna places it and
  * dismisses it on Escape and on a press outside; the bar's one open menu
  * decides `open`. The menu owns its focus in place of Firna's, which would
  * record whatever has focus when its surface mounts, also a row that the
@@ -68,7 +68,8 @@ function OpenFocus({
  * first row takes focus, and when it closes, focus goes back to the menu's
  * own trigger, which draws its ring only when the reader opened the menu from
  * the keyboard. A menu that closes because `another` opens in its place gives
- * no focus back, so focus stays where the reader opened that menu.
+ * no focus back, so focus stays where the reader opened that menu, and one
+ * that a press in a preview frame closes leaves the focus in that frame.
  */
 export function MenuPopover({
   label,
@@ -105,7 +106,7 @@ export function MenuPopover({
     // A row that a script focuses shows a ring only after the keyboard's use.
     if (opened) ring.current = showsRing(document.activeElement);
     const trigger: unknown = control.current;
-    if (closed && !another && trigger instanceof HTMLElement)
+    if (closed && !another && !inFrame() && trigger instanceof HTMLElement)
       giveFocus(trigger, ring.current);
   }, [open, another]);
   return (

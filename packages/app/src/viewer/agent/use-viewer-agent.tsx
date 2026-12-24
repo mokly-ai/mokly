@@ -68,6 +68,8 @@ export interface ViewerAgent {
   recheckSpent: () => void;
   /** Whether the configuration answer says that agent messages are paused. */
   paused: boolean;
+  /** Whether the last message was refused, so that its notice stands. */
+  refused: boolean;
   /** The Agent tab, for a reader who has it. */
   hostTab: ViewerHostTab | undefined;
   /** Make the Agent tab current, for a reader who has it, as its `a` key does. */
@@ -282,6 +284,7 @@ export function useViewerAgent(input: {
     onSpent,
     recheckSpent: projectRead.recheck,
     paused,
+    refused: tab.refusal !== undefined,
     hostTab,
     showTab: hostTab === undefined ? undefined : opening.show,
     current: open && hostTab !== undefined,

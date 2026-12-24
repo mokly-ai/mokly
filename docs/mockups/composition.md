@@ -50,13 +50,16 @@ surface, `viewer-canvas-panels.css` the panels that the slots open,
 panel's foot, `viewer-canvas-menu.css` the open account and More menus,
 `viewer-canvas-check.css` the Mokly check in the Changes tab, and
 `viewer-canvas-settings.css` the settings dialog and its layer.
+`viewer-canvas-cloud.css` the cloud in the bar and the status of its machine,
+and `viewer-canvas-cloud-menu.css`, which only the status drawings import, where
+a drawing stands that status: under the cloud.
 `viewer-canvas-presence.css` the people in the bar, whom the reader follows and
 the menus that the people open, and `viewer-canvas-presence-menu.css`, which
 only the menu drawings import, where a drawing stands those menus: under the
 control that the drawing draws open.
 `viewer.css`,
-which the application links, imports the stage, panel, settings, menu and
-check and presence sheets, `viewer-new-branch.css`, New branch's + joined to the pill in
+which the application links, imports the stage, panel, settings, menu,
+check, cloud and presence sheets, `viewer-new-branch.css`, New branch's + joined to the pill in
 both bars, `agents-new-branch.css`, the New branch dialog,
 `agents-refusals.css`, the refusals that the cloud places in the Agent tab
 under its own classes, `agents-stage.css`, what the live stage adds: the cover

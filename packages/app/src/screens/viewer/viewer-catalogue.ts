@@ -1,8 +1,11 @@
 import type { Project, Publication } from "../../api/types";
 import { accessOpen, useCatalogueAccess } from "../../viewer/access";
 import type { CatalogueAccess } from "../../viewer/access";
+import { catalogueReadiness } from "../../viewer/catalogue-readiness";
+import type { ShownScreens } from "../../viewer/cloud-machine";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { HostedCatalogue } from "../../viewer/host";
+import { shortSha } from "../../viewer/resolution";
 import type { StageCatalogue } from "../../viewer/stage-view";
 import { useCatalogueSource } from "../../viewer/use-catalogue-source";
 import { useLiveScreenAccess } from "../../viewer/use-live-screen-access";
@@ -14,6 +17,18 @@ export interface ViewerCatalogue {
   hosted?: HostedCatalogue;
   publication?: Publication;
   liveOrigin?: string;
+  /** The screens that the stage shows, once its catalogue is ready. */
+  shown?: ShownScreens;
+}
+
+/** `screens` once the stage's own rule says that it shows them. */
+function onceReady(
+  { access, state }: Pick<ViewerCatalogue, "access" | "state">,
+  screens: ShownScreens,
+): Pick<ViewerCatalogue, "shown"> {
+  return catalogueReadiness(access.state, state).kind === "ready"
+    ? { shown: screens }
+    : {};
 }
 
 /**
@@ -48,6 +63,12 @@ function usePublishedCatalogue(
   return {
     access,
     state,
+    ...(publication?.state === "ready"
+      ? onceReady(
+          { access, state },
+          { kind: "published", sha: shortSha(publication.headSha) },
+        )
+      : {}),
     hosted:
       source !== undefined && read.status === "ready"
         ? {
@@ -80,12 +101,16 @@ export function useViewerCatalogue(
   if (sandbox === undefined) return { ...published, publication };
 
   const { state, retry, report, failure, mountKey } = live;
-  return {
+  const opened = {
     access: { state, retry },
     state: {
       read: { status: state.status === "granted" ? "ready" : "idle" },
       failure,
     },
+  } as const;
+  return {
+    ...opened,
+    ...onceReady(opened, { kind: "live" }),
     liveOrigin: "origin" in state ? state.origin : undefined,
     ...(state.status === "granted" && failure === undefined
       ? {

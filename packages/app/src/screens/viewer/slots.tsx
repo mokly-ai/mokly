@@ -15,6 +15,8 @@ import {
   ViewLatest,
 } from "../../viewer/chrome";
 import { PillMetaWait, ReferenceTriggerWait } from "../../viewer/chrome-wait";
+import { CloudControl } from "../../viewer/cloud-status";
+import type { CloudStatusInput } from "../../viewer/cloud-status";
 import type { ViewerSlots } from "../../viewer/host";
 import { JoinedPill } from "../../viewer/new-branch-trigger";
 import type { NewBranchPlace } from "../../viewer/new-branch-trigger";
@@ -86,6 +88,7 @@ export interface SlotInput {
   menuOpen: boolean;
   moreOpen: boolean;
   accountOpen: boolean;
+  cloudOpen: boolean;
   shareable: boolean;
   refs: SlotRefs;
   /** Each opener names its action, whichever control carried it. */
@@ -95,8 +98,11 @@ export interface SlotInput {
   onLatest?: () => void;
   /** The other people, while the reader, a member, takes part in presence. */
   presence?: PresenceSlotInput;
+  /** The cloud machine behind the open reference, where it has one. */
+  cloud?: CloudStatusInput;
   onMoreOpen: (open: boolean) => void;
   onAccountOpen: (open: boolean) => void;
+  onCloudOpen: (open: boolean) => void;
 }
 
 /**
@@ -171,7 +177,8 @@ function publicationSlot(input: SlotInput): ReactNode {
 /**
  * The five cloud actions composed into the package's top-bar slots, with the
  * More menu that carries the ones the placement groups, after the other
- * people who have the project open. Each trigger and each
+ * people who have the project open and the cloud of the open reference's
+ * machine. Each trigger and each
  * More row opens exactly one overlay under its action's name, and the control
  * that carries that action when the overlay closes is where focus returns.
  * The avatar and More open menus, whose account rows hold Settings. A reader
@@ -196,6 +203,14 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
       />
     ),
     publication: publicationSlot(input),
+    cloud: input.cloud && (
+      <CloudControl
+        status={input.cloud}
+        open={input.cloudOpen}
+        another={input.menuOpen && !input.cloudOpen}
+        onOpenChange={input.onCloudOpen}
+      />
+    ),
     history: (
       <BarAction
         label="History"

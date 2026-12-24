@@ -21,6 +21,7 @@ import type { ProjectRead } from "../app/project-route";
 import { useViewerAddressState } from "./address-state";
 import { ViewerBody } from "./body";
 import { useSlotRefs } from "./carriers";
+import { useCloudSlot } from "./cloud-slot";
 import { MoreSheet } from "./more-menu";
 import { NewBranchHost, newBranchPlace } from "./new-branch-host";
 import { useViewerOverlay } from "./overlay-state";
@@ -117,6 +118,7 @@ export function ViewerScreen({
   const overlaid = useViewerOverlay(address, refs, placement);
   const { dialog, overlay, menus } = overlaid;
   const { closeMenus, sheet } = menus;
+  const { onCloudOpen } = menus.slots;
   const written = usePanelAddress({ ...address, closeMenus });
   const { go, openPanel, closePanel, selectScreen, leaveSnapshot } = written;
 
@@ -213,6 +215,7 @@ export function ViewerScreen({
     account,
     onLatest: onLatest ? inPlace(onLatest) : latest,
     presence: presence.slot,
+    cloud: useCloudSlot(viewed, catalogue, agent, onCloudOpen),
   };
   const palette = usePaletteHost(address, project.name, catalogue, slots, {
     account,

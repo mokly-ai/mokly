@@ -199,6 +199,24 @@ export const sentences: Partial<
   // A view sandbox's start draws no control: the start's title is its subject.
   "app/viewer/branch/live/starting": ["Opening live screens"],
   "app/viewer/pull-request/live/starting": ["Opening live screens"],
+  // The status of the cloud machine holds no control, so each state is
+  // compared by its words.
+  "app/viewer/menus/cloud-machine": [
+    "Cloud machine",
+    "Running",
+    "Live screens",
+    "After 10 min idle",
+  ],
+  "app/viewer/menus/cloud-machine/starting": [
+    "Starting",
+    "Installing dependencies",
+    "Starting live screens",
+  ],
+  "app/viewer/menus/cloud-machine/paused": [
+    "Paused",
+    "Published screens",
+    "Send Claude a message to start it again.",
+  ],
   // History for a publication older than its page draws only rows, and no
   // control: the pinned row's line, which names the publication the stage
   // shows, is the page's subject.

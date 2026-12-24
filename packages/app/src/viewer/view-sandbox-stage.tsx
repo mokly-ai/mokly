@@ -1,5 +1,4 @@
 import { AgentStartSteps } from "@mokly/ui/agent-start-steps";
-import type { AgentStepState } from "@mokly/ui/agent-start-steps";
 
 import type { Project } from "../api/types";
 import { Action } from "../components/action";
@@ -10,23 +9,14 @@ import type { ViewSandbox } from "../data/view-sandboxes";
 
 import { spentDay, spentWords } from "./agent/spent";
 import type { Spent } from "./agent/state";
+import { setupSteps } from "./setup-steps";
 import { StageCard } from "./stage-card";
 import type { ViewSandboxStage } from "./view-sandbox";
 import { viewSandboxCopy } from "./view-sandbox-copy";
 
-type SetupStep = NonNullable<ViewSandbox["sandbox"]["step"]>;
-
-/** The order of the setup steps that the view sandbox read reports. */
-const order: readonly SetupStep[] = [
-  "cloning",
-  "installing",
-  "starting-screens",
-];
-
 /**
  * The view sandbox starts: Opening live screens over its setup steps, done up
- * to the one that the read reports and waiting after it. Before the read
- * names a step, the clone runs.
+ * to the one that runs and waiting after it.
  */
 export function StageViewStarting({
   sandbox,
@@ -35,11 +25,6 @@ export function StageViewStarting({
   sandbox?: ViewSandbox;
   repository: string;
 }) {
-  const step = sandbox?.sandbox.step ?? "cloning";
-  const running = order.indexOf(step);
-  const state = (index: number): AgentStepState =>
-    index < running ? "done" : index === running ? "running" : "waiting";
-  const { steps } = viewSandboxCopy;
   return (
     <StageCard>
       <AgentStartSteps
@@ -49,11 +34,7 @@ export function StageViewStarting({
           running: <AgentIcon name="running" size={14} />,
           waiting: <AgentIcon name="next" size={13} />,
         }}
-        steps={[
-          { label: steps.cloning(repository), state: state(0) },
-          { label: steps.installing, state: state(1) },
-          { label: steps.screens, state: state(2) },
-        ]}
+        steps={setupSteps(repository, sandbox?.sandbox.step)}
       />
     </StageCard>
   );

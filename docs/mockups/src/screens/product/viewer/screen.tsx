@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
+import type { CloudState } from "../../../fixtures/cloud-machine";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
 import { MacWindowControls, macWindowClass } from "../mac-window";
@@ -61,12 +62,15 @@ type ViewerScreenProps = {
       /** Whether the reader has the Comments tab, a reader with member access. */
       commentsTab?: boolean;
       publication?: never;
+      cloud?: never;
       children?: never;
       waiting?: never;
     }
   | ({
       published?: false;
       publication: ReactNode;
+      /** What the cloud machine behind the reference does, where it has one. */
+      cloud?: CloudState;
       publishedSubject?: never;
       view?: never;
       presence?: never;
@@ -108,6 +112,7 @@ export function ViewerScreen({
   comments,
   commentsTab,
   publication,
+  cloud,
   waiting,
   children,
 }: ViewerScreenProps) {
@@ -149,6 +154,7 @@ export function ViewerScreen({
             workspace={workspace}
             project={project}
             waiting={waiting}
+            {...(cloud === undefined ? {} : { cloud })}
           >
             {children}
           </ViewerChrome>

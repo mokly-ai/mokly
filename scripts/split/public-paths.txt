@@ -246,6 +246,7 @@ docs/protocol/cloud/viewer-chrome-agent-diffs.md
 docs/protocol/cloud/viewer-chrome-agent-replies.md
 docs/protocol/cloud/viewer-chrome-agent.md
 docs/protocol/cloud/viewer-chrome-check.md
+docs/protocol/cloud/viewer-chrome-cloud.md
 docs/protocol/cloud/viewer-chrome-live-stage.md
 docs/protocol/cloud/viewer-chrome.md
 docs/protocol/cloud/viewer-chrome-new-branch.md

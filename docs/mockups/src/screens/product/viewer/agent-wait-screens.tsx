@@ -5,7 +5,7 @@ import { unnamedMember } from "../../../fixtures/product-states";
 
 import { addressReader } from "./account-trigger";
 import { FinishedPanel } from "./agent-branch-panel";
-import { AgentPage, pausedStage } from "./agent-page";
+import { AgentPage, endedStage, pausedStage } from "./agent-page";
 import { mainBranch } from "./agent-screens";
 import { DraftTabPanel } from "./agent-session-panels";
 import { BranchDraftPanel } from "./agent-start-panels";
@@ -70,7 +70,7 @@ function endedPage(viewport: Viewport, removal?: SandboxRemoval) {
     <AgentPage
       viewport={viewport}
       screen={screen}
-      stage={pausedStage}
+      stage={endedStage}
       panel={
         <LostPanel viewport={viewport} screen={screen} removal={removal} />
       }
