@@ -7,6 +7,7 @@ import { Action } from "../../components/action";
 import { ErrorDetails } from "../../components/error-details";
 import { StateMessage } from "../../components/page-parts";
 import { workspaceResourceScope } from "../../data/resource-invalidation";
+import { browserTabSchedule } from "../../data/tab-refresh";
 import { useResource } from "../../data/use-resource";
 import {
   getWorkspace,
@@ -54,13 +55,13 @@ async function loadWorkspace(
  */
 function useReloadOnReturn(reload: () => void): void {
   useShellFocus(reload);
-  useEffect(() => {
-    const wake = () => {
-      if (document.visibilityState === "visible") reload();
-    };
-    document.addEventListener("visibilitychange", wake);
-    return () => document.removeEventListener("visibilitychange", wake);
-  }, [reload]);
+  useEffect(
+    () =>
+      browserTabSchedule.onVisibilityChange(() => {
+        if (browserTabSchedule.visible()) reload();
+      }),
+    [reload],
+  );
 }
 
 /**
