@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::{SourceFile, SourceKind};
 
+use crate::graph_names::GraphNames;
+
 /// The PostCSS module of the owner part of each entry module, stories file,
 /// renderer, and preview root of a generation, and of each CSS Module that no
 /// root reaches.
@@ -19,13 +21,13 @@ impl<'a> PostcssOwners<'a> {
     /// An entry module or a stories file belongs to its own part. A renderer
     /// module takes the owner part of the parts that name it, and a preview
     /// module the owner part of the parts whose Storybook folder selects it.
-    /// `selected` gives the selected preview module of each Storybook folder. A
-    /// renderer root, then a preview root, takes precedence over an entry root
-    /// at the same path, as in the preparation of the roots.
+    /// A renderer root has its graph name, and its configured path decides its
+    /// owner part. A renderer root, then a preview root, takes precedence over an
+    /// entry root at the same path, as in the preparation of the roots.
     pub(crate) fn new(
         config: &'a ResolvedConfig,
         files: &[SourceFile],
-        selected: &BTreeMap<String, Option<String>>,
+        names: GraphNames<'_>,
     ) -> Self {
         let mut roots: BTreeMap<_, _> = files
             .iter()
@@ -41,15 +43,21 @@ impl<'a> PostcssOwners<'a> {
         let mut previews = BTreeMap::<&str, BTreeSet<usize>>::new();
         let mut renderers = BTreeMap::<&str, BTreeSet<usize>>::new();
         for part in 0..config.part_count() {
-            if let Some(Some(preview)) = selected.get(&config.storybook_folder(part)) {
+            if let Some(Some(preview)) = names.previews.get(&config.storybook_folder(part)) {
                 previews.entry(preview).or_default().insert(part);
             }
             if let Some(renderer) = config.part_renderer(part) {
                 renderers.entry(renderer).or_default().insert(part);
             }
         }
-        for (path, linking) in previews.into_iter().chain(renderers) {
+        for (path, linking) in previews {
             roots.insert(path.to_owned(), config.owner_postcss(path, &linking));
+        }
+        for (path, linking) in renderers {
+            let postcss = config.owner_postcss(path, &linking);
+            for name in names.names(path) {
+                roots.insert(name.to_owned(), postcss.clone());
+            }
         }
         Self { config, roots }
     }

@@ -4,16 +4,19 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_catalogue::config_parts::PartConfig;
 use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules, StorybookConfig};
-use mokly_catalogue::render_sources::JavaScriptFolderGraph;
+use mokly_catalogue::render_sources::{FolderRenderer, JavaScriptFolderGraph};
 use mokly_graph::delivery_inputs::RendererCopy;
 
+use crate::graph_names::GraphNames;
 use crate::renderer_copies::links;
 
-fn graph(folder: &str) -> JavaScriptFolderGraph {
+/// A graph that compiled `renderer`, which it names `named`.
+fn graph(folder: &str, renderer: &str, named: &str) -> JavaScriptFolderGraph {
     JavaScriptFolderGraph {
         folder: folder.into(),
         roots: BTreeSet::new(),
-        renderers: BTreeMap::new(),
+        renderers: BTreeMap::from([(renderer.into(), FolderRenderer::Ready)]),
+        root_modules: BTreeMap::from([(renderer.into(), named.into())]),
         modules: BTreeMap::new(),
         value_imports: Default::default(),
         module_digests: BTreeMap::new(),
@@ -50,7 +53,7 @@ fn a_part_takes_the_renderer_copy_of_its_storybook_graph_or_else_of_its_app_setu
         file: "/repo/mokly.config.json".into(),
         repo_root: "/repo".into(),
         modules: ResolvedModules {
-            renderers: ["web/app.tsx", "web/sb.tsx", "site/app.tsx"]
+            renderers: ["web/app.tsx", "web/sb.tsx", "site/node_modules/kit/app.tsx"]
                 .map(|renderer| Some(renderer.into()))
                 .into(),
             ..Default::default()
@@ -60,13 +63,24 @@ fn a_part_takes_the_renderer_copy_of_its_storybook_graph_or_else_of_its_app_setu
     };
     // The default folders `web/.storybook` and `site/.storybook` do not exist, so
     // the first and the last part have the app setups of their base folders.
-    let graphs = [graph("./web"), graph("web/sb"), graph("./site")];
+    // The last graph names a renderer of a selected dependency root.
+    let named = "node_modules/.mokly-roots/1/kit/app.tsx";
+    let graphs = [
+        graph("./web", "web/app.tsx", "web/app.tsx"),
+        graph("web/sb", "web/sb.tsx", "web/sb.tsx"),
+        graph("./site", "site/node_modules/kit/app.tsx", named),
+    ];
+    let names = GraphNames {
+        previews: &BTreeMap::new(),
+        roots: &BTreeMap::new(),
+        graphs: &graphs,
+    };
     assert_eq!(
-        links(&config, &[], &BTreeSet::new(), &graphs).parts,
+        links(&config, &[], &BTreeSet::new(), names).parts,
         [
             copy("web/app.tsx", "./web"),
             copy("web/sb.tsx", "web/sb"),
-            copy("site/app.tsx", "./site"),
+            copy(named, "./site"),
         ]
     );
 }

@@ -175,6 +175,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
             }),
             definitions: definitions(),
             modules: BTreeMap::from([("renderer.ts".into(), vec!["theme.module.css".into()])]),
+            root_modules: BTreeMap::from([("renderer.ts".into(), "renderer.ts".into())]),
             folder_graphs: Default::default(),
             module_digests: BTreeMap::new(),
             imported_assets: Default::default(),

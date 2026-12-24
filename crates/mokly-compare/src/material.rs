@@ -62,6 +62,21 @@ pub(crate) fn ignores(nodes: &[Node]) -> BTreeSet<String> {
     ids
 }
 
+/// The ignore regions that hide their content in one view: the ids on both sides, or every
+/// id of a view that one side lacks.
+pub(crate) fn paired_ignores(sides: [Option<&[Node]>; 2]) -> BTreeSet<String> {
+    match sides {
+        [Some(before), Some(after)] => {
+            let after = ignores(after);
+            let mut ids = ignores(before);
+            ids.retain(|id| after.contains(id));
+            ids
+        }
+        [Some(nodes), None] | [None, Some(nodes)] => ignores(nodes),
+        [None, None] => BTreeSet::new(),
+    }
+}
+
 pub(crate) fn ignore_contract(nodes: &[Node]) -> Vec<(String, bool)> {
     let mut ids = Vec::new();
     visit(nodes, &mut |kind| {

@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::panic::resume_unwind;
 use std::thread;
 
+use mokly_css::delivery_record::physical_path;
 use mokly_css::error::Result;
 use mokly_css::types::{Bundle, StylesheetBundler, StylesheetRoot};
 
@@ -21,6 +22,9 @@ pub(crate) trait ClassMapCompiler: StylesheetBundler {
 
     /// Bundle a root that later roots exclude, before their class maps are prepared.
     fn closure_bundle(&self, root: &StylesheetRoot) -> Result<Bundle>;
+
+    /// The physical path of the stylesheet that a repository-relative path reaches.
+    fn physical_path(&self, path: &str) -> String;
 }
 
 impl ClassMapCompiler for CachedStylesheets {
@@ -74,6 +78,10 @@ impl ClassMapCompiler for CachedStylesheets {
         let bundle = compilation.bundle.clone();
         lock(&self.closure_compilations).keep(key, compilation);
         Ok(bundle)
+    }
+
+    fn physical_path(&self, path: &str) -> String {
+        physical_path(self.tree.as_ref(), &self.root, path)
     }
 }
 

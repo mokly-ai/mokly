@@ -21,6 +21,7 @@ fn graph(name: &str, root: &str, leaf: &str) -> JavaScriptFolderGraph {
         folder: name.into(),
         roots: [root.to_owned()].into(),
         renderers: BTreeMap::new(),
+        root_modules: BTreeMap::new(),
         modules: [
             (SCREEN.into(), Vec::new()),
             (STORY.into(), vec![leaf.into()]),

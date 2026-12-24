@@ -107,20 +107,18 @@ identical routes on every platform.
 ## Roots, Collection And Deduplication
 
 The delivery roots are each configured or component-declared local stylesheet,
-the renderer module of each part, each
-[preview file](./mokly-storybook.md#storybook-folders) that reaches CSS, and
-every entry module and stories file that reaches CSS,
-sorted by repository-relative POSIX path within each kind. A renderer module
-is one root, also when several parts name it. Under
-[folder graphs](./mokly-vite-adapter-folder-graphs.md#folder-graphs), it is
-one root for each graph whose copy of its stylesheet a document links, under
-the [adapter's rule](./mokly-vite-adapter-styles.md#folder-graphs). There are
-no other delivery roots. A local stylesheet root has that file as its only
-direct stylesheet; nothing is pruned from it or by it. A module that exports
-only a
-folder record is still a root. Two entries that share a stylesheet each
-deliver it in their own bundle. When no root reaches CSS, the catalogue has no
-stylesheet node.
+the renderer module of each part, each [preview
+file](./mokly-storybook.md#storybook-folders) that reaches CSS, and every entry
+module and stories file that reaches CSS, sorted by repository-relative POSIX
+path within each kind. A renderer module is one root, also when several parts
+name it. Under [folder
+graphs](./mokly-vite-adapter-folder-graphs.md#folder-graphs), it is one root for
+each graph whose copy of its stylesheet a document links, under the [adapter's
+rule](./mokly-vite-adapter-styles.md#folder-graphs). There are no other delivery
+roots. A local stylesheet root has that file as its only direct stylesheet;
+nothing is pruned from it or by it. A module that exports only a folder record
+is still a root. Two entries that share a stylesheet each deliver it in their
+own bundle. When no root reaches CSS, the catalogue has no stylesheet node.
 
 Each delivery root has one owner part, under the
 [owner part rule](./mokly-configuration-imported-styles.md#stylesheet-inputs).
@@ -130,40 +128,41 @@ The PostCSS module of the owner part transforms the root under the
 give the setup of each root.
 
 The sidecar's [`bundle` call](./mokly-sidecar.md#bundling) reports the module
-graph. A preview root uses the logical graph name from its
-[selection record](./mokly-sidecar-recipes.md#preview-selection). The core
-reads each root's stylesheet imports in first-reachability depth-first
-order of the JavaScript imports, including
-re-exports and dynamic imports, with modules and stylesheets keyed by their
-resolved logical path, so one root lists a file at most once. A CSS import may resolve inside the source root or a selected dependency
-root. A package stylesheet uses its stable dependency name, such as
+graph. A preview root uses the graph name from its [selection
+record](./mokly-sidecar-recipes.md#preview-selection), and a renderer root its
+[renderer name](./mokly-renderer-stylesheets.md#renderer-names). The core reads
+each root's stylesheet imports in first-reachability depth-first order of the
+JavaScript imports, including re-exports and dynamic imports, with modules and
+stylesheets keyed by their resolved logical path, so one root lists a file at
+most once. A CSS import may resolve inside the source root or a selected
+dependency root. A package stylesheet uses its stable dependency name, such as
 `node_modules/pkg/style.css`, on both sides. The binary reads it from that
-installation and excludes it from catalogue sources. Repository packages
-use the side's mapped copy under the
-[sidecar module rules](./mokly-sidecar-modules.md). An import outside all
-allowed roots fails at the authored importer. A diagnostic names the logical
-module and never shows a virtual module or an absolute path.
+installation and excludes it from catalogue sources. Repository packages use the
+side's mapped copy under the [sidecar module rules](./mokly-sidecar-modules.md).
+An import outside all allowed roots fails at the authored importer. A diagnostic
+names the logical module and never shows a virtual module or an absolute path.
 
 The core then resolves nested local `@import`s, quoted and `url()` forms, to
-form each root's complete stylesheet closure. The closure of a renderer or
-of a preview file includes its top-level stylesheets. Before a preview root or
-an entry root is bundled, the files of a renderer's closure are removed from
-the root's direct list and from every depth of its `@import` tree, and an
-excluded nested `@import` is removed before PostCSS runs; nothing is pruned by
-selector or by emitted text. An entry module root and a stories file root
-remove only the closure of the renderer of their own part. A preview root
-removes only the files that the closures of the renderers of all parts with
-its Storybook folder hold, so each story still links a renderer stylesheet
-with each removed file. A stories file root also drops every file of its preview's
-closure in the same way. Thus a renderer that imports `tokens.css`
-and `dark-theme.css` never sees `tokens.css` reappear through the component
-CSS of an entry of its part. The first linked root wins across the renderer,
-the preview, and the entry; within one root, JavaScript first reachability wins, and a
-repeated CSS `@import` keeps CSS's last-position rule. A file shared by two
-entry roots is not suppressed. Both removals drop a CSS Module only when the
-bundle of the renderer or of the preview has a class map for the same path.
-So two roots can each deliver a copy of one CSS Module file, and the later
-copy supplies the scoped selectors of its own path.
+form each root's complete stylesheet closure. The closure of a renderer or of a
+preview file includes its top-level stylesheets. Before a preview root or an
+entry root is bundled, the files of a renderer's closure are removed from the
+root's direct list and from every depth of its `@import` tree, and an excluded
+nested `@import` is removed before PostCSS runs; nothing is pruned by selector
+or by emitted text. An entry module root and a stories file root remove only the
+closure of the renderer of their own part. A preview root removes only the files
+that the closures of the renderers of all parts with its Storybook folder hold,
+so each story still links a renderer stylesheet with each removed file. A
+stories file root also drops every file of its preview's closure in the same
+way. Thus a renderer that imports `tokens.css` and `dark-theme.css` never sees
+`tokens.css` reappear through the component CSS of an entry of its part. The
+first linked root wins across the renderer, the preview, and the entry; within
+one root, JavaScript first reachability wins, and a repeated CSS `@import` keeps
+CSS's last-position rule. A file shared by two entry roots is not suppressed.
+Both removals drop a plain stylesheet under each path of its physical file, such
+as a package link, and a CSS Module only when the bundle of the renderer or of
+the preview has a class map for the same path. So two roots can each deliver a
+copy of one CSS Module file, and the later copy supplies the scoped selectors of
+its own path.
 
 Decision: a stories file root drops the files that its preview delivers,
 because Storybook loads each CSS module once, and the renderer rule does the
