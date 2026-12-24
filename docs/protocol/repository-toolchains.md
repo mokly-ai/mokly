@@ -7,13 +7,13 @@ such as Terraform and Helm, are pinned on the private Repository layout page
 
 ## Pinned Toolchains
 
-| Tool          | Version | Pin                                                                                                                       |
-| ------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Rust          | 1.98.1  | `rust-toolchain.toml` (`channel = "1.98.1"`, components `rustfmt`, `clippy`)                                              |
-| Node          | 24.24.0 | `.nvmrc`; `engines.node` in `apps/site` is `>=24.24.0 <25`; the root range includes it                                    |
-| npm           | 11.21.0 | `packageManager = "npm@11.21.0"` in the root `package.json`                                                               |
-| tar           | 7.5.24  | Fixture packer in `package.json` `devDependencies` and the npm lockfile                                                   |
-| cargo-nextest | 0.9.152 | `.config/nextest.toml` `nextest-version.required`; the `cargo-nextest@` installs of `ci.yml` and `blacksmith-testbox.yml` |
+| Tool          | Version | Pin                                                                                          |
+| ------------- | ------- | -------------------------------------------------------------------------------------------- |
+| Rust          | 1.98.1  | `rust-toolchain.toml` (`channel = "1.98.1"`, components `rustfmt`, `clippy`)                 |
+| Node          | 24.24.0 | `.nvmrc`; `engines.node` in `apps/site` is `>=24.24.0 <25`; the root range includes it       |
+| npm           | 11.21.0 | `packageManager = "npm@11.21.0"` in the root `package.json`                                  |
+| tar           | 7.5.24  | Fixture packer in `package.json` `devDependencies` and the npm lockfile                      |
+| cargo-nextest | 0.9.152 | `.config/nextest.toml` `nextest-version.required`; the `cargo-nextest@` installs of `ci.yml` |
 
 CI installs these tools at exactly these versions; local development should
 match them. The table is the source of truth; update the matching pin files in

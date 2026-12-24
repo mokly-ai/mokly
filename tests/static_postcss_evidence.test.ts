@@ -52,7 +52,7 @@ test(
         `
 import fs from 'node:fs';
 import {definePage} from '@mokly/mokly';
-export default definePage({title:'Home',description:'',relatedDocs:[],render(){
+export default definePage({title:'Home',description:'',render(){
 fs.writeFileSync('.context/rendered', 'yes');
 return '<!doctype html><html><head><title>Home</title></head><body>Home</body></html>';
 }});`,
@@ -134,7 +134,7 @@ result.messages.push({type:'dependency',file:'tokens.txt'});
         `
 import fs from 'node:fs';
 import {definePage} from '@mokly/mokly';
-export default definePage({title:'Home',description:'',relatedDocs:[],render(){
+export default definePage({title:'Home',description:'',render(){
 if(fs.existsSync('.context/edit'))fs.writeFileSync('tokens.txt','green');
 return '<!doctype html><html><head><title>Home</title></head><body>Home</body></html>';
 }});`,

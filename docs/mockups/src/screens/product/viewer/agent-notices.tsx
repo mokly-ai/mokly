@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { AgentAside, AgentLine, AgentRefusal } from "@mokly/ui/agent-notices";
 import type { AgentNoticeFrame } from "@mokly/ui/agent-notices";
 
-import { ContentList } from "../../../entries/design/content-list.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { ContentList } from "../../../entries/content/content-list.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import type { LoginScope } from "../../../fixtures/agent-logins";
 import { runningBranches } from "../../../fixtures/agent-session";
@@ -49,8 +49,21 @@ export function CreditNotice({ line }: { line: CreditLine }) {
   );
 }
 
+/**
+ * One quiet line over the composer while the operator pauses agent
+ * messages, with the warning ink on its glyph and no action. Send is off,
+ * and a turn that runs still finishes.
+ */
+export function PausedNotice() {
+  return (
+    <AgentLine glyph={<Icon name="problem" size={14} />} tone="warning">
+      {agentCopy.paused}
+    </AgentLine>
+  );
+}
+
 /** The drawing of the starter's refused login in his pane, which Replace opens. */
-const refusedPane = "product/settings/agents/refused";
+const refusedPane = "app/settings/agents/refused";
 
 /**
  * One quiet line over the composer, and over the credit line where the turn

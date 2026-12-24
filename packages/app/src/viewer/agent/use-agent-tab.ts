@@ -11,6 +11,8 @@ import {
 import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 import type { Write } from "../../settings/write";
 
+import { withContext } from "./message-context";
+import type { SentMessage } from "./message-context";
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
 import { noteSpent, sendRefusal } from "./refusals";
@@ -18,6 +20,7 @@ import { draftKey, noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
 import type { FootPlace, PlacedRefusal, Spent } from "./state";
+import type { MessageContextState } from "./use-message-context";
 
 /**
  * The reader's own state of the Agent tab: the tab that they chose and the
@@ -42,12 +45,14 @@ export interface AgentTabState {
    * Send the messages that started a failed turn of the session again,
    * oldest first, in the one send, each after the answer to the one before.
    */
-  sendAgain: (session: AgentSession, messages: readonly string[]) => void;
+  sendAgain: (session: AgentSession, messages: readonly SentMessage[]) => void;
   /**
    * The messages of a failed turn that the last send has still to send, the
    * first of them refused when that send failed, or nothing.
    */
-  again: readonly string[] | undefined;
+  again: readonly SentMessage[] | undefined;
+  /** The context that each send of the composer gives, and its chip. */
+  context: MessageContextState;
   /** The refusal of the last send, with its place. */
   refusal: PlacedRefusal | undefined;
   /** The key of the place whose send the last refusal or failure belongs to. */
@@ -61,7 +66,7 @@ interface BranchTab {
   choice: TabChoice;
   texts: Readonly<Record<string, string>>;
   sentKey: string | undefined;
-  again: readonly string[] | undefined;
+  again: readonly SentMessage[] | undefined;
 }
 
 function cleanTab(scope: string): BranchTab {
@@ -88,8 +93,9 @@ export function useAgentTab(input: {
   onStarted: (created: AgentBranchCreated) => void;
   /** Write a spent refusal's fact into the viewer's project read. */
   onSpent: (spent: Spent) => void;
+  context: MessageContextState;
 }): AgentTabState {
-  const { projectId, branchId, apply } = input;
+  const { projectId, branchId, apply, context } = input;
   const { onStarted, onSpent } = input;
   const scope = JSON.stringify([projectId, input.branchName ?? null]);
   const [stored, setStored] = useState(() => cleanTab(scope));
@@ -134,17 +140,18 @@ export function useAgentTab(input: {
   // the answer to the one before it, so the first starts a turn or waits,
   // and each later one steers that turn or waits with it. `sent` hears the
   // messages left after each one that went. Each message and each start
-  // carries the composer's model and effort.
+  // carries the composer's model and effort, and its context.
   const toSession = useCallback(
     async (
       sessionId: string,
-      bodies: readonly string[],
-      sent?: (rest: readonly string[]) => void,
+      bodies: readonly SentMessage[],
+      sent?: (rest: readonly SentMessage[]) => void,
     ) => {
-      for (const [index, body] of bodies.entries()) {
+      for (const [index, { body, context: given }] of bodies.entries()) {
         const event = await noteSpent(
           sendAgentSessionMessage(projectId, sessionId, {
             body,
+            ...withContext(given),
             model: model.model,
             effort: model.effort,
           }),
@@ -158,6 +165,7 @@ export function useAgentTab(input: {
   );
 
   const texts = held.texts;
+  const { context: shown, sent: contextSent } = context;
   const sendFrom = useCallback(
     (place: FootPlace) => {
       const key = placeKey(place);
@@ -165,14 +173,16 @@ export function useAgentTab(input: {
       if (message.trim().length === 0) return;
       change(scope, () => ({ sentKey: key, again: undefined }));
       const { model: chosen, effort } = model;
+      const given = withContext(shown);
       void send.run(async () => {
         if (place.kind === "session") {
-          await toSession(place.session.id, [message]);
+          await toSession(place.session.id, [{ body: message, ...given }]);
         } else if (place.kind === "draft") {
           if (branchId === undefined) return;
           const session = await noteSpent(
             createAgentBranchSession(projectId, branchId, {
               message,
+              ...given,
               model: chosen,
               effort,
             }),
@@ -186,8 +196,11 @@ export function useAgentTab(input: {
           onStarted(
             await noteSpent(
               createAgentBranch(projectId, {
-                startBranch: place.branch,
+                ...(place.adopt
+                  ? { branch: place.branch }
+                  : { startBranch: place.branch }),
                 message,
+                ...given,
                 model: chosen,
                 effort,
               }),
@@ -196,6 +209,7 @@ export function useAgentTab(input: {
           );
         }
         change(scope, (tab) => ({ texts: { ...tab.texts, [key]: "" } }));
+        contextSent();
       });
     },
     [
@@ -210,6 +224,8 @@ export function useAgentTab(input: {
       apply,
       onStarted,
       onSpent,
+      shown,
+      contextSent,
     ],
   );
 
@@ -218,7 +234,7 @@ export function useAgentTab(input: {
   // rest, which a refusal keeps for the composer's Try again, so no message
   // goes twice.
   const sendAgain = useCallback(
-    (session: AgentSession, messages: readonly string[]) => {
+    (session: AgentSession, messages: readonly SentMessage[]) => {
       // The log's Try again does not wait on the one send, so a press while
       // another send works sends nothing and leaves that send's state alone.
       if (messages.length === 0 || send.pending) return;
@@ -265,6 +281,7 @@ export function useAgentTab(input: {
     sendFrom,
     sendAgain,
     again: held.again,
+    context,
     refusal,
     sentKey,
   };

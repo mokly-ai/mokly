@@ -222,10 +222,10 @@ impl Arena<'_> {
 
 fn attribute(value: Attribute) -> tree::Attribute {
     tree::Attribute {
-        name: value.name.prefix.as_ref().map_or_else(
-            || value.name.local.to_string(),
-            |prefix| format!("{prefix}:{}", value.name.local),
-        ),
+        name: match value.name.prefix.as_ref() {
+            Some(prefix) if !prefix.is_empty() => format!("{prefix}:{}", value.name.local),
+            _ => value.name.local.to_string(),
+        },
         value: value.value.to_string(),
     }
 }

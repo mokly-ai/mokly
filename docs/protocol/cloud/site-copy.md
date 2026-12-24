@@ -16,10 +16,10 @@ panel. The approved copy:
 **Hero**
 
 - No kicker above the heading.
-- Heading: `Design in code.`, drawn as a selected text layer. It is one line
-  on desktop and two lines on a phone.
-- Lead: `Generate an interactive mockup of your entire app using your existing
-React, HTML and CSS components.`
+- Heading: `Design`, with no full stop, drawn as a selected text layer. It is
+  one line on desktop and on a phone.
+- Lead: `Work with your agents to create stunning designs, built from your
+existing code.`
 - Primary action: **Get started →**. Secondary action: **Download for Mac**.
   [Site](./site.md#get-started) gives their targets.
 
@@ -54,6 +54,9 @@ in step with the pull request review.`
 - 03 Edit — `Ask for the change beside the screen.` — `An agent edits the
 mockup source in a live branch session. Click an element to bring it into the
 conversation, then publish back to the branch.`
+
+Under its body, Browse has the secondary action **See real projects →**,
+which opens the [gallery](./site-gallery.md).
 
 The Browse frame shows the demo pull request's Mokly check, which leads into
 the depicted viewer. The viewer lists the product's five

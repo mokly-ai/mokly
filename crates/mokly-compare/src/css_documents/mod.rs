@@ -7,6 +7,7 @@ use std::sync::Arc;
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_css::containment::ContainmentPath;
 use mokly_css::match_tree::MatchTree;
+use mokly_graph::reference_positions::{self, ReferenceKind};
 use mokly_graph::urls::local_target;
 use mokly_html::parse;
 use mokly_html::tree::Node;
@@ -68,7 +69,8 @@ pub(crate) fn collect<'a>(
     let mut documents = Vec::new();
     while let Some((id, source, tree, nodes, ancestors)) = queue.pop_front() {
         let mut stylesheets = BTreeSet::new();
-        for (index, element) in tree.elements.iter().enumerate() {
+        let mut frames = 0;
+        for element in &tree.elements {
             if element.ignored {
                 continue;
             }
@@ -85,8 +87,13 @@ pub(crate) fn collect<'a>(
             if !matches!(element.name.as_str(), "iframe" | "object" | "embed") {
                 continue;
             }
-            if let Some(srcdoc) = element.attributes.get("srcdoc") {
-                let id = format!("{id}#srcdoc-{index}");
+            let frame = frames;
+            frames += 1;
+            if reference_positions::kind(&element.name, "srcdoc")
+                == Some(ReferenceKind::EmbeddedDocument)
+                && let Some(srcdoc) = element.attributes.get("srcdoc")
+            {
+                let id = format!("{id}#srcdoc-{frame}");
                 if !visited.insert(id.clone()) {
                     continue;
                 }

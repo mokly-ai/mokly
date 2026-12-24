@@ -1,50 +1,45 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import type { Workspace, Project, PullRequest, Session } from "../../api/types";
-import { discoveryAnswer } from "../../data/agent-discovery";
-import { useConfiguration } from "../../data/configuration-provider";
+import { useBranchSandboxes } from "../../data/branch-sandboxes";
 import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { useDocumentTitle } from "../../layout/document-title";
-import { writeLastProject } from "../../navigation/last-opened";
-import { openSettingsOver } from "../../settings/dialog-opening";
-import type { SurfaceId } from "../../settings/panes";
-import type { SettingsSection } from "../../settings/routes";
-import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
-import { overlayOpening } from "../../viewer/focus";
-import type { OverlayOpener } from "../../viewer/focus";
+import { useDraftGuard } from "../../viewer/comments/discard";
+import { ownReference, shownRef } from "../../viewer/entry-parts";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
-import { memberAccess } from "../../viewer/member-access";
-import { useAccountActions } from "../../viewer/menus";
+import { memberAccess, provesAccess } from "../../viewer/member-access";
+import { shareTarget } from "../../viewer/share-target";
 import { stageView } from "../../viewer/stage-view";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import type { ProjectRead } from "../app/project-route";
 
-import { sharedScreen, useViewerAddressState } from "./address-state";
+import { useViewerAddressState } from "./address-state";
 import { ViewerBody } from "./body";
 import { useSlotRefs } from "./carriers";
+import { useCloudSlot } from "./cloud-slot";
 import { MoreSheet } from "./more-menu";
 import { NewBranchHost, newBranchPlace } from "./new-branch-host";
 import { useViewerOverlay } from "./overlay-state";
-import { usePanelAddress } from "./panel-address";
+import { usePaletteHost } from "./palette-host";
+import { useAddressCorrection, usePanelAddress } from "./panel-address";
 import { ViewerPanelHost } from "./panel-host";
 import { useViewerPresence } from "./presence";
 import { useReferenceRedirect } from "./reference-redirect";
+import { useViewerSettings } from "./settings-over";
 import { accountLabel } from "./slots";
 import type { SlotInput } from "./slots";
 import { chromeSubject } from "./subject";
 import { useViewerBuild } from "./viewer-build";
 import { useViewerCatalogue } from "./viewer-catalogue";
 import { ViewerStage } from "./viewer-stage";
+import { useViewerTabs } from "./viewer-tabs";
 
-/**
- * The hosted viewer route connects catalogue navigation, cloud actions and presence.
- * The URL holds the current selection.
- */
+/** The hosted viewer route: catalogue navigation, cloud actions and presence, selected by the URL. */
 export function ViewerScreen({
   session,
   project,
@@ -52,12 +47,14 @@ export function ViewerScreen({
   workspace,
   onRetryWorkspace,
   publicationId,
-  publicationRef,
+  publicationRef: addressRef,
+  commit,
   pullRequest,
   pullRequests,
   buildId,
 }: {
-  session: Session;
+  /** Absent for a reader who is not signed in. */
+  session: Session | undefined;
   project: Project;
   /** The project read's own answers, which a spent refusal writes into. */
   projectRead: ProjectRead;
@@ -65,7 +62,10 @@ export function ViewerScreen({
   workspace: Resource<Workspace>;
   onRetryWorkspace: () => void;
   publicationId?: string;
+  /** The reference that the address names; a project address names none. */
   publicationRef?: PublicationRef;
+  /** The one commit of `publicationRef` that the address names. */
+  commit?: string;
   pullRequest?: PullRequest;
   /** The route's pull request list, which the entry reads its row from. */
   pullRequests?: Resource<PagedItems<PullRequest>>;
@@ -77,90 +77,78 @@ export function ViewerScreen({
     workspace.status === "ready" ? workspace.value : undefined;
   const root = useRef<HTMLDivElement>(null);
   const bar = useViewerBarWidth(root);
-  // Where this width's composition puts each action. The bar draws its
-  // triggers from it, More its rows, and a dismissed overlay its focus return.
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
-  const configuration = useConfiguration();
+  const sandboxes = useBranchSandboxes(session !== undefined);
+  const named = { publicationId, ref: addressRef, commit, buildId };
   const { entry, reload, onLatest } = useViewerEntry(
     {
+      ...named,
       projectId: project.id,
-      publicationId,
-      ref: publicationRef,
-      buildId,
       publishingAllowed: project.publishingAllowed,
+      viewSandbox: sandboxes.viewSandbox,
     },
-    discoveryAnswer(configuration),
+    sandboxes.discovery,
     pullRequests,
+    project.repositoryConnected,
+    provesAccess(session, project),
   );
+  const publicationRef = shownRef(addressRef, entry);
   const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
   const { publication } = catalogue;
   const member =
     entry.kind === "agent-branch" || memberAccess(session, project);
   const build = useViewerBuild(project.id, entry, reload, member);
-  const address = useViewerAddressState(entry, publication, build.published);
-  const { pathname, search, state, corrected, defaults, panel } = address;
+  const shown = { entry, project, address: named, build: build.read };
+  const share = shareTarget(shown);
+  const address = useViewerAddressState(
+    entry,
+    publication,
+    share,
+    build,
+    session !== undefined,
+  );
+  const { pathname, search, state, defaults, panel } = address;
 
-  const follow = useCallback((href: string) => router.push(href), [router]);
-  const latest = useViewLatest(project, entry, publicationRef, follow);
-
-  const redirect = entry.kind === "redirect" ? entry.publicationId : undefined;
+  const guard = useDraftGuard(router);
+  const redirect = entry.kind === "redirect" ? entry : undefined;
   useReferenceRedirect(redirect, project, router, address);
 
-  useEffect(() => writeLastProject(project.id), [project.id]);
-
   const refs = useSlotRefs();
-  // The cloud body's stable stage ancestor keeps the viewer and slot controls
-  // mounted beneath an overlay.
   const overlaid = useViewerOverlay(address, refs, placement);
   const { dialog, overlay, menus } = overlaid;
   const { closeMenus, sheet } = menus;
-  const { go, openPanel, closePanel } = usePanelAddress({
-    pathname,
-    search,
-    defaults,
-    selection: state.selection,
-    panel,
-    closeMenus,
-  });
+  const { onCloudOpen } = menus.slots;
+  const written = usePanelAddress({ ...address, closeMenus });
+  const { go, openPanel, closePanel, selectScreen, leaveSnapshot } = written;
 
-  useEffect(() => {
-    if (corrected && !redirect) go(state, false);
-  }, [corrected, go, redirect, state]);
+  useAddressCorrection(address, go, redirect !== undefined);
 
+  const inPlace = guard.inPlace(leaveSnapshot);
+  const screenGo = guard.screenGo(go, state.selection.screen);
+  const pick = guard.screenSelect(selectScreen, state.selection.screen);
+  const actions = { follow: guard.follow, reload: inPlace(reload) };
+  const seen = { ref: publicationRef, commit };
+  const latest = useViewLatest(project, entry, seen, actions);
+
+  const viewed = { session, project, entry, publication, publicationRef };
   const presence = useViewerPresence({
-    session,
-    project,
-    entry,
-    publication,
+    ...viewed,
     pullRequest,
     address,
     placement,
     menu: menus.people,
     menuOpen: menus.slots.menuOpen,
     catalogue: catalogue.hosted,
-    go,
-    open: follow,
+    go: screenGo,
+    open: guard.follow,
   });
   const beneath = overlaid.beneath || Boolean(presence.sheet);
-  // Settings is one entry over the viewer, and it changes only this page's
-  // query, so it is written rather than routed like every other panel. The
-  // project's name names this page in the way back from the Billing route.
-  const openSettings = useCallback(
-    (pane: SurfaceId, opener: OverlayOpener, section?: SettingsSection) => {
-      closeMenus();
-      overlayOpening(opener);
-      openSettingsOver(
-        pane,
-        { pathname, search, title: project.name },
-        section,
-      );
-    },
-    [closeMenus, pathname, search, project.name],
-  );
-  const account = useAccountActions(closeMenus, (pane) =>
-    openSettings(pane, "account"),
-  );
+  const { openSettings, account } = useViewerSettings(closeMenus, {
+    pathname,
+    search,
+    title: project.name,
+  });
 
   const subject = chromeSubject({
     entry,
@@ -188,45 +176,53 @@ export function ViewerScreen({
       onRetryBuild: build.retry,
       onCancelled: build.apply,
       onReload: () => window.location.reload(),
+      onOpenBilling: () => openSettings("billing", "stage-open-billing"),
     },
   });
-  const agent = useViewerAgent({
-    session,
-    project,
+  const tabs = useViewerTabs({
+    ...viewed,
     projectRead,
     workspace,
-    publicationRef,
-    publication,
     onRetryWorkspace,
     openSettings,
+    catalogue,
+    pullRequest,
+    address,
+    selectScreen,
+    compact: placement.compact,
+    guard,
   });
-  // A build address shares its build's publication once there is one.
-  const shared = publication?.id ?? build.publicationId;
-  const heading =
-    subject.label === undefined
-      ? project.name
-      : project.name + " · " + subject.label;
+  const { agent, comments } = tabs;
+  const heading = [project.name, subject.label].filter(Boolean).join(" · ");
   useDocumentTitle(beneath ? undefined : heading);
 
+  const reader = session && accountLabel(session.user);
   const slots: SlotInput = {
     session,
     project,
     workspace: workspaceValue?.name ?? project.workspaceSlug,
     subject,
     newBranch: newBranchPlace(agent.newBranch, dialog, refs.newBranch),
-    view: state.selection.view,
     panel,
     overlayOpen: overlay !== undefined,
     agentCurrent: agent.current,
+    commentsCurrent: comments.current,
     placement,
     ...menus.slots,
-    shareable: publication?.state === "ready" || build.published === true,
+    shareable: share !== undefined,
     refs,
     onPanel: openPanel,
     account,
-    onLatest: onLatest ?? latest,
+    onLatest: onLatest ? inPlace(onLatest) : latest,
     presence: presence.slot,
+    cloud: useCloudSlot(viewed, catalogue, agent, onCloudOpen),
   };
+  const palette = usePaletteHost(address, project.name, catalogue, slots, {
+    account,
+    go: screenGo,
+    openPanel,
+    closePanel,
+  });
   const stage = (
     <ViewerStage
       key="publication-viewer"
@@ -235,9 +231,11 @@ export function ViewerScreen({
       catalogue={catalogue}
       holdReady={handoff.holdReady}
       selection={state.selection}
-      onSelectionChange={(selection) => go({ selection, panel }, false)}
+      onSelectionChange={(selection) => screenGo({ selection, panel }, false)}
       slots={slots}
       agent={agent}
+      comments={comments}
+      panel={tabs.panel}
       presence={catalogue.hosted?.kind === "live" ? undefined : presence.store}
     />
   );
@@ -253,34 +251,35 @@ export function ViewerScreen({
       <CompactBarProvider compact={bar.compact} labels={bar.labels}>
         <ViewerBody beneath={beneath} heading={heading} stage={stage} />
       </CompactBarProvider>
-      {sheet && <MoreSheet input={slots} reader={accountLabel(session.user)} />}
+      {sheet && <MoreSheet input={slots} reader={reader} />}
       {presence.sheet}
       {beneath && panel && (
         <ViewerPanelHost
           panel={panel}
           project={project}
           workspaceId={project.workspaceId}
-          publicationId={shared}
+          publicationId={publication?.id ?? build.publicationId}
+          shareTarget={share}
+          live={catalogue.hosted?.kind === "live"}
           buildId={build.buildId}
           publicationRef={publicationRef ?? subject.ref}
-          addressRef={publicationRef}
+          commit={commit}
+          agentStage={entry.kind === "agent-branch"}
+          addressRef={ownReference(named, publicationRef)}
           refLabel={subject.label}
           selection={state.selection}
           defaults={defaults}
           comparable={address.comparable}
+          thread={comments.thread}
           onClose={closePanel}
-          onFollow={follow}
+          onFollow={guard.follow}
           onFollowAgent={agent.onFollowAgent}
-          onChoose={() => openPanel("switcher")}
-          onSelectScreen={(screen?: string) =>
-            go(
-              { selection: sharedScreen(state.selection, screen), panel },
-              false,
-            )
-          }
+          palette={palette}
+          onSelectScreen={pick}
         />
       )}
-      {overlaid.beneath &&
+      {session &&
+        overlaid.beneath &&
         !address.settingsRequested &&
         panel === undefined && (
           <NewBranchHost

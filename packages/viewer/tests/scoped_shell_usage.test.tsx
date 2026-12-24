@@ -13,7 +13,7 @@ import {
   WAITING_REASON,
 } from "../src/shell/workspace_inspection_runtime.js";
 import { WorkspacePropsSection } from "../src/shell/workspace_props.js";
-import { WorkspaceUsage } from "../src/shell/workspace_usage.js";
+import { useCaseRows, WorkspaceUsage } from "../src/shell/workspace_usage.js";
 
 import {
   heldDetails,
@@ -52,13 +52,21 @@ test("a workspace without its held detail derives no cross-route Usage or false 
   assert.deepEqual(data.affected, []);
 
   const loading = renderToStaticMarkup(
-    <WorkspaceUsage data={data} delivery={{ status: "loading" }} />,
+    <WorkspaceUsage
+      data={data}
+      delivery={{ status: "loading" }}
+      useCases={[]}
+    />,
   );
   assert.match(loading, /Loading usage…/);
   assert.doesNotMatch(loading, /No recorded consumers/);
-  assert.doesNotMatch(loading, /Used by/);
+  assert.doesNotMatch(loading, /mbk-inspect-count/);
   const replaced = renderToStaticMarkup(
-    <WorkspaceUsage data={data} delivery={{ status: "replaced" }} />,
+    <WorkspaceUsage
+      data={data}
+      delivery={{ status: "replaced" }}
+      useCases={[]}
+    />,
   );
   assert.equal(replaced, loading);
 
@@ -67,12 +75,44 @@ test("a workspace without its held detail derives no cross-route Usage or false 
     <WorkspaceUsage
       data={data}
       delivery={{ status: "failed", retry: () => (retries += 1) }}
+      useCases={[]}
     />,
   );
   assert.match(failed, /Usage couldn’t be loaded\./);
   assert.match(failed, />Try again</);
   assert.doesNotMatch(failed, /No recorded consumers/);
   assert.equal(retries, 0);
+});
+
+test("a screen lists its use cases before its detail arrives, and has no section without one", () => {
+  const { catalogue, model } = holding([]);
+  const screen = [...catalogue.byPath.values()].find(
+    (entry) => entry.kind === "screen" && entry.useCasePaths.length > 0,
+  );
+  assert.ok(screen?.kind === "screen");
+  const rows = useCaseRows(catalogue, screen);
+  assert.deepEqual(
+    rows.map(({ href, kind, title }) => ({ href, kind, title })),
+    screen.useCasePaths.map((path) => ({
+      href: `/view/${path}/`,
+      kind: "use-case",
+      title: catalogue.byPath.get(path)!.title,
+    })),
+  );
+  const section = (useCases: typeof rows) =>
+    renderToStaticMarkup(
+      <WorkspaceUsage
+        data={publicWorkspace(catalogue, model, screen)}
+        delivery={{ status: "loading" }}
+        useCases={useCases}
+      />,
+    );
+  assert.ok(section(rows).includes(rows[0]!.title));
+  assert.doesNotMatch(section(rows), /Loading usage/);
+  assert.equal(section([]), "");
+  const component = catalogue.byPath.get("components/action");
+  assert.ok(component?.kind === "component");
+  assert.deepEqual(useCaseRows(catalogue, component), []);
 });
 
 test("a workspace whose detail is not held shows the mockup's inspection waiting copy", () => {
@@ -85,7 +125,6 @@ test("a workspace whose detail is not held shows the mockup's inspection waiting
 
   const props = renderToStaticMarkup(
     <WorkspacePropsSection
-      choose={false}
       controls={null}
       data={data}
       delivery={{ status: "ready" }}

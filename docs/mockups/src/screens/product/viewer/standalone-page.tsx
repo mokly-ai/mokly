@@ -2,36 +2,29 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
+import type { CloudState } from "../../../fixtures/cloud-machine";
 import { sample } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import type { BarPresence } from "./presence-person";
-import type { AgentAccess } from "./published-viewer";
+import type { AgentAccess, CommentsView } from "./published-viewer-types";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta } from "./slots";
 import { BranchSlot } from "./slots";
 import { stageBody } from "./stage";
-import { StageUnpublished } from "./unpublished-stage";
+import { StageNothingToShow } from "./view-sandbox-stage";
 
 const meta = {
-  default: {
-    state: "ready",
-    detail: "Ready",
-    sha: publication.sha,
-  },
-  empty: { state: "none", detail: "Not published" },
-  loading: { detail: "Loading" },
-  error: { state: "failed", detail: "Publication unavailable" },
+  default: { sha: publication.sha },
+  empty: {},
+  loading: {},
+  error: {},
 } as const satisfies Record<ScreenState, SlotMeta>;
 
-/** A failed attempt is named for what it tried; it still has its commit. */
-export const failedMeta = {
-  state: "failed",
-  detail: "Unable to publish",
-  sha: publication.sha,
-} as const satisfies SlotMeta;
+/** A failed attempt still has its commit, which the pill names. */
+export const failedMeta = { sha: publication.sha } as const satisfies SlotMeta;
 
 /**
  * The standalone entry: the chrome names the branch, or waits for a read to
@@ -42,7 +35,7 @@ export function StandalonePage({
   state,
   viewport,
   screen,
-  unpublished = <StageUnpublished />,
+  unpublished = <StageNothingToShow reference="branch" />,
   stage,
   latest = false,
   publicationMeta,
@@ -55,6 +48,9 @@ export function StandalonePage({
   macApp,
   presence,
   access,
+  comments,
+  commentsTab,
+  cloud,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -98,12 +94,18 @@ export function StandalonePage({
    * cloud's own bar draws New branch's + for a reader who can start a branch.
    */
   access?: AgentAccess;
+  /** The right panel on the Comments tab, with its pins and its view. */
+  comments?: CommentsView;
+  /** Whether the reader has the Comments tab, a reader with member access. */
+  commentsTab?: boolean;
+  /** What the cloud machine behind the reference does, where it has one. */
+  cloud?: CloudState;
 }) {
   const current: SlotMeta = publicationMeta ?? meta[state];
   const name = reference ?? subject;
   const body = stage ?? stageBody(state, unpublished);
   const shared = {
-    id: "product/viewer/standalone",
+    id: "app/viewer/branch",
     state,
     screen,
     viewport,
@@ -120,7 +122,10 @@ export function StandalonePage({
         published
         {...(presence === undefined ? {} : { presence })}
         {...(access === undefined ? {} : { access })}
+        {...(comments === undefined ? {} : { comments })}
+        {...(commentsTab === undefined ? {} : { commentsTab })}
         publishedSubject={{
+          ...(cloud === undefined ? {} : { cloud: { state: cloud } }),
           label: name,
           meta: current,
           kind: "branch",
@@ -131,6 +136,7 @@ export function StandalonePage({
   return (
     <ViewerScreen
       {...shared}
+      {...(cloud === undefined ? {} : { cloud })}
       publication={
         <BranchSlot
           viewport={viewport}

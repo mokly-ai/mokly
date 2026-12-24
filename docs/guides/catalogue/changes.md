@@ -23,8 +23,8 @@ reviewable metadata identical does not add the screen or comparison evidence,
 with or without registered components. A source move that keeps the entry path fixed adds no output change. A changed
 entry path appears as Moved. A folder title change changes no entry.
 Review-ignore can omit changes inside a marked region. Changed styles that
-reach nothing on a view are examined and excluded. Evidence remains available
-in the right panel even when no Changes row exists.
+reach nothing on a view are examined and excluded. The Changes tab of the
+right panel holds this evidence.
 
 ## How stylesheet changes are listed
 
@@ -123,7 +123,6 @@ import { defineScreen } from "@mokly/mokly";
 export default defineScreen({
   title: "Account home",
   description: "The account landing screen.",
-  relatedDocs: [],
   movedFrom: "account/overview",
   render: () => <main>Account</main>,
 });
@@ -144,7 +143,10 @@ Next change, then Compared, which names the versions: the branch point on your
 base, such as `origin/main`, and This branch. The compare modes and the
 comparison details follow. The modes are Current (1), Side by side (2),
 Overlay (3), Difference (4) and Swipe (5), and while the tab is selected a
-mode's number key chooses it.
+mode's number key chooses it. On the tab, `n` and Shift+N open the next and
+the previous change, `s` turns Scroll together on or off, and `r` refreshes
+the comparison. [Keyboard shortcuts](/docs/catalogue/keyboard-shortcuts/)
+lists every key.
 
 A screen offers all five modes when a shown view can compare. You can compare
 a Changed view. An unchanged view reads Unmodified. You can compare it when
@@ -229,14 +231,14 @@ Removed row of its own at the top level.
 
 A change confined to one viewport or scheme, such as a dark-only edit, shows
 on that view's frame. When a toggle under Frames in the Browse tab hides a
-frame whose view changed, that toggle carries a dot. The Browse tab names
-those views under Changed views. On a narrow screen, where one frame shows at
-a time, opening the entry from Changes takes you straight to the first of
-them. Opening it from All, following a link with a viewport or scheme in it,
-or reloading keeps the view you were on. The status beside the title describes
+frame whose view changed, that toggle carries a dot. Opening an entry from All
+or from Changes keeps the viewport and scheme you were on, unless the link
+names others. On a narrow screen, a screen shows one frame at a time, and the
+changed frame can be another one. Turn on each toggle that carries a dot, then
+choose each frame in the frame picker. The status beside the title describes
 the shown frames of the entry you opened. If their statuses differ, Changed
-wins over Added, then Removed, then Unmodified, while the toggle dots and
-Changed views point to changes in hidden frames.
+wins over Added, then Removed, then Unmodified, while the toggle dots point to
+changes in hidden frames.
 
 ## Added and removed
 

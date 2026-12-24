@@ -77,6 +77,12 @@
   padding-top: var(--mk-space-2);
   border-top: 1px solid var(--mk-color-border);
 }
+/* Without a signed-in reader above it, Theme starts the head, so it draws no
+   hairline and the head's padding is its own. */
+[data-color-scheme] .fo-canvas-menu-theme:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
 [data-color-scheme] .fo-canvas-menu-label {
   color: var(--mk-color-text);
   font-size: var(--mk-type-ui-size);

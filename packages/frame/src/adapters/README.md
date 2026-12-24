@@ -24,7 +24,8 @@ gives their requirements.
   mount. Before acceptance, an unaccepted load waits while `src` names the
   assignment. After acceptance, an unaccepted load disposes the mount without
   an event. Later calls reject with `disposed`, even after the assigned
-  resource returns. An accepted reload keeps the mount and its Inspect state.
+  resource returns. An accepted reload keeps the mount, its key list and its
+  Inspect state.
 - [`same_origin_identity.ts`](./same_origin_identity.ts)
   — `createMountAuthentication`, the single document-authentication boundary
   for same-origin mounts
@@ -41,6 +42,12 @@ gives their requirements.
   — `postMessageAdapter`, the opt-in adapter for documents on a separate
   origin. It runs the handshake and the session of a mount, and it joins the
   inspection methods, the element methods, `inspect`, and the state channel.
+- [`frame_navigation.ts`](./frame_navigation.ts) — `hostedFrameUrl`, the
+  address of a cross-origin document with its `mokly-host` parameter,
+  `frameOpening`, the opening with that address, `trackFrameLoads`, which
+  records when a frame has loaded, and `loadFrame`, which navigates a frame
+  unless it still loads that address, from its opening or from an earlier
+  mount
 - [`temporary_post_message_adapter.ts`](./temporary_post_message_adapter.ts)
   — `temporaryPostMessageAdapter` mounts a control preview on a separate
   origin.
@@ -54,9 +61,13 @@ gives their requirements.
   kind, resolves a replaced call with no request, keeps the place of a
   replaced call of a usage update, and gives a waiting state the next free
   request slot
+- [`message_canvas_keys.ts`](./message_canvas_keys.ts) keeps the host's newest
+  key list and sends it through the state channel in wire version 10.
+  The postMessage mount also offers `scrollBy` from version 9 on. In an
+  earlier session, the adapter uses the earlier key reports and sends no list.
 - [`earlier_probe.ts`](./earlier_probe.ts) — the
-  version 7, 6, 5, 4, and 3 handshakes and the check of their replies, through
-  which `postMessageAdapter` runs a session of version 7, 6, 5, or 4 and
+  version 9, 8, 7, 6, 5, 4, and 3 handshakes and the check of their replies, through
+  which `postMessageAdapter` runs a session of version 9, 8, 7, 6, 5, or 4 and
   rejects a version 3 page with `version`.
 - [`message_elements.ts`](./message_elements.ts) —
   the element methods in wire version 7 and later and the check that a boundary

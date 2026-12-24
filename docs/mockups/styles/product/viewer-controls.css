@@ -1,6 +1,7 @@
 /* The cloud's own controls in the viewer's top bar, which the application and
-   the viewer drawings both draw: the publication pill, the reader's avatar
-   and the account control that lays the avatar over its Button. `viewer.css`
+   the viewer drawings both draw: the publication pill, the project's name for a reader who is not
+   signed in, the reader's avatar and the account control that lays the avatar
+   over its Button. `viewer.css`
    imports this sheet, so these rules come before its own.
    Each rule names the element that carries `data-color-scheme`, the document
    root in the application and the renderer's wrapper in a drawing, so a rule
@@ -109,8 +110,8 @@
 [data-color-scheme] .fo-canvas-pill-number {
   font-weight: var(--mk-font-semibold);
 }
-/* The state's phrase takes the pill's 13px interface size; the short SHA
-   keeps its own smaller mono size. */
+/* The pill's end takes its 13px interface size; the short SHA keeps its own
+   smaller mono size. */
 [data-color-scheme] .fo-canvas-pill .fo-top-state {
   flex: 0 1 auto;
   gap: var(--mk-space-2);
@@ -118,20 +119,15 @@
   font-size: var(--mk-type-ui-size);
   line-height: var(--mk-type-ui-line);
 }
-[data-color-scheme] .fo-canvas-pill .fo-top-state-detail {
-  flex: 0 1 auto;
-}
 [data-color-scheme] .fo-canvas-pill .mono-value {
   color: var(--mk-color-text-muted);
 }
 [data-color-scheme] .fo-canvas-pill-glyph,
-[data-color-scheme] .fo-canvas-pill-chevron,
-[data-color-scheme] .fo-state-mark {
+[data-color-scheme] .fo-canvas-pill-chevron {
   display: flex;
   flex: none;
   align-items: center;
 }
-:where([data-color-scheme]) .fo-canvas-pill-mark,
 :where([data-color-scheme]) .fo-canvas-pill-extra {
   display: flex;
   flex: none;
@@ -155,6 +151,35 @@
 /* A link beside the pill, such as the pull request on GitHub. */
 [data-color-scheme] .fo-canvas-pill-extra {
   font-size: var(--mk-type-ui-small-size);
+}
+
+/* The workspace and project of a reader who is not signed in: the project
+   trigger's words and type as text, inset as the trigger's label is. The
+   workspace gives up its width before the project gives up any. */
+[data-color-scheme] .fo-canvas-project {
+  display: flex;
+  min-width: 0;
+  padding: 0 0.625rem;
+  color: var(--mk-color-text);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  white-space: pre;
+}
+[data-color-scheme] .fo-canvas-project-workspace,
+[data-color-scheme] .fo-canvas-project-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-color-scheme] .fo-canvas-project-workspace {
+  flex: 0 100 auto;
+}
+[data-color-scheme] .fo-canvas-project-name {
+  flex: 0 1 auto;
+  font-weight: var(--mk-font-semibold);
+}
+[data-color-scheme] .fo-canvas-project-workspace,
+[data-color-scheme] .fo-canvas-project-slash {
+  color: var(--mk-color-text-muted);
 }
 
 /* The reader's avatar: a circle in the signed-in person's colour with their

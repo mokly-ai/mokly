@@ -54,7 +54,6 @@ export interface WorkspaceData {
    */
   componentRecords?: boolean;
   resourceEvidence?: readonly ViewResourceEvidence[];
-  base: string;
   comparisons: boolean;
   comparisonEligible: boolean;
   /**
@@ -89,6 +88,5 @@ export function workspaceData(
     entry,
     context.comparisons ?? model.comparisonUrl !== null,
     context.snapshotId,
-    context.base,
   );
 }

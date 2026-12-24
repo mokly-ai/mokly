@@ -15,7 +15,7 @@ import { sidecarSources } from "./helpers/sidecar_sources.js";
 
 test("identical head and base sources keep independent maps and bindings", async (context) => {
   const { head, base } = await sidecarSources(context);
-  const source = `import {createElement} from 'react'; import {defineComponent,defineScreen} from '@mokly/mokly'; import styles from './card.module.css'; export const card=defineComponent({title:'Card',description:'',relatedDocs:[],propSchema:{type:'object',additionalProperties:false},render:()=>createElement('b',{className:styles.card},'Card')}); export const screen=defineScreen({title:'Screen',description:'',relatedDocs:[],render:()=>createElement(card.Component)});`;
+  const source = `import {createElement} from 'react'; import {defineComponent,defineScreen} from '@mokly/mokly'; import styles from './card.module.css'; export const card=defineComponent({title:'Card',description:'',propSchema:{type:'object',additionalProperties:false},render:()=>createElement('b',{className:styles.card},'Card')}); export const screen=defineScreen({title:'Screen',description:'',render:()=>createElement(card.Component)});`;
   const sidecar = startSidecar(context);
   await sidecar.call("hello");
   const generations: string[] = [];

@@ -173,7 +173,7 @@ test("the people's controls open a menu, and a menu drawing draws only its contr
       mobile: ["7 people here"],
     },
   };
-  const presence = "product/viewer/standalone/presence";
+  const presence = "app/viewer/presence/readers";
   const paths = [
     presence,
     presence + "/many",

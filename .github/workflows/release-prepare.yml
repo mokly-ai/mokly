@@ -20,6 +20,11 @@ permissions:
   contents: read
 env:
   ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+  # A download that stalls ends after these limits, and its step or Cargo then
+  # tries it again.
+  NPM_CONFIG_FETCH_TIMEOUT: "60000"
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
 jobs:
   prepare:
     runs-on: ubuntu-24.04
@@ -47,8 +52,12 @@ jobs:
       - name: Capture exact Node.js version
         id: node-version
         run: echo "value=$(node --print 'process.versions.node')" >> "$GITHUB_OUTPUT"
+      # An install of npm that stops halfway removes the npm that runs it, so the
+      # download comes first.
       - name: Set up npm
-        run: npm install --global npm@11.21.0
+        run: |
+          npm cache add npm@11.21.0 || npm cache add npm@11.21.0
+          npm install --global npm@11.21.0 || npm install --global npm@11.21.0
       - name: Verify immutable tags
         run: node scripts/release/verify-ref.mjs "$PUBLISH_REF"
       - name: Resolve checked archives for publication
@@ -67,11 +76,11 @@ jobs:
           github-token: ${{ github.token }}
           path: .context
       - name: Install dependencies
-        run: npm ci
+        run: npm ci || npm ci
       - name: Audit workspace dependencies
         run: npm run dependencies:check
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Audit Rust dependencies
         run: npm run dependencies:check:rust
       - name: Select verification evidence

@@ -26,6 +26,8 @@ function message(
     actor: reader,
     messageId,
     body,
+    attachments: [],
+    context: null,
   };
 }
 

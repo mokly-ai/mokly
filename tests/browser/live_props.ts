@@ -3,8 +3,7 @@
 import { expect, type Page, type Request } from "@playwright/test";
 
 import { isRender } from "./live_shell_fixture.js";
-import { openPanelTab, revealInPanel } from "./panel_actions.js";
-import { openInspectFold } from "./workspace_actions.js";
+import { openPanelTab, openPropsTab, revealInPanel } from "./panel_actions.js";
 
 /** The text that every stage frame shows, read through the parent page. */
 export function frameTexts(page: Page): Promise<string[]> {
@@ -42,23 +41,6 @@ export async function frameText(
 }
 
 /**
- * Open Inspect's Props, a folded section, and return its content; a press on
- * an open section's head would fold it. In the compact layout Inspect stands
- * in the panel's sheet. On a variant set, Props edits the row of the
- * selected frame, so while no frame is selected this chooses the routed
- * entry's own row in Variants.
- */
-export async function showProps(page: Page) {
-  const props = await openInspectFold(page, "props");
-  const choose = props.getByText("Choose a variant to edit its props.");
-  if (await choose.isVisible()) {
-    await chooseRow(page, new URL(page.url()).pathname);
-    await expect(choose).toBeHidden();
-  }
-  return props;
-}
-
-/**
  * Choose a row of a variant set in the Browse tab's Variants, which selects
  * the row's Light frame, then return to Inspect, whose Props edits that row.
  * `route` names the row by its entry path or by its route, such as
@@ -89,7 +71,7 @@ export async function openProps(
   }: { editable?: boolean; path?: string; query?: string } = {},
 ) {
   await page.goto(`${url}/view/${path}/${query}`);
-  const props = await showProps(page);
+  const props = await openPropsTab(page);
   if (editable)
     await expect(props.getByRole("textbox", { name: "label" })).toBeEditable();
   return props;

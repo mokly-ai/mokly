@@ -9,9 +9,9 @@ import { DETAILS_VIEW, detailsFrames } from "../parts/changes_sketches.js";
 import { ACTION_SAVED } from "../parts/component_props.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { DetailsInspect } from "../parts/inspect_details.js";
-import { shownFrames } from "../parts/inspect_layers.js";
 import { ActionBrowse } from "../parts/inspect_sets.js";
-import { useChosenFrame } from "../parts/picked_frames.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
+import { useChosenFrame, useSelectedFrame } from "../parts/picked_frames.js";
 import { actionSetFrames } from "../parts/set_sketches.js";
 import { VariantSetArtboard } from "../parts/set_stage.js";
 import { CanvasShell } from "../parts/shell.js";
@@ -20,13 +20,13 @@ import { CanvasStage } from "../parts/stage.js";
 import { CHOSEN_PAIRS } from "../parts/tab_pairs.js";
 
 import { PROPS_PAGES as P } from "./parts/destinations.js";
-import { PUBLISHED_COUNT, PublishedProps } from "./parts/forms.js";
+import { PublishedProps } from "./parts/forms.js";
 import {
   ChosenVariantInspect,
   VARIANT_TITLES,
   type ChosenVariant,
 } from "./parts/inspect.js";
-import { propsDesignMetadata, propsState } from "./parts/metadata.js";
+import { propsState } from "./parts/metadata.js";
 import { ChosenVariantArtboard } from "./parts/stage.js";
 
 /** The artboards of each variant chosen in a static build, on each tab. */
@@ -54,15 +54,13 @@ function Published({
         <ChosenVariantInspect
           chosen={chosen}
           frame={frame}
-          props={{
-            count: PUBLISHED_COUNT,
-            body: (
-              <PublishedProps
-                title={VARIANT_TITLES[chosen]}
-                values={ACTION_SAVED[chosen]}
-              />
-            ),
-          }}
+          frames={frames}
+          props={
+            <PublishedProps
+              title={VARIANT_TITLES[chosen]}
+              values={ACTION_SAVED[chosen]}
+            />
+          }
         />
       }
       viewport={viewport}
@@ -103,22 +101,24 @@ function PublishedBrowse({
 }
 
 /**
- * Details, which declares no props, with Inspect's Props section unfolded
- * below the Layers tree of the shown frame: it says that the entry renders
- * without props. On a phone, the Inspect sheet holds the tree and the
- * unfolded section.
+ * Details, which declares no props, with one of its frames selected on the
+ * Props tab: Desktop · Light, and on a phone the frame that it opens on.
+ * Props says that the entry renders without props. On a phone, the Inspect
+ * sheet holds the tree and the tab.
  */
 function NoProps({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.details;
   const frames = detailsFrames();
-  const shown = shownFrames(frames, viewport);
+  const frame = useSelectedFrame(frames, viewport);
   return (
     <CanvasShell
       catalogue={{ filter: "all", activeKey: "details" }}
       compactZoom={FITS.phone}
       design={P.propsNoProps}
       entry={entry}
-      panel={<DetailsInspect frames={shown} initial="props" open={["props"]} />}
+      panel={
+        <DetailsInspect design={P.propsNoProps} frame={frame} tab="props" />
+      }
       sheet="panel"
       tab="inspect"
       viewport={viewport}
@@ -127,6 +127,8 @@ function NoProps({ viewport }: { viewport: ArtboardViewport }) {
       <CanvasStage
         entry={entry}
         frames={frames}
+        picked={frame.id}
+        selection={{ frame }}
         view={DETAILS_VIEW}
         zoom={FITS.welcome}
       />
@@ -135,7 +137,7 @@ function NoProps({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasPropsReadOnlyScreen = defineScreen({
-  ...propsDesignMetadata,
+  ...canvasDesignMetadata,
   description:
     "A static build shows saved props without fields: Props lists Default's saved props read-only and says where to edit them.",
   ...artboardStates(
@@ -167,7 +169,7 @@ export const canvasPropsReadOnlyScreen = defineScreen({
       propsState(
         "no-props",
         "Screen without props",
-        "Details declares no props, so its Props section says that it renders without props instead of showing fields. On a phone, the Inspect sheet holds the unfolded section.",
+        "Details declares no props, so the Props tab of its selected frame says that it renders without props instead of showing fields. On a phone, the Inspect sheet holds the tab.",
         (viewport) => <NoProps viewport={viewport} />,
       ),
     ],

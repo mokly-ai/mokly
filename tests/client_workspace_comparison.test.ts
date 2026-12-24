@@ -197,7 +197,6 @@ function compared(
 
 function workspace(): WorkspaceData {
   return {
-    base: "main",
     changedViews: { home: [] },
     viewStates: {},
     status: "Changed",
@@ -212,7 +211,7 @@ function workspace(): WorkspaceData {
       details: {
         sourcePath: "entries/home.mockup.tsx",
         status: "ready",
-        value: { description: "Home", relatedDocs: [] },
+        value: { description: "Home" },
       },
       detailId: "a".repeat(64),
       changes: { status: "ready", kind: "changed", included: true },

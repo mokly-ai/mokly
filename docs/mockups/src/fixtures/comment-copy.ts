@@ -1,0 +1,86 @@
+/**
+ * The words of the Comments tab and its pins, as the drawings say them. The
+ * app will write the same words, so the tab's app-parity owner reads them
+ * when the tab ships.
+ */
+export const commentCopy = {
+  /** The tab's label and the thread's way back to the list. */
+  title: "Comments",
+  /** The filter of the list, and the name of its group. */
+  filter: "Show",
+  open: "Open",
+  resolved: "Resolved",
+  all: "All",
+  /** The list's wait, its empty states and its failed read. */
+  reading: "Reading comments",
+  empty: "No comments yet",
+  emptyOpen: "No open comments",
+  emptyResolved: "No resolved comments",
+  readFailed: "Comments couldn’t load",
+  retry: "Try again",
+  /** The thread's actions. */
+  resolve: "Resolve",
+  reopen: "Reopen",
+  reply: "Reply",
+  edit: "Edit",
+  delete: "Delete",
+  save: "Save",
+  cancel: "Cancel",
+  /** The composer of a new thread and its write. */
+  post: "Post comment",
+  partField: "Add a comment",
+  replyField: "Reply",
+  editField: "Edit comment",
+  /** Each write's working word, and what a screen reader hears meanwhile. */
+  posting: "Posting…",
+  postingHeard: "Posting the comment",
+  replying: "Replying…",
+  replyingHeard: "Posting the reply",
+  /** The pick of a part. */
+  pick: "Pick a part",
+  pickPrompt: {
+    desktop: "Click a part to comment on it",
+    mobile: "Tap a part to comment on it",
+  },
+  on: "Comment on",
+  screen: "Screen",
+  /** The part name of a thread on the whole screen, in a row and a head. */
+  wholeScreen: "Whole screen",
+  /** A deleted comment that has replies, and the question before a delete. */
+  deleted: "Comment deleted",
+  deleteQuestion: "Delete this comment?",
+  /** Where the shown publication has a thread's part. */
+  guess: "May have moved",
+  guessLine: "This part may have moved.",
+  away: "Not in this publication",
+  viewOriginal: "View original",
+  expired: "The original publication has expired.",
+  /** A thread whose view the stage hides. */
+  hiddenView: "This view is hidden.",
+  showView: "Show it",
+  hiddenMark: "Hidden view",
+  /** A version conflict: the thread reloaded and kept the reader's text. */
+  conflict: "This thread changed. Check your text, then save again.",
+  /** Leaving the screen with a draft that is not sent. */
+  discardQuestion: "Discard this draft?",
+  discard: "Discard",
+  keepWriting: "Keep writing",
+  /** The comments of a pull request that takes no new comments. */
+  merged: "This pull request was merged. It takes no new comments.",
+  closed: "This pull request is closed. It takes no new comments.",
+} as const;
+
+/** The field of a new thread on the whole screen, such as Comment on Home. */
+export function screenField(screen: string): string {
+  return commentCopy.on + " " + screen;
+}
+
+/** The count of a thread's replies, under its first comment in a row. */
+export function replyCount(replies: number): string {
+  return replies === 1 ? "1 reply" : String(replies) + " replies";
+}
+
+/** The name of a comment's menu, which says whose comment it acts on. */
+export function commentMenuName(author: string): string {
+  return "Actions for " + author + "’s comment";
+}

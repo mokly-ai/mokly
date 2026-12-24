@@ -8,6 +8,7 @@
 import { Component, useMemo, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 
+import { record } from "../components/data.js";
 import type {
   MoklyLiveViewerProps,
   MoklyViewerHandle,
@@ -18,7 +19,9 @@ import type {
   ViewerSlots,
 } from "../host/types.js";
 
+import { useEmbeddedKeyState } from "./embedded_key_state.js";
 import { HostCleanupMark } from "./host_cleanup.js";
+import { useHostKeyCommands } from "./host_keys.js";
 import { hostTabList, useLeftOutWarnings } from "./host_tab.js";
 
 /** The values that the host code of one viewer threw inside its shell. */
@@ -136,6 +139,8 @@ function hostEvents(events: ViewerEvents, errors: HostErrors): ViewerEvents {
     guarded.onPickStart = hostCall(events.onPickStart, errors);
   if (events.onScreenNavigate)
     guarded.onScreenNavigate = hostCall(events.onScreenNavigate, errors);
+  if (events.onSearchKey)
+    guarded.onSearchKey = hostCall(events.onSearchKey, errors);
   if (events.onSelectionChange)
     guarded.onSelectionChange = hostCall(events.onSelectionChange, errors);
   if (events.onStagePointer)
@@ -208,10 +213,17 @@ function hostMarkers(
   markers: readonly ViewerMarker[],
   errors: HostErrors,
 ): readonly ViewerMarker[] {
-  return markers.map((marker) => ({
-    ...marker,
-    content: <HostContent mark={errors.mark}>{marker.content}</HostContent>,
-  }));
+  // An entry that is not an object stays as it is, for the marker reader.
+  return markers.map((marker) =>
+    record(marker)
+      ? {
+          ...marker,
+          content: (
+            <HostContent mark={errors.mark}>{marker.content}</HostContent>
+          ),
+        }
+      : marker,
+  );
 }
 
 /**
@@ -239,5 +251,24 @@ export function useHostProps(
     () => props.markers && hostMarkers(props.markers, errors),
     [props.markers, errors],
   );
-  return { callbacks, ref, slots, markers, tabs: guardedTabs };
+  const commands = useHostKeyCommands(props.hostKeys);
+  const hostKeys = useMemo(
+    () =>
+      commands.map((command) => ({
+        ...command,
+        run: hostCall(command.run, errors),
+      })),
+    [commands, errors],
+  );
+  const onChange = props.onSingleKeyShortcutsChange;
+  const onSingleKeysChange = useMemo(
+    () => onChange && hostCall(onChange, errors),
+    [errors, onChange],
+  );
+  const keys = useEmbeddedKeyState(
+    hostKeys,
+    props.singleKeyShortcuts,
+    onSingleKeysChange,
+  );
+  return { callbacks, ref, slots, markers, tabs: guardedTabs, keys };
 }

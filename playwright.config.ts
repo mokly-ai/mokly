@@ -19,6 +19,10 @@ export default defineConfig({
   use: {
     baseURL: ownExampleServerUrl(),
     channel: process.env["PLAYWRIGHT_CHANNEL"] ?? "chrome",
+    // Chromium can lose the wake-up after a background raster task that a new
+    // frame needs, and the page then stops for good. This switch starts no
+    // background raster task. See https://issues.chromium.org/issues/590693531.
+    launchOptions: { args: ["--disable-best-effort-tasks"] },
     trace: "retain-on-failure",
   },
   workers: browserWorkerCount(),

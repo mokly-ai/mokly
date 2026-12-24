@@ -255,3 +255,24 @@ fn a_changed_repository_file_ends_the_check_before_any_dependency_file_is_read()
         ]
     );
 }
+
+#[test]
+fn a_membership_holds_a_special_file_and_no_folder_or_submodule() {
+    let mut checked = tree([Old; ENTRIES]);
+    let source = PathBuf::from("/repo/src");
+    let children = |added: Child| [child("app.ts", FileKind::File), added].to_vec();
+    let mut stamp = stamp_of(&checked);
+    stamp
+        .memberships
+        .insert(source.clone(), Some(["app.ts".into()].into()));
+    for (kind, expected) in [
+        (FileKind::Directory, true),
+        (FileKind::Submodule, true),
+        (FileKind::Other, false),
+    ] {
+        checked
+            .children
+            .insert(source.clone(), children(child("app.js", kind)));
+        assert_eq!(stamp.matches(&checked), expected, "{kind:?}");
+    }
+}

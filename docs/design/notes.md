@@ -26,11 +26,11 @@ notes outside the rendered screens.
   link; they cannot silently open a different comparison scenario. Existing
   native comparison-details disclosures still open locally.
 - A saved variant of a design screen, such as a tag search state of
-  `design/canvas/search/tags`, has its own file-derived screen path and stays
+  `app/viewer/search/tags`, has its own file-derived screen path and stays
   grouped with its parent screen, which stands for it in navigation.
 - The catalogue depicts Welcome owning two variants, `Empty workspace` and
   `Save failed`. No artboard shows `Empty workspace`, so its rows are pictures.
-  `design/canvas/outcomes/removed-variant` depicts the branch that removed
+  `app/viewer/outcomes/removed-variant` depicts the branch that removed
   `Save failed`. The variants come from the static navigation fixtures in
   `specs/parts/nav_data.ts` and `variant_nav_data.ts`, which the shared
   catalogue-navigation samples reuse, so the saved samples and the artboards
@@ -38,7 +38,7 @@ notes outside the rendered screens.
   as `example/screens/welcome/empty`; `Save failed` remains a design-only
   scenario.
 - A variant's Details rows show the metadata it inherits from its parent, as
-  a variant inherits the parent's address, schemes, tags, and related docs. It
+  a variant inherits the parent's address and tags. It
   supplies its own title, description, render, and any reciprocal flow
   membership; omitted `useCasePaths` defaults to an empty list. The removed
   variant has its own recorded details, like every removed screen. Color
@@ -54,13 +54,15 @@ notes outside the rendered screens.
   Details and the Action; onboarding retains only Welcome. Other subjects and
   comparison states show tag controls without links until an equivalent
   destination is authored.
-- The tag control remains visible in every search field. The unfiltered,
+- The tag control remains visible in every open search field. The unfiltered,
   forms, and onboarding picker states show the same catalogue-wide tag list,
   with selection, query, and filtered rows kept consistent. Search typing is
   still a depiction inside these screens; the outer shell provides real search.
-- On a phone, a tag search state with the picker closed shows its query in the
-  field, and an open picker drops as a sheet under the bar. No other sheet
-  opens, so the depicted state stays readable.
+- The catalogue's search toggle links to `app/viewer/search/field` where the
+  artboard shows the example catalogue in All, and the open search's toggle and
+  Close search link to `app/viewer/search/field/closed`. On a phone, each search
+  state opens the catalogue sheet, which holds the field, its query and an open
+  picker, and the closed state keeps the sheet open.
 - One Appearance selector sits in the top bar on both wide and narrow
   artboards.
 - The Changes tab holds the five compare modes: Current, Side by side, Overlay,
@@ -81,5 +83,15 @@ notes outside the rendered screens.
 - In a diff mode, the compare modes draw the Scroll together switch, on, and
   Refresh after the mode tiles. The switch is a native checkbox that toggles
   in place and opens no artboard.
+- The Keyboard shortcuts folder draws the key sheet over the overview, and
+  the key hints of the zoom pill, the Keyboard shortcuts button and the
+  right panel's tabs. The overview's Keyboard shortcuts button opens the key
+  sheet, and the sheet's Close returns to the overview. The sheet's
+  Single-key shortcuts switch is a native checkbox that toggles in place:
+  off, it dims each single-character key. A hint artboard draws the
+  pointer on one control and that control's tooltip; a phone shows no
+  tooltip, so its artboard draws the overview alone. A Canvas artboard draws
+  the keys of an Apple platform, as its top bar's `⌘K` does; the key sheet's
+  and key cap's samples also show the keys of the other platforms.
 - The approved tokens, consumer-tunable accent properties, and responsive
   breakpoints are recorded in `docs/protocol/mokly-shell-design.md`.

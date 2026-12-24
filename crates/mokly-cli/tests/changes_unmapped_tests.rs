@@ -40,7 +40,7 @@ fn imports_outside_configuration_and_nested_workspace_dependencies_preserve_the_
                 ("package.json", r#"{"private":true}"#),
                 (
                     "packages/ui/home.mockup.ts",
-                    "import value from 'fixture-version'; import {definePage} from '@mokly/mokly'; export default definePage({title:'Home',description:'',relatedDocs:[],render:()=> '<!doctype html><html><head><title>Home</title></head><body>'+value+'</body></html>'});",
+                    "import value from 'fixture-version'; import {definePage} from '@mokly/mokly'; export default definePage({title:'Home',description:'',render:()=> '<!doctype html><html><head><title>Home</title></head><body>'+value+'</body></html>'});",
                 ),
             ]);
             package(root.path(), "", "root-v1");

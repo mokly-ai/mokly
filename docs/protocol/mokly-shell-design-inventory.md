@@ -10,10 +10,11 @@ one Canvas family of designs of the Browse shell, under the
 [shell design contract](./mokly-shell-design.md#design-mockups). The
 [Canvas design inventory](./mokly-shell-canvas-inventory.md), the
 [presence inventory](./mokly-shell-canvas-inventory-presence.md), the
+[keyboard shortcuts inventory](./mokly-shell-canvas-inventory-keys.md), the
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
 and the [component design inventory](./mokly-component-design-inventory.md)
 list that family. Together the pages define the complete set of Mokly shell
-design screens and match the `design/canvas` entries of the catalogue index. A
+design screens and match the `app/viewer` entries of the catalogue index. A
 destination without a standalone screen stays in its feature contract.
 
 ## Schemes And Views
@@ -21,15 +22,14 @@ destination without a standalone screen stays in its feature contract.
 Every Canvas screen renders in both schemes, under the Canvas
 [family rules](./mokly-shell-canvas-inventory.md#family-rules). The outer
 viewer shows both renders of an entry under the
-[preview scheme rules](./mokly-shell-device-chrome.md#color-scheme).
+[preview scheme rules](./mokly-shell-preview-scheme.md#color-scheme).
 
 Every artboard that draws a top bar draws exactly one scheme control in it,
 the depicted Appearance selector, because the standalone shell always offers
 that setting. The selector names the scheme its file was rendered for.
 
 Every screen renders one mobile and one desktop view. Mockup implementation
-notes live in entry descriptions and related docs — never inside
-the rendered screen area.
+notes live in entry descriptions — never inside the rendered screen area.
 
 Navigation inside these design artboards uses native `MockLink` anchors. The
 [design mockup links contract](./mokly-design-links.md) defines canonical
@@ -40,47 +40,47 @@ that the [shell design contract](./mokly-shell-design.md) describes.
 ## Loading State Retries
 
 Runtime transitions reach some Canvas states that no depicted control opens:
-the startup and entry states of `design/canvas/loading`, the loading states
-of Props and Usage and the preparation state of Props, the loading states of
-the document `design/canvas/stage/document` and the use case
-`design/canvas/flows/tour`, and the loading states of the Browse tab on the
+the startup and entry states of `app/viewer/loading`, the loading states
+of Props and Used by and the preparation state of Props, the loading states of
+the document `app/viewer/stage/document` and the use case
+`app/viewer/flows/tour`, and the loading states of the Browse tab on the
 three removed outcomes, each with its failed variant, the pending screen
 inspection on Inspect and on the Browse tab,
-`design/canvas/components/inspection` and
-`design/canvas/components/inspection/browse`, the loading of element details
-on Inspect, `design/canvas/layers/default/loading`, and three Props states,
-`design/canvas/props/read-only/no-props`,
-`design/canvas/props/states/expired` and
-`design/canvas/props/states/invalid-together`. Catalogue navigation reaches
+`app/viewer/components/inspection` and
+`app/viewer/components/inspection/browse`, the loading of element details
+on Inspect, `app/viewer/layers/default/loading`, and three Props states,
+`app/viewer/props/read-only/no-props`,
+`app/viewer/props/states/expired` and
+`app/viewer/props/states/invalid-together`. Catalogue navigation reaches
 each of them. An artboard links to one only as a failure state's retry:
 
-- Try again in `design/canvas/loading/catalogue/failed` and Reload in
-  `design/canvas/loading/catalogue/version` open
-  `design/canvas/loading/catalogue`.
-- Try again in `design/canvas/loading/entry/failed` opens
-  `design/canvas/loading/entry`.
-- Try again in `design/canvas/loading/entry/component-failed` opens
-  `design/canvas/loading/entry/component`.
-- Try again in `design/canvas/props/preparing/failed` opens
-  `design/canvas/props/preparing`.
-- Try again in `design/canvas/props/loading/failed` opens
-  `design/canvas/props/loading`.
-- Try again in `design/canvas/components/usage/failed` opens
-  `design/canvas/components/usage/loading`.
-- Try again in `design/canvas/stage/document/failed` opens
-  `design/canvas/stage/document/loading`.
-- Try again in `design/canvas/flows/tour/failed` opens
-  `design/canvas/flows/tour/loading`.
+- Try again in `app/viewer/loading/catalogue/failed` and Reload in
+  `app/viewer/loading/catalogue/version` open
+  `app/viewer/loading/catalogue`.
+- Try again in `app/viewer/loading/entry/failed` opens
+  `app/viewer/loading/entry`.
+- Try again in `app/viewer/loading/entry/component-failed` opens
+  `app/viewer/loading/entry/component`.
+- Try again in `app/viewer/props/preparing/failed` opens
+  `app/viewer/props/preparing`.
+- Try again in `app/viewer/props/loading/failed` opens
+  `app/viewer/props/loading`.
+- Try again in `app/viewer/components/usage/failed` opens
+  `app/viewer/components/usage/loading`.
+- Try again in `app/viewer/stage/document/failed` opens
+  `app/viewer/stage/document/loading`.
+- Try again in `app/viewer/flows/tour/failed` opens
+  `app/viewer/flows/tour/loading`.
 - The Try again of the stage and of the head in
-  `design/canvas/outcomes/removed/inspect-unavailable`
-  and `design/canvas/outcomes/removed-variant/inspect-unavailable` open the
+  `app/viewer/outcomes/removed/inspect-unavailable`
+  and `app/viewer/outcomes/removed-variant/inspect-unavailable` open the
   `inspect-loading` state of the same screen, which shows the same entry.
-- Try again in `design/canvas/outcomes/removed-document/inspect-unavailable`
-  opens `design/canvas/outcomes/removed-document/inspect-loading`. Its stage
+- Try again in `app/viewer/outcomes/removed-document/inspect-unavailable`
+  opens `app/viewer/outcomes/removed-document/inspect-loading`. Its stage
   shows the previous version and holds no Try again.
 
-Try again in `design/canvas/outcomes/removed/unavailable` and in
-`design/canvas/outcomes/removed-document/unavailable` is a picture of
+Try again in `app/viewer/outcomes/removed/unavailable` and in
+`app/viewer/outcomes/removed-document/unavailable` is a picture of
 itself. It requests the same entry's previous version again, and no artboard
 shows Archive or Style notes while their previous version loads again.
 

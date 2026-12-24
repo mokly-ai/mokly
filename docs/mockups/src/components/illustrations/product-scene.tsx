@@ -1,4 +1,4 @@
-import { CommentThread } from "../../entries/design/comment-thread.mockup";
+import { CommentThread } from "../../entries/content/comment-thread.mockup";
 
 /** Fictional design material contained entirely in the registered illustration. */
 export function ProductScene({ compact = false }: { compact?: boolean }) {
@@ -109,12 +109,19 @@ export function ReviewPanel() {
           <span className="scene-kicker">THE CONVERSATION</span>
           <CommentThread
             moklyInstance="illustrated-review"
-            author="Alex"
-            text="Could we put the next action beside the page title?"
-            replies={[
-              { author: "Sam", text: "Moved it into view. Ready to build." },
-            ]}
             resolved={true}
+            comments={[
+              {
+                author: "Alex",
+                initials: "AL",
+                text: "Could we put the next action beside the page title?",
+              },
+              {
+                author: "Sam",
+                initials: "SA",
+                text: "Moved it into view. Ready to build.",
+              },
+            ]}
           />
           <div className="discussion-note">
             A clearer next step.

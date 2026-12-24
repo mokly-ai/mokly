@@ -1,7 +1,7 @@
 import { Action } from "../page-parts";
 
 /** The drawing of the projects panel, which the project trigger opens. */
-export const projectsPath = "product/viewer/projects";
+export const projectsPath = "app/viewer/menus/projects";
 
 /**
  * The workspace and project switcher of the full bar, which the fallback bar
@@ -38,6 +38,27 @@ export function ProjectTrigger({
         singleLine
         to={to}
       />
+    </span>
+  );
+}
+
+/**
+ * The workspace and project of a reader who is not signed in: the same words
+ * in the trigger's place, as text. That reader has no workspaces to switch
+ * between, so the bar offers no switcher.
+ */
+export function ProjectName({
+  workspace,
+  project,
+}: {
+  workspace: string;
+  project: string;
+}) {
+  return (
+    <span className="fo-canvas-project" title={workspace + " / " + project}>
+      <span className="fo-canvas-project-workspace">{workspace}</span>
+      <span className="fo-canvas-project-slash"> / </span>
+      <span className="fo-canvas-project-name">{project}</span>
     </span>
   );
 }

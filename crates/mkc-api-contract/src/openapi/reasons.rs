@@ -1,6 +1,8 @@
 //! Shared reason spellings; operation attributes own the ordered reason lists.
 
 pub(super) const AGENT_LOGIN_REQUIRED: &str = "agent-login-required";
+/// The operator paused messages to agents.
+pub(super) const AGENT_MESSAGES_PAUSED: &str = "agent-messages-paused";
 pub(super) const AGENT_MINUTES_SPENT: &str = "agent-minutes-spent";
 /// The runner could not answer a file diff request.
 pub(super) const AGENT_RUNNER_UNAVAILABLE: &str = "agent-runner-unavailable";
@@ -25,6 +27,7 @@ pub(super) const GITHUB_IDENTITY_CONFLICT: &str = "github-identity-conflict";
 pub(super) const GITHUB_INSTALLATION_CONFLICT: &str = "github-installation-conflict";
 pub(super) const GITHUB_SIGN_IN_REQUIRED: &str = "github-sign-in-required";
 pub(super) const INTERNAL_ERROR: &str = "internal-error";
+pub(super) const INVALID_ANCHOR: &str = "invalid-anchor";
 pub(super) const INVITATION_EXPIRED: &str = "invitation-expired";
 pub(super) const LAST_OWNER: &str = "last-owner";
 pub(super) const MAGIC_LINK_EXPIRED: &str = "magic-link-expired";
@@ -38,8 +41,11 @@ pub(super) const PERMISSION_DENIED: &str = "permission-denied";
 pub(super) const PLAN_REQUIRED: &str = "plan-required";
 pub(super) const PULL_REQUEST_NO_COMMITS: &str = "pull-request-no-commits";
 pub(super) const RATE_LIMITED: &str = "rate-limited";
+pub(super) const REVIEW_CLOSED: &str = "review-closed";
 pub(super) const SCOPE_MISSING: &str = "scope-missing";
 pub(super) const SESSION_EXPIRED: &str = "session-expired";
+/// The sign-in would make a new account while new accounts are closed.
+pub(super) const SIGN_UPS_CLOSED: &str = "sign-ups-closed";
 pub(super) const SLUG_RESERVED: &str = "slug-reserved";
 pub(super) const SLUG_TAKEN: &str = "slug-taken";
 pub(super) const START_BRANCH_MISSING: &str = "start-branch-missing";
@@ -61,4 +67,5 @@ pub(super) const UPLOAD_UNKNOWN_BLOB: &str = "upload-unknown-blob";
 pub(super) const UPLOAD_UNSUPPORTED_VERSION: &str = "upload-unsupported-version";
 pub(super) const VALIDATION_FAILED: &str = "validation-failed";
 pub(super) const VERSION_CONFLICT: &str = "version-conflict";
+pub(super) const VIEW_SANDBOX_INELIGIBLE: &str = "view-sandbox-ineligible";
 pub(super) const WEBHOOK_SIGNATURE_INVALID: &str = "webhook-signature-invalid";

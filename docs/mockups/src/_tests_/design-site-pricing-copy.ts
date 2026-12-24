@@ -13,7 +13,7 @@
  */
 export const plans = [
   {
-    action: ["Docs →", "site-button--secondary", "design/site/docs"],
+    action: ["Docs →", "site-button--secondary", "marketing-site/docs"],
     amounts: ["$0"],
     name: "Open source",
     notes: ["MIT license"],
@@ -22,7 +22,7 @@ export const plans = [
     action: [
       "Create an account",
       "site-button--secondary",
-      "product/account/sign-up",
+      "app/account/sign-up",
     ],
     amounts: ["$0"],
     name: "Free",
@@ -32,7 +32,7 @@ export const plans = [
     action: [
       "Start a 7-day trial →",
       "site-button--primary",
-      "product/account/sign-up",
+      "app/account/sign-up",
     ],
     amounts: ["$20", "$5"],
     name: "Team",

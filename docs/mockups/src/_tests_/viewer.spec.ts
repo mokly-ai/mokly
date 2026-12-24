@@ -9,6 +9,7 @@ import { publication, pullRequest } from "../fixtures/publications";
 
 import { screenFile } from "./catalogue-paths";
 import { rgb } from "./color-metrics";
+import { pinOffsets, pinnedDrawings } from "./comments-pins";
 import { viewerDocumentViolations } from "./viewer-document-policy";
 import {
   accentFills,
@@ -22,33 +23,27 @@ import {
  * ready stage is checked in `viewer-ready-stage.spec.ts`, the stage's recovery
  * in `viewer-recovery.spec.ts`, its build cards in `viewer-builds.spec.ts`,
  * the panels' rows in `viewer-panels.spec.ts` and the narrowing full bar in
- * `viewer-narrowing.spec.ts`.
+ * `viewer-narrowing.spec.ts`. The comments pins, last, each mark their
+ * thread's part.
  */
 
 /**
- * The publication pill's names: the whole reference, the state's phrase and
- * the short SHA, which both compositions keep.
+ * The publication pill's names: the whole reference and the short SHA of the
+ * commit on the stage, which both compositions keep, and no state.
  */
 const pullReference = pullRequest.number + " " + pullRequest.title;
-const readyBranch = [publication.branch, "Ready", publication.sha].join(", ");
-const readyPullRequest = [
-  pullReference,
-  pullRequest.author + " · Ready",
-  pullRequest.sha,
-].join(", ");
-const unpublishedPullRequest = [
-  pullReference,
-  pullRequest.author + " · Not published",
-].join(", ");
+const readyBranch = [publication.branch, publication.sha].join(", ");
+const readyPullRequest = [pullReference, pullRequest.sha].join(", ");
+const unpublishedPullRequest = pullReference;
 
 /** The six screens of the family and whether a panel is open over the stage. */
 const family = [
-  ["standalone", false],
+  ["branch", false],
   ["pull-request", false],
-  ["projects", true],
-  ["switcher", true],
-  ["history", true],
-  ["share", true],
+  ["menus/projects", true],
+  ["menus/switcher", true],
+  ["menus/history", true],
+  ["menus/share", true],
 ] as const;
 
 for (const viewport of ["desktop", "mobile"] as const)
@@ -56,7 +51,7 @@ for (const viewport of ["desktop", "mobile"] as const)
     const url = (screen: string, state?: string) =>
       pathToFileURL(
         screenFile(
-          "product/viewer/" + screen + (state ? "/" + state : ""),
+          "app/viewer/" + screen + (state ? "/" + state : ""),
           viewport,
           scheme,
         ),
@@ -113,7 +108,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         async ({ page }) => {
           await page.setViewportSize({ width: 320, height: 844 });
           for (const [screen, name, role] of [
-            ["standalone", readyBranch, "button"],
+            ["branch", readyBranch, "button"],
             ["pull-request", readyPullRequest, "button"],
             ["pull-request/empty", unpublishedPullRequest, "link"],
           ] as const) {
@@ -145,7 +140,7 @@ for (const viewport of ["desktop", "mobile"] as const)
 
     test("the top bar composes the cloud slots: " + label, async ({ page }) => {
       await page.setViewportSize(size);
-      await page.goto(url("standalone"));
+      await page.goto(url("branch"));
       const viewer = page.locator(".mokly-viewer");
       await expect(
         viewer.getByRole("button", { name: readyBranch, exact: true }),
@@ -173,7 +168,7 @@ for (const viewport of ["desktop", "mobile"] as const)
       if (viewport === "desktop") {
         await page.setViewportSize({ width: 700, height: 900 });
         for (const [screen, name] of [
-          ["standalone", readyBranch],
+          ["branch", readyBranch],
           ["pull-request", readyPullRequest],
         ] as const)
           await test.step("narrow desktop " + screen, async () => {
@@ -196,7 +191,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         "long viewer identities stay inside one top-bar row: " + label,
         async ({ page }) => {
           await page.setViewportSize(size);
-          await page.goto(url("standalone", "account"));
+          await page.goto(url("branch", "account"));
           expect(await page.evaluate(topBarViolations)).toEqual([]);
           const viewer = page.locator(".mokly-viewer");
           await expect(
@@ -215,7 +210,7 @@ for (const viewport of ["desktop", "mobile"] as const)
       );
 
     test(
-      "a pull request entry names its author: " + label,
+      "a pull request entry names its title and short SHA: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
         await page.goto(url("pull-request"));
@@ -237,13 +232,36 @@ for (const viewport of ["desktop", "mobile"] as const)
           await expect(
             page.getByText(pullRequest.view, { exact: true }).first(),
           ).toBeVisible();
-          await expect(
-            page.getByText(pullRequest.author, { exact: false }).first(),
-          ).toBeVisible();
+          // The pill names the pull request and its short SHA, and no author.
           await expect(
             page.getByText(pullRequest.sha, { exact: true }),
           ).toBeVisible();
+          await expect(page.getByText(pullRequest.author)).toHaveCount(0);
         }
       },
     );
   }
+
+/** The window of each form for the pins' check. */
+const pinWindows = {
+  desktop: { width: 1440, height: 900 },
+  mobile: { width: 390, height: 844 },
+} as const;
+
+for (const viewport of ["desktop", "mobile"] as const)
+  for (const [path, pins] of Object.entries(pinnedDrawings[viewport]))
+    test(
+      "each comments pin marks its thread's part: " + path + " " + viewport,
+      async ({ page }) => {
+        await page.setViewportSize(pinWindows[viewport]);
+        await page.goto(pathToFileURL(screenFile(path, viewport)).href);
+        await expect(page.locator(".fo-comment-pin")).toHaveCount(
+          Object.keys(pins).length,
+        );
+        for (const [name, offsets] of Object.entries(
+          await pinOffsets(page, pins),
+        ))
+          for (const offset of offsets)
+            expect(offset, name).toBeLessThanOrEqual(1);
+      },
+    );

@@ -21,9 +21,9 @@ type Situation =
 
 /** Where each situation beyond the four states is drawn. */
 const situationPaths: Record<Exclude<Situation, ScreenState>, string> = {
-  installing: "product/account/install-app/installing",
-  "suspended-loading": "product/account/install-app/suspended-loading",
-  "suspended-unreadable": "product/account/install-app/suspended-unreadable",
+  installing: "app/account/install-app/installing",
+  "suspended-loading": "app/account/install-app/suspended-loading",
+  "suspended-unreadable": "app/account/install-app/suspended-unreadable",
 };
 
 /** How far the read of the suspension's link has got. */
@@ -50,7 +50,7 @@ function Suspension({ link }: { link: LinkRead }) {
                 <span>Couldn’t load</span>
                 <Action
                   label="Try again"
-                  to="product/account/install-app/error"
+                  to="app/account/install-app/error"
                   tone="quiet"
                   size="sm"
                   icon="retry"
@@ -112,8 +112,8 @@ function InstallAction({
             label="Install on GitHub"
             to={
               host === "window"
-                ? "product/account/install-app"
-                : "product/account/choose-repository"
+                ? "app/account/install-app"
+                : "app/account/choose-repository"
             }
             tone="primary"
             icon={setupGlyph(host, "github")}
@@ -121,7 +121,7 @@ function InstallAction({
           />
         )}
       </div>
-      <BackLink to="product/account/create-workspace" />
+      <BackLink to="app/account/create-workspace" />
     </>
   );
 }
@@ -147,12 +147,12 @@ function InstallAppPage({
 }) {
   const id =
     host === "window"
-      ? "product/account/install-app/desktop"
+      ? "app/account/install-app/desktop"
       : situation === "default" ||
           situation === "empty" ||
           situation === "loading" ||
           situation === "error"
-        ? stateScreenPath("product/account/install-app", situation)
+        ? stateScreenPath("app/account/install-app", situation)
         : situationPaths[situation];
   if (situation === "loading")
     return (
@@ -253,14 +253,14 @@ export function InstallAppSuspendedUnreadableScreen(_props: {
 export function InstallAppMemberScreen(_props: { viewport: Viewport }) {
   return (
     <AccountShell
-      id="product/account/install-app/member"
+      id="app/account/install-app/member"
       title="Install the Mokly app"
       detail="Ask an owner or admin to install it."
       identity={{ kind: "signed-in" }}
       step={2}
       below={<PublishWithCli installation="absent" />}
     >
-      <BackLink to="product/account/create-workspace" />
+      <BackLink to="app/account/create-workspace" />
     </AccountShell>
   );
 }
@@ -273,13 +273,13 @@ export function InstallAppMemberScreen(_props: { viewport: Viewport }) {
 export function InstallAppReviewerScreen(_props: { viewport: Viewport }) {
   return (
     <AccountShell
-      id="product/account/install-app/reviewer"
+      id="app/account/install-app/reviewer"
       title="No projects yet"
       detail="Ask an owner or admin to create the first project."
       identity={{ kind: "signed-in" }}
       step={2}
     >
-      <BackLink to="product/account/create-workspace" />
+      <BackLink to="app/account/create-workspace" />
     </AccountShell>
   );
 }

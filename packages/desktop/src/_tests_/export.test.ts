@@ -35,7 +35,7 @@ const files: ExportFiles = {
   read: async () => new TextEncoder().encode("body"),
 };
 
-test("the export resolver follows the app-server table with safe desktop differences", async () => {
+test("the export resolver serves existing files, falls back to index.html, and refuses escapes and the health and config routes", async () => {
   const cases: [string, string | undefined][] = [
     ["/", "/export/index.html"],
     ["/app.js", "/export/app.js"],
@@ -43,6 +43,9 @@ test("the export resolver follows the app-server table with safe desktop differe
     ["/acme/project", "/export/index.html"],
     ["/folder", "/export/index.html"],
     ["/missing.js", undefined],
+    ["/acme/project/branches/release/1.2", "/export/index.html"],
+    ["/acme/project/branches/fix/page.html", "/export/index.html"],
+    ["/acme/project/other/1.2", undefined],
     ["/font.woff2", "/export/font.woff2"],
     ["/../secret", undefined],
     ["/%2e%2e%2fsecret", undefined],

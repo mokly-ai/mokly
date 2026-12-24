@@ -77,15 +77,14 @@ export function ComponentWorkspace({
   // The tab needs the canvas's frames, which decide a set's compare, so a
   // click and the Escape key read the views' canvas mode when they arrive.
   const mode = useRef<CanvasMode>("browse");
-  const { canvas, chosenRow, onPick, picks, wide } = useWorkspacePicks({
+  const { canvas, chooseFrame, chosenRow, picks, wide } = useWorkspacePicks({
     data,
     entry,
     mode: () => mode.current,
   });
   const choice = useComparedFrameChoice();
   const historical = data.removed || variant?.removed === true;
-  // Each shown row that compares gets its own generation. A removed entry
-  // has no live frames, so its own row compares alone.
+  // A removed entry has no live frames, so its own row compares alone.
   const compared = historical
     ? undefined
     : comparisonFrames(data, catalogue.publicModel.details, canvas.frames);
@@ -114,9 +113,8 @@ export function ComponentWorkspace({
     entryId: variantPath ?? entry.path,
     ...(data.component ? { owner: data.component.path } : {}),
   });
-  // The canvas shows the chosen compare mode only while Changes is the
-  // selected tab, so Browse, Inspect, the highlight and Props see the current
-  // frames, and the mode and the loaded comparison stay for Changes.
+  // Only Changes shows the chosen compare mode, so the other tabs see the
+  // current frames, and the mode and the loaded comparison stay for Changes.
   const comparing = tab === "changes" && comparison.mode !== "current";
   const picked = picks.state;
   // Props on a variant set edit the variant of the selected frame.
@@ -137,7 +135,9 @@ export function ComponentWorkspace({
     comparing,
     contexts,
     data,
+    frames: canvas.frames,
     recovery: propsRecovery,
+    selected: picked.selected,
     target: editTarget,
     workspaceRef,
   });
@@ -146,11 +146,13 @@ export function ComponentWorkspace({
     [canvas.frames, controls.previewViews],
   );
   const views = useWorkspaceSelection({
+    chooseFrame,
     data,
+    edited: controls.edited,
     frames: edited,
-    onPick,
     picks,
     previewViews: controls.previewViews,
+    removedRow: chosenRow?.removed ? chosenRow : undefined,
     tab,
     wide,
   });
@@ -232,11 +234,10 @@ export function ComponentWorkspace({
               changes: store.state.selection.view === "changes",
               context: store.context,
             },
-            changedViews,
             changes,
             compare,
             compared: comparison.loaded !== undefined,
-            controls: controls.panel,
+            controls,
             data,
             delivery: workspace.detailDelivery,
             eligible: offered,

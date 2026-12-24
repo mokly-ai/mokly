@@ -16,15 +16,16 @@ import type { ProjectPresence, ReaderPlace } from "./store";
  */
 export function useProjectPresence(
   projectId: string,
-  reader: string,
+  reader: string | undefined,
   member: boolean,
 ): ProjectPresence | undefined {
   const holder = usePresenceHolder();
   const [, holding] = useState<ProjectPresence>();
+  const admitted = reader !== undefined && member;
   useEffect(() => {
-    if (holder && member) holding(holder.hold(projectId, reader));
-  }, [holder, projectId, reader, member]);
-  return holder && member
+    if (holder && admitted) holding(holder.hold(projectId, reader));
+  }, [holder, projectId, reader, admitted]);
+  return holder && admitted
     ? documentPresence.peek(projectId, reader)
     : undefined;
 }

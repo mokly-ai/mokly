@@ -6,6 +6,8 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { dockButton, usageSection } from "./panel_parts.js";
+
 /**
  * Close the open sheet of the compact layout, if one is open: the dock hides
  * while a sheet is open, and a sheet covers the canvas below it.
@@ -23,17 +25,12 @@ export async function closeOpenSheet(scope: Page | Locator): Promise<void> {
  */
 export async function openCatalogueSheet(scope: Page | Locator): Promise<void> {
   await closeOpenSheet(scope);
-  await scope
-    .getByRole("group", { name: "Canvas controls" })
-    .getByRole("button", { name: "Catalogue" })
-    .click();
+  await dockButton(scope, "Catalogue").click();
 }
 
 /** The dock's control of the right panel, which names the panel's current tab. */
 function dockTab(scope: Page | Locator): Locator {
-  return scope
-    .getByRole("group", { name: "Canvas controls" })
-    .getByRole("button", { name: /^(?:Browse|Inspect|Changes)$/u });
+  return dockButton(scope, /^(?:Browse|Inspect|Changes)$/u);
 }
 
 /**
@@ -60,19 +57,31 @@ export async function openPanelTab(
 }
 
 /**
- * Open one of Inspect's folded sections, Props or Usage, and return its
- * content; a press on an open section's head would fold it.
+ * Open the Props tab of Inspect's Selection, and return its body. Props shows
+ * the props of the selection, so while nothing is selected this presses the
+ * first frame's row in the Layers tree: a screen's first frame, or the frame
+ * of a component's own example.
  */
-export async function openInspectFold(
-  scope: Page | Locator,
-  name: "props" | "usage",
-): Promise<Locator> {
-  const section = scope.locator(`[data-inspect-section="${name}"]`);
-  const head = section.locator(":scope > summary");
-  await revealInPanel(scope, head);
-  if ((await section.getAttribute("open")) === null) await head.click();
-  await expect(section).toHaveAttribute("open", "");
-  return section.locator(":scope > .mbk-inspect-fold-body");
+export async function openPropsTab(scope: Page | Locator): Promise<Locator> {
+  await openPanelTab(scope, "Inspect");
+  const tab = scope.getByRole("tab", { name: "Props", exact: true });
+  const frame = scope
+    .getByRole("tree", { name: "Layers" })
+    .getByRole("treeitem", { level: 1 })
+    .first();
+  await expect(tab.or(frame).first()).toBeVisible();
+  if (!(await tab.isVisible())) await frame.click();
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  return scope.getByRole("tabpanel", { name: "Props", exact: true });
+}
+
+/** Show the Used by section at the end of the Browse tab, and return it. */
+export async function openUsage(scope: Page | Locator): Promise<Locator> {
+  const usage = usageSection(scope);
+  await revealInPanel(scope, usage);
+  await expect(usage).toBeVisible();
+  return usage;
 }
 
 /**
@@ -104,20 +113,30 @@ export async function revealInPanel(
   if (await control.first().isVisible()) return;
   if ((await tab.isVisible()) || (await closeVisibleCatalogue(scope)))
     await openPanelSheet(scope);
-  const body = await hiddenBody(control);
-  if (body !== undefined)
+  for (
+    let body = await hiddenBody(control);
+    body !== undefined;
+    body = await hiddenBody(control)
+  )
     await scope.locator(`[role="tab"][aria-controls="${body}"]`).click();
 }
 
 /**
- * The id of the hidden tab body that holds the control, while the control
- * lies in the right panel's tab that is not selected.
+ * The id of the outermost hidden tab body that holds the control, while the
+ * control lies in a tab that is not selected: a tab of the right panel, or
+ * Detail or Props of Inspect's Selection inside it.
  */
 async function hiddenBody(control: Locator): Promise<string | undefined> {
   if (!(await control.count())) return undefined;
   const id = await control.first().evaluate((element) => {
-    const body = element.closest('[role="tabpanel"]');
-    return body?.hasAttribute("hidden") ? body.id : null;
+    let hidden: string | null = null;
+    for (
+      let body = element.closest('[role="tabpanel"]');
+      body;
+      body = body.parentElement?.closest('[role="tabpanel"]') ?? null
+    )
+      if (body.hasAttribute("hidden")) hidden = body.id;
+    return hidden;
   });
   return id ?? undefined;
 }

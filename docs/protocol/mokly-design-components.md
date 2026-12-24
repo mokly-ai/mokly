@@ -10,7 +10,7 @@ affected unless they also have independent changes.
 
 The components live in the repository's
 [design mockups](./repository-layout.md#mockup-catalogues), and their pages are
-the `design/library` entries. The package's browser shell stays in the
+the `viewer` entries. The package's browser shell stays in the
 package source, and consumer fixtures stay out of package runtime code. An
 inventory component that the [shared UI package](./mokly-ui-package.md)
 provides renders that package component through its `defineComponent`
@@ -45,7 +45,7 @@ fixtures. Samples and artboards add no consumer scripts.
 
 Each Canvas screen uses the floating panels and the phone dock, and the zoom
 pill while the canvas holds a section. The startup states of
-`design/canvas/loading/catalogue` draw their one status line alone, because the
+`app/viewer/loading/catalogue` draw their one status line alone, because the
 shell draws no chrome before the catalogue arrives. Top-bar Appearance owns the
 scheme. The compare modes keep their one presentation. Component entry metadata
 stays outside the rendered sample. Samples contain no implementation notes,
@@ -53,16 +53,18 @@ environment badges or extra footers.
 
 ## Catalogue And Source Ownership
 
-`Components → Design → Shared components` sits beneath the same `Design`
-folder as `Specs → Design`: a folder holding both kinds appears in both
-sections with its own children in each, under the
-[catalogue tree rule](./mokly-catalogue.md#tree). The Components → Example →
-Components group stays beside it, and the Component explorer designs stand in
-the `Canvas viewer` folder of `Specs → Design`. The gallery folders are `Design → Shared components` and its `Canvas`,
-`Chrome`, `Controls`, `Inspector`, `Panels`, and `Preview` children. They
-contain the component parents of the inventory; each parent's variant
-entries nest beneath its row under the [variant contract](./mokly-variants.md)
-rather than adding folder members.
+The gallery folders are `Canvas`, `Chrome`, `Controls`, `Inspector`, `Panels`,
+and `Preview`. They sit directly in `Components → Viewer`, beside the cloud's
+component groups. The [catalogue tree rule](./mokly-catalogue.md#tree) shows a
+folder in the Components section only when it holds a component, so the
+`viewer` folder shows only there, and the shell designs stay in
+`Specs → App → Viewer`. No folder sits between Viewer and a gallery folder,
+because a folder named for its place in the source, such as Shared components
+or Design, tells the reader nothing about the product. The Component explorer
+designs stand in the `Component explorer` folder of `Specs → App → Viewer`.
+The gallery folders contain the component parents of the inventory; each
+parent's variant entries nest beneath its row under the
+[variant contract](./mokly-variants.md) rather than adding folder members.
 
 Each component is a `defineComponent` definition. For inventory group `G` and
 slug `S`:
@@ -106,9 +108,8 @@ The Canvas screens use the layout of the
 [canvas stage](./mokly-shell-canvas-stage.md): the floating panels over the
 canvas, and in their compact form the sheets and the dock. The right panel's
 Browse tab holds the descriptions, the metadata and the tags. Inspect holds
-the Layers tree, the selection, the props and the usage. Changes holds the
-comparison evidence. An entry without Changes keeps its evidence in the Browse
-tab.
+the Layers tree and the selection with its props. Changes holds the
+comparison evidence.
 
 When a Canvas screen depicts a screen or a component, its Browse tab holds the
 Frames filter. The filter holds the Highlight components switch, in the state
@@ -124,7 +125,7 @@ variant. Icons, decorative primitives and miniature subject screen
 implementations remain internal helpers unless separately specified.
 
 Components instantiate other registered components where the child is part of
-their implementation: Top bar → Tag picker → Tag chip is a required example.
+their implementation: Catalogue navigation → Tag picker → Tag chip is a required example.
 Screen-provided actions, metadata content and preview documents are slots owned
 by the calling screen. Repeated siblings use stable semantic `moklyInstance`
 ids (such as a field key or tag id), never array positions or displayed labels.
@@ -202,7 +203,7 @@ transient prop renders; see
 An unused child's stylesheet must not be linked merely because another saved
 variant uses that child: an absent component cannot justify suppressing that
 resource in the current view. A nested CSS edit never becomes a parent or
-screen change through an unused stylesheet link, as in a closed Top bar picker
+screen change through an unused stylesheet link, as in a closed picker
 or an empty Tag picker. No shared global sheet is filtered out as a substitute
 for matching changed rules to component output. Standalone stories and screen
 stylesheets never hold copies of the same rules.

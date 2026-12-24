@@ -67,6 +67,7 @@ mod render_module_records;
 mod render_preparation;
 mod render_reuse;
 pub mod route_inventory;
+mod source_aliases;
 pub mod source_snapshot;
 pub mod types;
 pub mod urls;

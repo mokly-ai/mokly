@@ -64,19 +64,6 @@ export const agentCopy = {
   /** The note over the start branch's screens while the sandbox starts. */
   stageNote: (branch: string) =>
     `Screens of ${branch} until the live screens start`,
-  /**
-   * What the stage's tag row says in place of Live while serve's newest
-   * rebuild failed and none waits or runs.
-   */
-  buildFailed: "Build failed",
-  /** The start of the sandbox, and its steps. */
-  starting: "Starting the sandbox",
-  steps: {
-    created: (name: string) => `Created the branch ${name}`,
-    cloning: (repository: string) => `Cloning ${repository}`,
-    installing: "Installing dependencies",
-    screens: "Starting live screens",
-  },
   /** The line that folds a turn's work, and the line of a subagent's thread. */
   work: (calls: number, messages: number) =>
     [
@@ -170,6 +157,20 @@ export const composerCopy = {
   } satisfies Record<AgentEffort, string>,
 } as const;
 
+/** The words of a message's context chip, as `agent-sessions-context.md` gives them. */
+export const contextCopy = {
+  /** The name of the row of chips over the field and under a message. */
+  list: "Attachments",
+  remove: (name: string) => "Remove " + name,
+  /** The place of a selected part: its screen. */
+  in: (screen: string) => "in " + screen,
+  /** The place of a screen alone: its frame and its scheme. */
+  frame: (frame: string, scheme: string) => `${frame} · ${scheme}`,
+  /** Each frame by its viewport. A reading frame has none. */
+  frames: { desktop: "Desktop", mobile: "Mobile", reading: "Reading" },
+  schemes: { light: "Light", dark: "Dark" },
+} as const;
+
 /** The words of the notices and the lines under the log. */
 export const noticeCopy = {
   signIn: {
@@ -196,6 +197,8 @@ export const noticeCopy = {
     askOwnerFree: "Ask an owner to upgrade to Team.",
     askOwnerTeam: "Ask an owner to raise the overage limit.",
   },
+  /** The line over the composer while the operator pauses agent messages. */
+  paused: "Agent messages are paused for now",
   skipped: {
     personal: "Your Claude login stopped working",
     workspace: "This workspace’s Claude login stopped working",
@@ -238,6 +241,11 @@ export const noticeCopy = {
  */
 export const sandboxLines = {
   lost: "The sandbox was lost. Edits that were not pushed are lost.",
+  idle: "The sandbox was removed after 14 days without use. Edits that were not pushed are lost.",
+  "branch-merged":
+    "The branch was merged, so its sandbox was removed. Edits that were not pushed are lost.",
+  "branch-deleted":
+    "The branch was deleted on GitHub, so its sandbox was removed. Edits that were not pushed are lost.",
   "start-branch-missing":
     "The start branch is no longer on GitHub. Restore it, then send a message.",
   "clone-failed":

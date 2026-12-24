@@ -16,6 +16,7 @@ import {
 } from "../helpers/react_evidence_sources.js";
 
 import { additionsCopyTest } from "./additions_copy_test.js";
+import { selectionValue } from "./canvas_selection_actions.js";
 import {
   expectEvidenceFiles,
   expectNoEvidenceFile,
@@ -31,12 +32,9 @@ import {
   openChangesEvidence,
 } from "./comparison_evidence_page.js";
 import { chooseFilter, navRow } from "./comparison_ui.js";
-import { layersHead } from "./layers_actions.js";
-import {
-  openInspectFold,
-  openPanelTab,
-  zoomToTags,
-} from "./workspace_actions.js";
+import { layersTree } from "./layers_actions.js";
+import { usageTitles } from "./panel_parts.js";
+import { openUsage, openPanelTab, zoomToTags } from "./workspace_actions.js";
 
 const test = additionsCopyTest(
   "browser-react-evidence",
@@ -51,12 +49,14 @@ async function expectUsersNotAffected(
   page: Page,
   usedBy: readonly string[],
 ): Promise<void> {
-  const usage = await openInspectFold(page, "usage");
+  const usage = await openUsage(page);
   await expect(usage).toBeVisible();
   await expect(
-    usage.locator('[data-usage-section="used-by"]').getByRole("link"),
+    usageTitles(usage.locator('[data-inspect-section="used-by"]')),
   ).toHaveText([...usedBy]);
-  await expect(usage.locator('[data-usage-section="affected"]')).toHaveCount(0);
+  await expect(usage.locator('[data-inspect-section="affected"]')).toHaveCount(
+    0,
+  );
   await expect(usage).not.toContainText("Affected screens");
 }
 
@@ -106,7 +106,11 @@ test("screen inspection records real nested, repeated and hidden instances witho
   );
   await expect(navRow(page, paths.home)).not.toHaveAttribute("data-changed");
   await openPanelTab(page, "Inspect");
-  await expect(layersHead(page)).toContainText("5 instances");
+  // The first frame's Detail counts its instances, the hidden one included.
+  await layersTree(page).getByRole("treeitem", { level: 1 }).first().click();
+  await expect(selectionValue(page, "data-selection-components")).toContainText(
+    "in 5 instances",
+  );
   // The switch stands in the Browse tab's Frames filter.
   await openPanelTab(page, "Browse");
   const highlight = page.getByRole("switch", {

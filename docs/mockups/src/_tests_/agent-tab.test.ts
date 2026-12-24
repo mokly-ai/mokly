@@ -1,15 +1,17 @@
 /**
  * The agents panel on the cloud's Agent tab of the viewer's right panel, in
  * place of the embedded layout's side panel. Every drawing of the panel
- * shows the right panel on its Agent tab, after Browse, Inspect and Changes, with
- * the cloud's content in the tab's host slot, so that content keeps the
- * cloud's own focus marks, and the side panel stays empty. A phone draws
+ * shows the right panel on its Agent tab, after Browse, Inspect, Changes and
+ * Comments, with the cloud's content in the tab's host slot, so that content
+ * keeps the cloud's own focus marks, and the side panel stays empty. A phone
+ * draws
  * the tab in the panel's open sheet, except in the drawing of the closed
  * sheet, and its dock names the Agent tab. The sheet opens at its expanded
  * height only while a notice or a refusal takes the place of the reader's
- * own composer or stands around it. A ready viewer lists the Agent
- * tab while Browse shows. New branch's + and the Agent tab show only to a
- * reader who has them, and a session's composer only to its starter.
+ * own composer or stands around it. A ready viewer lists the Comments and
+ * Agent tabs while Browse shows. New branch's + and the Agent tab show only
+ * to a reader who has them, the Comments tab to every member, and a
+ * session's composer only to its starter.
  */
 
 import assert from "node:assert/strict";
@@ -52,7 +54,7 @@ const closedSheet = agentPanelSituations.find(
 )?.path;
 
 /** The ready viewer that the agents panel's drawings open over. */
-const readyViewer = "product/viewer/standalone";
+const readyViewer = "app/viewer/branch";
 
 const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
 
@@ -81,7 +83,7 @@ test("every drawing of the agents panel shows the right panel on its Agent tab",
         at,
       );
       assert.equal(byClass(body, "mbk-agent-tab").length, 1, at);
-      // The side panel holds nothing, so it takes no room from the canvas.
+      // The side panel holds nothing and takes no room from the canvas.
       for (const side of elements(
         page,
         (element) => attribute(element, "data-mokly-slot") === "sidePanel",
@@ -140,9 +142,9 @@ function stopsReader(panel: Element): boolean {
 
 /** Drawings whose phone sheet keeps its compact height under a line. */
 const compactUnderLine = [
-  "product/viewer/standalone/agent/reader",
-  "product/viewer/standalone/agent/reviewer",
-  "product/viewer/standalone/agent/sign-in/reader",
+  "app/viewer/branch/agent/reader",
+  "app/viewer/branch/agent/reviewer",
+  "app/viewer/branch/agent/sign-in/reader",
 ];
 
 test("a phone opens the Agent tab's sheet expanded only while a notice or a refusal takes the place of the reader's composer or stands around it", () => {
@@ -158,17 +160,17 @@ test("a phone opens the Agent tab's sheet expanded only while a notice or a refu
     );
     (stops ? expanded : compact).push(path);
   }
-  assert.ok(expanded.includes("product/viewer/standalone/agent/sign-in"));
-  assert.ok(expanded.includes("product/viewer/standalone/agent/paused/limit"));
+  assert.ok(expanded.includes("app/viewer/branch/agent/sign-in"));
+  assert.ok(expanded.includes("app/viewer/branch/agent/paused/limit"));
   for (const path of compactUnderLine) assert.ok(compact.includes(path), path);
 });
 
-test("a ready viewer lists the Agent tab after Browse, Inspect and Changes", () => {
+test("a ready viewer lists the Comments tab and then the Agent tab after Browse, Inspect and Changes", () => {
   for (const viewport of viewports) {
     const panel = rightPanel(drawn(readyViewer, viewport), viewport);
     assert.deepEqual(
       stripTabs(panel).map((tab) => tab.label),
-      ["Browse", "Inspect", "Changes", "Agent"],
+      ["Browse", "Inspect", "Changes", "Comments", "Agent"],
       viewport,
     );
     assert.deepEqual(currentTabs(panel), ["Browse"], viewport);
@@ -178,7 +180,8 @@ test("a ready viewer lists the Agent tab after Browse, Inspect and Changes", () 
 /**
  * Who sees what of the agents panel, by drawing: whether the bar draws New
  * branch's +, whether the strip lists the Agent tab, and whether the tab
- * holds a session's composer. Cal can start a branch and runs his session,
+ * holds a session's composer. Each of these readers is a member, so each
+ * strip also lists the Comments tab. Cal can start a branch and runs his session,
  * whose composer stays after each refusal of Open pull request; a reviewer
  * and the readers of a private project on Free read the tab without the +;
  * another member's session has no composer for Cal, also while Mokly cannot
@@ -187,29 +190,29 @@ test("a ready viewer lists the Agent tab after Browse, Inspect and Changes", () 
  * member with no connected GitHub account has neither the + nor the tab.
  */
 const readers = [
-  ["product/viewer/standalone", true, true, false],
-  ["product/viewer/standalone/agent", true, true, true],
-  ["product/viewer/standalone/agent/pull-request/sign-in", true, true, true],
-  ["product/viewer/standalone/agent/pull-request/no-commits", true, true, true],
+  ["app/viewer/branch", true, true, false],
+  ["app/viewer/branch/agent", true, true, true],
+  ["app/viewer/branch/agent/pull-request/sign-in", true, true, true],
+  ["app/viewer/branch/agent/pull-request/no-commits", true, true, true],
   [
-    "product/viewer/standalone/agent/pull-request/start-branch-missing",
+    "app/viewer/branch/agent/pull-request/start-branch-missing",
     true,
     true,
     true,
   ],
-  ["product/viewer/standalone/agent/pull-request/no-access", true, true, true],
-  ["product/viewer/standalone/agent/pull-request/failed", true, true, true],
-  ["product/viewer/standalone/agent/reader", true, true, false],
-  ["product/viewer/standalone/agent/sign-in/reader", true, true, false],
-  ["product/viewer/standalone/agent/reviewer", false, true, false],
-  ["product/viewer/standalone/agent/reviewer/no-sessions", false, true, false],
-  ["product/viewer/standalone/agent/reviewer/hidden", false, true, false],
-  ["product/viewer/standalone/agent/draft/hidden", true, true, true],
-  ["product/viewer/standalone/agent/plan", false, true, false],
-  ["product/viewer/standalone/agent/no-github", false, false, false],
+  ["app/viewer/branch/agent/pull-request/no-access", true, true, true],
+  ["app/viewer/branch/agent/pull-request/failed", true, true, true],
+  ["app/viewer/branch/agent/reader", true, true, false],
+  ["app/viewer/branch/agent/sign-in/reader", true, true, false],
+  ["app/viewer/branch/agent/reviewer", false, true, false],
+  ["app/viewer/branch/agent/reviewer/no-sessions", false, true, false],
+  ["app/viewer/branch/agent/reviewer/hidden", false, true, false],
+  ["app/viewer/branch/agent/draft/hidden", true, true, true],
+  ["app/viewer/branch/agent/plan", false, true, false],
+  ["app/viewer/branch/agent/no-github", false, false, false],
 ] as const;
 
-test("New branch, the Agent tab and the composer show only to a reader who has them", () => {
+test("New branch, the Agent tab and the composer show only to a reader who has them, and the Comments tab to every member", () => {
   for (const [path, plus, tab, composer] of readers)
     for (const viewport of viewports) {
       const at = path + " " + viewport;
@@ -221,11 +224,9 @@ test("New branch, the Agent tab and the composer show only to a reader who has t
         plus ? (viewport === "desktop" ? 2 : 1) : 0,
         at,
       );
-      assert.equal(
-        stripTabs(rightPanel(page, at)).some((item) => item.label === "Agent"),
-        tab,
-        at,
-      );
+      const labels = stripTabs(rightPanel(page, at)).map((item) => item.label);
+      assert.equal(labels.includes("Agent"), tab, at);
+      assert.ok(labels.includes("Comments"), at);
       assert.equal(composers(page).length, composer ? 1 : 0, at);
     }
 });
@@ -240,13 +241,13 @@ test("New branch, the Agent tab and the composer show only to a reader who has t
  */
 const hiddenRows = [
   [
-    "product/viewer/standalone/agent/reviewer/hidden",
+    "app/viewer/branch/agent/reviewer/hidden",
     members[2].name,
     [],
     [agentCopy.history],
   ],
   [
-    "product/viewer/standalone/agent/draft/hidden",
+    "app/viewer/branch/agent/draft/hidden",
     members[0].name,
     [[agentCopy.untitled, true]],
     [agentCopy.newSession, agentCopy.history],

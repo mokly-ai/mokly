@@ -37,6 +37,8 @@ interface LocalOperations {
   pickElements(active: boolean): void;
   subscribe(enabled: boolean): void;
   canvasScroll(forward: boolean): void;
+  canvasKeys(keys: readonly string[]): void;
+  scrollBy(deltaY: number): void;
   inspect(on: boolean): void;
   dispose(): void;
 }
@@ -229,6 +231,8 @@ export function mountLocalDocument(
           run(() => operations!.scrollToElement(element)),
         pickElements: (active) => run(() => operations!.pickElements(active)),
         canvasScroll: (forward) => run(() => operations!.canvasScroll(forward)),
+        canvasKeys: (keys) => run(() => operations!.canvasKeys(keys)),
+        scrollBy: (deltaY) => run(() => operations!.scrollBy(deltaY)),
         inspect: (on) => run(() => operations!.inspect(on)),
         subscribe(listener) {
           if (disposed) throw new FrameError("disposed");

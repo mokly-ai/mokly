@@ -1,15 +1,12 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { builds } from "../../../fixtures/builds";
 import { members } from "../../../fixtures/product";
 import {
-  buildingPullRequest,
   closedPullRequest,
   forkPullRequest,
 } from "../../../fixtures/publications";
 
 import { namedReader } from "./account-trigger";
-import { BuildStage } from "./build-stage";
 import { PullRequestPage } from "./pull-request-page";
 import {
   StageClosedPullRequest,
@@ -24,12 +21,24 @@ export function ViewerPullRequestScreen({ viewport }: { viewport: Viewport }) {
   return <PullRequestPage viewport={viewport} state="default" />;
 }
 
+/**
+ * The pull request with nothing published, read by Sam, a reviewer, in a
+ * deployment that runs no branch sandboxes: the stage starts no sandbox and
+ * reads one line.
+ */
 export function ViewerPullRequestEmptyScreen({
   viewport,
 }: {
   viewport: Viewport;
 }) {
-  return <PullRequestPage viewport={viewport} state="empty" />;
+  return (
+    <PullRequestPage
+      viewport={viewport}
+      state="empty"
+      account={namedReader(members[2])}
+      access="none"
+    />
+  );
 }
 
 export function ViewerPullRequestLoadingScreen({
@@ -49,27 +58,6 @@ export function ViewerPullRequestErrorScreen({
 }
 
 /**
- * A pull request with nothing ready whose first build runs: its alias shows
- * that build in the stage, and resolves to the publication once it is ready.
- */
-export function ViewerPullRequestPublishingScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <PullRequestPage
-      viewport={viewport}
-      state="default"
-      screen="product/viewer/pull-request/publishing"
-      pull={buildingPullRequest}
-      current={{ state: "publishing", detail: "Publishing now" }}
-      stage={<BuildStage build={builds.pullRequest} />}
-    />
-  );
-}
-
-/**
  * Alex's pull request, closed with nothing published. Its alias names the
  * state in the stage and offers the switcher, never a way to publish it.
  */
@@ -82,7 +70,7 @@ export function ViewerPullRequestClosedScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/pull-request/closed"
+      screen="app/viewer/pull-request/closed"
       pull={closedPullRequest}
       stage={<StageClosedPullRequest />}
     />
@@ -99,7 +87,7 @@ export function ViewerPullRequestMergedScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/pull-request/closed/merged"
+      screen="app/viewer/pull-request/closed/merged"
       pull={forkPullRequest}
       stage={<StageClosedPullRequest merged />}
     />
@@ -119,7 +107,7 @@ export function ViewerPullRequestForkScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/pull-request/fork"
+      screen="app/viewer/pull-request/fork"
       pull={forkPullRequest}
       stage={<StageForkPullRequest />}
     />
@@ -142,7 +130,7 @@ export function ViewerPullRequestPlanScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/pull-request/plan"
+      screen="app/viewer/pull-request/plan"
       stage={<StagePlanRequired page="pull-request" />}
       access="read"
     />
@@ -162,7 +150,7 @@ export function ViewerPullRequestPlanReaderScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/pull-request/plan/reader"
+      screen="app/viewer/pull-request/plan/reader"
       account={namedReader(members[2])}
       stage={<StagePlanRequiredReader />}
       access="read"

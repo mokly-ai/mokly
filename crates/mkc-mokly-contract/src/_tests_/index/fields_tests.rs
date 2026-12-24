@@ -123,7 +123,7 @@ fn unread_fields_do_not_add_receiver_rejections() {
     document["base"] = json!("");
     document["tree"] = json!(false);
     document["identity"] = json!(null);
-    document["components"][0]["views"] = json!(false);
+    document["pages"][0]["views"] = json!(false);
     document["removedEntries"][0]["entry"]["previousPath"] = json!("../unread");
     document["screens"][0]["title"] = json!(" \t");
     document["screens"][0]["views"] = json!([]);

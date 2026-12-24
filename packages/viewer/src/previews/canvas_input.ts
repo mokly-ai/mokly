@@ -28,6 +28,8 @@ export interface FrameCanvasInput {
    * `canvas-scroll`, in place of its own scroll, a replacement included.
    */
   scroll(forward: boolean): void;
+  /** Choose the keys that each document forwards. */
+  keys(names: readonly string[]): void;
 }
 
 /**
@@ -42,6 +44,7 @@ export function forwardCanvasInput(
   let current: Document | undefined;
   let forwarding: CanvasInputForwarding | undefined;
   let forward = false;
+  let names: readonly string[] | undefined;
   const follow = followPresentedDocument(frame, scheduler, () => {
     const doc = presentedDocument(frame);
     if (doc === current) return;
@@ -49,6 +52,7 @@ export function forwardCanvasInput(
     current = doc;
     forwarding = doc ? listenForCanvasInput(doc, listener) : undefined;
     forwarding?.scroll(forward);
+    if (names) forwarding?.keys(names);
   });
   return {
     dispose() {
@@ -58,6 +62,10 @@ export function forwardCanvasInput(
     scroll(next) {
       forward = next;
       forwarding?.scroll(next);
+    },
+    keys(next) {
+      names = next;
+      forwarding?.keys(next);
     },
   };
 }

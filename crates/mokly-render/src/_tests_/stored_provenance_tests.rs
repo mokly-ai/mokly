@@ -20,7 +20,7 @@ use mokly_model::usage::CatalogueUsage;
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::PoolMock;
 use mokly_sidecar::wire::MethodResult;
-use mokly_source_interface::tree::SourceTreeMock;
+use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
@@ -31,11 +31,20 @@ use crate::side::BaseSide;
 fn a_base_store_hit_with_the_head_generation_keeps_its_extraction_root() {
     let roots = Arc::new(Mutex::new(Vec::new()));
     for base in [false, true] {
-        let tree = Arc::new(Unimock::new(
+        let tree = Arc::new(Unimock::new((
             SourceTreeMock::read
                 .each_call(matching!(_))
                 .answers(&|_, _| Ok(b"export default page".to_vec())),
-        ));
+            SourceTreeMock::project
+                .each_call(matching!(_))
+                .answers(&|_, path| {
+                    Ok(Some(Node {
+                        identity: path.to_path_buf(),
+                        lexical_kind: FileKind::File,
+                        kind: FileKind::File,
+                    }))
+                }),
+        )));
         let captured = roots.clone();
         let pool = Unimock::new((
             PoolMock::request.some_call(matching!(Call::Bindings(_))).returns(Ok(MethodResult::Empty)),
@@ -140,7 +149,7 @@ fn a_base_store_hit_with_the_head_generation_keeps_its_extraction_root() {
                 entries: vec![
                     serde_json::from_value(json!({
                         "metadata":{"path":"page","title":"Page","description":"","tags":[],
-                            "relatedDocs":[],"isIndex":false,"rootIndex":0,
+                            "isIndex":false,"rootIndex":0,
                             "source":{"path":"entry.tsx","export":"Entry","line":1,"column":1}},
                         "content":{"kind":"page"}
                     }))

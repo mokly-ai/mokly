@@ -4,6 +4,8 @@ import { EXPLORER_NAVIGATION_STATES } from "../components/parts/navigation.js";
 import { ELEMENT_NAVIGATION_STATES } from "../elements/parts/navigation.js";
 import { EVIDENCE_NAVIGATION_STATES } from "../evidence/parts/navigation.js";
 import { FLOW_NAVIGATION_STATES } from "../flows/parts/navigation.js";
+import { INSTANCE_NAVIGATION_STATES } from "../instances/parts/navigation.js";
+import { KEY_NAVIGATION_STATES } from "../keys/parts/navigation.js";
 import { LAYERS_NAVIGATION_STATES } from "../layers/parts/navigation.js";
 import { LOADING_NAVIGATION_STATES } from "../loading/parts/navigation.js";
 import { OUTCOME_NAVIGATION_STATES } from "../outcomes/parts/navigation.js";
@@ -46,10 +48,22 @@ export interface CanvasTransitions {
   /** The zoom pill's `+` and `−`. */
   zoomIn?: CanvasDestination;
   zoomOut?: CanvasDestination;
+  /** The zoom level, which zooms to 100%. */
+  actualSize?: CanvasDestination;
   /** Fit: the stage refitted around the shown frames. */
   fit?: CanvasDestination;
-  /** The close control of the sheet that a compact artboard shows open. */
+  /** The Keyboard shortcuts button, which opens the key sheet. */
+  keys?: CanvasDestination;
+  /**
+   * The close control of the sheet that a compact artboard shows open, or of
+   * the key sheet.
+   */
   close?: CanvasDestination;
+  /**
+   * The dock's Catalogue, which opens the catalogue sheet. Without it the
+   * dock opens the sheet of the Changes filter.
+   */
+  catalogueSheet?: CanvasDestination;
   /**
    * The dock's current tab, and the selection pill above the dock, which
    * open the right panel as a sheet.
@@ -57,8 +71,15 @@ export interface CanvasTransitions {
   panelSheet?: CanvasDestination;
 }
 
-/** The Welcome stage fits its frames on the overview. */
-const welcome = { zoomIn: C.zoomed, fit: C.overview } as const;
+/**
+ * The Welcome stage fits its frames on the overview; Zoom in and the zoom
+ * level open it at 100%.
+ */
+const welcome = {
+  zoomIn: C.zoomed,
+  actualSize: C.zoomed,
+  fit: C.overview,
+} as const;
 
 /**
  * Welcome's tabs from any state: Browse opens the overview, Inspect opens
@@ -124,6 +145,8 @@ const detailsSelection = {
  * and no artboard shows another zoom with the selection, so the zoom
  * controls are pictures there; the panel sheet with Welcome's selection is
  * the sections state, and Browse keeps that selection without drawing it. A
+ * selected frame of a screen keeps the fitted zoom too, and only its open
+ * sheet is drawn, so its close is a picture. A
  * variant set keeps its fitted zoom with a selection. No artboard shows a
  * variant set's selection with its sheet closed, so the open sheet's close
  * is a picture there. No artboard that a link may open shows Inspect of
@@ -131,8 +154,9 @@ const detailsSelection = {
  * nothing selected closes its phone sheet onto the same Inspect with the
  * sheet closed, for Welcome and Details, and each dock opens the sheet
  * again.
- * The overview is Welcome's search with no query: its tag picker button
- * opens the picker, and its Tags row's chips open their filters.
+ * The overview's search is closed: its toggle opens the empty search, and its
+ * Tags row's chips open their filters. Its dock opens the catalogue sheet in
+ * All, whose toggle opens the same search.
  */
 export const CANVAS_NAVIGATION_STATES = {
   ...ELEMENT_NAVIGATION_STATES,
@@ -141,16 +165,24 @@ export const CANVAS_NAVIGATION_STATES = {
   ...SEARCH_NAVIGATION_STATES,
   ...EXPLORER_NAVIGATION_STATES,
   ...PROPS_NAVIGATION_STATES,
+  ...INSTANCE_NAVIGATION_STATES,
   ...EVIDENCE_NAVIGATION_STATES,
   ...FLOW_NAVIGATION_STATES,
   ...BROWSE_NAVIGATION_STATES,
   ...LAYERS_NAVIGATION_STATES,
   ...STORY_NAVIGATION_STATES,
   ...PRESENCE_NAVIGATION_STATES,
+  ...KEY_NAVIGATION_STATES,
   [C.overview]: {
     changes: C.catalogue,
+    search: C.searchField,
     tags: { active: null, picker: false, artboards: TAG_FILTERS },
-    canvas: { ...welcome, ...tabs },
+    canvas: {
+      ...welcome,
+      ...tabs,
+      catalogueSheet: C.searchClosed,
+      keys: C.keySheet,
+    },
   },
   [C.zoomed]: {
     changes: C.catalogue,
@@ -193,9 +225,17 @@ export const CANVAS_NAVIGATION_STATES = {
     changes: C.catalogue,
     canvas: { close: C.selection, ...tabs, browseTab: C.browseSelection },
   },
+  [C.selectionProps]: {
+    changes: C.catalogue,
+    canvas: { close: C.selection, ...tabs, browseTab: C.browseSelection },
+  },
   [C.props]: {
     changes: C.catalogue,
-    canvas: { ...welcome, fit: C.props, close: C.layersDefaultClosed, ...tabs },
+    canvas: { ...tabs, fit: C.props },
+  },
+  [C.frameDetail]: {
+    changes: C.catalogue,
+    canvas: { ...tabs, fit: C.frameDetail },
   },
   [C.frames]: {
     changes: C.catalogue,

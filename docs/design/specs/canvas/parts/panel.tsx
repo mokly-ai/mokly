@@ -33,15 +33,18 @@ export function usePanelSheet(): boolean {
  * has an eligible comparison, because a changed component renders in it. The
  * selected tab opens this artboard. Another tab opens the artboard that the
  * navigation state names for it, and stays a picture while no Canvas
- * artboard shows that tab.
+ * artboard shows that tab. Each tab names its key, and a hovered tab shows
+ * its tooltip.
  */
 function PanelTabs({
   design,
   entry,
+  hint,
   selected,
 }: {
   design: CanvasDestination;
   entry: CanvasEntry;
+  hint: string | undefined;
   selected: PanelTab;
 }) {
   const transitions = useDesignNavigation().canvas ?? {};
@@ -54,6 +57,7 @@ function PanelTabs({
         {
           id: "browse",
           label: "Browse",
+          keys: ["B"],
           ...destination("browse", transitions.browseTab),
         },
         ...(entry.inspectable
@@ -61,6 +65,7 @@ function PanelTabs({
               {
                 id: "inspect" as const,
                 label: "Inspect",
+                keys: ["I"],
                 ...destination("inspect", transitions.inspectTab),
               },
             ]
@@ -70,12 +75,14 @@ function PanelTabs({
               {
                 id: "changes" as const,
                 label: "Changes",
+                keys: ["C"],
                 ...destination("changes", transitions.changesTab),
               },
             ]
           : []),
       ]}
       selected={selected}
+      {...optional("hint", hint)}
     />
   );
 }
@@ -90,6 +97,7 @@ export function RightPanel({
   close,
   design,
   entry,
+  hint,
   selected,
   sheet,
 }: {
@@ -97,6 +105,8 @@ export function RightPanel({
   close?: CanvasDestination | undefined;
   design: CanvasDestination;
   entry: CanvasEntry;
+  /** The control that the pointer hovers, which shows its tooltip if it is a tab. */
+  hint?: string | undefined;
   selected: PanelTab;
   sheet: boolean;
 }) {
@@ -107,7 +117,14 @@ export function RightPanel({
       label="Panel"
       sheet={sheet}
       {...optional("closeDestination", sheet ? close : undefined)}
-      head={<PanelTabs design={design} entry={entry} selected={selected} />}
+      head={
+        <PanelTabs
+          design={design}
+          entry={entry}
+          hint={hint}
+          selected={selected}
+        />
+      }
     >
       <div className="cv-ins" data-cv-tab={selected}>
         <PanelSheet.Provider value={sheet}>{children}</PanelSheet.Provider>

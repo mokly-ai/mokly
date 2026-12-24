@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { showProps } from "./live_props.js";
+import { usageRow } from "./panel_parts.js";
 import { staticRequests } from "./static_delivery_assertions.js";
 import { test } from "./static_test.js";
 import {
@@ -10,8 +10,9 @@ import {
   chooseViewport,
   expectFrameSource,
   NARROW_WINDOW,
-  openInspectFold,
+  openUsage,
   openPanelTab,
+  openPropsTab,
 } from "./workspace_actions.js";
 
 /**
@@ -37,7 +38,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
     await page.goto("/view/example/components/action/disabled/");
     await chooseViewport(page, viewport);
     // The routed saved variant's frame is selected, so Props shows its row.
-    const props = await showProps(page);
+    const props = await openPropsTab(page);
     await expect(
       props.getByRole("heading", { name: "Saved props" }),
     ).toBeVisible();
@@ -63,11 +64,8 @@ for (const viewport of ["mobile", "desktop"] as const) {
         .getByRole("button")
         .first(),
     ).toBeEnabled();
-    const usage = await openInspectFold(page, "usage");
-    await usage
-      .getByRole("link", { name: "Welcome", exact: true })
-      .first()
-      .click();
+    const usage = await openUsage(page);
+    await usageRow(usage, "Welcome").first().click();
     await expect(page).toHaveURL(
       /\/view\/example\/screens\/welcome\/\?.*instance=/,
     );

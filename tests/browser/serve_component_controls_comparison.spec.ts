@@ -9,7 +9,6 @@
 import { expect, type Route } from "@playwright/test";
 
 import { chooseMode } from "./comparison_ui.js";
-import { showProps } from "./live_props.js";
 import { isRender, renderBody } from "./live_shell_fixture.js";
 import { test } from "./serve_comparison_test.js";
 import { expectCardPane, loadComparison } from "./serve_comparison_ui.js";
@@ -18,6 +17,7 @@ import {
   canvasFrame,
   chooseViewport,
   openPanelTab,
+  openPropsTab,
 } from "./workspace_actions.js";
 
 test("failed and superseded edits keep the last valid preview; comparisons restore saved props", async ({
@@ -30,7 +30,7 @@ test("failed and superseded edits keep the last valid preview; comparisons resto
   );
   await page.goto(`/view/${changes.paths.component}/`);
   await chooseViewport(page, "desktop");
-  const props = await showProps(page);
+  const props = await openPropsTab(page);
   const label = props.getByRole("textbox", { name: "label" });
   await expect(label).toBeEditable();
   // The edited row of the variant set: the card's own example, whose Light

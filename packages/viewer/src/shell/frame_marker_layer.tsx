@@ -1,17 +1,26 @@
 /** Declarative host marker content backed by registry-owned frame geometry. */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { viewerFailures } from "../host/failures.js";
 import type { ViewerEvents, ViewerMarker } from "../host/types.js";
 
 import { runCleanup } from "./cleanup.js";
-import { useShellComparisonMode } from "./comparison_mode.js";
 import { ShellFrameMarkers } from "./frame_markers.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
+import { readMarkerTargets } from "./host_targets.js";
+import type { MissingViewCause } from "./marker_cause.js";
 import { MarkerLayer } from "./marker_layer.js";
+import { MarkerReveal } from "./marker_reveal.js";
 import { MarkerStore } from "./marker_store.js";
 import { useShellRoot } from "./root_context.js";
+import { StagePresenceContext } from "./stage_presence.js";
 
 interface MarkerRuntime {
   dispose(): void;
@@ -22,20 +31,20 @@ interface MarkerRuntime {
 /** Render host marker React nodes while frame sessions supply placement only. */
 export function ShellFrameMarkerLayer({
   markers,
+  missingView,
   onError,
   onMarkerChange,
 }: {
   markers: readonly ViewerMarker[];
+  missingView: MissingViewCause;
   onError?: ViewerEvents["onError"];
   onMarkerChange?: ViewerEvents["onMarkerChange"];
 }) {
   const shellRoot = useShellRoot();
   const elements = shellRoot?.elements;
   const root = shellRoot?.element;
-  const mode = useShellComparisonMode();
-  const currentMode = useRef(mode);
-  currentMode.current = mode;
   const registry = useOptionalShellFrameRegistry();
+  const presence = useContext(StagePresenceContext);
   const [store] = useState(() => new MarkerStore());
   const localLayer = useRef<HTMLDivElement>(null);
   const layer = elements?.markers ?? localLayer;
@@ -45,6 +54,8 @@ export function ShellFrameMarkerLayer({
   const callbacks = useRef<ViewerEvents>(markerEvents(onError, onMarkerChange));
   callbacks.current = markerEvents(onError, onMarkerChange);
   latestMarkers.current = markers;
+  const latestMissing = useRef(missingView);
+  latestMissing.current = missingView;
   const [report] = useState(() =>
     viewerFailures(
       () => callbacks.current,
@@ -64,44 +75,56 @@ export function ShellFrameMarkerLayer({
       store,
       () => callbacks.current,
       (error) => report(error, "markers"),
-      {
-        current: () => currentMode.current === "current",
-        layer: () => layer.current,
-      },
+      () => layer.current,
+      (scope) => latestMissing.current(scope),
     );
+    const reveal = new MarkerReveal(
+      registry,
+      (id) => owner.part(id),
+      (frame, point) => presence?.showPoint(frame, point),
+    );
+    const changed = () => {
+      owner.changed();
+      reveal.changed();
+    };
     const sync = () => {
       registry.refreshGeometry();
-      owner.changed();
+      changed();
     };
     const releaseGeometry = geometry.acquire(
       owner,
       root,
       owner.demandInstances,
     );
-    const unsubscribeGeometry = geometry.subscribe(() => owner.changed());
+    const unsubscribeGeometry = geometry.subscribe(changed);
     let releaseElements: (() => void) | undefined;
     const unsubscribeRegistry = registry.subscribe(sync);
+    const detachReveal = presence?.attachMarkers((id) => reveal.show(id));
     let disposed = false;
     const current: MarkerRuntime = {
       sync,
       update(next) {
-        if (next.some((marker) => "element" in marker)) {
+        const targets = readMarkerTargets(next);
+        if (targets.list.some((target) => "element" in target)) {
           releaseElements ??= acquireMarkerElementGeometry(
             registry,
             owner,
             root,
+            changed,
           );
         } else {
           releaseElements?.();
           releaseElements = undefined;
         }
-        owner.update(next);
+        owner.update(targets);
       },
       dispose() {
         if (disposed) return;
         disposed = true;
         active.current = false;
         runCleanup([
+          () => detachReveal?.(),
+          () => reveal.dispose(),
           unsubscribeRegistry,
           unsubscribeGeometry,
           releaseGeometry,
@@ -122,7 +145,7 @@ export function ShellFrameMarkerLayer({
       if (runtime.current === current) runtime.current = undefined;
       current.dispose();
     };
-  }, [layer, registry, report, root, store]);
+  }, [layer, presence, registry, report, root, store]);
 
   useLayoutEffect(() => runtime.current?.sync());
   useEffect(() => runtime.current?.update(markers), [markers]);
@@ -134,6 +157,7 @@ function acquireMarkerElementGeometry(
   registry: NonNullable<ReturnType<typeof useOptionalShellFrameRegistry>>,
   owner: ShellFrameMarkers,
   root: HTMLElement,
+  changed: () => void,
 ): () => void {
   const { elementGeometry } = registry;
   const release = elementGeometry.acquireElements(
@@ -141,7 +165,7 @@ function acquireMarkerElementGeometry(
     root,
     owner.demandElements,
   );
-  const unsubscribe = elementGeometry.subscribe(() => owner.changed());
+  const unsubscribe = elementGeometry.subscribe(changed);
   return () => runCleanup([unsubscribe, release]);
 }
 

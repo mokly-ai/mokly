@@ -16,7 +16,9 @@ and do not reuse these screens. Nothing here is portable to iOS or Android as
 written.
 
 The viewer is the application, so ordinary signed-in product routes resolve
-into it. Account entry, onboarding and invitation acceptance are the full-page
+into it. The viewer routes of a public project also open for a reader who is
+not signed in, as [Navigation](./product-navigation.md#signed-out-readers)
+says. Account entry, onboarding and invitation acceptance are the full-page
 handoffs outside it. The
 [architecture doc](../../architecture/cloud-public-components.md) places the
 app among the other components and the three origins.
@@ -75,16 +77,17 @@ Production builds require `EXPO_PUBLIC_MKC_API_ORIGIN` and
 origins and the app-origin fallback. Change origins by rebuilding the app.
 Each build records its origins, its catalogue domain and its Git revision in
 one nonsecret build configuration.
-Frontend server configuration
-(`docs/protocol/cloud/frontend-server-configuration.md#app-server`) gives the
-release-time configuration of the app server.
 
-The Node static server and the static build meet these rules. Existing files
-resolve from the export root, every extensionless product route falls back to
-`index.html`, and missing assets return 404. `/_health` returns `{"status":"ok"}` and
-`/_config` returns the build configuration, both as `application/json` and
-no-store. Every response carries the Content Security Policy of
-[Viewer](./viewer.md#catalogue-isolation) and `X-Content-Type-Options: nosniff`.
+These rules apply to every request of the web app. A path with a file
+extension resolves from the export root, and a missing file returns 404. A
+[branch address](./viewer-paths.md#hosts) is never a path with a file extension. The
+static host may redirect a path that ends in `.html` to its form without the
+suffix, such as `/404.html` to `/404` or `/index.html` to `/`, and the new
+path then gets its own answer. `/_health` returns `{"status":"ok"}` and `/_config` returns the build
+configuration, both as `application/json` and no-store. Every other path
+returns the app document at `/`. Every response carries the Content Security
+Policy of [Viewer](./viewer.md#catalogue-isolation) and
+`X-Content-Type-Options: nosniff`.
 A file whose base name carries a content hash is
 `public, max-age=31536000, immutable`; other files revalidate with
 `no-cache`. The hash is a `-` or `.` and then 16 or more lowercase
@@ -93,14 +96,11 @@ hexadecimal characters. A `.` follows the hash, or a scale suffix such as
 bundler hashes every scale of one image together. There is no server-side rendering. Every path is root-relative;
 the app serves no path prefix.
 
-The Node static server mounts the export at `/` and applies these rules
-itself. The static build applies them as files, for a static host that reads
-the `_headers` format of Cloudflare Pages. It adds five files to the export:
+The static build is a folder for a static host that reads the `_headers`
+format of Cloudflare Pages. It adds five files to the export:
 `build-config.json` and `_config`, both the build configuration; `_health`;
-an empty top-level `404.html`; and `_headers`. The empty `404.html` makes a
-missing path return 404, not the app document with 200. So the layer that
-serves the static build answers an extensionless product route that returns
-404 with `index.html`. `_headers` holds these rules, in this order:
+an empty top-level `404.html`; and `_headers`. `_headers` holds the header
+rules, in this order:
 
 - `/*`, with the policy, `nosniff` and `Cache-Control: no-cache`;
 - `/_health` and `/_config`, each with `no-store` and `application/json`;
@@ -110,6 +110,19 @@ The host joins the values of every rule that matches a path with commas, so
 each later rule first detaches the inherited value with `! Cache-Control`.
 The host reads at most 100 rules, so the build fails with the rule count when
 the export needs more.
+
+With these files, the host meets every rule above except the app document for
+every other path. The empty `404.html` makes a missing path return 404, not
+the app document with 200. So the layer that serves the static build answers
+every extensionless path except `/_health` and `/_config` with the app
+document at `/`, whatever the host answers for that path. A path with a file
+extension goes to the host unchanged, so a missing asset keeps its 404.
+Decision: the rule covers every extensionless path, not only the paths that
+the host answers with 404, because the host answers some product paths
+itself, such as `/404` with the empty `404.html` and a path that ends in
+`/index` with a redirect. Rewrites of such paths in the static build were
+rejected, because each new path that the host answers itself would need its
+own rewrite.
 
 ## Routes
 
@@ -162,7 +175,9 @@ authorized project or onboarding.
 `/dashboard` reads the reader's workspaces and projects and replaces itself with
 the terminal destination; it never renders a product page of its own. The
 project it reopens is the one the reader last opened, kept on the device and
-always re-checked against the projects the API returns. A project the reader
+always re-checked against the projects the API returns. A visit while signed
+out sets no last-opened project, because `/dashboard` reopens only a project
+that the reader opened while signed in. A project the reader
 cannot open returns them to `/dashboard`, which lands on an accessible project or on
 onboarding, and the recovery never names the project.
 

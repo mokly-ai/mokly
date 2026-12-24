@@ -4,15 +4,19 @@ import type {
   CatalogueReadModel,
   CatalogueReader,
   DetailSource,
+  MarkerState,
   MoklyViewerHandle,
+  PickEnd,
   RemoteCursor,
   RemoteSelection,
   StagePointer,
   StageSelection,
   StageViewEvent,
   ViewerError,
+  ViewerHostKey,
   ViewerHostTab,
   ViewerLiveTransport,
+  ViewerMarker,
   ViewerTransport,
 } from "@mokly/viewer";
 
@@ -46,6 +50,7 @@ export type ViewerSlotName =
   | "history"
   | "share"
   | "account"
+  | "cloud"
   | "more";
 
 /** The typed form of the viewer's URL keys. */
@@ -73,6 +78,8 @@ export interface ViewerSlots {
   people?: ReactNode;
   project?: ReactNode;
   publication?: ReactNode;
+  /** The cloud of the machine behind the open reference, before History. */
+  cloud?: ReactNode;
   history?: ReactNode;
   share?: ReactNode;
   /** The reader's avatar and the account menu it opens. */
@@ -86,16 +93,22 @@ export interface ViewerSlots {
    */
   check?: ReactNode;
   /**
+   * The Comments tab, which the package's right panel lists after Browse,
+   * Inspect and Changes, before the Agent tab. The cloud's own bar has no
+   * right panel, so it never draws it.
+   */
+  comments?: ViewerHostTab;
+  /**
+   * The prompt of a running pick of a part, which stands in the publication
+   * pill's place, while the compact bar hides More.
+   */
+  pick?: ReactNode;
+  /**
    * The Agent tab, which the package's right panel lists after Browse,
-   * Inspect and Changes. The cloud's own bar has no right panel, so it never
-   * draws it.
+   * Inspect, Changes and Comments. The cloud's own bar has no right panel, so
+   * it never draws it.
    */
   agent?: ViewerHostTab;
-  /**
-   * Live after the entry's change status, in the package's `statusEnd`
-   * slot, while an agent branch's shown screens follow its sandbox.
-   */
-  tag?: ReactNode;
   /**
    * The cover over the preview, in the package's stage overlay, while an
    * agent branch's stage shows its start branch's screens dimmed.
@@ -186,6 +199,23 @@ export interface ViewerHostProps {
    * opening the right panel's sheet.
    */
   viewerRef?: Ref<MoklyViewerHandle>;
+  /** The cloud's keys, which the package's key sheet lists in its Project group. */
+  hostKeys?: readonly ViewerHostKey[];
+  /**
+   * Takes the search keys, ⌘K, Ctrl+K and `/`, where the package hears them,
+   * in place of the catalogue's search, such as to open the command
+   * palette.
+   */
+  onSearchKey?: () => void;
+  /** The host's markers on the stage, such as the pins of comments. */
+  markers?: readonly ViewerMarker[];
+  onMarkerChange?: (states: readonly MarkerState[]) => void;
+  onPickStart?: () => void;
+  onPickEnd?: (event: PickEnd) => void;
+  /** Hears each view of the stage, beside the presence's report. */
+  onStageView?: (event: StageViewEvent) => void;
+  /** Hears each selection of the stage, beside the presence's report. */
+  onStageSelection?: (selection: StageSelection | null) => void;
 }
 
 /** The selection a route falls back to before any URL state is read. */

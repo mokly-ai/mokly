@@ -1,13 +1,17 @@
 /**
  * The shell's keys from inside a canvas frame: Escape clears what the shown
- * tab draws, and a search key moves focus to the search field.
+ * tab draws, and a search key moves focus to the search field, or goes to a
+ * host that takes the search keys.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import { act } from "@testing-library/react";
 
+import type { EmbeddedShellEnvironment } from "../src/shell/store_host.js";
+
 import {
+  ORIGIN,
   canvasPlans,
   fakeAdapter,
   registerDom,
@@ -15,7 +19,7 @@ import {
 } from "./canvas_frame_fixture.js";
 import {
   Root,
-  SearchKeys,
+  SearchCatalogue,
   selectionInShell,
 } from "./canvas_shell_keys_fixture.js";
 import { flush } from "./data_fakes.js";
@@ -80,20 +84,122 @@ test("a search key from inside a frame moves focus to the search field, and Esca
   const [plan] = canvasPlans("product/browse/home");
   assert.ok(plan);
   const { adapter, mounts } = fakeAdapter();
-  const requests: string[] = [];
-  const bar = { current: { focusSearch: () => requests.push("search") } };
   const view = renderInShell(
     adapter,
     plan.entry.path,
     <Root plan={plan}>
-      <SearchKeys bar={bar} />
+      <SearchCatalogue />
     </Root>,
   );
   try {
     await act(flush);
-    for (const key of ["escape", "search"] as const)
-      act(() => mounts[0]!.onEvent!({ type: "canvas-key", key }));
-    assert.deepEqual(requests, ["search"]);
+    const field = view.container.querySelector<HTMLInputElement>(
+      "[data-mokly-search]",
+    );
+    assert.ok(field);
+    const row = field.closest("[data-mokly-search-row]");
+    assert.ok(row);
+    assert.ok(row.hasAttribute("hidden"));
+    act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "escape" }));
+    assert.notEqual(document.activeElement, field);
+    act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "search" }));
+    assert.equal(document.activeElement, field);
+    assert.equal(row.hasAttribute("hidden"), false);
+  } finally {
+    view.unmount();
+  }
+});
+
+/** An embedded viewer's host that takes the search keys. */
+function searchingHost(onSearchKey: () => void): EmbeddedShellEnvironment {
+  return {
+    baseUrl: new URL(ORIGIN),
+    controlled: false,
+    events: () => ({ onSearchKey }),
+    onNavigation: () => undefined,
+    open: () => null,
+    selection: {
+      colorScheme: "light",
+      screenPath: "product/browse/home",
+      search: "",
+      tags: [],
+      view: "all",
+      viewport: "both",
+    },
+  };
+}
+
+test("a host that takes the search keys hears them from the root and from inside a frame, and the field takes no focus", async (t) => {
+  registerDom(t);
+  const [plan] = canvasPlans("product/browse/home");
+  assert.ok(plan);
+  const { adapter, mounts } = fakeAdapter();
+  let requests = 0;
+  const view = renderInShell(
+    adapter,
+    plan.entry.path,
+    <Root plan={plan}>
+      <SearchCatalogue />
+    </Root>,
+    "",
+    undefined,
+    searchingHost(() => requests++),
+  );
+  try {
+    await act(flush);
+    const field = view.container.querySelector<HTMLInputElement>(
+      "[data-mokly-search]",
+    );
+    assert.ok(field);
+    const row = field.closest("[data-mokly-search-row]");
+    assert.ok(row);
+    assert.ok(row.hasAttribute("hidden"));
+    assert.equal(field.getAttribute("aria-keyshortcuts"), null);
+    act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "search" }));
+    assert.equal(requests, 1);
+    const root = view.container.firstElementChild;
+    assert.ok(root);
+    for (const [key, code, mod] of [
+      ["k", "KeyK", "ctrl"],
+      ["k", "KeyK", "meta"],
+      ["/", "Slash", null],
+    ] as const) {
+      const before: number = requests;
+      const event = new KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        code,
+        ctrlKey: mod === "ctrl",
+        key,
+        metaKey: mod === "meta",
+      });
+      act(() => void root.dispatchEvent(event));
+      assert.equal(event.defaultPrevented, true);
+      assert.equal(requests, before + 1);
+      act(() =>
+        mounts[0]!.onEvent!({
+          type: "canvas-key",
+          key,
+          code,
+          shift: false,
+          mod,
+          repeat: false,
+        }),
+      );
+      assert.equal(requests, before + 2);
+    }
+    assert.notEqual(document.activeElement, field);
+    assert.ok(row.hasAttribute("hidden"));
+
+    const slash = new KeyboardEvent("keydown", {
+      bubbles: true,
+      cancelable: true,
+      code: "Slash",
+      key: "/",
+    });
+    act(() => void field.dispatchEvent(slash));
+    assert.equal(slash.defaultPrevented, false);
+    assert.equal(requests, 7);
   } finally {
     view.unmount();
   }

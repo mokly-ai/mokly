@@ -1,7 +1,8 @@
 /**
  * The cloud's Mokly check in the pull request drawing, and the settings
  * dialog's look over the viewer. The right panel opens on Changes, whose tab
- * holds the check card, and the embedded layout's side panel stays empty:
+ * holds the check card, and the embedded layout's side panel stays empty
+ * while the comments panel is closed:
  * the card's summary counts the drawing's catalogue as `changes-check.md`
  * words it, and its one link opens the pull request's checks on GitHub. A
  * phone draws the same tab in the panel's closed sheet. The settings drawing
@@ -31,7 +32,7 @@ import { currentPane, drawnPage } from "./drawn-page";
 
 type Node = DefaultTreeAdapterMap["node"];
 
-const pullRequestPath = "product/viewer/pull-request";
+const pullRequestPath = "app/viewer/pull-request";
 
 /** One whole drawn document, the package's slots included. */
 function page(id: string, viewport: Viewport, scheme: Scheme = "light"): Node {
@@ -66,7 +67,7 @@ test("a pull request's drawing shows the cloud's Mokly check in the Changes tab"
     for (const scheme of ["light", "dark"] as const) {
       const at = viewport + " " + scheme;
       const drawn = page(pullRequestPath, viewport, scheme);
-      // The side panel holds nothing, so it takes no room beside the canvas.
+      // The side panel holds nothing and takes no room beside the canvas.
       for (const slot of elements(
         drawn,
         (element) => attribute(element, "data-mokly-slot") === "sidePanel",
@@ -122,15 +123,14 @@ test("a pull request's drawing shows the cloud's Mokly check in the Changes tab"
 test("a branch's ready viewer draws no check", () => {
   for (const viewport of ["desktop", "mobile"] as const)
     assert.equal(
-      byClass(page("product/viewer/standalone", viewport), "fo-canvas-check")
-        .length,
+      byClass(page("app/viewer/branch", viewport), "fo-canvas-check").length,
       0,
       viewport,
     );
 });
 
 test("the settings drawing shows the dialog over the viewer on its Members pane", () => {
-  const settings = "product/viewer/standalone/settings";
+  const settings = "app/viewer/branch/settings";
   for (const viewport of ["desktop", "mobile"] as const) {
     const drawn = drawnPage(settings, viewport);
     assert.ok(drawn.html.includes('data-mkc-screen="' + settings + '"'));

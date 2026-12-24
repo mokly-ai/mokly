@@ -41,9 +41,8 @@ The Team area shows the main features of the
 - `example/team/invitations` is the **Invitations** screen. It draws one row
   for each item of its `invitations` prop. Its `one-open` variant has one open
   invitation, and its `empty` variant has no invitations.
-- `example/team/member-roles` is a Markdown document. The three screens list
-  it in `relatedDocs`. The New invitation screen links to it, and it links to
-  the Invitations screen.
+- `example/team/member-roles` is a Markdown document. The New invitation
+  screen links to it. The document links to the Invitations screen.
 - `specs/example/team/_folder.json` orders the folder in the order that a
   reader meets its entries.
 
@@ -253,6 +252,8 @@ catalogue of HTML files without a `postcss` module starts none.
 
 ## Related docs
 
+- [Example notes](./notes.md), the intentional differences between the design
+  mockups and the served example
 - [Entry props and variants](../../docs/protocol/mokly-entry-props.md)
 - [Pages](../../docs/protocol/mokly-pages.md),
   [Markdown documents](../../docs/protocol/mokly-documents.md), and

@@ -6,11 +6,12 @@ import type { Middleware } from "openapi-fetch";
 import { api } from "../../api/client";
 import {
   followPages,
-  getShareLink,
   listScreens,
+  readyPublicationAt,
   referencePageLimit,
 } from "../../data/publications";
 import type { Page } from "../../data/publications";
+import { publication } from "../viewer/fixtures";
 
 /** A list of `total` numbers served `size` at a time, recording what was asked. */
 function paged(
@@ -137,41 +138,29 @@ for (const total of [
   });
 }
 
-test("Share sends the entry path as catalogueScreen and encodes it once", async () => {
+test("a commit address reads the project's publications at that commit and takes only a ready one of that head", async () => {
+  const sha = "72d6047e8b1c5a93f0d24e6b7a1c8f35e09d4b21";
   let sent: Request | undefined;
-  const link = {
-    url: "https://app.example/org/project/publications/p1?catalogueScreen=Product%2FWelcome_1",
-    access: "public",
-  };
+  const rows = [
+    publication({ id: "other", headSha: "1".repeat(40) }),
+    publication({ id: "failed", headSha: sha, state: "failed" }),
+    publication({ id: "ready", headSha: sha }),
+  ];
   const interceptor: Middleware = {
     onRequest({ request }) {
       sent = request;
-      return new Response(JSON.stringify(link), {
-        headers: { "content-type": "application/json" },
-      });
+      return Response.json({ items: rows, nextCursor: null });
     },
   };
   api.use(interceptor);
   try {
-    assert.deepEqual(
-      await getShareLink("project", "p1", {
-        screen: "Product/Welcome_1",
-        viewport: "mobile",
-        scheme: "dark",
-      }),
-      link,
-    );
+    const found = await readyPublicationAt("project", sha);
+    assert.equal(found?.id, "ready");
     assert.ok(sent);
-    const query = new URL(sent.url).searchParams;
-    assert.deepEqual(
-      [...query],
-      [
-        ["catalogueScreen", "Product/Welcome_1"],
-        ["viewport", "mobile"],
-        ["scheme", "dark"],
-      ],
-    );
-    assert.match(sent.url, /catalogueScreen=Product%2FWelcome_1/);
+    assert.deepEqual([...new URL(sent.url).searchParams], [["commit", sha]]);
+    // A server that ignores the filter shows no other head.
+    rows.pop();
+    assert.equal(await readyPublicationAt("project", sha), undefined);
   } finally {
     api.eject(interceptor);
   }

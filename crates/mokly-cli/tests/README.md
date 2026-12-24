@@ -25,6 +25,12 @@ links, rule and resource records, changed entries, and affected consumers. Indep
 head edits reuse the pinned base generation. Four distinct CSS delivery rules
 share one registered base and one head. Excluded, unresolved, and matched
 shared rules use separate selectors in one head, with exact per-rule evidence.
+One `:root` token has readers. Its change lists the two components, with their
+variants, and the one screen whose own elements the readers match. It marks the
+consumers of the components as affected. A `:root` token without a reader lists
+nothing and leaves one excluded record on each view that links it. The
+[token tracing contract](../../../docs/protocol/mokly-css-token-tracing.md)
+gives the general rule.
 The matrix runs with the `design-matrix` feature. A separate optional workflow
 runs it nightly, on manual dispatch, and on the pull requests that the
 [CI workflow contract](../../../docs/protocol/ci-workflow.md#design-attribution-matrix)
@@ -181,7 +187,9 @@ checks the allowed origin in its response. On Linux it checks the host origin
 option and JSON reporter setting of the child process. The binary starts with
 relative and empty entries in `PATH`, `LD_LIBRARY_PATH`, and `PYTHONPATH`. The
 test reads the environment of the serve child. It checks that the child gets
-only their absolute entries, and no connect code or endpoint.
+only their absolute entries, and no connect code or endpoint. On Linux it also
+checks that the test process, which runs as the same user and is an ancestor,
+cannot open the `environ` and `mem` files of the `connect` process.
 [`connect/process_runner.rs`](./connect/process_runner.rs) then runs one turn.
 The stub of that turn calls both helpers of the real binary, and `gh` by name
 with two arguments. A fake real `gh` sits in the stub folder. It comes from
@@ -309,6 +317,9 @@ publish fails at once with `upload-failed` and spends no retries or backoff.
 On Linux, [`publish_roots_tests.rs`](./publish_roots_tests.rs) runs
 `SystemDirectories::host()` in a child process for each `TMPDIR` case.
 The child checks the selected roots and exits.
+[`publish_cleanup_tests.rs`](./publish_cleanup_tests.rs) runs `build` on Unix and
+`publish` on Linux with an empty `TMPDIR` and a cold base. It checks that neither
+command adds or removes an entry in the root of the checkout.
 
 A test whose cases start independent `mokly` processes runs them through
 `each()` in [`process_support/parallel.rs`](./process_support/parallel.rs).
@@ -326,8 +337,8 @@ The hanging-render test of
 [`changes_javascript_tests.rs`](./changes_javascript_tests.rs) sets
 `MOKLY_TEST_SIDECAR_RENDER_TIMEOUT_MS` to 1,000 ms. A debug binary passes it
 to `Pool::with_test_render_deadline`, which replaces the deadline of render
-calls only. The test also sets `MOKLY_SIDECAR_TIMEOUT_MS` to 10,000 ms, so the
-sidecar start and the bundle calls keep a 10-second deadline. Release builds
+calls only. The sidecar start and the bundle calls keep their product
+deadlines, so a slow host does not end them before the render. Release builds
 compile no read of the variable.
 
 ```bash

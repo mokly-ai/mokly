@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Dirent } from "node:fs";
 import path from "node:path";
 
 import type { ModulePaths } from "./module-paths.js";
@@ -25,6 +26,9 @@ export interface SetupFiles {
   postcss: VitePostcssLookup;
 }
 
+/** A changed list fails the compile, so a new socket or FIFO stays out of it. */
+const setupFile = (entry: Dirent) => entry.isFile() || entry.isSymbolicLink();
+
 /** Snapshot setup bytes and config lookup membership before reusing a server. */
 export async function setupSnapshot(
   files: SetupFiles,
@@ -48,6 +52,7 @@ export async function setupSnapshot(
         [...files.lookupDirectories].map((file) => metadataPath(paths, file)),
       ),
     ),
+    setupFile,
   );
   return setupEvidence(
     configuration,
@@ -55,7 +60,7 @@ export async function setupSnapshot(
     await files.env.snapshot(files.envFiles),
     await files.postcss.snapshot(),
     await rebuildInputs(files.rebuild, paths),
-    await directoryFiles(directory),
+    await directoryFiles(directory, undefined, setupFile),
     lookupDirectories,
   );
 }

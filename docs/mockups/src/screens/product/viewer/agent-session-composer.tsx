@@ -1,8 +1,9 @@
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { Action } from "../page-parts";
 
+import { holdsSend } from "./agent-attachment-chips";
 import { ComposerFrame, MessageField } from "./agent-composer";
-import type { ClipState, MenuState } from "./agent-composer";
+import type { ComposerAttachments, MenuState } from "./agent-composer";
 
 /**
  * The reader's own composer of the Agent tab, in the shared frame and
@@ -17,8 +18,15 @@ export interface ComposerState {
   working?: boolean;
   /** What the field holds, such as a message that a refusal kept. */
   value?: string;
-  /** The clip of the drawing that draws its popover. */
-  clip?: ClipState;
+  /** The drawing that a press on the clip leads to. */
+  clip?: string;
+  /**
+   * The chips of the message's attachments and the drop zone. A drawing
+   * with chips draws Send as the app does: disabled while the field is
+   * blank or while a chip holds the send, so only a drawing that the check
+   * lets draw a disabled Send holds such a chip or a blank field.
+   */
+  attachments?: ComposerAttachments;
   /** The model menu of the drawing that draws the open menu. */
   menu?: MenuState;
   /**
@@ -36,6 +44,11 @@ export interface ComposerState {
    * Send at rest.
    */
   sendFollowsText?: boolean;
+  /**
+   * Whether Send is off while the operator pauses agent messages, whatever
+   * the field holds. The field keeps the reader's draft.
+   */
+  held?: boolean;
 }
 
 /**
@@ -47,10 +60,11 @@ function canSend(value: string, retry: boolean): boolean {
 }
 
 /**
- * The composer under the log: the field, "Message Claude", or "Steer Claude
- * while it works" while a turn runs, over the foot with the clip, the model
- * menu, Stop while a turn runs, and Send, an up arrow, which reads Try again
- * after a refusal that the same send can pass. A message during a turn
+ * The composer under the log: the chips of its attachments over the field,
+ * "Message Claude", or "Steer Claude while it works" while a turn runs, over
+ * the foot with the clip, the model menu, Stop while a turn runs, and Send,
+ * an up arrow, which reads Try again after a refusal that the same send can
+ * pass, and waits for the uploads of its chips. A message during a turn
  * steers it, so the field stays open while the agent works. Under the log
  * the composer keeps the panel's inset, and inside a refusal that keeps the
  * inset, `box` draws its box alone.
@@ -60,11 +74,17 @@ export function SessionComposer({
   value = "",
   clip,
   menu,
+  attachments,
   retry = false,
   sendFollowsText = false,
+  held = false,
   frame = "panel",
 }: ComposerState & { frame?: "panel" | "box" }) {
-  const blocked = sendFollowsText && !canSend(value, retry);
+  const chips = attachments?.chips ?? [];
+  const blocked =
+    held ||
+    ((sendFollowsText || chips.length > 0) &&
+      (!canSend(value, retry) || holdsSend(chips)));
   return (
     <ComposerFrame
       prefix="agent"
@@ -80,6 +100,7 @@ export function SessionComposer({
       }
       {...(clip === undefined ? {} : { clip })}
       {...(menu === undefined ? {} : { menu })}
+      {...(attachments === undefined ? {} : { attachments })}
       end={
         <>
           {working && (

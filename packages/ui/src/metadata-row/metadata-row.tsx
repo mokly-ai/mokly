@@ -34,7 +34,7 @@ export function MetadataRow({
   /** Hides the row, such as a row that names nothing yet. */
   hidden?: boolean | undefined;
   label: string;
-  /** An empty data attribute on the row, such as `data-workspace-changed-views`. */
+  /** An empty data attribute on the row, such as `data-inspect-path`. */
   mark?: DataAttribute | undefined;
   /** A row of the metadata column, or a pair of a `dl`. */
   presentation?: "metadata" | "props" | undefined;
@@ -129,7 +129,7 @@ export function MetadataPath({
   );
 }
 
-/** A link in a metadata value, such as a related document. */
+/** A link in a metadata value, such as a document. */
 export function MetadataLink({
   children,
   href,

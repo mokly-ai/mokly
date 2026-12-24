@@ -4,7 +4,6 @@ import {
   MainRegion,
   SkipLink,
 } from "../../../../../packages/ui/src/shell-layout/shell-layout.js";
-import { zoomPill } from "../../library/canvas/zoom-pill.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { phoneDock } from "../../library/panels/phone-dock.js";
 import { useRenderedAppearance } from "../../parts/appearance.js";
@@ -15,25 +14,21 @@ import {
   useDesignNavigation,
 } from "../../parts/design_navigation.js";
 import { DepictedTabScope } from "../../parts/sketch_links.js";
-import { TopBar } from "../../parts/top_bar.js";
+import { TopBar, type TopBarPeople } from "../../parts/top_bar.js";
 
 import { CanvasCatalogue, type CatalogueView } from "./catalogue.js";
 import { CANVAS_PAGES, type CanvasDestination } from "./destinations.js";
 import type { CanvasEntry } from "./entries.js";
+import {
+  KeySheetLayer,
+  ZoomPlace,
+  type CanvasHint,
+  type CanvasKeys,
+} from "./keys.js";
 import { RightPanel, type PanelTab } from "./panel.js";
 
 /** The sheet that a compact artboard shows open. */
 export type CanvasSheet = "catalogue" | "panel";
-
-/** The search field's query and the tag picker of the top bar. */
-export interface CanvasSearch {
-  /** The query in the search field, such as `tag:forms`. */
-  value?: string | undefined;
-  /** The tag that the query enters, whose chip the picker marks. */
-  activeTag?: string | undefined;
-  /** The tag picker open under the search field. */
-  pickerOpen?: boolean | undefined;
-}
 
 /**
  * The selected entry, which the right panel shows, with its selected tab and
@@ -52,7 +47,7 @@ type CanvasSelected =
 type CanvasShellProps = CanvasSelected & {
   design: CanvasDestination;
   viewport: ArtboardViewport;
-  /** The catalogue's filter and its selected row. */
+  /** The catalogue's filter, its search and its selected row. */
   catalogue: CatalogueView;
   /** The sheet that the compact form shows open. */
   sheet?: CanvasSheet | undefined;
@@ -62,13 +57,19 @@ type CanvasShellProps = CanvasSelected & {
   pill?: ReactNode;
   /** The stage's zoom in percent, which the zoom pill shows. */
   zoom?: number | undefined;
+  /** The canvas holds a fixed document and shows only the keys button. */
+  fixed?: boolean | undefined;
   /**
    * The compact form's zoom in percent, which the dock's Fit restores and at
    * which the compact form draws a component's frames.
    */
   compactZoom?: number | undefined;
-  /** The top bar's search query and tag picker; an empty, closed field by default. */
-  search?: CanvasSearch | undefined;
+  /** The key sheet, open over the shell. */
+  keys?: CanvasKeys | undefined;
+  /** The control that the pointer hovers, which shows its key's tooltip. */
+  hint?: CanvasHint | undefined;
+  /** The others who have the project open, whom the cloud's bar shows. */
+  people?: TopBarPeople | undefined;
   /** The stage on the canvas. */
   children: ReactNode;
 };
@@ -121,6 +122,7 @@ export function CanvasShell(props: CanvasShellProps) {
         <MainRegion id={MAIN_ID}>
           <CanvasWork {...props} />
         </MainRegion>
+        {props.keys === undefined ? null : <KeySheetLayer keys={props.keys} />}
       </CanvasRoot>
     </DesignNavigation>
   );
@@ -129,15 +131,15 @@ export function CanvasShell(props: CanvasShellProps) {
 /**
  * The package top bar, which draws no menu, as the shell's bar does: the
  * dock's Catalogue opens the catalogue sheet, and the sheet's close control
- * closes it. Its brand opens the Canvas home.
+ * closes it. Its brand opens the Canvas home. It is the cloud's bar, with the
+ * cloud's controls in its host slots, unless the design stands in the npm
+ * package's Serve scope.
  */
-function CanvasTopBar({ search, viewport }: CanvasShellProps) {
+function CanvasTopBar({ people, viewport }: CanvasShellProps) {
   return (
     <TopBar
-      activeTag={search?.activeTag}
       links={{ brand: CANVAS_PAGES.home }}
-      searchValue={search?.value}
-      tagPickerOpen={search?.pickerOpen}
+      people={people}
       viewport={viewport}
     />
   );
@@ -150,6 +152,8 @@ function CanvasWork(props: CanvasShellProps) {
     compactZoom,
     design,
     expanded,
+    fixed,
+    hint,
     pill,
     sheet,
     viewport,
@@ -157,7 +161,6 @@ function CanvasWork(props: CanvasShellProps) {
   } = props;
   const transitions = useDesignNavigation().canvas ?? {};
   const compact = viewport === "mobile";
-  const zoomInstance = useDesignInstance("zoom");
   const dockInstance = useDesignInstance("dock");
   // The compact form draws a component's frames at the zoom that the dock's
   // Fit restores.
@@ -174,17 +177,8 @@ function CanvasWork(props: CanvasShellProps) {
       <div className="cv-canvas">
         <DepictedTabScope tab={props.tab}>{children}</DepictedTabScope>
       </div>
-      {!compact && zoom !== undefined ? (
-        <div className="cv-zoom-place">
-          <zoomPill.Component
-            moklyInstance={zoomInstance}
-            zoom={zoom}
-            presentation="pill"
-            {...optional("zoomInDestination", transitions.zoomIn)}
-            {...optional("zoomOutDestination", transitions.zoomOut)}
-            {...optional("fitDestination", transitions.fit)}
-          />
-        </div>
+      {!compact && (fixed || zoom !== undefined) ? (
+        <ZoomPlace hint={hint} zoom={zoom} />
       ) : null}
       {!compact || sheet === "catalogue" ? (
         <CanvasCatalogue
@@ -200,6 +194,7 @@ function CanvasWork(props: CanvasShellProps) {
           close={transitions.close}
           design={design}
           entry={props.entry}
+          hint={hint}
           selected={props.tab}
           sheet={compact}
         >
@@ -210,7 +205,9 @@ function CanvasWork(props: CanvasShellProps) {
       <div className="cv-dock-place">
         <phoneDock.Component
           moklyInstance={dockInstance}
-          catalogueDestination={CANVAS_PAGES.catalogue}
+          catalogueDestination={
+            transitions.catalogueSheet ?? CANVAS_PAGES.catalogue
+          }
           {...optional("tab", props.tab)}
           {...optional("tabDestination", transitions.panelSheet)}
           {...optional(
@@ -218,6 +215,8 @@ function CanvasWork(props: CanvasShellProps) {
             props.entry === undefined ? undefined : compactZoom,
           )}
           {...optional("fitDestination", transitions.fit)}
+          {...optional("keys", compact ? undefined : true)}
+          {...optional("keysDestination", transitions.keys)}
         />
       </div>
     </div>

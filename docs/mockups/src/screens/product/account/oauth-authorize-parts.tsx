@@ -1,5 +1,5 @@
 import type { ButtonIcon } from "../../../components/button";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { clients, cliScopes } from "../../../fixtures/api-keys";
 import { causes, failureReference } from "../../../fixtures/product-states";
 import type { Scope } from "../../../fixtures/scopes";
@@ -35,18 +35,18 @@ export type Client = {
 };
 
 export const cli: Client = {
-  path: "product/account/oauth-authorize",
+  path: "app/account/oauth-authorize",
   name: clients.cli,
   scopes: cliScopes,
 };
 
 export const desktop: Client = {
-  path: "product/account/oauth-authorize/desktop",
+  path: "app/account/oauth-authorize/desktop",
   name: clients.desktop,
   scopes,
   glyph: "external",
-  allowed: "product/account/oauth-authorize/desktop/done",
-  cancelled: "product/account/sign-in/desktop",
+  allowed: "app/account/oauth-authorize/desktop/done",
+  cancelled: "app/account/sign-in/desktop",
 };
 
 /**

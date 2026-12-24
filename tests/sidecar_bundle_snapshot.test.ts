@@ -21,7 +21,7 @@ test("bundling hashes the source snapshot that esbuild compiles", async (context
   context.after(() => fs.rm(root, { recursive: true, force: true }));
   const entry = path.join(root, "entry.mjs");
   const code = (value: string) =>
-    `import {definePage} from "@mokly/mokly"; export default definePage({title:"Snapshot",description:"Snapshot",relatedDocs:[],render:()=>${JSON.stringify(value)}});`;
+    `import {definePage} from "@mokly/mokly"; export default definePage({title:"Snapshot",description:"Snapshot",render:()=>${JSON.stringify(value)}});`;
   await fs.writeFile(entry, "export default incomplete =>");
   const original = nodeFs.readFileSync;
   const reads = context.mock.method(
@@ -91,7 +91,7 @@ for (const fixture of [
       path.join(root, "entry.mjs"),
       `import {definePage} from "@mokly/mokly";
 import value from ${JSON.stringify("./" + fixture.file)} ${fixture.attribute};
-export default definePage({title:"Snapshot",description:"Snapshot",relatedDocs:[],render:()=>${fixture.expression}});`,
+export default definePage({title:"Snapshot",description:"Snapshot",render:()=>${fixture.expression}});`,
     );
     const built = await bundle(
       bundleParams({

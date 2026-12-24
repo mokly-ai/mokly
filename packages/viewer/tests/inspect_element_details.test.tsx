@@ -45,9 +45,9 @@ const selections = {
   none: { kind: "none" },
   frame: {
     kind: "frame",
-    scheme: "Light",
+    entry: { kind: "screen", title: "Home" },
+    frame: "Desktop · Light",
     size: { width: 1280, height: 800 },
-    variant: "Home",
   },
   instance: {
     kind: "instance",
@@ -84,11 +84,10 @@ function renderInspect(
       <WorkspaceInspect
         model={{
           layers: layersInput(frame),
-          props: { body: null },
+          props: null,
           reveal: 0,
           selection,
           shown: true,
-          usage: { body: null },
         }}
       />
     </ShellFrameRegistryProvider>,

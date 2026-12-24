@@ -49,14 +49,14 @@ fn mockup_shards_split_the_checks_the_policy_and_served_suites_and_the_disk_suit
     let cases = [
         (
             "1/6",
-            vec!["npm run test:determinism --workspace \"@mokly-cloud/mockups\""],
+            vec![
+                "npm run test:determinism --workspace \"@mokly-cloud/mockups\"",
+                "npm run test:policy --workspace \"@mokly-cloud/mockups\"",
+            ],
         ),
         (
             "2/6",
-            vec![
-                "npm run test:policy --workspace \"@mokly-cloud/mockups\"",
-                "npm run test:serve --workspace \"@mokly-cloud/mockups\"",
-            ],
+            vec!["npm run test:serve --workspace \"@mokly-cloud/mockups\""],
         ),
         (
             "3/6",

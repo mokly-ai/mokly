@@ -7,8 +7,8 @@ import { CONTROLS_COPY } from "../../../components/controls/parts/copy.js";
 import type { CanvasDestination } from "../../parts/destinations.js";
 
 /**
- * The route's details while the stage, Browse's head, and Inspect's Props
- * and Usage wait for them: they load, or a load failed, and Try again opens
+ * The route's details while the stage, Browse's head, a component's Used by,
+ * and Props wait for them: they load, or a load failed, and Try again opens
  * the artboard that shows them loading again.
  */
 export type PendingDetails =
@@ -30,9 +30,8 @@ const DESCRIPTION_COPY = {
 
 /**
  * The head's line in place of the description until the route's details,
- * which carry the description and the related docs, arrive. It shows a
- * status while they load, or an error with Try again after a failed load.
- * The Related docs row also waits for the details.
+ * which carry the description, arrive. It shows a status while they load, or
+ * an error with Try again after a failed load.
  */
 export function PendingDescription({ details }: { details: PendingDetails }) {
   if (details.status === "loading")
@@ -69,10 +68,10 @@ export function PendingProps({ details }: { details: PendingDetails }) {
 }
 
 /**
- * The shipped Usage status until the route's details arrive, with no count,
+ * The shipped Used by status until the route's details arrive, with no count,
  * list, or empty state. After a failed load, Try again loads the details
  * again.
  */
-export function PendingUsage({ details }: { details: PendingDetails }) {
+export function PendingUsedBy({ details }: { details: PendingDetails }) {
   return <UsageStatus retryHref={retryHref(details)} status={details.status} />;
 }

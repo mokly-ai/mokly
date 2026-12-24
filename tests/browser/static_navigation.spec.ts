@@ -7,7 +7,7 @@ import {
   tourRow,
   welcomeRow,
 } from "./browse_assertions.js";
-import { showProps } from "./live_props.js";
+import { searchCatalogue, searchField } from "./catalogue_search.js";
 import {
   staticFramesLoaded,
   staticRequests,
@@ -20,6 +20,7 @@ import {
   chooseViewport,
   DOCUMENT_FRAME,
   expectFrameSource,
+  openPropsTab,
 } from "./workspace_actions.js";
 
 for (const viewport of ["mobile", "desktop"] as const) {
@@ -73,17 +74,17 @@ test("copied static search, folders, tags, details and flows retain the shell", 
   const requests = staticRequests(page);
   await page.goto("/view/example/screens/welcome/");
   await markPage(page);
-  await page.locator("[data-mokly-search]").fill("example/screens/details");
+  await searchCatalogue(page, "example/screens/details");
   await expect(page.locator(detailsRow)).toBeVisible();
   await expect(page.locator(welcomeRow)).toBeHidden();
-  await page.locator("[data-mokly-search]").fill("");
+  await searchCatalogue(page, "");
   await page.locator("[data-mokly-tag-toggle]").click();
   await page
     .locator('[data-mokly-tag-picker] [data-mokly-tag="forms"]')
     .click();
-  await expect(page.locator("[data-mokly-search]")).toHaveValue("tag:forms");
+  await expect(searchField(page)).toHaveValue("tag:forms");
   await expect(page.locator(tourRow)).toBeHidden();
-  await page.locator("[data-mokly-search]").fill("");
+  await searchCatalogue(page, "");
   // The entry's head shows the Details rows on every entry.
   const details = page.locator('[data-inspect-section="details"]');
   await expect(details).toBeVisible();
@@ -123,7 +124,7 @@ test("copied component variants retain their fragment and read-only props after 
   await page.goto("/view/example/components/action/disabled/?fragment=action");
   await expect(page.locator("#mb-main h2")).toContainText("Action");
   // The routed saved variant's frame is selected, so Props shows its row.
-  const props = await showProps(page);
+  const props = await openPropsTab(page);
   await expect(props).toContainText(
     "Open this catalogue locally to edit props.",
   );

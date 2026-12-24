@@ -1,0 +1,3 @@
+/* One chord of a key: the @mokly/ui stylesheet of the key caps, a cap for
+   each key, modifiers first, in the mono face. */
+@import "../../../../packages/ui/src/key-cap/key-cap.css";

@@ -13,6 +13,7 @@ import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
 
 import { ViewerChrome } from "./chrome";
+import { ViewerPanelScreen } from "./panel-screen";
 import {
   listedMenuPath,
   manyPath,
@@ -29,7 +30,6 @@ import {
 import { placeOf } from "./presence-person";
 import type { BarPresence } from "./presence-person";
 import { fullStack, openControl } from "./presence-stack";
-import { ViewerPanelScreen } from "./screen";
 
 /** The full bar, whose open control places the full bar's menu. */
 const fullBar = { compact: false } as const;

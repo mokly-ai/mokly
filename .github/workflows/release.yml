@@ -20,6 +20,11 @@ concurrency:
   cancel-in-progress: false
 env:
   ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+  # A download that stalls ends after these limits, and its step or Cargo then
+  # tries it again.
+  NPM_CONFIG_FETCH_TIMEOUT: "60000"
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
 jobs:
   release-please:
     if: github.event_name == 'push'
@@ -190,21 +195,35 @@ jobs:
           fetch-depth: 0
           ref: ${{ needs.select-release.outputs.publish_ref }}
           persist-credentials: false
+      # The download of Node.js can fail or hang, so a second attempt follows.
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24.24.0
           package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      # An install of npm that stops halfway removes the npm that runs it, so the
+      # download comes first.
       - name: Set up npm
-        run: npm install --global npm@11.21.0
+        run: &install-npm |
+          npm cache add npm@11.21.0 || npm cache add npm@11.21.0
+          npm install --global npm@11.21.0 || npm install --global npm@11.21.0
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Install target
-        run: rustup target add "$RUST_TARGET"
+        run: if ! rustup target add "$RUST_TARGET"; then sleep 60; rustup target add "$RUST_TARGET"; fi
       - name: Verify native release tags
         run: node scripts/release/verify-ref.mjs "$PUBLISH_REF"
       - name: Install dependencies
-        run: npm ci --ignore-scripts
+        run: npm ci --ignore-scripts || npm ci --ignore-scripts
       - name: Set up Linux release tools
         if: startsWith(matrix.target, 'linux-')
         run: node scripts/release/setup-linux.mjs
@@ -255,13 +274,23 @@ jobs:
           ref: ${{ needs.select-release.outputs.publish_ref }}
           persist-credentials: false
       - name: Set up trusted-publishing runtime
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ needs.prepare-release.outputs.node_version }}
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      - name: Set up trusted-publishing runtime again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ needs.prepare-release.outputs.node_version }}
           package-manager-cache: false
           registry-url: https://registry.npmjs.org
       - name: Set up npm
-        run: npm install --global npm@11.21.0
+        run: *install-npm
       - name: Verify immutable tags
         run: node scripts/release/verify-ref.mjs "$PUBLISH_REF"
       - name: Download checked release archives
@@ -272,7 +301,7 @@ jobs:
           github-token: ${{ github.token }}
           path: .context
       - name: Install dependencies without lifecycle scripts
-        run: npm ci --ignore-scripts
+        run: npm ci --ignore-scripts || npm ci --ignore-scripts
       - name: Recheck exact publish artifacts
         id: package
         run: node scripts/release/pack.mjs .context/release-artifact --reuse

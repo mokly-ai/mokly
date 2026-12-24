@@ -2,35 +2,31 @@ import type { ReactNode } from "react";
 
 import { displayName } from "../../api/labels";
 import type { Project, Session, User } from "../../api/types";
-import { StatusBadge } from "../../components/controls";
-import { AccountMenu } from "../../viewer/account-menu";
+import { AccountMenu, SignInControl } from "../../viewer/account-menu";
 import type { AccountActions, AccountReader } from "../../viewer/account-menu";
 import type { BarPlacement } from "../../viewer/bar";
 import { changesCheck } from "../../viewer/check-card";
 import {
   BarAction,
+  ProjectName,
   ProjectTrigger,
   PullRequestLink,
   Slot,
   ViewLatest,
 } from "../../viewer/chrome";
-import { ReferenceTriggerWait } from "../../viewer/chrome-wait";
-import type { ViewerSlots, ViewerView } from "../../viewer/host";
+import { PillMetaWait, ReferenceTriggerWait } from "../../viewer/chrome-wait";
+import { CloudControl } from "../../viewer/cloud-status";
+import type { CloudStatusInput } from "../../viewer/cloud-status";
+import type { ViewerSlots } from "../../viewer/host";
 import { JoinedPill } from "../../viewer/new-branch-trigger";
 import type { NewBranchPlace } from "../../viewer/new-branch-trigger";
-import {
-  PillMarkSlot,
-  PublicationMeta,
-  PublicationPill,
-  PublicationTrigger,
-} from "../../viewer/pill";
-import type { PillShows, ReferenceKind } from "../../viewer/pill";
+import { PublicationPill, PublicationTrigger } from "../../viewer/pill";
+import type { PillStatus, ReferenceKind } from "../../viewer/pill";
 import type { PresenceSlotInput } from "../../viewer/presence-control";
 import { FollowChip } from "../../viewer/presence-follow";
 import { PresenceSlot } from "../../viewer/presence-stack";
 import { shortSha } from "../../viewer/resolution";
 import type { PanelId } from "../../viewer/selection";
-import { publicationStatus, stateWords } from "../../viewer/state-words";
 
 import type { SlotRefs } from "./carriers";
 import { MoreMenu } from "./more-menu";
@@ -52,41 +48,27 @@ export function accountLabel(user: User): AccountReader {
 }
 
 /**
- * What the state beside the publication trigger says, in the reader's terms.
- * While a read runs, no state is known yet, so the pill draws its mark's
- * placeholder beside Loading. Then the subject's own status comes first: on
- * an agent branch, what the decision that chose the stage says of it, also
- * beside a build card, and for a build, the build's status. Otherwise the
- * publication's state.
+ * What the pill shows beside the reference: the short SHA of the commit that
+ * the stage shows. The subject's own status comes first: on an agent branch,
+ * what the decision that chose the stage says of it, for a view sandbox its
+ * head, and for a build its head. Otherwise the publication's head. The pill
+ * names no state.
  */
-export function pillMeta(subject: ChromeSubject): {
-  state?: PillShows;
-  detail: string;
-  sha?: string;
-} {
-  if (subject.resolving) return { detail: "Loading" };
+export function pillMeta(subject: ChromeSubject): PillStatus {
   if (subject.status) return subject.status;
-  if (subject.missing) {
-    return { state: "failed", detail: "Publication unavailable" };
-  }
-  const publication = subject.publication;
-  if (!publication) return { state: "none", detail: stateWords.none };
-  return {
-    ...publicationStatus(publication),
-    sha: shortSha(publication.headSha),
-  };
+  const sha = shortSha(subject.publication?.headSha ?? null);
+  return sha ? { sha } : {};
 }
 
 /** What the viewer screen hands each slot; every value comes from the API. */
 export interface SlotInput {
-  session: Session;
+  /** Absent for a reader who is not signed in. */
+  session?: Session;
   project: Project;
   workspace?: string;
   subject: ChromeSubject;
   /** What the bar draws of New branch's +, joined to the pill. */
   newBranch: NewBranchPlace;
-  /** Which of the package's two views the address selected. */
-  view: ViewerView;
   panel?: PanelId;
   /**
    * Whether an overlay is open over the viewer: a panel, the settings
@@ -95,6 +77,8 @@ export interface SlotInput {
   overlayOpen: boolean;
   /** Whether the Agent tab is the right panel's current tab. */
   agentCurrent: boolean;
+  /** Whether the Comments tab is the right panel's current tab. */
+  commentsCurrent?: boolean;
   /** Where the bar's composition puts each action, which More's rows follow. */
   placement: BarPlacement;
   /**
@@ -104,6 +88,7 @@ export interface SlotInput {
   menuOpen: boolean;
   moreOpen: boolean;
   accountOpen: boolean;
+  cloudOpen: boolean;
   shareable: boolean;
   refs: SlotRefs;
   /** Each opener names its action, whichever control carried it. */
@@ -113,8 +98,11 @@ export interface SlotInput {
   onLatest?: () => void;
   /** The other people, while the reader, a member, takes part in presence. */
   presence?: PresenceSlotInput;
+  /** The cloud machine behind the open reference, where it has one. */
+  cloud?: CloudStatusInput;
   onMoreOpen: (open: boolean) => void;
   onAccountOpen: (open: boolean) => void;
+  onCloudOpen: (open: boolean) => void;
 }
 
 /**
@@ -138,18 +126,16 @@ function waitingPlace(place: NewBranchPlace): NewBranchPlace {
 }
 
 /**
- * The publication pill: one control that draws the compact bar's state mark,
- * the reference's glyph, the reference and the state that the full bar
- * shows, and opens the switcher. Until the address or a read names the
- * reference, the pill holds no control: the reference's placeholder in its
- * own frame, beside the state. New branch's + is joined to the pill's end
+ * The publication pill: one control that draws the reference's glyph, the
+ * reference and the short SHA that the full bar shows, and opens the
+ * switcher. Until the address or a read names the reference, the pill holds
+ * no control: the reference's placeholder in its own frame, beside the SHA's. New branch's + is joined to the pill's end
  * for a reader who can start a branch. Beside them, the full bar draws the
- * Changes badge, the pull request on GitHub and View latest, when each
- * applies, and then whom the reader follows.
+ * pull request on GitHub and View latest, when each applies, and then whom
+ * the reader follows.
  */
 function publicationSlot(input: SlotInput): ReactNode {
-  // A pull request's publication is also somebody's, so its author leads.
-  const current = { ...pillMeta(input.subject), author: input.subject.author };
+  const current = pillMeta(input.subject);
   const label = input.subject.label;
   const compact = input.placement.compact;
   return (
@@ -157,9 +143,8 @@ function publicationSlot(input: SlotInput): ReactNode {
       {label === undefined ? (
         <JoinedPill newBranch={waitingPlace(input.newBranch)}>
           <PublicationPill waiting>
-            {compact && <PillMarkSlot state={current.state} />}
             <ReferenceTriggerWait />
-            <PublicationMeta status={current} />
+            <PillMetaWait />
           </PublicationPill>
         </JoinedPill>
       ) : (
@@ -172,11 +157,6 @@ function publicationSlot(input: SlotInput): ReactNode {
             onOpen={() => input.onPanel("switcher")}
           />
         </JoinedPill>
-      )}
-      {!compact && input.view === "changes" && (
-        <span className="fo-top-badge">
-          <StatusBadge label="Changes" />
-        </span>
       )}
       {!compact && input.subject.pullRequestUrl && (
         <span className="fo-canvas-pill-extra">
@@ -197,26 +177,40 @@ function publicationSlot(input: SlotInput): ReactNode {
 /**
  * The five cloud actions composed into the package's top-bar slots, with the
  * More menu that carries the ones the placement groups, after the other
- * people who have the project open. Each trigger and each
+ * people who have the project open and the cloud of the open reference's
+ * machine. Each trigger and each
  * More row opens exactly one overlay under its action's name, and the control
  * that carries that action when the overlay closes is where focus returns.
- * The avatar and More open menus, whose account rows hold Settings. The shown
+ * The avatar and More open menus, whose account rows hold Settings. A reader
+ * who is not signed in gets the project's name in place of its trigger, and
+ * Sign in in place of the avatar. The shown
  * publication's Mokly check, when it has one, goes to the Changes tab.
  */
 export function viewerSlots(input: SlotInput): ViewerSlots {
-  const reader = accountLabel(input.session.user);
+  const { session, workspace, project } = input;
+  const reader = session && accountLabel(session.user);
   return {
     people: input.presence && <PresenceSlot input={input.presence} />,
-    project: (
+    project: !session ? (
+      <ProjectName workspace={workspace} project={project.name} />
+    ) : (
       <ProjectTrigger
-        workspace={input.workspace}
-        project={input.project.name}
+        workspace={workspace}
+        project={project.name}
         open={input.panel === "projects"}
         onOpen={() => input.onPanel("projects")}
         slotRef={input.refs.projects}
       />
     ),
     publication: publicationSlot(input),
+    cloud: input.cloud && (
+      <CloudControl
+        status={input.cloud}
+        open={input.cloudOpen}
+        another={input.menuOpen && !input.cloudOpen}
+        onOpenChange={input.onCloudOpen}
+      />
+    ),
     history: (
       <BarAction
         label="History"
@@ -233,7 +227,9 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
         label="Share"
         testID="viewer-share"
         tone="secondary"
-        filled={!input.overlayOpen && !input.agentCurrent}
+        filled={
+          !input.overlayOpen && !input.agentCurrent && !input.commentsCurrent
+        }
         open={input.panel === "share"}
         disabled={!input.shareable}
         onPress={() => input.onPanel("share")}
@@ -241,7 +237,12 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
         slotRef={input.refs.share}
       />
     ),
-    account: (
+    account: !reader ? (
+      <SignInControl
+        onSignIn={input.account.onSignIn}
+        slotRef={input.refs.account}
+      />
+    ) : (
       <AccountMenu
         reader={reader}
         open={input.accountOpen}

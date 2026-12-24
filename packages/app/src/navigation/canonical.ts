@@ -1,6 +1,8 @@
 import type { Project } from "../api/types";
 
 import { workspacePath, projectPath } from "./paths";
+import { readQuery } from "./query";
+import { pagePath } from "./viewer-path";
 
 function tailAfter(pathname: string, segments: number): string {
   const parts = pathname.split("/");
@@ -71,6 +73,28 @@ export function canonicalProjectWorkingRoute(
         canonicalProjectSlug,
       )
     : pathname + search;
+}
+
+/** The first segments after a project's own that open its viewer. */
+const viewerTails: ReadonlySet<string> = new Set([
+  "",
+  "branches",
+  "pull-requests",
+  "publications",
+  "builds",
+]);
+
+/**
+ * Whether a project address, by its slugs or its UUID, opens the viewer alone,
+ * which a public project shows to a reader who is not signed in. A screen of
+ * the viewer opens what its page opens. Every other tail and a `settings`
+ * query open a part that needs an account.
+ */
+export function opensViewerOnly(pathname: string, search: string): boolean {
+  return (
+    viewerTails.has(segmentAt(pagePath(pathname), 2) ?? "") &&
+    readQuery(search).settings === undefined
+  );
 }
 
 /** Replace a legacy `/projects/:uuid` prefix with the project's slug prefix. */

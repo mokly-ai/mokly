@@ -2,28 +2,25 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
+import type { CloudState } from "../../../fixtures/cloud-machine";
 import { sample } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { pullRequest } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import type { BarPresence } from "./presence-person";
-import type { AgentAccess } from "./published-viewer";
-import { StageUnpublishedPullRequest } from "./pull-request-stage";
+import type { AgentAccess, CommentsView } from "./published-viewer-types";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta, SlotPullRequest } from "./slots";
 import { PullRequestSlot } from "./slots";
 import { stageBody } from "./stage";
+import { StageNothingToShow } from "./view-sandbox-stage";
 
 const meta = {
-  default: {
-    state: "ready",
-    detail: "Ready",
-    sha: pullRequest.sha,
-  },
-  empty: { state: "none", detail: "Not published" },
-  loading: { detail: "Loading" },
-  error: { state: "failed", detail: "Publication unavailable" },
+  default: { sha: pullRequest.sha },
+  empty: {},
+  loading: {},
+  error: {},
 } as const satisfies Record<ScreenState, SlotMeta>;
 
 /**
@@ -40,6 +37,8 @@ export function PullRequestPage({
   account,
   presence,
   access,
+  comments,
+  cloud,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -58,13 +57,17 @@ export function PullRequestPage({
    * bars draw New branch's + for a reader who can start a branch.
    */
   access?: AgentAccess;
+  /** The comments panel beside the stage, with its pins and its view. */
+  comments?: CommentsView;
+  /** What the cloud machine behind the reference does, where it has one. */
+  cloud?: CloudState;
 }) {
   const title = pull.number + " " + pull.title;
-  // A pull request's publication is also somebody's, so its author leads.
-  const status = { ...current, author: pull.author };
-  const body = stage ?? stageBody(state, <StageUnpublishedPullRequest />);
+  const status = current;
+  const body =
+    stage ?? stageBody(state, <StageNothingToShow reference="pullRequest" />);
   const shared = {
-    id: "product/viewer/pull-request",
+    id: "app/viewer/pull-request",
     state,
     screen,
     viewport,
@@ -77,13 +80,14 @@ export function PullRequestPage({
         {...shared}
         published
         {...(access === undefined ? {} : { access })}
+        {...(comments === undefined ? {} : { comments })}
         view="changes"
         {...(presence === undefined ? {} : { presence })}
         publishedSubject={{
+          ...(cloud === undefined ? {} : { cloud: { state: cloud } }),
           label: title,
           meta: status,
           kind: "pullRequest",
-          changes: true,
           github: true,
           check: pull,
         }}
@@ -92,6 +96,7 @@ export function PullRequestPage({
   return (
     <ViewerScreen
       {...shared}
+      {...(cloud === undefined ? {} : { cloud })}
       publication={
         <PullRequestSlot
           viewport={viewport}

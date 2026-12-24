@@ -22,17 +22,12 @@ interface SubjectMetadata {
   description: string;
   /** The path a moved entry had at the branch point. */
   previousPath?: string;
-  /** Whether the entry names a document a reader can still open. */
-  relatedDocs: boolean;
-  schemes: string;
   source: string;
   tags: readonly CatalogueTag[];
   tour: boolean;
 }
 
 const removed = {
-  relatedDocs: false,
-  schemes: "light",
   source: "Previous version",
   tags: [],
   tour: false,
@@ -43,8 +38,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   welcome: {
     address: "example.test/welcome",
     description: "A linked landing screen for the neutral fixture.",
-    relatedDocs: true,
-    schemes: "light, dark",
     source: "specs/catalogue.tsx",
     tags: ["forms", "onboarding"],
     tour: true,
@@ -52,8 +45,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   details: {
     address: "example.test/details",
     description: "Additional context for the example catalogue.",
-    relatedDocs: true,
-    schemes: "light, dark",
     source: "specs/catalogue.tsx",
     tags: ["forms"],
     tour: true,
@@ -80,8 +71,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   },
   welcomeError: {
     description: "Welcome after saving failed was removed from the catalogue.",
-    relatedDocs: false,
-    schemes: "light, dark",
     source: "Previous version",
     tags: ["forms"],
     tour: false,
@@ -90,8 +79,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
     description:
       "An invoice with its line items, the amount due, and a way to pay.",
     previousPath: PREVIOUS_PATHS.invoice,
-    relatedDocs: false,
-    schemes: "light",
     source: "specs/account/billing/invoice.screen.html",
     tags: [],
     tour: false,
@@ -99,24 +86,18 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   profile: {
     description:
       "The account holder's name, email address, and photo, with the settings kept beside them.",
-    relatedDocs: false,
-    schemes: "light",
     source: "specs/account/profile/index.mockup.tsx",
     tags: [],
     tour: false,
   },
   profileSecurity: {
     description: "The password, two-step sign-in, and signed-in devices.",
-    relatedDocs: false,
-    schemes: "light",
     source: "specs/account/profile/security.mockup.tsx",
     tags: [],
     tour: false,
   },
   welcomeErrorReparented: {
     description: "Welcome after saving failed was removed from the catalogue.",
-    relatedDocs: false,
-    schemes: "light, dark",
     source: "Previous version",
     tags: ["forms"],
     tour: false,

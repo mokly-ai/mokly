@@ -8,7 +8,9 @@
  * and swipes never reach these listeners: a host forwards a frame's zoom
  * input through the handle instead. Over a frame whose page takes no input,
  * the input reaches the canvas: there the wheel pans and a pinch zooms, and a
- * press, a drag, or a swipe that starts there moves nothing.
+ * press, a drag, or a swipe that starts there moves nothing. A press that
+ * starts on the hand ends when the hand ends, also while its button stays
+ * down, so it moves nothing after that.
  */
 
 import { bindGesturePinch } from "./canvas-gesture-pinch.js";
@@ -23,8 +25,12 @@ export interface CanvasGestureHandlers {
   holds(target: EventTarget | null): boolean;
   /** Whether a press on a target starts no pan, such as on a control. */
   ignores(target: EventTarget | null): boolean;
+  /** Whether a press on a target starts on the hand. */
+  onHand(target: EventTarget | null): boolean;
   /** Move the section by a distance in CSS pixels. */
   pan(dx: number, dy: number): void;
+  /** Mark that the wheel moved the canvas, before it moves. */
+  wheeled(): void;
   /** Mark the canvas while the reader drags it. */
   panning(active: boolean): void;
   /** Multiply the zoom by a factor about a canvas point. */
@@ -54,6 +60,8 @@ export function wheelPixels(
 }
 
 interface Drag {
+  /** Whether the press started on the hand, whose end ends the press. */
+  hand: boolean;
   /** Whether the press started where it moves nothing alone. */
   held: boolean;
   id: number;
@@ -75,14 +83,25 @@ function middle(
   return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
 }
 
+/** The gestures of one canvas element. */
+export interface CanvasGestures {
+  /**
+   * End the press that started on the hand, moved or not: it moves nothing
+   * more, and its release makes no click that the canvas swallows.
+   */
+  endHandPress(): void;
+  /** Remove every listener. */
+  unbind(): void;
+}
+
 /**
  * Bind the gestures of one canvas element. `handlers` gives the current
- * handlers at each event. The returned function removes every listener.
+ * handlers at each event.
  */
 export function bindCanvasGestures(
   canvas: HTMLElement,
   handlers: () => CanvasGestureHandlers,
-): () => void {
+): CanvasGestures {
   const pointers = new Map<number, { x: number; y: number }>();
   let drag: Drag | undefined;
   let swallowClick = false;
@@ -98,6 +117,7 @@ export function bindCanvasGestures(
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size === 1)
       drag = {
+        hand: handlers().onHand(event.target),
         held: handlers().holds(event.target),
         id: event.pointerId,
         moved: false,
@@ -134,14 +154,31 @@ export function bindCanvasGestures(
     handlers().pan(current.x - previous.x, current.y - previous.y);
   };
 
-  const up = (event: PointerEvent) => {
-    if (!pointers.delete(event.pointerId)) return;
-    if (drag?.id !== event.pointerId) return;
-    if (drag.moved) {
-      swallowClick = true;
-      handlers().panning(false);
+  // The one end of a press: at its release, which swallows the click after a
+  // drag, and when the hand that it started on ends. Nothing then stays to
+  // swallow: Chromium sends no click, because the press's target left, and
+  // Safari and Firefox send the click to the canvas, which reports no empty
+  // click for a press that started on the hand (`use-canvas-empty-click.ts`).
+  // The canvas keeps that press's pointer until the button goes up, so its
+  // moves reach no frame's page, and they move nothing.
+  const end = (press: Drag, released: boolean) => {
+    pointers.delete(press.id);
+    if (press.moved) handlers().panning(false);
+    if (!released && !canvas.hasPointerCapture(press.id)) {
+      try {
+        canvas.setPointerCapture(press.id);
+      } catch {
+        // A pointer that the browser no longer reports has nothing to keep.
+      }
     }
+    swallowClick = released && press.moved;
     drag = undefined;
+  };
+
+  const up = (event: PointerEvent) => {
+    if (!pointers.has(event.pointerId)) return;
+    if (drag?.id === event.pointerId) end(drag, true);
+    else pointers.delete(event.pointerId);
   };
 
   // A drag ends without the click that its release would make.
@@ -154,6 +191,7 @@ export function bindCanvasGestures(
 
   const wheel = (event: WheelEvent) => {
     event.preventDefault();
+    handlers().wheeled();
     const dx = wheelPixels(event.deltaX, event.deltaMode, canvas.clientHeight);
     const dy = wheelPixels(event.deltaY, event.deltaMode, canvas.clientHeight);
     if (event.ctrlKey || event.metaKey)
@@ -174,14 +212,19 @@ export function bindCanvasGestures(
     local,
     () => pointers.size > 1,
   );
-  return () => {
-    unbindPinch();
-    canvas.removeEventListener("pointerdown", down);
-    canvas.removeEventListener("pointermove", move);
-    canvas.removeEventListener("pointerup", up);
-    canvas.removeEventListener("pointercancel", up);
-    canvas.removeEventListener("click", click, true);
-    canvas.removeEventListener("wheel", wheel);
-    if (drag?.moved) handlers().panning(false);
+  return {
+    endHandPress: () => {
+      if (drag?.hand) end(drag, false);
+    },
+    unbind: () => {
+      unbindPinch();
+      canvas.removeEventListener("pointerdown", down);
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerup", up);
+      canvas.removeEventListener("pointercancel", up);
+      canvas.removeEventListener("click", click, true);
+      canvas.removeEventListener("wheel", wheel);
+      if (drag?.moved) handlers().panning(false);
+    },
   };
 }

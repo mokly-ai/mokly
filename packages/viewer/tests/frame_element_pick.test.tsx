@@ -25,8 +25,7 @@ test("a host receives listed hover and click descriptions and null when no eleme
   host.emit({ type: "click", ...hit, element: 1 });
   host.emit({ type: "click", ...hit, element: 2 });
   host.emit({ type: "click", key: null, boxes: [], element: 1 });
-  // Each description waits for its measurement, in the order of the events.
-  await act(flush);
+  // The host has each description as soon as the frame sends the event.
   assert.deepEqual(
     host.hovered.map(({ element }) => element),
     [host.element, null],

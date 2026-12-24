@@ -104,6 +104,8 @@ interface CanvasStageProps {
   frames: readonly CanvasFrameSpec[];
   /** The stage's zoom in percent, as the zoom pill shows it. */
   zoom: number;
+  /** A Markdown document, which the canvas holds fixed at the stage's height. */
+  fixed?: boolean | undefined;
   /**
    * Panned onto the first frame, as after zooming in, or onto the end of the
    * first row, Mobile · Light, as after selecting on it; centred otherwise.
@@ -204,6 +206,7 @@ export function CanvasStage({
   active: named,
   compare,
   entry,
+  fixed,
   frames,
   overlays = {},
   pan,
@@ -276,6 +279,7 @@ export function CanvasStage({
       </div>
       <div
         className="cv-view"
+        data-cv-fixed={fixed ? "" : undefined}
         data-cv-highlight={view?.highlight === "on" ? "on" : undefined}
         data-cv-pan={pan}
         data-cv-tags={stageTags(zoom)}

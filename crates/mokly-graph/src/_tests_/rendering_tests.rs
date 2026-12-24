@@ -23,7 +23,7 @@ use crate::types::DocumentPlan;
 fn injected_unsafe_markdown_output_keeps_its_file_and_exact_reason() {
     let entry: ModelEntry = serde_json::from_value(json!({
         "metadata": {"path":"notes","title":"Notes","description":"","tags":[],
-            "relatedDocs":[],"isIndex":false,"rootIndex":0,
+            "isIndex":false,"rootIndex":0,
             "source":{"path":"specs/notes.md","line":1,"column":1}},
         "content":{"kind":"document","colorSchemes":["light"],"resources":[]}
     }))

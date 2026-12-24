@@ -7,13 +7,13 @@
  * state kind replaces one.
  */
 export const FLOW_PAGES = {
-  useCase: "design/canvas/flows/tour",
-  useCaseChanges: "design/canvas/flows/tour/changes",
-  useCaseMobile: "design/canvas/flows/tour/mobile",
-  useCaseDark: "design/canvas/flows/tour/dark",
-  useCaseSecondStep: "design/canvas/flows/tour/second-step",
-  useCaseLoading: "design/canvas/flows/tour/loading",
-  useCaseFailed: "design/canvas/flows/tour/failed",
+  useCase: "app/viewer/flows/tour",
+  useCaseChanges: "app/viewer/flows/tour/changes",
+  useCaseMobile: "app/viewer/flows/tour/mobile",
+  useCaseDark: "app/viewer/flows/tour/dark",
+  useCaseSecondStep: "app/viewer/flows/tour/second-step",
+  useCaseLoading: "app/viewer/flows/tour/loading",
+  useCaseFailed: "app/viewer/flows/tour/failed",
 } as const;
 
 export type FlowDestination = (typeof FLOW_PAGES)[keyof typeof FLOW_PAGES];

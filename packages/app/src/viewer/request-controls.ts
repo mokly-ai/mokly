@@ -23,7 +23,6 @@ const buildActionControls = {
   "open-catalogue": "opens",
   "open-newer": "opens",
   upgrade: "opens",
-  "publish-from-ci": "opens",
   "try-again": "way-back",
 } as const satisfies Record<BuildAction["kind"], RefusedLabel | "opens">;
 
@@ -35,16 +34,15 @@ type BuildRequestAction = {
 }[keyof typeof buildActionControls];
 
 /**
- * Every stage card control that sends a build request: the publishing card's
- * Publish and each build card action whose control sends one. The stage
- * drawing test maps the refusals of every one of them, so a control added here
- * fails to compile there until it names their drawings.
+ * Every stage card control that sends a build request: each build card
+ * action whose control sends one. The stage drawing test maps the refusals
+ * of every one of them, so a control added here fails to compile there until
+ * it names their drawings.
  */
-export type RequestControl = "publish" | BuildRequestAction;
+export type RequestControl = BuildRequestAction;
 
 /** What every request control reads after a refusal or a failure. */
 export const requestControls = {
-  publish: "way-back",
   cancel: buildActionControls.cancel,
   "try-again": buildActionControls["try-again"],
 } as const satisfies Record<RequestControl, RefusedLabel>;

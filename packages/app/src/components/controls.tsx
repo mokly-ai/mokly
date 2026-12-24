@@ -4,26 +4,17 @@ import { List, ListItem } from "@firna/ui/list";
 import { SegmentedControl } from "@firna/ui/segmented";
 import { StatusDot } from "@firna/ui/status-dot";
 import { Table, TableCell } from "@firna/ui/table";
-import { useSharedUiTheme } from "@firna/ui/theme";
-import {
-  stateMarkColor,
-  statusTones,
-} from "@mokly-cloud/tokens/shared-ui-theme";
+import { statusTones } from "@mokly-cloud/tokens/shared-ui-theme";
 import type { StatusTone } from "@mokly-cloud/tokens/shared-ui-theme";
 import type { ReactNode } from "react";
 
 import { useCompact } from "../layout/viewport";
 
 import { AppLink } from "./app-link";
-import { icons } from "./icons";
-import type { IconName } from "./icons";
 import { WaitingListRow } from "./placeholder-rows";
 import type { WaitingRow } from "./placeholder-rows";
 
 export type { StatusTone };
-
-/** The size of a state mark, in px. */
-export const stateMarkSize = 12;
 
 /**
  * A decorative dot for chrome too tight for a badge. The control that holds
@@ -31,35 +22,6 @@ export const stateMarkSize = 12;
  */
 export function StateDot({ tone }: { tone: StatusTone }) {
   return <StatusDot tone={statusTones[tone]} size="sm" />;
-}
-
-/**
- * A status glyph in its tone's colour, for chrome where one state must not be
- * told from another by colour alone: each state takes its own shape, which
- * stays when a reader cannot tell the colours apart or forced colours erase
- * them. It is drawn with a heavier stroke than a chrome glyph so that its
- * colour reads at its small size. The control that holds it states the status
- * in words, in its visible text or in its name.
- */
-export function StateMark({
-  tone,
-  icon,
-}: {
-  tone: StatusTone;
-  icon: IconName;
-}) {
-  const theme = useSharedUiTheme();
-  const Glyph = icons[icon];
-  return (
-    <span className="fo-state-mark" aria-hidden="true">
-      <Glyph
-        size={stateMarkSize}
-        strokeWidth={2}
-        color={stateMarkColor(theme, tone)}
-        aria-hidden
-      />
-    </span>
-  );
 }
 
 /** A soft status badge whose text states the status in words. */
@@ -227,7 +189,10 @@ export function ContentList({
  * A choice between named roles or modes. As a field of a form, the package
  * draws `label` above the control, as the field's label; otherwise the label
  * only names the choice for assistive technology. `hint` is the line the
- * package draws under the control, which describes it.
+ * package draws under the control, which describes it. A `compact` choice
+ * keeps one line in a narrow column, such as a panel's tab, at the package's
+ * smaller density, one size down in each layout, as the catalogue's
+ * Segmented draws it.
  */
 export function Choice<Value extends string>({
   label,
@@ -237,6 +202,7 @@ export function Choice<Value extends string>({
   disabled,
   field = false,
   hint,
+  compact = false,
 }: {
   label: string;
   value: Value;
@@ -245,8 +211,9 @@ export function Choice<Value extends string>({
   disabled?: boolean;
   field?: boolean;
   hint?: string;
+  compact?: boolean;
 }) {
-  const compact = useCompact();
+  const phone = useCompact();
   return (
     <SegmentedControl
       {...(field ? { label } : { accessibilityLabel: label })}
@@ -255,8 +222,8 @@ export function Choice<Value extends string>({
       value={value}
       disabled={disabled}
       onChange={onChange}
-      size={compact ? "lg" : "md"}
-      wrap
+      size={compact ? (phone ? "md" : "sm") : phone ? "lg" : "md"}
+      wrap={!compact}
     />
   );
 }

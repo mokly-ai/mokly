@@ -49,21 +49,30 @@ export function InspectSection({
   children,
   count,
   heading,
+  headingRef,
   label,
   name,
   sectionRef,
+  strip,
 }: {
   children?: ReactNode;
   /** The count beside the title, such as the number of shown frames. */
   count?: number | string | undefined;
   /** What the head holds in place of the label, such as a chip. */
   heading?: ReactNode;
+  /** Receives the head, which the host can then focus. */
+  headingRef?: Ref<HTMLHeadingElement> | undefined;
   /** The section's name, which its head shows without `heading`. */
   label: string;
   /** The section's mark, as `data-inspect-section`. */
   name?: string | undefined;
   /** Receives the section, which the host scrolls into view. */
   sectionRef?: Ref<HTMLElement> | undefined;
+  /**
+   * What the strip above the head holds, such as the tabs of the section,
+   * which stays at the top while the section scrolls under it.
+   */
+  strip?: ReactNode;
 }) {
   return (
     <section
@@ -72,7 +81,14 @@ export function InspectSection({
       data-inspect-section={name}
       ref={sectionRef}
     >
-      <h3 className="mbk-inspect-section-head mbk-reset">
+      {strip === undefined ? null : (
+        <div className="mbk-inspect-strip mbk-reset">{strip}</div>
+      )}
+      <h3
+        className="mbk-inspect-section-head mbk-reset"
+        ref={headingRef}
+        tabIndex={headingRef === undefined ? undefined : -1}
+      >
         <SectionTitle count={count} title={heading ?? label} />
       </h3>
       {children}
@@ -82,8 +98,8 @@ export function InspectSection({
 
 /**
  * A folded section of a panel tab: a native disclosure whose summary names the
- * section and its count where one is known, such as Props, Usage and
- * Components. It starts closed unless `initiallyOpen` says otherwise.
+ * section and its count where one is known, such as Props and Components. It
+ * starts closed unless `initiallyOpen` says otherwise.
  */
 export function InspectFold({
   children,

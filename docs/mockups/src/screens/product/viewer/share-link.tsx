@@ -1,8 +1,8 @@
 import { Caption } from "@firna/ui/typography";
 import type { ReactNode } from "react";
 
-import { Badge } from "../../../entries/design/badge.mockup";
-import { Input } from "../../../entries/design/input.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
+import { Badge } from "../../../entries/status/badge.mockup";
 import { sample } from "../../../fixtures/product";
 import { useMockupRenderContext } from "../../../render-context";
 import { Action } from "../page-parts";
@@ -25,8 +25,8 @@ export function ShareLink(props: { link: string } | { hold: ReactNode }) {
       <div className="fo-canvas-share-link">
         <Input
           moklyInstance="share-link"
-          label="Publication link"
-          name="publication-link"
+          label="Link"
+          name="share-link"
           type="text"
           {...(waits
             ? { waiting: true, hold: props.hold }

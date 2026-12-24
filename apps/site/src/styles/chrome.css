@@ -1,7 +1,7 @@
 /* The skip link, the tool bar and the brand. The tool bar is the design
    file's: a sticky surface band with a hairline, the brand at the start,
-   the file title centred on the page, and the people in the file, the
-   navigation and Get started at the end. Desktop targets keep the 36px
+   the file title centred on the page, and the navigation and Get started at
+   the end. Desktop targets keep the 36px
    drawing and reach 44px through a transparent band above and below each
    control. menu.css holds the menu control and the menu.
 
@@ -158,13 +158,6 @@
   font-weight: var(--mk-font-semibold);
 }
 
-.site-header-presence {
-  border-right: 1px solid var(--mk-color-border);
-  display: none;
-  margin-right: 10px;
-  padding-right: 14px;
-}
-
 /* The navigation; the current page takes a green rule on the bar's edge */
 
 .site-nav {
@@ -275,10 +268,6 @@
     display: flex;
   }
 
-  .site-header-presence {
-    display: inline-flex;
-  }
-
   .site-nav {
     display: flex;
   }
@@ -290,10 +279,10 @@
 
 /* The desktop steps: the tool bar sheds chrome as the window narrows, in
    the prototype's order. First the file title leaves the page centre and
-   centres between the brand and the end group, then the people in the file
-   hide, then the file title hides; the navigation and Get started stay in
-   the row down to the breakpoint. Each step sits where every page name
-   keeps a 12px clear gap between the items. */
+   centres between the brand and the end group, then its branch chip hides,
+   then the rest of it; the navigation and Get started stay in the row down
+   to the breakpoint. Each step sits where every page name keeps a 12px clear
+   gap between the items. */
 
 @media (min-width: 768px) and (max-width: 1399px) {
   .site-header {
@@ -305,8 +294,8 @@
   }
 }
 
-@media (min-width: 768px) and (max-width: 959px) {
-  .site-header-presence {
+@media (min-width: 768px) and (max-width: 889px) {
+  .site-header-title .site-chip {
     display: none;
   }
 }

@@ -6,14 +6,18 @@
 pub mod agent_logins;
 pub mod agent_session_error;
 pub mod agent_sessions;
+mod attachment_upload_error;
 pub mod billing;
 pub mod build_error;
 pub mod builds;
+pub mod comments;
 pub mod configuration;
 pub mod connect;
 pub mod connect_error;
 pub mod error;
 pub mod error_data;
+pub mod feedback;
+mod feedback_error;
 pub mod github;
 pub mod github_error;
 pub mod health;

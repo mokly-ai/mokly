@@ -6,6 +6,7 @@ import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { Fragment, createElement, useRef } from "react";
 
+import type { CloudStatusInput } from "../../viewer/cloud-status";
 import type { BarPerson } from "../../viewer/presence-menu";
 
 // Expo Router cannot load outside its runtime, so the router resolves to the
@@ -60,31 +61,38 @@ export function focused(): string {
   return role + " " + name.trim();
 }
 
-/** What a test draws: the people, and whether an overlay covers the viewer. */
+/**
+ * What a test draws: the people, the cloud machine, and whether an overlay
+ * covers the viewer.
+ */
 export interface BarState {
   people: readonly BarPerson[];
   /** Whether the address names an overlay, such as after Forward. */
   overlaid?: boolean;
+  /** The cloud machine behind the open reference, where it has one. */
+  cloud?: CloudStatusInput;
 }
 
 /**
- * The full bar's people and the account menu over the bar's one open menu,
- * in the DOM, as the viewer screen composes them.
+ * The full bar's people, its cloud and the account menu over the bar's one
+ * open menu, in the DOM, as the viewer screen composes them.
  */
 export async function loadBar() {
   const { CompactBarProvider } = await import("../../viewer/bar-width");
   const { AccountMenu } = await import("../../viewer/account-menu");
+  const { CloudControl } = await import("../../viewer/cloud-status");
   const { useViewerMenus } = await import("../../viewer/menus");
   const { usePresenceMenu } = await import("../../viewer/presence-controls");
   const { PresenceSlot } = await import("../../viewer/presence-stack");
   const nothing = () => undefined;
 
-  function Bar({ people, overlaid = false }: BarState) {
+  function Bar({ people, overlaid = false, cloud }: BarState) {
     const menus = useViewerMenus(false, overlaid);
     const bar = { compact: false, following: false, closed: overlaid };
     const shown = usePresenceMenu(people, bar, menus.people);
     const slot = useRef<HTMLSpanElement>(null);
     const { menuOpen, accountOpen, onAccountOpen } = menus.slots;
+    const { cloudOpen, onCloudOpen } = menus.slots;
     return createElement(
       Fragment,
       null,
@@ -100,12 +108,24 @@ export async function loadBar() {
           onStop: nothing,
         },
       }),
+      cloud &&
+        createElement(CloudControl, {
+          status: cloud,
+          open: cloudOpen,
+          another: menuOpen && !cloudOpen,
+          onOpenChange: onCloudOpen,
+        }),
       createElement(AccountMenu, {
         reader: { name: reader },
         open: accountOpen,
         another: menuOpen && !accountOpen,
         onOpenChange: onAccountOpen,
-        actions: { onSettings: nothing, onSignOut: nothing, onLeave: nothing },
+        actions: {
+          onSettings: nothing,
+          onSignOut: nothing,
+          onSignIn: nothing,
+          onLeave: nothing,
+        },
         slotRef: slot,
       }),
     );

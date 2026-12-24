@@ -81,7 +81,7 @@ Versions 5 and 4 keep component inspection and one reply for each list, under
 the [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes).
 
 `postMessageAdapter` sends the changes of the instance highlight, the element
-pick, the subscription, and the Inspect state through its
+pick, the subscription, the key list, and the Inspect state through its
 [state channel](../../docs/protocol/mokly-frame-adapter-cross-origin.md#state-channel).
 The channel sends at most one request of each kind at a time. A state change
 waits for a free request slot, so it never rejects with `limit`.
@@ -103,12 +103,21 @@ pinches, presses, canvas keys and document focus while it has a listener.
 It also reports the mouse or pen pointer in document coordinates and the
 document's scroll position as `canvas-pointer`. Both adapters do this while
 instance usage is pending or unavailable. A cross-origin mount needs a
-version 8 probe for `canvas-pointer`. The canvas keys are the zoom keys of
-the canvas, and Escape and the search keys of the shell. With
+probe of version 8 or later for `canvas-pointer`. The canvas keys are the keys that the
+mount's `canvasKeys` lists, under the
+[shell keys](../../docs/protocol/mokly-shell-keys.md). A cross-origin mount
+needs a version 10 probe to apply that list in the frame. Call
+`MountedFrame.canvasKeys(keys)` to replace it. The current runtime forwards
+the typed key, key position, modifiers and repeat flag. A version 10
+probe also answers a version 9 or 8 `hello`. Those sessions keep fixed values
+for zoom, Escape and search and have no `canvas-keys`. A version 8 session also
+has no `scroll-by`. With
 `canvasScroll: true`, or after `canvasScroll(true)` on the
 mounted frame, the mount also forwards the plain wheel as `canvas-scroll` in
 place of the document's own scroll. A page that an earlier Mokly built with
-wire version 4 keeps its own scroll. The
+wire version 4 keeps its own scroll. `scrollBy(deltaY)` on the mounted frame
+scrolls the document by a distance in CSS pixels, such as for a wheel beside
+the frame. A cross-origin mount has it from a version 9 probe on. The
 [canvas input contract](../../docs/protocol/mokly-frame-canvas-input.md)
 defines the reports and the keys that qualify. The
 [pointer and focus rules](../../docs/protocol/mokly-frame-canvas-pointer-focus.md)
@@ -191,15 +200,15 @@ of spelling them in source.
   `temporaryPreviewAdapter`, `temporaryPostMessageAdapter`, `clipNode`, the rectangle helpers, and the
   `LinkActivation` type. `measureContentBox` measures a document without a
   frame adapter.
-- `canvasKey` in [`src/internal.ts`](./src/internal.ts) maps a keydown in a
-  frame's document to its `canvas-key` value: a zoom key, or, with its
-  `shell` argument, Escape or a search key. Only `probeRuntime` calls it.
+- [`src/keyboard.ts`](./src/keyboard.ts) defines key names, matching, text
+  fields, and activation controls. The probe and the viewer use these rules.
+  The viewer imports them through `@mokly/frame/internal`.
 - `listenForCanvasInput` in [`src/internal.ts`](./src/internal.ts) runs the
   shared runtime on a same-origin document without an adapter. It takes a
   document, a canvas event listener and an optional callback environment. It
-  returns a `CanvasInputForwarding`: `scroll(forward)` chooses whether the
-  plain wheel goes to the canvas, and `dispose` removes the listeners and
-  cancels pending work.
+  returns a `CanvasInputForwarding`. Its `scroll(forward)` method sets wheel
+  forwarding, and `keys(names)` sets the key list. Its `dispose` method
+  removes the listeners and cancels pending work.
 - [`src/frame_adapter.ts`](./src/frame_adapter.ts) — the public
   `FrameAdapter`, `FrameMount`, `MountedFrame`, and `FrameEvent` types, which
   the built-in adapters implement and `@mokly/viewer` re-exports, and the
@@ -235,6 +244,7 @@ of spelling them in source.
 - [Frame probe wire protocol v6](../../docs/protocol/mokly-frame-probe-wire-v6.md)
 - [Frame probe wire protocol v7](../../docs/protocol/mokly-frame-probe-wire-v7.md)
 - [Frame probe wire protocol v8](../../docs/protocol/mokly-frame-probe-wire-v8.md)
+- [Frame probe wire protocol v9](../../docs/protocol/mokly-frame-probe-wire-v9.md)
 - [Frame link navigation](../../docs/protocol/mokly-frame-link-navigation.md)
 - [Logical navigation](../../docs/protocol/mokly-navigation.md)
 - [Selection and events](../../docs/protocol/mokly-viewer-selection.md#selection-events-and-imperative-use)

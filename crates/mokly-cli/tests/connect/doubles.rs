@@ -35,6 +35,8 @@ use super::serve_double::{Launch, Started};
 
 pub(super) fn prepared(endpoint: &str) -> Prepared {
     let checkout_id = "0123456789abcdef";
+    let root = PathBuf::from("/fixture");
+    let runner = RunnerInputs::new(None, &root, Path::new("/binary/mokly")).unwrap();
     Prepared {
         settings: settings::Settings {
             endpoint: ExchangeEndpoint::new(endpoint).unwrap(),
@@ -42,7 +44,7 @@ pub(super) fn prepared(endpoint: &str) -> Prepared {
             label: "build-box".into(),
         },
         checkout: Checkout {
-            root: "/fixture".into(),
+            root,
             config: "/fixture/tools/mokly.config.json".into(),
             config_path: "tools/mokly.config.json".into(),
             repository: Repository {
@@ -62,7 +64,7 @@ pub(super) fn prepared(endpoint: &str) -> Prepared {
             source: ServeSource::Bundled,
         },
         checkout_id: checkout_id.into(),
-        runner: Some(RunnerInputs::new(None).unwrap()),
+        runner: Some(runner),
     }
 }
 

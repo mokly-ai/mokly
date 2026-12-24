@@ -29,18 +29,15 @@ import {
 import {
   applyCanvasCommand,
   type CanvasFitFilter,
-  type CanvasStageHandle,
   type CanvasViewChange,
   type CanvasViewCommand,
+  type CanvasViewHandle,
   type CanvasViewState,
 } from "./canvas-view-command.js";
+import { pageZooms, viewCommands } from "./canvas-view-handle.js";
 import {
   fitView,
-  panView,
   sameExtent,
-  stageCentre,
-  stepZoom,
-  zoomAbout,
   type CanvasExtent,
   type CanvasRect,
   type CanvasView,
@@ -80,77 +77,10 @@ function openedView(
 }
 
 /**
- * The handle's zoom about a point of the page, which a host forwards from a
- * frame's document, where the canvas's own gestures cannot reach. The stage
- * box's parent is the canvas, whose box places the point on it.
- */
-function pointZoom(
-  change: (next: CanvasViewChange) => void,
-  box: RefObject<HTMLDivElement | null>,
-): Pick<CanvasStageHandle, "zoomAt"> {
-  return {
-    zoomAt: (factor, clientX, clientY) => {
-      const canvas = box.current?.parentElement;
-      if (!canvas) return;
-      const bounds = canvas.getBoundingClientRect();
-      const point = { x: clientX - bounds.left, y: clientY - bounds.top };
-      change((view, extent) =>
-        zoomAbout(view, extent, view.zoom * factor, point),
-      );
-    },
-  };
-}
-
-/**
- * The handle's commands over one change function, with Fit's placement of
- * the shown section, less its point zoom.
- */
-function commands(
-  change: (next: CanvasViewChange, source?: "layout" | "reader") => void,
-  align: () => FitAlign,
-): Omit<CanvasStageHandle, "zoomAt" | "applyHostView"> {
-  const zoomTo = (zoom: number) =>
-    change((view, extent, stage) =>
-      zoomAbout(view, extent, zoom, stageCentre(stage)),
-    );
-  const zoomBy = (factor: number) =>
-    change((view, extent, stage) =>
-      zoomAbout(view, extent, view.zoom * factor, stageCentre(stage)),
-    );
-  const fit = () => {
-    const alignment = align();
-    change((_view, extent, stage) => fitView(extent, stage, alignment));
-  };
-  const zoomIn = () =>
-    change((view, extent, stage) => stepZoom(view, extent, stage, "in"));
-  const zoomOut = () =>
-    change((view, extent, stage) => stepZoom(view, extent, stage, "out"));
-  return {
-    fit,
-    // A host's move is no input of the reader, so its report is not the
-    // reader's and it leaves the host's pending moves.
-    panBy: (dx, dy, by = "reader") =>
-      change(
-        (view) => panView(view, dx, dy, by),
-        by === "host" ? "layout" : "reader",
-      ),
-    run: (command) => {
-      if (command === "fit") fit();
-      else if (command === "actual-size") zoomTo(1);
-      else if (command === "zoom-in") zoomIn();
-      else zoomOut();
-    },
-    zoomBy,
-    zoomIn,
-    zoomOut,
-    zoomTo,
-  };
-}
-
-/**
  * The view of a canvas whose stage `box` covers, for the shown section. A
  * section that opens, by its first measurement or a new `fitKey`, takes the
  * view that `kept` gives when its tracks are the same, and fits otherwise.
+ * A `fixed` view is always Fit's, also as it turns fixed, and nothing moves it.
  */
 export function useCanvasView<Frame extends CanvasCell>(
   box: RefObject<HTMLDivElement | null>,
@@ -164,10 +94,11 @@ export function useCanvasView<Frame extends CanvasCell>(
   fitKey: string,
   kept: (() => CanvasKeptView | undefined) | undefined,
   fitFilter: CanvasFitFilter | undefined,
+  fixed = false,
 ): {
   change(next: CanvasViewChange): void;
   extent: CanvasExtent | undefined;
-  handle: CanvasStageHandle<Frame>;
+  handle: CanvasViewHandle<Frame>;
   reading: CanvasSize;
   readerRevision: number;
   stage: CanvasRect | undefined;
@@ -176,8 +107,8 @@ export function useCanvasView<Frame extends CanvasCell>(
   const stage = useMeasuredStage(box);
   const compact = section?.compact ?? false;
   const reading = useMemo(
-    () => readingSize(stage ?? { height: 0, width: 0 }, compact),
-    [compact, stage],
+    () => readingSize(stage ?? { height: 0, width: 0 }, compact, fixed),
+    [compact, fixed, stage],
   );
   const computed = section
     ? sectionExtent(section.kind, section.frames, reading, compact)
@@ -215,13 +146,16 @@ export function useCanvasView<Frame extends CanvasCell>(
   alignment.current = align;
 
   const keep = useRef(kept);
-  keep.current = kept;
+  keep.current = fixed ? undefined : kept;
+  const held = useRef(fixed);
+  held.current = fixed;
   const fitted = useRef<
     | {
         align: FitAlign;
         extent: CanvasExtent;
         fitKey: string;
         filter: CanvasFitFilter | undefined;
+        fixed: boolean;
         stage: CanvasRect;
       }
     | undefined
@@ -229,8 +163,8 @@ export function useCanvasView<Frame extends CanvasCell>(
   useLayoutEffect(() => {
     if (!extent || !isMeasuredStage(stage)) return;
     const previous = fitted.current;
-    const opens = previous?.fitKey !== fitKey;
-    fitted.current = { align, extent, fitKey, filter: fitFilter, stage };
+    const opens = previous?.fitKey !== fitKey || (fixed && !previous.fixed);
+    fitted.current = { align, extent, fitKey, filter: fitFilter, fixed, stage };
     if (
       !opens &&
       previous.extent === extent &&
@@ -257,24 +191,26 @@ export function useCanvasView<Frame extends CanvasCell>(
             ? fitView(extent, stage, align)
             : current,
     });
-  }, [align, extent, fitFilter, fitKey, stage]);
+  }, [align, extent, fitFilter, fitKey, fixed, stage]);
 
   const change = useCallback(
     (move: CanvasViewChange, source: "layout" | "reader" = "reader") => {
-      dispatch({ source, move });
+      if (!held.current) dispatch({ source, move });
     },
     [],
   );
-  const handle = useMemo<CanvasStageHandle<Frame>>(
+  const handle = useMemo<CanvasViewHandle<Frame>>(
     () => ({
-      ...commands(change, () => alignment.current),
-      ...pointZoom(change, box),
-      applyHostView: (move, reportedReaderRevision) =>
+      ...viewCommands(change, () => alignment.current),
+      ...pageZooms(change, box),
+      applyHostView: (move, reportedReaderRevision) => {
+        if (held.current) return;
         dispatch({
           source: "host",
           afterCommit: committedHost.current,
           request: { move, reportedReaderRevision },
-        }),
+        });
+      },
     }),
     [box, change],
   );

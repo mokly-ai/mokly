@@ -2,15 +2,10 @@ import { Button } from "@firna/ui/button";
 
 import { defineComponent } from "@mokly/mokly";
 
-const metadata = {
-  relatedDocs: ["notes.md"],
-};
 const noop = () => {};
 
 export function createComponents(area: string) {
   const action = defineComponent({
-    ...metadata,
-
     path: `${area}/components/action`,
     title: "Action",
     description: "A reusable action.",
@@ -54,8 +49,6 @@ export function createComponents(area: string) {
     ],
   });
   const panel = defineComponent({
-    ...metadata,
-
     path: `${area}/components/panel`,
     title: "Panel",
     description: "A summary with caller-owned content.",

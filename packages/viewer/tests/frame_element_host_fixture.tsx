@@ -12,6 +12,7 @@ import type {
   MountedFrame,
 } from "@mokly/frame";
 
+import type { StageViewEvent } from "../src/host/presence.js";
 import type {
   ElementRef,
   InstanceEvent,
@@ -24,7 +25,7 @@ import type {
 } from "../src/host/types.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
-import { ORIGIN, registerDom } from "./canvas_frame_fixture.js";
+import { ORIGIN, readerEvents, registerDom } from "./canvas_frame_fixture.js";
 import {
   decodedDetailFixtures,
   rawIndexFixture,
@@ -76,13 +77,9 @@ export function hostMount(list: ElementLayers = fixtureLayers) {
 
 /**
  * The description of the `main` of `fixtureLayers` in the home screen's
- * light view of `viewport`: the only top element of the Action's region. A
- * frame that measures no box for it gives no position.
+ * light view of `viewport`: the only top element of the Action's region.
  */
-export function mainElement(
-  viewport: "desktop" | "mobile",
-  position: ElementRef["position"] = null,
-): ElementRef {
+export function mainElement(viewport: "desktop" | "mobile"): ElementRef {
   return {
     screenPath,
     viewport,
@@ -93,7 +90,6 @@ export function mainElement(
     id: null,
     className: "  action secondary",
     text: 2166136261,
-    position,
   };
 }
 
@@ -110,12 +106,14 @@ export async function elementHost(
     mobileMounted = hostMount(page.list),
     tab = "Changes",
     viewport = "desktop",
+    onStageViewChange,
   }: {
     page?: { usage: MountedUsage; list: ElementLayers };
     mounted?: MountedFrame;
     mobileMounted?: MountedFrame;
     tab?: "Changes" | "Inspect";
     viewport?: "desktop" | "both";
+    onStageViewChange?: (event: StageViewEvent) => void;
   } = {},
 ) {
   let unmount = () => {};
@@ -144,7 +142,7 @@ export async function elementHost(
   const adapter: FrameAdapter = {
     async mount(frame, options) {
       const axis = frame.dataset["workspaceFrame"]!;
-      mounts.set(axis, options.onEvent!);
+      mounts.set(axis, readerEvents(frame, options));
       return axis === "desktop" ? mounted : mobileMounted;
     },
   };
@@ -167,6 +165,7 @@ export async function elementHost(
       onPickEnd={(end) => picks.push(end)}
       onPickStart={() => picks.push("start")}
       ref={ref}
+      {...(onStageViewChange ? { onStageViewChange } : {})}
       {...(markers ? { markers } : {})}
       {...(listens
         ? {

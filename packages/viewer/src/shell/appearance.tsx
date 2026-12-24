@@ -13,6 +13,7 @@ import { AppearanceSelector } from "@mokly/ui/appearance-selector";
 import type { ViewerTheme } from "../host/types.js";
 
 import { useShellIdentifier } from "./identifier_context.js";
+import { useShellKeyAction } from "./shell_key_bindings.js";
 import { VIEW_CHANGED_IDS, VIEW_CHANGED_TEXT } from "./view_marks.js";
 
 /** Appearance data and callback supplied by the standalone root. */
@@ -22,9 +23,20 @@ export interface AppearanceState {
   onChange?: ((theme: ViewerTheme) => void) | undefined;
 }
 
+const NEXT_THEME: Record<ViewerTheme, ViewerTheme> = {
+  auto: "light",
+  light: "dark",
+  dark: "auto",
+};
+
 /** Show the selector only when its React change handler is installed. */
 export function AppearanceSelect(props: AppearanceState) {
   const changedId = useShellIdentifier(VIEW_CHANGED_IDS.scheme);
+  useShellKeyAction("appearance", () => {
+    if (!props.ready || !props.onChange) return false;
+    props.onChange(NEXT_THEME[props.theme]);
+    return true;
+  });
   return (
     <AppearanceSelector
       changed={false}

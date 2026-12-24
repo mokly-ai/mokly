@@ -13,7 +13,7 @@ import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import { agentsOn, configuration } from "../data/agent-fixtures";
 
 import { agentBranch, agentSession } from "./agent-fixtures";
-import { branchRow, logWindow } from "./build-fixtures";
+import { branchRow, logWindow, pullRow } from "./build-fixtures";
 import { publication } from "./fixtures";
 
 function page<T>(items: T[], nextCursor: string | null = null) {
@@ -24,7 +24,12 @@ let nextProject = 0;
 
 export function agentEntryFixture(
   t: TestContext,
-  options: { olderPages?: number; firstReadFails?: boolean } = {},
+  options: {
+    olderPages?: number;
+    firstReadFails?: boolean;
+    /** Open the project's address, which shows the first ready branch. */
+    atProject?: boolean;
+  } = {},
 ) {
   const branch = agentBranch({
     projectId: "agent-project-" + ++nextProject,
@@ -103,6 +108,13 @@ export function agentEntryFixture(
               }),
             ),
           );
+        case "/v1/projects/{projectId}/pull-requests":
+          return page([
+            pullRow({
+              branch: branch.name,
+              latestPublicationId: saved.get(branch.name)?.id ?? null,
+            }),
+          ]);
         case "/v1/projects/{projectId}/publications": {
           const name = query.get("branch");
           state.publicationReads.push([name, offset]);
@@ -119,7 +131,11 @@ export function agentEntryFixture(
               String(offset + 50),
             );
           }
-          const row = name === null ? undefined : saved.get(name);
+          const commit = query.get("commit");
+          const row =
+            name === null
+              ? [...saved.values()].find(({ headSha }) => headSha === commit)
+              : saved.get(name);
           return page(row ? [row] : []);
         }
         case "/v1/projects/{projectId}/publications/{publicationId}":
@@ -144,8 +160,9 @@ export function agentEntryFixture(
   let settle: ((answer: DiscoveryAnswer) => void) | undefined;
   const address: ViewerAddress = {
     projectId: branch.projectId,
-    ref: { kind: "branch", name: branch.name },
+    ref: options.atProject ? undefined : { kind: "branch", name: branch.name },
     publishingAllowed: true,
+    viewSandbox: false,
   };
   return {
     state,
@@ -167,7 +184,7 @@ export function agentEntryFixture(
     async mount(discovery: DiscoveryAnswer = agentsOn()) {
       const hook = renderHook(
         ({ answer }: { answer: DiscoveryAnswer }) => {
-          const viewer = useViewerEntry(address, answer);
+          const viewer = useViewerEntry(address, answer, undefined, true, true);
           const build = useViewerBuild(
             address.projectId,
             viewer.entry,

@@ -1,63 +1,75 @@
-import type { Screen, ShareLink } from "../api/types";
+import type { Screen } from "../api/types";
 import type { PagedItems } from "../data/publications";
-import type { KeyedResource, Resource } from "../data/use-resource";
+import type { Resource } from "../data/use-resource";
+import { viewerPageHref } from "../navigation/viewer-path";
 
 import type { ViewerSelection } from "./host";
 import { shareableScreen } from "./screens";
 import type { SelectionDefaults } from "./selection";
 import { shareSelection } from "./share-selection";
 
+/** The link Share copies and who can open it. */
+export interface ShareLink {
+  url: string;
+  access: "public" | "members";
+}
+
 interface ShareInput {
   walk: Resource<PagedItems<Screen>>;
   selection: ViewerSelection;
   defaults: SelectionDefaults;
+  /** Whether the stage shows a publication with a screen list. */
   comparable: boolean;
-  publicationId?: string;
+  /**
+   * The address that the link names, from `shareTarget`, without the
+   * viewer's keys; nothing while the address resolves.
+   */
+  target?: string;
+  /** Whether the stage shows live screens, which have no screen list. */
+  live: boolean;
+  /** The public app origin, which the link starts with. */
+  origin: string;
+  visibility: "private" | "public";
+  /** The open thread, whose `thread` key the link carries. */
+  thread?: string;
 }
 
-interface ShareRequest {
-  key: string;
-  selection: ReturnType<typeof shareSelection>;
-}
-
-/** The one request and display decision shared by the panel and its tests. */
+/** The one display decision shared by the panel and its tests. */
 export interface ShareState {
-  key: string;
-  request?: ShareRequest;
   screen?: string;
-  empty: boolean;
-  visible: Resource<ShareLink>;
+  /** The link, or nothing while it waits. */
+  link?: ShareLink;
 }
 
-/** Screen membership and the held link must belong to the settled selection. */
-export function shareLinkState(
-  input: ShareInput,
-  held?: KeyedResource<ShareLink>,
-): ShareState {
-  const { walk, selection, defaults, comparable, publicationId } = input;
-  const screen = shareableScreen(walk, comparable, selection);
-  const chosen = shareSelection(selection, defaults, screen);
-  const key = [
-    "viewer-share",
-    publicationId ?? "none",
-    chosen.screen ?? "",
-    chosen.viewport ?? "",
-    chosen.scheme ?? "",
-  ].join(":");
+/**
+ * The link of what the stage shows, which the app composes: the target
+ * address with the screen and the view that `shareSelection` pins. A
+ * publication with a screen list pins only a screen it lists, so the link
+ * waits while a named screen waits for the list. A view sandbox has no screen
+ * list, so its link pins the screen that the address names. While a thread
+ * is open, the link names it too.
+ */
+export function shareLinkState(input: ShareInput): ShareState {
+  const { walk, selection, defaults, comparable, target } = input;
+  const listed = shareableScreen(walk, comparable, selection);
+  const screen =
+    input.live && selection.screen !== undefined
+      ? { path: selection.screen, scheme: selection.scheme }
+      : listed;
   const waiting =
-    comparable && selection.screen !== undefined && walk.status === "loading";
-  const request =
-    publicationId !== undefined && !waiting
-      ? { key, selection: chosen }
-      : undefined;
-  return {
-    key,
-    request,
-    screen: screen?.path,
-    empty: publicationId === undefined && defaults.publication !== undefined,
-    visible:
-      request !== undefined && held?.key === key
-        ? held.state
-        : { status: "loading" },
+    target === undefined ||
+    (comparable && selection.screen !== undefined && walk.status === "loading");
+  if (waiting) return { screen: screen?.path };
+  const chosen = shareSelection(selection, defaults, screen);
+  const url = new URL(target, input.origin);
+  const put = (key: string, value: string | undefined) => {
+    if (value !== undefined) url.searchParams.set(key, value);
   };
+  put("catalogueScreen", chosen.screen);
+  put("viewport", chosen.viewport);
+  put("scheme", chosen.scheme);
+  put("thread", input.thread);
+  const access = input.visibility === "public" ? "public" : "members";
+  const link = new URL(viewerPageHref(url.pathname + url.search), url);
+  return { screen: screen?.path, link: { url: link.href, access } };
 }

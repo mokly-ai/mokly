@@ -3,10 +3,11 @@ import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
-import type { EntryDetailV5 } from "@mokly/model";
+import type { EntryDetailV6 } from "@mokly/model";
 
 import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
+import { openPropsTab } from "./props_tab.js";
 import { HOME } from "./refresh_publication_fixtures.js";
 import {
   registerShellDocument,
@@ -18,6 +19,10 @@ test("one screen detail request delivers the complete Props in declaration order
   const { view, source } = await renderPublicationShell(indexFixture(), []);
   const requests = () => source.details.map(({ input }) => input);
   assert.deepEqual(requests(), [{ path: HOME }]);
+  // Props of a page show with one of its frames selected in Inspect.
+  fireEvent.click(view.getByRole("tab", { name: "Inspect" }));
+  fireEvent.click(view.getByRole("treeitem", { name: "Desktop · Light" }));
+  openPropsTab(view.container);
   assert.equal(view.getByText("Loading props…").getAttribute("role"), "status");
   assert.equal(view.queryByLabelText("Supplied props"), null);
 
@@ -30,7 +35,7 @@ test("one screen detail request delivers the complete Props in declaration order
     },
     controls: { alpha: { kind: "text" }, zeta: { kind: "text" } },
     controlOrder: ["zeta", "alpha"],
-  } satisfies EntryDetailV5;
+  } satisfies EntryDetailV6;
   detail.entries[0]!.props = {
     alpha: ["string", "First"],
     zeta: ["string", "Last"],
@@ -42,8 +47,6 @@ test("one screen detail request delivers the complete Props in declaration order
 
   assert.deepEqual(requests(), [{ path: HOME }]);
   assert.equal(view.queryByText("Loading props…"), null);
-  // Props are in the Inspect tab, which the reader opens.
-  fireEvent.click(view.getByRole("tab", { name: "Inspect" }));
   const props = within(view.getByLabelText("Supplied props"));
   assert.deepEqual(
     props.getAllByRole("term").map((term) => term.textContent),

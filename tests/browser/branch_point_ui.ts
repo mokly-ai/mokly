@@ -2,6 +2,7 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { searchCatalogue } from "./catalogue_search.js";
 import { chooseMode } from "./comparison_ui.js";
 import { expectHostPath, type EntryHost } from "./entry_hosts.js";
 import type { MovedHost } from "./moved_rows.js";
@@ -11,19 +12,12 @@ import { openCatalogueSheet, revealInPanel } from "./workspace_actions.js";
 /**
  * How one host runs the branch-point checks. The hosts of the moved cases
  * fit: each says how it opens an entry, which page path it shows for that
- * entry, whether a narrow window shows the compact search control, and how
- * it opens an Affected link. Only Serve captures comparisons on demand.
+ * entry, and how it opens an Affected link. Only Serve captures comparisons on demand.
  */
 export type BranchPointHost = Pick<
   MovedHost,
-  "affectedLinks" | "comparisons" | "compactSearch" | "open" | "path"
+  "affectedLinks" | "comparisons" | "open" | "path"
 >;
-
-/**
- * The widest viewer that shows the compact search control in place of the
- * field, in CSS pixels, under the viewer contract.
- */
-const COMPACT_SEARCH_WIDTH = 560;
 
 /** The window sizes that a branch-point case can render at, by name. */
 export const BRANCH_POINT_WIDTHS = {
@@ -168,39 +162,12 @@ export async function activateRow(page: Page, entryId: string): Promise<void> {
 }
 
 /**
- * Expect the search control that `host` claims at the window width: the
- * compact control when a narrow window shows it, otherwise the field.
- * Return whether the control is compact.
+ * Search the catalogue under the Changes filter, which keeps only the rows
+ * that the query matches.
  */
-async function expectSearchControl(
-  page: Page,
-  host: EntryHost,
-): Promise<boolean> {
-  const compact =
-    host.compactSearch && page.viewportSize()!.width <= COMPACT_SEARCH_WIDTH;
-  const field = page.locator("[data-mokly-search]");
-  const control = page.getByRole("button", { name: "Search catalogue" });
-  await expect(compact ? control : field).toBeVisible();
-  await expect(compact ? field : control).toBeHidden();
-  return compact;
-}
-
-/**
- * Search the catalogue; Changes keeps only the rows the query matches. The
- * compact control opens the field, and closing it again keeps the query and
- * shows the navigation menu.
- */
-export async function search(
-  page: Page,
-  host: EntryHost,
-  query: string,
-): Promise<void> {
+export async function search(page: Page, query: string): Promise<void> {
   await openChanges(page);
-  const compact = await expectSearchControl(page, host);
-  if (compact)
-    await page.getByRole("button", { name: "Search catalogue" }).click();
-  await page.locator("[data-mokly-search]").fill(query);
-  if (compact) await page.getByRole("button", { name: "Close search" }).click();
+  await searchCatalogue(page, query);
 }
 
 /** Wait until the Path row and the host's page path name one entry. */
@@ -213,10 +180,7 @@ export async function expectRouted(
   await expectHostPath(page, host, entry);
 }
 
-/**
- * Open an entry on `host`, wait until a visible title names it, and expect
- * the search control that the host claims at the window width.
- */
+/** Open an entry on `host`, and wait until a visible title names it. */
 export async function openEntry(
   page: Page,
   host: EntryHost,
@@ -230,5 +194,4 @@ export async function openEntry(
       .locator(`${HEAD} h2, [data-entry-bar] .mbk-canvas-title-tag`)
       .filter({ visible: true }),
   ).toHaveCount(1);
-  await expectSearchControl(page, host);
 }

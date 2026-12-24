@@ -34,6 +34,7 @@ pub mod error;
 mod folder_input;
 mod folders;
 mod front_matter;
+pub use front_matter::front_matter_name;
 pub mod globs;
 pub mod html_driver;
 mod html_driver_emitter;

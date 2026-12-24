@@ -103,6 +103,8 @@ test("loads restart the limit until acceptance, then an unaccepted load ends the
     highlight: () => undefined,
     scroll: () => undefined,
     canvasScroll: () => undefined,
+    canvasKeys: () => undefined,
+    scrollBy: () => undefined,
     inspect: () => undefined,
     boxModel: () => null,
     contentBox: () => null,

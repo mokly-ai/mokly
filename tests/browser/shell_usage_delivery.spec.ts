@@ -1,6 +1,6 @@
 /**
  * Usage delivery on the example Serve host, under the component explorer and
- * shell delivery contracts: Usage shows `Loading usage…` until the detail
+ * shell delivery contracts: Used by shows `Loading usage…` until the detail
  * arrives and never a false zero, an instance deep link selects its instance
  * once the detail arrives, and use-case and page frames load and navigate
  * while usage and resource evidence are unavailable.
@@ -13,11 +13,12 @@ import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_read
 import { test } from "./browser_test.js";
 import { expectMarkedLayer, layersHead } from "./layers_actions.js";
 import { mainHeading } from "./main_heading.js";
+import { usageRow } from "./panel_parts.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
 import {
   openVariant,
   DOCUMENT_FRAME,
-  openInspectFold,
+  openUsage,
   openPanelTab,
 } from "./workspace_actions.js";
 
@@ -37,12 +38,12 @@ async function holdDetail(page: Page, entryPath: string) {
   };
 }
 
-test("Usage shows Loading usage until the detail arrives, then the complete list, never the empty state", async ({
+test("Used by shows Loading usage until the detail arrives, then the complete list, never the empty state", async ({
   page,
 }) => {
   await page.goto("/view/example/components/toolbar/");
   await expect(mainHeading(page, "Toolbar")).toBeVisible();
-  await openInspectFold(page, "usage");
+  await openUsage(page);
   // Record whether the zero-consumer state ever renders.
   await page.evaluate(() => {
     const record = document.documentElement;
@@ -62,22 +63,19 @@ test("Usage shows Loading usage until the detail arrives, then the complete list
     )
     .click();
   await expect.poll(() => detail.held.length).toBe(1);
-  // Inspect stays selected, so the Browse tab's title is mounted and hidden.
-  await expect(
-    mainHeading(page, "Action", { includeHidden: true }),
-  ).toHaveCount(1);
-  const usage = await openInspectFold(page, "usage");
-  await expect(usage).toHaveText("Loading usage…");
+  await expect(mainHeading(page, "Action")).toBeVisible();
+  const usage = await openUsage(page);
+  await expect(usage.getByRole("status")).toHaveText("Loading usage…");
   await expect(page.locator("[data-mokly-stage] [role=status]")).toHaveText(
     "Loading preview…",
   );
 
   await detail.release();
-  await expect(usage.getByRole("heading", { name: "Used by" })).toBeVisible();
+  await expect(
+    usage.getByRole("heading", { name: /^Used by \d+$/u }),
+  ).toBeVisible();
   for (const name of ["Welcome", "Details", "Toolbar"])
-    await expect(
-      usage.getByRole("link", { name, exact: true }).first(),
-    ).toBeVisible();
+    await expect(usageRow(usage, name).first()).toBeVisible();
   await expect(usage).not.toContainText("Loading usage…");
   await expect(page.locator("#mb-main iframe").first()).toBeVisible();
   await expect(page.locator("html")).not.toHaveAttribute(
@@ -86,25 +84,25 @@ test("Usage shows Loading usage until the detail arrives, then the complete list
   expect(detail.reads()).toBe(1);
 });
 
-test("a variant Usage waits for its parent detail and reuses it for a sibling", async ({
+test("a variant's Used by waits for its parent detail and reuses it for a sibling", async ({
   page,
 }) => {
   const detail = await holdDetail(page, "example/components/action");
   await page.goto("/view/example/components/action/default/");
   await expect(mainHeading(page, "Action")).toBeVisible();
-  const usage = await openInspectFold(page, "usage");
+  const usage = await openUsage(page);
   await expect.poll(() => detail.held.length).toBe(1);
-  await expect(usage).toHaveText("Loading usage…");
+  await expect(usage.getByRole("status")).toHaveText("Loading usage…");
   await expect(page.locator("[data-mokly-stage] [role=status]")).toHaveText(
     "Loading preview…",
   );
 
   await detail.release();
-  await expect(usage.getByRole("heading", { name: "Used by" })).toBeVisible();
+  await expect(
+    usage.getByRole("heading", { name: /^Used by \d+$/u }),
+  ).toBeVisible();
   for (const name of ["Welcome", "Details", "Toolbar"])
-    await expect(
-      usage.getByRole("link", { name, exact: true }).first(),
-    ).toBeVisible();
+    await expect(usageRow(usage, name).first()).toBeVisible();
   expect(detail.reads()).toBe(1);
 
   // The family file already holds both details when Variants opens the sibling.
@@ -114,8 +112,10 @@ test("a variant Usage waits for its parent detail and reuses it for a sibling", 
     /\/view\/example\/components\/action\/disabled\/$/u,
   );
   await expect(mainHeading(page, "Action")).toBeVisible();
-  await openPanelTab(page, "Inspect");
-  await expect(usage.getByRole("heading", { name: "Used by" })).toBeVisible();
+  await openUsage(page);
+  await expect(
+    usage.getByRole("heading", { name: /^Used by \d+$/u }),
+  ).toBeVisible();
   expect(sibling.reads()).toBe(0);
   expect(detail.reads()).toBe(1);
 });
@@ -124,8 +124,8 @@ test("an instance deep link selects its instance once the destination detail arr
   page,
 }) => {
   await page.goto("/view/example/components/action/");
-  const usage = await openInspectFold(page, "usage");
-  const link = usage.getByRole("link", { name: "Welcome", exact: true });
+  const usage = await openUsage(page);
+  const link = usageRow(usage, "Welcome");
   const href = await link.getAttribute("href");
   const instance = new URL(href!, "http://mokly.invalid").searchParams.get(
     "instance",
@@ -143,8 +143,10 @@ test("an instance deep link selects its instance once the destination detail arr
   // Inspect's Selection names its props.
   await detail.release();
   await expect(
-    page.locator('[data-inspect-section="selection"]'),
-  ).toContainText("View details");
+    page
+      .locator('[data-inspect-section="selection"]')
+      .getByLabel("Label", { exact: true }),
+  ).toHaveValue("View details");
   await expectMarkedLayer(page, "Action · details");
   await expect(page).toHaveURL(new RegExp(`[?&]instance=${instance}(?:&|$)`));
 });

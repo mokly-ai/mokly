@@ -18,7 +18,8 @@ export type EntrySituation =
   | "github-connecting"
   | "github-refused"
   | "github-opens-soon"
-  | "address-refused";
+  | "address-refused"
+  | "closed";
 
 /**
  * Account entry is the logged-out boundary with the public site: the wordmark
@@ -30,14 +31,14 @@ export const entryCopy = {
     title: "Sign in to Mokly",
     switchCopy: "New to Mokly? ",
     switchLabel: "Create an account",
-    switchTo: "product/account/sign-up",
+    switchTo: "app/account/sign-up",
     identity: { kind: "none" } satisfies AccountIdentity,
   },
   "sign-up": {
     title: "Create your account",
     switchCopy: "Already have an account? ",
     switchLabel: "Sign in",
-    switchTo: "product/account/sign-in",
+    switchTo: "app/account/sign-in",
     identity: { kind: "none" } satisfies AccountIdentity,
   },
 } as const satisfies Record<EntryMode, unknown>;

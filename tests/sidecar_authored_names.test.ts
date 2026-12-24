@@ -19,7 +19,7 @@ function Button() {
   const frame = new Error().stack!.split('\\n')[1]!.trim().split(' ')[1];
   return <p>{\`\${Button.name}:\${frame}\`}</p>;
 }
-export const ${name} = defineScreen({title:'${name}',description:'',relatedDocs:[],
+export const ${name} = defineScreen({title:'${name}',description:'',
   props:{},render:() => <Button/>});
 `;
 

@@ -1,5 +1,7 @@
 # Viewer Chrome: Agents Panel
 
+Status: The clip still opens a popover that says "Coming soon", and the log shows no attachment. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds the attachments of the composer in Milestone 13 (`plans/message-attachments.md#milestone-13-the-composer`) and their chips in the log in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`).
+
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the agent branches of
 the branch selector, the Agent tab of the viewer's right panel, and the live
@@ -18,13 +20,12 @@ beside the branch selector and the New branch dialog.
 - Each agent branch is one row of the Branches group, in the group's order by
   name after the default branch. Its row takes the place of the row that the
   branch list gives for its name.
-- An agent branch's row says what the pill says of the branch's sandbox at
-  the branch's address, Live, Starting or Paused, with a status dot in the
-  tone of the pill's mark, as every row of the list has. It
-  shows no short SHA, because the list gives no publication of the stage.
-- The row says Current only at the branch's own address. On a saved
-  publication or a build of the branch, the row is a link to the branch's
-  address. Reason: only that address shows the branch's live screens.
+- An agent branch's row has no status dot and no line: no sandbox state and
+  no short SHA, because the list gives no publication of the stage.
+- The row says Current by the
+  [Current row rule](./viewer-chrome-switcher.md#current-row) of every row.
+  Only the branch's own address, or a project address that shows the branch,
+  shows its live screens.
 - A press on the row opens the branch's address. While the Agent tab is
   current, it stays current there once the branch's viewer shows an entry,
   with no sheet opened on a phone. Reason: a reader who follows sessions keeps
@@ -46,9 +47,9 @@ beside the branch selector and the New branch dialog.
 
 ## The Agent Tab
 
-- The agents panel is the Agent tab of the viewer's right panel. It is the
-  one [host tab](../mokly-viewer-api.md#host-tab) that the app adds, which
-  the strip lists last, after Browse, Inspect and Changes.
+- The agents panel is the Agent tab of the viewer's right panel, a
+  [host tab](../mokly-viewer-api.md#host-tab) that the strip lists last, after
+  Browse, Inspect, Changes and [Comments](./screen-comments-viewer.md#the-comments-tab).
 - A reader with member access and a connected GitHub account has the tab, on a
   project whose `repositoryConnected` is true, as
   [Roles](./agent-sessions.md#roles) says.
@@ -68,7 +69,7 @@ beside the branch selector and the New branch dialog.
 - Decision: the wait draws only the state part, rather than the
   [Wait](./folio-chrome.md#compositions) rule's most common form, the tab row,
   branch line, log and composer as placeholders. Reason: every part depends on
-  the answer, as a branch that Mokly did not make has no tab row, and the Team
+  the answer, as a branch with no sessions has no tab row, and the Team
   card has no composer. The state part is the body of the other answers.
 - A failed read of the branch is an alert, "The agent branch couldn’t load",
   with Try again and Details, centred where the state part stands.
@@ -76,10 +77,10 @@ beside the branch selector and the New branch dialog.
   branch, the tab and the New branch dialog show the sign-in notice, as
   [Roles](./agent-sessions.md#roles) says. It says "Your GitHub sign-in has
   ended", with **Sign in with GitHub**. In a session that the reader runs, and
-  in a draft tab, it takes the composer's place. On a branch that Mokly did
-  not make, it takes the place of the composer and of its line "Starts a new
-  branch from {branch}", because that line says what the composer's message
-  does. In the New branch dialog, it stands in place of the field and the
+  in a draft tab, it takes the composer's place. On the default branch
+  with no sessions, it takes the place of the composer and of its line
+  "Starts a new branch from {branch}", because that line says what the
+  composer's message does. In the New branch dialog, it stands in place of the field and the
   foot, as the spent notice does. In a session that another member runs, it
   stands over the line "{starter} runs this session.". Reason: that reader
   still adds sessions and opens the pull request with the token.
@@ -144,14 +145,16 @@ beside the branch selector and the New branch dialog.
 - While the API cannot use the reader's GitHub token, the branch line offers
   no Open pull request, and the sign-in notice is the tab's one sign-in
   prompt. Reason: a press then can only fail.
-- On a branch that Mokly did not make, the tab shows a draft: the composer,
-  with the line "Starts a new branch from {branch}" above it. Its first
-  message starts an agent branch from the shown branch. A reviewer's tab
-  there says "No sessions on this branch", with no composer.
-- The log shows the member's message, then the turn's steps as one group,
-  "{n} tool calls, {m} messages", with the icons of its tools, then the reply.
-  A finished turn ends with its time, such as "1m 48s", and a chip for each
-  changed file with "+{added} −{removed}".
+- On a branch with no sessions, the tab shows a draft with the composer, as
+  [Agent Branches](./agent-sessions.md#agent-branches) says. On the default
+  branch, the line "Starts a new branch from {branch}" stands above it. A
+  reviewer's tab there says "No sessions on this branch", with no composer.
+- The log shows the member's message, its
+  [context chip](./agent-sessions-context.md#the-log) and its
+  [attachment chips](./agent-sessions-attachments.md#the-log), the group of
+  steps with tool icons and "{n} tool calls, {m} messages", then the
+  [Markdown reply](./viewer-chrome-agent-replies.md). A finished turn ends with
+  its time, such as "1m 48s", and a "+{added} −{removed}" chip for each changed file.
 - A turn that stopped or failed ends with its stop line or its failure. When
   it changed files, the same time and chips follow, and a press on a chip
   opens the diff as for a finished turn (call 2870).
@@ -184,36 +187,35 @@ beside the branch selector and the New branch dialog.
   calls came after it (call 2871).
 - The thread's line wraps a long description rather than shorten it.
   Reason: a phone shows no tooltip (call 2816).
-- While the sandbox starts, the log shows **Starting the sandbox** with its
-  steps: "Created the branch {name}", "Cloning {repository}", "Installing
-  dependencies" and "Starting live screens".
+- While a message waits for its turn, as while the sandbox starts, the log ends
+  with "Working" and the time since that message, which goes on in the turn.
+  Decision: no steps of the start (Calum, 2026-12-22), rather than one start
+  line or the message alone, so that the log looks the same until the reply.
 - The composer's field says "Message Claude", which names the field. While a
   turn runs, the field says "Steer Claude while it works", and **Stop** stands
   beside the send button. The send button is an up arrow named "Send".
 - Enter in the field sends, as Send does, and Shift+Enter starts a new line.
   The field draws no focus ring, because the composer's box frames it.
-- Send is disabled while the field is blank, that is, empty or only white
-  space, as the [route's rule](./agent-sessions-routes.md) says. When Send
-  reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends kept
-  messages again, it stays enabled. Decision: a disabled Send, rather than a
+- Send is disabled while the field is empty or only white space, as the
+  [route's rule](./agent-sessions-routes.md) says, while an attachment
+  [holds it](./agent-sessions-attachments.md#the-composer), and while [agent messages are paused](./operator-switches.md#the-app).
+  When Send reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends
+  kept messages again, it stays enabled. Decision: a disabled Send, rather than a
   press that reports the blank field, because such a press can only fail.
 - The composer stays ready while the sandbox starts, as
   [Messages](./agent-sessions-turns.md#messages) says.
 - The composer's foot holds the attach clip and the model menu. The clip's
-  accessible name and its tooltip are "Attach files".
-- A press on the clip opens a small popover that says "Coming soon". The clip
-  attaches nothing.
-- Decision: no file attaches to a message in this version, rather than
-  images only or any file, because the Mokly MCP server already shows the
-  agent each screen, and an upload needs its own route, stored files and a
-  folder for them in the sandbox. The clip stays, with its popover.
+  accessible name and its tooltip are "Attach files". A press on the clip
+  opens the file picker of the device.
+  [Agent sessions: attachments](./agent-sessions-attachments.md#the-composer)
+  owns the clip, the paste, the drop and the chips of the composer, after the
+  [context chip](./agent-sessions-context.md#the-composer).
 - The model menu offers the Claude models and efforts that the runner offers,
   with Opus at High first.
 - Only a session's starter has its composer. A reviewer's tab has no + and no
   composer.
 - The tab has no close control of its own: the reader leaves it through the
-  strip, as for Inspect, and on a phone the sheet's own close control closes
-  the sheet.
+  strip, as for Inspect. On a phone, the sheet's close control closes it.
 - The tab's body scrolls between the branch line and what stays under the
   body, from the top: the
   [line for a skipped login](./agent-logins.md#login-order), the
@@ -236,12 +238,11 @@ beside the branch selector and the New branch dialog.
   the [Team card](./agent-sessions.md#limits) and "No sessions on this branch"
   keep the compact height. Reason: a line stops no message of the reader, and
   a reader who follows another member's turn needs the stage most.
-- The line for a skipped login wraps where it must. While the sheet is closed
-  on the Agent tab, the compact dock names the tab.
-- While the Agent tab is current, a click on a frame selects the element, as
-  in Inspect, and the Agent tab stays current, as the
-  [canvas selection](../mokly-viewer-selection-canvas.md#clicks-by-tab) rules
-  say for a host tab.
+- The line for a skipped login wraps where it must. The compact dock names the
+  Agent tab while the sheet is closed on it.
+- While the Agent tab is current, a click on a frame selects as in Inspect,
+  and the tab stays current, as the host tab rule of
+  [canvas selection](../mokly-viewer-selection-canvas.md#clicks-by-tab) says.
 
 ## The Live Stage
 

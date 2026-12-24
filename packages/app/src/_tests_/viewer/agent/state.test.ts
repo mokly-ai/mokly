@@ -4,12 +4,7 @@ import { test } from "node:test";
 import { ApiError } from "../../../api/errors";
 import type { AgentFollowState } from "../../../data/agent-follow-state";
 import { draftKey } from "../../../viewer/agent/row-tabs";
-import {
-  agentFoot,
-  agentView,
-  composerLines,
-  sheetHeight,
-} from "../../../viewer/agent/state";
+import { agentFoot, agentView, sheetHeight } from "../../../viewer/agent/state";
 import type {
   AgentFoot,
   SendRefusal,
@@ -67,6 +62,7 @@ function view(over: Partial<Parameters<typeof agentView>[0]> = {}) {
     readerId: reader,
     choice: { selected: undefined, draft: false },
     refusal: undefined,
+    paused: false,
     ...over,
   });
 }
@@ -142,22 +138,28 @@ test("the body follows the access rule, then the branch read", () => {
   assert.deepEqual(view({ follow: none, access: { kind: "read-only" } }), {
     kind: "no-sessions",
   });
+  // A shown branch other than the default branch is adopted, with no line.
   assert.deepEqual(view({ follow: none }), {
     kind: "branch-draft",
     start: "feature/hero",
-    foot: { kind: "composer", startsFrom: "feature/hero", limit: undefined },
+    adopt: true,
+    foot: { kind: "composer", startsFrom: undefined, limit: undefined },
   });
-  // A shown branch that the start branches route does not list, such as an
-  // agent branch that is not on GitHub, starts from the default branch.
-  const unlisted = { shown: undefined, defaultBranch: "main" };
-  assert.deepEqual(
-    view({ follow: none, start: { status: "ready", value: unlisted } }),
-    {
-      kind: "branch-draft",
-      start: "main",
-      foot: { kind: "composer", startsFrom: "main", limit: undefined },
-    },
-  );
+  // The default branch, and a shown branch that the start branches route
+  // does not list, such as an agent branch that is not on GitHub, start a new
+  // branch from the default branch, with its line.
+  for (const shown of ["main", undefined]) {
+    const value = { shown, defaultBranch: "main" };
+    assert.deepEqual(
+      view({ follow: none, start: { status: "ready", value } }),
+      {
+        kind: "branch-draft",
+        start: "main",
+        adopt: false,
+        foot: { kind: "composer", startsFrom: "main", limit: undefined },
+      },
+    );
+  }
   // The draft waits for the start branch.
   assert.deepEqual(view({ follow: none, start: { status: "loading" } }), {
     kind: "wait",
@@ -257,20 +259,6 @@ test("a send's refusal stands only in the place that sent it", () => {
     startsFrom: undefined,
     limit: undefined,
   });
-});
-
-test("the lines over the composer stand in their order, the credit line nearest the composer", () => {
-  assert.deepEqual(composerLines({ skipped: "skipped", credit: "credit" }), [
-    "skipped",
-    "credit",
-  ]);
-  assert.deepEqual(composerLines({ skipped: undefined, credit: "credit" }), [
-    "credit",
-  ]);
-  assert.deepEqual(
-    composerLines<string>({ skipped: undefined, credit: undefined }),
-    [],
-  );
 });
 
 test("the phone sheet expands only where a notice or a refusal replaces or surrounds the reader's composer", () => {

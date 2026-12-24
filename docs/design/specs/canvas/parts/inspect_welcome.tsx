@@ -1,6 +1,8 @@
 import { ScreenControls } from "../../components/controls/parts/screen_controls.js";
+import { SUBJECTS } from "../../parts/subjects.js";
 
 import { ScreenBrowse, type ScreenBrowseState } from "./browse_screen.js";
+import { CANVAS_PAGES } from "./destinations.js";
 import { CANVAS_ENTRIES } from "./entries.js";
 import { ScreenInspect, type ScreenInspectState } from "./inspect_screen.js";
 import {
@@ -32,9 +34,9 @@ export function WelcomeBrowse(state: ScreenBrowseState) {
 }
 
 /**
- * Inspect for Welcome: the Layers tree of the frame that holds the
- * selection, the Selection section with the selected instance or element,
- * and the folded sections that hold Welcome's props controls and its usage.
+ * Inspect for Welcome: the Layers tree of its frames, and the Selection
+ * section with the selected instance, element, or frame. The Props tab of a
+ * selected frame holds Welcome's props controls.
  */
 export function WelcomeInspect(state: ScreenInspectState<WelcomeInstanceId>) {
   return (
@@ -42,7 +44,13 @@ export function WelcomeInspect(state: ScreenInspectState<WelcomeInstanceId>) {
       {...state}
       instances={WELCOME_INSTANCES}
       layers={WELCOME_LAYERS.nodes}
-      props={{ count: 1, body: <ScreenControls /> }}
+      framePage={CANVAS_PAGES.frameDetail}
+      props={<ScreenControls />}
+      subject={{
+        kind: "screen",
+        source: SUBJECTS.welcome.source,
+        title: CANVAS_ENTRIES.welcome.title,
+      }}
     />
   );
 }

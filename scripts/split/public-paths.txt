@@ -58,6 +58,9 @@ tests/**
 # The shared fixtures that public tests read
 fixtures/**
 
+# The Mokly agent skill, which skills.sh lists and the mokly binary embeds
+skills/**
+
 # The ast-grep rules with their cases, and the ESLint rules of the cloud
 # projects. sgconfig.yml, which configures ast-grep, is under Root files.
 rules/**
@@ -111,6 +114,8 @@ docs/protocol/verification-*.md
 
 # docs/protocol/cloud/: each public page
 docs/protocol/cloud/agent-logins.md
+docs/protocol/cloud/agent-sessions-attachments.md
+docs/protocol/cloud/agent-sessions-context.md
 docs/protocol/cloud/agent-sessions-diffs.md
 docs/protocol/cloud/agent-sessions.md
 docs/protocol/cloud/agent-sessions-names-and-tabs.md
@@ -144,6 +149,7 @@ docs/protocol/cloud/desktop-distribution.md
 docs/protocol/cloud/desktop-sign-in.md
 docs/protocol/cloud/email-authoring.md
 docs/protocol/cloud/email.md
+docs/protocol/cloud/feedback.md
 docs/protocol/cloud/folio-chrome-account.md
 docs/protocol/cloud/folio-chrome.md
 docs/protocol/cloud/folio-viewer.md
@@ -164,6 +170,7 @@ docs/protocol/cloud/mokly-fixture-regeneration.md
 docs/protocol/cloud/oauth-pages.md
 docs/protocol/cloud/oauth-server.md
 docs/protocol/cloud/open-source-protocol-boundary.md
+docs/protocol/cloud/operator-switches.md
 docs/protocol/cloud/platform-invitations-and-deletion.md
 docs/protocol/cloud/platform-model.md
 docs/protocol/cloud/preview-sign-in.md
@@ -181,6 +188,7 @@ docs/protocol/cloud/product-mockups-recovery.md
 docs/protocol/cloud/product-mockups-settings.md
 docs/protocol/cloud/product-mockups-viewer-agent.md
 docs/protocol/cloud/product-mockups-viewer-builds.md
+docs/protocol/cloud/product-mockups-viewer-comments.md
 docs/protocol/cloud/product-mockups-viewer.md
 docs/protocol/cloud/product-mockups-viewer-presence.md
 docs/protocol/cloud/product-navigation.md
@@ -201,6 +209,9 @@ docs/protocol/cloud/rest-transport.md
 docs/protocol/cloud/scope-routes.md
 docs/protocol/cloud/scopes.md
 docs/protocol/cloud/screen-comments.md
+docs/protocol/cloud/screen-comments-notices.md
+docs/protocol/cloud/screen-comments-routes.md
+docs/protocol/cloud/screen-comments-viewer.md
 docs/protocol/cloud/settings-dialog-agents.md
 docs/protocol/cloud/settings-dialog-github.md
 docs/protocol/cloud/settings-dialog.md
@@ -220,24 +231,30 @@ docs/protocol/cloud/site-design.md
 docs/protocol/cloud/site-design-pages.md
 docs/protocol/cloud/site-docs-layout.md
 docs/protocol/cloud/site-docs.md
+docs/protocol/cloud/site-gallery.md
 docs/protocol/cloud/site-legal.md
 docs/protocol/cloud/site.md
 docs/protocol/cloud/site-mockups.md
 docs/protocol/cloud/site-pricing.md
+docs/protocol/cloud/view-sandboxes.md
 docs/protocol/cloud/viewer-address-state.md
 docs/protocol/cloud/viewer-build-navigation.md
 docs/protocol/cloud/viewer-builds.md
 docs/protocol/cloud/viewer-catalogue.md
 docs/protocol/cloud/viewer-chrome-account.md
 docs/protocol/cloud/viewer-chrome-agent-diffs.md
+docs/protocol/cloud/viewer-chrome-agent-replies.md
 docs/protocol/cloud/viewer-chrome-agent.md
 docs/protocol/cloud/viewer-chrome-check.md
+docs/protocol/cloud/viewer-chrome-cloud.md
 docs/protocol/cloud/viewer-chrome-live-stage.md
 docs/protocol/cloud/viewer-chrome.md
 docs/protocol/cloud/viewer-chrome-new-branch.md
+docs/protocol/cloud/viewer-chrome-palette.md
 docs/protocol/cloud/viewer-chrome-switcher.md
 docs/protocol/cloud/viewer-host.md
 docs/protocol/cloud/viewer.md
+docs/protocol/cloud/viewer-paths.md
 docs/protocol/cloud/viewer-read-model.md
 docs/protocol/cloud/web-api-client.md
 docs/protocol/cloud/web-app.md
@@ -258,12 +275,10 @@ scripts/verification/**
 
 # Workflows and actions
 # Each public workflow has its own line. The private workflows are
-# cloud-ci.yml, cloud-blacksmith-testbox.yml, deploy.yml, foundation.yml,
-# preview.yml with the cloud previews, and site-deploy.yml with the production
-# site deploy. .github/cloud-ci-budgets.json is private too.
+# cloud-ci.yml, deploy.yml, foundation.yml, preview.yml with the cloud
+# previews, and site-deploy.yml with the production site deploy. .github/cloud-ci-budgets.json is private too.
 .github/actionlint.yaml
 .github/actions/**
-.github/workflows/blacksmith-testbox.yml
 .github/workflows/catalogue-preview.yml
 .github/workflows/cloud-pin-trigger.yml
 .github/workflows/ci.yml

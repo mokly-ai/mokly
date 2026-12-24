@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { act } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 
 import type { FrameEvent } from "@mokly/frame";
 
@@ -194,6 +194,37 @@ test("Escape and a change of layout end the active frame, and an Escape that end
   }
 });
 
+test("Escape on a control of the catalogue's search row keeps the active frame", async (t) => {
+  registerDom(t);
+  const plans = twoPlans();
+  const { adapter, mounts, scrolls } = fakeAdapter();
+  const view = renderInShell(
+    adapter,
+    plans[0].entry.path,
+    <ActiveCanvas>
+      {frames(plans)}
+      <div data-mokly-search-row="">
+        <button type="button">In the row</button>
+      </div>
+      <button type="button">Outside the row</button>
+    </ActiveCanvas>,
+  );
+  const escape = (name: string) =>
+    fireEvent.keyDown(within(view.container).getByRole("button", { name }), {
+      key: "Escape",
+    });
+  try {
+    await act(flush);
+    act(() => mounts[0]!.onEvent!({ type: "canvas-press" }));
+    escape("In the row");
+    assert.deepEqual(scrolls, [[false], []]);
+    escape("Outside the row");
+    assert.deepEqual(scrolls, [[false, true], []]);
+  } finally {
+    view.unmount();
+  }
+});
+
 test("a frame outside a canvas asks for no scroll forwarding", async (t) => {
   registerDom(t);
   const [first] = twoPlans();
@@ -202,6 +233,44 @@ test("a frame outside a canvas asks for no scroll forwarding", async (t) => {
   try {
     await act(flush);
     assert.equal(mounts[0]?.canvasScroll, false);
+  } finally {
+    view.unmount();
+  }
+});
+
+test("Escape ends the active frame from a focused checkbox or radio and stays with a text input", async (t) => {
+  registerDom(t);
+  const plans = twoPlans();
+  const { adapter, mounts } = fakeAdapter();
+  const view = renderInShell(
+    adapter,
+    plans[0].entry.path,
+    <ActiveCanvas>{frames(plans)}</ActiveCanvas>,
+  );
+  try {
+    await act(flush);
+    for (const [type, expected] of [
+      ["text", [false, true]],
+      ["checkbox", [false, false]],
+      ["radio", [false, false]],
+    ] as const) {
+      act(() => mounts[0]!.onEvent!({ type: "canvas-press" }));
+      assert.deepEqual(dims(view.container), [false, true]);
+      const input = document.createElement("input");
+      input.type = type;
+      view.container.firstElementChild!.append(input);
+      input.focus();
+      assert.equal(document.activeElement, input);
+      const escape = new KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        key: "Escape",
+      });
+      act(() => input.dispatchEvent(escape));
+      assert.deepEqual(dims(view.container), expected, type);
+      assert.equal(escape.defaultPrevented, false, type);
+      input.remove();
+    }
   } finally {
     view.unmount();
   }

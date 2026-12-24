@@ -4,30 +4,49 @@ This is the names and tabs sub-contract of [Agent sessions](./agent-sessions.md)
 the name of each agent branch, the title of each session, the tabs that each
 reader hid, and their routes.
 [Viewer chrome: agents panel](./viewer-chrome-agent.md) owns the New branch
-dialog that shows the proposed name, and the tab row with its × and its
-session history.
+dialog, and the tab row with its × and its session history.
 
 ## Branch Names
 
-- The name of an agent branch is `{login}/{city}-{suffix}`: the member's
-  GitHub login in lower case, a city from a fixed list, and four random
-  characters from `a` to `z` and `0` to `9`, such as `calummoore/lisbon-7k2q`.
-  The name is unique in the project. Reason: lower case, because GitHub
-  logins ignore case and Git branch names do not.
-- A name is free when no agent branch of the project has it. Decision: no
-  check of the repository's branches on GitHub, because the four random
-  characters make a clash with a pushed branch rare.
-- When the New branch dialog opens, the app reads a proposed free name from
-  the API, and the start takes that name back. Reason: the name rule and the
-  city list stay in the API.
-- The proposed name follows the name rule for the reader, and it is free when
-  the API answers. The proposal reserves nothing.
-- The start keeps a proposed name when that name follows the name rule for
-  the caller and is free. Else the start makes a new name. A start without a
-  proposed name also makes a new name.
-- Decision: the start makes a new name, rather than refusing a name that is
-  taken or that does not follow the rule, because the proposal reserves
-  nothing and the name alone must not fail a start.
+- An adopted branch keeps its own name, and its start asks no model for
+  words. The rules below name a new agent branch.
+- The name of a new agent branch is `{login}/{words}-{suffix}`: the member's
+  GitHub login in lower case, the words that name the task of the start's
+  first message, and four random characters from `a` to `z` and `0` to `9`,
+  such as `calummoore/fix-login-button-7k2q`. The name is unique in the
+  project. Reason: lower case, because GitHub logins ignore case and Git
+  branch names do not.
+- A small model, Claude Haiku 5.5 of Anthropic with thinking off, names the
+  task of the first message in two to five words.
+- The words hold only `a` to `z` and `0` to `9`, with one `-` between two
+  words. Each other character of the model's answer ends a word. The words
+  are cut at the end of a word to at most 40 characters.
+- When the model fails, refuses or gives no words, when it does not answer
+  within 5 seconds, or when Mokly has no title key, the words are a city from
+  a fixed list, such as `calummoore/lisbon-7k2q`. The name alone never fails
+  a start.
+- Mokly pays for the words with the title key of
+  [Session titles](#session-titles), with the same rules: no pool, no Mokly
+  credits, and no personal or workspace login. Mokly sends Anthropic the
+  first 4,000 characters of the first message, and no other part of the
+  session. With no title key, Mokly sends nothing.
+- The start asks the model only after the start passes its checks of access,
+  role, plan, repository, sandbox minutes and login, so a refused start sends
+  nothing to Anthropic.
+- A name is free when no agent branch of the project has it. When the name is
+  taken, the start makes new random characters and keeps the words.
+  Decision: no check of the repository's branches on GitHub, because the four
+  random characters make a clash with a pushed branch rare.
+- The name never changes after the start.
+- Decision: the start waits for the model, at most 5 seconds, rather than
+  naming the branch later, because the sandbox makes the Git branch with its
+  name when the branch starts. The words of the message without a model were
+  not chosen, because they give weaker names. The session title was not
+  chosen, because Mokly sets it after the start.
+- The New branch dialog shows no name before Create. Decision: no proposed
+  name, rather than a proposal that the app reads again while the reader
+  types, because the words come from the whole first message and each read
+  would cost a model call.
 
 ## Session Titles
 
@@ -97,17 +116,9 @@ These routes follow the [routes](./agent-sessions-routes.md) of Agent
 sessions: REST transport, member access, and `not-found` without it. A
 session that is not in the project also gets `not-found`.
 
-- `GET /v1/projects/{projectId}/agent-branches/name-suggestion` proposes a
-  free branch name for the reader. It answers 200 with the name, as `name`.
-- The proposal needs a signed-in reader, member access and a connected GitHub
-  account. A reader with no connected GitHub account gets
-  `permission-denied`, as a start does. Reason: the name holds the reader's
-  GitHub login.
-- Decision: the proposal checks no role and no plan, rather than the rules of
-  a start, because the name reveals nothing and the start checks both.
-- `POST /v1/projects/{projectId}/agent-branches` takes an optional proposed
-  name, as `name`, which [Branch names](#branch-names) rules. A `name` that is
-  not a string gets `validation-failed`, as each malformed field does.
+- `POST /v1/projects/{projectId}/agent-branches` takes no name, because
+  [Branch names](#branch-names) makes it. A body with a `name` gets
+  `validation-failed`, as each unknown field does.
 - `PUT /v1/projects/{projectId}/agent-sessions/{sessionId}/hidden` hides the
   reader's tab of the session. `DELETE .../agent-sessions/{sessionId}/hidden`
   shows it again.

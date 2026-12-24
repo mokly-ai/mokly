@@ -5,6 +5,7 @@ import {
   type ArtboardViewport,
 } from "../../parts/artboards.js";
 import { VIEW_OUTCOMES, frameOutcomes } from "../parts/frame_outcomes.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useChosenFrame } from "../parts/picked_frames.js";
 import { actionSetFrames } from "../parts/set_sketches.js";
 import { VariantSetArtboard } from "../parts/set_stage.js";
@@ -25,7 +26,7 @@ import {
 } from "./parts/changes.js";
 import { EXPLORER_PAGES as E } from "./parts/destinations.js";
 import { DefaultInspect } from "./parts/inspect_default.js";
-import { explorerChangesMetadata, explorerState } from "./parts/metadata.js";
+import { explorerState } from "./parts/metadata.js";
 import {
   PAIR_FITS,
   actionCompareFrames,
@@ -113,9 +114,8 @@ function DefaultSideBySide({ viewport }: { viewport: ArtboardViewport }) {
 /**
  * Default on Inspect while Overlay stays chosen in the Changes tab: the
  * canvas shows the current frames, with no compare, its Light frame is
- * selected, and on a phone its frame of the appearance's scheme, and Props
- * edits Default from its saved props. On a phone, the selected frame with
- * the Inspect sheet open at Props.
+ * selected, and on a phone its frame of the appearance's scheme. On a phone,
+ * the selected frame with the Inspect sheet open.
  */
 function OverlayInspect({ viewport }: { viewport: ArtboardViewport }) {
   const frames = actionSetFrames();
@@ -127,7 +127,7 @@ function OverlayInspect({ viewport }: { viewport: ArtboardViewport }) {
       entry={CHANGED_DEFAULT}
       fit={SET_FITS.action}
       frames={frames}
-      panel={<DefaultInspect frame={frame} state="props" />}
+      panel={<DefaultInspect frame={frame} frames={frames} tab="props" />}
       selection={{ frame }}
       sheet="panel"
       tab="inspect"
@@ -137,9 +137,9 @@ function OverlayInspect({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasExplorerCompareScreen = defineScreen({
-  ...explorerChangesMetadata,
+  ...canvasDesignMetadata,
   description:
-    "A changed component compares on its variant set: the Action's Default variant on the Changes tab, where Overlay holds both versions in every frame of the set. The stepper, Compared, the compare modes, and the comparison details with the saved variant follow. A return to Overlay discards a props edit, because a comparison compares the saved props.",
+    "A changed component compares on its variant set: the Action's Default variant on the Changes tab, where Overlay holds both versions in every frame of the set. The stepper, Compared, the compare modes, and the comparison details with the saved variant follow.",
   ...artboardStates(
     {
       state: "overlay",
@@ -169,7 +169,7 @@ export const canvasExplorerCompareScreen = defineScreen({
       explorerState(
         "props",
         "Inspect during Overlay",
-        "Inspect while Overlay stays chosen in Changes: the canvas shows the current frames, Default's Light frame is selected, and on a phone its frame of the appearance's scheme, and Props edits Default from its saved props. Highlight components reads as in Current. On a phone, the Inspect sheet is open at Props.",
+        "Inspect while Overlay stays chosen in Changes: the canvas shows the current frames, Default's Light frame is selected, and on a phone its frame of the appearance's scheme. Highlight components reads as in Current. On a phone, the Inspect sheet is open.",
         (viewport) => <OverlayInspect viewport={viewport} />,
       ),
     ],

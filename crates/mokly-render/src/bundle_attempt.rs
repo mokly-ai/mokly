@@ -114,6 +114,15 @@ pub(crate) fn modules(result: &results::Bundle) -> BTreeMap<String, Vec<String>>
         .collect()
 }
 
+/// The files that plugins of the Vite setups read into modules.
+pub(crate) fn plugin_sources(result: &results::Bundle) -> Vec<String> {
+    result
+        .compiled
+        .vite
+        .as_ref()
+        .map_or_else(Vec::new, |vite| vite.plugin_sources.clone())
+}
+
 pub(crate) fn selected_previews(result: &results::Bundle) -> BTreeMap<String, Option<String>> {
     result
         .compiled

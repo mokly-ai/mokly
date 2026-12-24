@@ -45,6 +45,13 @@ concurrency:
   group: desktop-${{ inputs.tag || github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # A download that stalls ends after these limits, and its step or Cargo then
+  # tries it again.
+  NPM_CONFIG_FETCH_TIMEOUT: "60000"
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 jobs:
   package:
     name: Package desktop (${{ matrix.platform }})
@@ -71,24 +78,38 @@ jobs:
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
+      # The download of Node.js can fail or hang, so a second attempt follows.
       - name: Install Node
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      - name: Install Node again
+        if: steps.node.outcome == 'failure'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # An install of npm that stops halfway removes the npm that runs it, so the
+      # download comes first.
       - name: Install npm
-        run: npm install --global npm@11.21.0
+        run: &install-npm |
+          npm cache add npm@11.21.0 || npm cache add npm@11.21.0
+          npm install --global npm@11.21.0 || npm install --global npm@11.21.0
       - name: Resolve main-preview build inputs
         run: python3 packages/desktop/scripts/release-environment.py main-preview >> "$GITHUB_ENV"
       - name: Install dependencies
-        run: npm ci
+        run: npm ci || npm ci
       - name: Install Linux launch dependencies
         if: runner.os == 'Linux'
         run: |
           npm exec --workspace @mokly-cloud/desktop -- playwright install-deps chromium
           sudo apt-get install -y xvfb
       - name: Install Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Build workspace packages
         run: npm run build
       - name: Build the bundled export
@@ -160,16 +181,25 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag }}
         run: python3 packages/desktop/scripts/release-environment.py production --tag "$RELEASE_TAG" >> "$GITHUB_ENV"
       - name: Install Node
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install Node again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
       - name: Install npm
-        run: npm install --global npm@11.21.0
+        run: *install-npm
       - name: Install dependencies
-        run: npm ci
+        run: npm ci || npm ci
       - name: Install Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Build workspace packages
         run: npm run build
       - name: Build the bundled export with the updater on
@@ -238,6 +268,15 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
       - name: Install Node
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install Node again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc

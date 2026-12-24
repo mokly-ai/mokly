@@ -16,14 +16,15 @@ view at the left. The tree takes the panel's full width: 312px, or 284px below
 1180px.
 
 A separator that the reader drags splits Inspect's height between the tree and
-the details below it: Selection, Props, and Usage. The details scroll apart
-from the tree, so a new selection scrolls them to the Selection section.
+the details below it, which Selection fills. The details scroll apart from the
+tree, so a new selection scrolls them to the Selection section.
 
 - The split starts with one half of the panel's body for the tree's region.
 - The tree's region takes its share of the height, whatever the number of its
   open rows, so the reader can move the separator below the last row.
-- The separator keeps the tree's head and three rows above it, and the head of
-  the Selection section below it.
+- The separator keeps the tree's head and three rows above it, and the
+  [strip](./mokly-component-inspector-design.md#selection) of the Selection
+  section, 36px high, below it.
 - Up and Down move the separator by 16px, Home and End move it to its bounds,
   and a double-click restores the starting share of one half.
 - The separator's grip turns accent-colored while it is hovered,

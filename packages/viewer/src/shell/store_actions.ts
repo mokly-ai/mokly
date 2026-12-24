@@ -5,14 +5,14 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { ViewerSelection } from "../host/types.js";
 import { viewHref } from "../navigation/routes.js";
 
+import { inCompactLayout } from "./canvas_layout.js";
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
 import {
   disclosureStorageKey,
   encodeDisclosureMap,
 } from "./disclosure_storage.js";
-import { toggledFilter } from "./frames_filter.js";
-import { NARROW_SHELL } from "./layout_breakpoint.js";
+import { toggledFilter, withSchemeToggle } from "./frames_filter.js";
 import { navigationFiltering } from "./nav_model.js";
 import {
   folderRevealPath,
@@ -20,7 +20,6 @@ import {
   folderRevealSelection,
 } from "./nav_reveal.js";
 import type { NavSectionNode } from "./nav_tree.js";
-import { clearTagTerm, parseSearchQuery, setTagTerm } from "./search_query.js";
 import type { ShellBrowserActions } from "./store_browser.js";
 import type { ShellStore } from "./store_context.js";
 import { withFilterSelection } from "./store_filters.js";
@@ -28,6 +27,7 @@ import type { ShellHostActions } from "./store_host.js";
 import { inspectSplitActions } from "./store_inspect_split.js";
 import { panelTabActions, type PanelTabControl } from "./store_panel_tab.js";
 import { panelWidthActions } from "./store_panel_width.js";
+import { searchActions } from "./store_search.js";
 import { openDisclosures, type ShellState } from "./store_state.js";
 import { forget, persist } from "./store_storage.js";
 
@@ -76,6 +76,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     ...panelTabActions(input.setState, input.panelTab),
     ...inspectSplitActions(input),
     ...panelWidthActions(input),
+    ...searchActions({ ...input, updateSelection }),
     collapseAll() {
       input.setState((current) => {
         const disclosures = Object.fromEntries(
@@ -122,7 +123,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
         );
         if (proposal) input.propose(proposal.selection, proposal.rawQuery);
       }
-      const sheet = catalogueSheetShown();
+      const sheet = inCompactLayout();
       input.setState((current) => {
         const selection = input.embedded
           ? current.selection
@@ -167,18 +168,22 @@ export function shellStore(input: StoreActionsInput): ShellStore {
       });
     },
     toggleFrame(name, checked) {
-      const { frames, selection } = input.stateRef.current;
-      const next = toggledFilter(frames, selection.viewport, name, checked);
-      if (next.viewport !== selection.viewport) {
-        const axes = { viewport: next.viewport };
-        if (input.embedded) input.propose(axes, undefined, true);
-        else updateSelection(axes);
+      if (name === "light" || name === "dark") {
+        // A scheme step may switch both toggles in the same event.
+        input.setState((current) => withSchemeToggle(current, name, checked));
+        return;
       }
-      if (
-        next.schemes.dark !== frames.dark ||
-        next.schemes.light !== frames.light
-      )
-        input.setState((current) => ({ ...current, frames: next.schemes }));
+      const { frames, selection } = input.stateRef.current;
+      const { viewport } = toggledFilter(
+        frames,
+        selection.viewport,
+        name,
+        checked,
+      );
+      if (viewport === selection.viewport) return;
+      const axes = { viewport };
+      if (input.embedded) input.propose(axes, undefined, true);
+      else updateSelection(axes);
     },
     showPanelTab(panelShown) {
       input.setState((current) =>
@@ -208,10 +213,6 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     setNavScroll(value) {
       input.setState((current) => ({ ...current, navScroll: value }));
     },
-    setSearch(value) {
-      const query = parseSearchQuery(value);
-      updateSelection({ search: query.freeText, tags: query.tags }, value);
-    },
     setSheet(sheet) {
       input.setState((current) =>
         current.sheet === sheet
@@ -222,13 +223,6 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     setSheetExpanded(expanded) {
       input.setState((current) => ({ ...current, sheetExpanded: expanded }));
     },
-    setTagPicker(open, index = input.stateRef.current.tagPickerIndex) {
-      input.setState((current) => ({
-        ...current,
-        tagPickerIndex: index,
-        tagPickerOpen: open,
-      }));
-    },
     settleComparisonIntent(installation) {
       input.setState((current) =>
         current.comparisonIntent && current.routeInstallation === installation
@@ -238,16 +232,6 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     },
     setView(value) {
       updateSelection({ view: value });
-    },
-    toggleTag(tag) {
-      const current = input.stateRef.current;
-      const selected = current.selection.tags.includes(tag.toLowerCase());
-      const nextQuery = selected
-        ? clearTagTerm(current.query, tag)
-        : setTagTerm(current.query, tag);
-      const query = parseSearchQuery(nextQuery);
-      updateSelection({ search: query.freeText, tags: query.tags }, nextQuery);
-      input.setState((state) => ({ ...state, tagPickerOpen: false }));
     },
   };
 }
@@ -268,13 +252,6 @@ export function persistDisclosures(
       return;
     }
   }
-}
-
-/** Whether the catalogue is a sheet of the compact layout at the current width. */
-function catalogueSheetShown(): boolean {
-  return (
-    typeof window !== "undefined" && window.matchMedia(NARROW_SHELL).matches
-  );
 }
 
 function copyText(text: string): void {

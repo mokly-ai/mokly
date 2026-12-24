@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { attribute, byTag, markupLabel, one } from "./helpers/html.js";
+import { attribute, byClass, byTag, markupLabel, one } from "./helpers/html.js";
 import { NOT_FOUND_PAGE, ROUTES } from "./helpers/published-routes.js";
 import { anchors, builtPage, byId } from "./helpers/site-output.js";
 
 const MAIN_LINKS = [
   ["Docs", "/docs/"],
   ["Changelog", "/changelog/"],
+  ["Gallery", "/gallery/"],
   ["Pricing", "/pricing/"],
   ["GitHub", "https://github.com/mokly-ai/mokly"],
 ] as const;
@@ -16,6 +17,7 @@ const FOOTER_LINKS = [
   ["Home", "/"],
   ["Docs", "/docs/"],
   ["Changelog", "/changelog/"],
+  ["Gallery", "/gallery/"],
   ["Pricing", "/pricing/"],
   ["Terms", "/terms/"],
   ["Privacy", "/privacy/"],
@@ -65,6 +67,7 @@ for (const { route } of ROUTES) {
       );
     }
 
+    assert.equal(byClass(header, "site-avatar").length, 0, "header avatars");
     assert.equal(
       byTag(header, "button").filter(
         (button) => attribute(button, "aria-controls") === "site-menu",

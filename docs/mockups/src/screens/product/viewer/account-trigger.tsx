@@ -2,7 +2,10 @@ import { sample } from "../../../fixtures/product";
 import { Action } from "../page-parts";
 
 /** The drawing of the open account menu, which the avatar and More open. */
-export const accountMenuPath = "product/viewer/standalone/account-menu";
+export const accountMenuPath = "app/viewer/menus/account-menu";
+
+/** The drawing of sign in, which Sign in opens. */
+export const signInPath = "app/account/sign-in";
 
 /**
  * What the bar calls the reader, and the initials of the avatar that stands
@@ -16,6 +19,12 @@ export interface AccountLabel {
   whole?: string;
   initials: string;
 }
+
+/** The account of a drawing whose reader is not signed in. */
+export const signedOut = "signed-out";
+
+/** Who the bar draws in its account slot: the reader, or nobody signed in. */
+export type DrawnAccount = AccountLabel | typeof signedOut;
 
 /** A reader who has set a display name: called by it, with its initials. */
 export function namedReader(person: {
@@ -113,5 +122,34 @@ export function AccountTrigger({
       />
       <ReaderAvatar initials={account.initials} />
     </span>
+  );
+}
+
+/**
+ * What stands in the full bar's account slot: the reader's avatar, or Sign in
+ * for a reader who is not signed in, as a secondary Button beside Share.
+ */
+export function AccountControl({
+  account,
+  to,
+  disabled = false,
+}: {
+  account: DrawnAccount;
+  /** The catalogue entry the avatar opens. A published slot opens none. */
+  to?: string;
+  disabled?: boolean;
+}) {
+  return account === signedOut ? (
+    <Action
+      instance="viewer-sign-in"
+      label="Sign in"
+      tone="secondary"
+      size="sm"
+      singleLine
+      to={to === undefined ? undefined : signInPath}
+      disabled={disabled}
+    />
+  ) : (
+    <AccountTrigger account={account} to={to} disabled={disabled} />
   );
 }

@@ -1,15 +1,17 @@
 import type { Publication, PullRequest } from "../../api/types";
 import type { PublicationRef } from "../../data/publications";
 import { agentStageShows } from "../../viewer/agent-stage";
-import {
-  buildReference,
-  buildReferenceLabel,
-  buildSlot,
-} from "../../viewer/build-state";
+import { buildReference, buildReferenceLabel } from "../../viewer/build-state";
 import type { BuildWatch } from "../../viewer/build-watch";
 import type { ViewerEntry } from "../../viewer/entry";
-import type { PillShows } from "../../viewer/pill";
-import { refLabel, refOf } from "../../viewer/resolution";
+import type { PillStatus } from "../../viewer/pill";
+import {
+  refLabel,
+  refOf,
+  shortSha,
+  uploadedFor,
+} from "../../viewer/resolution";
+import type { ViewSandboxStage } from "../../viewer/view-sandbox";
 
 /** What the chrome says about the reference and publication it is showing. */
 export interface ChromeSubject {
@@ -29,12 +31,11 @@ export interface ChromeSubject {
   missing: boolean;
   resolving: boolean;
   /**
-   * What the slot says in place of a publication's state: a build's, the
-   * state its switcher row would read, with no SHA, because a build is not a
-   * publication; or an agent branch's, which the decision that chose its
-   * stage gives, so the pill says what the stage shows.
+   * What the pill shows in place of a publication's short SHA: a build's
+   * head, an agent branch's, which the decision that chose its stage gives,
+   * or a view sandbox's head, so the pill names what the stage shows.
    */
-  status?: { state?: PillShows; detail: string; sha?: string };
+  status?: PillStatus;
 }
 
 /**
@@ -52,19 +53,21 @@ interface NamedPullRequest {
 /**
  * Which pull request produced what the stage is showing.
  *
- * The publication carries its own: the address a check link opens, and the one
- * a reference alias is replaced by, name a publication and no reference at all,
- * so reading the pull request from the address would leave every immutable link
- * unable to say which review it belongs to. An alias that has not resolved to a
+ * The publication carries its own: a branch's address and a publication's
+ * address name no pull request, so reading it from the address would leave them
+ * unable to say which review they belong to. An alias that has not resolved to a
  * publication yet — and one whose pull request has never published — has only
  * the reference's own observation, which is what keeps that address named while
- * it waits.
+ * it waits. An address that shows the publication that another reference
+ * uploaded for the same commit keeps its own name.
  */
 function namedPullRequest(
   publication?: Publication,
   addressed?: PullRequest,
+  ref?: PublicationRef,
 ): NamedPullRequest | undefined {
-  const observed = publication?.pullRequest ?? addressed;
+  const own = publication && uploadedFor(publication, ref);
+  const observed = (own ? publication.pullRequest : null) ?? addressed;
   if (!observed) return undefined;
   return {
     number: observed.number,
@@ -74,6 +77,19 @@ function namedPullRequest(
     author: observed.author ?? undefined,
     url: observed.url,
   };
+}
+
+/**
+ * What the pill shows of a view sandbox: the short SHA of the head that it
+ * checked out, and none before its first checkout or without a sandbox.
+ */
+function viewSandboxPill(stage: ViewSandboxStage): PillStatus {
+  const sandbox =
+    stage.kind === "live" || stage.kind === "starting"
+      ? stage.sandbox
+      : undefined;
+  const sha = shortSha(sandbox?.headSha ?? null);
+  return sha ? { sha } : {};
 }
 
 /**
@@ -104,15 +120,9 @@ export function chromeSubject(input: {
       status: agentStageShows(entry).pill,
     };
   }
-  const ref =
-    publicationRef ??
-    (publication
-      ? refOf(publication)
-      : entry.kind === "unpublished"
-        ? entry.reference
-        : undefined);
+  const ref = publicationRef ?? (publication && refOf(publication));
   const resolving = entry.kind === "loading" || entry.kind === "redirect";
-  const pull = namedPullRequest(publication, pullRequest);
+  const pull = namedPullRequest(publication, pullRequest, publicationRef);
   const named = pull
     ? "#" + pull.number + " " + pull.title
     : ref
@@ -124,29 +134,20 @@ export function chromeSubject(input: {
     ref,
     author: pull?.author,
     pullRequestUrl: pull?.url,
-    unpublished: entry.kind === "unpublished",
+    unpublished: entry.kind === "unpublished" || entry.kind === "view-sandbox",
     missing: entry.kind === "missing",
     resolving,
+    ...(entry.kind === "view-sandbox"
+      ? { status: viewSandboxPill(entry.sandbox) }
+      : {}),
   };
 }
 
 /**
- * What the slot says while a build is read, or after its first read failed.
- * While the read runs no state is known, so the pill waits with its mark.
- */
-const buildReads = {
-  idle: { detail: "Loading" },
-  loading: { detail: "Loading" },
-  missing: { state: "failed", detail: "Build unavailable" },
-  error: { state: "failed", detail: "Build couldn’t load" },
-} as const;
-
-/**
  * The chrome for a build in the stage. Once read, the build names its own
- * branch or pull request — with number, title and author — beside the state
- * its switcher row would read. Until then a build address names This build,
- * a reference showing its build keeps the reference's own name, and the
- * standalone entry, whose address names no reference, names none.
+ * branch or pull request — with number, title and author — and the short SHA
+ * of its head. Until then a build address names This build,
+ * and a reference showing its build keeps the reference's own name.
  */
 function buildSubject(
   route: boolean,
@@ -163,7 +164,7 @@ function buildSubject(
       ref: buildReference(build),
       author: build.pullRequest?.author ?? undefined,
       pullRequestUrl: build.pullRequest?.url,
-      status: buildSlot(build),
+      status: { sha: shortSha(build.headSha) },
     };
   }
   const pull = route ? undefined : namedPullRequest(undefined, pullRequest);
@@ -178,6 +179,6 @@ function buildSubject(
     ref: route ? undefined : publicationRef,
     author: pull?.author,
     pullRequestUrl: pull?.url,
-    status: buildReads[watch?.status ?? "loading"],
+    status: {},
   };
 }

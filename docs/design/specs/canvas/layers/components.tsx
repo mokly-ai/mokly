@@ -4,9 +4,9 @@ import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { WelcomeElementStage } from "../elements/parts/stage.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import { WELCOME_INSTANCES } from "../parts/instance_records.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 
 import { LAYERS_PAGES as L } from "./parts/destinations.js";
-import { layersMetadata } from "./parts/metadata.js";
 
 /**
  * The Toolbar's first Action selected on a Mobile · Light frame that gives
@@ -24,7 +24,7 @@ function Components({ viewport }: { viewport: ArtboardViewport }) {
       panel={
         <WelcomeInspect
           design={L.layersComponents}
-          initial="selection"
+          initial
           selected="primary"
           elementDetails="unavailable"
         />
@@ -37,7 +37,7 @@ function Components({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const layersComponentsScreen = defineScreen({
-  ...layersMetadata,
+  ...canvasDesignMetadata,
   description:
     "A frame that gives no element details, with the Toolbar's first Action selected: the Layers tree lists component rows alone, each under the component that holds it on the page, as the usage ranges nest, so the Toolbar's row opens around the selected Action's row. The tree's head and the Selection section each say that element details are not available for this frame. On a phone, the Inspect sheet at its first height holds the same tree and section, and the canvas pans the selected Action and its tags above the sheet.",
   ...artboards({

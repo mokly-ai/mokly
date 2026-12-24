@@ -15,32 +15,41 @@ that every library component follows.
 
 ## Components And Saved Examples
 
-Each row defines parent `design/library/{group}/{slug}` and its variant entries
+Each row defines parent `viewer/{group}/{slug}` and its variant entries
 under the same rules as the
 [library inventory](./mokly-design-component-library.md#components-and-saved-examples).
 
-| Group / slug              | Variant names                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| canvas / canvas-frame     | `desktop-light`, `mobile-dark`, `dimmed`, `component`, `document`, `swipe`, `before`                         |
-| canvas / zoom-pill        | `fitted`, `zoomed`, `fit`                                                                                    |
-| canvas / selection        | `action`, `toolbar`, `small`, `frame`, `remote`                                                              |
-| canvas / pointer          | `mouse`, `touch`                                                                                             |
-| canvas / cursor           | `person`, `flipped`, `agent`                                                                                 |
-| chrome / row-readers      | `one`, `two`, `overflow`                                                                                     |
-| canvas / swipe-divider    | `centred`, `moved`                                                                                           |
-| panels / floating-panel   | `catalogue`, `panel`, `sheet`                                                                                |
-| panels / panel-tabs       | `changed`, `unchanged`, `document`, `host-tabs`, `host-tabs-narrow`, `host-tabs-sheet`, `host-tabs-overflow` |
-| panels / phone-dock       | `browse`, `inspect`, `host`, `home`                                                                          |
-| panels / change-stepper   | `first`, `second`                                                                                            |
-| panels / compare-modes    | `current`, `side-by-side`, `swipe`, `added`                                                                  |
-| inspector / frames-filter | `screen`, `component`, `light-only`, `dark-hidden`                                                           |
-| inspector / box-model     | `action`, `toolbar`                                                                                          |
+| Group / slug              | Variant names                                                                                                         |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| canvas / canvas-frame     | `desktop-light`, `mobile-dark`, `dimmed`, `component`, `document`, `swipe`, `before`                                  |
+| canvas / zoom-pill        | `fitted`, `zoomed`, `hover`, `fit`                                                                                    |
+| canvas / selection        | `action`, `toolbar`, `small`, `frame`, `remote`                                                                       |
+| canvas / pointer          | `mouse`, `touch`                                                                                                      |
+| canvas / cursor           | `person`, `flipped`, `agent`                                                                                          |
+| chrome / row-readers      | `one`, `two`, `overflow`                                                                                              |
+| canvas / swipe-divider    | `centred`, `moved`                                                                                                    |
+| panels / floating-panel   | `catalogue`, `panel`, `sheet`                                                                                         |
+| panels / panel-tabs       | `changed`, `hover`, `unchanged`, `document`, `host-tabs`, `host-tabs-narrow`, `host-tabs-sheet`, `host-tabs-overflow` |
+| panels / phone-dock       | `browse`, `inspect`, `host`, `keys`, `home`                                                                           |
+| panels / change-stepper   | `first`, `second`                                                                                                     |
+| panels / compare-modes    | `current`, `side-by-side`, `swipe`, `added`                                                                           |
+| inspector / frames-filter | `screen`, `component`, `light-only`, `dark-hidden`                                                                    |
+| inspector / box-model     | `action`, `toolbar`                                                                                                   |
+| keys / key-cap            | `letter`, `shift`, `shift-other`, `command`, `control`, `named`                                                       |
+| keys / key-tooltip        | `zoom-in`, `fit`, `fit-other`, `tab`                                                                                  |
+| keys / key-sheet          | `apple`, `other`, `off`                                                                                               |
+| keys / keys-button        | `pill`, `dock`                                                                                                        |
 
 The samples render light only, in the Canvas palette of `@mokly/ui`, as the
 root of a Canvas artboard declares it. A static sample runs no script, so each
 control links to the Canvas artboard that shows its outcome, and a control
 without a destination is a picture of itself. The Frames filter's toggles and
-its switch are native controls that work in place.
+its switch, and the key sheet's switch, are native controls that work in
+place. The keyboard parts of the `keys` group draw the
+[key sheet](./mokly-shell-key-sheet.md), its button and the key hints. They
+take a group of their own, because a group index holds at most five
+components. Their key list is the one of the
+[key table](./mokly-shell-keys.md#key-table).
 
 ## Data, Slots And Controls
 
@@ -63,9 +72,13 @@ its switch are native controls that work in place.
    Dark, and its label adds `Light only` after its name, in a lighter weight.
    A dimmed frame draws the frame that is not active, as
    [Dimmed Frames](./mokly-shell-canvas-active-frame.md#dimmed-frames) says.
-2. **Zoom pill:** zoom in percent, presentation `pill/fit`, and optional Zoom
-   out, Zoom in and Fit destinations. Controls: zoom and presentation. The
-   `fit` presentation is Fit alone, as the phone dock holds it.
+2. **Zoom pill:** zoom in percent, presentation `pill/fit`, optional Zoom
+   out, zoom level, Zoom in and Fit destinations, and an optional hovered
+   control `zoom-out/zoom-in/actual-size/fit`. Controls: zoom, presentation
+   and the hovered control. The zoom level is the Zoom to 100% control, named
+   `Zoom to 100%, now {zoom}%`. Each control names its key in
+   `aria-keyshortcuts`, and the hovered one draws its key tooltip. The `fit`
+   presentation is Fit alone, as the phone dock holds it.
 3. **Selection:** name, width and height, optional padding and border, the
    selected kind `instance/frame/element`, an under-the-pointer flag, an
    optional destination, and another person's name and colour
@@ -98,18 +111,22 @@ its switch are native controls that work in place.
    host's tabs after them, each with an id, a label and an optional
    destination, the selected tab's id, and an optional size step
    `wide/narrow/sheet`: the floating panel, the panel below the 73.75rem
-   step, or a 390px phone's panel sheet. Controls: selected tab and size step.
+   step, or a 390px phone's panel sheet. A tab can name its key, and an
+   optional hovered tab's id draws that tab's key tooltip. Controls: selected
+   tab and size step.
    The selected tab draws a rule under its label, and every label keeps the
    width of its bold form. Tabs that pass the strip's width scroll sideways,
    an edge past which tabs stand fades out, and the strip opens scrolled to
    show the selected tab whole.
 8. **Phone dock:** optional current tab `browse/inspect/changes/host`, a host
-   tab's label, optional zoom, and the Catalogue, tab and Fit destinations.
+   tab's label, optional zoom, the Catalogue, tab and Fit destinations, and
+   an optional Keyboard shortcuts button with its destination.
    Slot: `hostIcon`, the host tab's icon. Control: current tab. The tab's
    control draws the tab's glyph and name, or the host tab's icon and label,
    and the glyph of the Browse tab is an open eye. Without a tab the dock
    holds Catalogue alone. Without a zoom it holds no Fit, as while the canvas
-   holds no section.
+   holds no section or a fixed document.
+   The Keyboard shortcuts button ends the dock of a narrow window on a computer, and a phone's dock has none.
 9. **Change stepper:** the shown change's position and the total of changes,
    from 1 to 999, and optional Previous change and Next change destinations.
    Controls: position and total. The first change's Previous change and the
@@ -147,6 +164,25 @@ its switch are native controls that work in place.
     and a colour, and the number of avatars from 1 to 4, two by default.
     Control: avatars. It draws the first avatars, each the initials of the
     name, and the count of the rest, at the end of a catalogue row.
+15. **Keyboard shortcuts button:** presentation `pill/dock`, an optional
+    destination, and a hover flag. Controls: presentation and hover. It
+    draws the button named `Keyboard shortcuts` with its keyboard glyph:
+    beside the zoom pill in the pill's surface, or as a 44px control of the
+    dock. Under the hover, it draws its key tooltip with `?`.
+16. **Key sheet:** platform `apple/other`, the Single-key shortcuts state, and
+    an optional close destination. Controls: platform and the switch state.
+    It draws the modal sheet: its head with `Keyboard shortcuts` and Close,
+    the switch on its own row, and every key of a standalone shell by group,
+    in two columns, or one on a narrow sheet. With the switch off, each
+    single-character key dims.
+17. **Key cap:** one key as a list of its modifiers and its key, and platform
+    `apple/other`. Control: platform. It draws a cap for each key, with `⌘`,
+    `⌃` and `⇧` on Apple's platforms and the words Ctrl and Shift on the
+    others. A single-character key carries the mark that the key sheet dims.
+18. **Key tooltip:** a control's label, its key, platform `apple/other`, and
+    side `above/below`. Controls: label, platform and side. It draws the
+    label and the key cap on the ink fill, above or below the control, and
+    assistive technology skips it.
 
 ## Related Docs
 
@@ -155,3 +191,4 @@ its switch are native controls that work in place.
 - [Canvas design inventory](./mokly-shell-canvas-inventory.md)
 - [Shell canvas stage](./mokly-shell-canvas-stage.md)
 - [Layers tree](./mokly-viewer-layers.md)
+- [Shell key sheet](./mokly-shell-key-sheet.md)

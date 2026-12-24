@@ -7,6 +7,7 @@
 
 import { expect } from "@playwright/test";
 
+import { searchCatalogue, searchField } from "./catalogue_search.js";
 import {
   consumerSource,
   consumerTitled,
@@ -55,6 +56,8 @@ for (const mobile of [false, true]) {
     // Open two nested folders and close the current entry's own folder: an
     // update must neither reveal the route nor restore a default disclosure.
     for (const folder of [
+      "specs:branch",
+      "components:branch",
       "specs:branch/consumers",
       "specs:branch/moves",
       "components:branch/moves",
@@ -108,12 +111,12 @@ for (const mobile of [false, true]) {
     for (const row of originalRows)
       expect(await row.evaluate((node) => node.isConnected)).toBe(true);
 
-    await page.locator("[data-mokly-search]").fill("Consumer");
+    await searchCatalogue(page, "Consumer");
     const searched = await navigationState(page);
     await publish("Consumer screen");
     await expect(page.locator(".mbk-nav-filter-count")).toHaveText("0");
     expect(await navigationState(page)).toEqual(searched);
-    await expect(page.locator("[data-mokly-search]")).toBeFocused();
+    await expect(searchField(page)).toBeFocused();
     await expect(status).toHaveText("Unmodified");
     await expect(status).toBeVisible();
     emulation.set("unavailable");

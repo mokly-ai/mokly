@@ -23,9 +23,9 @@ rewrite rules.
 | `/404.html`, `/view/`                                                                        | 200 / 404 | `404.html`                              | the same stub; `/view/` has no entry and returns 404                              |
 | `/mokly-viewer/index.json`                                                                   | live      | file                                    | the catalogue index v11                                                           |
 | `/mokly-viewer/deployment.json`                                                              | absent    | file                                    | the deployment file v1                                                            |
-| `/mokly-viewer/entries/<family path>.json`                                                   | live      | one file per current family             | the family file, entry detail v5                                                  |
+| `/mokly-viewer/entries/<family path>.json`                                                   | live      | one file per current family             | the family file, entry detail v6                                                  |
 | `/mokly-viewer/diffs/generations/<generation>/`                                              | live      | absent                                  | the generation root: 204 while Serve retains it                                   |
-| `/mokly-viewer/diffs/generations/<generation>/entries/<entry path>.json`                     | live      | one file per removed entry              | the historical file, entry detail v5                                              |
+| `/mokly-viewer/diffs/generations/<generation>/entries/<entry path>.json`                     | live      | one file per removed entry              | the historical file, entry detail v6                                              |
 | `/mokly-viewer/live.json`                                                                    | live      | absent                                  | the live descriptor v3: the render capability                                     |
 | `/mokly-viewer/build.json`                                                                   | live      | absent                                  | the build state v1 under the [build state contract](./mokly-serve-build-state.md) |
 | `/mokly-viewer/events`                                                                       | live      | absent                                  | the event stream: one message per publication                                     |
@@ -159,7 +159,7 @@ route's detail files under the
 [route fetch rules](./mokly-shell-fences.md#fetch-and-fences),
 requires one `revision` on all of them at or above the message id,
 and adopts them in one store commit: the navigation, the Changes marks,
-Usage, and the inspector update in place, and only the mounted frames
+Used by, and the inspector update in place, and only the mounted frames
 whose `documentKey` in the refreshed details changed reload, whether a frame
 shows a screen or component view, a page, a document, or a use-case step.
 Every stage frame shows the routed entry, its variant set or a use-case step,

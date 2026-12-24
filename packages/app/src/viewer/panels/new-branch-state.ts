@@ -4,16 +4,17 @@ import type { AgentBranchCreated } from "../../data/agent-branches";
 import {
   createAgentBranch,
   listStartBranches,
-  suggestAgentBranchName,
 } from "../../data/agent-branches";
 import { useResource } from "../../data/use-resource";
 import type { Resource } from "../../data/use-resource";
 import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 import type { Write } from "../../settings/write";
+import { withContext } from "../agent/message-context";
 import { defaultModelChoice } from "../agent/model";
 import type { ModelChoice } from "../agent/model";
 import { noteSpent, sendRefusal } from "../agent/refusals";
 import type { SendRefusal, Spent } from "../agent/state";
+import type { MessageContextState } from "../agent/use-message-context";
 
 import { startBranch, startRows } from "./start-from";
 import type { StartPage, StartRow } from "./start-from";
@@ -38,8 +39,8 @@ export interface NewBranchDraft {
 
 /**
  * The New branch dialog's own state: the first message, the model choice, the
- * branch that the reader picks in the Start from list and its search, the
- * proposed name of the new branch, and the one write that starts the branch.
+ * branch that the reader picks in the Start from list and its search, and the
+ * one write that starts the branch.
  */
 export interface NewBranchState {
   message: string;
@@ -54,14 +55,14 @@ export interface NewBranchState {
   /** The rows of the Start from list for the search. */
   rows: Resource<readonly StartRow[]>;
   reloadRows: () => void;
-  /** The proposed name, read when the dialog opens. */
-  name: Resource<string>;
   create: Write;
   send: () => void;
   /** A refusal of the start that the dialog answers in its own way. */
   refusal: SendRefusal | undefined;
   /** What a notice's way on keeps for the next opening. */
   draft: NewBranchDraft;
+  /** The context of the stage under the dialog, which Create gives. */
+  context: MessageContextState;
 }
 
 /** Read the start branches for one search, with the time of the answer. */
@@ -83,19 +84,16 @@ export function useNewBranch(input: {
   onSpent: (spent: Spent) => void;
   /** What a notice's way on kept for this opening, if anything. */
   kept: NewBranchDraft | undefined;
+  context: MessageContextState;
 }): NewBranchState {
-  const { projectId, named, onStarted, onSpent, kept } = input;
+  const { projectId, named, onStarted, onSpent, kept, context } = input;
+  const { context: given, sent } = context;
   // The dialog mounts when it opens, so a kept draft fills it once.
   const [message, setMessage] = useState(kept?.message ?? "");
   const [model, setModel] = useState(kept?.model ?? defaultModelChoice);
   const [picked, setPicked] = useState(kept?.picked);
   const [query, setQuery] = useState("");
   const search = query.trim();
-  // The dialog mounts when it opens, so each opening reads a new name.
-  const name = useResource(
-    () => suggestAgentBranchName(projectId).then((answer) => answer.name),
-    "new-branch-name:" + projectId,
-  );
   const all = useResource(
     readBranches(projectId, ""),
     "start-branches:" + projectId,
@@ -140,25 +138,35 @@ export function useNewBranch(input: {
   // Create refuses a blank message and a start branch that no read names
   // through its own disabled state, so the write can always be sent.
   const create = useWrite(nothingToDo, alwaysSendable);
-  const proposed = name.state.status === "ready" ? name.state.value : undefined;
   const send = useCallback(() => {
     if (start === undefined || message.trim() === "") return;
-    void create.run(async () =>
-      onStarted(
-        await noteSpent(
-          createAgentBranch(projectId, {
-            startBranch: start,
-            message,
-            // The first message carries the composer's model and effort.
-            model: model.model,
-            effort: model.effort,
-            ...(proposed === undefined ? {} : { name: proposed }),
-          }),
-          onSpent,
-        ),
-      ),
-    );
-  }, [create, onStarted, onSpent, projectId, start, message, model, proposed]);
+    void create.run(async () => {
+      const created = await noteSpent(
+        createAgentBranch(projectId, {
+          startBranch: start,
+          message,
+          // The first message carries the stage's context, and the
+          // composer's model and effort.
+          ...withContext(given),
+          model: model.model,
+          effort: model.effort,
+        }),
+        onSpent,
+      );
+      sent();
+      onStarted(created);
+    });
+  }, [
+    create,
+    onStarted,
+    onSpent,
+    projectId,
+    start,
+    message,
+    model,
+    given,
+    sent,
+  ]);
 
   return {
     message,
@@ -171,10 +179,10 @@ export function useNewBranch(input: {
     setQuery,
     rows,
     reloadRows: from.state.status === "error" ? from.reload : read.reload,
-    name: name.state,
     create,
     send,
     refusal: create.error && sendRefusal(create.error),
     draft: { message, model, picked },
+    context,
   };
 }

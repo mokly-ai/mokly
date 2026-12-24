@@ -9,11 +9,12 @@
 
 import { expect, type Page } from "@playwright/test";
 
-import { changesPanel } from "./changes_tab_ui.js";
+import { openSearch } from "./catalogue_search.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import { comparisonFrames, type modeButton } from "./comparison_ui.js";
 import { passRenderingUpdates } from "./page_settling.js";
 import { openPanelTab } from "./panel_actions.js";
+import { changesPanel } from "./panel_parts.js";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -69,7 +70,7 @@ test("a key typed in the search field types its digit and selects no mode", asyn
   page,
 }) => {
   await openChanges(page, comparisonPaths.changed);
-  const search = page.getByRole("searchbox", { name: "Search catalogue" });
+  const search = await openSearch(page);
   await search.click();
   await page.keyboard.press("3");
   // The field and the tiles render the same key press together.

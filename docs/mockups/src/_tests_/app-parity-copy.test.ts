@@ -41,6 +41,7 @@ const noticeHomes: Record<
     file: "screens/account/entry-screen.tsx",
     quoted: false,
   },
+  signUpsClosed: { file: "screens/account/entry-copy.ts", quoted: true },
 };
 
 /**

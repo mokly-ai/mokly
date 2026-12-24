@@ -20,7 +20,7 @@ export function ChooseRepositoryPrivateScreen(_props: { viewport: Viewport }) {
     <ChooseRepositoryPage
       state="default"
       choice={ownerChosePrivate}
-      screen="product/account/choose-repository/private"
+      screen="app/account/choose-repository/private"
     />
   );
 }
@@ -33,7 +33,7 @@ export function ChooseRepositoryPrivateOpeningScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       choice={{ ...ownerChosePrivate, upgrade: "opening" }}
-      screen="product/account/choose-repository/private/opening"
+      screen="app/account/choose-repository/private/opening"
     />
   );
 }
@@ -46,7 +46,7 @@ export function ChooseRepositoryPrivateRefusedScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       choice={{ ...ownerChosePrivate, upgrade: "refused" }}
-      screen="product/account/choose-repository/private/refused"
+      screen="app/account/choose-repository/private/refused"
     />
   );
 }
@@ -62,7 +62,7 @@ export function ChooseRepositoryPrivateOpensSoonScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       choice={{ ...ownerChosePrivate, upgrade: "opens-soon" }}
-      screen="product/account/choose-repository/private/opens-soon"
+      screen="app/account/choose-repository/private/opens-soon"
     />
   );
 }
@@ -80,7 +80,7 @@ export function ChooseRepositoryPrivateDesktopScreen(_props: {
       state="default"
       choice={ownerChosePrivate}
       host="window"
-      screen="product/account/choose-repository/private/desktop"
+      screen="app/account/choose-repository/private/desktop"
     />
   );
 }
@@ -98,7 +98,7 @@ export function ChooseRepositoryPrivateDesktopTeamScreen(_props: {
       state="default"
       choice={{ ...ownerChosePrivate, plan: "team" }}
       host="window"
-      screen="product/account/choose-repository/private/desktop/team"
+      screen="app/account/choose-repository/private/desktop/team"
     />
   );
 }
@@ -114,7 +114,7 @@ export function ChooseRepositoryPrivateMemberScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       choice={{ ...ownerChosePrivate, role: "member" }}
-      screen="product/account/choose-repository/private/member"
+      screen="app/account/choose-repository/private/member"
     />
   );
 }
@@ -125,7 +125,7 @@ export function ChooseRepositoryTeamScreen(_props: { viewport: Viewport }) {
     <ChooseRepositoryPage
       state="default"
       choice={{ visibility: planDefault("team"), plan: "team", role: "owner" }}
-      screen="product/account/choose-repository/private/team"
+      screen="app/account/choose-repository/private/team"
     />
   );
 }

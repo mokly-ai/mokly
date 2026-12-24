@@ -10,15 +10,16 @@ import {
 } from "@mokly/viewer";
 import type {
   CatalogueReadModel,
-  EntryDetailV5,
+  EntryDetailV6,
   MoklyViewerHandle,
   MoklyViewerProps,
+  ViewerHostKey,
   ViewerSelection,
   ViewerTheme,
 } from "@mokly/viewer";
 
 import { CATALOGUE_INDEX_VERSION } from "../src/catalogue/index_reader.js";
-import type { MarkerTarget } from "../src/shell/frame_marker_elements.js";
+import type { MarkerTarget } from "../src/shell/host_targets.js";
 
 import { browserDetails } from "./browser_details.js";
 import { harnessHostTab, type HarnessHostTab } from "./browser_host_tab.js";
@@ -38,11 +39,13 @@ interface HostOptions {
   topBarCenter?: boolean;
   /** The host's tabs of the right panel, in the strip's order. */
   hostTabs?: readonly HarnessHostTab[];
+  /** Keys whose callbacks select one of the host's tabs. */
+  hostKeys?: readonly (Omit<ViewerHostKey, "run"> & { tab: string })[];
 }
 interface Host {
   root: Root;
   props: MoklyViewerProps;
-  details: Record<string, EntryDetailV5>;
+  details: Record<string, EntryDetailV6>;
   ref: { current: MoklyViewerHandle | null };
   events: { name: string; value: unknown }[];
   render(): void;
@@ -57,8 +60,8 @@ const data = (
     fixture: {
       index: CatalogueReadModel;
       details: {
-        current: Record<string, EntryDetailV5>;
-        removed: Record<string, EntryDetailV5>;
+        current: Record<string, EntryDetailV6>;
+        removed: Record<string, EntryDetailV6>;
       };
       baseUrl: string;
     };
@@ -201,6 +204,15 @@ const start = (id: string, options: HostOptions = {}) => {
       ...host.props.slots,
       hostTabs: options.hostTabs.map(harnessHostTab),
     };
+  if (options.hostKeys)
+    host.props.hostKeys = options.hostKeys.map((key) => ({
+      ...key,
+      run: () => {
+        host.props.panelTab = key.tab;
+        host.render();
+        ref.current?.showPanel();
+      },
+    }));
   hosts.set(id, host);
   host.render();
   return host;

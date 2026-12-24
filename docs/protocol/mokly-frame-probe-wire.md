@@ -45,7 +45,9 @@ activation.
 The load of the document has no time limit. Ready must arrive within five
 seconds after hello, and each reply within five seconds after its request.
 A timeout disposes the session without retries.
-Disposal/unload clears all work; a fresh mount loads a new document and nonce.
+Disposal/unload clears all work; a fresh mount uses a new nonce and a document
+that no earlier nonce reached, under the
+[opening rules](./mokly-frame-mount-lifecycle.md#opening).
 At most 16 requests are pending. While 16 wait, a state request of the
 [state channel](./mokly-frame-adapter-cross-origin.md#state-channel) waits for
 the next reply that frees a slot, and it takes that slot before any other
@@ -202,7 +204,7 @@ names.
 `deltaX` and `deltaY` are finite numbers in `[-1000000, 1000000]`. The probe
 reports both events under the
 [canvas input rules](./mokly-frame-canvas-input.md#scroll-and-press). It sends
-at most one scroll message per animation frame and at most 60 per second. It
+at most one scroll message per animation frame, with no cap per second. It
 sends a press message immediately.
 
 ## Wire Protocol v6
@@ -217,6 +219,12 @@ Version 7 keeps the messages and rules of [version 6](#wire-protocol-v6),
 except its element messages. The
 [frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md) defines the
 element layers, the element messages, and the `layers` event.
+
+## Wire Protocol v9 And v10
+
+[Version 9](./mokly-frame-probe-wire-v9.md) adds `scroll-by` to
+[version 8](./mokly-frame-probe-wire-v8.md). [Version 10](./mokly-frame-probe-wire-v10.md) adds the key list,
+the keydown report, and the sessions of [earlier viewers](./mokly-frame-probe-wire-v10.md#earlier-viewers).
 
 ## Earlier Probes
 
@@ -234,6 +242,8 @@ inert metadata, presentation, and the size budget.
 - [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
 - [Frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md)
 - [Frame probe wire protocol v8](./mokly-frame-probe-wire-v8.md)
+- [Frame probe wire protocol v9](./mokly-frame-probe-wire-v9.md)
+- [Frame probe wire protocol v10](./mokly-frame-probe-wire-v10.md)
 - [Frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame package](./mokly-frame-package.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

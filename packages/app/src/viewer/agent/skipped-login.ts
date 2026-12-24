@@ -72,7 +72,7 @@ export function agentsPaneOpen(search: string): boolean {
 export function ownFailedTurn(
   view: AgentView | undefined,
   follow: AgentFollowState | undefined,
-  readerId: string,
+  readerId: string | undefined,
 ): number | undefined {
   if (view?.kind !== "agent-branch") return undefined;
   const shown = view.current;

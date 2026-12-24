@@ -48,11 +48,12 @@ function Many({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.phone}
       design={CANVAS_PAGES.presenceMany}
       entry={entry}
+      people={[maya, sam, tomas, priya, jordan, noor]}
       tab="inspect"
       panel={
         <WelcomeInspect
           design={CANVAS_PAGES.presenceMany}
-          initial="selection"
+          initial
           selected="toolbar"
         />
       }

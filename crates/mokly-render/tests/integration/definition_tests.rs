@@ -17,9 +17,9 @@ fn imported_screen_references_use_cases_pages_and_root_folders_resolve_together(
     fs::write(consumer.root().join("specs/group.mockup.ts"), r#"
 import { defineFolder, definePage, defineUseCase } from '@mokly/mokly';
 import screen from './screen.mockup.js';
-export const flow = defineUseCase({slug:'flow',title:'Flow',description:'',relatedDocs:[],steps:[{screenPath:screen}]});
+export const flow = defineUseCase({slug:'flow',title:'Flow',description:'',steps:[{screenPath:screen}]});
 export const folder = defineFolder({path:'',title:'Fixture catalogue'});
-export const guide = definePage({slug:'guide',title:'Guide',description:'',relatedDocs:[],render:()=> '<!doctype html><html><head><title>Guide</title></head><body>Guide</body></html>'});
+export const guide = definePage({slug:'guide',title:'Guide',description:'',render:()=> '<!doctype html><html><head><title>Guide</title></head><body>Guide</body></html>'});
 export const fixtures = [[{name:'plain data'}], 42];
 "#).unwrap();
     let prepared = consumer.prepare().unwrap();

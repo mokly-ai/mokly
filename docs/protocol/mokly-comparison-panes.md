@@ -1,7 +1,5 @@
 # Comparison Pane Presentation
 
-Status: A comparison document read whose body cancel never settles still keeps the loading state, until the body cancel item (`plans/follow-ups/catalogue-read-waits-for-body-cancel.md`) shows the failure state.
-
 ## Behavior
 
 Compare works on the frames of the
@@ -172,7 +170,7 @@ side, such as the current side of a removed component variant, reads “This
 screen has been removed.”. A component comparison says “variant” in place of
 “screen”: “This variant did not exist before.” and “This variant has been
 removed.”. The removed Compact variant of the component explorer,
-`design/canvas/components/removed/changes`, depicts the missing Current side
+`app/viewer/components/removed/changes`, depicts the missing Current side
 of a component comparison.
 
 An app shell may keep a zero-range page while its panels scroll. Those inner

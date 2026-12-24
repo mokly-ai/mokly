@@ -12,10 +12,7 @@ import { test } from "node:test";
 
 import { agentBranches } from "../fixtures/agent-session";
 import { sample } from "../fixtures/product";
-import {
-  publicationAddress,
-  publicationScreens,
-} from "../fixtures/publication-screens";
+import { publicationScreens } from "../fixtures/publication-screens";
 import {
   branches,
   publication,
@@ -57,7 +54,7 @@ const projects = workspaces.flatMap((group) => [
  */
 const panelWaits = [
   {
-    wait: "product/viewer/switcher/loading",
+    wait: "app/viewer/menus/switcher/loading",
     heard: [["Loading branches…", "screen-reader-only"]],
     regions: 1,
     rows: 2,
@@ -67,7 +64,7 @@ const panelWaits = [
     hidden: refs,
   },
   {
-    wait: "product/viewer/projects/loading",
+    wait: "app/viewer/menus/projects/loading",
     heard: [["Loading projects…", "screen-reader-only"]],
     regions: 1,
     rows: 1,
@@ -81,8 +78,8 @@ const panelWaits = [
     hidden: projects,
   },
   {
-    wait: "product/viewer/history/loading",
-    heard: [["Loading publication history…", "screen-reader-only"]],
+    wait: "app/viewer/menus/history/loading",
+    heard: [["Loading history…", "screen-reader-only"]],
     regions: 1,
     rows: 1,
     groups: [],
@@ -91,9 +88,9 @@ const panelWaits = [
     hidden: [publication.time, publication.sha, "Current publication"],
   },
   {
-    wait: "product/viewer/share/loading",
+    wait: "app/viewer/menus/share/loading",
     heard: [
-      ["Preparing the publication link…", "visible"],
+      ["Preparing the link…", "visible"],
       ["Loading screens…", "screen-reader-only"],
     ],
     regions: 2,
@@ -106,8 +103,8 @@ const panelWaits = [
     // Each screen row is one button, so a waiting row draws no control.
     placeholders: 0,
     hidden: [
-      // Every link that the answer supplies starts with this address.
-      publicationAddress,
+      // Every link starts with the branch's address.
+      "/branches/",
       "Project members can open this link.",
       ...publicationScreens.map((screen) => screen.title),
     ],
@@ -158,7 +155,7 @@ test("a panel's read draws the panel's own groups with one placeholder row in ea
 
 test("the switcher keeps its search, disabled, and the share link names its read", () => {
   for (const viewport of viewports) {
-    const switcher = drawnPage("product/viewer/switcher/loading", viewport);
+    const switcher = drawnPage("app/viewer/menus/switcher/loading", viewport);
     const search = elements(
       switcher.main,
       (node) => attribute(node, "id") === "publication-search",
@@ -169,11 +166,11 @@ test("the switcher keeps its search, disabled, and the share link names its read
       viewport,
     );
     // The link's field is the place that names its read, in its own frame.
-    const share = drawnPage("product/viewer/share/loading", viewport);
+    const share = drawnPage("app/viewer/menus/share/loading", viewport);
     const panel = only(share.main, "fo-viewer-panel-body");
     assert.deepEqual(
       byClass(only(panel, "fo-wait-input"), "fo-pending-label").map(label),
-      ["Preparing the publication link…"],
+      ["Preparing the link…"],
       viewport,
     );
     // The visibility is the project's, so its badge stays, and who can open
@@ -186,7 +183,7 @@ test("the switcher keeps its search, disabled, and the share link names its read
 
 test("the projects panel's wait holds its footer, both actions disabled", () => {
   for (const viewport of viewports) {
-    const page = drawnPage("product/viewer/projects/loading", viewport);
+    const page = drawnPage("app/viewer/menus/projects/loading", viewport);
     const region = only(page.main, "fo-wait");
     assert.deepEqual(
       controlStates(region).filter(([name]) => name.startsWith("Create")),

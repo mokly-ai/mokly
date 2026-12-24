@@ -32,6 +32,30 @@ Mokly removes every other inherited variable. Windows matches a variable name
 without case. Mokly passes no inherited `MOKLY_` variable to a package manager
 or a lifecycle script.
 
+pnpm, Yarn, and Bun installs set `GIT_ALLOW_PROTOCOL` to an empty value, so
+they start no Git transport. A Bun install also sets these values:
+
+- `BUN_INSTALL_GLOBAL_STORE=0`, so Bun uses no global store.
+- `BUN_TMPDIR` to the `.tmp` folder of its private cache. Bun extracts each
+  package there, so the byte bound counts the extraction and the cache removal
+  deletes it.
+- `BUN_INSTALL_GLOBAL_DIR` to a path below the root `package.json`, so the
+  global folder never opens. Bun 1.2.0 to 1.4.3 resolve a locked `link:`
+  dependency from the global folder, outside the private copy, so such an
+  install fails and falls back. Bun 1.4.4 resolves a path link inside the
+  project and installs it.
+- `--no-env-file`, so Bun reads no project `.env` file.
+
+Bun 1.2.0 to 1.4.3 ignore `--no-env-file`. They load `.env.production.local`,
+`.env.local`, `.env.production`, and `.env` from the root that they select.
+So while each Bun command runs, these files, in any letter case, are absent
+from the install folder and from each folder above it in the private copy.
+Lifecycle scripts of the install do not see them either. The files return
+when Bun ends, also after a failure, the time limit, or a cancellation, so the
+retained entry keeps the base files. Decision: keep the files out of Bun's
+reach. Rejected: Bun 1.4.4 as the lowest supported version, because older Bun
+installations would fall back.
+
 The [token exposure rule](./mokly-upload.md#token-exposure) states the limit
 of this protection for code that runs as the same user. Decision: the scripts
 mode does not depend on a token. Rejected: scripts off when a token is present,
@@ -43,7 +67,8 @@ Mokly finds each manager in the parent by the
 [program lookup rule](./mokly-program-lookup.md). The child also receives only
 absolute PATH entries, so a script interpreter cannot select historical code.
 On Windows a native launcher runs directly. Standard npm-installed and
-Corepack `.cmd` layouts use their Node CLI. A source directory never supplies
+Corepack `.cmd` layouts use their Node CLI. When the PATH `bun` is the `.cmd`
+launcher of the npm `bun` package, Mokly starts the `bun.exe` beside it. A source directory never supplies
 the manager. Unsupported launchers fall back.
 
 ## Bounds And Stops
@@ -59,7 +84,9 @@ every process that descends from the manager through parent links when the
 stop starts. This includes a process in a new session, such as a dependency
 script that Yarn Classic starts in a new session on Linux and macOS. On Linux,
 a stop while the manager runs also signals a descendant whose parent exited
-before the stop. Windows uses the manager's owned job. Decision: signal every
+before the stop. On macOS, a kill repeats its signal while a process lives, as
+the [shutdown rule](./mokly-runtime.md#shutdown) says. Windows uses the
+manager's owned job. Decision: signal every
 descendant. Rejected: scripts off for Yarn Classic on Unix, because Classic
 projects would lose the opt-in. Rejected: a documented limit in place of this
 signal, because the runtime shutdown rule says that no orphan process survives.

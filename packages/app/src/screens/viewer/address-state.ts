@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import type { Publication } from "../../api/types";
 import { useAddressPathname, useAddressSearch } from "../../navigation/address";
 import { readQuery } from "../../navigation/query";
+import { viewerPage } from "../../navigation/viewer-path";
 import { usePreviewScheme } from "../../theme/scheme";
 import { readBuildAddressState } from "../../viewer/build-address";
 import type { ViewerEntry } from "../../viewer/entry";
@@ -17,6 +18,8 @@ export interface ViewerAddressState {
   /** What the route's own query resolved to, and whether it needs correcting. */
   state: ViewerUrlState;
   corrected: boolean;
+  /** Whether the path can hold a branch or a screen that the query names. */
+  moved: boolean;
   defaults: SelectionDefaults;
   /** The open panel, which the settings dialog displaces while it is open. */
   panel: ViewerUrlState["panel"];
@@ -27,40 +30,46 @@ export interface ViewerAddressState {
 }
 
 /**
- * Whether the address has a publication a panel could act on: unknown while it
- * resolves, a build address's own publication once its build has published,
- * and nothing for a reference that shows its build instead.
+ * Whether Share has a link to offer for the address: unknown while the address
+ * resolves and while a build address reads its build, and otherwise whether
+ * `shareTarget` names an address. A reference or a commit always has one,
+ * also with nothing ready, because Share shares references.
  */
 function shareable(
   entry: ViewerEntry,
-  publication: Publication | undefined,
+  share: string | undefined,
   buildPublished: boolean | undefined,
 ): boolean | undefined {
   if (entry.kind === "loading" || entry.kind === "redirect") return undefined;
-  if (entry.kind === "build") return entry.route ? buildPublished : false;
-  return publication?.state === "ready";
+  if (entry.kind === "build" && entry.route && buildPublished === undefined)
+    return undefined;
+  return share !== undefined;
 }
 
 /**
- * Read the viewer's state from the address it is at, validated against the
- * publication the route resolved. A build address carries no selection, so
- * only its panel and settings are read there.
+ * Read the viewer's state from the address it is at, validated against what
+ * the route resolved and the link Share would copy. A build address carries
+ * no selection, so only its panel and settings are read there. A reader who
+ * is not signed in has no projects panel and no Send feedback.
  *
- * The viewer's own state is the query of that address, which the application
- * owns because the history stack it builds is its own. See
+ * The viewer's own state is the query and the screen of that address, which the
+ * application owns because the history stack it builds is its own. See
  * `src/navigation/address.ts`.
  */
 export function useViewerAddressState(
   entry: ViewerEntry,
   publication: Publication | undefined,
-  buildPublished?: boolean,
+  share: string | undefined,
+  build?: { published?: boolean },
+  signedIn = true,
 ): ViewerAddressState {
   const pathname = useAddressPathname();
   const search = useAddressSearch();
   // An address without `scheme` shows its previews in the system preference,
   // never in the Theme the reader chose for the application.
   const preferred: ViewerScheme = usePreviewScheme();
-  const query = useMemo(() => readQuery(search), [search]);
+  const page = useMemo(() => viewerPage(pathname, search), [pathname, search]);
+  const query = useMemo(() => readQuery(page.query), [page]);
   const settingsRequested = query.settings !== undefined;
 
   const comparable =
@@ -68,15 +77,16 @@ export function useViewerAddressState(
     publication.changes.state !== "no-comparison";
 
   // Three answers, not two: while the address is still being resolved nothing
-  // is known about its publication, and a panel must not be corrected away on
-  // the strength of an answer that has not arrived.
-  const ready = shareable(entry, publication, buildPublished);
+  // is known about its link, and a panel must not be corrected away on the
+  // strength of an answer that has not arrived.
+  const ready = shareable(entry, share, build?.published);
   const defaults = useMemo(
     () => ({
       scheme: preferred,
       publication: ready,
+      account: signedIn,
     }),
-    [preferred, ready],
+    [preferred, ready, signedIn],
   );
   const buildRoute = entry.kind === "build" && entry.route;
   const { state, corrected } = useMemo(
@@ -91,6 +101,7 @@ export function useViewerAddressState(
     search,
     state,
     corrected,
+    moved: page.moved,
     defaults,
     panel: settingsRequested ? undefined : state.panel,
     settingsRequested,

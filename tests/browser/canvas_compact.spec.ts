@@ -61,13 +61,14 @@ test("a screen shows its Mobile · Light frame alone, named with its slug, and t
   );
 });
 
-test("the dock holds Catalogue, Browse and Fit as 44px targets, and Fit refits a panned frame", async ({
+test("the dock holds Catalogue, Browse, Fit and, under a fine pointer, Keyboard shortcuts as 44px targets, and Fit refits a panned frame", async ({
   page,
 }) => {
   await page.goto("/view/example/screens/welcome/");
   const controls = dock(page).getByRole("button");
-  await expect(controls).toHaveText(["Catalogue", "Browse", ""]);
-  await expect(dock(page).getByRole("button", { name: "Fit" })).toBeVisible();
+  await expect(controls).toHaveText(["Catalogue", "Browse", "", ""]);
+  await expect(controls.nth(2)).toHaveAccessibleName("Fit");
+  await expect(controls.nth(3)).toHaveAccessibleName("Keyboard shortcuts");
   for (const control of await controls.all())
     expect((await box(control)).height).toBe(44);
   const frame = page.locator(canvasFrame("mobile"));
@@ -156,6 +157,12 @@ test("a variant set shows its whole set until a saved variant picks its frame", 
   await expect(page.locator(".mbk-canvas-frame-name:visible")).toHaveText(
     "Secondary · Dark",
   );
+  // The component's own example shares the set's page, and its picked frame
+  // still shows alone there.
+  await picker(page).selectOption({ label: "Action · Light" });
+  await expect(page).toHaveURL(/\/view\/example\/components\/action\/$/);
+  await expect(picker(page)).toHaveValue("example/components/action:light");
+  await expect(shownFrames(page)).toHaveCount(1);
 });
 
 test("a use case opens on its first step, and the picker shows each step alone", async ({
@@ -180,7 +187,7 @@ test("a use case opens on its first step, and the picker shows each step alone",
   await expect(useCaseStep(page, 2)).toBeInViewport();
 });
 
-test("a reading frame takes the canvas's width and has no picker", async ({
+test("a document's reading frame takes the canvas's width and has no picker and no Fit", async ({
   page,
 }) => {
   await page.goto("/view/example/workspace-guide/");
@@ -191,4 +198,8 @@ test("a reading frame takes the canvas's width and has no picker", async ({
     "Workspace guide",
   );
   near((await box(frame)).width, 390 - 32);
+  await expect(
+    dock(page).getByRole("button", { name: "Catalogue" }),
+  ).toBeVisible();
+  await expect(dock(page).getByRole("button", { name: "Fit" })).toHaveCount(0);
 });

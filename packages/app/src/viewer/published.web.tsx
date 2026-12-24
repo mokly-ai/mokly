@@ -14,6 +14,8 @@ import {
 import type {
   MoklyLiveViewerProps,
   MoklyViewerHandle,
+  StageSelection,
+  StageViewEvent,
   ViewerError,
 } from "@mokly/viewer";
 
@@ -27,6 +29,7 @@ import {
 import type { ViewerHostProps, ViewerPresence } from "./host";
 import { fromPackageSelection, toPackageSelection } from "./package-selection";
 import { PlaceholderViewer } from "./placeholder";
+import { useSingleKeySwitch } from "./single-key-switch";
 import { CatalogueSourceContext } from "./source-context";
 
 const noChanges = () => () => undefined;
@@ -44,6 +47,8 @@ const noOne = () => nobody;
  * screens use the session host's URLs and Serve source. The adapter follows
  * the origin. The stage receives version errors from both sources.
  * Presence supplies remote cursors and selections and receives local stage updates.
+ * The cloud's keys join the package's, and this device keeps the package's
+ * Single-key shortcuts switch.
  */
 export function ViewerHost(props: ViewerHostProps) {
   const {
@@ -57,8 +62,11 @@ export function ViewerHost(props: ViewerHostProps) {
     presence,
     panel,
     viewerRef,
+    hostKeys,
   } = props;
   const fallback = useRef({ status, stageMessage: props.stageMessage });
+  // The switch lives above the package, so it survives a remount of it.
+  const singleKeys = useSingleKeySwitch();
   const sources = useContext(CatalogueSourceContext);
   if (status !== "ready") {
     fallback.current = { status, stageMessage: props.stageMessage };
@@ -124,6 +132,24 @@ export function ViewerHost(props: ViewerHostProps) {
     },
     [onSelectionChange],
   );
+  const presenceView = presence?.stageViewChange;
+  const { onStageView } = props;
+  const stageViewChange = useCallback(
+    (event: StageViewEvent) => {
+      presenceView?.(event);
+      onStageView?.(event);
+    },
+    [presenceView, onStageView],
+  );
+  const presenceSelection = presence?.stageSelectionChange;
+  const { onStageSelection } = props;
+  const stageSelectionChange = useCallback(
+    (selection: StageSelection | null) => {
+      presenceSelection?.(selection);
+      onStageSelection?.(selection);
+    },
+    [presenceSelection, onStageSelection],
+  );
   const onLiveError = live?.onError;
   const error = useCallback(
     (reported: ViewerError) => {
@@ -174,8 +200,15 @@ export function ViewerHost(props: ViewerHostProps) {
         remoteSelections={canvas.selections}
         readers={canvas.readers}
         onStagePointer={presence?.stagePointer}
-        onStageViewChange={presence?.stageViewChange}
-        onStageSelectionChange={presence?.stageSelectionChange}
+        onStageViewChange={stageViewChange}
+        markers={props.markers}
+        onMarkerChange={props.onMarkerChange}
+        onPickStart={props.onPickStart}
+        onPickEnd={props.onPickEnd}
+        onStageSelectionChange={stageSelectionChange}
+        hostKeys={hostKeys}
+        {...singleKeys}
+        onSearchKey={props.onSearchKey}
         {...(panel?.tab === undefined
           ? { onPanelTabChange: panel?.onChange }
           : { panelTab: panel.tab, onPanelTabChange: panel.onChange })}

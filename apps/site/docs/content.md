@@ -2,7 +2,8 @@
 
 This page continues the [site README](../README.md). It gives the rules for
 the documentation sections and the package guides, the fiction and the
-ahead marks of the home and the pricing page, and the legal documents.
+ahead marks of the home and the pricing page, the gallery list, and the legal
+documents.
 
 `src/docs/sections.ts` fixes section ownership and order. Getting started,
 Authoring, Catalogue, Continuous integration, CLI reference and Reference are
@@ -11,7 +12,7 @@ under `src/content/docs/`. A section cannot mix owners. Prefer one page per
 concept, and keep each authored page under about 200 lines of Markdown.
 
 The package guides must satisfy their own guide contract. The site expects
-the 37 guides of the workspace `@mokly/mokly` package, validates strict
+the 38 guides of the workspace `@mokly/mokly` package, validates strict
 frontmatter and CommonMark, rejects MDX/JSX and broken destinations, and
 requires install-version literals to equal the workspace package version.
 Reference links to package source use the `v<version>` tag of that version.
@@ -91,6 +92,28 @@ The Pricing page states only the plan facts of
 [Billing](../../../docs/protocol/cloud/billing.md),
 [Billing plan gates](../../../docs/protocol/cloud/billing-plan-gates.md) and
 [Agent usage](../../../docs/protocol/cloud/agent-usage.md).
+
+The gallery lists real projects only under the
+[consent rule](../../../docs/protocol/cloud/site.md#gallery). To list a
+project:
+
+1. Get the owner's agreement by email. Keep the email outside the repository.
+2. Check that the project is public, that its default branch has a ready
+   publication, and that its screens open in a browser with no account.
+3. Add an entry to `gallery/projects.json`: the workspace and project slugs,
+   the name, a summary of one sentence, the catalogue screen that the
+   pictures show, and the date of the agreement as `YYYY-MM-DD`. Add no email
+   address.
+4. From `apps/site`, run
+   `node scripts/gallery-pictures.mjs {workspace}/{project}={branch}`, with the
+   default branch that the repository or its owner names. It captures only the
+   projects that you name. Check that each
+   picture shows invented data and no personal data, and get the owner's
+   approval of the pictures.
+
+When an owner asks to remove a project, delete its entry and its two pictures
+in one change. When Mokly raises a catalogue format version, do step 2 again
+for each listed project.
 
 Terms, Privacy, Complaints and Security are Markdown documents under
 `src/content/legal/`. Their effective dates, provider details, retention

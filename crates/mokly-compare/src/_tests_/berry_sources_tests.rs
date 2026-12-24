@@ -43,6 +43,17 @@ fn berry_manifest_git_and_github_ranges_fall_back() {
             "{range}"
         );
     }
+    let pinned = check(&[
+        (
+            "package.json",
+            r#"{"packageManager":"yarn@4.18.1","dependencies":{"ui":"github:owner/repo"}}"#,
+        ),
+        ("yarn.lock", BERRY),
+    ]);
+    assert!(
+        matches!(pinned, Err(Error::InvalidInput { .. })),
+        "{pinned:?}"
+    );
 }
 
 #[test]
@@ -68,6 +79,26 @@ fn other_berry_ranges_and_other_managers_keep_their_rules() {
             manifest("github:owner/repo", lock)
         };
         assert!(result.is_ok(), "{lock:?}: {result:?}");
+    }
+    // A Bun migration keeps its Berry lockfile. The pin of the lockfile folder
+    // selects Bun, so neither that folder nor a workspace below it gets the
+    // Berry rules.
+    for (path, manifest) in [
+        (
+            "package.json",
+            r#"{"packageManager":"bun@1.2.0","dependencies":{"ui":"github:owner/repo"}}"#,
+        ),
+        (
+            "packages/web/package.json",
+            r#"{"dependencies":{"ui":"github:owner/repo"}}"#,
+        ),
+    ] {
+        let result = check(&[
+            ("package.json", r#"{"packageManager":"bun@1.2.0"}"#),
+            (path, manifest),
+            ("yarn.lock", BERRY),
+        ]);
+        assert!(result.is_ok(), "{path}: {result:?}");
     }
 }
 

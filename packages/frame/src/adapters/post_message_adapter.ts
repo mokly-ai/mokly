@@ -3,18 +3,25 @@ import type {
   FrameEvent,
   MountedFrame,
 } from "../frame_adapter.js";
-import { hostOrigin, origin } from "../probe/values.js";
+import { origin } from "../probe/values.js";
 
 import { earlierHandshake, earlierReady } from "./earlier_probe.js";
 import { FrameError } from "./frame_error.js";
 import { notifyFrameListeners } from "./frame_event_listeners.js";
 import { frameUrl, ownFrame } from "./frame_mount.js";
 import {
+  frameOpening,
+  hostedFrameUrl,
+  loadFrame,
+  trackFrameLoads,
+} from "./frame_navigation.js";
+import {
   frameEvents,
   frameUsage,
   knownKey,
   wireEvents,
 } from "./frame_usage.js";
+import { messageCanvasKeys } from "./message_canvas_keys.js";
 import { elementPickState, messageElements } from "./message_elements.js";
 import { messageInspect, messageInspection } from "./message_inspection.js";
 import { messageStateChannel } from "./message_state_channel.js";
@@ -34,17 +41,15 @@ export function createPostMessageAdapter(
   resolveUrl: typeof frameUrl,
 ): FrameAdapter {
   if (!origin(frameOrigin)) throw new FrameError("origin");
+  const hostedUrl = hostedFrameUrl(frameOrigin, resolveUrl);
   return {
+    opening: frameOpening(hostedUrl),
     async mount(frame, view) {
+      trackFrameLoads(frame);
       view.signal?.throwIfAborted();
       const win = frame.ownerDocument.defaultView;
-      if (
-        !win ||
-        !hostOrigin(win.location.origin) ||
-        frameOrigin === win.location.origin
-      )
-        throw new FrameError("origin");
-      const url = resolveUrl(frame, view, frameOrigin);
+      if (!win) throw new FrameError("origin");
+      const url = hostedUrl(frame, view, win.location.origin);
       let usage = frameUsage(view.usage);
       const { canvasInput } = view;
       let canvasScroll = view.canvasScroll;
@@ -56,7 +61,6 @@ export function createPostMessageAdapter(
           transport.version,
         );
       let allowedEvents: ReturnType<typeof permitted> = [];
-      url.searchParams.set("mokly-host", win.location.origin);
       const bytes = win.crypto.getRandomValues(new Uint8Array(16));
       const nonce = [...bytes]
         .map((byte) => byte.toString(16).padStart(2, "0"))
@@ -124,6 +128,11 @@ export function createPostMessageAdapter(
       );
       const channel = messageStateChannel(transport);
       const subscription = channel.kind();
+      const canvasKeys = messageCanvasKeys(
+        channel,
+        () => transport.version,
+        view,
+      );
       allowedEvents = permitted();
       const inspectionFailure = () => (disposed ? "disposed" : usage.error);
       const check = (keys: readonly string[]) => {
@@ -146,15 +155,14 @@ export function createPostMessageAdapter(
             events: listeners.size ? allowedEvents : [],
           },
         }));
-      const subscribed = () => {
-        void subscribeEvents().catch((error: unknown) => {
-          if (!disposed)
-            notify({
-              type: "error",
-              code: error instanceof FrameError ? error.code : "unavailable",
-            });
-        });
+      const reportFailure = (error: unknown) => {
+        if (!disposed)
+          notify({
+            type: "error",
+            code: error instanceof FrameError ? error.code : "unavailable",
+          });
       };
+      const subscribed = () => void subscribeEvents().catch(reportFailure);
       const mounted: MountedFrame = {
         ...messageInspection(
           transport,
@@ -183,6 +191,7 @@ export function createPostMessageAdapter(
           const response = listeners.size ? await subscribeEvents() : undefined;
           if (response && disposed) throw new FrameError("disposed");
         },
+        canvasKeys: canvasKeys.update,
         subscribe(listener) {
           if (disposed) throw new FrameError("disposed");
           if (initialSubscription === listener) {
@@ -235,6 +244,10 @@ export function createPostMessageAdapter(
                 messageInspect(channel, () => disposed),
                 transport.version >= 7 ? elements.methods : {},
               );
+            if (transport.version >= 9)
+              mounted.scrollBy = async (deltaY) =>
+                transport.send({ type: "scroll-by", deltaY });
+            void canvasKeys.start().catch(reportFailure);
             if (listeners.size) subscribed();
             resolveReady(mounted);
           }
@@ -247,6 +260,7 @@ export function createPostMessageAdapter(
         const frameEvent = deliveredFrameEvent(message, {
           listening: listeners.size > 0,
           allowed: allowedEvents,
+          canvasKeys: canvasKeys.current(),
           usage,
           frameOrigin,
         });
@@ -273,10 +287,8 @@ export function createPostMessageAdapter(
       win.addEventListener("message", receive);
       win.addEventListener("pagehide", unload);
       frame.addEventListener("load", load);
-      frame.setAttribute("sandbox", "allow-same-origin allow-scripts");
       try {
-        if (!frame.contentWindow) throw new FrameError("unavailable");
-        frame.contentWindow.location.replace(url.href);
+        loadFrame(frame, url.href);
       } catch {
         dispose();
       }

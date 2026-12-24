@@ -11,7 +11,7 @@ import { TextBar } from "../placeholders";
 import { MenuTriggerPlaceholder } from "../settings/row-placeholders";
 
 import { PanelList } from "./panel-rows";
-import { ViewerPanelScreen } from "./screen";
+import { ViewerPanelScreen } from "./panel-screen";
 
 const title = "Projects";
 
@@ -75,7 +75,7 @@ function Workspaces({ state }: { state: ScreenState }) {
                     addresses.root + "/" + workspace.slug + "/" + project.slug,
                   ...(project.name === sample.project
                     ? { current: true, mark: "Current" }
-                    : { to: "product/viewer/standalone" }),
+                    : { to: "app/viewer/branch" }),
                 }))}
               />
             )
@@ -85,7 +85,7 @@ function Workspaces({ state }: { state: ScreenState }) {
               <Action
                 instance={"workspace-settings-" + workspace.id}
                 label="Workspace settings"
-                to="product/settings/workspace"
+                to="app/settings/workspace"
                 icon="settings"
                 iconOnly
                 tone="quiet"
@@ -143,7 +143,7 @@ function ProjectsFoot({ waiting = false }: { waiting?: boolean }) {
       <Action
         instance="projects-create"
         label="Create project"
-        to="product/account/choose-repository"
+        to="app/account/choose-repository"
         tone="primary"
         size="md"
         icon="start"
@@ -152,7 +152,7 @@ function ProjectsFoot({ waiting = false }: { waiting?: boolean }) {
       <Action
         instance="projects-create-workspace"
         label="Create workspace"
-        to="product/account/create-workspace/returning"
+        to="app/account/create-workspace/returning"
         size="md"
         icon="start"
         disabled={waiting}
@@ -170,11 +170,11 @@ function ProjectsPage({
 }) {
   return (
     <ViewerPanelScreen
-      id="product/viewer/projects"
+      id="app/viewer/menus/projects"
       state={state}
       viewport={viewport}
       title={title}
-      close="product/viewer/standalone"
+      close="app/viewer/branch"
     >
       <div className="fo-panel-stack">
         {state === "loading" ? (
@@ -194,7 +194,7 @@ function ProjectsPage({
               <Action
                 instance="projects-retry"
                 label="Try again"
-                to="product/viewer/projects"
+                to="app/viewer/menus/projects"
                 tone="primary"
                 size="md"
                 icon="retry"

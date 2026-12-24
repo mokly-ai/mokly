@@ -39,6 +39,7 @@ const EXPECTED = [
   "catalogue/search-and-filters",
   "catalogue/changes",
   "catalogue/details",
+  "catalogue/keyboard-shortcuts",
   "catalogue/export-and-host",
   "ci/github-action",
   "ci/publish-from-ci",
@@ -51,6 +52,7 @@ const EXPECTED = [
   "cli/export",
   "cli/login",
   "cli/logout",
+  "cli/skills-install",
   "cli/publish",
   "cli/options-and-exit-status",
 ] as const;
@@ -107,7 +109,7 @@ async function markdownLinks(source: string): Promise<readonly string[]> {
   return links;
 }
 
-test("the installed package supplies the exact 37-guide reading order", () => {
+test("the installed package supplies the exact 39-guide reading order", () => {
   assert.deepEqual(
     guides.map((guide) => guide.id),
     EXPECTED,

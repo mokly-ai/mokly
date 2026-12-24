@@ -1,6 +1,6 @@
 # Agent Sessions: Turns
 
-Status: The follow-up item Stop misses a turn after its token expired (`plans/follow-ups/stop-misses-turn-after-token-expiry.md`) adds the Stop of a turn whose turn token expired before Mokly ended it.
+Status: The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds the attachments of a turn and of a steering message in Milestone 11 (`plans/message-attachments.md#milestone-11-delivery-to-the-runner`), and the attachment IDs of Try again in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`).
 
 This is the turns sub-contract of [Agent sessions](./agent-sessions.md). It
 owns how a message starts, steers or waits for a turn, and Stop. It also owns
@@ -55,6 +55,14 @@ session runs at most one turn at a time.
   the first turn when the sandbox runs. Decision: the composer stays ready
   while the sandbox starts, rather than waiting for the runner, because the
   waiting messages reach the runner once it is ready.
+- Mokly writes the attachments of a message into the sandbox before the turn
+  that the message starts, and before the message steers a running turn. The
+  attachments of a dropped message never reach the sandbox.
+- A message with a context gives the agent a note of that context, as
+  [Delivery To The Agent](./agent-sessions-context.md#delivery-to-the-agent)
+  says.
+  [Delivery To The Agent](./agent-sessions-attachments.md#delivery-to-the-agent)
+  owns these rules.
 
 ## Stop
 
@@ -152,8 +160,9 @@ A turn shows the line of its cause:
 - Decision: no Try again after those codes, rather than after every failed
   turn, because the same message then meets the same refusal: no login can
   run it, or its starter lost the right to start a turn (call 2750).
-- **Try again** sends each message that started the turn again, oldest first,
-  each after the answer to the one before: the first starts a turn or waits,
+- **Try again** sends each message that started the turn again, with its
+  text, its attachment IDs and its context, oldest first, each after the answer to the one
+  before: the first starts a turn or waits,
   and each later one steers that turn or waits with it. A refusal stands at
   the composer, as for its own message, and its **Try again** sends the
   refused message and those after it (call 2772). Decision: one send for

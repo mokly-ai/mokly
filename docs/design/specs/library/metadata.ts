@@ -1,6 +1,12 @@
 import { libraryStyleFiles, type LibraryStyle } from "./style_files.js";
 export type LibraryGroup =
-  "canvas" | "chrome" | "controls" | "inspector" | "panels" | "preview";
+  | "canvas"
+  | "chrome"
+  | "controls"
+  | "inspector"
+  | "keys"
+  | "panels"
+  | "preview";
 
 /**
  * Samples whose own subject is the catalogue's appearance. They render in both
@@ -33,6 +39,10 @@ export const CANVAS_SAMPLES: ReadonlySet<string> = new Set<LibraryStyle>([
   "compare-modes",
   "cursor",
   "row-readers",
+  "key-cap",
+  "key-tooltip",
+  "key-sheet",
+  "keys-button",
 ]);
 
 /**
@@ -56,7 +66,6 @@ export function libraryMetadata(
     title,
     description,
     stylesheets: [libraryStyleFiles[style]],
-    relatedDocs: ["docs/protocol/mokly-design-component-library.md"],
     colorSchemes: DUAL_SCHEME_SAMPLES.has(style)
       ? (["light", "dark"] as const)
       : (["light"] as const),

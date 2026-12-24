@@ -3,8 +3,10 @@ import { expect } from "@playwright/test";
 import { browserSources } from "../../packages/viewer/tests/browser_sources.js";
 
 import { test } from "./browser_test.js";
+import { selectionValue } from "./canvas_selection_actions.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
-import { layersHead } from "./layers_actions.js";
+import { layersTree } from "./layers_actions.js";
+import { browseTab } from "./panel_parts.js";
 import {
   openPanelSheet,
   openPanelTab,
@@ -25,7 +27,11 @@ test("screen inspection records real nested, repeated and hidden instances with 
 }) => {
   await page.goto(`${server.url}/view/home/`);
   await openPanelTab(page, "Inspect");
-  await expect(layersHead(page)).toContainText("5 instances");
+  // The first frame's Detail counts its instances, the hidden one included.
+  await layersTree(page).getByRole("treeitem", { level: 1 }).first().click();
+  await expect(selectionValue(page, "data-selection-components")).toContainText(
+    "in 5 instances",
+  );
   // The highlight labels show where the canvas draws its frames at 60% of
   // their size or more; the Mobile · Light frame alone fits the stage there.
   await setFrames(page, { desktop: false, mobile: true, dark: false });
@@ -53,7 +59,9 @@ test("screen inspection records real nested, repeated and hidden instances with 
     page.getByRole("tab", { name: "Inspect", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
   const selection = page.locator('[data-inspect-section="selection"]');
-  await expect(selection).toContainText("Finish");
+  await expect(selection.getByLabel("label", { exact: true })).toHaveValue(
+    "Finish",
+  );
   // In the Browse tab, Escape ends the highlight and returns focus to the
   // switch.
   await openPanelTab(page, "Browse");
@@ -77,7 +85,7 @@ test("the right panel holds the Browse tab, and the compact layout's panel sheet
   // From the layout breakpoint up the right panel holds its tabs and the
   // Browse tab, which scrolls with the panel and has no divider of its own.
   const panel = page.getByRole("region", { name: "Panel", exact: true });
-  const browse = panel.getByRole("tabpanel", { name: "Browse" });
+  const browse = browseTab(panel);
   await expect(browse).toBeVisible();
   await expect(browse.getByRole("separator")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });

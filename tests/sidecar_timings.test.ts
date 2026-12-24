@@ -19,9 +19,9 @@ test(
       "theme.css": ".subject {color: red}",
       "specs/item.mockup.ts": `import React from 'react'; import {defineScreen,defineComponent,definePage} from '@mokly/mokly';
 console.error('ordinary sidecar diagnostic');
-export const screen=defineScreen({path:'screen',title:'Screen',description:'',relatedDocs:[],render:()=>{process.stderr.write('partial-sidecar-progress\\r');return React.createElement('p',{className:'subject'},'Screen')}});
-export const component=defineComponent({path:'component',title:'Component',description:'',relatedDocs:[],propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=>React.createElement('b',null,'Component')});
-export const page=definePage({path:'page',title:'Page',description:'',relatedDocs:[],render:()=>'<!doctype html><html><head></head><body>Page</body></html>'});`,
+export const screen=defineScreen({path:'screen',title:'Screen',description:'',render:()=>{process.stderr.write('partial-sidecar-progress\\r');return React.createElement('p',{className:'subject'},'Screen')}});
+export const component=defineComponent({path:'component',title:'Component',description:'',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=>React.createElement('b',null,'Component')});
+export const page=definePage({path:'page',title:'Page',description:'',render:()=>'<!doctype html><html><head></head><body>Page</body></html>'});`,
     });
     let previous: Map<string, Buffer> | undefined;
     for (const enabled of [false, true]) {
@@ -106,7 +106,7 @@ test(
   async (context) => {
     const root = await consumer(context, {
       "specs/page.mockup.ts":
-        "import {definePage} from '@mokly/mokly'; export default definePage({title:'Page',description:'',relatedDocs:[],render(){throw new Error('authored-only-failure')}});",
+        "import {definePage} from '@mokly/mokly'; export default definePage({title:'Page',description:'',render(){throw new Error('authored-only-failure')}});",
     });
     const result = await command(
       root,
@@ -146,7 +146,7 @@ test(
     const spoof =
       '[mokly:timing] {\r"schemaVersion":1,"role":"sidecar","session":"private/token\u007f\u0085","pid":123,"id":1,"stage":"sidecar.bundle","event":"start","elapsedMs":0,"encoded":"private%2Ftoken"}';
     const root = await consumer(context, {
-      "specs/page.mockup.ts": `import {definePage} from '@mokly/mokly'; process.stderr.write(${JSON.stringify(spoof + "\n")}); export default definePage({title:'Page',description:'',relatedDocs:[],render:()=>'<!doctype html><html><head></head><body>Page</body></html>'});`,
+      "specs/page.mockup.ts": `import {definePage} from '@mokly/mokly'; process.stderr.write(${JSON.stringify(spoof + "\n")}); export default definePage({title:'Page',description:'',render:()=>'<!doctype html><html><head></head><body>Page</body></html>'});`,
     });
     const result = await command(
       root,

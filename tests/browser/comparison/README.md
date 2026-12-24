@@ -68,17 +68,15 @@ the order of its controls, and the drawn state of the switch, whose knob's
 place adds the translation that carries it to the far end when it is on.
 `comparison_evidence_page.ts` holds the Details copy and readers that the
 stylesheet Details specs share. Its readers require one Comparison details
-heading and exactly one changed-files list. Each reader shows the details in
-the right panel's tab that the spec expects to hold them, also from the
-compact layout's closed panel sheet. `openEvidence` reads the details of an
-entry without a Changes tab in the Browse tab and requires the branch-point
-sentence, or its absence when a spec passes `null` for an index without a
-base. `openChangesEvidence` reads them in the entry's Changes tab, where
-`expectRailBase` requires the Compared rail to name the branch point in place
-of the sentence. `openPageEvidence` reads a whole page's details in the tab
-that the spec names. An entry that the Changes filter does not list gains its
-Changes tab once its detail makes it comparison-eligible, so a spec waits for
-`awaitRoutedDetail` before it opens such an entry's details in Changes.
+heading. Each reader shows the details in the right panel's Changes tab, also
+from the compact layout's closed panel sheet, where `expectRailBase` requires
+the Compared rail to name the branch point. `openChangesEvidence` reads the
+details of a screen or a component, and `openPageEvidence` reads those of a
+whole page. `expectNoEvidence` waits for an entry's detail, then requires that
+the entry has no Changes tab and that its Browse tab shows no details. An entry that the Changes filter does not
+list gains its Changes tab once its detail makes it comparison-eligible, so a
+spec waits for `awaitRoutedDetail` before it opens such an entry's details in
+Changes.
 `expectExcludedOnly` checks Details that hold one examined list and no
 changed-files list. `configuredStylesheets` and
 `pageStylesheets` in `comparison_evidence_groups.ts` name the copy's
@@ -167,7 +165,8 @@ runs moved variant and affected destinations on one Serve per worker over the
 shared Serve comparison fixture, for the on-demand captures.
 `viewer_branch_point_comparison_ui.spec.ts` runs affected destinations at
 mobile width in an embedded viewer over this copy through both frame adapters,
-and moved parent through the cross-origin adapter, for the compact search.
+and moved parent through the cross-origin adapter, for the search in the
+catalogue's sheet.
 Each passes a `MovedHost`. The checks read its `BranchPointHost` part, which
 keeps the `EntryHost` path check and says when comparisons are captured.
 `branch_point_ui.ts` reads the entry's head: its title, the breadcrumbs of its

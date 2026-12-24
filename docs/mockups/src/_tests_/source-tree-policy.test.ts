@@ -24,7 +24,6 @@ function fixture(module: string, title = "Fixture", authoredPath?: string) {
       ...defineScreen({
         title,
         description: "Fixture",
-        relatedDocs: [],
         render: () => createElement(FixtureScreen),
       }),
       path: authoredPath ?? modulePath(module),
@@ -32,8 +31,8 @@ function fixture(module: string, title = "Fixture", authoredPath?: string) {
   };
 }
 
-const index = "product/account/profile/index.mockup.tsx";
-const sibling = "product/account/profile/edit.mockup.tsx";
+const index = "app/account/profile/index.mockup.tsx";
+const sibling = "app/account/profile/edit.mockup.tsx";
 
 test("canonical source directories satisfy the independent structure checks", async () => {
   assert.deepEqual(sourceTreeViolations(await loadDefinitions()), []);
@@ -46,7 +45,7 @@ test("canonical source directories satisfy the independent structure checks", as
 for (const [name, entries, message] of [
   [
     "repeated owner name",
-    [fixture("product/account/profile/profile.mockup.tsx")],
+    [fixture("app/account/profile/profile.mockup.tsx")],
     "directory owner uses index",
   ],
   [
@@ -56,12 +55,12 @@ for (const [name, entries, message] of [
   ],
   [
     "nested file is not a sibling",
-    [fixture(index), fixture("product/account/profile/nested/edit.mockup.tsx")],
+    [fixture(index), fixture("app/account/profile/nested/edit.mockup.tsx")],
     "index requires a sibling module",
   ],
   [
     "authored path equal to the file path",
-    [fixture(sibling, "Fixture", "product/account/profile/edit")],
+    [fixture(sibling, "Fixture", "app/account/profile/edit")],
     "authored path is forbidden",
   ],
   [
@@ -82,11 +81,8 @@ for (const [name, entries, message] of [
   [
     "callback owner title",
     [
-      fixture(
-        "product/account/callback/index.mockup.tsx",
-        "Sign-in link landing",
-      ),
-      fixture("product/account/callback/email-invalid.mockup.tsx"),
+      fixture("app/account/callback/index.mockup.tsx", "Sign-in link landing"),
+      fixture("app/account/callback/email-invalid.mockup.tsx"),
     ],
     "callback owner keeps its pending title",
   ],
@@ -106,9 +102,9 @@ test("variants do not count as sibling source modules", () => {
     ...parent,
     definition: {
       ...parent.definition,
-      path: "product/account/profile/empty",
+      path: "app/account/profile/empty",
       slug: "empty",
-      variantOf: "product/account/profile",
+      variantOf: "app/account/profile",
     },
   };
   assert.ok(

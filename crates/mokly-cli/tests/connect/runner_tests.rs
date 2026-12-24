@@ -4,7 +4,7 @@ use mokly_link::host::HostClose;
 use mokly_link::wire::status::ServeState;
 use runner_agents::CLAUDE_VERSION;
 use runner_core::protocol::credentials::LoginKind;
-use runner_core::protocol::handshake::AgentOffer;
+use runner_core::protocol::handshake::{AgentOffer, Capability, KnownCapability};
 use runner_core::protocol::turn_events::TurnEndState;
 use runner_core::protocol::turns::Agent;
 use runner_core::protocol::wire::Count;
@@ -30,7 +30,13 @@ async fn connect_runner_hello_reaches_the_receiver_with_checkout_and_claude() {
         let receiver = accept(link.link.as_ref()).await;
         let hello = receiver.hello();
         assert_eq!(hello.runner_id.as_str(), fixture.checkout_id);
-        assert_eq!(hello.capabilities, []);
+        assert_eq!(
+            hello.capabilities,
+            [
+                Capability::Known(KnownCapability::Attachments),
+                Capability::Known(KnownCapability::MessageNotices),
+            ]
+        );
         assert_eq!(
             hello
                 .roots

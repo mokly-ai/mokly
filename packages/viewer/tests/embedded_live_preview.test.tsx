@@ -14,6 +14,7 @@ import {
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
 import { renderEmbeddedServe } from "./embedded_serve_view.js";
+import { openPropsTab } from "./props_tab.js";
 
 /** Record navigation and answer the probe messages of one frame. */
 function attachPreviewProbe(frame: HTMLIFrameElement) {
@@ -79,6 +80,7 @@ test("a live embedded viewer mounts an edited frame through the Serve probe and 
   );
   assert.ok(frame);
   const probe = attachPreviewProbe(frame);
+  openPropsTab(view.container);
   const field = within(view.container).getByRole("checkbox", {
     name: "Active",
   });

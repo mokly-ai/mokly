@@ -1,6 +1,6 @@
 import type {
   CatalogueReadModel,
-  EntryDetailV5,
+  EntryDetailV6,
   ViewerLiveTransport,
 } from "@mokly/viewer";
 
@@ -147,7 +147,7 @@ function unauthorized(error: unknown): boolean {
 export type DetailRead = (
   familyOrRemovedPath: string,
   snapshotId?: string,
-) => Promise<EntryDetailV5>;
+) => Promise<EntryDetailV6>;
 
 /**
  * The package's `detail` source. A private read that answers 401 runs the
@@ -179,6 +179,15 @@ export function detailSource(reads: DetailReads): DetailRead {
 }
 
 /**
+ * An entry's detail file decoded as the viewer decodes it: each view's usage
+ * with the keys that the viewer gives each instance.
+ */
+export async function decodedDetail(file: EntryDetailV6) {
+  const { decodeEntryDetail } = await viewer();
+  return decodeEntryDetail(file);
+}
+
+/**
  * Carry one request with the host's cookie, and repeat it once after a
  * renewal when it answers 401.
  */
@@ -207,21 +216,6 @@ export function viewerTransport(
 ): ViewerLiveTransport {
   const carry = renewing(renew, transport);
   return ({ url, kind: _kind, ...request }) => carry(url, request);
-}
-
-/**
- * A read of the host's own on a private source's origin, such as serve's
- * build state on the live screens' origin.
- */
-export type HostRead = (url: URL, signal: AbortSignal) => Promise<Response>;
-
-/** Carry the host's own reads as `viewerTransport` carries the viewer's. */
-export function hostRead(
-  renew: () => Promise<void>,
-  transport: CatalogueTransport = browserTransport,
-): HostRead {
-  const carry = renewing(renew, transport);
-  return (url, signal) => carry(url, { signal });
 }
 
 /** The reads of the web document's catalogue sources. */

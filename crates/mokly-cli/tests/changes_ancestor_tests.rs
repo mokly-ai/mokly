@@ -28,7 +28,7 @@ fn nested_configuration_aliases_and_bare_imports_use_working_dependencies_on_bot
         ),
         (
             "app/specs/card.mockup.tsx",
-            "import {defineComponent} from '@mokly/mokly'; import {label} from 'theme-alias'; import {label as plain} from 'plain-theme'; export const card=defineComponent({title:'Card',description:'',relatedDocs:[],props:{},element:'ui-card',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p>{label}:{plain}</p>});",
+            "import {defineComponent} from '@mokly/mokly'; import {label} from 'theme-alias'; import {label as plain} from 'plain-theme'; export const card=defineComponent({title:'Card',description:'',props:{},element:'ui-card',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p>{label}:{plain}</p>});",
         ),
     ]);
     let modules = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../node_modules");
@@ -79,7 +79,7 @@ fn changes_render_workspace_sources_when_only_the_head_has_a_build() {
         ("app/style.css", "@import 'workspace-theme/skin.css';"),
         (
             "app/specs/card.mockup.tsx",
-            "import {defineComponent} from '@mokly/mokly'; import {label} from 'workspace-theme'; export const card=defineComponent({title:'Card',description:'',relatedDocs:[],props:{},element:'ui-card',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p>{label}</p>});",
+            "import {defineComponent} from '@mokly/mokly'; import {label} from 'workspace-theme'; export const card=defineComponent({title:'Card',description:'',props:{},element:'ui-card',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p>{label}</p>});",
         ),
         (
             "packages/theme/package.json",
@@ -140,7 +140,6 @@ const WARNINGS: &str = concat!(
     "[mokly/warning] configuration \"mokly.config.json\": module generated/tailwind/nested.css is ignored by Git, so a later base cannot load it\n",
     "[mokly/warning] configuration \"mokly.config.json\": module generated/tailwind/reference.css is ignored by Git, so a later base cannot load it\n",
     "[mokly/warning] configuration \"mokly.config.json\": module packages/disabled/dist/index.cjs is ignored by Git, so a later base cannot load it\n",
-    "[mokly/warning] configuration \"mokly.config.json\": module packages/plugin-theme/dist/skin.css is ignored by Git, so a later base cannot load it\n",
     "[mokly/warning] configuration \"mokly.config.json\": module packages/record/esm/index.mjs is ignored by Git, so a later base cannot load it; set moduleResolution.sourcePackages for record-plugin\n",
     "[mokly/warning] configuration \"mokly.config.json\": module packages/theme/esm/ignored-source.cjs is ignored by Git, so a later base cannot load it; set moduleResolution.sourcePackages for workspace-theme\n",
     "[mokly/warning] configuration \"mokly.config.json\": module packages/theme/esm/index.mjs is ignored by Git, so a later base cannot load it\n",
@@ -168,7 +167,7 @@ fn build_warns_only_for_ignored_imports_and_strict_preserves_the_output() {
         assert!(css.contains(text), "{css}");
     }
     let css = fs::read_to_string(output.join(namespace::generated("styles/tailwind.css"))).unwrap();
-    for text in [".direct", ".nested", ".plugin-theme"] {
+    for text in [".direct", ".nested", ".source"] {
         assert!(css.contains(text), "{css}");
     }
 
@@ -191,7 +190,7 @@ fn build_warns_only_for_ignored_imports_and_strict_preserves_the_output() {
     assert_eq!(strict.status.code(), Some(1));
     assert_eq!(
         String::from_utf8(strict.stderr).unwrap(),
-        format!("{WARNINGS}[mokly/build-invalid] 19 build warnings with --strict\n")
+        format!("{WARNINGS}[mokly/build-invalid] 18 build warnings with --strict\n")
     );
     let after = fs::read(&index).unwrap();
     let after_strict: CatalogueReadModel = serde_json::from_slice(&after).unwrap();

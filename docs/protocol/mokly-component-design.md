@@ -32,8 +32,7 @@ saved variant follows, and each row holds its Light frame beside its Dark
 frame. The Variants section of the Browse tab names the component itself
 first, then its saved variants in authored order: the Action, then Default,
 Disabled, and Secondary. A variant's row opens the variant's own page on the
-Browse tab, which selects its Light frame. On Inspect, Props edits that
-variant.
+Browse tab, which selects its Light frame.
 
 The chosen variant reads in the ink colour, its mark takes the
 deep signal colour, and it carries an explicit current-link state. Default and
@@ -70,9 +69,9 @@ current version.
 
 Inspect holds the sections of the
 [inspector design](./mokly-component-inspector-design.md#inspect). Selection
-lists the selected instance's props in a definition list with monospace
-values. Usage rows show screen or component titles, direct/transitive
-relationships, instance counts, and view counts derived from the synthetic
+shows the facts of the selection on Detail and, on Props, the selected
+instance's props in a definition list with monospace values. The rows of Used by, at the end of the Browse tab, show screen or
+component titles, nested use, and instance counts derived from the synthetic
 usage fixture. Source paths are explicit fixture metadata, never derived from
 display titles. Design navigation belongs to the catalogue hierarchy; no
 design-only footer appears in the artboards.
@@ -83,23 +82,22 @@ mobile/desktop × light/dark. On the Action branch, a component-only edit of the
 Action changes the Action and its three saved variants. Changes counts four
 entries and shows the Action's row.
 Welcome and Details appear under Affected screens, as
-`design/canvas/components/usage` depicts. An independent Welcome label edit
+`app/viewer/components/usage` depicts. An independent Welcome label edit
 adds Welcome's own row, five in all, as
-`design/canvas/components/affected/direct` depicts.
+`app/viewer/components/affected/direct` depicts.
 
 On the removal branch, the Action's Compact variant is its own Removed entry,
 and the parent stays unmarked. The branch also removed Farewell, a screen
 that rendered the Action with Compact's props, so Changes lists two entries:
-Farewell, then Compact. `design/canvas/components/removed` keeps Compact on
+Farewell, then Compact. `app/viewer/components/removed` keeps Compact on
 the variant set after the current variants. Each of its frames says that it
-has no current version, and Props keeps its saved props read-only. Its
-comparison, `design/canvas/components/removed/changes`, keeps the explicit
+has no current version. Its comparison, `app/viewer/components/removed/changes`, keeps the explicit
 missing current side and falls back to Side by side. Removing a saved variant
-changes no current consumer's render, so Usage lists the Action's consumers,
+changes no current consumer's render, so Used by lists the Action's consumers,
 and its affected list keeps only Farewell, a removed former consumer.
 
 Farewell's row in the affected list reads `Farewell · Removed` and opens its
-Removed state, `design/canvas/components/removed/consumer`, which
+Removed state, `app/viewer/components/removed/consumer`, which
 [removed previews](./mokly-removed-previews.md#behavior) fill with its
 previous version: its Light frames under “Showing previous version”, with no
 compare mode. The catalogue-wide Appearance selector is the only theme
@@ -108,7 +106,7 @@ scheme captured for the views. The Browse tab keeps Farewell's record, and
 Highlight components is unavailable. A previous version has no Inspect, so
 Farewell's panel has no Inspect tab. The depicted catalogue's Action row
 returns to Compact on the same tab. Farewell's Changes tab,
-`design/canvas/components/removed/consumer-changes`, is the first of the
+`app/viewer/components/removed/consumer-changes`, is the first of the
 branch's two changes and offers no compare mode, and its Next change opens
 Compact's comparison.
 
@@ -121,43 +119,42 @@ artboards render with these counts.
 Every known shown view carries an Added, Changed, Removed, or Unmodified badge
 beside its title. In the removed scenario Compact is its own Removed entry
 beneath Action and reads Removed when selected; Farewell is Removed.
-`design/canvas/components/usage/loading` shows `Loading usage…` without counts
-or lists, `design/canvas/components/inspection` shows screen inspection with
+`app/viewer/components/usage/loading` shows `Loading usage…` without counts
+or rows, `app/viewer/components/inspection` shows screen inspection with
 `Waiting for the component preview.`, and
-`design/canvas/components/usage/failed` shows `Usage couldn’t be loaded.` with
-`Try again`. `design/canvas/props/loading` shows Props with `Loading props…`
-and no fields, and `design/canvas/props/loading/failed` shows
+`app/viewer/components/usage/failed` shows `Usage couldn’t be loaded.` with
+`Try again`. `app/viewer/props/loading` shows Props with `Loading props…`
+and no fields, and `app/viewer/props/loading/failed` shows
 `Props couldn’t be loaded.` with `Try again`. Loading and failed states never
 reuse validated-empty or unavailable-metadata copy.
 
-`design/canvas/components/affected` opens Welcome from the Action's Affected
+`app/viewer/components/affected` opens Welcome from the Action's Affected
 screens in Side by side, under All, where Welcome stays unmodified and outside
 Changes. Its Changes tab offers the comparison without a stepper. Its
 comparison details link Action and end with “Changed components that this
 screen uses affect its preview.” A component in Welcome's position ends with
 “Changed components that this variant uses affect its preview.”
-`design/canvas/evidence/unchanged/action` opens an unchanged Action from All,
-on a branch that changed only `styles/actions.css`. Its excluded stylesheet
-evidence stays in the Browse tab after the head, and it has no Changes tab or
-Changes row. Comparison evidence appears only in the comparison details, or in
-the Browse tab for an entry without Changes. The evidence shows the changes of
-the output and of the variant, the paired prop values, and the related changed
-components. It shows no visual-analysis prose and no separate banner. See the
+`app/viewer/evidence/unchanged/action` opens an unchanged Action from All,
+on a branch that changed only `styles/actions.css`. It has no Changes tab and
+no Changes row, and its Browse tab names no comparison. [Changes and
+evidence](./mokly-component-inspector-design.md#changes-and-evidence) says where
+comparison evidence shows. The evidence shows
+the changes of the output and of the variant, the paired prop values, and the
+related changed components. It shows no visual-analysis prose and no separate banner. See the
 [workspace evidence contract](./mokly-component-workspace-design.md#comparison-details).
 
 ## Screen Inspection
 
 The [Layers tree](./mokly-viewer-layers.md) at the top of Inspect lists the
-components and the elements of one frame's page as they nest on the page,
-after its count line, such as `4 instances · 2 components` for Welcome.
+frames of the canvas and, under the open frame, the components and the
+elements of its page as they nest there.
 Selecting an instance shows it in Selection with the contents that the
 [explorer contract](./mokly-component-explorer.md#components-in-the-screen-inspector)
-states. Props and Usage stay available below Selection without crowding the
-selected instance. Welcome has four instances: its own Action, the Toolbar,
+states. Selection takes all the height below the tree. Welcome has four instances: its own Action, the Toolbar,
 and the Toolbar's two Actions. At the tree's default depth, the rows down to
 Welcome's own Action and the Toolbar stand open, and both component rows
 stand closed. The nested selection,
-`design/canvas/inspect/selection/primary`, opens the Toolbar's row down to its
+`app/viewer/inspect/selection/primary`, opens the Toolbar's row down to its
 first Action. Each component row of the tree opens its own selection
 artboard, whose Selection head links the instance's component to its variant
 set. An element row opens the artboard that shows its element selected, where
@@ -175,10 +172,9 @@ Mask geometry is fixed to the synthetic artboard's layout and matches its
 actual DOM bounds. The runtime owns geometry collection, selection, Escape
 handling, and cleanup. Comparison artboards disable highlighting, as does
 a Removed screen because it has no current preview to inspect.
-For a view without a registered component, the head of the Layers tree says
-`No registered components are used in this view.` above its element rows.
-Unavailable inspection never claims a zero count. Welcome's Usage in
-`design/canvas/inspect/sections` shows an explicit empty Used by list.
+For a view without a registered component, the details of its selected frame
+say `None` in the Components row.
+Unavailable inspection never claims a zero count.
 
 Disabled highlight controls explain whether there are no registered components,
 inspection is unavailable, [a comparison shows](./mokly-changes-controls.md#changes-tab),
@@ -197,7 +193,7 @@ Disabled are its variants. On the branch, Expanded opens its list through a
 portal, so it could not render. The branch also adds Disabled. Changes counts
 Expanded and Disabled and shows one marked Menu row. The Variants list of the
 Browse tab marks both stories and opens their pages. No screen uses the Menu,
-so Usage lists no consumers.
+so Used by lists no consumers.
 
 Each view of a story that could not render holds an error document in place
 of the story. The document starts where the story would render, and its title
@@ -210,16 +206,14 @@ dark. Project CSS therefore cannot change its look or mark a failed view as
 changed.
 
 Around the document, the shell does not change. On
-`design/canvas/stories/failed`, which shows the Browse tab, Expanded keeps its
+`app/viewer/stories/failed`, which shows the Browse tab, Expanded keeps its
 Changed badge and its Changes tab. On its Inspect tab,
-`design/canvas/stories/failed/inspect`, Props still edits the story's args, so
-a reader can try args that render. The error document renders no registered
+`app/viewer/stories/failed/inspect`, Selection names its Light frame. The error document renders no registered
 component, and neither does the Menu, so Highlight components is unavailable.
-The Layers tree lists the error document's elements under the line
-`No registered components are used in this view.`
+The Layers tree lists the error document's elements under that frame.
 
 Changes shows a failed story as an ordinary changed variant. On Expanded's
-Changes tab, `design/canvas/stories/failed/changes`, Side by side shows
+Changes tab, `app/viewer/stories/failed/changes`, Side by side shows
 Expanded's last render at the branch point, with the list open, as Before. It
 shows the error document as Current. The comparison details say that the
 rendered content changed, and they name the saved variant with its unchanged
@@ -227,20 +221,20 @@ saved props.
 
 Details of a stories entry name the story that the page renders in a Story
 row, directly below Source. On the Menu's own page,
-`design/canvas/stories/storybook`, the row reads `Collapsed`. That page is
+`app/viewer/stories/storybook`, the row reads `Collapsed`. That page is
 unmodified, but its set shows the changed Expanded row, so its panel has
 Changes. When the page has a
 [story URL](./mokly-storybook-links.md#story-urls), a Storybook row follows
 the Story row. The configuration of the stories branch gives the URL of the
 published Storybook, so each story page there has a story URL. The row's
 link, `Open in Storybook`, opens the same story in the published Storybook, in
-a new tab, so the reader keeps their place and their prop edits. An
+a new tab, so the reader keeps their place. An
 external-link icon follows the text, and a screen-reader label adds
 `(opens in a new tab)`.
 
 The page of an added story has no Storybook row, because the published
 Storybook does not hold that story yet. So
-`design/canvas/stories/storybook/added`, the added Disabled from the Changes
+`app/viewer/stories/storybook/added`, the added Disabled from the Changes
 filter, shows a Story row and no Storybook row. A changed story, such as
 Expanded, keeps its link. In a build without Changes, and while Changes is
 not ready, every page with a story URL shows its link.

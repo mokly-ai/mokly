@@ -35,6 +35,11 @@ test.afterAll(async () => {
 });
 
 const AGENT: HarnessHostTab = { id: "agent", label: "Agent", content: "fill" };
+const COMMENTS: HarnessHostTab = {
+  id: "comments",
+  label: "Comments",
+  content: "fill",
+};
 const REVIEW: HarnessHostTab = {
   id: "review",
   label: "Review",
@@ -65,7 +70,8 @@ async function start(
 test("on a phone the sheet's strip scrolls sideways with no scroll bar, fades only the edges past which tabs stand, also as a sideways wheel scrolls it, and shows the selected tab whole when the host names it and when the sheet opens on it after the reader scrolled it away", async ({
   page,
 }) => {
-  await start(page, 390, [AGENT, REVIEW, ACCESSIBILITY]);
+  // Five tabs fit a phone's sheet, so six make its strip scroll.
+  await start(page, 390, [COMMENTS, AGENT, REVIEW, ACCESSIBILITY]);
   const root = page.locator("#one");
   const strip = root.getByRole("tablist", { name: "Panel" });
   const dock = root.getByRole("group", { name: "Canvas controls" });

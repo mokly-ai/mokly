@@ -22,7 +22,7 @@ import { buttonsIn, destination, drawnPage } from "./drawn-page";
 import type { DrawnPage } from "./drawn-page";
 
 /** The drawing of the dialog that the + opens. */
-const dialog = "product/viewer/standalone/agent/new-branch";
+const dialog = "app/viewer/branch/agent/new-branch";
 
 const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
 
@@ -43,23 +43,24 @@ function hasClass(element: Element, name: string): boolean {
 
 /**
  * How each drawing's bar draws the +: as a control, in its waiting form, or
- * not at all. Cal and the member who cannot publish can start a branch; the
- * route's project read and a publication's read decide the pill and the +;
- * the private project on Free starts no branch; and Sam is a reviewer.
+ * not at all. Cal can start a branch, also while his stage starts a view
+ * sandbox; the route's project read and a publication's read decide the pill
+ * and the +; the private project on Free starts no branch; and Sam is a
+ * reviewer with no member access.
  */
 const bars = [
-  ["product/viewer/standalone/empty", "control"],
-  ["product/viewer/standalone/reader", "control"],
-  ["product/viewer/standalone/version", "control"],
-  ["product/viewer/standalone/build", "control"],
-  ["product/viewer/pull-request/empty", "control"],
-  ["product/viewer/standalone/project-loading", "waiting"],
-  ["product/viewer/standalone/publication-loading", "waiting"],
-  ["product/viewer/standalone/plan", "none"],
-  ["product/viewer/standalone/plan-loading", "none"],
-  ["product/viewer/pull-request/plan", "none"],
-  ["product/viewer/standalone/publish/reader", "none"],
-  ["product/viewer/standalone/build/reader", "none"],
+  ["app/viewer/branch/live/starting", "control"],
+  ["app/viewer/branch/version", "control"],
+  ["app/viewer/branch/build", "control"],
+  ["app/viewer/pull-request/live/starting", "control"],
+  ["app/viewer/loading/project", "waiting"],
+  ["app/viewer/loading/publication", "waiting"],
+  ["app/viewer/branch/plan", "none"],
+  ["app/viewer/branch/plan-loading", "none"],
+  ["app/viewer/pull-request/plan", "none"],
+  ["app/viewer/branch/empty", "none"],
+  ["app/viewer/pull-request/empty", "none"],
+  ["app/viewer/branch/build/reader", "none"],
 ] as const;
 
 test("the cloud's own bar joins New branch's + to its pill for a reader who can start a branch", () => {

@@ -5,7 +5,8 @@ Status: The select option builder (`plans/follow-ups/select-option-builder.md`) 
 ## Scope And User Behaviour
 
 Saved variants work in every catalogue. Serve renders temporary edits of
-screen and component props through the catalogue render path, with the
+the props of a screen, of a component, and of a
+[component inside either](./mokly-component-instance-edits.md) through the catalogue render path, with the
 [sidecar](./mokly-sidecar.md) for JavaScript entries. Static `build` output
 shows saved props with read-only controls and
 `Open this catalogue locally to edit props.`
@@ -115,10 +116,15 @@ interface RenderRequest {
   colorScheme: ColorScheme;
   revision: number; // the index revision the shell installed
   pageId: string;
-  overrides: Readonly<
-    Record<string, { kind: "set"; value: unknown } | { kind: "unset" }>
+  overrides: Overrides;
+  instances?: Readonly<
+    Record<string, { componentPath: string; overrides: Overrides }> // by instance key
   >;
 }
+
+type Overrides = Readonly<
+  Record<string, { kind: "set"; value: unknown } | { kind: "unset" }>
+>;
 
 interface RenderSuccess {
   renderId: string;
@@ -133,7 +139,9 @@ Serve resolves `entryPath` against the current catalogue model and merges the
 overrides into the entry's props. It validates the complete merged props
 against the entry's schema under the
 [prop schema profile](./mokly-entry-props.md#prop-schema-profile), including
-uneditable props and control bounds. A `set` value is JSON under the schema,
+uneditable props and control bounds. The
+[instance edits contract](./mokly-component-instance-edits.md) gives the rules
+of `instances`, the edits of the components inside the view. A `set` value is JSON under the schema,
 and the JSON `null` value is a value, not an unset sentinel. Serve then
 renders the entry's view with the merged props, with the same composition,
 collected styles, markers, link rewriting, document safety, and resource

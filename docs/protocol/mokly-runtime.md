@@ -62,14 +62,6 @@ Decision: keep evicted documents compact. Rejected: a larger bound that still th
 that reduces room for fitting catalogues, a scan-resistant order that still misses when the head exceeds
 the bound, and a Serve head capture read by the base, because it only serves Changes and adds a copy.
 
-The 32 MiB parse cache keeps the parsed tree and the output check results of
-each distinct rendered [HTML body](./mokly-html-templates.md), so the views of
-an entry share one parse. Documents and threads share it. It evicts the least
-recently used tree first. A cache hit gives the same tree, the same check
-results, and the same reported locations as a new parse. A value that a
-[value path](./mokly-html-templates.md#value-paths) passes to a component comes
-from the current render, also on a cache hit.
-
 In Serve and in a build with Changes, render sharing goes one way, from the head to the base. Under an equal
 document or fragment key, the base can reuse a head render. A head read takes only renders that the head made. The
 base keeps its own entries. When the base renders an item first, the head renders the item when it needs it.
@@ -229,13 +221,25 @@ A stop never signals a process outside the command that it stops. The direct
 child of the command stays unreaped until its last stop signal, so no other
 process can take its process ID or process group number. Decision: reap after
 cleanup. Rejected: skip the group signal of a gone child, because an orphan
-that the search did not find would then survive.
+that the search did not find would then survive. macOS can accept a `SIGKILL`
+and leave a new process alive. So a kill on macOS repeats the signal while a
+process lives, and it fails after 1.6 seconds of pauses. Rejected: one fixed
+pause before the kill, because it only makes a missed kill less frequent.
 
 ## No Writes
 
-No command writes into the repository except `build` into its output directory. Serve,
+Two commands write into the repository:
+
+- `build` writes its output directory and the `.mokly-export-reservations/`
+  directory beside it.
+- `skills install` writes the `SKILL.md` of each agent skill under
+  `.claude/skills/` and `.agents/skills/` of the project root, or of the home
+  folder with `--global`. It follows symbolic links on the way.
+  [Skills install](./mokly-skills-install.md#targets) gives the targets.
+
+No other command writes into the repository. Serve,
 Changes, live prop editing, and comparison generations keep every result in process memory.
-The [caches](./mokly-base-cache.md) outside the repository are the only other files Mokly writes, apart from the unnamed temporary copies of asset responses. Serve writes such a copy of a generated or authored asset so that a response sends exactly the bytes of its `ETag`. The copy goes away when the last request or response that holds it ends.
+The [caches](./mokly-base-cache.md) outside the repository are the only other files Mokly writes, apart from the skills of `skills install --global` and the unnamed temporary copies of asset responses. Serve writes such a copy of a generated or authored asset so that a response sends exactly the bytes of its `ETag`. The copy goes away when the last request or response that holds it ends.
 Deleting the caches changes time only, except for [unsupported inputs](./mokly-render-store.md#restarts-and-deletion).
 
 ## Related Docs

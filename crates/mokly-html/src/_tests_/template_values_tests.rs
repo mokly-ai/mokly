@@ -266,6 +266,7 @@ fn saved_slot_plaintext_repair_matches_authored_fragments() {
         viewport: Viewport::Desktop,
         color_scheme: ColorScheme::Light,
         stylesheets: Vec::new(),
+        instance_edits: None,
     };
     let slot = &catalogue.slot_fragments["note/saved"]["children"];
     let mut supplier = root_inputs::context(request.catalogue, request.entry).unwrap();

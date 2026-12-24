@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { AgentNote, AgentPrompt } from "@mokly/ui/agent-log";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
@@ -7,7 +9,7 @@ import {
   alexTurn,
   runningTurn,
   sessions,
-  start,
+  startingTime,
   turn,
   turnError,
 } from "../../../fixtures/agent-session";
@@ -19,13 +21,7 @@ import { Action } from "../page-parts";
 
 import { TurnFoot } from "./agent-files";
 import type { OpenDiff } from "./agent-files";
-import {
-  StartSteps,
-  TurnFailure,
-  TurnReply,
-  TurnWork,
-  TurnWorking,
-} from "./agent-log";
+import { TurnFailure, TurnReply, TurnWork, TurnWorking } from "./agent-log";
 
 /**
  * The turns of a session's log, as the drawings show them. Each starts with
@@ -43,22 +39,26 @@ function Prompt({ who }: { who: Sender }) {
 }
 
 /**
- * A turn that finished: the message, its folded work, the reply, its time
- * and its files. `facts` is Cal's first turn, Alex's, or a later turn, and
- * `open` names the file whose diff shows under the turn, with what it shows.
+ * A turn that finished: the message, with the chips of its `attachments`
+ * under it where it has some, its folded work, the reply, its time and its
+ * files. `facts` is Cal's first turn, Alex's, or a later turn, and `open`
+ * names the file whose diff shows under the turn, with what it shows.
  */
 export function FinishedTurn({
   who = "You",
   facts = turn,
   open,
+  attachments,
 }: {
   who?: Sender;
   facts?: FinishedTurnFacts;
   open?: OpenDiff;
+  attachments?: ReactNode;
 }) {
   return (
     <>
       <AgentPrompt who={who}>{facts.prompt}</AgentPrompt>
+      {attachments}
       <TurnWork steps={facts.steps} open={false} />
       <TurnReply text={facts.reply} points={facts.points} />
       <TurnFoot
@@ -89,7 +89,7 @@ export function RunningTurn() {
  * The steps that a turn cut short had run: the first steps of the running
  * turn, its two reads.
  */
-const readSteps = [
+export const readSteps = [
   runningTurn.steps[0],
   runningTurn.steps[1],
 ] as const satisfies WorkSteps;
@@ -190,14 +190,14 @@ export function FailedTurn() {
 }
 
 /**
- * The first message of a new branch, while its sandbox starts: the steps of
- * the start, the one that runs named as the wait.
+ * The first message of a new branch, while its sandbox starts: Working, as in
+ * a running turn, with the time since the message.
  */
 export function StartingTurn() {
   return (
     <>
       <Prompt who="You" />
-      <StartSteps steps={start.steps} running={start.running} />
+      <TurnWorking time={startingTime} />
     </>
   );
 }

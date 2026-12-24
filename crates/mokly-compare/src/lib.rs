@@ -55,15 +55,21 @@ mod storage_tree;
 pub mod working_inputs;
 
 mod berry_sources;
+mod bun_environment;
+mod bun_lockfile;
+mod bun_manifest;
 mod cache_maintenance;
 mod cache_transient;
 pub mod dependency_types;
 mod durability;
+mod input_selection;
 mod install;
+mod install_bun;
 mod install_node;
 mod local_packages;
 mod local_specifications;
 mod manager;
+mod manager_bun;
 mod manager_classic;
 mod manager_command;
 mod manager_environment;
@@ -77,6 +83,7 @@ pub mod node_executable;
 mod npm_lockfiles;
 mod pnpm_lockfile;
 mod programs;
+mod workspace_members;
 mod workspace_patterns;
 
 #[cfg(windows)]
@@ -132,6 +139,7 @@ pub mod ancestor_roots;
 mod base_classification;
 mod base_for_build;
 pub mod base_freshness;
+mod base_read_state;
 mod base_reader;
 pub mod base_render;
 pub mod base_retention;
@@ -215,10 +223,6 @@ mod git_asset_io;
 mod manager_tests;
 
 #[cfg(test)]
-#[path = "_tests_/manager_plan_tests.rs"]
-mod manager_plan_tests;
-
-#[cfg(test)]
 #[path = "_tests_/manager_lockfiles_tests.rs"]
 mod manager_lockfiles_tests;
 
@@ -241,14 +245,6 @@ mod berry_sources_tests;
 #[cfg(test)]
 #[path = "_tests_/classic_manifest_paths_tests.rs"]
 mod classic_manifest_paths_tests;
-
-#[cfg(test)]
-#[path = "_tests_/manager_command_tests.rs"]
-mod manager_command_tests;
-
-#[cfg(test)]
-#[path = "_tests_/manager_arguments_tests.rs"]
-mod manager_arguments_tests;
 
 #[cfg(test)]
 #[path = "_tests_/manager_confinement_tests.rs"]

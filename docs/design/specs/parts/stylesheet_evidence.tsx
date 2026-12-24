@@ -10,32 +10,18 @@ export const SCREEN_STYLE_COPY = {
     "This change can apply anywhere on the screen, so the screen stays in Changes.",
   excluded:
     "This stylesheet changed, but none of the changed styles apply to this screen.",
-  noChanges: "No changes to this screen.",
   /**
    * The outcome label of a changed view that only its stylesheets prove, as
-   * each compared frame of `design/canvas/evidence/styles` reads it.
+   * each compared frame of `app/viewer/evidence/styles` reads it.
    */
   stylesChanged: "Styles this screen uses changed",
   /**
    * The outcome label of an unchanged view that changed components affect,
-   * as each compared frame of `design/canvas/components/affected` reads it.
+   * as each compared frame of `app/viewer/components/affected` reads it.
    */
   componentsChanged: "Components this screen uses changed",
   /** Details of a screen that only changed components affect end with it. */
   sharedImpact: "Changed components that this screen uses affect its preview.",
-} as const;
-
-/** The same evidence recast for a component and its saved variants. */
-export const COMPONENT_STYLE_COPY = {
-  files: "Changes to these files may affect this component:",
-  matched: "Changed styles that apply to this component:",
-  excluded:
-    "This stylesheet changed, but none of the changed styles apply to this variant.",
-  noChanges: "No changes to this variant.",
-  stylesChanged: "Styles this variant uses changed",
-  componentsChanged: "Components this variant uses changed",
-  /** Details of a component that only changed components affect end with it. */
-  sharedImpact: "Changed components that this variant uses affect its preview.",
 } as const;
 
 /**

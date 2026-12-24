@@ -1,8 +1,8 @@
 /**
  * The `./data` entry, with no React dependency: the pure path functions and
  * directory names of the artifact path contract, the path, link, and
- * fragment grammar, and the prop schema validators of the entry props
- * contract, which generate no code.
+ * fragment grammar, the prop schema validators of the entry props contract,
+ * which generate no code, and the catalogue search over a catalogue index.
  */
 
 export {
@@ -41,3 +41,8 @@ export type {
 
 export { validatePropSchema } from "./components/profile_schema.js";
 export { validateProps, validatePropValues } from "./components/props.js";
+export { catalogueSearch } from "./catalogue/catalogue_search.js";
+export type {
+  CatalogueSearchEntry,
+  CatalogueSearchKind,
+} from "./catalogue/catalogue_search.js";

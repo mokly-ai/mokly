@@ -1,7 +1,7 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 
 import { test } from "./browser_test.js";
-import { showProps } from "./live_props.js";
+import { untilFrameLoads } from "./frame_load.js";
 import { expectDestination } from "./navigation_destination.js";
 import {
   nestedScriptNotice,
@@ -12,7 +12,13 @@ import {
   startNavigationFixture,
   type NavigationFixture,
 } from "./navigation_fixture.js";
-import { canvasFrame, openPanelTab } from "./workspace_actions.js";
+import {
+  canvasFrame,
+  chooseScheme,
+  DOCUMENT_FRAME,
+  openPanelTab,
+  openPropsTab,
+} from "./workspace_actions.js";
 
 let navigation: NavigationFixture;
 
@@ -30,6 +36,79 @@ test.beforeEach(async ({ page, allowBrowserError }) => {
     page,
     '<a data-mokly-link="details#section" href="/details" id="cross-marked" target="_top">Marked</a><a href="#ordinary" id="cross-unmarked" target="_top">Ordinary</a><a href="#popup" id="cross-popup" target="_blank">Popup</a><script>parent.__crossScriptRan=true</script>',
   );
+});
+
+/**
+ * Whether the shell takes a press on a link of the frame's document. The
+ * press then does nothing, so the frame keeps its document.
+ */
+function shellTakesLink(frame: Locator, selector: string): Promise<boolean> {
+  return frame.evaluate((iframe: HTMLIFrameElement, link) => {
+    const doc = iframe.contentDocument!;
+    let prevented = false;
+    doc.addEventListener(
+      "click",
+      (event) => {
+        prevented = event.defaultPrevented;
+        event.preventDefault();
+      },
+      { once: true },
+    );
+    doc
+      .querySelector(link)!
+      .dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true }),
+      );
+    return prevented;
+  }, selector);
+}
+
+test("an unowned document in a reading frame stays frame-owned during a scheme handoff", async ({
+  page,
+}) => {
+  let releaseRequest = () => {};
+  const requestReleased = new Promise<void>((resolve) => {
+    releaseRequest = resolve;
+  });
+  // The appearance hands the reading frame the document of the chosen scheme
+  // in the same element, and that document waits until the test releases it.
+  const requestStarted = page.waitForRequest(
+    "**/static/mokly-generated/example/workspace-guide/index.dark.html",
+  );
+  await page.route(
+    "**/static/mokly-generated/example/workspace-guide/index.dark.html",
+    async (route) => {
+      await requestReleased;
+      await route.continue();
+    },
+  );
+  try {
+    await page.goto("/view/example/workspace-guide/");
+    const reading = page.locator(DOCUMENT_FRAME);
+    await expect(reading).toHaveAttribute("data-mokly-frame-state", "ready");
+    // The frame navigates itself to a document that the shell did not give it.
+    const unowned = await untilFrameLoads(reading, () =>
+      reading.evaluate((iframe: HTMLIFrameElement) =>
+        iframe.contentWindow!.location.assign(
+          "/static/mokly-generated/example/screens/welcome/index.mobile.html",
+        ),
+      ),
+    );
+    expect(unowned).toMatch(/\/screens\/welcome\/index\.mobile\.html$/);
+    const link = "[data-mokly-link]";
+    await chooseScheme(page, "dark");
+    await requestStarted;
+    await expect(reading).toHaveAttribute("data-mokly-frame-state", "loading");
+
+    expect(await shellTakesLink(reading, link)).toBe(false);
+    await expect(page).toHaveURL(/\/view\/example\/workspace-guide\/$/);
+
+    releaseRequest();
+    await expect(reading).toHaveAttribute("data-mokly-frame-state", "ready");
+    expect(await shellTakesLink(reading, link)).toBe(true);
+  } finally {
+    releaseRequest();
+  }
 });
 
 test("an unowned frame document stays frame-owned during shell replacement", async ({
@@ -68,36 +147,14 @@ test("an unowned frame document stays frame-owned during shell replacement", asy
   );
 
   try {
-    const props = await showProps(page);
+    const props = await openPropsTab(page);
     const note = props.getByRole("textbox", { name: "note" });
     await expect(note).toBeEditable();
     await note.fill("Edited");
     await requestStarted;
     await expect(element).toHaveAttribute("data-mokly-frame-state", "loading");
 
-    const defaultPrevented = await element.evaluate(
-      (iframe: HTMLIFrameElement) => {
-        const doc = iframe.contentDocument!;
-        const link = doc.querySelector("#extra-link")!;
-        let prevented: boolean | undefined;
-        doc.addEventListener(
-          "click",
-          (event) => {
-            prevented = event.defaultPrevented;
-            event.preventDefault();
-          },
-          { once: true },
-        );
-        link.dispatchEvent(
-          new MouseEvent("click", {
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
-        return prevented;
-      },
-    );
-    expect(defaultPrevented).toBe(false);
+    expect(await shellTakesLink(element, "#extra-link")).toBe(false);
     await expect(page).toHaveURL(/\/view\/fixture\/nested\/home\/$/);
     await expect(page.locator("#mb-main h2")).toHaveText("Home");
 

@@ -30,7 +30,7 @@ names the allowance and keeps the output of the process.
 
 The rule applies to each server that reports a start line, so a new server
 needs no new entry here. The API and the catalogue server report their
-address. The app server writes `App server listening on port {port}`.
+address.
 
 Decision: one start allowance for every server start of the tests, from one
 shared value. A test starts at most three server processes, so at the full
@@ -70,9 +70,17 @@ The two journeys of `tests/browser/serve_removed_evidence.spec.ts` use
 `test.slow()`, a 180,000 ms runner timeout. On a loaded 4-CPU machine the
 longer one takes about 23 seconds, and one Serve process carries each journey
 through its base moves and edits. Shorter tests were rejected, because each
-one would start its own Serve and repeat the base moves. Optimised
-dependencies in the dev profile were rejected, because they slow every clean
-debug build for a gain that no measurement showed.
+one would start its own Serve and repeat the base moves.
+
+The dev profile builds the hash crates and the hot dependencies of a render
+optimised, and every other crate without optimisation. The hot dependencies
+stand in `.cargo/config.toml`, because the
+[Rust build cache](./ci-verification-security.md#rust-build-cache) of CI hashes
+that file into its key. On a 4-CPU machine they cut the CPU time of a strict
+build of the root catalogue by about 40 percent and add about 25 seconds to a
+clean debug build of `mokly`. Optimising every dependency was rejected, because
+it triples the time of that clean build and renders no faster. Optimising the
+hot `mokly-*` crates was rejected, because CI compiles them in every job.
 
 Full catalogue setup uses a 600,000 ms budget. Isolated catalogue setup uses a
 180,000 ms budget. Their test bodies keep the normal 60,000 ms timeout.

@@ -94,11 +94,19 @@ skill at that moment instead of guessing the rule.
   origin router.
 - Early check (format, lint, file length, exports, Rust):
   `cargo xtask check --suite repository`.
-- Complete gate: `cargo xtask check` runs every public suite, the public
-  cloud suites included. It is the complete gate of this repository. A suite
+- Complete gate: run it in CI, not locally. It takes about 10 minutes there,
+  it also covers macOS and Windows, and it reports every failed suite.
+  - Commit and push the branch. Then run
+    `gh workflow run ci.yml --ref "$(git branch --show-current)"`.
+  - Wait for the result with `scripts/ci-wait.sh` of the `finish-work` skill.
+    A passed run of the last commit is the complete gate run of that skill.
+  - Do not start a run when the branch has an open pull request. Each push
+    already runs the same jobs there.
+- Local gate: `cargo xtask check` runs every public suite, the public
+  cloud suites included. Use it only when CI cannot run. A suite
   fails when a tool that it needs is missing. A local run stops at the first
   failed suite. A [remote run](./docs/protocol/remote-verification.md)
-  reports every failed suite. Rerun one failed suite with `--suite <name>`.
+  cannot start, because no Testbox runner exists. Rerun one failed suite with `--suite <name>`.
   The private repository runs its own gate, `cargo mkc-xtask check`. The
   private task runner guide (`crates/mkc-xtask/README.md`) names its suites
   and commands, such as `cargo mkc-xtask migration-immutability` and
@@ -170,6 +178,19 @@ skill at that moment instead of guessing the rule.
   workspace. The public pull request merges first, and the private pull
   request moves the pin past it. When you cannot reach the other repository,
   name the change that it needs in the final report.
+- A public change needs a private half when the private build or the private
+  tests fail at its commit, or when the change does not work without private
+  code. Never merge such a public pull request alone. Merge it only when the
+  private pull request is open, its CI passes with the pin at the head of the
+  public pull request, and it needs no more work. Then merge the two pull
+  requests one directly after the other: merge the public pull request, move
+  the private pin to its merge commit, and merge the private pull request
+  when its CI passes. A follow-up item can hold only a private half that the
+  private build and the private tests do not need.
+- When the private build fails at a public commit because another public
+  change has no merged private half, do not work around it. Stop, and report
+  the public pull request without its private half and the private branch
+  that holds that half, if one exists. Wait until that private half merges.
 - The follow-up items of both repositories live under `plans/follow-ups/` of
   the private `mokly-ai/mokly-cloud`. Each item names the repository that
   holds each path that it changes. An older item can name no repository. For

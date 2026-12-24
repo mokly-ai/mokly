@@ -24,10 +24,10 @@ test("a wrapper and link match through a declaring path shared by both Storybook
   const fixture = await folderGraphSidecar(context, {
     "shared/definitions.tsx": `import React from 'react';
       import { defineComponent, definePage } from '@mokly/mokly';
-      const button = defineComponent({ title: 'Continue', description: '', relatedDocs: [],
+      const button = defineComponent({ title: 'Continue', description: '',
         propSchema: { type: 'object', properties: {}, additionalProperties: false },
         render: () => <button>Continue</button> });
-      const destination = definePage({ title: 'Destination', description: '', relatedDocs: [],
+      const destination = definePage({ title: 'Destination', description: '',
         render: () => '<p>Destination</p>' });
       export const getButton = () => button;
       export const getDestination = () => destination;`,
@@ -39,7 +39,7 @@ test("a wrapper and link match through a declaring path shared by both Storybook
       import { defineScreen, mockLink, MockLink } from '@mokly/mokly';
       import { Button, destination } from '../../../shared/z-shared';
       const link = mockLink(destination);
-      export default defineScreen({ title: 'Example', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Example', description: '',
         render: () => <><Button.Component/><MockLink to={destination}>Live</MockLink><a href={link}>Deferred</a></> });`,
   });
   const { generation } = await fixture.compile({
@@ -85,7 +85,7 @@ test("unrelated relative imports do not add a split to a missing registration", 
   const declaration = (
     title: string,
   ) => `import { defineComponent } from '@mokly/mokly';
-    export const Button = defineComponent({ title: '${title}', description: '', relatedDocs: [],
+    export const Button = defineComponent({ title: '${title}', description: '',
       propSchema: { type: 'object', properties: {}, additionalProperties: false }, render: () => null });`;
   const fixture = await folderGraphSidecar(context, {
     [missing]: declaration("Missing"),
@@ -93,7 +93,7 @@ test("unrelated relative imports do not add a split to a missing registration", 
     [entry]: `export { Button as default } from './button';`,
     [screen]: `import React from 'react'; import { defineScreen } from '@mokly/mokly';
       import { Button } from './button';
-      export default defineScreen({ title: 'Screen', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Screen', description: '',
         render: () => <Button.Component/> });`,
   });
   const { generation } = await fixture.compile({

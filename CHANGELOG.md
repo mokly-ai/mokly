@@ -1,5 +1,90 @@
 # Changelog
 
+## [0.33.0](https://github.com/mokly-ai/mokly/compare/v0.32.0...v0.33.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* Delete relatedDocs from each entry and each screen variant. Mokly writes entry detail version 6, and the viewer reads only that version. Upgrade the CLI and @mokly/viewer together, and publish each catalogue again from a new commit. Import EntryDetailV6 in place of EntryDetailV5, and remove relatedDocs from DetailMetadata, EntryMetadata, EntryRecord, ManifestComponent and ManifestComponentVariant values. The upgrade guide gives the steps.
+* **viewer:** the TopBar of @mokly/ui takes no search. Pass the search record to CatalogueNavigation instead.
+* **viewer:** move Used by to Browse and take Props out of Inspect ([#104](https://github.com/mokly-ai/mokly/issues/104))
+
+### Features
+
+* **agents:** attach files to messages to the agent ([#70](https://github.com/mokly-ai/mokly/issues/70)) ([21e32a0](https://github.com/mokly-ai/mokly/commit/21e32a00c0645f4b60f06bb8ec6c08429a887959))
+* **app:** show Working in the agent chat while the sandbox starts ([#80](https://github.com/mokly-ai/mokly/issues/80)) ([4ba5cbe](https://github.com/mokly-ai/mokly/commit/4ba5cbe814a9e49e04776844518b3c553726b7fe))
+* remove related docs from entries and Details ([#99](https://github.com/mokly-ai/mokly/issues/99)) ([5656fc3](https://github.com/mokly-ai/mokly/commit/5656fc30f84189bed0383966fa420f35c3a33905))
+* **viewer:** drop three repeated rows from the Browse tab ([#100](https://github.com/mokly-ai/mokly/issues/100)) ([e8840ca](https://github.com/mokly-ai/mokly/commit/e8840ca46b127afbb8a0d71d2df01710d42f7c06))
+* **viewer:** hold Markdown documents fixed and scroll them with the wheel ([#98](https://github.com/mokly-ai/mokly/issues/98)) ([99747db](https://github.com/mokly-ai/mokly/commit/99747db9398f425a041d5a67e9cb1825ea991de8))
+* **viewer:** move the search from the top bar into the catalogue ([#101](https://github.com/mokly-ai/mokly/issues/101)) ([3114b1e](https://github.com/mokly-ai/mokly/commit/3114b1e265bef179a7f12847b29cd6021cdeb818))
+* **viewer:** move Used by to Browse and take Props out of Inspect ([#104](https://github.com/mokly-ai/mokly/issues/104)) ([e69d766](https://github.com/mokly-ai/mokly/commit/e69d766dffdabedd8d90bdae9816bca78c78074a))
+* **viewer:** report why a marker is unavailable ([#95](https://github.com/mokly-ai/mokly/issues/95)) ([dbfdf1e](https://github.com/mokly-ai/mokly/commit/dbfdf1eb7c5d72de7f8a01072940562f711d259d))
+
+
+### Bug Fixes
+
+* **ci:** test token readers in the design attribution matrix ([#102](https://github.com/mokly-ai/mokly/issues/102)) ([d1fb84c](https://github.com/mokly-ai/mokly/commit/d1fb84cd2165c14bb747cc26015383701ef0a240))
+* **deps:** review the domutils advisories that block the releases ([#108](https://github.com/mokly-ai/mokly/issues/108)) ([7954191](https://github.com/mokly-ai/mokly/commit/7954191067f182d710fc98be6de8e93e9b047e46))
+* **ui:** keep trackpad swipes on the canvas after it moves a frame under the pointer ([#110](https://github.com/mokly-ai/mokly/issues/110)) ([137cb2c](https://github.com/mokly-ai/mokly/commit/137cb2c06f59594d9c0b865d012cd0d4ff666d56))
+* **viewer:** read stored targets once and keep the markers of current frames ([#90](https://github.com/mokly-ai/mokly/issues/90)) ([b201cf2](https://github.com/mokly-ai/mokly/commit/b201cf24fb6772cdb6a2f0410abc46760332744d))
+
+## [0.32.0](https://github.com/mokly-ai/mokly/compare/v0.31.0...v0.32.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **viewer:** `ElementRef` of `@mokly/viewer` has no `position`. Remove each read of the field, and remove it from each `ElementRef` that you write. The viewer ignores the `position` of a stored reference and matches the reference by the rules of this release. A guess scores only the element's details and its path, so among equal siblings an element whose own text changed can be `unavailable` where 0.31.0 gave a guess.
+
+### Features
+
+* **viewer:** add the command palette to the hosted viewer ([#66](https://github.com/mokly-ai/mokly/issues/66)) ([b0e7e0e](https://github.com/mokly-ai/mokly/commit/b0e7e0e3f81ffa0ba8de222b72f75ec0af303607))
+* **viewer:** describe an element without its position ([#47](https://github.com/mokly-ai/mokly/issues/47)) ([98eea6f](https://github.com/mokly-ai/mokly/commit/98eea6f002f8e41c9ee9af0498ef2648c3e48c4d))
+
+
+### Bug Fixes
+
+* **frame:** report canvas wheel, pinch and scroll in every animation frame ([#81](https://github.com/mokly-ai/mokly/issues/81)) ([60a00c2](https://github.com/mokly-ai/mokly/commit/60a00c279054f1afabb42ddfc9054ddc5005e7c6))
+* **link:** complete the close handshake on the host ([#78](https://github.com/mokly-ai/mokly/issues/78)) ([c745255](https://github.com/mokly-ai/mokly/commit/c74525540badc4a6acc8ab36a270a50bb3618e2c))
+* **viewer:** open each cross-origin frame at the address of its mount ([#79](https://github.com/mokly-ai/mokly/issues/79)) ([af306fe](https://github.com/mokly-ai/mokly/commit/af306fe2a9147fa5a53acf47d2e4af99eb9726b8))
+
+## [0.31.0](https://github.com/mokly-ai/mokly/compare/v0.30.0...v0.31.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* the build failure cause list of the API no longer holds `unsupported-lockfile`.
+* **css:** a token-only change in a global rule no longer lists every view in Changes. The new protocol page docs/protocol/mokly-css-token-tracing.md gives the rules and the conservative cases.
+* **viewer:** `ViewerHostTab.width` is removed. A host tab keeps the right panel's shared width. `EmbeddedLayout` no longer takes `panelWidth`.
+
+### Features
+
+* **agent:** draw the agent's reply as Markdown ([#71](https://github.com/mokly-ai/mokly/issues/71)) ([d392457](https://github.com/mokly-ai/mokly/commit/d392457767e78d0794b3ae7b2f09002cde007b6a))
+* **app:** add a static Pages build of the web app export ([#33](https://github.com/mokly-ai/mokly/issues/33)) ([7e912ea](https://github.com/mokly-ai/mokly/commit/7e912eabcfd5b087171d8e8e91d5383eda0b1346))
+* **cli:** ship the Mokly agent skills and `mokly skills install` ([#54](https://github.com/mokly-ai/mokly/issues/54)) ([ed2dc3e](https://github.com/mokly-ai/mokly/commit/ed2dc3e6d108d5fa8c5d93247595836ad67cc75b))
+* **cloud:** show live view sandboxes in place of the empty stage, and link references, not publications ([#67](https://github.com/mokly-ai/mokly/issues/67)) ([bebd8b0](https://github.com/mokly-ai/mokly/commit/bebd8b06a856779033baf705b1d0e8b14401b842))
+* **css:** trace changed tokens to the rules that read them ([#37](https://github.com/mokly-ai/mokly/issues/37)) ([8b06dd4](https://github.com/mokly-ai/mokly/commit/8b06dd433405538990cd745eb5f98c4d68a26849))
+* **install-roots:** share the install folders of a config with Mokly Cloud ([#68](https://github.com/mokly-ai/mokly/issues/68)) ([189d3ed](https://github.com/mokly-ai/mokly/commit/189d3ed72d26cc537f911d332301a8218b78706c))
+* keep Mokly's words fixed inside library messages (item 580 A) ([#44](https://github.com/mokly-ai/mokly/issues/44)) ([aeea350](https://github.com/mokly-ai/mokly/commit/aeea35099f52462322674728929aa57c86c893b7))
+* support Bun repositories in base installs and cloud builds ([#53](https://github.com/mokly-ai/mokly/issues/53)) ([5daaade](https://github.com/mokly-ai/mokly/commit/5daaadec318c4f8064402bab3b55448cfc755a49))
+* **ui:** fold a long entry description to three lines ([#21](https://github.com/mokly-ai/mokly/issues/21)) ([7bb0844](https://github.com/mokly-ai/mokly/commit/7bb0844ea7b3568360151873cdb013d98dce4ff6))
+* **ui:** let the Layers tree take its whole share, one half at first ([#30](https://github.com/mokly-ai/mokly/issues/30)) ([7602fb0](https://github.com/mokly-ai/mokly/commit/7602fb0cd9cc38ac65cd44013717525eb15ede96))
+* **ui:** put the branch line's commits on the start branch's row ([#16](https://github.com/mokly-ai/mokly/issues/16)) ([f5629d2](https://github.com/mokly-ai/mokly/commit/f5629d295904b655528ba33857c64acc26050f4f))
+* **viewer:** open only the sections when the catalogue first loads ([#52](https://github.com/mokly-ai/mokly/issues/52)) ([cc94eaf](https://github.com/mokly-ai/mokly/commit/cc94eaff53fb198f4379f4a77252f9d592078331))
+* **viewer:** share one right panel width and separator across all tabs ([#14](https://github.com/mokly-ai/mokly/issues/14)) ([7b85bdd](https://github.com/mokly-ai/mokly/commit/7b85bddf49910de96972a420cb2c668789e73147))
+
+
+### Bug Fixes
+
+* **ci:** list Cloudflare Pages deployments 25 at a time ([#9](https://github.com/mokly-ai/mokly/issues/9)) ([cad0825](https://github.com/mokly-ai/mokly/commit/cad082504b0e07310741148a7f6c76066729ff6f))
+* **deps:** follow the advisory database changes for glob, parse5, and plist ([#72](https://github.com/mokly-ai/mokly/issues/72)) ([2584dfc](https://github.com/mokly-ai/mokly/commit/2584dfc6f39d06678802ed2c661b3181a0f66b08))
+* **deps:** patch the semver and Vite floor advisories ([#39](https://github.com/mokly-ai/mokly/issues/39)) ([020c0ed](https://github.com/mokly-ai/mokly/commit/020c0ed4ac8be7d0d261d50c48eb8954a4770d87))
+* give the redactor quoted values and tag text raw ([#48](https://github.com/mokly-ai/mokly/issues/48)) ([70afc08](https://github.com/mokly-ai/mokly/commit/70afc08b794b4bbb3d59602073bc304b342e3c29))
+* hide secrets across cause line breaks and Git error tags ([#49](https://github.com/mokly-ai/mokly/issues/49)) ([8be391e](https://github.com/mokly-ai/mokly/commit/8be391e1f3a9e9e7ec776bd3d2bdb77656323bf1))
+* match each secret before an escaped value prints ([#46](https://github.com/mokly-ai/mokly/issues/46)) ([0dde499](https://github.com/mokly-ai/mokly/commit/0dde4997b27ec3113dd74dd083a06d176d4d9a9a))
+* **ui:** align Inspect metadata labels to the top of their values ([#22](https://github.com/mokly-ai/mokly/issues/22)) ([bf107c7](https://github.com/mokly-ai/mokly/commit/bf107c7c4c243d462026b3a19dd281ac0616a612))
+* **viewer:** keep the Browse selection on a click under Changes ([#63](https://github.com/mokly-ai/mokly/issues/63)) ([6d12f27](https://github.com/mokly-ai/mokly/commit/6d12f27b7362b4fa9da4b3dde3a628dc624a0c5b))
+* **viewer:** stop rendering the whole workspace on each canvas pan ([#60](https://github.com/mokly-ai/mokly/issues/60)) ([770f9bb](https://github.com/mokly-ai/mokly/commit/770f9bb0e03da5cb8f8bad1265c2e9833deda828))
+
 ## [0.30.0](https://github.com/mokly-ai/mokly/compare/v0.29.0...v0.30.0) (2026-12-15)
 
 

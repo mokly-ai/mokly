@@ -23,8 +23,8 @@ mod fixture_entry_fields;
 
 /// Each current member of the fixture, in file order.
 pub fn current() -> Vec<EntryDetail> {
-    let action = "57311d26854f59d04c70c6feb6054b2a9a248dc6d66bd006c2284ddf33ccfe70";
-    let home = "dc87abfe48fc40defb14481644af96d0122ebb2da1c723b39cac92b832549453";
+    let action = "f43c3425a4857d0aef88c1a9e10d5d3fa7e7496212d11fff96ce3d9e00432e9f";
+    let home = "c247019801fa142d9f75ae9ff2414d9e5fefbd671dba9985eb48f98528b8ba0b";
     let root = [ComponentRangeRecord {
         id: "r-0".into(),
         target: ComponentRangeTarget::Root,
@@ -103,7 +103,7 @@ pub fn current() -> Vec<EntryDetail> {
             ..member(
                 "guide",
                 EntryKind::Page,
-                "ce8a9b8e5efdcefce3c5bfb01ede2ff19b8128e8704575ec094e73b9ed263795",
+                "d2752cbab318f7050199c094316945cce03333cf93937ab51193e322090dbfb3",
                 "The printable guide.",
             )
         },
@@ -117,14 +117,14 @@ pub fn current() -> Vec<EntryDetail> {
             ..member(
                 "product",
                 EntryKind::Document,
-                "760478000ca930999ebe42d3456b7969ee364d51a7572d313b9a363d1c92dc61",
+                "29b6ba9a4ddca844d2f559dc23edcc85dc0e6778bf1429e7b3630ef4c00354da",
                 "",
             )
         },
         EntryDetail {
             reasons: Some(vec![]),
             ..screen(
-                "0f6d487aa003ecd6f4317827035fc170f12a13cc5341708cb52709ebbd4d991f",
+                "997a77d8afd9f36d6058439ccb918755a57b209bf0661f557a9083db4d1447c5",
                 "product/browse/details",
                 "Details",
                 "Details for one item.",
@@ -154,7 +154,7 @@ pub fn current() -> Vec<EntryDetail> {
         member(
             "tour",
             EntryKind::UseCase,
-            "a55e5bd15e106ec4cd93804c1b0f9fdb8c4690846133bb276e023daf3e32a14a",
+            "0a3777019cb7836cf6b8768f8c04d2c08aa88994a1de1ee71d5ea4c556121782",
             "A walk through the product.",
         ),
     ]

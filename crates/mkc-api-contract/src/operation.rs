@@ -28,7 +28,8 @@ optional_configurations!(
     Billing,
     /// Configured key ring for agent logins.
     AgentLogins,
-    /// Configured branch sandboxes, which agent session starts and messages need.
+    /// Configured branch sandboxes, which agent session starts and messages and view
+    /// sandboxes need.
     BranchSandboxes,
 );
 
@@ -186,11 +187,10 @@ pub enum Operation {
     RequestBuild,
     #[serde(rename = "cancelBuild")]
     CancelBuild,
+    #[serde(rename = "uploadAgentAttachment")]
+    UploadAgentAttachment,
     #[serde(rename = "createAgentBranch")]
     CreateAgentBranch,
-    /// Propose a free agent branch name for the reader.
-    #[serde(rename = "suggestAgentBranchName")]
-    SuggestAgentBranchName,
     #[serde(rename = "createAgentBranchSession")]
     CreateAgentBranchSession,
     #[serde(rename = "getAgentBranch")]
@@ -201,6 +201,8 @@ pub enum Operation {
     ListAgentSessions,
     #[serde(rename = "getAgentSession")]
     GetAgentSession,
+    #[serde(rename = "getAgentSessionAttachment")]
+    GetAgentSessionAttachment,
     /// Read the current diff of a file listed in a stored turn end.
     #[serde(rename = "getAgentTurnFileDiff")]
     GetAgentTurnFileDiff,
@@ -224,6 +226,17 @@ pub enum Operation {
     ShowAgentSessionTab,
     #[serde(rename = "listStartBranches")]
     ListStartBranches,
+    /// Start, resume or return the view sandbox of a reference.
+    #[serde(rename = "startViewSandbox")]
+    StartViewSandbox,
+    #[serde(rename = "getViewSandbox")]
+    GetViewSandbox,
+    /// Record that a reader shows a view sandbox, for the pause of its sandbox.
+    #[serde(rename = "reportViewSandboxReader")]
+    ReportViewSandboxReader,
+    /// Issue a one-use grant for a view sandbox's session host.
+    #[serde(rename = "issueViewSandboxScreenGrant")]
+    IssueViewSandboxScreenGrant,
     #[serde(rename = "listAccountAgentLogins")]
     ListAccountAgentLogins,
     #[serde(rename = "setAccountAgentLogin")]
@@ -262,6 +275,8 @@ pub enum Operation {
     VerifyMagicLink,
     #[serde(rename = "updateAccount")]
     UpdateAccount,
+    #[serde(rename = "sendFeedback")]
+    SendFeedback,
     #[serde(rename = "acceptInvitation")]
     AcceptInvitation,
     #[serde(rename = "getBilling")]

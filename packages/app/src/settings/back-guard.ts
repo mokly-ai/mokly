@@ -6,12 +6,20 @@ import type { Drafts } from "./drafts";
 import { gestureHome, guardSurface, judgeGesture } from "./gestures";
 import type { SurfaceGuard } from "./gestures";
 
+/** What the guard asks of drafts: whether any would be lost, and when that changes. */
+export type HeldDrafts = Pick<Drafts, "isDirty" | "watch">;
+
 /** What a surface tells the guard about the drafts it is holding. */
 export interface BackGuardSurface {
   /** Whether the surface is on screen; only one that is answers a gesture. */
   armed: boolean;
   /** The drafts the surface's panes are holding. */
-  drafts: Drafts;
+  drafts: HeldDrafts;
+  /**
+   * Whether the address `at` still shows the drafts of the address `home`,
+   * so that a gesture between the two costs the reader nothing.
+   */
+  keeps?: (at: string, home: string) => boolean;
   /** Whether the reader is already being asked what a gesture should mean. */
   isAsking: () => boolean;
   /** Ask the reader what the gesture should mean. */
@@ -66,6 +74,7 @@ export function useBackGuard(surface: BackGuardSurface): BackGuardHandle {
   const guard = useRef<SurfaceGuard | undefined>(undefined);
   guard.current ??= guardSurface({
     home: () => here.current,
+    keeps: (at) => latest.current.keeps?.(at, here.current) === true,
     holds: () => holding(latest.current),
     ask: () => latest.current.onBlocked(),
   });
@@ -76,9 +85,13 @@ export function useBackGuard(surface: BackGuardSurface): BackGuardHandle {
     // to. It follows the address only while there is nothing to hold: once the
     // reader has something to lose, the address may move under a gesture this
     // guard is about to undo, and following it there would lose the way back.
-    if (typeof window !== "undefined" && !holding(surface)) {
-      here.current = window.location.href;
-    }
+    if (typeof window === "undefined") return;
+    const at = window.location.href;
+    const home = here.current;
+    const moved = home !== "" && surface.keeps?.(at, home) !== true;
+    if (moved && holding(surface)) return;
+    here.current = at;
+    position = entryPosition();
   });
 
   useEffect(() => {
@@ -92,10 +105,20 @@ export function useBackGuard(surface: BackGuardSurface): BackGuardHandle {
   const handle = useRef<BackGuardHandle>({
     release: () => {
       guard.current?.release();
-      if (typeof window !== "undefined") window.history.back();
+      if (typeof window === "undefined") return;
+      if (forward) window.history.forward();
+      else window.history.back();
     },
   });
   return handle.current;
+}
+
+/** The drafts of each surface on screen, which the browser's prompt covers. */
+const prompted = new Set<HeldDrafts>();
+
+function applyUnloadPrompt(): void {
+  const dirty = [...prompted].some((drafts) => drafts.isDirty());
+  window.onbeforeunload = dirty ? holdUnload : null;
 }
 
 function holdUnload(event: BeforeUnloadEvent): string {
@@ -110,17 +133,16 @@ function holdUnload(event: BeforeUnloadEvent): string {
  * assigned rather than added as a listener so the page can be asked whether a
  * guard is present, which is the only part of a native prompt a test can see.
  */
-function useUnloadPrompt(armed: boolean, drafts: Drafts): void {
+function useUnloadPrompt(armed: boolean, drafts: HeldDrafts): void {
   useEffect(() => {
     if (!armed || typeof window === "undefined") return;
-    const apply = () => {
-      window.onbeforeunload = drafts.isDirty() ? holdUnload : null;
-    };
-    apply();
-    const stop = drafts.watch(apply);
+    prompted.add(drafts);
+    applyUnloadPrompt();
+    const stop = drafts.watch(applyUnloadPrompt);
     return () => {
       stop();
-      window.onbeforeunload = null;
+      prompted.delete(drafts);
+      applyUnloadPrompt();
     };
   }, [armed, drafts]);
 }
@@ -128,7 +150,7 @@ function useUnloadPrompt(armed: boolean, drafts: Drafts): void {
 // A browser is free to fold two gestures made in one breath into a single
 // traversal, and the move back that answers them can be folded away with them.
 // The surface's own address is the only thing worth trusting, so the restore
-// keeps asking for one more step forward until the reader is at it again. Each
+// keeps asking for one more step towards it until the reader is there. Each
 // step that lands somewhere else raises a gesture of its own, which is judged
 // and corrected the same way, so the correction renews itself for as long as
 // the surface is still holding something; it stops as soon as the address is
@@ -136,10 +158,29 @@ function useUnloadPrompt(armed: boolean, drafts: Drafts): void {
 const settleDelayMs = 60;
 const settleAttempts = 8;
 
+// Where the surface stands in the history, and whether the held gesture went
+// forward from there. A browser without the Navigation API gives no place, so
+// each gesture reads as a step back there.
+let position: number | undefined;
+let forward = false;
+
+function entryPosition(): number | undefined {
+  const { navigation } = window as {
+    navigation?: { currentEntry?: { index: number } | null };
+  };
+  return navigation?.currentEntry?.index;
+}
+
+function steppedForward(): boolean {
+  const now = entryPosition();
+  return now !== undefined && position !== undefined && now > position;
+}
+
 function restore(attemptsLeft: number) {
   const home = gestureHome();
   if (home === undefined || window.location.href === home) return;
-  window.history.forward();
+  if (steppedForward()) window.history.back();
+  else window.history.forward();
   if (attemptsLeft <= 0) return;
   window.setTimeout(() => restore(attemptsLeft - 1), settleDelayMs);
 }
@@ -152,7 +193,10 @@ function restore(attemptsLeft: number) {
 function onPopState(): boolean {
   const verdict = judgeGesture(window.location.href);
   if (!verdict.stop) return false;
-  if (verdict.restore) restore(settleAttempts);
+  if (verdict.restore) {
+    forward = steppedForward();
+    restore(settleAttempts);
+  }
   return true;
 }
 

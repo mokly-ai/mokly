@@ -52,13 +52,13 @@ value every surface reads, however it came to be the address: a component
 never guesses which effect ran first.
 
 A router navigation is a move to another address, and it starts from the query
-the reader is on rather than from nothing: resolving a reference alias hands
-the alias's whole query to the publication it resolved to, minus the keys
-naming the reference the address has stopped describing. A reader who opens a
+the reader is on rather than from nothing: replacing a publication
+address hands its whole query to the reference it leads to, minus
+the keys naming a reference. A reader who opens a
 shared link with the account dialog named gets the dialog.
 
-The catalogue screen key is `catalogueScreen` — the name the API mints, the
-check run links and the application writes back. The key `screen` was
+The catalogue screen is in the path, as [Viewer paths](./viewer-paths.md)
+defines. Where a path cannot hold it, its key is `catalogueScreen`. The key `screen` was
 rejected because React Navigation reserves it for navigating into a nested
 navigator, and a key the router claims is not a key this contract can own. The
 application neither reads nor writes `screen`, and the one navigation that
@@ -75,7 +75,7 @@ What each surface costs the history stack:
 | Switch pane, correct a value, change the selection, move between panels | replace                    |
 | Clear the Checkout return parameter from the billing pane's address     | replace                    |
 | Return a compact Checkout landing to the page the tab recorded          | replace                    |
-| Resolve a reference alias, open another publication or project          | router navigation          |
+| Replace a publication address, open another project                     | router navigation          |
 
 Closing an overlay undoes the entry rather than writing another over it, so
 the stack stays exactly as deep as the reader's own steps made it and one press
@@ -85,7 +85,7 @@ one replaces, so there is never more than one to undo. A traversal the reader
 makes themselves forgets which entries were the application's, so a close
 after one replaces instead — which is safe, never leaving the application.
 
-A draft is defended against two kinds of exit. The ones that stay inside the
+A draft of settings, or of a [comment](./screen-comments-viewer.md#writes), is defended against two kinds of exit. The ones that stay inside the
 running document — the back and forward gestures over entries the application
 itself created — are stopped before the router acts on them: the reader is
 returned to where the gesture started and asked, and choosing to discard
@@ -172,11 +172,11 @@ Each panel trigger opens exactly one overlay, and the account trigger and
 **More** open a [menu](./viewer-chrome-account.md#menus) instead. The settings
 dialog and the four panels are the same overlay position: the address decides
 which, and the viewer gives up its landmark and heading the moment the address
-says so rather than a frame later. Focus returns to the current trigger of the
-logical action that the press came from. Opening an overlay keeps that chrome
-mounted; a fallback/package handoff, a route reconstruction or a change between
-the full and compact bar can replace its controls. Opening a panel pushes one
-history entry; closing undoes it.
+says so rather than a frame later. Once an overlay ends, focus follows the
+[slot rules](./viewer-chrome.md#slot-inventory). Opening an overlay keeps that
+chrome mounted; a fallback/package handoff, a route reconstruction or a change
+between the full and compact bar can replace its controls. Opening a panel
+pushes one history entry; closing undoes it.
 
 The viewer also draws its own `main` and skip link. Its public React
 API provides no host control for those elements. The ready state therefore has
@@ -190,7 +190,7 @@ The package selection mapping uses `screenPath`.
 The host does not subscribe to `onScreenNavigate`; `onSelectionChange` is the
 only package proposal that writes the URL. The public navigation event also
 uses `screenPath`, but its package type adds no host URL writer.
-`catalogueScreen` carries that path with the grammar and existing 2048-byte limit in
+The address carries that path with the grammar and existing 2048-byte limit in
 [Viewer address state](./viewer-address-state.md). The stable source reads
 `mokly-viewer/index.json` and the detail files, whose versions the package
 checks under [Viewer host](./viewer-host.md#version-failure). Typed version failures use the
@@ -208,8 +208,8 @@ ships in this scope; the web route is what a native header drives.
 
 ## Outbound Links
 
-The public site — Home, Docs, Pricing, Changelog, Terms, Privacy, Complaints,
-Security and the CI setup guide — lives in this repository's static `apps/site`
+The public site — Home, Docs, Pricing, Changelog, Gallery, Terms, Privacy,
+Complaints, Security and the CI setup guide — lives in this repository's static `apps/site`
 npm workspace on the app's public origin. The app reads the API origin from
 `EXPO_PUBLIC_MKC_API_ORIGIN`, with a local default. The addresses the product
 shows use the public app origin from `EXPO_PUBLIC_MKC_APP_ORIGIN`, else the
@@ -227,11 +227,10 @@ in the same tab from the page itself, and an address whose scheme runs in the
 page, such as `javascript:`, is never followed. The package Button renders no
 anchor and takes no wrapper, so such an action stays one control. An action
 that opens a known address in this tab names it through `href`, never in a
-press handler of its own: **Set up publishing** on the stage, the switcher and
-the share panel. It opens the site's CI setup guide, which **Publish from CI**,
-the link under the panel of the project created page, also opens in this tab.
-The viewer's panel host gives the panels that
-address only for a reader who administers the project. An address that the flow
+press handler of its own: **Set up publishing** on the switcher. It opens
+the site's CI setup guide, which **Publish from CI**, the link under the panel
+of the project created page, also opens in this tab. The viewer's panel host
+gives the switcher that address only for a reader who administers the project. An address that the flow
 builds from what the API returns after a press, such as GitHub's authorization
 page, a Stripe page or the `mokly://` address that **Allow** opens on the
 desktop approval page, is assigned by the flow that requested it. In the desktop

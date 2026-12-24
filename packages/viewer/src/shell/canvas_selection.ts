@@ -6,7 +6,9 @@
  * render in which a frame's usage lacks the instance, such as while a usage
  * revision replaces it, never asks again. A route's instance waits for its
  * frame's ready usage and applies once. A frame's replacement, and an
- * instance that leaves its frame's ready usage, clear an instance. An element
+ * instance that leaves its frame's ready usage, clear an instance. The
+ * replacement by a render of the reader's prop edits, or back to the saved
+ * view, keeps it, because the edits name the instance by its key. An element
  * also needs ready usage. It stays while element details are checked again
  * on the same document. On a variant set the frame stays selected, so its
  * Props keep their variant. An instance keeps its chosen copy beside its key:
@@ -59,6 +61,10 @@ export interface CanvasFrameState {
 }
 
 export interface CanvasSelectionState {
+  /** Whether the reader's prop edits replace the frames' documents. */
+  editing: boolean;
+  /** Whether the held document can be the last one that such edits replace. */
+  edited: boolean;
   /** The generation of the document that holds the selected instance or element. */
   generation: number | undefined;
   /**
@@ -99,6 +105,8 @@ function nextFrame(pending: RouteInstance): RouteInstance | undefined {
 }
 
 export const NO_SELECTION: CanvasSelectionState = {
+  editing: false,
+  edited: false,
   generation: undefined,
   pending: undefined,
   reveal: 0,
@@ -115,6 +123,7 @@ export type CanvasSelectionAction =
       reveal: boolean;
     }
   | { type: "clear" }
+  | { type: "editing"; editing: boolean }
   | {
       type: "follow";
       /** The selected frame that the move starts from. */
@@ -138,6 +147,7 @@ function selectedNow(
 ): CanvasSelectionState {
   return {
     ...state,
+    edited: state.editing,
     generation: undefined,
     pending: undefined,
     selected,
@@ -180,6 +190,7 @@ function reconciled(
       copy: copies[0],
     };
     return {
+      ...state,
       generation: frame.generation,
       pending: undefined,
       reveal: state.reveal + 1,
@@ -193,9 +204,18 @@ function reconciled(
   const frame = frames.get(selected.frame);
   if (!frame?.shown) return selectedNow(state, undefined);
   if (selected.kind === "frame") return state;
-  if (state.generation !== undefined && frame.generation !== state.generation)
-    return clearFrameContent(state, selected.frame, set);
   let next = state;
+  if (state.generation !== undefined && frame.generation !== state.generation) {
+    if (selected.kind !== "instance" || !(state.editing || state.edited))
+      return clearFrameContent(state, selected.frame, set);
+    // The next document of the frame mounts in a later render.
+    if (frame.generation === undefined) return state;
+    next = {
+      ...state,
+      edited: state.editing,
+      generation: frame.generation,
+    };
+  }
   if (selected.kind === "element") {
     const elements = frame.elements;
     if (
@@ -211,7 +231,7 @@ function reconciled(
     if (!copies) return clearFrameContent(state, selected.frame, set);
     const copy = keptCopy(copies, selected.copy);
     if (copy !== selected.copy)
-      next = { ...state, selected: { ...selected, copy } };
+      next = { ...next, selected: { ...selected, copy } };
   }
   if (next.generation === undefined && frame.generation !== undefined)
     return { ...next, generation: frame.generation };
@@ -239,7 +259,15 @@ export function canvasSelectionReducer(
         ? selectedNow(state, { kind: "frame", frame: action.frame })
         : state;
     case "restore":
-      return action.state;
+      return { ...action.state, edited: state.edited, editing: state.editing };
+    case "editing":
+      return action.editing === state.editing
+        ? state
+        : {
+            ...state,
+            edited: state.edited || action.editing,
+            editing: action.editing,
+          };
     case "reveal":
       return { ...state, reveal: state.reveal + 1 };
     case "route":

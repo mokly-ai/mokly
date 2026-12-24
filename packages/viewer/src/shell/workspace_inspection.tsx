@@ -9,7 +9,6 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { listenForShellKeys } from "./canvas_input.js";
 import type { ShellInspectionClaim } from "./frame_inspection_types.js";
 import { workspaceFrameSessions } from "./frame_instances.js";
 import {
@@ -18,7 +17,8 @@ import {
 } from "./frame_registry.js";
 import { canvasHighlightFocus, highlightDepths } from "./highlight_focus.js";
 import { useShellRoot } from "./root_context.js";
-import { useWorkspaceHighlightOverlay } from "./workspace_highlight_overlay.js";
+import { useShellKeyAction } from "./shell_key_bindings.js";
+import { WorkspaceHighlightOverlay } from "./workspace_highlight_overlay.js";
 import {
   useWorkspaceInspectionGeometry,
   workspaceSessionSignature,
@@ -233,29 +233,16 @@ export function useWorkspaceInspection(
     });
   }, [clearPresentation, escapeFocus, registry]);
 
-  useEffect(() => {
-    if (!root || !workspaceHighlighting) return;
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      clearPresentation(escapeFocus());
-    };
-    // A frame in mode `off` forwards its Escape. The canvas's Escape hears
-    // it after this root and must still find the highlight, so that it keeps
-    // the selection and the active frame. The highlight ends after that.
-    const forwarded = () =>
-      queueMicrotask(() => {
-        if (latest.current.highlighting) clearPresentation(escapeFocus());
-      });
-    root.addEventListener("keydown", escape);
-    const stop = listenForShellKeys(root, (key) => {
-      if (key === "escape") forwarded();
-    });
-    return () => {
-      root.removeEventListener("keydown", escape);
-      stop();
-    };
-  }, [clearPresentation, escapeFocus, root, workspaceHighlighting]);
+  useShellKeyAction("endHighlight", (target) => {
+    if (
+      !latest.current.highlighting ||
+      !(target instanceof Node) ||
+      !input.workspaceRef.current?.contains(target)
+    )
+      return false;
+    clearPresentation(escapeFocus());
+    return true;
+  });
 
   useEffect(() => {
     mounted.current = true;
@@ -267,20 +254,24 @@ export function useWorkspaceInspection(
     };
   }, [registry]);
 
-  const overlay = useWorkspaceHighlightOverlay({
-    canvas: input.canvas,
-    data: input.data,
-    drawn: workspaceHighlighting && availability.available,
-    focus,
-    geometry,
-    layer: labelLayer,
-    onSelect: input.onLabel
-      ? (label) => latest.current.input.onLabel?.(label)
-      : undefined,
-    selection: elements?.selection,
-    sessions,
-    tab: elements?.panelTab,
-  });
+  const overlay = (
+    <WorkspaceHighlightOverlay
+      canvas={input.canvas}
+      data={input.data}
+      drawn={workspaceHighlighting && availability.available}
+      focus={focus}
+      geometry={geometry}
+      layer={labelLayer}
+      onSelect={
+        input.onLabel
+          ? (label) => latest.current.input.onLabel?.(label)
+          : undefined
+      }
+      selection={elements?.selection}
+      sessions={sessions}
+      tab={elements?.panelTab}
+    />
+  );
   return {
     available: availability.available,
     ...(availability.reason ? { reason: availability.reason } : {}),

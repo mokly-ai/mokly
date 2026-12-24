@@ -33,6 +33,7 @@ import type {
   ViewerTheme,
 } from "../host/types.js";
 import type { ScrollTogetherPreference } from "../shell/comparison_scroll_preference.js";
+import type { EmbeddedKeyState } from "../shell/embedded_key_state.js";
 import { EmbeddedViewerShell } from "../shell/embedded_viewer.js";
 import type { HostSlotLayout } from "../shell/host_content.js";
 import { panelTabOf } from "../shell/host_tab.js";
@@ -61,6 +62,7 @@ interface ReadyProps {
   callbacks: RefObject<ViewerEvents>;
   defaultSelection: Partial<ViewerSelection> | undefined;
   detail: DetailSource | undefined;
+  embeddedKeys: EmbeddedKeyState;
   hostTabs: readonly ViewerHostTab[] | undefined;
   index: IndexSource;
   loaded: LoadedIndex;
@@ -85,6 +87,11 @@ interface ReadyProps {
    * again and loads the element maps that those events name.
    */
   hostListens: boolean;
+  /**
+   * Whether the host takes the search keys. The memoized viewer renders
+   * again when it changes, so the shell reads the host's events again.
+   */
+  hostSearches: boolean;
 }
 
 const subscribeBrowser = () => () => undefined;
@@ -249,6 +256,7 @@ function MountedViewer(
         comparisonEnvironment={comparisonEnvironment}
         context={{ embedded: true, theme: props.theme }}
         embeddedHost={environment}
+        embeddedKeys={props.embeddedKeys}
         frameAdapter={props.adapter}
         frameBaseUrl={props.loaded.root}
         {...(previewAdapter ? { previewAdapter } : {})}

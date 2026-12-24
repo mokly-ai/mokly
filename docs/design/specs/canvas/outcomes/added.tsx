@@ -15,7 +15,7 @@ import {
   DETAILS_INSTANCES,
   type DetailsInstanceId,
 } from "../parts/instance_records.js";
-import { canvasChangesMetadata } from "../parts/metadata.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import type { PanelTab } from "../parts/panel.js";
 import { ScreenSelection } from "../parts/selection_stage.js";
 import { CanvasShell, type CanvasSheet } from "../parts/shell.js";
@@ -132,13 +132,7 @@ function Selected({
       entry={CANVAS_ENTRIES.details}
       frames={detailsFrames()}
       instance={instance}
-      panel={
-        <DetailsInspect
-          design={instance.page}
-          initial="selection"
-          selected={id}
-        />
-      }
+      panel={<DetailsInspect design={instance.page} initial selected={id} />}
       view={DETAILS_VIEW}
       viewport={viewport}
     />
@@ -152,7 +146,7 @@ function selected(
   description: string,
 ): ArtboardVariant {
   return {
-    colorSchemes: canvasChangesMetadata.colorSchemes,
+    colorSchemes: canvasDesignMetadata.colorSchemes,
     description,
     desktop: <Selected instance={id} viewport="desktop" />,
     mobile: <Selected instance={id} viewport="mobile" />,
@@ -162,7 +156,7 @@ function selected(
 }
 
 export const canvasAddedScreen = defineScreen({
-  ...canvasChangesMetadata,
+  ...canvasDesignMetadata,
   description:
     "Details, which the branch added: its section names it Added, and the right panel has Browse, Inspect, and Changes. On a phone, the compact layout with the dock.",
   ...artboardStates(
@@ -174,7 +168,7 @@ export const canvasAddedScreen = defineScreen({
     },
     [
       {
-        colorSchemes: canvasChangesMetadata.colorSchemes,
+        colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
           "The Changes tab of an added entry: its place among the branch's changes, the current version alone, and Current, the one mode it offers. On a phone, the Changes sheet is open.",
         desktop: <Added state="changes" viewport="desktop" />,
@@ -183,18 +177,18 @@ export const canvasAddedScreen = defineScreen({
         title: "Changes",
       },
       {
-        colorSchemes: canvasChangesMetadata.colorSchemes,
+        colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "Details on Inspect with nothing selected: the Layers tree lists the page of the first shown frame at its default depth, above the Selection hint and the folded Props and Usage. On a phone, the reader closed the Inspect sheet, and the dock still names Inspect, so a tap on the page still selects.",
+          "Details on Inspect with nothing selected: the Layers tree lists the page of the first shown frame at its default depth, above the Selection hint. On a phone, the reader closed the Inspect sheet, and the dock still names Inspect, so a tap on the page still selects.",
         desktop: <Added state="inspect" viewport="desktop" />,
         mobile: <Added state="inspect" viewport="mobile" />,
         slug: "inspect",
         title: "Inspect",
       },
       {
-        colorSchemes: canvasChangesMetadata.colorSchemes,
+        colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "Details on Inspect with nothing selected and the Inspect sheet open on a phone, as the dock opens it again: the Layers tree lists the page of the shown frame at its default depth, above the Selection hint and the folded Props and Usage. The sheet's close returns to the closed sheet. A desktop shows the same Inspect.",
+          "Details on Inspect with nothing selected and the Inspect sheet open on a phone, as the dock opens it again: the Layers tree lists the page of the shown frame at its default depth, above the Selection hint. The sheet's close returns to the closed sheet. A desktop shows the same Inspect.",
         desktop: <Added state="inspect-sheet" viewport="desktop" />,
         mobile: <Added state="inspect-sheet" viewport="mobile" />,
         slug: "inspect-sheet",

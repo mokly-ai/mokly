@@ -219,3 +219,35 @@ test("showPanel opens no sheet while no entry shows, so the dock stays", async (
   });
   assert.deepEqual(dock(viewer.container), ["Catalogue"]);
 });
+
+test("hidePanel closes the panel's sheet, keeps the current tab, and leaves the catalogue's sheet open", async (t) => {
+  const handle = createRef<MoklyViewerHandle>();
+  const viewer = await renderHostedViewer(
+    t,
+    {
+      defaultSelection: home,
+      onPanelTabChange: () => undefined,
+      panelTab: "agent",
+      ref: handle,
+      slots: { hostTabs: [agentTab] },
+    },
+    "compact",
+  );
+  const hide = () =>
+    act(async () => {
+      handle.current?.hidePanel();
+    });
+  await pressDock(viewer.container, "Agent");
+  assert.equal(sheet(viewer.container), "compact");
+  await hide();
+  assert.equal(sheet(viewer.container), "closed");
+  assert.deepEqual(dock(viewer.container), [
+    "Catalogue",
+    "Agent",
+    "Fit",
+    "Keyboard shortcuts",
+  ]);
+  await pressDock(viewer.container, "Catalogue");
+  await hide();
+  assert.equal(sheet(viewer.container, "left"), "compact");
+});

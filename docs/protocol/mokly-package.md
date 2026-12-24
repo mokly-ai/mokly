@@ -79,6 +79,7 @@ mokly                 Alias for `mokly serve`
 mokly serve           Serve the catalogue and comparisons; watch by default
 mokly build           Validate, render every view, and write the static site
 mokly publish         Build into a private directory and upload
+mokly skills install  Add the Mokly skills to Claude Code and Codex
 mokly --help          Show commands, options, and config discovery
 mokly --version       Show the installed package version
 ```
@@ -115,17 +116,16 @@ to boolean flags (including `--help=false`) fail. The same value validation
 and command restrictions apply to both forms; short flags do not take
 assignments.
 
-Serve uses `4173` as its default starting port. An occupied concrete starting
-port advances one at a time through `65535` until binding succeeds;
-exhausting that range fails. Port `0` delegates free-port selection to the
-operating system.
+Serve uses `4173` as its default starting port. An occupied concrete starting port advances one at a
+time through `65535` until binding succeeds; exhausting that range fails. On Windows, a port that the system refuses with permission denied, such as a reserved port, counts as occupied. Port `0` delegates free-port selection to the operating system.
+Decision: this rule covers Windows only. The same rule on every platform was rejected, because a request for port `80` without the permission must fail with its error.
 
 Unknown commands, invalid values, absent configuration, and invalid catalogue
 data exit non-zero. Expected author errors do not print stacks unless
 diagnostic output is explicitly requested.
 
-No command writes into the repository except `build` into its output
-directory. The [runtime contract](./mokly-runtime.md#render-graph-and-cache)
+[No Writes](./mokly-runtime.md#no-writes) lists the files that commands
+write into the repository. The [runtime contract](./mokly-runtime.md#render-graph-and-cache)
 owns the caches outside the repository.
 
 The [terminal output contract](./mokly-terminal-output.md) defines plain

@@ -19,8 +19,7 @@ Unmodified. Comparison eligibility follows
 that shown status under the kind rule: Changed is eligible, and
 Removed is eligible only for a component. Thus an entry with
 changes can show Unmodified with no compare modes while the marks on the
-Frames filter's toggles and the `Changed views` row point to the views that
-changed. Changed
+Frames filter's toggles point to the views that changed. Changed
 components make the one exception: when the entry detail marks the entry
 comparison-eligible, an Unmodified view whose usage holds a changed component
 that the detail's `relatedComponents` names stays eligible while it shows
@@ -111,18 +110,17 @@ When a ready classification marks only some of a screen's views changed, the
 [Browse tab](./mokly-component-inspector-design.md#browse) says so rather than
 leaving the reviewer to find the difference. A toggle of its
 [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) that hides a
-changed view is marked. Its head lists the same views as
-`Changed views`. When the current selection is not itself a changed entry,
-activating a changed row while the
-Changes filter is selected opens that destination's first changed view instead
-of the sticky selection, unless the URL names a viewport or scheme. Once a
-changed entry is selected, later row activations keep the sticky axes. An
-unmodified parent row opens the parent under
-[variant navigation](./mokly-variant-navigation.md#changes-rows). A direct
-URL, an All-filter activation, Back, Forward, and a reload open no first
-changed view.
-These marks and the `Changed views` row apply in a static build with Changes as
-well as in Serve.
+changed view is marked. A click under Changes never changes the Browse tab's
+selection: a row, a Variants link, or a stepper step that the reader activates
+while the Changes filter is selected keeps the sticky viewport and scheme, as
+an activation under All does. Only a viewport or a scheme that the link's URL
+names changes them. An unmodified parent row opens the parent under
+[variant navigation](./mokly-variant-navigation.md#changes-rows).
+Decision by Cal on 2026-12-21: a click under Changes keeps the Browse
+selection (rejected: open the destination's first changed view), because the
+Frames choice is the reader's, and its marks already name a changed view that
+the choice hides.
+These marks apply in a static build with Changes as well as in Serve.
 
 Diffs render in the frames of the canvas, with the catalogue and the right
 panel retained. Each shown frame of a compared row compares its own view, and
@@ -157,6 +155,8 @@ that the Changes filter lists, in the filter's order. Previous change and Next
 change open the entry before and after it on the Changes tab. The first entry
 has no previous change and the last entry no next change, so those controls
 are disabled. An entry that the Changes filter does not list has no stepper.
+On the Changes tab, `n` and Shift+N act as Next change and Previous change,
+under the [key commands](./mokly-shell-key-commands.md#changes).
 
 The host slot follows the stepper. A host fills it through the `changesStart`
 key of the [viewer's slots](./mokly-viewer.md#rendered-features-and-slots),
@@ -176,24 +176,26 @@ so its rail holds the version before alone with the line
 The compare modes are tiles in the order of their keys: Current (1), Side by
 side (2), Overlay (3), Difference (4) and Swipe (5). Each tile shows its icon,
 its name and its key, and the tile of the shown mode is marked current. While
-Changes is the selected tab, each key selects an offered mode unless focus is
-in a text field. The frames of the canvas show the chosen mode only while
+Changes is the selected tab, each key selects an offered mode, under the
+[shell keys](./mokly-shell-keys.md) rules. While the
+[off switch](./mokly-shell-keys.md#off-switch) is off, the keys do not act,
+and the tiles dim their digits. The frames of the canvas show the chosen mode only while
 Changes is the selected tab; the Browse tab and Inspect show their current
 versions, and the chosen mode and its loaded comparison stay, so a return to
 Changes shows that mode without a new load. A comparison shows while Changes
 is the selected tab and its compare mode is not Current. Side by side adds a
 chip for each frame of a compared row, such as Desktop · Light, and the chosen
 chip names the compared frame.
-Every mode other than Current adds the Scroll together switch. In these modes,
-Refresh shows while a compared row holds a loaded comparison. So Refresh is
+Every mode other than Current adds the Scroll together switch, which `s`
+turns on and off. In these modes, Refresh shows while a compared row holds a
+loaded comparison, and `r` acts as Refresh while it shows. So Refresh is
 absent before the first comparison arrives and after every compared row
 [failed](./mokly-comparison-panes.md#lifecycle). The
 [comparison panes](./mokly-comparison-panes.md#layout) define what each mode
 shows.
 
 The comparison details follow the modes. They hold the evidence of the
-[comparison details design](./mokly-component-workspace-design.md#comparison-details),
-whose branch-point sentence the Compared rail replaces.
+[comparison details design](./mokly-component-workspace-design.md#comparison-details).
 
 Serving and comparison-engine behavior continues in
 [Changes Serving And Comparison](./mokly-changes-serving.md).

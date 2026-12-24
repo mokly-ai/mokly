@@ -7,7 +7,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It explains 
 `MoklyViewer` reads two shapes of the
 [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md): the
 catalogue index, read model v11, and the
-[entry detail v5](../../../../docs/protocol/mokly-entry-details.md) files. Each
+[entry detail v6](../../../../docs/protocol/mokly-entry-details.md) files. Each
 current family, a parent entry with its variants or an entry without variants,
 has one family file. Each removed entry has one historical file. The index
 record of each current entry that is not a variant, and of each removed entry,
@@ -190,8 +190,8 @@ regions in the live page from them.
 An `ElementRef` describes one element of a view. It carries the same scope
 fields as `InstanceRef`. These fields identify the entry, flow step when
 present, viewport, and colour scheme. It also describes the element: its owner
-region, its path in that region, its tag, its `id` and `class`, a digest of its
-own text, and its position in the owner region. See the
+region, its path in that region, its tag, its `id` and `class`, and a digest of
+its own text. See the
 [element reference contract](../../../../docs/protocol/mokly-element-references.md#element-reference).
 
 The viewer finds the described element in the live element layers of a mounted
@@ -225,7 +225,7 @@ and the [element marker rules](../../../../docs/protocol/mokly-viewer-element-ho
 
 ## Live controls
 
-Entry detail v5 supplies control declaration order. The Props tab follows it
+Entry detail v6 supplies control declaration order. The Props tab follows it
 for editable fields and saved values. Saved props appear when the detail loads.
 
 Saved props must satisfy their schema. A saved value outside its narrower

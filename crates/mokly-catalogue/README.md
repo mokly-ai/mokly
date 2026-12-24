@@ -330,6 +330,9 @@ The property test of the source maps over the vendored HTML corpus lives in
 
 ### Key Code
 
+- [`src/front_matter.rs`](./src/front_matter.rs) finds front matter delimiters.
+  Its `front_matter_name` function reads a top-level YAML name with the
+  catalogue's bounded reader.
 - [`src/config.rs`](./src/config.rs) defines `ConfigLoader` and `Loader`,
   which find and load the configuration into a `ResolvedConfig`.
   [`src/config_roots.rs`](./src/config_roots.rs) resolves the roots of every

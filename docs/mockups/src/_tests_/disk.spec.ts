@@ -9,6 +9,7 @@ import { currentDocumentPath } from "@mokly/viewer/data";
 
 import { currentScreen } from "../fixtures/viewer-catalogue";
 
+import { catalogueIndex } from "./catalogue-index";
 import { catalogueRoot, outputRoot, screenView } from "./catalogue-paths";
 import {
   controlDocumentViolations,
@@ -35,6 +36,16 @@ const capturesRequested = process.env.MKC_MOCKUP_CAPTURES === "1";
 
 const { views, missingIndexViews } = generatedViews();
 
+/**
+ * The drawings whose desktop stage hides views through the Frames filter,
+ * with the frames that it shows: the comments of a hidden view turn the
+ * Desktop views off, so the stage shows the two mobile views.
+ */
+const filteredFrames: Readonly<Record<string, number>> = {
+  "app/viewer/branch/comments/hidden": 2,
+  "app/viewer/branch/comments/hidden/thread": 2,
+};
+
 /** Product states whose controls are drawn disabled on purpose. */
 const disabledStates = new Set(
   inventoryPages()
@@ -49,9 +60,12 @@ const disabledStates = new Set(
  * keeps disabled where it keeps one so. Every other entry draws each action
  * enabled.
  */
+const componentPaths = new Set(
+  catalogueIndex().components.map(({ path }) => path),
+);
+
 function disabledByDesign(path: string): DisabledControls {
-  if (path.split("/")[0] === "design")
-    return path.endsWith("/disabled") ? "all" : [];
+  if (componentPaths.has(path)) return path.endsWith("/disabled") ? "all" : [];
   if (disabledStates.has(path) || pendingSituationPaths.includes(path))
     return "all";
   return gatedControls.get(path) ?? [];
@@ -67,27 +81,27 @@ test("the complete generated catalogue is present", () => {
   expect(new Set(expected).size).toBe(expected.length);
   expect(
     files.filter((file) =>
-      file.startsWith(currentDocumentPath("product/settings/project/")),
+      file.startsWith(currentDocumentPath("app/settings/project/")),
     ),
   ).toEqual(
     [
-      "product/settings/project",
-      "product/settings/project/builds-saving",
-      "product/settings/project/empty",
-      "product/settings/project/error",
-      "product/settings/project/loading",
-      "product/settings/project/no-builds",
-      "product/settings/project/public",
-      "product/settings/project/scope-loading",
-      "product/settings/project/visibility/plan",
-      "product/settings/project/visibility/plan-admin",
-      "product/settings/project/visibility/private",
-      "product/settings/project/slug",
-      "product/settings/project/slug/conflict",
-      "product/settings/project/slug/empty",
-      "product/settings/project/slug/error",
-      "product/settings/project/slug/loading",
-      "product/settings/project/visibility",
+      "app/settings/project",
+      "app/settings/project/builds-saving",
+      "app/settings/project/empty",
+      "app/settings/project/error",
+      "app/settings/project/loading",
+      "app/settings/project/no-builds",
+      "app/settings/project/public",
+      "app/settings/project/scope-loading",
+      "app/settings/project/visibility/plan",
+      "app/settings/project/visibility/plan-admin",
+      "app/settings/project/visibility/private",
+      "app/settings/project/slug",
+      "app/settings/project/slug/conflict",
+      "app/settings/project/slug/empty",
+      "app/settings/project/slug/error",
+      "app/settings/project/slug/loading",
+      "app/settings/project/visibility",
     ]
       .flatMap((id) =>
         (["mobile", "desktop"] as const).flatMap((viewport) =>
@@ -135,7 +149,7 @@ for (const { file, path, viewport, scheme } of diskSweepViews(views)) {
     });
     expect(await page.evaluate(documentViolations)).toEqual([]);
     await checkDiskOverlay(page);
-    if (path.startsWith("product/settings/"))
+    if (path.startsWith("app/settings/"))
       expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
     expect(
       await page.evaluate(
@@ -190,11 +204,14 @@ for (const { file, path, viewport, scheme } of diskSweepViews(views)) {
         }
       }
     // A viewer drawing's canvas frames each hold the sample screen and show
-    // it: a frame for each view of the screen on a desktop, and on a phone
-    // the compact layout's one frame, of the document's viewport.
+    // it: a frame for each view of the screen on a desktop that the Frames
+    // filter shows, and on a phone the compact layout's one frame, of the
+    // document's viewport.
     const drawings = await page.locator(".mokly-viewer").count();
     const sample = '[data-mkc-sample-screen="' + currentScreen.path + '"]';
-    const shown = drawings * (mobile ? 1 : currentScreen.views.length);
+    const shown =
+      drawings *
+      (mobile ? 1 : (filteredFrames[path] ?? currentScreen.views.length));
     const frames = page.locator("[data-mokly-stage] [data-canvas-frame]");
     await expect(frames).toHaveCount(shown);
     await expect(frames.locator(sample).filter({ visible: true })).toHaveCount(

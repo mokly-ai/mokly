@@ -21,10 +21,6 @@ description: string,
  */
 tags: Array<string>,
 /**
- * Authored repository document labels.
- */
-relatedDocs: Array<string>,
-/**
  * Validated prior complete path.
  */
 movedFrom?: string,

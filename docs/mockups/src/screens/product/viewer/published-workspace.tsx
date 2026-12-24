@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { ColorScheme, Viewport } from "@mokly/mokly";
 import { CanvasStage } from "@mokly/ui/canvas-stage";
+import type { CanvasView } from "@mokly/ui/canvas-stage";
 import { ChangeStatus } from "@mokly/ui/change-status";
 import { EntryBar } from "@mokly/ui/entry-bar";
 import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
@@ -18,8 +19,10 @@ import {
   screenFrames,
   shownStatus,
 } from "./published-frames";
+import type { ScreenFrame } from "./published-frames";
 import { PublishedChanges, PublishedPanel } from "./published-panel";
 import type { DrawnPanelTab } from "./published-panel";
+import type { SampleSelection } from "./sample-screen";
 
 /**
  * The right panel's shown tab, which the drawing's dock names too: the tab
@@ -49,14 +52,18 @@ export function shownTab(tab: DrawnPanelTab): DrawnPanelTab {
  * panel and the dock, such as the note over the start branch's dimmed
  * screens while an agent branch's sandbox starts.
  *
- * `agentPanel` is the right panel on the cloud's Agent tab, which takes the
- * panel's place while the agents panel is open, at the panel's width, and
- * `agentTab` says whether the strip lists that tab for a reader on Browse.
- * `edited` draws the screens as an agent session changed them, and `tag`
- * follows the change status in the stage's tag row, in the head's
- * `statusEnd` slot as the viewer places it, such as Live while the stage
- * shows an agent branch's live screens. The Agent tab floats over the
- * canvas as Inspect does, and the canvas keeps the view that clears it.
+ * `hostPanel` is the right panel on one of the cloud's host tabs, the
+ * Comments tab or the Agent tab, which takes the panel's place while that
+ * tab shows, at the panel's width, and `commentsTab` and `agentTab` say
+ * whether the strip lists those tabs for a reader on Browse. `edited` draws
+ * the screens as an agent session changed them. The stage's tag row adds
+ * nothing after the change status. A host tab floats over the canvas as
+ * Inspect does, and the canvas keeps the view that clears it.
+ *
+ * `view` is the canvas's view where the drawing gives one, such as the frame
+ * of an open thread, which the host moved the stage to, and `frames` the
+ * frames that the reader's Frames filter or frame picker shows, where they
+ * are not the drawing's own.
  */
 export function PublishedWorkspace({
   viewport,
@@ -65,9 +72,12 @@ export function PublishedWorkspace({
   tab = "browse",
   changesStart,
   edited = false,
-  tag,
-  agentPanel,
+  selected,
+  hostPanel,
+  commentsTab,
   agentTab,
+  view,
+  frames: shownFrames,
 }: {
   viewport: Viewport;
   /** The scheme that the reader asked for, the document's own. */
@@ -77,16 +87,19 @@ export function PublishedWorkspace({
   /** What the Changes tab's body draws first, such as the cloud's check. */
   changesStart?: ReactNode;
   edited?: boolean;
-  tag?: ReactNode;
-  agentPanel?: ReactNode;
+  /** The part of the first frame that the reader selected. */
+  selected?: SampleSelection | undefined;
+  hostPanel?: ReactNode;
+  commentsTab: boolean;
   agentTab: boolean;
+  view?: CanvasView;
+  frames?: readonly ScreenFrame[];
 }) {
   const compact = viewport === "mobile";
-  const picked = pickedFrame(colorScheme);
-  const frames = compact ? [picked] : screenFrames;
+  const frames =
+    shownFrames ?? (compact ? [pickedFrame(colorScheme)] : screenFrames);
+  const picked = frames[0] ?? pickedFrame(colorScheme);
   const status = shownStatus(frames);
-  // The tag follows the change status in the `statusEnd` slot of the head
-  // that names the entry: the section's on a wide canvas, else the bar's.
   return (
     <WorkspaceLayout
       entryBar={
@@ -100,13 +113,12 @@ export function PublishedWorkspace({
                 }
               : undefined
           }
-          {...(compact ? { slot: tag } : {})}
           status={<ChangeStatus status={status} />}
           title={currentScreen.title}
         />
       }
       panel={
-        agentPanel ?? (
+        hostPanel ?? (
           <PublishedPanel
             changes={
               currentScreen.changed ? (
@@ -118,6 +130,7 @@ export function PublishedWorkspace({
             }
             browse={<PublishedBrowse status={status} />}
             tab={shownTab(tab)}
+            comments={commentsTab}
             agent={agentTab}
           />
         )
@@ -128,15 +141,14 @@ export function PublishedWorkspace({
           routed
           section={{
             compact,
-            frames: sectionFrames(frames, edited),
+            frames: sectionFrames(frames, edited, selected),
             interactive: false,
             kind: "screen",
             path: currentScreen.path,
-            slot: tag,
             status: <ChangeStatus status={status} />,
             title: currentScreen.title,
           }}
-          view={canvasView(viewport, frames)}
+          view={view ?? canvasView(viewport, frames)}
         />
       }
       previewStatus={

@@ -177,10 +177,10 @@ a component from a prop, branch between complete tags:
 
 ## Name saved states
 
-A variant declares `slug`, `title`, and `props`. Its path is the parent's
-path plus its slug. It has its own views and comparison. Its description,
-tags, related docs, and color schemes inherit from its parent where those
-fields apply. A declared list replaces the inherited list.
+A variant declares `slug`, `title`, and `props`. Its path is the parent's path
+plus its slug. It has its own views and comparison. Its description, tags, and
+color schemes inherit from its parent where those fields apply. A declared list
+replaces the inherited list.
 
 A screen variant's `useCasePaths` starts empty. List each flow that names
 that variant. A component variant can supply HTML fragments for declared

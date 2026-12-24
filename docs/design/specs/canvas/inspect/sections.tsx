@@ -17,10 +17,10 @@ import { CanvasStage } from "../parts/stage.js";
 const SELECTED: WelcomeInstanceId = "details";
 
 /**
- * The selection of View details, with Inspect's Usage section unfolded below
- * the Selection section, and the Layers tree above them with the selection's
- * row marked. On a phone, the Inspect sheet at its first height holds the
- * tree at its top, and its details open at Usage.
+ * The selection of View details, with Inspect's Layers tree above, where the
+ * selection's row is marked, and the Selection section in all the height
+ * below it. On a phone, the Inspect sheet stands at its first height, with
+ * the tree at its top.
  */
 function Sections({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.welcome;
@@ -34,8 +34,8 @@ function Sections({ viewport }: { viewport: ArtboardViewport }) {
       panel={
         <WelcomeInspect
           design={CANVAS_PAGES.sections}
-          initial={viewport === "mobile" ? "usage" : "selection"}
-          open={["usage"]}
+          initial
+          otherTab={CANVAS_PAGES.selectionProps}
           selected={SELECTED}
         />
       }
@@ -59,11 +59,11 @@ function Sections({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasSectionsScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Inspect with Usage unfolded below the selected View details: Welcome's consumers, which a screen has none of. The Layers tree above the details keeps the selection's row, and each instance's row opens its selection. On a phone, the Inspect sheet at its first height holds the tree at its top, and its details open at Usage.",
+    "Inspect's two parts with View details selected: the Layers tree, which keeps the selection's row and whose instance rows open their selections, and Selection, which takes all the height below it. On a phone, the Inspect sheet stands at its first height, with the tree at its top.",
   ...artboards({
     desktop: <Sections viewport="desktop" />,
     mobile: <Sections viewport="mobile" />,
   }),
   slug: "sections",
-  title: "Usage",
+  title: "Layers and Selection",
 });

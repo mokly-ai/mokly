@@ -7,7 +7,6 @@ export default { title: "Render failures" };
 const unregistered = definePage({
   title: "Unregistered",
   description: "A link target outside the catalogue.",
-  relatedDocs: [],
   render: () => "<p>Unregistered</p>",
 });
 

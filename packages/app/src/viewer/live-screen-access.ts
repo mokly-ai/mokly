@@ -3,15 +3,15 @@ import type { ViewerLiveTransport } from "@mokly/viewer";
 import { asApiError, unexpectedError } from "../api/errors";
 import type { ScreenGrant } from "../api/types";
 import { issueScreenGrant } from "../data/agent-branches";
+import { issueViewSandboxScreenGrant } from "../data/view-sandboxes";
 
 import type { AccessState } from "./access";
 import {
   catalogueArtifactOrigin,
   catalogueIndexUrl,
-  hostRead,
   viewerTransport,
 } from "./catalogue-source.web";
-import type { CatalogueTransport, HostRead } from "./catalogue-source.web";
+import type { CatalogueTransport } from "./catalogue-source.web";
 import { createScreenRenewal } from "./live-screen-renewal";
 
 type RefusedAccess = Extract<AccessState, { status: "refused" }>;
@@ -25,26 +25,30 @@ export type LiveScreenAccess =
       origin: string;
       watchScreenRenewal: () => () => void;
       transport: ViewerLiveTransport;
-      /** The app's own reads of the session host, such as serve's build state. */
-      read: HostRead;
     };
 
-export interface LiveScreenRequest {
-  projectId: string;
-  branchId: string;
-}
+/** The sandbox whose live screens the grant opens: an agent branch's or a view sandbox's. */
+export type LiveScreenRequest =
+  | { projectId: string; branchId: string }
+  | { projectId: string; viewSandboxId: string };
 
 export interface LiveScreenReads {
   issue: (
-    projectId: string,
-    branchId: string,
+    request: LiveScreenRequest,
     signal?: AbortSignal,
   ) => Promise<ScreenGrant>;
   fetch: CatalogueTransport;
 }
 
 const browser: LiveScreenReads = {
-  issue: issueScreenGrant,
+  issue: (request, signal) =>
+    "branchId" in request
+      ? issueScreenGrant(request.projectId, request.branchId, signal)
+      : issueViewSandboxScreenGrant(
+          request.projectId,
+          request.viewSandboxId,
+          signal,
+        ),
   fetch: (url, init) => fetch(url, init),
 };
 
@@ -58,7 +62,7 @@ async function exchange(
   signal: AbortSignal,
 ): Promise<URL> {
   signal.throwIfAborted();
-  const grant = await reads.issue(request.projectId, request.branchId, signal);
+  const grant = await reads.issue(request, signal);
   signal.throwIfAborted();
   const root = catalogueArtifactOrigin(grant.screensUrl);
   const url = new URL(grant.exchangeUrl);
@@ -110,7 +114,6 @@ export async function confirmScreenAccess(
       origin: root.origin,
       watchScreenRenewal,
       transport: viewerTransport(renew, reads.fetch),
-      read: hostRead(renew, reads.fetch),
     };
   } catch (caught) {
     return refused(caught);

@@ -65,17 +65,9 @@ export const agentCopy = {
       ", in the same sandbox as the other sessions of this branch.",
   },
   startsFrom: (branch: string) => "Starts a new branch from " + branch,
-  /** What the pill says of an agent branch's sandbox. */
-  states: { live: "Live", starting: "Starting", paused: "Paused" },
   /** The note over the start branch's screens while the sandbox starts. */
   stageNote: (branch: string) =>
     "Screens of " + branch + " until the live screens start",
-  /**
-   * What the stage's tag row says in place of Live while serve's newest
-   * rebuild failed and none waits or runs.
-   */
-  buildFailed: "Build failed",
-  starting: "Starting the sandbox",
   /** The name of a session's log, which a keyboard reader scrolls. */
   log: "Conversation",
   /** The line that folds a turn's work, and the line of a subagent's thread. */
@@ -119,8 +111,6 @@ export const agentCopy = {
     retry: "Try again",
     stop: "Stop",
     attach: "Attach files",
-    /** What the clip's popover says, because the clip attaches nothing. */
-    attachSoon: "Coming soon",
     /**
      * The composer's first choice, Opus at High, which the model menu's face
      * shows. A model is named by its tier alone, because the runner's pin
@@ -154,6 +144,14 @@ export const agentCopy = {
     action: "Try again",
   },
   lost: "The sandbox was lost. Edits that were not pushed are lost.",
+  /** The log line of each removal of a paused sandbox, by its cause. */
+  removed: {
+    idle: "The sandbox was removed after 14 days without use. Edits that were not pushed are lost.",
+    "branch-merged":
+      "The branch was merged, so its sandbox was removed. Edits that were not pushed are lost.",
+    "branch-deleted":
+      "The branch was deleted on GitHub, so its sandbox was removed. Edits that were not pushed are lost.",
+  },
   noLogin: {
     title: "Keep going with your own " + agentName + " login",
     detail: "Your trial credit is used.",
@@ -164,6 +162,8 @@ export const agentCopy = {
    * starter's own, or the workspace's. Replace ends the line of the
    * starter's own login only.
    */
+  /** The line over the composer while the operator pauses agent messages. */
+  paused: "Agent messages are paused for now",
   skipped: {
     login: {
       personal: "Your " + agentName + " login stopped working",

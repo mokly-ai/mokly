@@ -1,9 +1,11 @@
-//! Embed the public npm package version into the native CLI.
+//! Embed the public npm package version and the agent skills into the native CLI.
 
 use std::env;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
+#[cfg(not(test))]
+use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use thiserror::Error;
@@ -20,15 +22,70 @@ pub(crate) enum Error {
     Write { source: std::io::Error },
     #[error("[mokly-cli/build] could not create native build identity: {source}")]
     Clock { source: std::time::SystemTimeError },
+    #[cfg(not(test))]
+    #[error("[mokly-cli/build] Cargo did not give an output directory")]
+    OutputDirectory,
+    #[cfg(not(test))]
+    #[error("[mokly-cli/build] could not embed the agent skills: {source}")]
+    EmbedSkills { source: std::io::Error },
 }
 
 #[cfg(not(test))]
 fn main() -> Result<(), Error> {
+    let mut output = std::io::stdout().lock();
     emit(
         &env::var("CARGO_CFG_TARGET_OS").unwrap_or_default(),
         &env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default(),
-        &mut std::io::stdout(),
-    )
+        &mut output,
+    )?;
+    let Some(out_dir) = env::var_os("OUT_DIR") else {
+        return Err(Error::OutputDirectory);
+    };
+    let skills = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills");
+    match embed_skills(&skills, Path::new(&out_dir), &mut output) {
+        Ok(()) => Ok(()),
+        Err(source) => Err(Error::EmbedSkills { source }),
+    }
+}
+
+#[cfg(not(test))]
+fn embed_skills(root: &Path, out_dir: &Path, output: &mut dyn Write) -> std::io::Result<()> {
+    writeln!(output, "cargo:rerun-if-changed={}", root.display())?;
+    let mut skills = Vec::new();
+    for entry in fs::read_dir(root)? {
+        let entry = entry?;
+        if !entry.file_type()?.is_dir() {
+            continue;
+        }
+        if let Some(path) = skill_file(&entry.path()) {
+            skills.push((entry.file_name(), path));
+        }
+    }
+    skills.sort_unstable();
+
+    let mut list = Vec::new();
+    writeln!(list, "&[")?;
+    for (name, path) in skills {
+        writeln!(output, "cargo:rerun-if-changed={}", path.display())?;
+        writeln!(
+            list,
+            "    EmbeddedSkill {{ name: {name:?}, bytes: include_bytes!({path:?}) }},"
+        )?;
+    }
+    writeln!(list, "]")?;
+    fs::write(out_dir.join("embedded_skills.rs"), list)
+}
+
+/// The folder's `SKILL.md` file. The entry name must match exactly, so a
+/// `skill.md` is skipped on a case-insensitive filesystem too, as on Linux.
+#[cfg(not(test))]
+fn skill_file(folder: &Path) -> Option<PathBuf> {
+    fs::read_dir(folder)
+        .ok()?
+        .flatten()
+        .find(|file| file.file_name() == "SKILL.md")
+        .map(|file| file.path())
+        .filter(|path| path.is_file())
 }
 
 /// Emit target-specific linker settings and the public package version.

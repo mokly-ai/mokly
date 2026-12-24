@@ -25,7 +25,6 @@ import { generated } from "./fixtures/vite_stylesheets.js";
 import { completed, consumer, serve } from "./helpers/mokly_serve.js";
 import { build, write } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
-import { timings } from "./helpers/static_timings.js";
 
 const buildArgs = ["--no-changes", "--strict", "--sidecars=1"];
 const view = (entry: string) => `${entry}/index.mobile.html`;
@@ -37,7 +36,7 @@ const plainScreen = {
 function component(element: string) {
   return `import React from 'react';
     import { defineComponent } from '@mokly/mokly';
-    export default defineComponent({ title: '${element}', description: '', relatedDocs: [],
+    export default defineComponent({ title: '${element}', description: '',
       element: '${element}', propSchema: { type: 'object', properties: { label: { type: 'string' } }, additionalProperties: false },
       props: {}, render: ({ label }) => <span>{label ?? '${element}'}</span> });`;
 }
@@ -76,54 +75,18 @@ test("HTML links the renderer sheet of its own part first, then those of its Rea
   assert.ok(uiCss.includes(`.${rendererClass(embedded)} {`), uiCss);
   assert.match(uiCss, /color: maroon/u);
 
-  const entryLinks = (read: (route: string) => Promise<string>) =>
-    Promise.all(
-      ["embedded", "mixed", "conditional", "plain", "ui"].map(async (entry) =>
-        stylesheetLinks(await read(view(entry))),
-      ),
-    );
-  const initial = await entryLinks((route) => generated(root, route));
-  assert.deepEqual(initial, [
+  const links = await Promise.all(
+    ["embedded", "mixed", "conditional", "plain", "ui"].map(async (entry) =>
+      stylesheetLinks(await generated(root, view(entry))),
+    ),
+  );
+  assert.deepEqual(links, [
     [legacyRoute, uiRoute],
     [legacyRoute, uiRoute],
     [legacyRoute, uiRoute],
     [uiRoute],
     [uiRoute, moduleRoute(uiScreen)],
   ]);
-
-  // Serve retires its worker after 500 renders. Distinct props prevent fragment reuse.
-  const uses = Array.from(
-    { length: 501 },
-    (_, index) =>
-      `<ui-alpha mokly-instance="sample-${index}" label="Sample ${index}"></ui-alpha>`,
-  );
-  await write(
-    root,
-    `${web}/specs/replayed.screen.html`,
-    `---\ntitle: Replayed\n---\n${uses.join("\n")}`,
-  );
-  const running = await serve(context, root, process.env, ["--debug-timings"]);
-  const url = await running.ready();
-  const read = (route: string) => readServedView(url, route, running.signal);
-  const replayed = await read(view("replayed"));
-  const served = await entryLinks(read);
-  await running.close();
-
-  const records = timings(running.output.stderr);
-  const compilers = records.filter(
-    ({ stage, event }) => stage === "sidecar.bundle" && event === "end",
-  );
-  assert.equal(compilers.length, 1);
-  const renderers = records.filter(
-    ({ stage, event, kind }) =>
-      stage === "sidecar.render" && event === "end" && kind === "component",
-  );
-  assert.ok(
-    renderers.some(({ pid }) => pid !== compilers[0]?.pid),
-    "A worker must render a component from the replayed recipe",
-  );
-  assert.deepEqual(served, initial);
-  assert.deepEqual(stylesheetLinks(replayed), initial[0]);
 });
 
 test("a first React folder without renderer CSS leaves the standard route absent", async (context) => {
@@ -219,7 +182,7 @@ test("a cross-folder JSX wrapper and HTML custom element link the stylesheets of
     [webScreen]: `import React from 'react';
       import { defineScreen } from '@mokly/mokly';
       import Alpha from '../../ui/specs/alpha.mockup.tsx';
-      export default defineScreen({ title: 'Web', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Web', description: '',
         render: () => <Alpha.Component label="From JSX" /> });`,
     [`${web}/specs/embedded.screen.html`]:
       '---\ntitle: Embedded\n---\n<ui-alpha label="From HTML"></ui-alpha>',

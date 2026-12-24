@@ -1,4 +1,4 @@
-//! Entry detail v5 family and historical file shapes.
+//! Entry detail v6 family and historical file shapes.
 
 use std::collections::BTreeMap;
 
@@ -19,7 +19,7 @@ use crate::wire_props::ComponentWireProps;
 /// One public detail file for a current family or a removed entry.
 #[derive(Debug, Serialize, TS)]
 #[serde(untagged)]
-pub enum EntryDetailV5 {
+pub enum EntryDetailV6 {
     /// A current parent and its variants.
     Current(FamilyDetailFile),
     /// One removed entry.
@@ -52,8 +52,8 @@ pub struct HistoricalDetailFile {
 #[derive(Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct DetailFile {
-    /// Must equal 5. Readers gate it first.
-    #[ts(type = "5")]
+    /// Must equal 6. Readers gate it first.
+    #[ts(type = "6")]
     pub schema_version: u32,
     /// Catalogue identity.
     pub identity: CatalogueIdentity,

@@ -1,6 +1,6 @@
 # Viewer Chrome: New Branch
 
-Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control.
+Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control. The dialog's clip still opens a popover that says "Coming soon", until the private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds the attachments of the dialog in Milestone 15 (`plans/message-attachments.md#milestone-15-the-new-branch-dialog`).
 
 This is the New branch sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#new-branch): the +
@@ -35,29 +35,35 @@ beside the branch selector and the New branch dialog that it opens.
 - Decision: a + beside the branch selector, rather than an Agent control in
   the bar, because each agent branch starts from a branch. The Agent tab
   holds the sessions of the shown branch.
-- The dialog's top row holds the branch control, then "→ new branch {name}"
-  with the proposed name of the new branch, then the project's name at the
-  row's end. The app reads the proposed name when the dialog opens, as
+- The dialog's top row holds the branch control, then "→ new branch", then
+  the project's name at the row's end. The row names no branch name, because
+  the start makes the name from the first message, as
   [Branch names](./agent-sessions-names-and-tabs.md#branch-names) says.
-- While the dialog reads the proposed name and the start branches, the
-  branch control draws its placeholder form and the name a bar. The field and
-  the foot stay ready. A failed read of the name shows "new branch" alone.
+- While the dialog reads the start branches, the branch control draws its
+  placeholder form. The field and the foot stay ready.
 - The dialog's field takes the first message. It says "Message Claude", as
   the composer of the Agent tab does. The dialog's foot holds the attach
   clip, named "Attach files", the model menu and the filled **Create**, which
   sends the message.
 - Enter in the field presses Create, and Shift+Enter starts a new line, as
   in the Agent tab's composer.
-- Create is disabled while the name's read runs and while no start branch is
-  known. It is also disabled while the field is blank, that is, empty or only
-  white space, as the [route's rule](./agent-sessions-routes.md) says.
-  Create's Try again follows the same rule, because it sends the field's
-  message.
+- Create is disabled while no start branch is known. It is also disabled
+  while the field is blank, that is, empty or only
+  white space, as the [route's rule](./agent-sessions-routes.md) says, and
+  while an attachment holds it, as
+  [The Composer](./agent-sessions-attachments.md#the-composer) says. Create's
+  Try again follows the same rule, because it sends the field's message.
 - While the start runs, Create says "Creating…" with the busy spinner, by the
   [Write in progress](./folio-chrome.md#compositions) rule. A screen reader
   hears "Creating the branch". The field keeps the message, disabled.
-- As in the composer, a press on the dialog's clip opens a small popover that
-  says "Coming soon". The clip attaches nothing.
+- As in the composer, a press on the dialog's clip opens the file picker of
+  the device. The clip, the paste, the drop and the chips follow
+  [The Composer](./agent-sessions-attachments.md#the-composer), and the
+  attachments go with the first message.
+- The context chip of the stage under the dialog stands first among the
+  chips, and the context goes with the first message, as
+  [The Composer](./agent-sessions-context.md#the-composer) of the context
+  says.
 - On a phone, the dialog is a bottom sheet with **Close**.
 - While the workspace gets no new sandbox time, the + still opens the dialog.
   The dialog keeps its top row, and the spent notice of
@@ -95,8 +101,10 @@ beside the branch selector and the New branch dialog that it opens.
 - Decision: Start from only in the New branch dialog, because the branch
   selector switches the shown branch, and the Agent tab shows the sessions of
   that branch.
-- After Create, or after the first message of a draft on a branch that Mokly
-  did not make, the viewer shows the new branch with the reader's screen,
+- After the first message of a draft that adopts the shown branch, the
+  viewer stays on that branch, and the Agent tab shows its first session.
+- After Create, or after the first message of a draft on the default branch,
+  the viewer shows the new branch with the reader's screen,
   view, viewport, scheme, search and tags, and the Agent tab shows its first
   session. Reason: the reader asks for a change to the screen on the stage.
   On a phone, once the new branch shows an entry, the right panel's sheet

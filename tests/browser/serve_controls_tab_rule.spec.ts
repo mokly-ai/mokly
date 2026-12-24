@@ -13,13 +13,13 @@ import { write } from "../helpers/static_changes.js";
 
 import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import { comparisonFrames, modeButton } from "./comparison_ui.js";
-import { showProps } from "./live_props.js";
 import { test } from "./serve_comparison_test.js";
 import { loadComparison } from "./serve_comparison_ui.js";
 import {
   canvasFrame,
   chooseViewport,
   openPanelTab,
+  openPropsTab,
 } from "./workspace_actions.js";
 
 const FRAMED = "screens/framed";
@@ -61,7 +61,7 @@ test("Inspect edits the current frames while Overlay stays chosen; Overlay disca
   await page.goto(`/view/${FRAMED}/`);
   await chooseViewport(page, "desktop");
   const current = page.frameLocator(canvasFrame("desktop", "light"));
-  const props = await showProps(page);
+  const props = await openPropsTab(page);
   const heading = props.getByRole("textbox", { name: "heading" });
   await expect(heading).toBeEditable();
 

@@ -12,6 +12,7 @@ import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 import type { HarnessHostTab } from "../../packages/viewer/tests/browser_host_tab.js";
 
 import { test } from "./browser_test.js";
+import { awaitViewerWork } from "./viewer_work.js";
 
 import type {} from "./viewer_harness.js";
 
@@ -201,4 +202,71 @@ test("in the compact layout the dock names each current host tab and opens the s
     await expect(root.getByText(`${label} composer`)).toBeVisible();
     await expect.poll(() => sheetPlace(root)).toEqual({ spans: true, height });
   }
+});
+
+/**
+ * Whether every tab of the right panel's strip fits it: the strip scrolls
+ * nothing and fades no edge, and each tab stands inside it.
+ */
+function stripFits(root: Locator) {
+  return root.locator(".mbk-panel-tabs").evaluate((strip) => {
+    const box = strip.getBoundingClientRect();
+    const tabs = [...strip.querySelectorAll(".mbk-panel-tab")];
+    return {
+      tabs: tabs.length,
+      scrolls: strip.scrollWidth > strip.clientWidth,
+      fades:
+        strip.hasAttribute("data-fade-start") ||
+        strip.hasAttribute("data-fade-end"),
+      outside: tabs.filter((tab) => {
+        const place = tab.getBoundingClientRect();
+        return place.left < box.left - 0.5 || place.right > box.right + 0.5;
+      }).length,
+    };
+  });
+}
+
+for (const width of [1280, 1100, 390, 360, 320])
+  test(`at ${width}px the five tabs of a strip with three host tabs fit the right panel with no scroll and no fade`, async ({
+    page,
+  }) => {
+    await start(page, width, [
+      { id: "comments", label: "Comments", content: "fill" },
+      agent(),
+      review({ label: "Changes" }),
+    ]);
+    const root = page.locator("#one");
+    if (width < 900)
+      await root
+        .getByRole("group", { name: "Canvas controls" })
+        .getByRole("button", { name: "Browse", exact: true })
+        .click();
+    await expect
+      .poll(() => stripFits(root))
+      .toEqual({ tabs: 5, scrolls: false, fades: false, outside: 0 });
+  });
+
+test("a pointer over a tab of a four-tab strip shows its key tooltip and moves no tab", async ({
+  page,
+}) => {
+  await start(page, 1280, [
+    { id: "comments", label: "Comments", content: "fill" },
+    agent(),
+  ]);
+  const strip = page.locator("#one .mbk-panel-tabs");
+  const places = () =>
+    strip.getByRole("tab").evaluateAll((tabs) =>
+      tabs.map((tab) => {
+        const { left, width } = tab.getBoundingClientRect();
+        return { left, width };
+      }),
+    );
+  await expect(strip.getByRole("tab")).toHaveCount(4);
+  await awaitViewerWork(page, () =>
+    window.holdViewerWork(document.fonts.ready.then(() => undefined)),
+  );
+  const resting = await places();
+  await strip.getByRole("tab", { name: "Inspect", exact: true }).hover();
+  await expect(strip.locator(".mbk-key-tip")).toBeVisible();
+  expect(await places()).toEqual(resting);
 });

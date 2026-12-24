@@ -1,15 +1,16 @@
 //! Prepare the run's private paths and configure the runner from the checkout.
 
 use std::ffi::OsStr;
-use std::fs::Permissions;
+use std::fs::{self, DirBuilder, Permissions};
 use std::io;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
 use mokly_platform::programs;
 use runner_core::protocol::ids::{RootId, RunnerId};
 use runner_core::{
-    AgentProgram, AgentSettings, Error, RootSettings, RunnerSettings, Settings, UpdateSettings,
+    AgentProgram, AgentSettings, Error, FileSettings, RootSettings, RunnerSettings, Settings,
+    UpdateSettings,
 };
 use tempfile::{Builder, TempDir};
 
@@ -42,6 +43,9 @@ pub struct RunnerInputs {
     pub state_file: PathBuf,
     /// File with the Mokly MCP registration for this run.
     pub mcp_file: PathBuf,
+    /// Path that the agent processes use to start the Mokly binary.
+    pub(super) launch_path: PathBuf,
+    attachments_dir: PathBuf,
     /// File with the environment additions of each agent process, when the
     /// `gh` wrapper of the run is ready.
     env_file: Option<PathBuf>,
@@ -49,32 +53,57 @@ pub struct RunnerInputs {
 }
 
 impl RunnerInputs {
-    /// Own the private runner state and MCP file for one Connect invocation.
-    pub fn new(claude: Option<PathBuf>) -> io::Result<Self> {
-        let run_folder = Builder::new()
-            .prefix("mokly-connect-")
-            .permissions(Permissions::from_mode(0o700))
-            .tempdir()?;
+    /// Prepare the private runner paths outside the physical checkout root, for
+    /// agent processes that start `executable`.
+    pub fn new(
+        claude: Option<PathBuf>,
+        checkout_root: &Path,
+        executable: &Path,
+    ) -> io::Result<Self> {
+        let run_folder = Self::create_run_folder(checkout_root)?;
+        let attachments_dir = run_folder.path().join("attachments");
+        DirBuilder::new().mode(0o700).create(&attachments_dir)?;
+        fs::set_permissions(&attachments_dir, Permissions::from_mode(0o700))?;
         Ok(Self {
             claude,
             state_file: run_folder.path().join("runner-state.json"),
             mcp_file: run_folder.path().join("mcp.json"),
+            launch_path: launch_path(executable, run_folder.path()),
+            attachments_dir,
             env_file: None,
             run_folder,
         })
+    }
+
+    fn create_run_folder(checkout_root: &Path) -> io::Result<TempDir> {
+        let mut builder = Builder::new();
+        builder
+            .prefix("mokly-connect-")
+            .permissions(Permissions::from_mode(0o700));
+        let preferred = tempfile::env::temp_dir().canonicalize()?;
+        if !preferred.starts_with(checkout_root) {
+            return builder.tempdir_in(preferred);
+        }
+
+        for fallback in ["/tmp", "/var/tmp"] {
+            if let Ok(root) = fs::canonicalize(fallback)
+                && !root.starts_with(checkout_root)
+                && let Ok(folder) = builder.tempdir_in(root)
+            {
+                return Ok(folder);
+            }
+        }
+        Err(io::Error::other(
+            "could not create a temporary folder outside the checkout",
+        ))
     }
 
     /// Write the `gh` wrapper of the agent processes into the run folder, for
     /// the real `gh` on `path`, the `PATH` of the command. Each runner start
     /// then gives the agent processes its environment file. With no real `gh`,
     /// nothing changes. On an error, the runner starts without the file.
-    pub fn wrap_gh(
-        &mut self,
-        wrapper: &dyn GhWrapper,
-        executable: &Path,
-        path: &OsStr,
-    ) -> Result<(), GhWrapperError> {
-        self.env_file = wrapper.write(self.run_folder.path(), &launch_path(executable), path)?;
+    pub fn wrap_gh(&mut self, wrapper: &dyn GhWrapper, path: &OsStr) -> Result<(), GhWrapperError> {
+        self.env_file = wrapper.write(self.run_folder.path(), &self.launch_path, path)?;
         Ok(())
     }
 
@@ -114,7 +143,10 @@ pub(super) fn settings(
             },
             ..AgentSettings::default()
         },
-        files: Default::default(),
+        files: FileSettings {
+            context_folder: false,
+            attachments_dir: Some(inputs.attachments_dir.clone()),
+        },
         boat: Default::default(),
         stats: Default::default(),
         ports: Default::default(),

@@ -1,8 +1,8 @@
 import { MockLink } from "@mokly/mokly";
 
-import { Button } from "../../../entries/design/button.mockup";
-import { Input } from "../../../entries/design/input.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Button } from "../../../entries/forms/button.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import {
   causes,
   failureReference,
@@ -29,6 +29,8 @@ const submitLabel: Record<EntrySituation, string> = {
   // Sending the same text again would be refused again, so the way back is
   // editing the address and this control keeps its own label.
   "address-refused": "Continue with email",
+  // Sign up while new accounts are closed draws no form.
+  closed: "Continue with email",
 };
 
 /** What the Email field holds: nothing, the whole address, or the refused one. */
@@ -57,6 +59,19 @@ export function AccountEntry({
   const refusedGitHub = situation === "github-refused";
   const opensSoon = situation === "github-opens-soon";
   const refusedAddress = situation === "address-refused";
+  if (situation === "closed") {
+    // Sign up while the operator closes new accounts: the notice stands where
+    // the notice about Continue with GitHub stands, polite, with no form and
+    // no way back, because nothing failed. The switch under the panel keeps
+    // sign in for a reader who has an account.
+    return (
+      <div className="fo-account-form">
+        <section className="fo-notice" role="status">
+          {notices.signUpsClosed}
+        </section>
+      </div>
+    );
+  }
   // Sending the link is a write, so a refusal is reported beside the control
   // that made it and the control is the way back. The address the reader typed
   // is retained and unmarked: it is not what this refusal was about. While it
@@ -119,7 +134,7 @@ export function AccountEntry({
         // running screen is a button in every situation; here so is this.
         connect
       ) : (
-        <MockLink asChild to="product/account/create-workspace">
+        <MockLink asChild to="app/account/create-workspace">
           {connect}
         </MockLink>
       )}

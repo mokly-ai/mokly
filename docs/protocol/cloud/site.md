@@ -1,17 +1,18 @@
 # Public Site
 
 This contract defines the public Mokly website: the marketing home, the
-documentation, the changelog, the pricing page and the legal documents. The
-site is built from this repository and deployed as static files. Every page
-reads as a part of one depicted design file, `mokly.ai`: frames on a canvas,
-with the people and agents who work in the file. Mokly Cloud
-keeps only the logged-in application and its sign-in and sign-up routes. The
-site links to one of them, `/sign-up`, and never calls the cloud API. The
-shared header, footer and scheme control are in [Site chrome](./site-chrome.md).
-The look, its tokens and the brand are in [Site design](./site-design.md), the
-documentation architecture in [Site docs](./site-docs.md), and build, tests and
-deployment in [Site delivery](./site-delivery.md). The published policy
-contract is in [Site legal](./site-legal.md). The
+documentation, the changelog, the gallery, the pricing page and the legal
+documents. The site is built from this repository and deployed as static
+files. Every page reads as a part of one depicted design file, `mokly.ai`:
+frames on a canvas, with the people and agents who work in the file. Mokly
+Cloud keeps the application and its sign-in and sign-up routes.
+The site links to `/sign-up` and to the projects of its [gallery](#gallery),
+and never calls the cloud API. The shared header, footer and scheme control
+are in [Site chrome](./site-chrome.md). The look, its tokens and the brand are
+in [Site design](./site-design.md), the documentation architecture in
+[Site docs](./site-docs.md), and build, tests and deployment in
+[Site delivery](./site-delivery.md). The published policy contract is in
+[Site legal](./site-legal.md). The
 [architecture doc](../../architecture/cloud-public-components.md#three-origins)
 places the site, the origin router and the app on the one public origin.
 
@@ -33,7 +34,8 @@ places the site, the origin router and the app on the one public origin.
   These are stable assets rather than page routes.
 - Every claim about Mokly comes from a real source: the installed package, this
   repository, or its checked-in cloud-owned Markdown. No page invents a
-  customer, a testimonial, a count, an integration or a date about Mokly.
+  customer, a testimonial, a count, an integration or a date about Mokly. The
+  gallery names real projects only under its [consent rule](#gallery).
 - The site may draw the demo app: the clearly fictional coffee shop
   `acme/storefront`, with its screens, branches, pull request and counts. It
   may also draw the people of the design file, Maya and Sam. Both stay as
@@ -58,20 +60,21 @@ places the site, the origin router and the app on the one public origin.
   redesign into catalogue work. Decision 20 keeps the demo app and the people
   after go-live and checks only the depicted Mokly features. Ending both at
   go-live was rejected, because it removes the home spread and the people from
-  every page header.
+  every page footer.
 
 ## Routes
 
-| Route         | Purpose                                                   | Primary action                   |
-| ------------- | --------------------------------------------------------- | -------------------------------- |
-| `/`           | Explain Mokly as a design tool for teams; lead to sign-up | Get started → `/sign-up`         |
-| `/docs/…`     | Documentation for the CLI, authoring, catalogue and cloud | Read; search                     |
-| `/changelog`  | Release notes from the installed package changelog        | Open the release on GitHub       |
-| `/pricing`    | The open-source CLI and the plans of Mokly Cloud          | Start a 7-day trial → `/sign-up` |
-| `/terms`      | Terms of Service for Mokly Cloud                          | Read; open another policy        |
-| `/privacy`    | Privacy Policy for Mokly Cloud                            | Read; open another policy        |
-| `/complaints` | How to make and follow a complaint                        | Read; contact Mokly              |
-| `/security`   | Current service security controls and reporting guidance  | Read; report a concern           |
+| Route         | Purpose                                                   | Primary action                            |
+| ------------- | --------------------------------------------------------- | ----------------------------------------- |
+| `/`           | Explain Mokly as a design tool for teams; lead to sign-up | Get started → `/sign-up`                  |
+| `/docs/…`     | Documentation for the CLI, authoring, catalogue and cloud | Read; search                              |
+| `/changelog`  | Release notes from the installed package changelog        | Open the release on GitHub                |
+| `/gallery`    | Real public projects made with Mokly                      | Open a project → `/{workspace}/{project}` |
+| `/pricing`    | The open-source CLI and the plans of Mokly Cloud          | Start a 7-day trial → `/sign-up`          |
+| `/terms`      | Terms of Service for Mokly Cloud                          | Read; open another policy                 |
+| `/privacy`    | Privacy Policy for Mokly Cloud                            | Read; open another policy                 |
+| `/complaints` | How to make and follow a complaint                        | Read; contact Mokly                       |
+| `/security`   | Current service security controls and reporting guidance  | Read; report a concern                    |
 
 Every route also serves under its trailing-slash form and a `404.html` page
 uses the shared layout. There are no other public routes.
@@ -94,11 +97,13 @@ home's **Download for Mac** opens
 desktop app. **GitHub** and **View on GitHub** open the public
 `https://github.com/mokly-ai/mokly` repository.
 
-The site links one application route, `/sign-up`. **Get started →**,
-and **Create an account** and **Start a 7-day trial** on the pricing page, link
-to it. The site has no **Sign in** link. The site build fails on a link to a
-path that the site does not publish, unless [Site delivery](./site-delivery.md)
-accepts the path as an application route. Decision 3 links the plan actions to
+The site links two kinds of application route. **Get started →**, and
+**Create an account** and **Start a 7-day trial** on the pricing page, link to
+`/sign-up`. Each card of the gallery links the relative path
+`/{workspace}/{project}` of one listed project. The site has no **Sign in**
+link. The site build fails on a link to a path that the site does not publish,
+unless [Site delivery](./site-delivery.md#checks) accepts the path as an
+application route. Decision 3 links the plan actions to
 the app now. Sending them to the Plans and billing docs page until the cloud
 launch was rejected, because the cloud features ship before go-live.
 
@@ -154,6 +159,18 @@ below.
 
 [Site home copy](./site-copy.md) defines the approved hero, the demo spread,
 the Specs panel, the features and the open foundation.
+
+## Gallery
+
+[Site gallery](./site-gallery.md) defines `/gallery`: real public projects made
+with Mokly, each one card that opens the project in the app.
+
+The gallery lists Mokly's own projects and the projects whose owners agreed by
+email. An owner asks by email to remove a project, and Mokly removes it. A
+public project is never listed only because it is public. Listing every public
+project unless its owner opts out was rejected, because the Terms would change
+and a Free owner cannot make a project private. `gallery` is a reserved
+workspace name.
 
 ## Pricing
 

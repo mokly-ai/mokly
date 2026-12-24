@@ -75,13 +75,12 @@ from the index, so its hierarchy, breadcrumbs, details rows, aggregate mark,
 and removed-variant adoption match Serve; removed variants attach only to a
 current non-variant parent, otherwise each stays one flat fallback row, and
 every removed entry appears exactly once. A catalogue row opens its own
-entry under Changes, including a parent whose variants changed. With Changes
-active, a link from outside a changed entry to a changed destination proposes
-the destination and its first changed view's axes together
-under the [Changes screen controls](./mokly-changes-controls.md#screen-controls),
-unless the link carries a valid explicit axis under the shell destination
-contract. Sticky axes otherwise survive shell links, imperative `select`
-calls and supplied selection props.
+entry under Changes, including a parent whose variants changed. A link that
+the reader activates under Changes keeps the sticky axes, as under the
+[Changes screen controls](./mokly-changes-controls.md#screen-controls), unless
+the link carries a valid explicit axis under the shell destination contract.
+Sticky axes survive shell links, imperative `select` calls and supplied
+selection props.
 
 Free text and tags follow the single [search rule](./mokly-folders.md#titles).
 Public selection carries the normalized phrase as `search` and the deduplicated
@@ -176,7 +175,8 @@ leaves its frame selected, under
 [Selected Instance](./mokly-viewer-selection-presentation.md#selected-instance).
 Changes that preserve the mounted views do not end picking. A live adoption
 or rendered prop edit can replace a frame. The same frame replacement rule
-applies. See [live controls](./mokly-component-controls.md#rendering-boundary).
+applies, except that a prop edit
+[keeps the selected instance](./mokly-viewer-selection-presentation.md#selected-instance). See [live controls](./mokly-component-controls.md#rendering-boundary).
 Public operations keep the complete `InstanceRef`
 scope. Late asynchronous work is fenced by request and frame generation;
 obsolete promises reject with `disposed` and cannot affect replacement

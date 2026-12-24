@@ -6,9 +6,11 @@ import {
   ChevronRight,
   Circle,
   Coins,
+  Component,
   CornerDownLeft,
   Eye,
   File,
+  FileImage,
   FilePen,
   FilePlus,
   FileText,
@@ -16,12 +18,16 @@ import {
   LoaderCircle,
   MessageSquare,
   MessageSquareText,
+  PanelsTopLeft,
   Paperclip,
   Search,
   Sparkles,
   Square,
+  SquareDashedMousePointer,
   SquareTerminal,
+  Upload,
   Wrench,
+  X,
 } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 
@@ -70,6 +76,16 @@ const glyphs = {
   chevron: ChevronDown,
   disclosure: ChevronRight,
   file: File,
+  /** The kinds of an attached file that have a glyph of their own. */
+  picture: FileImage,
+  text: FileText,
+  /** An attachment chip's Remove, and the drop zone. */
+  remove: X,
+  drop: Upload,
+  /** What the context chip of a message names: an element, an instance or a screen. */
+  element: SquareDashedMousePointer,
+  instance: Component,
+  screen: PanelsTopLeft,
   arrow: ArrowRight,
   enter: CornerDownLeft,
 } as const satisfies Record<string, LucideIcon>;
@@ -79,7 +95,8 @@ export type AgentGlyphName = keyof typeof glyphs;
 
 /**
  * A glyph beside the words that name it. The `@mokly/ui` parts put it in a
- * frame that assistive technology skips.
+ * frame that assistive technology skips. The running glyph turns in the frame
+ * that `agents-waits.css` draws.
  */
 export function AgentIcon({
   name,
@@ -89,12 +106,17 @@ export function AgentIcon({
   size?: number;
 }) {
   const Shape = glyphs[name];
-  return (
+  const shape = (
     <Shape
       size={size}
       strokeWidth={iconStroke}
       color="currentColor"
       aria-hidden
     />
+  );
+  return name === "running" ? (
+    <span className="fo-agent-spinner">{shape}</span>
+  ) : (
+    shape
   );
 }

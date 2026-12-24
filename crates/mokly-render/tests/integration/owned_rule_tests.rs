@@ -18,14 +18,14 @@ fn registry_rules_inside_a_nested_component_do_not_change_the_parent_page() {
                 "import {{defineComponent}} from '@mokly/mokly';
                 import styled from 'styled-components';
                 const Label=styled.p`color:{color}`;
-                export const card=defineComponent({{title:'Card',description:'',relatedDocs:[],propSchema:{{type:'object',properties:{{}},additionalProperties:false}},props:{{}},element:'ui-card',render:()=> <Label>Card</Label>}});"
+                export const card=defineComponent({{title:'Card',description:'',propSchema:{{type:'object',properties:{{}},additionalProperties:false}},props:{{}},element:'ui-card',render:()=> <Label>Card</Label>}});"
             ),
         ).unwrap();
         fs::write(
             consumer.root().join("owned/parent.mockup.tsx"),
             "import {defineComponent} from '@mokly/mokly';
             import {card} from './card.mockup';
-            export const parent=defineComponent({title:'Parent',description:'',relatedDocs:[],propSchema:{type:'object',properties:{},additionalProperties:false},props:{},element:'ui-parent',render:()=> <main><card.Component /></main>});",
+            export const parent=defineComponent({title:'Parent',description:'',propSchema:{type:'object',properties:{},additionalProperties:false},props:{},element:'ui-parent',render:()=> <main><card.Component /></main>});",
         ).unwrap();
         fs::write(
             consumer.root().join("owned/home.screen.html"),
@@ -136,7 +136,7 @@ fn self_nested_owned_rules_keep_actual_instance_proof_and_own_views() {
         fs::write(
             consumer.root().join("owned/card.mockup.tsx"),
             format!("import {{defineComponent}} from '@mokly/mokly';
-                export const card=defineComponent({{title:'Card',description:'',relatedDocs:[],element:'ui-card',
+                export const card=defineComponent({{title:'Card',description:'',element:'ui-card',
                 propSchema:{{type:'object',additionalProperties:false,required:['outer'],properties:{{outer:{{type:'boolean'}}}}}},
                 props:{{outer:true}},render:(props)=>props.outer ? <main><card.Component outer={{false}}/></main> :
                 <><style>{{`.leaf{{color:{color}}}`}}</style><p className='leaf'>Leaf</p></>}});"),

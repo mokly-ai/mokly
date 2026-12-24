@@ -78,6 +78,7 @@ fn a_base_component_fragment_cannot_supply_a_later_head_read() {
         ignore_enabled: true,
         slots: Default::default(),
         saved_slots: Default::default(),
+        instance_edits: Default::default(),
     };
 
     assert_eq!(base.render(&request).unwrap().html, BASE);
@@ -138,7 +139,7 @@ fn side(cache: &RenderCacheHandle, markup: &'static str) -> (Session, Arc<Atomic
                 serde_json::from_value(json!({
                     "metadata": {
                         "path": TARGET, "title": "Target", "description": "", "tags": [],
-                        "relatedDocs": [], "isIndex": false, "rootIndex": 0,
+                        "isIndex": false, "rootIndex": 0,
                         "source": {"path": "target.page.html", "line": 1, "column": 1}
                     },
                     "content": {"kind": "page"}

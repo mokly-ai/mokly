@@ -23,9 +23,10 @@ import {
   modeButton,
   showMode,
 } from "./comparison_ui.js";
+import { changesPanel } from "./panel_parts.js";
 import {
   canvasFrame,
-  openInspectFold,
+  openPropsTab,
   openPanelTab,
   revealInPanel,
 } from "./workspace_actions.js";
@@ -71,9 +72,7 @@ test("component comparisons follow changed variants while added variants stay cu
     page.locator("[data-mokly-stage] [data-workspace-evidence]"),
   ).toHaveCount(0);
   await expect(
-    page
-      .getByRole("tabpanel", { name: "Changes" })
-      .locator("[data-workspace-evidence]"),
+    changesPanel(page).locator("[data-workspace-evidence]"),
   ).toHaveCount(1);
   await expect(page.locator("[data-workspace-evidence]")).toHaveCount(1);
   // Outside Changes the frames are current: the comparison leaves highlighting
@@ -138,7 +137,7 @@ test("Side by side stays authoritative while switching sibling variants", async 
   // static build keeps read-only, without a comparison line, and the
   // comparison leaves highlighting alone: Featured renders no registered
   // component.
-  const props = await openInspectFold(page, "props");
+  const props = await openPropsTab(page);
   await expect(
     props.getByText("Open this catalogue locally to edit props.", {
       exact: true,

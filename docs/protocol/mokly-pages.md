@@ -18,21 +18,19 @@ comparison engine beyond the tree comparison every entry receives.
 
 A page has two forms. Each produces one entry of kind `page`.
 
-An HTML page is a `.page.html` file matched by a root. It starts with the
-front matter block of the
-[HTML screens contract](./mokly-html-screens.md#front-matter): `title` is
-required, and `description`, `tags`, `path`, `movedFrom`, and
-`relatedDocs` are accepted. Every other key, except a
+An HTML page is a `.page.html` file matched by a root. It starts with the front
+matter block of the [HTML screens contract](./mokly-html-screens.md#front-matter).
+`title` is required. The front matter also accepts `description`, `tags`,
+`path`, and `movedFrom`. Every other key, except a
 [removed field](./mokly-authoring.md#removed-fields), is unknown for a page.
 The body after the closing `---` is the complete document. It may use
-component elements, `to` link controls, `mock:`
-links, and `mokly-ignore` markers like a screen body. It renders as a
+component elements, `to` link controls, `mock:` links, and `mokly-ignore`
+markers like a screen body. It renders as a
 [template](./mokly-html-templates.md) with an empty context. A page has no
-props, so a `{{name}}`, [value path](./mokly-html-templates.md#value-paths),
-or `mokly-if` read of a name that is not a template variable in scope fails
-with `html-props`.
-The slug is the file name with `.page.html` removed. The core composes an
-HTML page without JavaScript; no sidecar starts for it.
+props. A `{{name}}`, [value path](./mokly-html-templates.md#value-paths), or
+`mokly-if` read of a name outside its template scope fails with `html-props`.
+The slug is the file name with `.page.html` removed. An HTML page renders
+without JavaScript and starts no sidecar.
 
 ```html
 ---
@@ -68,11 +66,10 @@ interface PageInput extends EntryInput {
 
 `PageDefinition` adds `kind: "page"` and the module attribution of every
 definition. Common metadata (`slug`, `path`, `movedFrom`, `title`,
-`description`, `relatedDocs`) follows `EntryInput` of
-the [authoring contract](./mokly-authoring.md). The slug defaults to the
-module's file name under the
-[entry module contract](./mokly-entry-modules.md#slugs). Tags follow the
-unique kebab-case tag rule. The callback runs through the sidecar's
+`description`) follows `EntryInput` of the [authoring
+contract](./mokly-authoring.md). The slug defaults to the module's file name
+under the [entry module contract](./mokly-entry-modules.md#slugs). Tags follow
+the unique kebab-case tag rule. The callback runs through the sidecar's
 `renderPage` under the [render sidecar contract](./mokly-sidecar.md), named by
 its definition handle, once per bundle generation.
 
@@ -85,7 +82,6 @@ export default definePage({
   title: "Account statement",
   description: "The printable account statement.",
   render: source,
-  relatedDocs: [],
 });
 ```
 
@@ -154,13 +150,13 @@ identity; folder identities follow the [folder contract](./mokly-folders.md).
 
 ## Browse And Navigation
 
-A page appears once at its path with the page icon. The heading uses its
-title; breadcrumbs use the resolved titles of its folders; the path chip, the
-shared [search rule](./mokly-folders.md#titles), the tag picker, Details, and
-the home counts include pages. The inspector shows the authored description
-and related docs. Once Changes is ready, the heading shows the page
-status and the inspector adds the comparison details under the
-[evidence contract](./mokly-css-evidence-presentation.md#status-lines).
+A page appears once at its path with the page icon. The heading uses its title;
+breadcrumbs use the resolved titles of its folders; the path chip, the shared
+[search rule](./mokly-folders.md#titles), the tag picker, Details, and the home
+counts include pages. The inspector shows the authored description. Once Changes
+is ready, the heading shows the page status, and the Changes tab of a page that
+Changes lists holds the comparison details under the [evidence
+contract](./mokly-css-evidence-presentation.md#status-lines).
 
 The shell shows a page in the same frame as a Markdown document, inside the
 responsive shell and the script-free sandbox. That frame adds no chrome around

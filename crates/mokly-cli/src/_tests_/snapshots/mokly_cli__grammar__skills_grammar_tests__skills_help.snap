@@ -1,0 +1,14 @@
+---
+source: crates/mokly-cli/src/_tests_/skills_grammar_tests.rs
+expression: help
+---
+Manage the Mokly skills for coding agents
+
+Usage: mokly skills <COMMAND>
+
+Commands:
+  install  Add the Mokly skills to Claude Code and Codex
+
+Options:
+  -v, --version  Show the installed package version
+  -h, --help     Print help

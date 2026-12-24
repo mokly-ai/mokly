@@ -85,17 +85,22 @@ The outline follows the instance's geometry as a highlight does, and the
 viewer measures the box model again after each `geometry` event. A frame
 replacement clears the selected instance, as the
 [selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use)
-says for inspection. A selected instance that leaves its frame's ready usage is
-cleared too. On a variant set, each of these two clears leaves the instance's
+says for inspection. The replacement that a render of a
+[prop edit](./mokly-component-controls.md) makes, and the return from it to the
+saved view, keep the selected instance. A selected instance that leaves its
+frame's ready usage is cleared too. On a variant set, each of these two clears leaves the instance's
 frame selected.
 
 Decision of the element inspection orchestrator on 2026-12-04: on a variant
 set, a cleared instance leaves its frame selected, so that
-[Props](./mokly-component-inspector-design.md#inspect) keeps editing that
+[Props](./mokly-component-inspector-sections.md#props-tab) keeps editing that
 frame's variant after a prop edit, which replaces the frame. A clear of the
-frame too was rejected, because Props would then ask for a variant after each
-prop edit, and so was an instance that stays selected when the new document's
-usage holds its key, because it guesses an instance across documents.
+frame too was rejected, because Props would then close after each prop
+edit, and so was an instance that stays selected across every replacement when
+the new document's usage holds its key, because it guesses an instance across
+documents. Decision: a prop edit keeps the instance, because an
+[instance edit](./mokly-component-instance-edits.md) already names it by that
+key in the new document, and because the reader changes one prop after another.
 
 A Used by link that names an instance opens its screen in Inspect, with that
 instance selected on a frame of the reader's view, under the
@@ -106,9 +111,11 @@ instance selected on a frame of the reader's view, under the
 A selected frame draws a signal outline around the frame, with a handle at
 each corner and the frame's size in a tag below its middle. The frame's
 [label](./mokly-shell-device-chrome.md#canvas-frames) names it, so the
-selection has no name tag and no redline. The variant set's Props then edits
-the variant of that frame, under the
-[inspector design](./mokly-component-inspector-design.md#inspect).
+selection has no name tag and no redline. A frame row of the
+[Layers tree](./mokly-viewer-layers.md#frame-rows) selects a frame of a screen
+or of a variant set. The
+[Props tab](./mokly-component-inspector-sections.md#props-tab) then edits the
+entry that the frame shows.
 
 ## Hover Outline
 

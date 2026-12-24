@@ -4,7 +4,7 @@
  * `@mokly/ui/preview-frame` draws the `<iframe>` element.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { PreviewIframe } from "@mokly/ui/preview-frame";
@@ -14,10 +14,13 @@ import {
   type FrameCanvasInput,
 } from "../previews/canvas_input.js";
 import type { SnapshotPresentation } from "../previews/presentation.js";
+import { presentedDocument } from "../previews/presented_document.js";
 import { enforcePreviewReadOnly } from "../previews/read_only.js";
 
+import { useDocumentScroll } from "./canvas_document_scroll.js";
 import type { CanvasInputListener } from "./canvas_input.js";
 import { useRetryContent } from "./retry_focus.js";
+import { useCanvasKeys } from "./shell_key_sheet.js";
 
 /** What a comparison pane adds to the shared read-only frame. */
 export interface ComparisonFrameOptions {
@@ -44,6 +47,9 @@ function useCanvasInput(
   const input = useRef<FrameCanvasInput | undefined>(undefined);
   const scroll = useRef(forwardScroll);
   scroll.current = forwardScroll;
+  const canvasKeys = useCanvasKeys();
+  const keys = useRef(canvasKeys);
+  keys.current = canvasKeys;
   useEffect(() => {
     const element = frame.current;
     if (!element || !forwards) return;
@@ -51,6 +57,7 @@ function useCanvasInput(
       latest.current?.(event, element),
     );
     forwarding.scroll(scroll.current);
+    forwarding.keys(keys.current);
     input.current = forwarding;
     return () => {
       input.current = undefined;
@@ -60,6 +67,9 @@ function useCanvasInput(
   useEffect(() => {
     input.current?.scroll(forwardScroll);
   }, [forwardScroll]);
+  useEffect(() => {
+    input.current?.keys(canvasKeys);
+  }, [canvasKeys]);
 }
 
 /**
@@ -104,6 +114,14 @@ export function SnapshotFrame(props: {
     [frame, props.presentation, reveal],
   );
   useCanvasInput(frame, props.canvasInput, props.forwardScroll ?? false);
+  const scrollBy = useCallback(
+    (top: number) => {
+      const doc = frame.current && presentedDocument(frame.current);
+      doc?.defaultView?.scrollBy({ top, behavior: "instant" });
+    },
+    [frame],
+  );
+  useDocumentScroll(scrollBy);
   const comparison = props.comparison !== undefined;
   // A comparison pane's frame follows the recovery of its comparison stage.
   useRetryContent(comparison ? undefined : own);

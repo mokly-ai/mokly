@@ -66,6 +66,7 @@ pub(super) fn story(generation: &str, name: &str) -> Call {
         props: BTreeMap::new(),
         viewport: "desktop".into(),
         color_scheme: ColorScheme::Light,
+        instance_edits: None,
     })
 }
 

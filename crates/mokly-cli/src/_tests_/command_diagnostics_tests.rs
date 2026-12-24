@@ -89,7 +89,7 @@ fn a_secret_that_holds_tag_text_is_hidden_in_a_cause() {
 
 #[test]
 fn a_secret_across_a_line_break_of_a_cause_is_hidden() {
-    let cases: [(&str, &str, &[&str], &str); 8] = [
+    let cases: [(&str, &str, &[&str], &str); 10] = [
         (
             "a secret across a line feed",
             "consumer to\nken failed",
@@ -138,12 +138,89 @@ fn a_secret_across_a_line_break_of_a_cause_is_hidden() {
             &["to\n  ", "  ken"],
             "  consumer [redacted] failed\n",
         ),
+        (
+            "a secret that skips a carriage return and holds a cut tag",
+            "consumer to\r\n[mokly-x] ken failed",
+            &["to\n[mokly-x] ken"],
+            "  consumer [redacted] failed\n",
+        ),
+        (
+            "a secret that holds the first of two cut tags",
+            "consumer to[mokly-x] ken\n[mokly-y] end failed",
+            &["to[mokly-x] ken\nend"],
+            "  consumer [redacted] failed\n",
+        ),
     ];
     for (case, message, secrets, lines) in cases {
         let redactor = Redactor::default().with_secrets(secrets.iter().copied());
         assert_eq!(
             causes(&rendering(message), &redactor),
             format!("Diagnostic causes:\n  rendering failed\n{lines}"),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn a_secret_across_the_cut_text_before_a_nested_cause_is_hidden() {
+    let cases = [
+        (
+            "a secret across the separator",
+            rendering("consumer to"),
+            "failed: consumer",
+            "  rendering [redacted] to\n",
+        ),
+        (
+            "a secret through the printed break",
+            rendering("consumer to"),
+            "failed\n  consumer",
+            "  rendering [redacted] to\n",
+        ),
+        (
+            "a value that only the two causes without the separator form",
+            rendering("consumer to"),
+            "failedconsumer",
+            "  rendering failed\n  consumer to\n",
+        ),
+        (
+            "a value that holds the separator and the printed break",
+            rendering("consumer to"),
+            "failed: \n  consumer",
+            "  rendering failed\n  consumer to\n",
+        ),
+        (
+            "a secret that ends in the separator",
+            rendering("consumer to"),
+            "failed:",
+            "  rendering [redacted]\n  consumer to\n",
+        ),
+        (
+            "a secret across the separator and the tags of the nested cause",
+            rendering("consumer to"),
+            "failed: [mokly-graph/runtime] [mokly-model/runtime] consumer",
+            "  rendering [redacted] to\n",
+        ),
+        (
+            "a value that a cause and another failure form",
+            BuildError::Shutdown {
+                primary: Box::new(rendering("")),
+                shutdown: Box::new(BuildError::Viewer),
+            },
+            "failed: Build",
+            "  Render shutdown failed\n  rendering failed\n  Build or reinstall the matching @mokly/viewer package.\n",
+        ),
+        (
+            "a secret that ends in the colon after a cause without a nested cause",
+            rendering("consumer to: "),
+            "to: ",
+            "  rendering failed\n  consumer [redacted]\n",
+        ),
+    ];
+    for (case, error, secret, lines) in cases {
+        let redactor = Redactor::default().with_secret(Some(secret));
+        assert_eq!(
+            causes(&error, &redactor),
+            format!("Diagnostic causes:\n{lines}"),
             "{case}"
         );
     }

@@ -57,6 +57,8 @@ pub struct AgentBranchView {
     pub project_id: ProjectId,
     pub name: String,
     pub start_branch: String,
+    /// True when the branch existed before its first session, so Mokly did not make it.
+    pub adopted: bool,
     pub creator: Actor,
     pub created_at: DateTime<Utc>,
     /// Commits of this branch that its start branch lacks.
@@ -154,15 +156,6 @@ pub struct AgentBranchPullRequestView {
 pub struct AgentBranchCreated {
     pub branch: AgentBranchView,
     pub session: AgentSessionView,
-}
-
-/// A free branch name for the reader, which nothing reserves.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub struct AgentBranchNameSuggestion {
-    /// A name of the form {login}/{city}-{suffix} that no agent branch of the project had
-    /// when the API read it.
-    pub name: String,
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]

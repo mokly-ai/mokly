@@ -1,0 +1,94 @@
+/* The Keyboard shortcuts button. Beside the zoom pill it is a raised 36px
+   square in the pill's surface, ring and shadow, with the keyboard in the
+   pill's secondary ink; in the dock it is a 44px control like the dock's
+   Fit, which shows only below the layout breakpoint on a device whose
+   primary pointer is fine, and never on a phone. */
+.mbk-keys-button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cv-text-secondary);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mbk-keys-button > svg {
+  display: block;
+  flex: none;
+}
+
+.mbk-keys-button[data-keys-button="pill"] {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--cv-surface);
+  box-shadow:
+    0 0 0 1px var(--cv-border),
+    0 1px 1px
+      light-dark(
+        color-mix(in srgb, var(--cv-text) 4%, transparent),
+        transparent
+      ),
+    0 4px 10px -2px
+      light-dark(
+        color-mix(in srgb, var(--cv-text) 6%, transparent),
+        transparent
+      ),
+    0 18px 36px -14px
+      light-dark(
+        color-mix(in srgb, var(--cv-text) 14%, transparent),
+        transparent
+      ),
+    0 0 0 1px
+      light-dark(
+        transparent,
+        color-mix(in srgb, var(--cv-text) 4%, transparent)
+      ),
+    0 6px 14px -4px
+      light-dark(
+        transparent,
+        color-mix(in srgb, var(--cv-background) 50%, transparent)
+      ),
+    0 22px 44px -16px
+      light-dark(
+        transparent,
+        color-mix(in srgb, var(--cv-background) 60%, transparent)
+      );
+}
+
+.mbk-keys-button[data-keys-button="dock"] {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+}
+
+@media (pointer: fine) {
+  .mbk-keys-button[data-keys-button="dock"] {
+    display: inline-flex;
+  }
+}
+
+:is(button, a).mbk-keys-button:hover {
+  background: var(--chrome-hover);
+  color: var(--cv-text);
+}
+
+.mbk-keys-button[data-keys-button="pill"]:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 1px var(--cv-border),
+    var(--mbk-focus-glow);
+}
+
+/* The picture of the button in a static depiction acts on nothing, so it
+   keeps its resting look and the default pointer. */
+span.mbk-keys-button {
+  cursor: default;
+}

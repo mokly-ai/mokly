@@ -18,7 +18,6 @@ export const action = defineComponent({
   element: "app-action",
   title: "Action",
   description: "The primary action.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,
@@ -107,8 +106,8 @@ state's page. A variant cannot declare a path or another variant.
 
 Mokly derives text, boolean, number, and select controls from the schema.
 Use `controls` to replace that set. Each control names a declared data prop.
-The schema remains the validator. A published catalogue keeps saved states and
-inspection; live editing belongs to Serve.
+The schema remains the validator. The viewer does not show these controls at
+present, so add a variant to see other props.
 
 ## Put registrations beside product code
 

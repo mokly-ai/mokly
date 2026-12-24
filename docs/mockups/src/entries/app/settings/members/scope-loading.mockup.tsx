@@ -1,0 +1,13 @@
+import { defineScreen } from "@mokly/mokly";
+
+import { SettingsMembersScopeLoadingScreen } from "../../../../screens/product/settings/members-pane";
+
+export default defineScreen({
+  title: "Members · Settings loading",
+  description:
+    "Members — asked for by its address while the settings scope loads: the rail draws the sections that the address's scope gives an owner, and the pane draws its own wait. Screen readers hear Loading settings. Static controls depict the documented action; no live writes occur.",
+  tags: ["product", "folio", "settings", "loading"],
+  render: (_props, context) => (
+    <SettingsMembersScopeLoadingScreen viewport={context.viewport} />
+  ),
+});

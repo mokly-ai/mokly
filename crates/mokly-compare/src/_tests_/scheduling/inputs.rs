@@ -63,7 +63,7 @@ pub(super) fn closure(index: usize) -> Closure {
 pub(super) fn catalogue() -> PreparedCatalogue {
     PreparedCatalogue {
         model: CatalogueModel { entries: vec![ModelEntry {
-            metadata: serde_json::from_value(json!({"path":"screen","title":"Screen","description":"","tags":[],"relatedDocs":[],"isIndex":false,"source":{"path":"specs/screen.screen.html","line":1,"column":1},"rootIndex":0})).unwrap(),
+            metadata: serde_json::from_value(json!({"path":"screen","title":"Screen","description":"","tags":[],"isIndex":false,"source":{"path":"specs/screen.screen.html","line":1,"column":1},"rootIndex":0})).unwrap(),
             content: EntryContent::Screen { visual: VisualEntry { color_schemes: vec![ColorScheme::Light, ColorScheme::Dark],
                 prop_schema: serde_json::from_value(json!({"type":"object","additionalProperties":false,"properties":{}})).unwrap(),
                 props: Default::default(), controls: Default::default(), control_order: vec![] }, address: None, use_case_paths: vec![] }

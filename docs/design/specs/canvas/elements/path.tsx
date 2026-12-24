@@ -6,8 +6,8 @@ import {
 } from "../../parts/artboards.js";
 import type { CanvasElement } from "../parts/elements.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 
-import { elementDesignMetadata } from "./parts/metadata.js";
 import { WELCOME_ELEMENTS, type WelcomeElementId } from "./parts/records.js";
 import { WelcomeElementStage } from "./parts/stage.js";
 
@@ -30,13 +30,7 @@ function PathStep({
   return (
     <WelcomeElementStage
       design={element.page}
-      panel={
-        <WelcomeInspect
-          design={element.page}
-          element={element}
-          initial="selection"
-        />
-      }
+      panel={<WelcomeInspect design={element.page} element={element} initial />}
       selection={{ element }}
       sheet="panel"
       viewport={viewport}
@@ -54,14 +48,14 @@ function step(id: WelcomeElementId) {
 }
 
 export const elementPathScreen = defineScreen({
-  ...elementDesignMetadata,
+  ...canvasDesignMetadata,
   description:
     "The Toolbar's top element, which its row under the Toolbar's row in the Layers tree selects: the tree marks the row, with the rows of its children under it, and the owner chip of the Selection section names the Toolbar. On a phone, the Inspect sheet at its first height holds the same tree and section, and the canvas pans the selected element and its tags above the sheet. A keyboard reader moves up and down the tree without a pointer, and the owner chip leads back to the component.",
   ...artboardStates(
     { state: "toolbar", title: "Toolbar · section", ...step("toolbar") },
     [
       {
-        colorSchemes: elementDesignMetadata.colorSchemes,
+        colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
           "One step down: the Toolbar's row of Actions, whose row stands under the section's row. Each of its child rows is a nested Action, which selects that component. On a phone, the canvas pans the selected element and its tags above the Inspect sheet at its first height.",
         ...step("actions"),

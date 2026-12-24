@@ -14,6 +14,7 @@ import type {
 } from "../host/types.js";
 
 import { ChangesStartProvider } from "./changes_start.js";
+import { useRouteDelivery } from "./data_context.js";
 import { ShellFrameMarkerLayer } from "./frame_marker_layer.js";
 import {
   changesStartOutlet,
@@ -24,6 +25,7 @@ import {
 } from "./host_content.js";
 import { HostTabsProvider } from "./host_tab.js";
 import { useShellFragment, useShellIdentifier } from "./identifier_context.js";
+import { missingViewCause } from "./marker_cause.js";
 import { CatalogueNav } from "./nav.js";
 import { usePanelBounds } from "./nav_resize.js";
 import { useShellRoot } from "./root_context.js";
@@ -51,6 +53,8 @@ function EmbeddedMarkers({
   callbacks,
 }: Pick<EmbeddedViewerShellProps, "callbacks">) {
   const markers = useContext(HostMarkers);
+  const store = useShellStore();
+  const delivery = useRouteDelivery();
   const onError = useCallback(
     (error: ViewerError) => callbacks?.current.onError?.(error),
     [callbacks],
@@ -63,6 +67,11 @@ function EmbeddedMarkers({
   return (
     <ShellFrameMarkerLayer
       markers={markers}
+      missingView={missingViewCause(
+        store.catalogue,
+        store.state.route.view,
+        delivery,
+      )}
       onError={onError}
       onMarkerChange={onMarkerChange}
     />
@@ -94,7 +103,7 @@ export function EmbeddedViewerShell({
   const mainFragment = useShellFragment("mb-main");
   const statusId = useShellIdentifier("mb-status");
   usePanelBounds(root);
-  useShellBindings(root, store);
+  const keydown = useShellBindings(root, store);
   const { panelWidth: resizedPanelWidth, ...canvas } = useCanvasLayoutParts();
   const slots = useLayoutSlots(slotLayout);
   return (
@@ -132,12 +141,18 @@ export function EmbeddedViewerShell({
         markerLayer={<EmbeddedMarkers {...(callbacks ? { callbacks } : {})} />}
         navigation={<CatalogueNav context={store.context} />}
         onClick={store.onShellClick}
-        onKeyDown={store.onShellKeyDown}
+        onKeyDown={(event) => {
+          if (
+            event.target instanceof Node &&
+            event.currentTarget.contains(event.target)
+          )
+            keydown(event.nativeEvent);
+        }}
         ref={ref}
         slots={slots}
         statusId={statusId}
         theme={normalizeTheme(theme)}
-        topBar={(host) => <TopBar catalogue={store.catalogue} host={host} />}
+        topBar={(host) => <TopBar host={host} />}
       />
     </HostTabsProvider>
   );

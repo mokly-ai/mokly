@@ -8,43 +8,6 @@ import {
 } from "react";
 import type { ReactNode, RefObject } from "react";
 
-/**
- * The room that the full bar's centre leaves the end column, which the
- * centre's caps in the shared `viewer-bar.css` read: the package's search
- * with its whole placeholder, its key hint and the catalogue's tag picker,
- * then the end slot with History's label, or its glyph alone, Share and the
- * avatar. The search's key hint names `⌘K` on Apple platforms and `Ctrl K`
- * elsewhere, which is 23px wider, so each kind of platform has its own rooms.
- * A drawing's search draws `⌘K` and no tag picker, so a drawing's caps keep
- * the sheet's own rooms, and so does the cloud's own bar, which has no search
- * and whose last group is the drawings'. While other people show, the shared
- * `viewer-canvas-presence.css` sets `--fo-presence-room`, the room of their
- * stack, and each room grows by it.
- */
-const endRooms = {
-  apple: {
-    "--fo-viewer-end-room": "calc(21.8125rem + var(--fo-presence-room, 0rem))",
-    "--fo-viewer-end-room-glyphs":
-      "calc(18.125rem + var(--fo-presence-room, 0rem))",
-  },
-  other: {
-    "--fo-viewer-end-room": "calc(23.25rem + var(--fo-presence-room, 0rem))",
-    "--fo-viewer-end-room-glyphs":
-      "calc(19.5625rem + var(--fo-presence-room, 0rem))",
-  },
-} as const;
-
-/**
- * Apple's platforms, as the package's search names its key hint for them: a
- * user agent that names a Mac, an iPhone, an iPad or an iPod.
- */
-const appleAgent = /Mac|iPhone|iPad|iPod/u;
-
-/** The end rooms of the platform that a user agent names. */
-function platformRooms(userAgent: string) {
-  return appleAgent.test(userAgent) ? endRooms.apple : endRooms.other;
-}
-
 /** What the bar's own width holds: its composition and its labels. */
 interface BarWidth {
   /** Whether the bar draws its compact composition. */
@@ -67,9 +30,7 @@ interface BarWidth {
  *
  * The bar is compact until the first measurement, which runs before the first
  * paint, and it stays compact when the shared styles are missing, because an
- * unstyled probe has no width. `root` also carries the end rooms of the
- * reader's platform that the centre's caps read, which take the bar's width
- * from its container. Render the returned probes inside `root`.
+ * unstyled probe has no width. Render the returned probes inside `root`.
  */
 export function useViewerBarWidth(
   root: RefObject<HTMLElement | null>,
@@ -82,10 +43,6 @@ export function useViewerBarWidth(
     const fullProbe = full.current;
     const labelProbe = labelled.current;
     if (bar === null || fullProbe === null || labelProbe === null) return;
-    const rooms = platformRooms(window.navigator.userAgent);
-    for (const [property, room] of Object.entries(rooms)) {
-      bar.style.setProperty(property, room);
-    }
     const measure = () => {
       const compact = fullProbe.getBoundingClientRect().width <= 0;
       const labels = labelProbe.getBoundingClientRect().width > 0;

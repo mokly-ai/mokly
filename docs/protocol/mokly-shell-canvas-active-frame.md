@@ -1,6 +1,6 @@
 # Shell Canvas Active Frame
 
-Status: A press on a held frame that ends on the empty canvas still clears the selection and ends the active frame, until the held frame press item (`plans/follow-ups/held-frame-press-escapes-canvas-rules.md`) keeps both. A frame that holds a note in place of its page, such as a compared frame whose comparison failed, does not dim yet, until the note frames item (`plans/follow-ups/canvas-note-frames-skip-dimming.md`) dims it. Escape does nothing while a Frames filter toggle or another checkbox or switch has focus, until the checkbox Escape item (`plans/follow-ups/canvas-escape-skips-checkbox-inputs.md`) lets it end the active frame. A press or a move of focus by Tab into a failed, an outdated, or an ended frame outside Inspect does not make the frame active, until the failed-frame pinch item (`plans/follow-ups/pinch-over-failed-frame-zooms-page.md`) decides which frames take input. A press or a move of focus in a page that reloads itself does not make its frame active before the new page's load, until the reloaded page item (`plans/follow-ups/reloaded-pages-lack-inspect-until-load.md`) closes that window.
+Status: A pinch that follows a one-finger swipe over a held frame still pans and zooms the canvas by a wrong amount, until the held frame press item (`plans/follow-ups/held-frame-press-escapes-canvas-rules.md`) starts the pinch from the swipe's last point. A frame that holds a note in place of its page, such as a compared frame whose comparison failed, does not dim yet, until the note frames item (`plans/follow-ups/canvas-note-frames-skip-dimming.md`) dims it. A press or a move of focus by Tab into a failed, an outdated, or an ended frame outside Inspect does not make the frame active, until the failed-frame pinch item (`plans/follow-ups/pinch-over-failed-frame-zooms-page.md`) decides which frames take input. A press or a move of focus in a page that reloads itself does not make its frame active before the new page's load, until the reloaded page item (`plans/follow-ups/reloaded-pages-lack-inspect-until-load.md`) closes that window.
 
 This continues the [canvas stage contract](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)
 for the one frame of the canvas that scrolls its document with the wheel.
@@ -41,6 +41,8 @@ tab, Inspect, and Changes.
   into the right panel, keeps it.
 - Every frame of the
   [compact layout](./mokly-shell-device-chrome.md#compact-layout) is active.
+  The frame of a [fixed document](./mokly-shell-canvas-stage.md#fixed-document)
+  is active in both layouts.
 - While one frame is active, every other frame of the canvas dims, as
   [Dimmed Frames](#dimmed-frames) says.
 
@@ -65,13 +67,40 @@ steps up the selection keeps its frame active, and does not end it as an Escape
 that clears does. A selection makes its frame active, and a step leaves the
 selection in the same frame, so the wheel stays on that frame's page.
 
+## Swipes Across Frames
+
+A trackpad swipe that pans the canvas reaches its end, also when the canvas
+moves a frame out from under a still pointer.
+
+- While the wheel or a pinch moves the canvas, the pages of the frames that
+  are not active take no pointer input. A new swipe or wheel over one of
+  them then pans the canvas, as over the empty canvas. The active frame keeps
+  its input, so its page still scrolls, and so does every frame of the
+  compact layout.
+- The pages take input again at the first move of the pointer, or at the
+  release of a press. A press on such a frame while its page takes no input
+  changes nothing: no frame becomes active, the active frame stays, and the
+  selection stays. The next press reaches the page.
+- A swipe that starts over a frame's page, after the pointer moved there,
+  still goes to that page. In a browser that runs the page in its own
+  process, such as Chromium for a catalogue on another site, the rest of that
+  swipe stops when the frame leaves the pointer.
+
+Decision: the pages take no pointer input after each wheel until the pointer
+moves, because such a browser sends every event of a swipe, its momentum
+too, to the page under the pointer at the swipe's start, and drops them once
+the frame leaves the pointer. A timeout that gives the pages input again was
+rejected: a reader who pauses between swipes would meet the stop again.
+
 ## Page Without Input
 
 While the viewer keeps a frame's page from input under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab), in
 Inspect or while the frame loads, that page takes no press, click, hover, key,
 wheel, swipe, or focus, also while its frame is active. Over that frame, the
-wheel pans the canvas and a pinch zooms it, as over an inactive frame. A swipe
+wheel pans the canvas and a pinch zooms it, as over an inactive frame. Over a
+[fixed document](./mokly-shell-canvas-stage.md#fixed-document), the wheel
+scrolls the document once it has loaded, and a pinch does nothing. A swipe
 or a drag there moves nothing, because over a frame both act on its page. A
 press or a click there changes nothing: no frame becomes active, the active
 frame stays, and the selection stays.

@@ -54,6 +54,7 @@ pub(super) fn compose_with(
         viewport: Viewport::Desktop,
         color_scheme: ColorScheme::Light,
         stylesheets: Vec::new(),
+        instance_edits: None,
     })
 }
 

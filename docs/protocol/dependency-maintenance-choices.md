@@ -34,11 +34,15 @@ needed and how to write it.
 
 - Hoisted `glob` 7.2.3 serves `rimraf`, `code-suggester`, and `@electron/asar`
   under `app-builder-lib`. All three use the `glob` 7 callback API, which
-  `glob` 14 removed. No `glob` 7 release fixes GHSA-qxr8-q827-836c or
-  GHSA-c6wh-w8c3-cv3g, so private-app exceptions through `packages/desktop`
-  cover both advisories at this location. An override to `glob` 14 was
-  rejected because it breaks these parents. Remove the records when every
-  parent accepts a fixed release or the install disappears.
+  `glob` 14 removed. No current advisory affects `glob` 7.2.3, so this
+  location needs no exception. An override to `glob` 14 was rejected because
+  it breaks these parents.
+
+- Hoisted `plist` 3.1.0 serves `app-builder-lib`, `@electron/osx-sign`,
+  `@electron/universal`, and Expo's `simple-plist`. No current advisory affects
+  `plist` 3.1.0, so this location needs no exception. An override to `plist` 5
+  was rejected because `plist` 5 is ESM only and every parent requires
+  `plist` 3.
 
 - Hoisted `minimatch` 10.2.6 serves Expo fingerprinting, the Expo `glob` 13
   copies, `app-builder-lib`, and `eslint-plugin-import-x` 4.17.1. None of them
@@ -73,6 +77,16 @@ needed and how to write it.
   locations. An override to `css-what` 8 was rejected because `css-select` 5
   loads it with `require`. Remove the records when both parents accept a
   fixed release or the installs disappear.
+
+- Hoisted `domutils` 3.2.2 serves both `css-select` copies of the entry above.
+  Six advisories of 2026-12-22 affect it: GHSA-42h4-gpjh-8xhf,
+  GHSA-67qx-9g9r-35qr, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762,
+  GHSA-5pwf-qwq7-cwxj, and GHSA-pvqx-4ghw-x6gp. The first fixed release is
+  4.1.0, which is ESM only, and neither parent accepts it. `react-native-svg`
+  and `svgo` give `css-select` their own adapter, so the affected functions do
+  not run. Private-app exceptions through `packages/app` cover the location. An
+  override to `domutils` 4 was rejected, because `css-select` 5 loads it with
+  `require`. Remove the records with the `css-what` records.
 
 - `release-please` 17.6.0 is an exact development pin. The repository's
   release configuration checks use its real manifest parser, changelog

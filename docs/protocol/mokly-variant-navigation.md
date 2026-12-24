@@ -59,8 +59,8 @@ trailing change dot for its variants; it does not add a Changes row or count.
 Activating the row opens the parent, never a variant. The Browse tab's
 Variants list then marks each changed and removed variant, and the change
 stepper steps through each changed variant in the order of that list. A variant
-that the Variants list opens under Changes lands on its first changed view, as
-a row does.
+that the Variants list opens under Changes keeps the sticky viewport and
+scheme, as a row does.
 
 A variant the [move contract](./mokly-moves.md) pairs with a variant of the
 base commit, directly or through its moved parent, shows its previous path in
@@ -83,9 +83,10 @@ removed entry for each.
 
 If the lookup has no eligible parent, keep the
 removed variant as one flat fallback row, because no Variants list can name
-it. Its breadcrumbs still show the
-folder titles of the base commit and the former parent's title; the former-parent crumb is plain
-text because it has no eligible destination. Hierarchy construction removes a
+it. Its Location row still shows the folder titles of the base commit. Its Path
+row still holds the former parent's segment, as plain text, because the parent
+has no eligible destination. No Details row shows the former parent's title.
+Hierarchy construction removes a
 row from flat fallback only after successful attachment, so every removed entry
 appears exactly once.
 

@@ -11,7 +11,7 @@ export function parentInput() {
   syncBuiltinESMExports();
   const worker = new Worker(new URL("./parent-watchdog.js", import.meta.url), {
     workerData: process.ppid,
-    execArgv: process.execArgv.filter((arg) => !arg.startsWith("--input-type")),
+    execArgv: [],
   });
   const ended = new Promise<void>((resolve) =>
     worker.once("exit", () => resolve()),

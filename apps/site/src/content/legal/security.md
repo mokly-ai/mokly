@@ -1,6 +1,6 @@
 ---
 title: Security
-effective: 2026-12-14
+effective: 2026-12-23
 ---
 
 This page summarizes how Mokly protects account, workspace, project,
@@ -138,9 +138,10 @@ Production Cloud SQL keeps seven daily backups and seven days of point-in-time
 recovery logs. The instance uses regional high availability and deletion
 protection.
 
-Publication storage uses object versioning and a seven-day soft-delete window.
-Non-current object versions are eligible for deletion after 30 days. Stable
-storage prevents public access and cannot be destroyed while it contains
+File storage, which holds publication files and the files that members attach
+to messages to agents, uses object versioning and a seven-day soft-delete
+window. Non-current object versions are eligible for deletion after 30 days.
+Stable storage prevents public access and cannot be destroyed while it contains
 objects.
 
 Deployment checks validate service health, database migrations, TLS, wildcard

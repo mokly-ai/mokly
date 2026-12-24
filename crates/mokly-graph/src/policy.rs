@@ -1,6 +1,6 @@
 //! One generation's cached public-file decisions over injected source trees.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::result;
 use std::sync::{Arc, Mutex};
@@ -10,11 +10,13 @@ use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::protection::{ProtectedBy, SourcePolicy};
 use mokly_css::dependencies::PluginInput;
+use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::error::{Result, invalid};
 use crate::public_denial::PublicDenial;
 use crate::public_locations;
+use crate::source_aliases::source_aliases;
 
 /// Accepted authored closure member; membership grants no read-time exception.
 #[derive(Clone, Debug)]
@@ -42,6 +44,8 @@ pub struct FilePolicy {
     pub repo_root: PathBuf,
     /// Root matches and inventoried sources, with their precedence.
     pub sources: SourcePolicy,
+    /// In-repository targets that only a listed link names.
+    aliases: BTreeSet<String>,
     /// Specific imported-by diagnostics, after ordinary source precedence.
     pub imported_by: BTreeMap<String, String>,
     /// Consumer plugin sources keep their own recovery message.
@@ -54,6 +58,7 @@ pub struct FilePolicy {
 
 impl FilePolicy {
     /// Construct one policy after the generation's full source inventory exists.
+    /// The target of each listed source is protected too, also when its producer lists only the link.
     pub fn new(
         tree: Arc<dyn SourceTree>,
         config: &ResolvedConfig,
@@ -61,7 +66,9 @@ impl FilePolicy {
         imported_by: BTreeMap<String, String>,
         output: Option<&Path>,
     ) -> Result<Self> {
-        let policy = match SourcePolicy::new(config, sources) {
+        let aliases = source_aliases(tree.as_ref(), &config.repo_root, sources);
+        let listed: Vec<_> = sources.iter().chain(&aliases).cloned().collect();
+        let policy = match SourcePolicy::new(config, &listed) {
             Ok(policy) => policy,
             Err(source) => return Err(invalid("configuration", source.text())),
         };
@@ -85,6 +92,7 @@ impl FilePolicy {
             tree,
             repo_root: config.repo_root.clone(),
             sources: policy,
+            aliases,
             imported_by,
             plugin_inputs: BTreeMap::new(),
             private,
@@ -94,6 +102,21 @@ impl FilePolicy {
             },
             decisions: Mutex::new(BTreeMap::new()),
         })
+    }
+
+    /// Keep each Markdown resource public when only the link of a stylesheet input resolves to it.
+    /// A resource that the inventory lists itself stays protected.
+    pub fn with_document_resources(mut self, entries: &[ModelEntry]) -> Self {
+        for entry in entries {
+            if let EntryContent::Document { resources, .. } = &entry.content {
+                for path in resources {
+                    if self.aliases.remove(path) {
+                        self.sources.remove(path);
+                    }
+                }
+            }
+        }
+        self
     }
 
     /// Check a stylesheet input through the same structural policy without granting public membership.

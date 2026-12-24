@@ -3,9 +3,8 @@
 These documents are Mokly's specification. They define the intended behaviour
 of the product: the Rust core, the render sidecar, the Browse shell, and the
 release and verification tooling around them. A page that describes behaviour
-which is not implemented yet starts with a status line.
-Every other page describes implemented behaviour. The
-[repository rules](../../AGENTS.md#repository-rules) hold the rule.
+which is not implemented yet starts with a status line. Every other page
+describes implemented behaviour, by the [repository rules](../../AGENTS.md#repository-rules).
 
 The [path contract](./mokly-paths.md) defines the path-based model: every entry
 is identified by a path derived from its file, Markdown files are documents,
@@ -15,8 +14,7 @@ and moves are paired with their previous path.
 
 For duplicate CSS, configured-link placement or overlap, and stylesheet owners,
 continue with safe, unambiguous output and warn when an authored input is
-discarded. Confinement and source protection still apply.
-`build --strict` and `publish --strict` fail before installation or upload on [a counted warning](./mokly-build-warnings.md#strict-mode). Serve refuses strict mode.
+discarded. Confinement and source protection still apply. `build --strict` and `publish --strict` fail before installation or upload on [a counted warning](./mokly-build-warnings.md#strict-mode). Serve refuses strict mode.
 
 ## Supported Formats
 
@@ -78,6 +76,7 @@ How two commits are compared: tree comparison, CSS attribution, component eviden
 
 - [Base Source And Dependency Preparation](./mokly-base-preparation.md)
 - [Base Dependency Installation](./mokly-base-dependencies.md)
+- [Base Manager Configuration](./mokly-base-manager-configuration.md)
 - [Base Install Processes](./mokly-base-install-processes.md)
 - [Branch-Point Entry Lookup](./mokly-branch-point-lookup.md)
 - [Catalogue Change Metadata And Removed Pages](./mokly-catalogue-changes.md)
@@ -128,10 +127,11 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [CLI Terminal Output](./mokly-terminal-output.md) and [CLI Progress](./mokly-terminal-progress.md)
 - [CLI Comparison Steps](./mokly-terminal-steps.md)
 - [CLI Help And Version Bytes](./mokly-terminal-help.md)
-- [Component Control Requests](./mokly-component-control-requests.md)
+- [Mokly Skills Installation](./mokly-skills-install.md)
+- [Component Control Requests](./mokly-component-control-requests.md) and [Component Instance Edits](./mokly-component-instance-edits.md)
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md) and its [program lookup](./mokly-program-lookup.md)
-- [Mokly Connect](./mokly-connect.md), its [link protocol](./mokly-connect-link.md), its [agents](./mokly-connect-agents.md), its [output](./mokly-connect-output.md) and its [MCP server](./mokly-mcp.md) with its [pictures](./mokly-mcp-pictures.md)
+- [Mokly Connect](./mokly-connect.md), its [link protocol](./mokly-connect-link.md) with its [closes](./mokly-connect-link-closes.md), its [agents](./mokly-connect-agents.md), its [output](./mokly-connect-output.md) and its [MCP server](./mokly-mcp.md) with its [pictures](./mokly-mcp-pictures.md) and its [entries](./mokly-mcp-entries.md)
 - [On-demand Serve](./mokly-on-demand.md), its [background pass](./mokly-on-demand-background.md), its [host origin](./mokly-serve-host.md) and its [build state](./mokly-serve-build-state.md)
 - [Startup Diagnostics And Scale Fixtures](./mokly-timings.md)
 - [Watch Runtime And Recovery](./mokly-watch-runtime.md)
@@ -176,7 +176,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Element References](./mokly-element-references.md)
 - [Element Selection](./mokly-viewer-element-selection.md)
 - [Embeddable Mokly Viewer](./mokly-viewer.md) and its [theming and ownership](./mokly-viewer-theming.md)
-- [Embeddable Viewer API](./mokly-viewer-api.md) and its [live sources](./mokly-viewer-live.md)
+- [Embeddable Viewer API](./mokly-viewer-api.md), its [live sources](./mokly-viewer-live.md) and its [host keys](./mokly-viewer-api-host-keys.md)
 - [Frame Box Model](./mokly-frame-box-model.md)
 - [Frame Canvas Input](./mokly-frame-canvas-input.md) and its [pointer and focus reports](./mokly-frame-canvas-pointer-focus.md)
 - [Frame Content Box](./mokly-frame-content-box.md)
@@ -187,8 +187,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Frame Package](./mokly-frame-package.md)
 - [Frame Probe](./mokly-frame-probe.md)
 - [Frame Probe Handshake And Wire Protocol](./mokly-frame-probe-wire.md)
-- [Frame Probe Wire Protocol v6](./mokly-frame-probe-wire-v6.md)
-- [Frame Probe Wire Protocol v7](./mokly-frame-probe-wire-v7.md) and [v8](./mokly-frame-probe-wire-v8.md)
+- [Frame Probe Wire Protocol v6](./mokly-frame-probe-wire-v6.md) and [Frame Probe Wire Protocol v7](./mokly-frame-probe-wire-v7.md), [v8](./mokly-frame-probe-wire-v8.md), [v9](./mokly-frame-probe-wire-v9.md) and [v10](./mokly-frame-probe-wire-v10.md)
 - [Frame Probes Of Earlier Releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame Usage](./mokly-frame-usage.md)
 - [Instance Copies](./mokly-viewer-instance-copies.md)
@@ -200,8 +199,9 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Navigation Disclosure Persistence](./mokly-disclosure-persistence.md)
 - [Same-Origin Frame Documents](./mokly-frame-adapter-same-origin.md)
 - [Shared UI Package](./mokly-ui-package.md)
-- [Shell Canvas Frames, Preview Scheme And Compact Layout](./mokly-shell-device-chrome.md)
+- [Shell Canvas Frames And Compact Layout](./mokly-shell-device-chrome.md) and [Shell Preview Scheme](./mokly-shell-preview-scheme.md)
 - [Shell Destination Queries](./mokly-shell-destinations.md)
+- [Shell Keys](./mokly-shell-keys.md), their [commands](./mokly-shell-key-commands.md) and the [key sheet](./mokly-shell-key-sheet.md)
 - [Standalone Appearance Control](./mokly-viewer-appearance-standalone.md)
 - [Viewer Appearance](./mokly-viewer-appearance.md)
 - [Viewer Frame Adapter](./mokly-frame-adapter.md)
@@ -215,7 +215,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 
 The design catalogue that depicts the shell, its inventories, and the shared design components.
 
-- [Canvas Design Inventory](./mokly-shell-canvas-inventory.md)
+- [Canvas Design Inventory](./mokly-shell-canvas-inventory.md) and its [keyboard shortcuts](./mokly-shell-canvas-inventory-keys.md)
 - [Canvas Loading, Search And Evidence Inventory](./mokly-shell-canvas-inventory-states.md)
 - [Canvas Viewer Parts Of The Design Library](./mokly-design-component-library-canvas.md)
 - [Comparison Pane Design References](./mokly-comparison-pane-designs.md)
@@ -224,6 +224,7 @@ The design catalogue that depicts the shell, its inventories, and the shared des
 - [Component Explorer Design](./mokly-component-design.md)
 - [Component Inspector Design](./mokly-component-inspector-design.md)
 - [Component Inspector Mockups](./mokly-component-inspector-mockups.md)
+- [Component Inspector Sections](./mokly-component-inspector-sections.md)
 - [Component Workspace Design](./mokly-component-workspace-design.md)
 - [Depicted Design Catalogue](./mokly-shell-design-catalogue.md)
 - [Design Mockup Navigation Links](./mokly-design-links-navigation.md)
@@ -235,6 +236,7 @@ The design catalogue that depicts the shell, its inventories, and the shared des
 - [Shell Canvas Active Frame](./mokly-shell-canvas-active-frame.md)
 - [Shell Canvas Stage](./mokly-shell-canvas-stage.md)
 - [Shell Canvas Use Case](./mokly-shell-canvas-use-case.md)
+- [Shell Catalogue Search Design](./mokly-shell-design-search.md)
 - [Shell Design Inventory](./mokly-shell-design-inventory.md)
 - [Shell Navigation Design](./mokly-shell-design-navigation.md)
 - [Shell Tag Picker Design](./mokly-shell-design-tag-picker.md)

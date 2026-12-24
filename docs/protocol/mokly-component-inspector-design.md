@@ -92,31 +92,29 @@ when the entry has it:
    status, its description, and the Details rows that the
    [shell design](./mokly-shell-design.md#layout) lists, with its path and its
    source first. The folder segments of the path are the entry's breadcrumbs.
-2. The comparison evidence of an entry without Changes, under
-   [Changes And Evidence](#changes-and-evidence).
-3. Variants: a radio list that names the entry itself first and then its saved
+2. Variants: a radio list that names the entry itself first and then its saved
    variants, with their count. Each changed row carries the
    [changed mark](./mokly-variant-navigation.md#navigation-rows), because the
    catalogue tree lists no variants.
-4. Frames: the count of the shown frames, the
+3. Frames: the count of the shown frames, the
    [Frames filter](./mokly-shell-canvas-stage.md#frames-filter), and the
    [Highlight components](./mokly-component-explorer.md#highlight-components)
    switch.
+4. [Used by](./mokly-component-inspector-sections.md#used-by): what uses the entry, and, for a changed component, the
+   screens and components that its change affects.
 
 The Browse tab's head shows the title, the change status and the Details rows
-that the catalogue index gives at once. The description and the related docs
-come with the routed entry's
-[detail](./mokly-entry-details.md#entries-and-views). While the detail loads,
-one line stands where the description goes: `Loading description…`. After
+that the catalogue index gives at once. The description comes with the routed
+entry's [detail](./mokly-entry-details.md#entries-and-views). While the detail
+loads, one line stands where the description goes: `Loading description…`. After
 the detail failed to load, the line reads `Description couldn’t be loaded.`,
-with an action that loads the route's details again. The Related docs row
-shows only when the detail arrives and has related docs. Decision: one line
-in the head shows the detail status, because the index cannot say whether
-the entry has related docs. A description of more than three lines shows its
-first three, which fade out, and a down arrow, Show more, shows the rest. The
-arrow then points up, as Show less, and folds the text again.
+with an action that loads the route's details again. A description of more than
+three lines shows its first three, which fade out, and a down arrow, Show more,
+shows the rest. The arrow then points up, as Show less, and folds the text
+again.
 
-A document's Browse tab holds its head alone.
+A document's Browse tab holds its head alone, and a use case's Browse tab has
+no Used by.
 
 On a screen, the list checks the shown variant, and choosing a variant opens
 that variant. A component opens as its variant set. A saved variant's row opens
@@ -131,45 +129,49 @@ frame.
 Inspect shows the layers of the page and the selection. It holds these parts
 in this order:
 
-1. The [Layers tree](./mokly-viewer-layers.md) of one frame's page, at the top
-   of Inspect, in its own scroll region.
-2. Selection: the selected frame, instance, or element, as
-   [Selection](#selection) describes it.
-3. Props: the entry's own props, with their field count; on an editable entry
-   they are the [controls](./mokly-component-controls-design.md).
-4. Usage: Used by and, when relevant, Affected screens, with independent
-   screen Changes membership preserved.
+1. The [Layers tree](./mokly-viewer-layers.md) of the frames that the canvas
+   shows, at the top of Inspect, in its own scroll region.
+2. Selection: the selected frame, instance, or element, with its Detail and
+   Props tabs, as [Selection](#selection) describes it.
 
-Selection, Props, and Usage are the details below the tree. A separator that
-the reader drags splits Inspect's height between the tree and the details, as
-the [Layers tree layout](./mokly-viewer-layers-layout.md#place-and-size) says.
-The details scroll apart from the tree, and a new selection scrolls them
-to the Selection section. Props and Usage are folded sections: native
-disclosures whose head names the section and its count where one is known.
-Never combine the Layers tree, all props, and all usage lists into one
-section. In Inspect, the section head on the canvas and the compact entry bar
+Selection takes all the height below the tree. A separator that the reader
+drags splits Inspect's height between the tree and Selection, as the
+[Layers tree layout](./mokly-viewer-layers-layout.md#place-and-size) says.
+Selection scrolls apart from the tree, and a new selection scrolls it to its
+start. In Inspect, the section head on the canvas and the compact entry bar
 still name the entry.
-
-Props on a variant set edits one saved variant: the variant of the selected
-frame, or of the frame that holds the selected instance. Variants, in the
-Browse tab, chooses that frame. While nothing is selected, Props asks the
-reader to choose a variant. Decision: Props on a variant set edits one frame's
-variant, not the whole set, because each frame renders its own saved props.
 
 ## Selection
 
 While nothing is selected, the Selection section reads
-`Click an element on a frame to inspect it.` Decision: one hint that is true
-for every click, because a click can select an element, and an element has no
-props.
+`Click an element on a frame, or select a row in Layers.` It has no tabs.
+
+With a selection, a strip stands at the top of the section, directly under the
+separator, and stays in place while the section scrolls. It holds two icon tabs
+at its left, and the label of the frame that holds the selection, such as
+`Desktop · Light`, at its right end. A chip below the strip names the selection:
+
+- Detail, an info glyph, shows the facts of the selection: its size, its box
+  model, and its source.
+- Props, a sliders glyph, shows its
+  [props](./mokly-component-inspector-sections.md#props-tab). It is off for an
+  element, and Detail then shows.
+
+The strip is 36px high, and 44px in the compact layout. The selected tab has an
+ink glyph over the 2px signal rule of the panel's tabs, and a tab that is off
+is dim. Each tab has its label as its accessible name and its tooltip. The tabs
+are a tab list with the keys of the [right panel](#right-panel)'s strip, which
+pass a tab that is off. Detail is the first tab, and the tab that the reader
+chooses stays from one selection to the next. Decision by Cal on 2026-12-23:
+the tabs stand in a strip under the separator, at the left, with the frame's
+label at the right.
 
 Whenever the [head of the Layers tree](./mokly-viewer-layers.md#head) shows
-the line `Loading element details…`, the section shows the same line directly
-below its own head: with nothing selected, with an instance selected, and with
-a frame of a variant set selected. Both lines then describe the frame that the
-tree lists. With nothing selected, the line stands above the hint, which
-stays. The line is a plain note, not a status, so that a screen reader
-announces the loading once, from the head of the Layers tree.
+the line `Loading element details…`, the section shows the same line: below
+the chip of a selected instance or frame, and above the hint with nothing
+selected. Both lines then describe the current frame of the tree. The line is a
+plain note, not a status, so that a screen reader announces the loading once,
+from the head of the Layers tree.
 
 Decision of the element inspection orchestrator on 2026-12-04: the line shows
 in every state of the section, not only with an instance selected or with
@@ -186,29 +188,23 @@ and what it holds. Decision of the element inspection orchestrator on
 section would repeat the tree's open rows in the same panel, also in the
 Inspect sheet of a phone.
 
-With an instance selected, the section's head holds a chip with the
-instance's component, which opens the component's page, and the label of the
-frame where the reader selected it. The section then lists the props and
-slots that the instance's owner supplies, each value as code, as the
-[explorer contract](./mokly-component-explorer.md#components-in-the-screen-inspector)
-states. The instance's size, its box model, and its component's source file
-follow. The box model draws the padding of each side around the content size,
-as one image whose accessible name gives the same numbers in words. An
-instance without a box model shows its size alone. The
+With an instance selected, the chip names the instance's component and opens
+the component's page. Detail shows the instance's size, its box model, and its
+component's source file. The box model draws the padding of each side around the
+content size, as one image whose accessible name gives the same numbers in
+words. An instance without a box model shows its size alone. The
 [canvas selection presentation](./mokly-viewer-selection-presentation.md#sizes)
-defines the sizes. On a frame whose element details are not available, a line below
-the head reads `Element details aren’t available for this frame.`
+defines the sizes. On a frame whose element details are not available, a line
+below the chip reads `Element details aren’t available for this frame.`
 
-With an element selected, the section's head holds a chip with the element's
-[holding component](./mokly-viewer-element-selection.md#terms), or with the
-entry when the element belongs to the entry, and the label of the frame where
-the reader selected it. The chip of a holding component names the component
-and its instance id, such as `Action · primary`, and selects that instance.
-For slot content, the chip names the holding component too, such as the
-Toolbar for the paragraph that Welcome passes into the Toolbar's slot. The
-chip of an element that belongs to the entry names the entry. The section then
-shows the element's tag, its `id` and its classes when it has them, its size
-and its box model, and its source.
+With an element selected, the chip names the element's
+[holding component](./mokly-viewer-element-selection.md#terms), or the entry
+when the element belongs to the entry. The chip of a holding component names
+the component and its instance id, such as `Action · primary`, and selects that
+instance. For slot content, the chip names the holding component too, such as
+the Toolbar for the paragraph that Welcome passes into the Toolbar's slot.
+Detail shows the element's tag, its `id` and its classes when it has them, its
+size and its box model, and its source.
 
 The source of an element is the line where its holding component is used,
 after the component's name, such as
@@ -221,27 +217,26 @@ Decision by Cal on 2026-12-11: no element shows its own source line, because
 only elements that an HTML file wrote have one, and each way to carry it
 without element maps adds data to every page or family file.
 
-With a frame of a variant set selected, the section's head holds a Frame chip
-with the frame's size, and its rows name the variant and the scheme that the
-frame shows.
+With a frame selected, the chip names the page, or the component of a variant
+set, and opens nothing. Detail shows the frame's size, a Components row, its
+box model, and the entry's source file. The Components row counts the
+registered components of the frame and their instances, such as
+`2 in 4 instances`, or it says `None`. It leaves out while the frame's usage is
+pending or unavailable. The box model of a frame has no padding.
 
-The count of a section head never breaks inside, such as the frame label
-`Desktop · Light` in the head of Selection. When the chip and the count do
-not fit on one line, the count moves whole to the next line and stays at the
-right edge. Decision of the element inspection orchestrator on 2026-12-08: the
-count stays whole, because a count that breaks inside reads as two values. An
-ellipsis on the chip was rejected, because it hides the component's name.
+The frame's label in the strip never breaks inside.
 
 ## Changes And Evidence
 
 The [Changes tab](./mokly-changes-controls.md#changes-tab) holds the change
 stepper, the host slot, the compared versions, the compare modes and the
-comparison details. An entry without Changes shows its comparison evidence in
-the Browse tab, after the head. Decision: that evidence sits
-in the Browse tab, not in a Changes tab of its own, because the entry has no
-change and no comparison to show there. Evidence availability,
-comparison-mode eligibility, and the tab and the section that a state opens
-are independent authored states.
+comparison details. An entry without Changes shows no comparison evidence.
+Decision: its Browse tab leaves the evidence out in every case, because for
+most such entries the evidence says only that nothing changed. The cost is
+that two facts show nowhere: that an excluded change does not affect the
+entry, and which changed styles apply to a page outside Changes.
+Evidence availability, comparison-mode eligibility, and the tab and the
+section that a state opens are independent authored states.
 
 ## Design Mockups
 

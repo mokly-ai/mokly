@@ -8,10 +8,10 @@ import { WELCOME_ELEMENTS } from "../elements/parts/records.js";
 import { WelcomeElementStage } from "../elements/parts/stage.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import { WELCOME_LAYERS } from "../parts/layer_screens.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { ElementPill, HoverOutline } from "../parts/selection.js";
 
 import { LAYERS_PAGES as L } from "./parts/destinations.js";
-import { layersMetadata } from "./parts/metadata.js";
 
 /** The View details Action's link, which both states keep selected. */
 const LINK = WELCOME_ELEMENTS.link;
@@ -54,7 +54,7 @@ function Element({
           design={design}
           element={LINK}
           hover={hover && desktop ? WELCOME_LAYERS.nav : undefined}
-          initial="selection"
+          initial
         />
       }
       pill={hover ? undefined : <ElementPill element={LINK} />}
@@ -66,7 +66,7 @@ function Element({
 }
 
 export const layersElementScreen = defineScreen({
-  ...layersMetadata,
+  ...canvasDesignMetadata,
   description:
     "The View details Action's link selected on Mobile · Light, after a click inside that Action: the Layers tree opens the path from the page down through the Action's row and its wrapper to the link's row, which it marks and opens on the link's text element, and keeps the rest at the default depth. On a phone, the pill above the dock names the link.",
   ...artboardStates(
@@ -78,7 +78,7 @@ export const layersElementScreen = defineScreen({
     },
     [
       {
-        colorSchemes: layersMetadata.colorSchemes,
+        colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
           "The pointer on the navigation's row while the link stays selected: the row takes the hover fill, and the canvas draws the navigation's thin outline and its tag, as a hover on the frame does. On a phone, which has no hover, the Inspect sheet at its first height holds the tree and the Selection section, below the selected link and its tags.",
         desktop: <Element hover viewport="desktop" />,

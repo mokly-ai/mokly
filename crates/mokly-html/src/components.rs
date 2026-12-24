@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use mokly_catalogue::numeric_warnings;
 use mokly_catalogue::template_types::RegisteredElement;
+use mokly_model::data::Props;
 use mokly_model::diagnostic::AuthoringKind;
 use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
@@ -71,20 +72,25 @@ impl Engine<'_> {
                 entry: component.path.clone(),
             })?;
         validate_prepared_for(validator, &props, &component.path, AuthoringKind::Html)?;
-        let props_digest = props_key(&props);
-        let (id, (key, repeated)) = first_available(base, |id| {
+        let saved = (props_key(&props), props);
+        let (id, (key, repeated, (props_digest, props))) = first_available(base, |id| {
             let key = instance_key(&context.owner, context.slot_key.as_deref(), id);
+            let edited = self.edited_props(&key, component, &saved.1);
+            let effective = edited.unwrap_or_else(|| saved.clone());
             let Some(record) = self.instances.get(&key) else {
-                return Some((key, false));
+                return Some((key, false, effective));
             };
             let replay = context.replay
-                && record.props_key == props_digest
+                && record.props_key == effective.0
                 && record.component_id == component.path
                 && site
                     .as_ref()
                     .is_some_and(|site| self.invocation_sites.get(&key) == Some(site));
-            replay.then_some((key, true))
+            replay.then_some((key, true, effective))
         });
+        if props_digest != saved.0 {
+            validate_prepared_for(validator, &props, &component.path, AuthoringKind::Html)?;
+        }
         self.warnings.extend(numeric_warnings::for_invocation(
             &props,
             self.request.entry,
@@ -169,6 +175,22 @@ impl Engine<'_> {
         });
         expansion.span = Some(tracing::Span::current());
         Ok(expansion)
+    }
+
+    /// The digest and the props of an instance whose props this render edits.
+    fn edited_props(
+        &self,
+        key: &str,
+        component: &RegisteredElement,
+        saved: &Props,
+    ) -> Option<(String, Props)> {
+        let edit = self.request.instance_edits?.get(key)?;
+        if edit.component_path != component.path {
+            return None;
+        }
+        let mut props = saved.clone();
+        edit.apply(&mut props);
+        Some((props_key(&props), props))
     }
 }
 

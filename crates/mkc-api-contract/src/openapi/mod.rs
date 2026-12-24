@@ -1,8 +1,8 @@
 //! Rust-owned schemas and operation contracts for the platform HTTP API.
 
 mod account;
+mod agent_attachments;
 mod agent_branch_list;
-mod agent_branch_names;
 mod agent_branch_readers;
 mod agent_file_diffs;
 mod agent_logins;
@@ -20,10 +20,11 @@ mod comments;
 mod configuration;
 mod connect;
 mod connect_request;
-pub mod deferred;
+mod deferred;
 pub mod document;
 mod enum_values;
 pub(crate) mod error;
+mod feedback;
 mod github;
 mod grants;
 mod health;
@@ -34,7 +35,7 @@ mod oauth;
 pub mod operations;
 pub(crate) mod pages;
 mod parameter_schemas;
-mod parameters;
+pub(crate) mod parameters;
 mod projects;
 mod publications;
 mod publish_targets;
@@ -46,8 +47,21 @@ mod screen_grants;
 mod session_cookie;
 mod start_branches;
 mod uploads;
+mod view_sandboxes;
 mod workspaces;
 pub mod writer;
+
+#[cfg(test)]
+#[path = "_tests_/agent_attachment_message_tests.rs"]
+mod agent_attachment_message_tests;
+
+#[cfg(test)]
+#[path = "_tests_/agent_attachment_tests.rs"]
+mod agent_attachment_tests;
+
+#[cfg(test)]
+#[path = "_tests_/feedback_tests.rs"]
+mod feedback_tests;
 
 #[cfg(test)]
 #[path = "_tests_/shape_tests.rs"]

@@ -8,6 +8,12 @@ import {
   type WireVersion,
 } from "../packages/frame/dist/probe/schema.js";
 import { boundedJson } from "../packages/frame/dist/probe/values.js";
+import { keyReport } from "../packages/frame/tests/canvas_key_report.js";
+import {
+  CURRENT_WIRE_VERSION,
+  envelope,
+  WIRE_VERSIONS,
+} from "../packages/frame/tests/probe_envelope.js";
 
 const nonce = "1".repeat(32),
   key = "a".repeat(64);
@@ -55,30 +61,47 @@ const messages: MessageBody[] = [
   { type: "geometry" },
   { type: "canvas-wheel", deltaY: -24, deltaMode: 1, x: -2, y: 5 },
   { type: "canvas-pinch", scale: 1.5, x: 14, y: 22 },
-  { type: "canvas-key", key: "fit" },
   { type: "canvas-focus", visible: false },
   { type: "canvas-blur" },
   { type: "error", requestId: null, code: "limit" },
   { type: "dispose" },
 ];
-const wire = (body: object, version: WireVersion = 8) => ({
-  channel: "mokly-frame-probe",
-  version,
-  nonce,
-  ...body,
-});
-
-for (const body of messages) {
-  const name =
+const earlier: readonly WireVersion[] = [4, 5, 6, 7, 8, 9];
+// Version 10 gave `canvas-key` the keydown fields and added `canvas-keys`.
+const earlierKey: MessageBody = { type: "canvas-key", key: "fit" };
+const currentKey: MessageBody = keyReport("!", { code: "Digit1", shift: true });
+const keyList: MessageBody = {
+  type: "canvas-keys",
+  requestId: 11,
+  keys: ["Shift+1", "n"],
+};
+type Case = [name: string, body: MessageBody, versions: readonly WireVersion[]];
+const cases: Case[] = [
+  ...messages.map((body): Case => [
     body.type === "box-model" && body.boxModel === null
       ? "box-model null"
       : body.type === "content-box" && body.contentBox === null
         ? "content-box null"
-        : body.type;
+        : body.type,
+    body,
+    WIRE_VERSIONS,
+  ]),
+  ["canvas-key of version 9 and earlier", earlierKey, earlier],
+  ["canvas-key", currentKey, [CURRENT_WIRE_VERSION]],
+  ["canvas-keys", keyList, [CURRENT_WIRE_VERSION]],
+  ["scroll-by", { type: "scroll-by", deltaY: -20 }, [9, CURRENT_WIRE_VERSION]],
+];
+const wire = (body: object) => envelope(nonce, body);
+
+for (const [name, body, versions] of cases) {
   test(`probe schema: ${name} accepts only its exact envelope`, () => {
-    assert.ok(validMessage(boundedJson(encodeMessage(nonce, body)), nonce));
-    for (const version of [4, 5, 6, 7, 8] as const) {
-      const message = wire(body, version);
+    if (versions.includes(CURRENT_WIRE_VERSION)) {
+      const current = boundedJson(encodeMessage(nonce, body));
+      assert.deepEqual(current, wire(body));
+      assert.ok(validMessage(current, nonce));
+    }
+    for (const version of versions) {
+      const message = envelope(nonce, body, version);
       const valid = (value: unknown) => validMessage(value, nonce, version);
       assert.ok(valid(boundedJson(encodeMessage(nonce, body, version))));
       for (const mutation of [
@@ -98,6 +121,16 @@ for (const body of messages) {
     }
   });
 }
+
+test("each canvas-key body is valid only in the versions of its shape", () => {
+  for (const body of [currentKey, keyList])
+    for (const version of earlier)
+      assert.equal(
+        validMessage(envelope(nonce, body, version), nonce, version),
+        false,
+      );
+  assert.equal(validMessage(wire(earlierKey), nonce), false);
+});
 
 test("probe rejects malformed envelopes before parsing and counts UTF-8 bytes", () => {
   for (const value of [

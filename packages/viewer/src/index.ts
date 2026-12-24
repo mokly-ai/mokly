@@ -10,6 +10,7 @@ export type {
   FrameEvent,
   FrameMount,
   FrameNavigation,
+  FrameOpening,
   InstanceBoundary,
   InstanceBoxModel,
   MountedFrame,
@@ -27,6 +28,11 @@ export type { ComponentControl, ColorScheme, Viewport } from "@mokly/model";
 export type { ComponentControlLabel } from "./components/control_types.js";
 
 export { readCatalogueIndex } from "./catalogue/index_reader.js";
+export { catalogueSearch } from "./catalogue/catalogue_search.js";
+export type {
+  CatalogueSearchEntry,
+  CatalogueSearchKind,
+} from "./catalogue/catalogue_search.js";
 export {
   decodeEntryDetail,
   readEntryDetail,
@@ -36,6 +42,7 @@ export { resolveInstance } from "./components/resolve_instance.js";
 export type { InstanceResolution } from "./components/resolve_instance.js";
 export { sameOriginAdapter, postMessageAdapter } from "@mokly/frame";
 export { MoklyViewer } from "./viewer/component.js";
+export type { ViewerHostKey } from "./host/keys.js";
 export { serveLiveSource, type ViewerLiveSource } from "./host/live_source.js";
 export type * from "./host/types.js";
 export type * from "./host/presence.js";

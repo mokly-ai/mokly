@@ -1,9 +1,11 @@
 /**
  * The log of an agent session and its plain entries: the member's message,
- * the agent's reply of `agent-reply.tsx`, a quiet note, Working with the
- * time of a running turn, and a failed turn. The fold of a turn's work, its
- * foot with the changed files and the start of the sandbox are parts of their
- * own. The host gives every word, glyph and control.
+ * with the chips of its attachments and the larger view of a picture of
+ * `agent-log-attachments.tsx`, the agent's reply of `agent-reply.tsx`, a
+ * quiet note, Working with the time of a running turn, and a failed turn.
+ * The fold of a turn's work, its foot with the changed files and the start
+ * of the sandbox are parts of their own. The host gives every word, glyph
+ * and control.
  */
 
 import type { ReactNode } from "react";
@@ -15,8 +17,15 @@ import {
 } from "../agent-shared/agent-shared.js";
 
 export {
+  AgentPictureView,
+  AgentPromptAttachments,
+  type AgentSentAttachment,
+} from "./agent-log-attachments.js";
+export {
   AgentReply,
+  type AgentCellAlign,
   type AgentInline,
+  type AgentListItem,
   type AgentReplyBlock,
 } from "./agent-reply.js";
 
@@ -76,10 +85,10 @@ export function AgentNote({ children }: { children: ReactNode }) {
 }
 
 /**
- * The line that ends a running turn: its word, such as "Working", and the
- * time. Only the word is a status, so assistive technology announces it once
- * when the line shows, and not at each update of the time, which a reader
- * still reads in the line.
+ * The line that ends a running turn, or a message that waits for its turn:
+ * its word, such as "Working", and the time. The line is busy. Only the word
+ * is a status, so assistive technology announces it once when the line shows,
+ * and not at each update of the time, which a reader still reads in the line.
  */
 export function AgentWorking({
   glyph,
@@ -89,11 +98,11 @@ export function AgentWorking({
   /** The host's running glyph, which assistive technology skips. */
   glyph: ReactNode;
   label: string;
-  /** How long the turn has run, such as "1m 12s". */
+  /** How long the turn has run or the message has waited, such as "1m 12s". */
   time: string;
 }) {
   return (
-    <p className="mbk-agent-working mbk-reset">
+    <p aria-busy="true" className="mbk-agent-working mbk-reset">
       <AgentGlyph>{glyph}</AgentGlyph>
       <span className="mbk-agent-working-label mbk-reset" role="status">
         {label}

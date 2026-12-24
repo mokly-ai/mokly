@@ -4,7 +4,11 @@ use std::io;
 
 /// Identity that remains stable while a PID names one process instance.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
-pub(super) struct ProcessIdentity {
+#[expect(
+    unreachable_pub,
+    reason = "the generated mock of a crate-private trait names this type in a public interface"
+)]
+pub struct ProcessIdentity {
     /// Process ID used by parent links and signals.
     pub(super) pid: i32,
     /// Platform process start time.

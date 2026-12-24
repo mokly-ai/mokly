@@ -11,9 +11,9 @@ import {
   WELCOME_INSTANCES,
   type WelcomeInstanceId,
 } from "../parts/instance_records.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { HoverOutline } from "../parts/selection.js";
 
-import { elementDesignMetadata } from "./parts/metadata.js";
 import { WELCOME_ELEMENTS } from "./parts/records.js";
 import { WelcomeElementStage } from "./parts/stage.js";
 
@@ -67,13 +67,7 @@ function Hover({
           )
         ) : null
       }
-      panel={
-        <WelcomeInspect
-          design={design}
-          initial="selection"
-          selected={selected}
-        />
-      }
+      panel={<WelcomeInspect design={design} initial selected={selected} />}
       selection={{ instance: WELCOME_INSTANCES[selected] }}
       sheet="panel"
       viewport={viewport}
@@ -82,7 +76,7 @@ function Hover({
 }
 
 export const elementHoverScreen = defineScreen({
-  ...elementDesignMetadata,
+  ...canvasDesignMetadata,
   description:
     "The Toolbar's first Action selected, with the pointer on its button: the Action is the innermost component under the pointer and the selection, so a thin outline and a tag name the button, the element that the next click selects. Inspect marks the Action's row in the Layers tree and keeps its Selection section. On a phone, which has no hover, the Inspect sheet at its first height shows the same tree and section, and the canvas pans the selected Action and its tags above the sheet.",
   ...artboardStates(
@@ -94,7 +88,7 @@ export const elementHoverScreen = defineScreen({
     },
     [
       {
-        colorSchemes: elementDesignMetadata.colorSchemes,
+        colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
           "The Toolbar selected, with the pointer on its first Action's button: the innermost component under the pointer is that Action, which is not the selection, so the outline and the tag name the Action, which the next click selects. A click on the Action's button then selects the button. On a phone, the Inspect sheet at its first height shows the Toolbar's row and its Selection section, and the canvas pans the selected Toolbar and its tags above the sheet.",
         desktop: <Hover selected="toolbar" viewport="desktop" />,

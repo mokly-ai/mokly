@@ -16,6 +16,10 @@ import type { ShellResizing } from "@mokly/ui/shell-layout";
 
 import { ElementRefs } from "./element_refs.js";
 import type { ShellRoute } from "./routes.js";
+import { DEFAULT_SHELL_FRAME_KEYS } from "./shell_frame_keys.js";
+import type { ShellKeyBindings } from "./shell_key_bindings.js";
+import { SHELL_KEY_COMMANDS } from "./shell_key_table.js";
+import type { KeyCommand } from "./shell_keys.js";
 
 /** The dock's controls that a closed sheet returns focus to. */
 export type DockControl = "catalogue" | "tab";
@@ -40,10 +44,26 @@ export interface PanelRoute {
 /** The package elements that input, focus, and history need to reach. */
 export class ShellElements {
   readonly root = createRef<HTMLDivElement>();
+  readonly keyActions: ShellKeyBindings = {};
+  /**
+   * The key table, the switch value and whether the key sheet is open.
+   * The key provider keeps these values and the key routes read them.
+   */
+  readonly keyState: {
+    commands: readonly KeyCommand[];
+    frameKeys: readonly string[];
+    sheetOpen: boolean;
+    singleKeys: boolean;
+  } = {
+    commands: SHELL_KEY_COMMANDS,
+    frameKeys: DEFAULT_SHELL_FRAME_KEYS,
+    sheetOpen: false,
+    singleKeys: true,
+  };
   readonly main = createRef<HTMLElement>();
   readonly navigation = createRef<HTMLElement>();
-  /** The Variants list, whose links open variants as rows do. */
-  readonly variants = createRef<HTMLElement>();
+  readonly cataloguePanel = createRef<HTMLElement>();
+  readonly collapseAll = createRef<HTMLButtonElement>();
   /**
    * The right panel's selected tab, which takes focus when an Escape removes
    * the highlight label that had it.

@@ -6,6 +6,7 @@ import { postMessageAdapter } from "../dist/adapters/post_message_adapter.js";
 import type { FrameEvent } from "../dist/frame_adapter.js";
 import { encodeMessage, type MessageBody } from "../dist/probe/schema.js";
 
+import { keyReport } from "./canvas_key_report.js";
 import { mounted } from "./post_message_fixture.js";
 
 const defaultEvents = [
@@ -20,7 +21,7 @@ const defaultEvents = [
 const canvasEvents = [
   { type: "canvas-wheel", deltaY: -42, deltaMode: 2, x: 73, y: 38 },
   { type: "canvas-pinch", scale: 1.25, x: 12, y: 41 },
-  { type: "canvas-key", key: "zoom-in" },
+  keyReport("=", { code: "Equal" }),
   { type: "canvas-focus", visible: false },
   { type: "canvas-blur" },
   { type: "canvas-press" },
@@ -29,8 +30,8 @@ const canvasEvents = [
 const canvasNames = canvasEvents.map(({ type }) => type);
 /** The keys of the shell, which a document forwards as canvas keys too. */
 const shellKeys = [
-  { type: "canvas-key", key: "escape" },
-  { type: "canvas-key", key: "search" },
+  keyReport("Escape", { code: "Escape" }),
+  keyReport("k", { code: "KeyK", mod: "ctrl" }),
 ] as const satisfies readonly MessageBody[];
 
 test("a version 7 probe keeps element inspection and omits the pointer subscription", async (t) => {
@@ -85,7 +86,7 @@ test("a postMessage canvas subscription survives a usage update and empties on u
   const unsubscribe = fake.mounted.subscribe(() => {});
   assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
     channel: "mokly-frame-probe",
-    version: 8,
+    version: 10,
     nonce: fake.sessionNonce,
     type: "subscribe",
     requestId: 1,

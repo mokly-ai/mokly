@@ -1,6 +1,6 @@
 import type { RowMenuContent } from "../../../components/responsive-menu";
-import { Badge } from "../../../entries/design/badge.mockup";
-import { ResponsiveMenu } from "../../../entries/design/responsive-menu.mockup";
+import { ResponsiveMenu } from "../../../entries/layout/responsive-menu.mockup";
+import { Badge } from "../../../entries/status/badge.mockup";
 import { githubAccounts } from "../../../fixtures/product";
 import type { GitHubAccount } from "../../../fixtures/product";
 import type { Host } from "../host";
@@ -28,7 +28,7 @@ export type Reader = "administrator" | "member";
 export function addAccount(host: Host) {
   return {
     icon: setupGlyph(host, "start"),
-    to: host === "window" ? "product/settings/github" : undefined,
+    to: host === "window" ? "app/settings/github" : undefined,
   };
 }
 

@@ -1,9 +1,18 @@
+import { useCallback, useMemo } from "react";
+
+import type { StageViewEvent } from "@mokly/viewer";
+
 import { useReaderScheme } from "../../theme/scheme";
 import { liveStageSlots } from "../../viewer/agent/live-stage";
-import { useBuildFailed } from "../../viewer/agent/use-build-state";
 import type { ViewerAgent } from "../../viewer/agent/use-viewer-agent";
+import type { ViewerComments } from "../../viewer/comments/use-viewer-comments";
 import type { ViewerEntry } from "../../viewer/entry";
-import type { ViewerPresence, ViewerSelection } from "../../viewer/host";
+import type {
+  ViewerHostProps,
+  ViewerPresence,
+  ViewerSelection,
+} from "../../viewer/host";
+import { viewerHostKeys } from "../../viewer/host-keys";
 import { ViewerHost } from "../../viewer/published";
 import type { StageView } from "../../viewer/stage-view";
 
@@ -14,9 +23,9 @@ import type { ViewerCatalogue } from "./viewer-catalogue";
 /**
  * The stage: the hosted viewer with the cloud's slots, or the card that the
  * stage's view draws in its place. The slots hold the bar's controls, the
- * Agent tab, and what an agent branch's stage adds: Live after the entry's
- * change status, or Build failed in its place while serve's newest rebuild
- * failed, and the cover over the start branch's dimmed screens.
+ * Comments tab, the Agent tab, and what an agent branch's stage adds: the
+ * cover over the start branch's dimmed screens. The cloud's keys run the
+ * actions of the bar's controls and the Agent tab.
  */
 export function ViewerStage({
   entry,
@@ -27,6 +36,8 @@ export function ViewerStage({
   onSelectionChange,
   slots,
   agent,
+  comments,
+  panel,
   presence,
 }: {
   entry: ViewerEntry;
@@ -37,13 +48,31 @@ export function ViewerStage({
   onSelectionChange: (selection: ViewerSelection) => void;
   slots: SlotInput;
   agent: ViewerAgent;
+  comments: ViewerComments;
+  /** The right panel's tab and the package's handle, from the panel's owner. */
+  panel: Required<Pick<ViewerHostProps, "panel" | "viewerRef">>;
   presence?: ViewerPresence;
 }) {
   // The package draws its own chrome around the cloud's slots, so it takes
   // the scheme the app chrome is drawn in rather than resolving one of its own.
   const theme = useReaderScheme();
-  const live = catalogue.hosted?.kind === "live" ? catalogue.hosted : undefined;
-  const buildFailed = useBuildFailed(live?.origin, catalogue.liveRead);
+  const { showTab } = agent;
+  const { onPanel } = slots;
+  // The pill offers the switcher once it names the reference.
+  const switcher = slots.subject.label !== undefined;
+  const hostKeys = useMemo(
+    () => viewerHostKeys({ showAgent: showTab, switcher, onPanel }),
+    [showTab, switcher, onPanel],
+  );
+  const commentsView = comments.onStageView;
+  const contextView = agent.context.onStageView;
+  const onStageView = useCallback(
+    (event: StageViewEvent) => {
+      commentsView(event);
+      contextView(event);
+    },
+    [commentsView, contextView],
+  );
   return (
     <ViewerHost
       selection={selection}
@@ -55,12 +84,22 @@ export function ViewerStage({
       stageMessage={view.message}
       slots={{
         ...viewerSlots(slots),
+        comments: comments.hostTab,
+        pick: comments.pickPrompt,
         agent: agent.hostTab,
-        ...liveStageSlots(entry, buildFailed),
+        ...liveStageSlots(entry),
       }}
-      panel={agent.panel}
-      viewerRef={agent.viewerRef}
+      markers={comments.markers}
+      onMarkerChange={comments.onMarkerChange}
+      onPickStart={comments.onPickStart}
+      onPickEnd={comments.onPickEnd}
+      onStageView={onStageView}
+      onStageSelection={agent.context.onStageSelection}
+      panel={panel.panel}
+      viewerRef={panel.viewerRef}
+      hostKeys={hostKeys}
       presence={presence}
+      onSearchKey={() => slots.onPanel("search")}
     />
   );
 }

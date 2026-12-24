@@ -109,14 +109,27 @@
    outside the viewer's root, which declares the Canvas roles that the
    package's parts read, so the body declares those roles itself, from the
    same roles of the Canvas palette, as the package asks of a host that
-   renders its parts outside a viewer root. */
+   renders its parts outside a viewer root. The edge and the ink of a failed
+   attachment come from the palette's danger colour. */
 [data-color-scheme] .fo-new-branch-body {
   --cv-border: var(--mk-color-border);
+  --cv-border-strong: var(--mk-color-border-strong);
+  --cv-surface: var(--mk-color-surface);
   --cv-surface-muted: var(--mk-color-surface-muted);
+  --cv-signal: var(--mk-color-signal);
+  --cv-signal-soft: var(--mk-color-signal-soft);
+  --cv-signal-deep: var(--mk-color-signal-deep);
   --cv-text: var(--mk-color-text);
   --cv-text-secondary: var(--mk-color-text-secondary);
   --cv-text-muted: var(--mk-color-text-muted);
   --cv-sans: var(--mk-font-sans);
+  --cv-mono: var(--mk-font-mono);
+  --mbk-danger-edge: color-mix(
+    in srgb,
+    var(--mk-color-danger) 35%,
+    var(--mk-color-surface)
+  );
+  --mbk-danger-ink: var(--mk-color-danger);
   display: grid;
   gap: var(--mk-space-3);
 }

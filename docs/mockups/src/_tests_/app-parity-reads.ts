@@ -1,6 +1,17 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { referenceHistory } from "../fixtures/build-history";
+import {
+  footerThread,
+  guessedThread,
+  pickedPart,
+} from "../fixtures/comment-places";
+import {
+  commentPeople,
+  openThreads,
+  resolvedThreads,
+} from "../fixtures/comments";
 import { manyPeople } from "../fixtures/presence";
 import { sample } from "../fixtures/product";
 import {
@@ -9,6 +20,7 @@ import {
   previewPassword,
 } from "../fixtures/product-states";
 import { publication, pullRequest } from "../fixtures/publications";
+import { viewBranch, viewPullRequest } from "../fixtures/view-sandbox";
 import { fullStack } from "../screens/product/viewer/presence-stack";
 
 import { ownerOf, repository } from "./app-owners";
@@ -117,6 +129,18 @@ const presenceValues = [
 ];
 
 /**
+ * The people of the drawn comments, and the instances that their threads and
+ * the drawn pick are on, which a pin's name and "Comment on" carry.
+ */
+const commentValues = [
+  ...Object.values(commentPeople).map(({ name }) => name),
+  ...[...openThreads, ...resolvedThreads, guessedThread, footerThread]
+    .map(({ part }) => part)
+    .concat(pickedPart("desktop").instance)
+    .flatMap((part) => (part.kind === "instance" ? [part.name] : [])),
+];
+
+/**
  * Fixture values a label may carry, so the literal around them is compared.
  * The publication pill's control draws the short SHA beside the branch,
  * sign in's password section names the shared account that the
@@ -145,7 +169,16 @@ const interpolated = [
   previewPassword.account,
   pullRequest.number,
   pullRequest.sha,
+  // The references of the view sandbox drawings and the commits that their
+  // pills name.
+  viewPullRequest.number + " " + viewPullRequest.title,
+  viewPullRequest.number,
+  viewPullRequest.sha,
+  viewBranch.sha,
+  viewBranch.name,
+  ...referenceHistory.map((entry) => entry.sha),
   ...presenceValues,
+  ...commentValues,
   ...onboarding.configPaths,
 ];
 
@@ -179,7 +212,9 @@ function writtenByTemplate(label: string, source: string): boolean {
       if (
         start < 0 ||
         (index === 0 && start !== 0) ||
-        (index === parts.length - 1 && start + part.length !== label.length)
+        (index === parts.length - 1 &&
+          part.length > 0 &&
+          start + part.length !== label.length)
       ) {
         matches = false;
         break;

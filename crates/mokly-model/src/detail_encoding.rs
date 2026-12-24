@@ -16,7 +16,7 @@ use crate::fixed::Fixed;
 use crate::output::validation::{FILE_LIMIT, digest};
 use crate::public_detail::{DetailEntry, DetailView, EntryDetail, Workspace};
 use crate::public_detail_file::{
-    DetailFile, DetailFileEntry, DetailFileView, DetailFileWorkspace, EntryDetailV5,
+    DetailFile, DetailFileEntry, DetailFileView, DetailFileWorkspace, EntryDetailV6,
     FamilyDetailFile, HistoricalDetailFile,
 };
 use crate::versions::ENTRY_DETAIL;
@@ -93,7 +93,7 @@ pub fn family(
     }
     let file = project(parent, details, false)?;
     let encoded = encode(
-        &EntryDetailV5::Current(FamilyDetailFile { revision, file }),
+        &EntryDetailV6::Current(FamilyDetailFile { revision, file }),
         Some(revision),
     )?;
     if encoded.bytes.len() > FILE_LIMIT / 2 {
@@ -116,12 +116,12 @@ pub fn historical(detail: &EntryDetail) -> Result<EncodedDetail, EncodeError> {
     };
     let file = project(detail, &[detail], true)?;
     encode(
-        &EntryDetailV5::Historical(HistoricalDetailFile { snapshot_id, file }),
+        &EntryDetailV6::Historical(HistoricalDetailFile { snapshot_id, file }),
         None,
     )
 }
 
-fn encode(file: &EntryDetailV5, revision: Option<u64>) -> Result<EncodedDetail, EncodeError> {
+fn encode(file: &EntryDetailV6, revision: Option<u64>) -> Result<EncodedDetail, EncodeError> {
     let text = canonical::detail_preimage(file)?;
     let detail_id = digest(text.as_bytes());
     let (id_slot, mut revision_range) = detail_slot::ranges(&text)?;

@@ -49,3 +49,19 @@ export const tagRecords = {
     properties: { id: text, label: text, destination },
   },
 } as const;
+/**
+ * The platform whose key names a key cap draws: Apple's ⌘, ⌃ and ⇧, or Ctrl
+ * and Shift on the other platforms.
+ */
+export const keyPlatform = { enum: ["apple", "other"] } as const;
+/**
+ * One chord of a key: its modifiers, `mod` for ⌘ or Ctrl, `ctrl` for the
+ * Control key and `shift`, then the key as its cap shows it, such as
+ * `["shift", "N"]`.
+ */
+export const keyChord = {
+  type: "array",
+  minItems: 1,
+  maxItems: 4,
+  items: text,
+} as const;

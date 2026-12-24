@@ -26,5 +26,6 @@ It sends at most one pointer message per animation frame and at most
 ## Related Docs
 
 - [Frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md)
+- [Frame probe wire protocol v9](./mokly-frame-probe-wire-v9.md)
 - [Frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame canvas pointer and focus](./mokly-frame-canvas-pointer-focus.md)

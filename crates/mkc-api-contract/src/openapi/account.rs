@@ -236,6 +236,7 @@ fn verify_preview_sign_in() {}
         reasons::MAGIC_LINK_INVALID,
         reasons::MAGIC_LINK_USED,
         reasons::PAYLOAD_TOO_LARGE,
+        reasons::SIGN_UPS_CLOSED,
         reasons::VALIDATION_FAILED,
     ])))
 )]

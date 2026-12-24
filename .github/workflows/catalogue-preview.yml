@@ -22,6 +22,11 @@ concurrency:
 env:
   ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
   CLOUDFLARE_PROJECT_NAME: mokabook
+  # A download that stalls ends after these limits, and its step or Cargo then
+  # tries it again.
+  NPM_CONFIG_FETCH_TIMEOUT: "60000"
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
 
 jobs:
   deploy-main:
@@ -37,7 +42,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # The download of Node.js can fail or hang, so a second attempt follows.
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24.24.0
@@ -57,12 +72,16 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+      # An install of npm that stops halfway removes the npm that runs it, so the
+      # download comes first.
       - name: Set up npm
-        run: npm install --global npm@11.21.0
+        run: &install-npm |
+          npm cache add npm@11.21.0 || npm cache add npm@11.21.0
+          npm install --global npm@11.21.0 || npm install --global npm@11.21.0
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Install dependencies
-        run: npm ci
+        run: npm ci || npm ci
       - name: Build Mokly preview
         run: |
           npm run build
@@ -115,16 +134,25 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24.24.0
           package-manager-cache: false
       - name: Set up npm
-        run: npm install --global npm@11.21.0
+        run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Install dependencies
-        run: npm ci
+        run: npm ci || npm ci
       - name: Build Mokly preview
         run: |
           npm run build

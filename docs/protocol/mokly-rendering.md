@@ -175,6 +175,14 @@ written into the repository:
   path. The [artifact path contract](./mokly-artifact-paths.md) names the
   routes.
 
+The 32 MiB parse cache keeps the parsed tree and the output check results of
+each distinct rendered [HTML body](./mokly-html-templates.md), so the views of
+an entry share one parse. Documents and threads share it. It evicts the least
+recently used tree first. A cache hit gives the same tree, the same check
+results, and the same reported locations as a new parse. A value that a
+[value path](./mokly-html-templates.md#value-paths) passes to a component comes
+from the current render, also on a cache hit.
+
 A build warning that a render raises, such as a link control tier or
 component output that HTML parsing moves, follows the
 [build warning record](./mokly-build-warnings.md); it never enters the

@@ -61,9 +61,9 @@ The default is first if it occurs in the union, followed by name ascending;
 that pair is the cursor key.
 
 Each row retains `name`, nullable `latestPublicationId` and `updatedAt`.
-`latestPublicationId` is the newest ready, unexpired publication for this
-project and branch. `updatedAt` is the maximum provider observation time and
-publication admission time for the branch. Neither field is fabricated for
+`latestPublicationId` is the branch's [ready target](#ready-target).
+`updatedAt` is the maximum provider observation time and publication admission
+time for the branch. Neither field is fabricated for
 provider-only or publication-only branches.
 
 Both branch and PR rows also carry required nullable `newestPublication` with
@@ -73,8 +73,23 @@ ID, across all states, including failed and expired history, except unfinished
 and failed build uploads and [replay attempts](./cloud-build-api.md#listhistory).
 It is null when the reference has no included
 publication; provider observation time/SHA never substitute for publication
-data. `latestPublicationId` is the newest retained ready navigation target, even
-when the newest attempt failed.
+data. `latestPublicationId` keeps the ready target, even when the newest
+attempt failed.
+
+### Ready Target
+
+A publication belongs to its commit, whichever branch or pull request uploaded
+it. Decision: the commit finds the publication, rather than the reference with
+the commit, so a published commit shows at once (Cal, 2026-12-22). The ready
+target of a reference is the newer of these ready, unexpired publications:
+
+- The newest one whose upload named the reference, at its admission time.
+- The one of the reference's observed head commit, at the time when that
+  commit became the observed head. A later observation of the same head does
+  not change the time.
+
+Without an observed time, the first one wins. A target that another reference
+uploaded can have no comparison, or a comparison with another base.
 
 ## Pull Requests — `listPullRequests`
 
@@ -83,36 +98,35 @@ list. Sort open first, then newest provider observation, then highest number.
 Rows retain number, title, author, branch, state (`merged` takes precedence
 over `closed`), canonical GitHub URL and nullable latest publication ID. Build
 the URL from the bound repository's canonical full name and positive PR number.
-The latest publication matches this project and the stored upload PR number,
-not merely the branch or SHA.
+The latest publication is the pull request's [ready target](#ready-target). Its
+own uploads are those with the stored upload PR number, not merely its branch.
 
 `author` is nullable: an observation stored without an author login returns
 `author: null` until provider reconciliation refreshes it. The schema permits
 null because inventing an author or dropping historical PR rows would
 misrepresent stored data.
 
-Each row has required boolean `fork`, independent of the reader's role,
-project plan and build availability. It is true exactly when either the stored
-head or base repository ID differs from the
-project's bound repository ID; a missing head or base repository also makes it true.
-This is the `fork-pull-request` predicate, regardless of other refusal causes
-such as a closed pull request.
+Each row has required boolean `fork`, independent of the reader's role, project
+plan and build availability. It is true exactly when either the stored head or
+base repository ID differs from the project's bound repository ID; a missing
+head or base repository also makes it true. This is the `fork-pull-request`
+predicate, regardless of other refusal causes such as a closed pull request.
 
 The list's `fork` fact and the fork eligibility of builds never disagree.
 
 ## History And Publication Context
 
-`listPublications` accepts optional `branch` (nonempty, no controls) and
-`pullRequest` (positive integer); both together mean intersection. Branch and
-share screen query values are limited to 2048 UTF-8 bytes. Order newest
-admission first, UUID breaking ties, and include all states, including failed
-and expired rows. Metadata-free admission failures appear only in unfiltered
-history. Every history read omits unfinished and failed uploads of a
-build, because the build represents them. Exact reads still return
-owned failed attempts. Publication reads and reference summaries include
-nullable `buildId`, the stored build association or null when none remains.
-Uploads with an API key or an OAuth access token start with `buildId: null`.
-Build retention also clears the link.
+`listPublications` accepts optional `branch` (nonempty, no controls),
+`pullRequest` (positive integer) and `commit` (a full lowercase SHA, the head of
+the publication); filters together mean intersection. Branch and share screen
+query values are limited to 2048 UTF-8 bytes. Order newest admission first, UUID
+breaking ties, and include all states, including failed and expired rows.
+Metadata-free admission failures appear only in unfiltered history. Every
+history read omits unfinished and failed uploads of a build, because the build
+represents them. Exact reads still return owned failed attempts. Publication
+reads and reference summaries include nullable `buildId`, the stored build
+association or null when none remains. Uploads with an API key or an OAuth
+access token start with `buildId: null`. Build retention also clears the link.
 Producer timestamps never influence ordering.
 
 `getPublication` scopes its ID to the authorized project. Expired, deleted and
@@ -134,40 +148,39 @@ while exact expired reads remain not-found. Supplying an exact ID also requires
 an unexpired row; an absent ID retains expired history under the other filters.
 
 `Publication` carries required nullable `failureCode`, the persisted failure
-classification whose values the
-[OpenAPI document](../../api/openapi.json) lists; it is a data
-classification, not an HTTP reason. `branch` and `headSha` are nullable
-because failed uploads can lack an authorized envelope. The Changes state
-distinguishes `no-comparison` from unavailable attempts.
-`headSha` accepts the upload contract's 40- or 64-character lowercase hex
-object IDs. `publishedAt` is the server's admission time in every lifecycle
-state. `reviewId` is null and `canComment` is false until cloud review/comments
-ship.
+classification whose values the [OpenAPI document](../../api/openapi.json)
+lists; it is a data classification, not an HTTP reason. `branch` and `headSha`
+are nullable because failed uploads can lack an authorized envelope. The Changes
+state distinguishes `no-comparison` from unavailable attempts. `headSha` accepts
+the upload contract's 40- or 64-character lowercase hex object IDs.
+`publishedAt` is the server's admission time in every lifecycle state.
+`reviewId` is null until approvals ship. `canComment` is true when the caller
+has member access, a bearer also holds `reviews:write`, the publication is ready
+and unexpired, and the stored state of its pull request is neither closed nor
+merged, as [Flags](./screen-comments-routes.md#flags) says.
 
-Admission computes Changes from the catalogue index in the Plan archive with
-the same counting rule as [Changes check](./changes-check.md): the Changes
-count of the packaged `mokly-catalogue-changes.md`, including paired moves.
-Current-only uploads have the explicit `no-comparison` state with null
-counts. Unfinished/failed attempts without an accepted
-observation are `unavailable` with null counts. Observations are immutable and
-retained after expiry. [Viewer chrome](./viewer-chrome.md#slot-inventory)
-defines what Share shows for `no-comparison` and for each answer of
-`listScreens`.
+Admission computes Changes from the catalogue index in the Plan archive with the
+same counting rule as [Changes check](./changes-check.md): the Changes count of
+the packaged `mokly-catalogue-changes.md`, including paired moves. Current-only
+uploads have the explicit `no-comparison` state with null counts.
+Unfinished/failed attempts without an accepted observation are `unavailable`
+with null counts. Observations are immutable and retained after expiry. [Viewer
+chrome](./viewer-chrome.md#slot-inventory) defines what Share shows for
+`no-comparison` and for each answer of `listScreens`.
 
 ## Cloud Builds
 
 The [build API](./cloud-build-api.md#access) sets the access rules for build
-rows and summaries in these reads. `listBranches` also unions the branches
-of the project's builds in every state, and a
-branch's `updatedAt` also considers their creation times. Branch and pull
-request rows carry required nullable `newestBuild`. For every reader,
-`newestPublication` and history skip a build's own unfinished or failed
-attempts, because the build stands for them.
-The viewer's history panel reads `listHistory`, which interleaves
-publications with builds under the `listPublications` filters but, like
-`newestPublication`, skips [replay attempts](./cloud-build-api.md#listhistory).
-Build publications use the same index projection of screens and current-path
-sharing identity as CI uploads.
+rows and summaries in these reads. `listBranches` also unions the branches of
+the project's builds in every state, and a branch's `updatedAt` also considers
+their creation times. Branch and pull request rows carry required nullable
+`newestBuild`. For every reader, `newestPublication` and history skip a build's
+own unfinished or failed attempts, because the build stands for them. The
+viewer's history panel reads `listHistory`, which interleaves publications with
+builds under the `listPublications` filters but, like `newestPublication`, skips
+[replay attempts](./cloud-build-api.md#listhistory). Build publications use the
+same index projection of screens and current-path sharing identity as CI
+uploads.
 
 ## Screens — `listScreens`
 
@@ -197,25 +210,25 @@ change and no code reads two format families. Publication-level Share remains av
 call unavailable metadata an empty catalogue or erase package selection.
 
 The projection reads the catalogue index stored with the publication: each
-current screen record with its path, title and views. Screen
-variants use their own screen paths. Removed screens, component variants and
-flow steps are excluded.
-Admission and listing use one
-projection and one bound.
+current screen record with its path, title and views. Screen variants use their
+own screen paths. Removed screens, component variants and flow steps are
+excluded. Admission and listing use one projection and one bound.
 
 ## Share — `getShareLink`
 
 Return the configured app origin plus
 `/:workspaceSlug/:projectSlug/publications/:publicationId`, with optional query
-keys in the order `catalogueScreen`, `viewport`, `scheme`, encoded once. Access is
-`public` for a public project and `members` otherwise; no grant, membership,
-cookie or token is created. Require a ready, unexpired publication.
+keys in the order `catalogueScreen`, `viewport`, `scheme`, `thread`, encoded
+once. Access is `public` for a public project and `members` otherwise; no grant,
+membership, cookie or token is created. Require a ready, unexpired publication.
 
-Only these three optional keys are accepted. `screen` is rejected. `thread` is always rejected with
-`validation-failed` until comments ship, as are `view`, `panel`, unknown keys,
-duplicates and empty values. Screen paths must exist in the comparison-backed
-publication's current screen views, meet the entry-path grammar and satisfy
-the same 2048-byte bound as listing.
+Only these four optional keys are accepted. `screen` is rejected. `view`,
+`panel`, unknown keys, duplicates and empty values are rejected with
+`validation-failed`. A `thread` that is not a UUID, that the caller cannot read,
+or that is not in the [scope](./screen-comments.md#scope) of the publication is
+rejected with `validation-failed` too. Screen paths must exist in the
+comparison-backed publication's current screen views, meet the entry-path
+grammar and satisfy the same 2048-byte bound as listing.
 
 OpenAPI declares `maxLength: 2048`. Entry paths are ASCII, so valid paths
 have equal character and UTF-8 byte lengths. The server checks grammar and

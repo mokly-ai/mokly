@@ -6,8 +6,10 @@
    so they place the Canvas parts and restyle the package parts that a Canvas
    root renders. Below the shell's breakpoint, and in every mobile render,
    the Canvas root draws its compact form, from design-canvas-compact.css,
-   which follows this sheet. */
+   which follows this sheet. The zoom place and the key sheet's layer come
+   from design-canvas-keys.css. */
 @import "../../packages/ui/src/shell-layout/shell-layout.css";
+@import "./design-canvas-keys.css";
 
 /* The main region scrolls its view, as on every design artboard. */
 .cv-root .mbk-main {
@@ -73,6 +75,33 @@
 
 .cv-work:not(:has(> .cv-float[data-side="right"])) .cv-view {
   right: 0;
+}
+
+/* A Markdown document stands fixed: its section runs from the top of the
+   floating panels to their bottom, because no zoom pill needs the room, and
+   its frame fills the section up to its reading width. */
+@container cv (width >= 56.25rem) {
+  .cv-view[data-cv-fixed] {
+    align-items: stretch;
+    bottom: 8px;
+    padding-inline: 16px;
+    top: 8px;
+  }
+
+  .cv-view[data-cv-fixed] > .cv-section {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .cv-view[data-cv-fixed] .cv-frames {
+    height: 100%;
+  }
+
+  .cv-view[data-cv-fixed] .cv-frame,
+  .cv-view[data-cv-fixed] .cv-frame-scale {
+    height: 100%;
+    max-width: 100%;
+  }
 }
 
 /* A view that the shell highlights shows its highlight also where the

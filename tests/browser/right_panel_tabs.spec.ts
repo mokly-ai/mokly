@@ -9,13 +9,20 @@
 
 import { expect, type Page } from "@playwright/test";
 
+import { revealNavRow } from "./nav_reveal.js";
+import {
+  browseTab,
+  changesPanel,
+  dockButton,
+  usageRow,
+} from "./panel_parts.js";
 import {
   closeReadOnlyCatalogue,
   test,
 } from "./serve_comparison_read_only_test.js";
 import {
   canvasFrame,
-  openInspectFold,
+  openUsage,
   openPanelSheet,
   openPanelTab,
 } from "./workspace_actions.js";
@@ -35,7 +42,9 @@ async function expectTabs(
 
 /** Open an entry through its catalogue row, inside the shell. */
 async function openRow(page: Page, path: string): Promise<void> {
-  await page.locator(`a[data-nav-row][data-entry-id="${path}"]`).click();
+  const row = `a[data-nav-row][data-entry-id="${path}"]`;
+  await revealNavRow(page, row);
+  await page.locator(row).click();
   await expect(page).toHaveURL(new RegExp(`/view/${path}/(?:\\?|$)`, "u"));
 }
 
@@ -47,7 +56,7 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
   await page.goto(`/view/${changes.paths.changed}/`);
   await expectTabs(page, ["Browse", "Inspect", "Changes"], "Browse");
   // Browse shows the entry, and Inspect the selection.
-  const browse = page.getByRole("tabpanel", { name: "Browse" });
+  const browse = browseTab(page);
   const inspect = page.getByRole("tabpanel", { name: "Inspect" });
   await expect(
     browse.getByRole("switch", { name: "Highlight components" }),
@@ -61,7 +70,7 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
   await openPanelTab(page, "Changes");
   await expectTabs(page, ["Browse", "Inspect", "Changes"], "Changes");
   // Changes holds the comparison band and then the comparison details.
-  const tab = page.getByRole("tabpanel", { name: "Changes" });
+  const tab = changesPanel(page);
   await expect(
     tab.getByRole("group", { name: "Comparison mode" }),
   ).toBeVisible();
@@ -71,6 +80,13 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
   // An unchanged screen has no Changes, and the shell then selects Browse.
   await openRow(page, changes.paths.unchanged);
   await expectTabs(page, ["Browse", "Inspect"], "Browse");
+  // The strip shows Browse before the entry's details arrive, but the shell
+  // keeps Changes until they show that the entry lacks it. The frames render
+  // from the same details.
+  await expect(page.locator(canvasFrame("mobile"))).toHaveAttribute(
+    "data-mokly-frame-state",
+    "ready",
+  );
   await openRow(page, changes.paths.changed);
   await expectTabs(page, ["Browse", "Inspect", "Changes"], "Browse");
 
@@ -105,11 +121,8 @@ test("a route that names an instance opens Inspect, at a full page load and on a
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/view/${changes.paths.component}/`);
-  const usage = await openInspectFold(page, "usage");
-  await usage
-    .getByRole("link", { name: "Consumer screen", exact: true })
-    .first()
-    .click();
+  const usage = await openUsage(page);
+  await usageRow(usage, "Consumer screen").first().click();
   await expect(page).toHaveURL(/[?&]instance=[a-f0-9]{64}/u);
   const named = page.url();
   // A changed component renders in the consumer, so it also has Changes.
@@ -157,7 +170,7 @@ test("in Changes a click on a frame selects nothing, and the canvas draws no sel
   await expect(drawn).toHaveCount(0);
   await expect(
     page.locator('[data-inspect-section="selection"]'),
-  ).toContainText("Click an element on a frame to inspect it.");
+  ).toContainText("Click an element on a frame, or select a row in Layers.");
 });
 
 test("the compact layout's dock names the panel's current tab, Browse first", async ({
@@ -166,12 +179,11 @@ test("the compact layout's dock names the panel's current tab, Browse first", as
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/view/${changes.paths.changed}/`);
-  const dock = page.getByRole("group", { name: "Canvas controls" });
-  await expect(dock.getByRole("button", { name: "Browse" })).toBeVisible();
+  await expect(dockButton(page, "Browse")).toBeVisible();
   await openPanelSheet(page);
   await expectTabs(page, ["Browse", "Inspect", "Changes"], "Browse");
   await openPanelTab(page, "Changes");
   await page.getByRole("button", { name: "Close panel", exact: true }).click();
-  await expect(dock.getByRole("button", { name: "Changes" })).toBeVisible();
-  await expect(dock.getByRole("button", { name: "Browse" })).toHaveCount(0);
+  await expect(dockButton(page, "Changes")).toBeVisible();
+  await expect(dockButton(page, "Browse")).toHaveCount(0);
 });

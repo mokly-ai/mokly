@@ -242,16 +242,6 @@ export const places: Place[] = [
       }),
     controls: { "build-try-again": "Try again" },
   },
-  {
-    name: "Publish card: Publish this branch",
-    screen: async () => {
-      const { StagePublish } = await import("../viewer/publish-card");
-      const { building } = await import("./viewer/stage-view-fixtures");
-      const reference = { kind: "branch", name: "topic" } as const;
-      return createElement(StagePublish, { project: building, reference });
-    },
-    controls: { "stage-publish": "Try again" },
-  },
   ...approvalPlaces,
   ...credentialPlaces,
 ];

@@ -8,9 +8,7 @@ import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 
 import { act } from "@testing-library/react";
-import type { ReactNode, RefObject } from "react";
-
-import type { TopBarHandle } from "@mokly/ui/top-bar";
+import type { ReactNode } from "react";
 
 import { useCanvasActiveFrame } from "../src/shell/canvas_active_frame.js";
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
@@ -21,8 +19,10 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameRegistry,
 } from "../src/shell/frame_registry.js";
+import { CatalogueNav } from "../src/shell/nav.js";
 import { useShellRoot } from "../src/shell/root_context.js";
-import { useSearchKeys } from "../src/shell/search_keys.js";
+import { useShellKeyDown } from "../src/shell/shell_key_bindings.js";
+import { useShellStore } from "../src/shell/store_context.js";
 import {
   useCanvasSelection,
   useCanvasSelectionState,
@@ -47,9 +47,10 @@ export function Root({
   children: ReactNode;
   plan: CanvasFramePlan;
 }) {
-  const root = useShellRoot();
+  const root = useShellRoot()!;
+  const keydown = useShellKeyDown(root.elements.root, useShellStore());
   return (
-    <div ref={root?.ref}>
+    <div onKeyDown={(event) => keydown(event.nativeEvent)} ref={root.ref}>
       <CanvasLiveFrame
         hasDarkFragments={false}
         plan={plan}
@@ -98,10 +99,9 @@ export function Selection({
   return null;
 }
 
-/** The top bar's search keys, for a bar that the test gives. */
-export function SearchKeys({ bar }: { bar: RefObject<TopBarHandle | null> }) {
-  useSearchKeys(bar);
-  return null;
+/** The catalogue registers Search with the shell's key table. */
+export function SearchCatalogue() {
+  return <CatalogueNav context={useShellStore().context} />;
 }
 
 /**

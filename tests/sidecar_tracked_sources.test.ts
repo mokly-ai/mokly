@@ -36,7 +36,7 @@ for (const directory of ["", "src"]) {
     await fs.mkdir(path.join(base, "src"), { recursive: true });
     await fs.writeFile(
       path.join(base, "src/page.ts"),
-      "import {definePage} from '@mokly/mokly'; import value from 'fixture-source'; import 'fixture-source/style.css'; export default definePage({title:'Page',description:'',relatedDocs:[],render:()=>'<html>'+value+'</html>'});",
+      "import {definePage} from '@mokly/mokly'; import value from 'fixture-source'; import 'fixture-source/style.css'; export default definePage({title:'Page',description:'',render:()=>'<html>'+value+'</html>'});",
     );
     const sidecar = startSidecar(context, base);
     await sidecar.call("hello");

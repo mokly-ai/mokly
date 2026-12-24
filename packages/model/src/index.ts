@@ -96,7 +96,7 @@ export type { DocumentKey } from "./generated/catalogue/DocumentKey.js";
 export type { EntryChangeReason } from "./generated/catalogue/EntryChangeReason.js";
 export type { EntryContent } from "./generated/catalogue/EntryContent.js";
 export type { EntryDetail } from "./generated/catalogue/EntryDetail.js";
-export type { EntryDetailV5 } from "./generated/catalogue/EntryDetailV5.js";
+export type { EntryDetailV6 } from "./generated/catalogue/EntryDetailV6.js";
 export type { EntryKind } from "./generated/catalogue/EntryKind.js";
 export type { EntryMetadata } from "./generated/catalogue/EntryMetadata.js";
 export type { EntryRecord } from "./generated/catalogue/EntryRecord.js";

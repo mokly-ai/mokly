@@ -12,23 +12,27 @@ import { Action, Pending, StateMessage } from "../page-parts";
 
 import { PanelList } from "./panel-rows";
 import type { PanelRow } from "./panel-rows";
-import { ViewerPanelScreen } from "./screen";
+import { ViewerPanelScreen } from "./panel-screen";
 
 const title = "Publication history";
 
-/** Where a row leads: a build opens its own details, never a catalogue. */
+/**
+ * Where a row leads: a build opens its own details, and a publication opens
+ * the branch at its commit, never the publication. A ready one shows itself
+ * there, also the current one, and a failed one leaves the commit to its view
+ * sandbox.
+ */
 function destination(entry: HistoryEntry) {
-  if (entry.kind === "publication" && entry.current) return {};
   if (entry.kind === "build")
     return {
       to:
         entry.state === "failed"
-          ? "product/viewer/standalone/build/failed"
-          : "product/viewer/standalone/build",
+          ? "app/viewer/branch/build/failed"
+          : "app/viewer/branch/build",
     };
   return entry.state === "failed"
-    ? { to: "product/viewer/standalone/failed" }
-    : { to: "product/viewer/standalone" };
+    ? { to: "app/viewer/branch/live/commit" }
+    : { to: "app/viewer/branch" };
 }
 
 /** What one row says it is, in the words publications and builds share. */
@@ -41,15 +45,16 @@ function detail(entry: HistoryEntry): string {
 }
 
 /**
- * Newest first. The head of the publications is where the reader already is,
- * so it carries no destination and takes the signal-soft fill, and its state
- * line already says Current publication. A row says when Mokly admitted the
+ * Newest first. The head of the publications is what the branch shows, so it
+ * takes the neutral fill, and its state line already says Current
+ * publication. Its row still opens its commit, which the branch's address does
+ * not name. A row says when Mokly admitted the
  * publication or created the build, what became of it and which commit it
  * came from: everything `listHistory` returns about one, and it returns no
  * author. A build reads Publishing now or Unable to publish, exactly as a
  * publication does, and opens its own details.
  */
-const rows = referenceHistory.map((entry): PanelRow => ({
+export const historyRows = referenceHistory.map((entry): PanelRow => ({
   id: entry.kind + "-" + entry.sha,
   title: entry.time,
   detail: detail(entry),
@@ -63,15 +68,15 @@ const rows = referenceHistory.map((entry): PanelRow => ({
  * History for an open publication older than every entry of its page: the
  * page holds only newer entries, so the open publication's row stands first,
  * pinned above a rule, and History always names the publication the stage
- * shows.
+ * shows. The address names that publication's commit, so its row is no link.
  */
 const olderRows: readonly PanelRow[] = [
-  ...rows.flatMap((row) =>
+  ...historyRows.flatMap((row) =>
     row.waiting || !row.current
       ? []
-      : [{ ...row, title: olderCurrentTime, pinned: true }],
+      : [{ ...row, to: undefined, title: olderCurrentTime, pinned: true }],
   ),
-  ...rows.filter((row) => !row.current),
+  ...historyRows.filter((row) => !row.current),
 ];
 
 function HistoryPage({
@@ -86,21 +91,18 @@ function HistoryPage({
 }) {
   return (
     <ViewerPanelScreen
-      id={older ? "product/viewer/history/older" : "product/viewer/history"}
+      id={older ? "app/viewer/menus/history/older" : "app/viewer/menus/history"}
       state={state}
       viewport={viewport}
       title={title}
       subtitle={publication.branch}
-      close="product/viewer/standalone"
+      close="app/viewer/branch"
     >
       <div className="fo-panel-stack">
         {state === "loading" ? (
           // The list draws one placeholder row in the row's own frame. No
           // text place here is the read's, so it is named for screen readers.
-          <Pending
-            label="Loading publication history"
-            labelMode="screen-reader-only"
-          >
+          <Pending label="Loading history" labelMode="screen-reader-only">
             <PanelList
               label={"Publications of " + publication.branch}
               rows={[
@@ -124,7 +126,7 @@ function HistoryPage({
               <Action
                 instance="history-retry"
                 label="Try again"
-                to="product/viewer/history"
+                to="app/viewer/menus/history"
                 tone="primary"
                 size="md"
                 icon="retry"
@@ -139,7 +141,7 @@ function HistoryPage({
               <Action
                 instance="history-switch"
                 label="Choose another branch"
-                to="product/viewer/switcher"
+                to="app/viewer/menus/switcher"
                 tone="primary"
                 size="md"
               />
@@ -148,7 +150,7 @@ function HistoryPage({
         ) : (
           <PanelList
             label={"Publications of " + publication.branch}
-            rows={older ? olderRows : rows}
+            rows={older ? olderRows : historyRows}
           />
         )}
       </div>

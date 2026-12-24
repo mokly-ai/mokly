@@ -1,10 +1,20 @@
-import type { FrameEvent } from "../frame_adapter.js";
+import type { EarlierCanvasKeyEvent, FrameEvent } from "../frame_adapter.js";
+import { frameKeyStroke, matchesFrameKey } from "../keyboard.js";
 import { externalUrl } from "../navigation/external.js";
 import type { ProbeMetadata } from "../probe/metadata.js";
 import type { Message } from "../probe/schema.js";
 import type { ProbeEventType } from "../probe/values.js";
 
 import { knownKey } from "./frame_usage.js";
+
+const earlierKeys: Record<EarlierCanvasKeyEvent["key"], readonly string[]> = {
+  "zoom-in": ["+"],
+  "zoom-out": ["-"],
+  "zoom-100": ["Shift+0"],
+  fit: ["Shift+1"],
+  escape: ["Escape"],
+  search: ["Mod+k", "/"],
+};
 
 /**
  * Copy only the event's fields from a validated probe message. The adapter
@@ -47,8 +57,13 @@ export function probeFrameEvent(message: Message): FrameEvent | undefined {
         x: message.x,
         y: message.y,
       };
-    case "canvas-key":
+    case "canvas-key": {
+      if ("code" in message) {
+        const { key, code, shift, mod, repeat } = message;
+        return { type: "canvas-key", key, code, shift, mod, repeat };
+      }
       return { type: message.type, key: message.key };
+    }
     case "canvas-focus":
       return { type: message.type, visible: message.visible };
     case "canvas-scroll":
@@ -86,6 +101,7 @@ export function deliveredFrameEvent(
   session: {
     listening: boolean;
     allowed: readonly ProbeEventType[];
+    canvasKeys: readonly string[];
     usage: ProbeMetadata;
     frameOrigin: string;
   },
@@ -94,6 +110,8 @@ export function deliveredFrameEvent(
     !session.listening ||
     !session.allowed.some((type) => type === message.type)
   )
+    return undefined;
+  if (message.type === "canvas-key" && !listedKey(message, session.canvasKeys))
     return undefined;
   if (
     (message.type === "hover" || message.type === "click") &&
@@ -107,4 +125,15 @@ export function deliveredFrameEvent(
   )
     return { type: "error", code: "invalid-message" };
   return probeFrameEvent(message);
+}
+
+function listedKey(
+  message: Extract<Message, { type: "canvas-key" }>,
+  names: readonly string[],
+): boolean {
+  if ("code" in message) {
+    const input = frameKeyStroke(message);
+    return names.some((name) => matchesFrameKey(name, input));
+  }
+  return earlierKeys[message.key].some((name) => names.includes(name));
 }

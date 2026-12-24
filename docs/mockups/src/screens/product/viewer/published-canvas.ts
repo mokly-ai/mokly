@@ -7,7 +7,7 @@ import { frameSizes } from "./published-frames";
 import type { ScreenFrame } from "./published-frames";
 
 /** The top bar above the canvas. */
-const barHeight = 48;
+export const barHeight = 48;
 
 /**
  * The room that the floating catalogue takes at a desktop canvas's start: its
@@ -42,7 +42,7 @@ const dockRoom = 76;
  * the floating controls around the frames. A phone's right panel is a sheet
  * over the canvas, so its width takes no room there.
  */
-function stage(viewport: Viewport): CanvasRect {
+export function canvasStage(viewport: Viewport): CanvasRect {
   return viewport === "desktop"
     ? {
         left: catalogueRoom,
@@ -70,7 +70,7 @@ export function canvasView(
   frames: readonly ScreenFrame[],
 ): CanvasView {
   const compact = viewport === "mobile";
-  const room = stage(viewport);
+  const room = canvasStage(viewport);
   const cells = frames.map(({ column, row, viewport: size }) => ({
     column,
     row,

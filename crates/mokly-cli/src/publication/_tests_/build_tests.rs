@@ -6,24 +6,7 @@ use std::path::{Path, PathBuf};
 
 use crate::publication::error::{DirectoryFailure, Error};
 
-use super::{create_in_roots, tempfile_override, temporary_roots};
-
-#[test]
-fn only_empty_linux_tmpdir_overrides_the_tempfile_default() {
-    for (os, tmpdir, expected) in [
-        ("linux", Some(""), Some(Path::new("/tmp"))),
-        ("linux", None, None),
-        ("linux", Some("/custom-temp"), None),
-        ("macos", Some(""), None),
-        ("windows", Some(""), None),
-    ] {
-        assert_eq!(
-            tempfile_override(os, tmpdir.map(OsStr::new)),
-            expected,
-            "OS={os}, TMPDIR={tmpdir:?}"
-        );
-    }
-}
+use super::{create_in_roots, temporary_roots};
 
 #[test]
 fn unset_tmpdir_prefers_var_tmp_with_tmp_fallback() {

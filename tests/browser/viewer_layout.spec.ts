@@ -12,11 +12,13 @@ import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_re
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { searchField, searchToggle } from "./catalogue_search.js";
 import {
   comparisonPaths,
   copiedComparisonDirectory,
 } from "./comparison_test.js";
 import { comparisonViewerHost } from "./comparison_viewer_host.js";
+import { openCatalogueSheet } from "./workspace_actions.js";
 
 import type {} from "./viewer_harness.js";
 
@@ -54,7 +56,7 @@ test("embedded viewer fills a host shorter than the viewport", async ({
 
 /**
  * The width and the scheme of each layout test. At 390 and 320 px only Light
- * runs: the compact search branch has no scheme input, and the selected
+ * runs: the search in the sheet has no scheme input, and the selected
  * scheme reaches only the frame surfaces inside the stage.
  */
 const LAYOUT_CASES = [
@@ -130,41 +132,34 @@ for (const [width, colorScheme] of LAYOUT_CASES) {
     }
 
     if (width <= 390) {
-      const toggle = page.getByRole("button", { name: "Search catalogue" });
-      await expect(toggle).toBeVisible();
+      const root = page.locator("#one");
+      const toggle = searchToggle(root);
+      const search = searchField(root);
+      // The catalogue is a closed sheet, which holds the search.
+      await expect(toggle).toBeHidden();
+      await openCatalogueSheet(root);
       const target = await toggle.boundingBox();
-      expect(target?.width).toBeGreaterThanOrEqual(30);
-      expect(target?.height).toBeGreaterThanOrEqual(30);
-      const hostStart = await page
-        .getByRole("button", { name: "Host start" })
-        .elementHandle();
-      const hostEnd = await page
-        .getByRole("button", { name: "Host end" })
-        .elementHandle();
+      expect(target?.width).toBeGreaterThanOrEqual(40);
+      expect(target?.height).toBeGreaterThanOrEqual(40);
       await toggle.click();
-      const search = page.getByRole("searchbox", {
-        name: "Search catalogue",
-      });
       await expect(search).toBeFocused();
       const input = await search.boundingBox();
       expect(input?.width).toBeGreaterThanOrEqual(160);
-      expect(await hostStart?.evaluate((node) => node.isConnected)).toBe(true);
-      expect(await hostEnd?.evaluate((node) => node.isConnected)).toBe(true);
       await search.press("Escape");
-      await expect(toggle).toBeVisible();
+      await expect(search).toBeHidden();
+      await expect(toggle).toBeFocused();
 
       await toggle.click();
       await expect(search).toBeVisible();
-      expect(await hostStart?.evaluate((node) => node.isConnected)).toBe(true);
-      expect(await hostEnd?.evaluate((node) => node.isConnected)).toBe(true);
-      await page.getByRole("button", { name: "Close search" }).click();
+      await root.getByRole("button", { name: "Close search" }).click();
+      await expect(search).toBeHidden();
       await expect(toggle).toBeVisible();
     }
   });
 }
 
 for (const rootFontSize of [10, 20]) {
-  test(`the compact search follows a 560px viewer with a ${rootFontSize}px root font`, async ({
+  test(`the compact bar follows a 560px viewer with a ${rootFontSize}px root font`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 900, height: 900 });
@@ -179,12 +174,10 @@ for (const rootFontSize of [10, 20]) {
     );
 
     const host = page.locator("#one");
-    const control = host.getByRole("button", { name: "Search catalogue" });
-    const field = host.getByRole("searchbox", { name: "Search catalogue" });
     // The viewer contract switches at a 560px container, whatever the root font.
-    for (const [width, compact] of [
-      [560, true],
-      [561, false],
+    for (const [width, padding] of [
+      [560, "8px"],
+      [561, "12px"],
     ] as const) {
       await host.evaluate((element, value) => {
         element.style.width = `${value}px`;
@@ -196,8 +189,10 @@ for (const rootFontSize of [10, 20]) {
             .evaluate((top) => top.getBoundingClientRect().width),
         )
         .toBe(width);
-      await expect(compact ? control : field).toBeVisible();
-      await expect(compact ? field : control).toBeHidden();
+      await expect(host.locator(".mbk-topbar")).toHaveCSS(
+        "padding-left",
+        padding,
+      );
     }
   });
 }

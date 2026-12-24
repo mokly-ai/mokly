@@ -13,6 +13,7 @@ import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { detailsRow } from "./browse_assertions.js";
 import { test } from "./browser_test.js";
+import { framesToggle } from "./panel_parts.js";
 import type {} from "./viewer_harness.js";
 import {
   canvasFrame,
@@ -25,9 +26,7 @@ const WELCOME = "/view/example/screens/welcome/";
 
 /** A toggle of the Frames filter. */
 function toggle(scope: Page | Locator, name: "desktop" | "mobile"): Locator {
-  return scope
-    .getByRole("group", { name: "Frames" })
-    .locator(`[data-frames-toggle="${name}"]`);
+  return framesToggle(scope.getByRole("group", { name: "Frames" }), name);
 }
 
 test("turning Mobile off names Desktop in the address, which opens on the Desktop frames alone", async ({

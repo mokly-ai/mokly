@@ -9,7 +9,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | Prop                                 | Purpose                                                                                                                                                                     |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `index`                              | The catalogue index v11 as an object, or its absolute HTTP(S) URL                                                                                                           |
-| `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v5, its URL, or a promise. Required for sources without `live`         |
+| `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v6, its URL, or a promise. Required for sources without `live`         |
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                                                                       |
 | `live`                               | `ViewerLiveSource` for following Serve. Requires a URL `index` on the same origin and excludes `detail`                                                                     |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                                                                        |
@@ -32,11 +32,12 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                                                               |
 | `onInstanceHover`, `onInstanceClick` | Receive `InstanceEvent` for hover and click with an `element` field                                                                                                         |
 | `onPickStart`, `onPickEnd`           | Report the lifecycle of an instance or element pick                                                                                                                         |
+| `onSearchKey`                        | Takes ⌘K, Ctrl+K, and `/` in place of the catalogue's search, which then names no key                                                                                       |
 | `onError`                            | Reports safe errors with code `catalogue`, `version`, `selection`, `frame`, `comparison`, or `markers`                                                                      |
 | `ref`                                | Exposes the `MoklyViewerHandle` methods below                                                                                                                               |
 
 The top bar places `topBarStart` after the Mokly mark, `topBarCenter` in the
-middle of the bar, and `topBarEnd` after the search. `changesStart` adds
+middle of the bar, and `topBarEnd` at the end of the bar. `changesStart` adds
 content to the right panel's Changes tab. `hostTabs` takes a list of
 `{ id, label, icon, content, width, sheetHeight }` and adds each tab to the
 right panel, after Browse, Inspect and Changes, in the list's order: its body
@@ -65,6 +66,12 @@ compact layout.
 `{ content, pointerEvents }`, where the host chooses `"none"` or `"auto"`.
 `emptyState` replaces only the home body when no entry is selected.
 
+Pass `hostKeys` to add `ViewerHostKey` commands to the key sheet. Set `frames`
+on a command that may also run from a canvas frame. Pass
+`singleKeyShortcuts` to give the switch a value and
+`onSingleKeyShortcutsChange` to hear each change.
+[Viewer host keys](../../../../docs/protocol/mokly-viewer-api-host-keys.md)
+
 When the viewer unmounts, its stage callbacks clear the last active pointer,
 view, and selection. [Viewer presence](../../../../docs/protocol/mokly-viewer-presence.md#end-of-reports)
 
@@ -74,10 +81,10 @@ Import `ElementRef`, `ElementOwner`, `ElementMatch`, `InstanceEvent`,
 `ViewerMarker`, `MarkerState`, `PickTarget`, and `PickEnd` as types from
 `@mokly/viewer`. `ElementRef` describes one element of one view: the view's
 scope, the element's owner region, its path in that region, its tag, its `id`
-and `class`, a digest of its own text, and its position in the owner region.
-The viewer finds the described element in the frame's live element layers,
-as an exact match or a guess, and a visible or hidden element marker's
-`MarkerState` gives that `ElementMatch` in `match`. The
+and `class`, and a digest of its own text. The viewer finds the described
+element in the frame's live element layers, as an exact match or a guess, and
+a visible or hidden element marker's `MarkerState` gives that `ElementMatch`
+in `match`. The
 [element references contract](../../../../docs/protocol/mokly-element-references.md#element-reference)
 gives its fields and the
 [match rules](../../../../docs/protocol/mokly-element-references.md#matching).
@@ -147,11 +154,26 @@ the viewer follows revisions and keeps the selection if Serve restarts.
 | `cancelPick()`                  | Idempotently cancel active or pending picking                                    |
 | `setStageView(view, options?)`  | Move the canvas to another reader's zoom and centre                              |
 | `showPanel()`                   | Open the right panel's sheet on its current tab in the compact layout            |
+| `hidePanel()`                   | Close the right panel's sheet in the compact layout                              |
+| `showFrame(frame)`              | Show a frame of the shown entry that the reader's choices hide                   |
+| `showMarker(id)`                | Move the stage to the part of one of the host's markers                          |
 
 `showPanel()` opens the panel's sheet only in the compact layout while an entry
 shows, in place of an open catalogue sheet, and at the current host tab's
 `sheetHeight`. In the full layout the panel shows already, so
-the call does nothing.
+the call does nothing. `hidePanel()` closes that sheet, so that the stage
+shows, such as before a pick. It leaves the catalogue's sheet and the panel of
+the full layout as they are.
+
+`showFrame(frame)` takes a `FrameRef`. It turns on the frame's viewport and
+scheme in the Frames filter, or picks the frame in the compact layout. It
+changes nothing when the shown entry does not have the frame.
+
+`showMarker(id)` moves the stage to the part of one of your `markers`, at the
+same zoom. It scrolls the frame's page first when the page shows another place.
+In the compact layout the part stands above the place of the panel sheet. An
+`unavailable` marker changes nothing.
+[Show a marker](../../../../docs/protocol/mokly-viewer-markers.md#show-a-marker)
 
 The default when a frame is absent is to take the zoom about the stage's
 centre. With `{ exactFrame: true }`, the viewer applies the view only when
@@ -281,3 +303,15 @@ against a schema that the core already accepted. It does not check the schema
 again. `validateProps` checks the schema with `validatePropSchema` first, then
 checks the value in the same way. Each returns the checked props, or throws an
 error whose message names the context and the exact property path.
+
+`catalogueSearch(index, query, view?)` lists the current entries of a
+catalogue index that the shell's
+[search rule](../../../../docs/protocol/mokly-folders.md#titles) keeps for
+`query`, in the order of the catalogue's tree. Each entry gives its `path`,
+`title`, `kind` (`screen`, `component`, `use-case`, or `document`), its parent
+in `variantOf` for a variant, and `changed`, whether Changes includes it.
+Pages, removed entries and the entries below a hidden folder are not listed.
+With `view` set to `changes`, only the entries that Changes includes are
+listed, hidden folders included. A host that lists the
+catalogue's entries itself, such as a command palette, uses it so that its
+search finds what the shell's search finds.

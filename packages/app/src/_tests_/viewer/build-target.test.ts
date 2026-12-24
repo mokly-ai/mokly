@@ -57,7 +57,8 @@ test("a head already publishing or published opens what answers for it", async (
         refused("build-already-published", { publicationId: "p-ready" }),
       ),
   );
-  assert.equal(published, "/mokly-team/mokly-cloud/publications/p-ready");
+  // The app never links a publication: the reference opens what it shows.
+  assert.equal(published, "/mokly-team/mokly-cloud/branches/main");
 });
 
 test("every other refusal is the control's to report", async () => {

@@ -11,6 +11,7 @@ import {
   indexFixture,
   decodedDetailFixtures,
 } from "./catalogue_reader_fixture.js";
+import { flush } from "./data_fakes.js";
 
 function metadata(url: string, init?: ResponseInit): Response {
   const response = Response.json(
@@ -85,6 +86,13 @@ test("removed preview metadata rejects an invalid response", async (t) => {
     "an unsuccessful status": () => metadata(endpoint, { status: 404 }),
     "another content type": () =>
       metadata(endpoint, { headers: { "content-type": "text/plain" } }),
+    "a body cancel that throws": () => {
+      const response = metadata(endpoint, { status: 404 });
+      response.body!.cancel = () => {
+        throw new Error("host cleanup failed");
+      };
+      return response;
+    },
   };
   const signal = new AbortController().signal;
   for (const [name, answer] of Object.entries(cases)) {
@@ -120,6 +128,52 @@ test("removed preview metadata rejects an invalid response", async (t) => {
       assert.equal(request.endpoint.href, endpoint);
     });
   }
+});
+
+test("rejected removed preview metadata does not wait for its body cancel", async () => {
+  const request = previewEndpoint(
+    removedDocument,
+    { comparisonUrl: "mokly-viewer/diffs/generations/preview/" },
+    baseUrl,
+  );
+  assert.ok(request);
+  const endpoint = request.endpoint.href;
+  const events: string[] = [];
+  let finishCancel!: () => void;
+  const cancelled = new Promise<void>((resolve) => {
+    finishCancel = resolve;
+  });
+  const transport = async (): Promise<Response> => {
+    const body = new ReadableStream({
+      cancel() {
+        events.push("cancel started");
+        return cancelled;
+      },
+    });
+    const response = new Response(body, { status: 404 });
+    Object.defineProperty(response, "url", { value: endpoint });
+    return response;
+  };
+  const read = requestPreview(
+    removedDocument,
+    request,
+    {
+      baseUrl,
+      fetch: async () => metadata(endpoint),
+      getTransport: () => transport,
+    },
+    new AbortController().signal,
+  ).finally(() => events.push("read settled"));
+  const rejection = assert.rejects(read, DeliveryFetchError);
+  await flush();
+  events.push("cancel finished");
+  finishCancel();
+  await rejection;
+  assert.deepEqual(events, [
+    "cancel started",
+    "read settled",
+    "cancel finished",
+  ]);
 });
 
 test("removed document descriptors and requests retain historical schemes", async () => {

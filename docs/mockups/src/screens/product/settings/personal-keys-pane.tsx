@@ -12,7 +12,7 @@ import { KeyPaneBody, revokeMenu } from "./key-list";
 import { SettingsSurface } from "./surface";
 
 /** The pane's own drawing, which its controls return to. */
-export const personalKeysPath = "product/settings/personal-keys";
+export const personalKeysPath = "app/settings/personal-keys";
 
 /**
  * The reader's own keys. A personal key acts as the reader, within the access

@@ -12,6 +12,7 @@ import type { PanelTab, PanelTabItem } from "@mokly/ui/panel-tabs";
 
 import { staticNoop } from "../../../components/static-controls";
 import { agentCopy } from "../../../fixtures/agent-copy";
+import { commentCopy } from "../../../fixtures/comment-copy";
 
 /**
  * The panel's sheet in the compact layout: closed in every drawing that
@@ -27,33 +28,37 @@ export const closedSheet: FloatingPanelSheet = {
 
 /**
  * A tab of the right panel that the cloud's viewer has: the package's own
- * tabs, and `agent`, the id of the Agent tab, the one host tab that the app
- * adds.
+ * tabs, and the host tabs that the app adds, `comments`, the id of the
+ * Comments tab, and `agent`, the id of the Agent tab.
  */
-export type CloudPanelTab = PanelTab | "agent";
+export type CloudPanelTab = PanelTab | "comments" | "agent";
 
 /** The right panel's tabs, in the order the strip lists them. */
 const tabItems = {
   browse: { id: "browse", label: "Browse" },
   inspect: { id: "inspect", label: "Inspect" },
   changes: { id: "changes", label: "Changes" },
+  comments: { id: "comments", label: commentCopy.title },
   agent: { id: "agent", label: agentCopy.tab },
 } as const satisfies Record<CloudPanelTab, PanelTabItem<CloudPanelTab>>;
 
 /**
  * The tabs that the strip lists: Browse and Inspect, which every published
- * screen has, Changes where the entry has it, and the cloud's Agent tab, the
- * panel's host tab, where the reader has it: a reader with member access and
- * a connected GitHub account, on a project that Mokly can push to.
+ * screen has, Changes where the entry has it, and the cloud's host tabs
+ * where the reader has them: Comments for a reader with member access, and
+ * Agent after it for a reader with member access and a connected GitHub
+ * account, on a project that Mokly can push to.
  */
 function panelTabs(
   changes: boolean,
+  comments: boolean,
   agent: boolean,
 ): PanelTabItem<CloudPanelTab>[] {
   return [
     tabItems.browse,
     tabItems.inspect,
     ...(changes ? [tabItems.changes] : []),
+    ...(comments ? [tabItems.comments] : []),
     ...(agent ? [tabItems.agent] : []),
   ];
 }
@@ -104,15 +109,16 @@ export type DrawnPanelTab = Exclude<PanelTab, "inspect">;
  * The right panel over the canvas's right edge, as the viewer draws it: the
  * package's tab strip, with Browse and Inspect always, because a published
  * screen has something to inspect, Changes where the entry has it and the
- * cloud's Agent tab, the panel's host tab, where the reader has it, as
- * pictures of the tabs with the shown one current, and the body of the shown
- * tab, in the package's bottom sheet on a phone. A static document shows one
- * tab, so it draws only that tab's body. The Agent tab's body is the
- * package's host tab body, whose `hostTab` slot holds the cloud's content.
- * That content fills the panel and scrolls its own log.
+ * cloud's Comments and Agent tabs, the panel's host tabs, where the reader
+ * has them, as pictures of the tabs with the shown one current, and the
+ * body of the shown tab, in the package's bottom sheet on a phone. A static
+ * document shows one tab, so it draws only that tab's body. A host tab's
+ * body is the package's host tab body, whose `hostTab` slot holds the
+ * cloud's content. That content fills the panel and scrolls its own parts.
  */
 export function RightPanel({
   changes,
+  comments = true,
   agent = true,
   shown,
   sheet = closedSheet,
@@ -120,13 +126,15 @@ export function RightPanel({
 }: {
   /** Whether the entry has a Changes tab. */
   changes: boolean;
+  /** Whether the reader has the Comments tab, which its body needs. */
+  comments?: boolean;
   /** Whether the reader has the Agent tab, which the Agent tab's body needs. */
   agent?: boolean;
   shown: CloudPanelTab;
   sheet?: FloatingPanelSheet;
   children: ReactNode;
 }) {
-  const host = shown === "agent";
+  const host = shown === "agent" || shown === "comments";
   return (
     <FloatingPanel
       head={
@@ -136,7 +144,11 @@ export function RightPanel({
           panelId={panelId}
           selected={shown}
           tabId={tabId}
-          tabs={panelTabs(changes, agent || host)}
+          tabs={panelTabs(
+            changes,
+            comments || shown === "comments",
+            agent || shown === "agent",
+          )}
         />
       }
       interactive={false}
@@ -161,12 +173,14 @@ export function RightPanel({
 
 /**
  * The right panel on Browse or Changes: Changes where the entry has it, and
- * Browse otherwise. `agent` says whether the strip lists the Agent tab.
+ * Browse otherwise. `comments` and `agent` say whether the strip lists the
+ * Comments tab and the Agent tab.
  */
 export function PublishedPanel({
   browse,
   changes,
   tab,
+  comments,
   agent,
 }: {
   browse: ReactNode;
@@ -174,11 +188,17 @@ export function PublishedPanel({
   changes?: ReactNode;
   /** The shown tab, which is Browse when the entry has no Changes. */
   tab: DrawnPanelTab;
+  comments: boolean;
   agent: boolean;
 }) {
   const shown = changes === undefined ? "browse" : tab;
   return (
-    <RightPanel changes={changes !== undefined} agent={agent} shown={shown}>
+    <RightPanel
+      changes={changes !== undefined}
+      comments={comments}
+      agent={agent}
+      shown={shown}
+    >
       {shown === "changes" ? changes : browse}
     </RightPanel>
   );

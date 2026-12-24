@@ -6,6 +6,7 @@ import { AccountRows } from "../../viewer/account-menu";
 import type { AccountReader } from "../../viewer/account-menu";
 import type { BarPlacement, MoreAction } from "../../viewer/bar";
 import { BarAction } from "../../viewer/chrome";
+import { CloudStatus } from "../../viewer/cloud-status";
 import { ShareGlyph } from "../../viewer/glyphs";
 import { MenuBody, MenuList } from "../../viewer/menu-list";
 import type { MenuItem } from "../../viewer/menu-list";
@@ -27,6 +28,8 @@ export interface MoreRowsInput {
   placement: BarPlacement;
   workspace?: string;
   project: { name: string };
+  /** Whether the reader has projects to open: one who is signed in. */
+  projects?: boolean;
   shareable: boolean;
   onPanel: (panel: PanelId) => void;
 }
@@ -68,29 +71,41 @@ function moreRow(input: MoreRowsInput, action: OwnAction): MenuItem {
   }
 }
 
-/** More's own rows, one for each action the placement gives it, in its order. */
+/**
+ * More's own rows, one for each action the placement gives it, in its order,
+ * without the project for a reader who has no projects to open.
+ */
 export function moreItems(input: MoreRowsInput): MenuItem[] {
   return input.placement.more
     .filter((action): action is OwnAction => action !== "account")
+    .filter((action) => action !== "projects" || input.projects !== false)
     .map((action) => moreRow(input, action));
 }
 
 /**
  * More's rows: its own actions, then a hairline and the account rows, which
- * the placement gives More on the compact bar.
+ * the placement gives More on the compact bar. The compact bar draws no
+ * cloud, so More starts with the status of the cloud machine.
  */
-function MoreRows({
+export function MoreRows({
   input,
   rows,
   reader,
 }: {
   input: SlotInput;
   rows: readonly MenuItem[];
-  reader: AccountReader;
+  /** Who is signed in, if anybody is. */
+  reader?: AccountReader;
 }) {
   const account = input.placement.more.includes("account");
   return (
     <>
+      {input.cloud && (
+        <>
+          <CloudStatus {...input.cloud} />
+          <span className="fo-canvas-menu-rule" />
+        </>
+      )}
       <MenuList label="More" items={rows} />
       {account && (
         <>
@@ -120,10 +135,11 @@ export function MoreMenu({
   reader,
 }: {
   input: SlotInput;
-  reader: AccountReader;
+  /** Who is signed in, if anybody is. */
+  reader?: AccountReader;
 }) {
   const touch = useCompact();
-  const rows = moreItems(input);
+  const rows = moreItems({ ...input, projects: reader !== undefined });
   return (
     <MenuPopover
       label="More"
@@ -168,9 +184,10 @@ export function MoreSheet({
   reader,
 }: {
   input: SlotInput;
-  reader: AccountReader;
+  /** Who is signed in, if anybody is. */
+  reader?: AccountReader;
 }) {
-  const rows = moreItems(input);
+  const rows = moreItems({ ...input, projects: reader !== undefined });
   return (
     <ViewerPanel id="more" title="More" onClose={() => input.onMoreOpen(false)}>
       <MenuBody

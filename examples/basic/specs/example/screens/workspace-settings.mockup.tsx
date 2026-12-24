@@ -5,7 +5,6 @@ import { settingsTools } from "../../../src/components/settings-tools/settings-t
 export default defineScreen({
   title: "Workspace settings",
   description: "Find workspace settings and review notification options.",
-  relatedDocs: ["examples/basic/specs/example/workspace-guide.md"],
   colorSchemes: ["light"],
   render: () => (
     <main>

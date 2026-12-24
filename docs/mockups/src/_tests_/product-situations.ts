@@ -5,6 +5,7 @@ import { accountSettingsSituations } from "./situations/account-settings";
 import { agentLoginSituations } from "./situations/agent-logins";
 import {
   agentBarSituations,
+  agentDialogSituations,
   agentPanelSituations,
   agentStageSituations,
 } from "./situations/agent-panel";
@@ -16,6 +17,10 @@ import { onboardingSituations } from "./situations/onboarding";
 import { projectSettingsSituations } from "./situations/project-settings";
 import { publishingSituations } from "./situations/publishing";
 import { pullRequestSituations } from "./situations/pull-request";
+import {
+  pullRequestCommentsSituations,
+  viewerCommentsSituations,
+} from "./situations/viewer-comments";
 import { viewerPanelSituations } from "./situations/viewer-panels";
 import { viewerPresenceSituations } from "./situations/viewer-presence";
 import { viewerStageSituations } from "./situations/viewer-stage";
@@ -32,12 +37,15 @@ export const productSituations = [
   ...projectSettingsSituations,
   ...viewerStageSituations,
   ...viewerPresenceSituations,
+  ...viewerCommentsSituations,
   ...buildSituations,
   ...publishingSituations,
   ...pullRequestSituations,
+  ...pullRequestCommentsSituations,
   ...viewerPanelSituations,
   ...agentPanelSituations,
   ...agentBarSituations,
+  ...agentDialogSituations,
   ...agentStageSituations,
   ...agentLoginSituations,
 ] as const satisfies readonly ProductSituation[];
@@ -52,31 +60,31 @@ export const productSituations = [
  */
 export const repeatedStates = [
   {
-    screen: "product/account/install-app",
+    screen: "app/account/install-app",
     state: "empty",
     reason:
       "the step is drawn only while the workspace has nothing bound, which is the canonical drawing, so there is no emptier one for it to show",
   },
   {
-    screen: "product/account/oauth-code",
+    screen: "app/account/oauth-code",
     state: "loading",
     reason:
       "the code page reads nothing, because the code arrives in its address, so it has no pending situation distinct from its canonical drawing",
   },
   {
-    screen: "product/recovery/not-found",
+    screen: "app/not-found",
     state: "empty",
     reason:
       "the unmatched route reads no product data, so it has no missing-data situation distinct from its canonical recovery",
   },
   {
-    screen: "product/recovery/not-found",
+    screen: "app/not-found",
     state: "loading",
     reason:
       "the unmatched route reads no product data, so it has no pending situation distinct from its canonical recovery",
   },
   {
-    screen: "product/recovery/not-found",
+    screen: "app/not-found",
     state: "error",
     reason:
       "the unmatched route reads no product data, so it has no failed-read situation distinct from its canonical recovery",

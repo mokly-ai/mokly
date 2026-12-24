@@ -45,6 +45,14 @@ pub struct ViteRecipe {
     )]
     #[ts(optional, as = "Option<BTreeMap<String, Vec<String>>>")]
     pub declared_exports: BTreeMap<String, Vec<String>>,
+    /// Files that plugins loaded or reported while Vite transformed a module.
+    #[serde(
+        rename = "pluginSources",
+        default,
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub plugin_sources: Vec<String>,
     /// Built-in module identifiers of the compile runtime.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<String>>")]

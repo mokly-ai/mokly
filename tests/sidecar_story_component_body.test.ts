@@ -27,7 +27,7 @@ for (const vite of [false, true]) {
       "screen.mockup.tsx": `import "./initialize.js";
         import { defineScreen } from "@mokly/mokly";
         import { Badge } from "./Badge.js";
-        export default defineScreen({ title: "Ready", description: "", relatedDocs: [], render: () => <Badge /> });`,
+        export default defineScreen({ title: "Ready", description: "", render: () => <Badge /> });`,
       ...storyMetas("./Badge.js", ["Badge"]),
     });
     const result = await (await fixture.compile(vite)).screen();
@@ -74,7 +74,7 @@ const cases = {
   boundary: () => <Boundary><Boom /></Boundary>,
 };
 export default defineScreen({
-  title: "Body", description: "", relatedDocs: [],
+  title: "Body", description: "",
   render({ scenario }) { return cases[scenario](); },
 });
 `;
@@ -161,7 +161,7 @@ test("Vite folder graphs record local story uses, refs, slots, and body style ow
     `import { createRef } from 'react';
     import { defineScreen } from '@mokly/mokly';
     import { Badge } from '../../../shared/${module}';
-    export default defineScreen({ title: 'Badge', description: '', relatedDocs: [],
+    export default defineScreen({ title: 'Badge', description: '',
       render: () => <Badge ref={createRef()}><b>Child</b></Badge> });`;
   const badge = `import { forwardRef } from 'react';
       import styled from 'styled-components';

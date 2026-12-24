@@ -20,7 +20,7 @@ use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
 pub(super) fn catalogue(path: &str) -> PreparedCatalogue {
-    let metadata = serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"relatedDocs":[],"isIndex":false,"source":{"path":"specs/page.page.html","line":1,"column":1},"rootIndex":0})).unwrap();
+    let metadata = serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"isIndex":false,"source":{"path":"specs/page.page.html","line":1,"column":1},"rootIndex":0})).unwrap();
     PreparedCatalogue {
         model: CatalogueModel {
             entries: vec![ModelEntry {
@@ -144,7 +144,6 @@ pub(super) fn comparison(
                         title: "old".into(),
                         description: String::new(),
                         moved_from: None,
-                        related_docs: vec![],
                         source_path: "specs/page.page.html".into(),
                         tags: Some(vec![]),
                     },

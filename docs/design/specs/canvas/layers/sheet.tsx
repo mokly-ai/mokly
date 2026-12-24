@@ -4,9 +4,9 @@ import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { WelcomeElementStage } from "../elements/parts/stage.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import { WELCOME_INSTANCES } from "../parts/instance_records.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 
 import { LAYERS_PAGES as L } from "./parts/destinations.js";
-import { layersMetadata } from "./parts/metadata.js";
 
 /**
  * The share of Inspect's height where the reader dragged the separator,
@@ -30,7 +30,7 @@ function Sheet({ viewport }: { viewport: ArtboardViewport }) {
       panel={
         <WelcomeInspect
           design={L.layersSheet}
-          initial="selection"
+          initial
           selected="secondary"
           share={DRAGGED}
         />
@@ -43,7 +43,7 @@ function Sheet({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const layersSheetScreen = defineScreen({
-  ...layersMetadata,
+  ...canvasDesignMetadata,
   description:
     "The Toolbar's second Action selected, with Inspect split between the Layers tree and the details. On a desktop, the reader dragged the separator down, so the tree shows every open row, and the details scroll below it. On a phone, the Inspect sheet at its first height holds the tree at its top, up to two fifths of the sheet's body, and the details under it, with no separator, no Layers sheet, and no catalogue tab. The canvas pans the selected Action and its tags above the sheet.",
   ...artboards({

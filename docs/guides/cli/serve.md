@@ -34,9 +34,9 @@ that URL in your default browser as soon as the server is ready.
 ## The port
 
 Serve starts at port `4173`. If that port, or a port you named, is already
-taken, Mokly tries each following port until one is free. `--port 0` asks the
-operating system for any free port. A watched server keeps the port it first
-resolved, so its URL survives a restart.
+taken, or if Windows reserves it, Mokly tries each following port until one is
+free. `--port 0` asks the operating system for any free port. A watched server
+keeps the port it first resolved, so its URL survives a restart.
 
 ## What it serves
 
@@ -44,8 +44,8 @@ Every entry answers at `/view/{path}/`, and `/view/{path}` or
 `/view/{path}/index.html` opens the same page. Navigation and local controls
 are available immediately, and each preview is rendered and validated when you
 ask for it. The complete generated output and
-the Git comparison finish in the background while you read, and previews and
-prop edits take priority over that work.
+the Git comparison finish in the background while you read, and previews
+take priority over that work.
 
 Rendered documents and generated resources answer under
 `/static/mokly-generated/`. That prefix is a route, not a folder in your

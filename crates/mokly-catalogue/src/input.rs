@@ -1,11 +1,12 @@
 //! Typed entry definitions produced by Rust parsing or a future sidecar provider.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::UseCaseStep;
 use mokly_model::controls::ComponentControl;
 use mokly_model::data::Props;
+use mokly_model::removed_field::RemovedField;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -30,9 +31,6 @@ pub struct EntryInput {
     pub path: Option<String>,
     /// Complete previous path.
     pub moved_from: Option<String>,
-    /// Related repository documents.
-    #[serde(default)]
-    pub related_docs: Vec<String>,
     /// Effective color-scheme override.
     pub color_schemes: Option<Vec<ColorScheme>>,
     /// Screen address-bar label.
@@ -64,18 +62,18 @@ pub struct EntryInput {
     /// Stories infer a component schema from their args.
     #[serde(skip)]
     pub infer_component_schema: bool,
-    /// Declarations of the removed field, before entry paths resolve.
+    /// Declarations of removed fields, before entry paths resolve.
     #[serde(skip)]
-    pub removed_rationale: RemovedRationale,
+    pub removed_fields: RemovedFields,
 }
 
-/// Where an input declared the removed `rationale` field.
+/// Where an input declared removed fields.
 #[derive(Clone, Debug, Default)]
-pub struct RemovedRationale {
-    /// The entry declares the removed field.
-    pub entry: bool,
-    /// Positions of screen variants that declare the removed field.
-    pub variants: BTreeSet<usize>,
+pub struct RemovedFields {
+    /// Removed fields that the entry declares.
+    pub entry: Vec<RemovedField>,
+    /// Removed fields that screen variants declare, by variant position.
+    pub variants: BTreeMap<usize, Vec<RemovedField>>,
 }
 
 /// One saved props and metadata override.
@@ -91,7 +89,6 @@ pub(crate) struct VariantInput {
     pub(crate) moved_from: Option<String>,
     pub(crate) color_schemes: Option<Vec<ColorScheme>>,
     pub(crate) address: Option<String>,
-    pub(crate) related_docs: Option<Vec<String>>,
     #[serde(default)]
     pub(crate) use_case_paths: Vec<String>,
     #[serde(default)]

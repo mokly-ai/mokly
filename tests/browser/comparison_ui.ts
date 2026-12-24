@@ -10,6 +10,8 @@ import {
   type Page,
 } from "@playwright/test";
 
+import { navRowSelector } from "./nav_reveal.js";
+import { usageSection, variantsSection } from "./panel_parts.js";
 import { openPanelTab } from "./workspace_actions.js";
 
 /** The index fields the comparison UI specs compare with the shell. */
@@ -100,16 +102,12 @@ export function snapshotOf(index: ComparisonIndex, entryPath: string): string {
 
 /** The catalogue row of one entry. */
 export function navRow(page: Page, entryPath: string): Locator {
-  return page.locator(
-    `nav.mbk-nav a[data-nav-row][data-route="${entryPath}/index.html"]`,
-  );
+  return page.locator(`nav.mbk-nav ${navRowSelector(entryPath)}`);
 }
 
 /** One row of the Variants list, by its variant's path. */
 export function inspectVariant(page: Page, path: string): Locator {
-  return page
-    .getByRole("region", { name: "Variants" })
-    .locator(`[data-inspect-variant="${path}"]`);
+  return variantsSection(page).locator(`[data-inspect-variant="${path}"]`);
 }
 
 /** The trailing changed dot the stylesheet draws, or `none` when unmarked. */
@@ -279,8 +277,8 @@ export function outcomeLines(scope: Page | Locator): Locator {
  * Wait until the shell shows `entryPath` and has applied its entry detail.
  * The Path row of the entry's head names the routed entry in the same render
  * that starts the detail load, in either layout and while another tab is
- * selected, and the stage and the Usage fold show that load until it
- * settles. The detail can still make an entry comparison-eligible, so every
+ * selected, and the stage and the Used by section show that load until it
+ * settles. A rejected detail fails the wait. The detail can still make an entry comparison-eligible, so every
  * check that the comparison band is absent waits for this first.
  */
 export async function awaitRoutedDetail(
@@ -291,7 +289,7 @@ export async function awaitRoutedDetail(
   await expect(
     scope.locator('[data-mokly-stage][aria-busy="true"]'),
   ).toHaveCount(0);
-  await expect(
-    scope.locator('[data-inspect-section="usage"] p[role="status"]'),
-  ).toHaveCount(0);
+  // A rejected detail leaves a failure in place of the routed stage.
+  await expect(scope.locator("[data-mokly-stage]")).not.toHaveCount(0);
+  await expect(usageSection(scope).locator('p[role="status"]')).toHaveCount(0);
 }

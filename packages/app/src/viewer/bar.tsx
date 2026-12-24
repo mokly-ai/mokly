@@ -6,8 +6,14 @@ import { useCompactBar } from "./bar-width";
 import type { ViewerSlotName, ViewerSlots } from "./host";
 import { ViewerSlotSourceBoundary } from "./slot-source";
 
+/**
+ * A slot whose control can carry a cloud action. The cloud opens its own
+ * status only, which no overlay returns to.
+ */
+export type CarrierSlot = Exclude<ViewerSlotName, "cloud">;
+
 /** One of the five cloud actions, whichever control carries it now. */
-export type ViewerAction = Exclude<ViewerSlotName, "more">;
+export type ViewerAction = Exclude<CarrierSlot, "more">;
 
 /**
  * An action More can carry: every one but the publication and New branch's +
@@ -50,7 +56,7 @@ function carriedByMore(placement: BarPlacement, action: ViewerAction): boolean {
 export function carrierSlot(
   placement: BarPlacement,
   action: ViewerAction,
-): ViewerSlotName {
+): CarrierSlot {
   return carriedByMore(placement, action) ? "more" : action;
 }
 
@@ -59,7 +65,8 @@ function useBarPlacement(): BarPlacement {
 }
 
 /**
- * The other people who have the project open, then History, Share and the
+ * The other people who have the project open, then, on the full bar, the cloud
+ * of the machine behind the open reference, then History, Share and the
  * account where the placement gives each its own trigger, then More when it
  * carries any action.
  *
@@ -79,12 +86,14 @@ function EndTriggers({
   return (
     <>
       {slots.people}
+      {!placement.compact && slots.cloud}
       {own("history") && slots.history}
       {own("share") && slots.share}
       {own("account") && slots.account}
-      {placement.more.length > 0 && slots.more !== true && slots.more && (
-        <span className="fo-top-fixed">{slots.more}</span>
-      )}
+      {placement.more.length > 0 &&
+        slots.pick === undefined &&
+        slots.more !== true &&
+        slots.more && <span className="fo-top-fixed">{slots.more}</span>}
     </>
   );
 }
@@ -109,7 +118,8 @@ function PackageSlotStart({ slots }: { slots: ViewerSlots }) {
 
 /**
  * The centre slot: the publication, in the middle of the full bar and right
- * after the mark on the compact bar. Both compositions draw it in the same
+ * after the mark on the compact bar, or in its place the prompt of a running
+ * pick of a part. Both compositions draw it in the same
  * place, so a change of composition keeps its trigger mounted, with any focus
  * it holds.
  */
@@ -123,7 +133,9 @@ function PackageSlotCenter({ slots }: { slots: ViewerSlots }) {
           (placement.compact ? " fo-package-slot-compact" : "")
         }
       >
-        <span className="fo-package-publication">{slots.publication}</span>
+        {slots.pick ?? (
+          <span className="fo-package-publication">{slots.publication}</span>
+        )}
       </div>
     </ViewerSlotSourceBoundary>
   );
@@ -148,19 +160,19 @@ function PackageSlotEnd({ slots }: { slots: ViewerSlots }) {
 /**
  * Compose the cloud actions into the package's three documented top-bar
  * slots, the Mokly check, when the publication has one, into the Changes
- * tab's `changesStart`, and the Agent tab, for a reader who has it, as the
- * one tab of `hostTabs`. Without a check the package gets no `changesStart`,
- * so its slot takes no space.
+ * tab's `changesStart`, and the Comments tab and the Agent tab, for a reader
+ * who has each, in that order, as the tabs of `hostTabs`. Without a check the
+ * package gets no `changesStart`, so its slot takes no space.
  */
 export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
   if (!slots) return undefined;
+  const tabs = [slots.comments, slots.agent].filter((tab) => tab !== undefined);
   return {
     topBarStart: <PackageSlotStart slots={slots} />,
     topBarCenter: <PackageSlotCenter slots={slots} />,
     topBarEnd: <PackageSlotEnd slots={slots} />,
     ...(slots.check === undefined ? {} : { changesStart: slots.check }),
-    ...(slots.agent === undefined ? {} : { hostTabs: [slots.agent] }),
-    ...(slots.tag === undefined ? {} : { statusEnd: slots.tag }),
+    ...(tabs.length === 0 ? {} : { hostTabs: tabs }),
     // The note is passive, so the reader still pans and picks the screens.
     ...(slots.cover === undefined
       ? {}
@@ -171,7 +183,7 @@ export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
 /**
  * The application header, and the only navigation the product has: the five
  * slots the cloud fills, placed by the host. It takes the package bar's order
- * without a search, in three groups. A bar wide enough for all five holds the
+ * in three groups. A bar wide enough for all five holds the
  * mark and the project trigger, then the publication trigger with its state
  * in the middle of the bar, then History, Share and the account. A narrower
  * bar, as on every phone, holds the mark, the publication and More, which

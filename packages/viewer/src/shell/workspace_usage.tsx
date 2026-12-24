@@ -1,6 +1,7 @@
 /**
- * Present the usage rows of an entry detail. `@mokly/ui/usage-list` renders
- * the sections and their states.
+ * The Used by section at the end of the Browse tab: the use cases that hold
+ * a screen, which the index gives, and the usage rows of a component's entry
+ * detail. `@mokly/ui/usage-list` renders the lists and their states.
  */
 
 import type { UsageRow } from "@mokly/model";
@@ -10,13 +11,15 @@ import {
   type UsageRow as UiUsageRow,
 } from "@mokly/ui/usage-list";
 
+import type { ShellCatalogueUseCase } from "../catalogue/scoped_types.js";
 import { viewHref } from "../navigation/routes.js";
 
+import type { Catalogue } from "./catalogue.js";
 import type { DetailDelivery } from "./data_requests.js";
 import { useRetryFocus } from "./retry_focus.js";
 import type { WorkspaceData } from "./workspace_data.js";
 
-/** The Usage sections: current uses, and the consumers a change affects. */
+/** The lists of the section: current uses, and the consumers a change affects. */
 export type UsageSectionName = "affected" | "used-by";
 
 /**
@@ -45,16 +48,49 @@ export function usageHref(
   return `${viewHref(row.entryPath)}?${query}`;
 }
 
-/** Usage and affected-consumer sections for the inspector. */
+/** The use cases whose ordered steps include the screen, as rows. */
+export function useCaseRows(
+  catalogue: Pick<Catalogue, "byPath">,
+  entry: WorkspaceData["entry"],
+): UiUsageRow[] {
+  if (entry.kind !== "screen") return [];
+  return entry.useCasePaths
+    .map((path) => catalogue.byPath.get(path))
+    .filter(
+      (found): found is ShellCatalogueUseCase => found?.kind === "use-case",
+    )
+    .map((useCase) => ({
+      href: viewHref(useCase.path),
+      id: JSON.stringify([useCase.path, false]),
+      key: JSON.stringify(["use-case", useCase.path, false]),
+      kind: "use-case",
+      removed: false,
+      title: useCase.title,
+    }));
+}
+
+/**
+ * The use cases of a screen, or the consumers of a component and those that
+ * its change affects. Only a component has recorded consumers, so a screen
+ * waits for no detail, and a screen in no use case has no section.
+ */
 export function WorkspaceUsage({
   data,
   delivery,
+  useCases,
 }: {
-  data: Pick<WorkspaceData, "usedBy" | "affected" | "usageComplete">;
+  data: Pick<WorkspaceData, "usedBy" | "affected" | "usageComplete"> & {
+    entry: Pick<WorkspaceData["entry"], "kind">;
+  };
   delivery: DetailDelivery;
+  useCases: readonly UiUsageRow[];
 }) {
   // After Try again, focus moves to the loading status, then to the list.
   const focus = useRetryFocus();
+  if (data.entry.kind === "screen")
+    return useCases.length ? (
+      <UsageList affected={[]} usedBy={useCases} />
+    ) : null;
   if (delivery.status !== "ready")
     return (
       <UsageStatus
@@ -76,14 +112,14 @@ export function WorkspaceUsage({
 }
 
 /**
- * Present one section in detail order. The key uses the entry identity and
+ * Present one list in detail order. The key uses the entry identity and
  * removal state so eligibility updates keep the link element and its focus.
  * Rows with the same identity get a number in section order.
  */
 export function sectionRows(
   rows: readonly UsageRow[],
   section: UsageSectionName,
-): UiUsageRow[] {
+): (UiUsageRow & { href: string })[] {
   const seen = new Map<string, number>();
   return rows.map((row) => {
     const identity = JSON.stringify([
@@ -94,14 +130,13 @@ export function sectionRows(
     const repeat = seen.get(identity) ?? 0;
     seen.set(identity, repeat + 1);
     return {
-      direct: row.direct,
       href: usageHref(row, section),
       id: JSON.stringify([row.entryPath, row.removed]),
-      instances: row.instances,
       key: repeat ? `${identity}#${repeat}` : identity,
+      kind: row.entryKind,
       removed: row.removed,
       title: row.title,
-      views: row.views,
+      use: { direct: row.direct, instances: row.instances },
     };
   });
 }

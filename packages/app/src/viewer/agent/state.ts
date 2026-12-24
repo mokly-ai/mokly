@@ -34,6 +34,7 @@ export interface Spent {
  */
 export type SendRefusal =
   | { kind: "spent"; spent: Spent }
+  | { kind: "paused" }
   | {
       kind: "limit";
       error: ApiError;
@@ -45,14 +46,22 @@ export type SendRefusal =
 export type FootPlace =
   | { kind: "session"; session: AgentSession }
   | { kind: "draft" }
-  | { kind: "branch-draft"; branch: string };
+  | {
+      kind: "branch-draft";
+      branch: string;
+      /** Whether the first message adopts `branch`, rather than starting from it. */
+      adopt?: boolean;
+    };
 
 /**
  * What stands under the log. `runs` is another member's session, with the
  * sign-in notice over its line while Mokly cannot use the reader's token. The
  * notices take the composer's place. `composer` is the composer with the
  * lines over it, the line of a draft on a branch that Mokly did not make, and
- * the refusal at the workspace's limit around it.
+ * the refusal at the workspace's limit around it. `paused` is the line that
+ * says that agent messages are paused: `held` while the configuration answer
+ * says so, which turns Send off, and not held after a send that the API
+ * refused as paused before the page read the answer again.
  */
 export type AgentFoot =
   | { kind: "none" }
@@ -64,6 +73,7 @@ export type AgentFoot =
       kind: "composer";
       startsFrom: string | undefined;
       limit: Extract<SendRefusal, { kind: "limit" }> | undefined;
+      paused?: { held: boolean };
     };
 
 /**
@@ -78,6 +88,8 @@ export function agentFoot(input: {
   readerId: string;
   place: FootPlace;
   refusal: SendRefusal | undefined;
+  /** Whether the configuration answer says that agent messages are paused. */
+  paused?: boolean;
 }): AgentFoot {
   const { access, place } = input;
   const refusal = input.refusal;
@@ -100,20 +112,26 @@ export function agentFoot(input: {
     return { kind: "no-login", data: refusal.data, owner: access.owner };
   return {
     kind: "composer",
-    startsFrom: place.kind === "branch-draft" ? place.branch : undefined,
+    startsFrom:
+      place.kind === "branch-draft" && !place.adopt ? place.branch : undefined,
     limit: refusal?.kind === "limit" ? refusal : undefined,
+    ...(input.paused === true || refusal?.kind === "paused"
+      ? { paused: { held: input.paused === true } }
+      : {}),
   };
 }
 
 /**
- * The lines over the composer, from the top: the line of a skipped login,
- * then the credit line, nearest the composer.
+ * The lines over the composer, from the top: the line of paused agent
+ * messages, the line of a skipped login, then the credit line, nearest the
+ * composer.
  */
 export function composerLines<Line>(lines: {
+  paused?: Line | undefined;
   skipped: Line | undefined;
   credit: Line | undefined;
 }): Line[] {
-  return [lines.skipped, lines.credit].filter(
+  return [lines.paused, lines.skipped, lines.credit].filter(
     (line): line is Line => line !== undefined,
   );
 }
@@ -158,8 +176,10 @@ export type AgentView =
   | { kind: "no-sessions" }
   | {
       kind: "branch-draft";
-      /** The branch that the draft starts from, or "" when none is known. */
+      /** The branch that the draft starts from or adopts, or "" when none is known. */
       start: string;
+      /** Whether the first message adopts `start`: a shown branch that is not the default. */
+      adopt: boolean;
       foot: AgentFoot;
     }
   | {
@@ -174,9 +194,10 @@ export type AgentView =
 
 /**
  * The tab's view: the access rule's own states first, then the followed
- * branch. A branch that Mokly did not make is a draft for a reader who can
+ * branch. A branch with no agent branch is a draft for a reader who can
  * start, once the start branch is known, and "No sessions on this branch"
- * for a reviewer.
+ * for a reviewer. The draft adopts a shown branch other than the default
+ * branch, and starts a new branch from the default branch.
  */
 export function agentView(input: {
   access: TabAccess;
@@ -186,6 +207,8 @@ export function agentView(input: {
   readerId: string;
   choice: TabChoice;
   refusal: PlacedRefusal | undefined;
+  /** Whether the configuration answer says that agent messages are paused. */
+  paused: boolean;
 }): AgentView {
   const { access, follow } = input;
   if (access.kind === "loading" || !follow) return { kind: "wait" };
@@ -202,6 +225,7 @@ export function agentView(input: {
       access,
       readerId: input.readerId,
       place,
+      paused: input.paused,
       refusal:
         input.refusal?.key === placeKey(place)
           ? input.refusal.refusal
@@ -213,11 +237,14 @@ export function agentView(input: {
     if (start.status === "loading") return { kind: "wait" };
     if (start.status === "error")
       return { kind: "error", error: start.error, read: "start" };
-    const from = start.value.shown ?? start.value.defaultBranch ?? "";
+    const { shown, defaultBranch } = start.value;
+    const from = shown ?? defaultBranch ?? "";
+    const adopt = shown !== undefined && shown !== defaultBranch;
     return {
       kind: "branch-draft",
       start: from,
-      foot: foot({ kind: "branch-draft", branch: from }),
+      adopt,
+      foot: foot({ kind: "branch-draft", branch: from, adopt }),
     };
   }
   const sessions = follow.sessions;

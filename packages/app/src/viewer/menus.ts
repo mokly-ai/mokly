@@ -7,15 +7,17 @@ import { keepSignOutFailure } from "../session/sign-out-failure";
 import type { SurfaceId } from "../settings/panes";
 
 import type { AccountActions } from "./account-menu";
+import { inFrame } from "./focus";
 import type { MenuChoice } from "./presence-menu";
 
 /**
- * The open menu of the bar: the account menu, More, or a menu of the people,
- * with the control that opened it.
+ * The open menu of the bar: the account menu, More, the status of the cloud
+ * machine, or a menu of the people, with the control that opened it.
  */
 export type BarMenu =
   | { kind: "account" }
   | { kind: "more" }
+  | { kind: "cloud" }
   | { kind: "people"; choice: MenuChoice };
 
 /** The menu of the people that the reader chose, and the way to change it. */
@@ -32,7 +34,7 @@ function closing(menu: BarMenu | undefined, kind: BarMenu["kind"]) {
 
 /**
  * The bar's menus: More on the compact bar, the account menu under the full
- * bar's avatar, and the menus of the people. One of them is open at most, so
+ * bar's avatar, the status under its cloud, and the menus of the people. One of them is open at most, so
  * opening one closes the one that was open. Their state lives above both the
  * fallback and the package slot trees, so an open menu survives the handoff
  * between them instead of opening on a node that is discarded a frame later.
@@ -50,12 +52,26 @@ export function useViewerMenus(compactBar: boolean, overlaid: boolean) {
     if (overlaid) setMenu(undefined);
   }, [overlaid]);
   const closeMenus = useCallback(() => setMenu(undefined), []);
+  // A press in a preview frame reaches no listener of this document, but the
+  // frame takes the focus, so the window loses it.
+  useEffect(() => {
+    const left = () => {
+      if (inFrame()) closeMenus();
+    };
+    window.addEventListener("blur", left);
+    return () => window.removeEventListener("blur", left);
+  }, [closeMenus]);
   const onMoreOpen = useCallback((open: boolean) => {
     setMenu((current) => (open ? { kind: "more" } : closing(current, "more")));
   }, []);
   const onAccountOpen = useCallback((open: boolean) => {
     setMenu((current) =>
       open ? { kind: "account" } : closing(current, "account"),
+    );
+  }, []);
+  const onCloudOpen = useCallback((open: boolean) => {
+    setMenu((current) =>
+      open ? { kind: "cloud" } : closing(current, "cloud"),
     );
   }, []);
   const choose = useCallback((choice: MenuChoice | undefined) => {
@@ -75,8 +91,10 @@ export function useViewerMenus(compactBar: boolean, overlaid: boolean) {
       menuOpen: menu !== undefined,
       moreOpen,
       accountOpen: menu?.kind === "account",
+      cloudOpen: menu?.kind === "cloud",
       onMoreOpen,
       onAccountOpen,
+      onCloudOpen,
     },
   };
 }
@@ -126,7 +144,7 @@ function useMenuSignOut(onFailure: () => void): () => void {
 export function useAccountActions(
   closeMenus: () => void,
   openSettings: (pane: SurfaceId) => void,
-): AccountActions {
+): Omit<AccountActions, "onSignIn"> {
   const signOut = useMenuSignOut(() => openSettings("account"));
   return {
     onSettings: () => openSettings("sections"),

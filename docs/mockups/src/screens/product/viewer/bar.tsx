@@ -2,13 +2,15 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
+import type { CloudState } from "../../../fixtures/cloud-machine";
 import { Brand } from "../navigation";
 import { ControlPlaceholder } from "../placeholders";
 
-import { AccountTrigger, accountMenuPath } from "./account-trigger";
-import type { AccountLabel } from "./account-trigger";
+import { AccountControl, accountMenuPath, signedOut } from "./account-trigger";
+import type { DrawnAccount } from "./account-trigger";
 import { HistoryTrigger, MoreTrigger, ShareTrigger } from "./bar-actions";
-import { ProjectTrigger, projectsPath } from "./project-trigger";
+import { CloudTrigger, cloudStatusPath } from "./cloud-trigger";
+import { ProjectName, ProjectTrigger, projectsPath } from "./project-trigger";
 
 /**
  * The cloud-owned fallback header shown before the package can mount, and its
@@ -23,9 +25,10 @@ const projectTriggerWidth = 200;
 
 /**
  * The fallback header: the Canvas composition of the ready bar around the
- * cloud's own mark, with no search, because no catalogue is mounted. The full
+ * cloud's own mark. The full
  * bar holds the mark and the project switcher, the publication pill in the
- * middle of the bar, then History, Share and the account's avatar; the
+ * middle of the bar, then the cloud of a branch with a cloud machine, History,
+ * Share and the account's avatar; the
  * compact bar holds the mark, the pill and More, matching the package-slot
  * composition. Each control is the part that the published slots draw too,
  * here leading to its catalogue screen. Share keeps the secondary tone: every
@@ -44,17 +47,23 @@ export function ViewerBar({
   viewport,
   publication,
   account,
+  cloud,
   workspace,
   project,
   waiting = false,
 }: {
   viewport: Viewport;
   publication: ReactNode;
-  account: AccountLabel;
+  account: DrawnAccount;
+  /** What the cloud machine behind the reference does, where it has one. */
+  cloud?: CloudState;
   workspace: string;
   project: string;
   waiting?: boolean;
 }) {
+  // More starts with the machine's status, so it opens the cloud's drawing.
+  const statusPath = cloud === undefined ? undefined : cloudStatusPath(cloud);
+  const morePath = statusPath ?? accountMenuPath;
   if (viewport === "mobile")
     return (
       <div className="fo-top-bar">
@@ -63,7 +72,7 @@ export function ViewerBar({
           {publication}
         </span>
         <span className="fo-top-slot fo-top-trail">
-          <MoreTrigger to={accountMenuPath} disabled={waiting} />
+          <MoreTrigger to={morePath} disabled={waiting} />
         </span>
       </div>
     );
@@ -74,6 +83,8 @@ export function ViewerBar({
         <span className="fo-top-project fo-full-bar-only">
           {waiting ? (
             <ControlPlaceholder size="sm" width={projectTriggerWidth} />
+          ) : account === signedOut ? (
+            <ProjectName workspace={workspace} project={project} />
           ) : (
             <ProjectTrigger
               workspace={workspace}
@@ -87,12 +98,17 @@ export function ViewerBar({
         {publication}
       </span>
       <span className="fo-top-slot fo-top-trail">
+        {cloud !== undefined && (
+          <span className="fo-top-fixed fo-full-bar-only">
+            <CloudTrigger cloud={{ state: cloud }} to={statusPath} />
+          </span>
+        )}
         <span className="fo-top-fixed fo-full-bar-only fo-bar-label-only">
-          <HistoryTrigger to="product/viewer/history" disabled={waiting} />
+          <HistoryTrigger to="app/viewer/menus/history" disabled={waiting} />
         </span>
         <span className="fo-top-fixed fo-full-bar-only fo-bar-glyph-only">
           <HistoryTrigger
-            to="product/viewer/history"
+            to="app/viewer/menus/history"
             disabled={waiting}
             iconOnly
           />
@@ -100,19 +116,19 @@ export function ViewerBar({
         <span className="fo-top-fixed fo-full-bar-only">
           <ShareTrigger
             tone="secondary"
-            to="product/viewer/share"
+            to="app/viewer/menus/share"
             disabled={waiting}
           />
         </span>
         <span className="fo-top-fixed fo-full-bar-only">
-          <AccountTrigger
+          <AccountControl
             account={account}
             to={accountMenuPath}
             disabled={waiting}
           />
         </span>
         <span className="fo-top-fixed fo-compact-bar-only">
-          <MoreTrigger to={accountMenuPath} disabled={waiting} />
+          <MoreTrigger to={morePath} disabled={waiting} />
         </span>
       </span>
     </div>

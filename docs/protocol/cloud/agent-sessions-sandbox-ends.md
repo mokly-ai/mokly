@@ -1,9 +1,10 @@
 # Agent Sessions: Ended Sandboxes
 
 This is the sub-contract of [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md)
-for the end of a branch's sandbox. It owns a lost sandbox, the turns and the
-waiting messages at the end, and the line of each end in the log. Its
-[Start](./agent-sessions-sandbox.md#start) section owns a failed start.
+for the end of a branch's sandbox. It owns a lost sandbox, the removal of a
+paused sandbox, the turns and the waiting messages at the end, and the line
+of each end in the log. Its [Start](./agent-sessions-sandbox.md#start)
+section owns a failed start.
 
 ## A Lost Sandbox
 
@@ -11,7 +12,7 @@ waiting messages at the end, and the line of each end in the log. Its
   provider reports no paused sandbox, or when the provider no longer has it.
   A sandbox that the provider paused on its own becomes `paused`. Reason: a
   reconnect after a deploy or a resume takes at most about 90 seconds, as the
-  [delays of the link](../mokly-connect-link.md#the-socket) say.
+  [delays of the link](../mokly-connect-link-closes.md#retries) say.
 - When a branch's sandbox is lost, its place in the limit frees at once, its
   session minutes stop, and each session of the branch gets the line of
   `lost`.
@@ -20,6 +21,41 @@ waiting messages at the end, and the line of each end in the log. Its
   newest commit of the start branch.
 - Decision: the next message starts the new sandbox, as a message resumes a
   paused sandbox, rather than a Restart control or an automatic restart.
+
+## A Removed Sandbox
+
+- Mokly removes a paused sandbox 14 days after its pause when no message
+  resumed it in that time. The cause is `idle`.
+- Mokly removes a paused sandbox at once when GitHub reports its agent
+  branch merged or deleted. The cause is `branch-merged` or
+  `branch-deleted`. A merge counts only for a pull request from the
+  project's repository whose head is the agent branch.
+- When more than one cause holds, a merge wins over a deletion, and a merge
+  or a deletion wins over `idle`. Reason: GitHub can delete the branch at
+  its merge, and the merge tells the member that the work is on the base
+  branch.
+- A deletion waits while Mokly holds an open pull request from the agent
+  branch. GitHub closes that pull request when it deletes the branch. When
+  GitHub reports the close, the sandbox ends with `branch-merged` if the
+  pull request merged, and with `branch-deleted` if not. Reason: GitHub can
+  report the deletion of a merged branch before the merge.
+- Mokly removes only a paused sandbox that no start, resume or turn uses.
+  When GitHub reports the merge or the deletion while the sandbox runs, the
+  sandbox ends after its [idle pause](./agent-sessions-sandbox.md#pause-and-resume).
+- A removal ends the sandbox as a loss ends it, and each session of the
+  branch gets the line of the cause.
+- The next message starts a new sandbox from the agent branch as pushed, as
+  for a lost sandbox. When GitHub does not have the agent branch, as after a
+  deletion, the new sandbox starts from the newest commit of the start
+  branch.
+- Decision: a paused sandbox ends after 14 days with no message and at a
+  merge or a deletion of its branch, rather than a paused sandbox that stays
+  until it is lost, or the idle end alone. A merged or deleted branch does
+  not need its sandbox again, and the idle end removes the rest.
+- Decision: a fixed lifetime from the start was rejected, because it can end
+  a sandbox in use.
+- Decision: a removal never ends a running sandbox, so that it never stops a
+  turn or a start.
 
 ## Turns At The End
 
@@ -41,6 +77,9 @@ gives them while they run.
 | Cause                       | Line                                                                                                        |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `lost`                      | "The sandbox was lost. Edits that were not pushed are lost."                                                |
+| `idle`                      | "The sandbox was removed after 14 days without use. Edits that were not pushed are lost."                   |
+| `branch-merged`             | "The branch was merged, so its sandbox was removed. Edits that were not pushed are lost."                   |
+| `branch-deleted`            | "The branch was deleted on GitHub, so its sandbox was removed. Edits that were not pushed are lost."        |
 | `start-branch-missing`      | "The start branch is no longer on GitHub. Restore it, then send a message."                                 |
 | `clone-failed`              | "The sandbox couldn’t clone the branch. Send a message to try again."                                       |
 | `start-failed`              | "The sandbox didn’t start. Send a message to try again."                                                    |

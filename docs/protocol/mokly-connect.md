@@ -64,6 +64,15 @@ Decision: absolute entries only, because a relative or empty entry resolves in
 the work tree. The rule does not guard turn credentials: serve and the agents
 run checkout code by design. A refusal to start was rejected: it adds a failure.
 
+On Linux, no other process of the user can read the start environment or the
+memory of `connect`, or attach a debugger to it, and it leaves no core dump. A
+process with root rights still can. This protects `connect` only: the program that
+starts it, such as `npx`, keeps the code in its own environment. On macOS, the
+[token exposure rule](./mokly-upload.md#token-exposure) stays the limit.
+Decision: `connect` closes itself, because serve and the agents run checkout code
+as the same user. Trust in the ptrace setting of the machine was rejected: Mokly
+does not control it, and it leaves the start environment readable.
+
 The program that starts `connect` starts it from a folder outside the work tree,
 with an absolute `--config`. It passes only absolute entries in `PATH` and in
 each path variable whose name starts with `LD_` or `DYLD_`, none inside the work
@@ -161,7 +170,7 @@ deletes the private folder of the run. A failure prints `! Connect could not del
 
 A lost socket does not end the command. Serve and the agent processes keep
 running, and the command reconnects with the delay of
-[the socket](./mokly-connect-link.md#the-socket). A paused machine resumes
+[Retries](./mokly-connect-link-closes.md#retries). A paused machine resumes
 with the same process and reconnects with the same link token.
 
 ## Platforms

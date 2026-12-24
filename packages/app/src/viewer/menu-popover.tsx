@@ -4,6 +4,8 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode, RefCallback, RefObject } from "react";
 import type { View } from "react-native";
 
+import { giveFocus, inFrame, showsRing } from "./focus";
+
 /**
  * Where the bar's menus open on a pointer viewport: a 260px non-modal popover
  * in the package's menu chrome, end-aligned 6px below its trigger, which is
@@ -13,7 +15,7 @@ export const menuPopover = {
   align: "end",
   minWidth: 260,
   maxWidth: 260,
-  maxHeight: 480,
+  maxHeight: 560,
 } as const;
 
 /** The popover surface's padding and border, above and below, in px. */
@@ -57,15 +59,17 @@ function OpenFocus({
 }
 
 /**
- * One menu of the viewer's bar: the account menu, More, or a menu of the
- * people, as a non-modal popover under its trigger. Firna places it and
+ * One menu of the viewer's bar: the account menu, More, the cloud machine's
+ * status, or a menu of the people, as a non-modal popover under its trigger. Firna places it and
  * dismisses it on Escape and on a press outside; the bar's one open menu
  * decides `open`. The menu owns its focus in place of Firna's, which would
  * record whatever has focus when its surface mounts, also a row that the
  * menu focused or the trigger of a menu that closed: as the menu opens, its
  * first row takes focus, and when it closes, focus goes back to the menu's
- * own trigger. A menu that closes because `another` opens in its place gives
- * no focus back, so focus stays where the reader opened that menu.
+ * own trigger, which draws its ring only when the reader opened the menu from
+ * the keyboard. A menu that closes because `another` opens in its place gives
+ * no focus back, so focus stays where the reader opened that menu, and one
+ * that a press in a preview frame closes leaves the focus in that frame.
  */
 export function MenuPopover({
   label,
@@ -90,14 +94,20 @@ export function MenuPopover({
 }) {
   const control = useRef<View | null>(null);
   const first = useRef<HTMLElement | null>(null);
-  const wasOpen = useRef(open);
+  const wasOpen = useRef(false);
+  const ring = useRef(true);
   const holdControl = useCallback((view: View | null) => {
     control.current = view;
   }, []);
   useLayoutEffect(() => {
+    const opened = !wasOpen.current && open;
     const closed = wasOpen.current && !open;
     wasOpen.current = open;
-    if (closed && !another) control.current?.focus();
+    // A row that a script focuses shows a ring only after the keyboard's use.
+    if (opened) ring.current = showsRing(document.activeElement);
+    const trigger: unknown = control.current;
+    if (closed && !another && !inFrame() && trigger instanceof HTMLElement)
+      giveFocus(trigger, ring.current);
   }, [open, another]);
   return (
     <Popover

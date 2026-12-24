@@ -11,6 +11,7 @@ const dragAreas = [
   ".fo-account-header",
   ".fo-layer-bar",
   ".fo-window-band",
+  ".fo-operator-notice",
 ].join(", ");
 
 /** The mark of a covered area. The shared stylesheet turns its drag off. */
@@ -24,6 +25,12 @@ const viewerHostMark = "data-mkc-viewer-host";
  * the package's parts inside that element, with no package selector.
  */
 export const viewerHostProps = { [viewerHostMark]: "" } as const;
+
+/** The viewer package's root inside that element, while the package shows. */
+export function packageRoot(document: Document): HTMLElement | undefined {
+  const root = document.querySelector(`[${viewerHostMark}]`)?.firstElementChild;
+  return root instanceof HTMLElement ? root : undefined;
+}
 
 /** The class of the cloud's skip links. */
 const skipLink = ".skip-link";

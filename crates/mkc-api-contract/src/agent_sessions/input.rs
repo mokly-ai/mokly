@@ -1,12 +1,14 @@
 //! Strict JSON bodies and the event window query of the agent session routes.
 
-use std::result;
-
 use mkc_domain::values::{AgentEffort, AgentModel};
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use serde_json::json;
 use utoipa::openapi::schema::{Object, ObjectBuilder, Type};
 use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
+
+use super::context::AgentMessageContext;
+use crate::input::deserialize_present;
 
 /// The highest event sequence, the largest integer that JSON numbers keep exactly.
 pub const MAX_SEQUENCE: i64 = (1 << 53) - 1;
@@ -15,12 +17,24 @@ pub const MAX_SEQUENCE: i64 = (1 << 53) - 1;
 #[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateAgentBranch {
-    /// The branch to start from: a valid Git branch name of at most 255 UTF-8 bytes.
-    #[schema(min_length = 1, max_length = 255)]
-    pub start_branch: String,
+    /// The branch from which Mokly makes a new agent branch: a valid Git branch name of at most
+    /// 255 UTF-8 bytes. Give exactly one of `startBranch` and `branch`.
+    #[serde(default)]
+    #[schema(required = false, nullable = false, min_length = 1, max_length = 255)]
+    pub start_branch: Option<String>,
+    /// An existing branch of the linked repository, other than its default branch, that becomes
+    /// the agent branch: a valid Git branch name of at most 255 UTF-8 bytes. Its start branch is
+    /// the default branch. Give exactly one of `startBranch` and `branch`.
+    #[serde(default)]
+    #[schema(required = false, nullable = false, min_length = 1, max_length = 255)]
+    pub branch: Option<String>,
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub message: String,
+    /// IDs of attachments in message order. Defaults to an empty list.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub attachments: Vec<Uuid>,
     /// Model of the composer. Defaults to opus.
     #[serde(default)]
     #[schema(required = false)]
@@ -29,21 +43,10 @@ pub struct CreateAgentBranch {
     #[serde(default)]
     #[schema(required = false)]
     pub effort: AgentEffort,
-    /// A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps
-    /// it when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in
-    /// lower case, a city of the API's list and four characters from a to z and 0 to 9, and
-    /// no agent branch of the project has it. Else the start makes a new name instead of
-    /// refusing the request.
-    #[schema(nullable = false)]
-    #[serde(default, deserialize_with = "proposed_name")]
-    pub name: Option<String>,
-}
-
-/// A present `name` must be a string: `null` is malformed, as every other non-string is.
-fn proposed_name<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> result::Result<Option<String>, D::Error> {
-    Ok(Some(String::deserialize(deserializer)?))
+    /// What the stage showed at the send. A message without it has no context.
+    #[serde(default, deserialize_with = "deserialize_present")]
+    #[schema(required = false, nullable = false)]
+    pub context: Option<AgentMessageContext>,
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
@@ -53,6 +56,10 @@ pub struct CreateAgentBranchSession {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub message: String,
+    /// IDs of attachments in message order. Defaults to an empty list.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub attachments: Vec<Uuid>,
     /// Model of the composer. Defaults to opus.
     #[serde(default)]
     #[schema(required = false)]
@@ -61,6 +68,10 @@ pub struct CreateAgentBranchSession {
     #[serde(default)]
     #[schema(required = false)]
     pub effort: AgentEffort,
+    /// What the stage showed at the send. A message without it has no context.
+    #[serde(default, deserialize_with = "deserialize_present")]
+    #[schema(required = false, nullable = false)]
+    pub context: Option<AgentMessageContext>,
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
@@ -70,6 +81,10 @@ pub struct SendAgentSessionMessage {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub body: String,
+    /// IDs of attachments in message order. Defaults to an empty list.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub attachments: Vec<Uuid>,
     /// Model of the composer. Defaults to opus.
     #[serde(default)]
     #[schema(required = false)]
@@ -78,6 +93,10 @@ pub struct SendAgentSessionMessage {
     #[serde(default)]
     #[schema(required = false)]
     pub effort: AgentEffort,
+    /// What the stage showed at the send. A message without it has no context.
+    #[serde(default, deserialize_with = "deserialize_present")]
+    #[schema(required = false, nullable = false)]
+    pub context: Option<AgentMessageContext>,
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]

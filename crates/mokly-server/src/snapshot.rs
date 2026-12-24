@@ -220,6 +220,7 @@ impl Projector {
             render: RenderCapability {
                 url: format!("/{}", viewer("components/render")),
                 token: render_token.clone(),
+                instances: Some(true),
             },
         };
         assets.insert(viewer("live.json"), encode(&descriptor));

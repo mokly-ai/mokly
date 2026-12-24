@@ -49,6 +49,9 @@ The private repository holds the other cloud protocol pages and their index
   credentials, cookies, rotation and CSRF. [Preview sign-in](./preview-sign-in.md)
   owns the password exchange, the configuration answer's password field and the
   sign-in section.
+- [Operator switches](./operator-switches.md) — the notice, the switch of new
+  accounts and the switch of agent messages that the operator sets while the
+  service runs, their refusals and what the app shows.
 - [OAuth server](./oauth-server.md) — known clients, discovery, codes, tokens,
   logins and revoke. [OAuth pages](./oauth-pages.md) covers the approval and
   code pages.
@@ -61,6 +64,8 @@ The private repository holds the other cloud protocol pages and their index
   copy, the delivered document and hosted delivery;
   [authoring](./email-authoring.md) owns the catalogue source, generation,
   committed templates and checks.
+- [Feedback](./feedback.md) — the dialog that sends a message with files to
+  the Mokly team, the files that it takes, the route and the daily limit.
 - [GitHub App](./github-app.md) — provider contracts, installations,
   repository access and the webhook route; [requests](./github-app-requests.md)
   owns the commit author of agent branches and the pull request that
@@ -109,7 +114,8 @@ The private repository holds the other cloud protocol pages and their index
 - [Public site](./site.md) — public routes, actions, the source rule,
   accessibility and ahead-of-release pages; [chrome](./site-chrome.md) owns
   the header, menu, footer and scheme control,
-  [pricing](./site-pricing.md) the pricing page, and
+  [pricing](./site-pricing.md) the pricing page,
+  [gallery](./site-gallery.md) the gallery's list, cards and copy, and
   [changelog](./site-changelog.md) the changelog sources and its version
   history.
 - [Site home copy](./site-copy.md) — approved hero, demo spread, Specs panel,
@@ -119,8 +125,8 @@ The private repository holds the other cloud protocol pages and their index
 - [Site design](./site-design.md) — Canvas roles, type, layout and brand;
   [components](./site-design-components.md) owns the Canvas parts, buttons,
   header, menu, footer, document pages and code panel, and
-  [pages](./site-design-pages.md) the look of the home, the changelog and the
-  pricing page.
+  [pages](./site-design-pages.md) the look of the home, the changelog, the
+  gallery and the pricing page.
 - [Site mockups](./site-mockups.md) — site screen paths, tour and parity checks.
 - [Site docs](./site-docs.md) — package/cloud content ownership, merged page
   model, navigation and verification; [layout](./site-docs-layout.md) owns the
@@ -164,16 +170,23 @@ The private repository holds the other cloud protocol pages and their index
   publication context and mockups; [account menu](./viewer-chrome-account.md)
   owns the avatar trigger, the account menu with Theme, Settings, Docs,
   Changelog and Sign out, and More's account rows,
+  [cloud machine](./viewer-chrome-cloud.md) owns the cloud in the bar, the status
+  that it opens and the setup steps of a start,
   [check slot](./viewer-chrome-check.md) owns the check in the Changes tab,
   [switcher](./viewer-chrome-switcher.md) owns the search, the rows and the keys
   of the publication switcher, and [agents panel](./viewer-chrome-agent.md) the
   [+ beside the branch selector and the New branch dialog](./viewer-chrome-new-branch.md),
-  the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md) and the [live stage](./viewer-chrome-live-stage.md).
+  the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md), its [replies](./viewer-chrome-agent-replies.md) and the [live stage](./viewer-chrome-live-stage.md).
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
+  [Viewer paths](./viewer-paths.md) gives the branch and the screen in the path.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
   comparison-backed screen projection and canonical sharing.
-- [Screen comments](./screen-comments.md) — review-phase draft: anchors, lifecycle, permissions and GitHub sync.
+- [Screen comments](./screen-comments.md) — threads on a screen or a part: anchors, places, scope, read-only threads, access, deletes and retention.
+  Its [routes](./screen-comments-routes.md) give the API contract, its
+  [notices](./screen-comments-notices.md) the live notices and the reads that
+  follow them, and its [viewer](./screen-comments-viewer.md) page what the app
+  shows.
 - [Approvals](./approvals.md) — review-phase draft: identity, staleness, optional gate and audit.
 - [Product mockups](./product-mockups.md) — complete screen/state inventory and journeys.
 - Product inventories: [account](./product-mockups-account.md) with its
@@ -184,8 +197,9 @@ The private repository holds the other cloud protocol pages and their index
   [Checkout landings](./product-mockups-checkout-landings.md),
   [viewer](./product-mockups-viewer.md)
   with its [builds](./product-mockups-viewer-builds.md), its
-  [agents panel](./product-mockups-viewer-agent.md) and its
-  [presence](./product-mockups-viewer-presence.md), and
+  [agents panel](./product-mockups-viewer-agent.md), its
+  [presence](./product-mockups-viewer-presence.md) and its
+  [comments](./product-mockups-viewer-comments.md), and
   [Mac app](./product-mockups-mac-app.md).
 - [Product recovery](./product-mockups-recovery.md) — the screen for an
   unmatched product path. [Mockup flows](./product-mockups-flows.md) lists the
@@ -204,7 +218,7 @@ The private repository holds the other cloud protocol pages and their index
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
 - [Agent sessions](./agent-sessions.md) — branches, sessions, roles and Open
-  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md) with the [pull request route](./agent-sessions-pull-request-route.md), [diffs](./agent-sessions-diffs.md),
+  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md) with the [pull request route](./agent-sessions-pull-request-route.md), [diffs](./agent-sessions-diffs.md), [context](./agent-sessions-context.md),
   the sandbox lifecycle in [sandboxes](./agent-sessions-sandbox.md)
   and [ends](./agent-sessions-sandbox-ends.md), [names and tabs](./agent-sessions-names-and-tabs.md)
   and [notices](./agent-sessions-notices.md);

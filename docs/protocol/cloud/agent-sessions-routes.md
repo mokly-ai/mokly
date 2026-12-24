@@ -1,6 +1,6 @@
 # Agent Sessions: Routes
 
-Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report.
+Status: The hosted server does not take the `attachments` of the starts and of the message route yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds that server work in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
 
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
@@ -23,8 +23,12 @@ A supplied invalid or expired credential gets the refusal that
 `not-found`.
 
 - `POST /v1/projects/{projectId}/agent-branches` starts an agent branch. It
-  takes the start branch and the first message, as `startBranch` and
-  `message`, and an optional proposed name. It makes the agent branch, its
+  takes the first message as `message`, and exactly one of `startBranch` and
+  `branch`. With `startBranch`, it makes a new agent branch from that branch.
+  With `branch`, it adopts that existing branch, as
+  [Agent Branches](./agent-sessions.md#agent-branches) says: the agent branch
+  takes the name `branch`, and the default branch of the project's linked
+  repository is its start branch. It makes the agent branch, its
   first session with the agent `claude`, and the message together, or none of
   them, and it starts the branch's [sandbox](./agent-sessions-sandbox.md#start).
   It answers 201 with the branch and the session, as `branch` and `session`.
@@ -34,6 +38,15 @@ A supplied invalid or expired credential gets the refusal that
 - Both starts also take an optional `model` and an optional `effort` for the
   first message, as
   [Model And Effort](./agent-sessions-turns.md#model-and-effort) defines them.
+- Both starts and the message route also take an optional `attachments`, the
+  IDs of the attachments of the message, as
+  [Attachments Of A Message](./agent-sessions-attachments.md#attachments-of-a-message)
+  says. That page also owns the upload route and the read route of
+  attachments.
+- Both starts and the message route also take an optional `context`, what
+  the starter looked at, as
+  [Context Of A Message](./agent-sessions-context.md#context-of-a-message)
+  says.
 - The first message of a new session, and each later message, resumes the
   branch's paused sandbox. For a branch with no sandbox, such as after a
   loss, it starts a new one. A sandbox that starts or runs stays as it is, as
@@ -67,6 +80,9 @@ A supplied invalid or expired credential gets the refusal that
   rather than with a reason of their own, as builds have
   `builds-unavailable`, because no sandbox can start there and the
   configuration answer lets the app leave out the start.
+- While the operator pauses agent messages, both starts and the message route
+  answer `agent-messages-paused`, as
+  [Operator switches](./operator-switches.md#refusals) says.
 - The agent branch start and the build commands use the same branch name
   rule. It is Git's branch name rule, as `git check-ref-format --branch`
   checks it, with a limit of 255 UTF-8 bytes. So a name must have 1 to 255
@@ -75,11 +91,17 @@ A supplied invalid or expired credential gets the refusal that
   `?`, `*`, `[`, and `\`. Slash-separated parts must contain at least one
   character. They cannot start with `.` or end with `.lock`. The whole name
   cannot end with `.`. The start route returns `validation-failed` for a start
-  branch outside this rule. The API does not check that the start branch exists, as
+  branch or a `branch` outside this rule, and for a body with both or neither
+  of them. The API does not check that the start branch or `branch` exists, as
   [Start](./agent-sessions-sandbox.md#start) says.
+- After its other checks, the start route returns `validation-failed` for a
+  `branch` that is the default branch, or that names an agent branch of the
+  project. Decision: `validation-failed`, rather than a reason of its own,
+  because the Agent tab offers such a start only on a branch with no
+  sessions that is not the default branch.
 - [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
-  owns the route of the proposed name, the routes that hide and show a tab,
-  the proposed name of a start, and the `hidden` field of each session.
+  owns the name of a new agent branch, the routes that hide and show a tab,
+  and the `hidden` field of each session.
 - [Agent sessions: diffs](./agent-sessions-diffs.md) owns the diff read of a
   changed file of a turn.
 - The [session host](./catalogue-session-host.md#screen-grants) page owns the
@@ -107,6 +129,8 @@ A supplied invalid or expired credential gets the refusal that
 - A project with no linked repository gets an empty page.
 - `GET /v1/projects/{projectId}/agent-branches/{branchId}` reads an agent
   branch.
+- The branch read gives `adopted`, which is true when the branch existed
+  before its first session, so Mokly did not make it.
 - The branch read gives `onGitHub`, which says whether the branch is
   [on GitHub](./agent-sessions-pull-request-route.md#open-pull-request).
 - The branch read gives the branch's pull request as `pullRequest`, or null.
@@ -119,13 +143,8 @@ A supplied invalid or expired credential gets the refusal that
   defines them. `step` is null outside the setup steps of a start. `link`
   holds `id`, `online` and `serve`, or is null while the sandbox has no link.
 - The branch read gives `commits`, the number of commits of the agent branch
-  that its start branch lacks. The newest changes report of the branch's
-  current sandbox counts them, as
-  [The Commit Count](./agent-sessions-sandbox.md#the-commit-count) says.
-- `commits` is 0 until the first changes report of the branch's current
-  sandbox, and while the branch has no sandbox that has not ended. Reason: a
-  new branch has no commit of its own, and the first report of a new sandbox
-  comes within seconds.
+  that its start branch lacks, as
+  [The Commit Count](./agent-sessions-sandbox.md#the-commit-count) gives it.
 - `GET /v1/projects/{projectId}/agent-branches` lists the agent branches of the
   project, newest first, by `createdAt` and then by `id`. Each row is the
   branch as the branch read gives it.

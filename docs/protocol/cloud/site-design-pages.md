@@ -1,11 +1,13 @@
 # Site Design Pages
 
 This is the page sub-contract of [Site design](./site-design.md). It fixes
-the look of the home, the changelog and the pricing page from the parts of
-[Site design components](./site-design-components.md). [Site](./site.md) owns
-their routes and their content, and [Site home copy](./site-copy.md) owns the
-home copy. [Site delivery islands](./site-delivery-islands.md#script-islands)
-owns the islands that make the parts below move.
+the look of the home, the changelog, the gallery and the pricing page from the
+parts of [Site design components](./site-design-components.md).
+[Site](./site.md) owns their routes and their content,
+[Site home copy](./site-copy.md) owns the home copy, and
+[Site gallery](./site-gallery.md) owns the gallery's list and copy.
+[Site delivery islands](./site-delivery-islands.md#script-islands) owns the
+islands that make the parts below move.
 
 ## Home
 
@@ -17,10 +19,10 @@ owns the islands that make the parts below move.
 - Hero: the heading is the selected text layer. Its `signal` selection has
   eight handles, the name tag `Heading`, a size tag with the layer's rendered
   size and a depicted cursor on its resize handle. On desktop it also has a
-  type badge with the face, the weight and the rendered size. A `signal`
-  redline measures the gap between the heading and the lead: 60px on desktop
-  and 52px on mobile. The lead is at most 29em wide. The two actions follow
-  36px below it, and they stack on mobile.
+  type badge with the face, the weight and the rendered size. The gap between
+  the heading and the lead is 60px on desktop and 52px on mobile. The lead is
+  at most 29em wide. The two actions follow 36px below it, and they stack on
+  mobile.
 - Spread: under the hero, the drawn demo app lies across the canvas in two
   section boxes. Specs holds the app's screens as phone and desktop artboards
   at 36% zoom. Components holds its component sets and the quiet
@@ -33,7 +35,9 @@ owns the islands that make the parts below move.
   both schemes, and it sets its titles and prices in Instrument Serif.
 - Features: a section heading and its lead, then the Browse, Review and Edit
   modules, 158px apart. Each module has a kicker with its index, a heading,
-  body copy in `textSecondary` at most 44ch wide, and a depicted demo:
+  body copy in `textSecondary` at most 44ch wide, and a depicted demo. Browse
+  also has a secondary button with its arrow 24px under its body, which is
+  a real link and takes focus. The demos:
   - Browse: a pull request's check card with a filled View changes button,
     joined by a `signal` connector to a depicted viewer window. Its compare
     toolbar lists the product's five compare modes in the product's order,
@@ -104,6 +108,35 @@ owns the islands that make the parts below move.
   closed disclosure.
 - Earlier releases: a section box after the frames holds every older release
   as a compact frame, with its notes in a closed disclosure.
+
+## Gallery
+
+- Page: a 1240px column with the canvas gutter, as on pricing. Below 1440px
+  the gutter, the hero's space above it and the heading scale down with the
+  window. Mobile has a 20px gutter.
+- Hero: the kicker, then the heading at 76px with its second line in
+  `textMuted`, over two of three tracks. The lead sits in the third track on
+  the heading's last baseline, in `textSecondary` at 18px. Below 1100px and
+  on mobile the lead moves under the heading, at most 60ch wide. On mobile
+  the heading is 42px.
+- Cards: a grid of two columns, 40px apart, with rows 64px apart, 104px below
+  the hero, and 88px below it under 1100px and on mobile. A third project
+  starts a second row. Mobile has one column. Each card is a `surface` frame
+  with a 2px radius, a `border` ring and `shadow.medium`, labelled with its
+  address in `mono`. The first card is the selected frame, with corner
+  handles. Hovering a card draws a `signal` ring, sets its label in
+  `signalDeep` and moves the arrow 3px. A focused card draws the focus glow
+  outside its ring.
+- Picture: the top of the card, at the 16:10 ratio of the captured window,
+  with a `border` rule under it. Only the picture of the page's scheme shows.
+- Card text: the name at 24px (20px on mobile) and the summary in
+  `textSecondary` at most 38ch wide, beside **Open →** in `signalDeep`. Where
+  the row cannot hold both at the reader's text size, Open moves under them.
+- Closing: a `border` rule 120px below the cards (80px on mobile), then the
+  heading at 32px (26px on mobile) beside the line with the address. The
+  address is a body link in `signalDeep`. On mobile the line sits under the
+  heading.
+- At 200% text in a 320px window, a word that is wider than its column breaks.
 
 ## Pricing
 

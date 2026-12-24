@@ -3,7 +3,7 @@
 import type {
   CatalogueReadModel,
   DeploymentFileV1,
-  EntryDetailV5,
+  EntryDetailV6,
 } from "@mokly/model";
 
 import {
@@ -206,7 +206,7 @@ async function loadTransport<T>(
 
 function decode(
   request: DetailRequest,
-  file: EntryDetailV5,
+  file: EntryDetailV6,
 ): HeldDetailFile | undefined {
   try {
     return holdDetail(request, file);

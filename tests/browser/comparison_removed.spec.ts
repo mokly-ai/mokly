@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 
+import { searchCatalogue } from "./catalogue_search.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
   awaitRoutedDetail,
@@ -24,15 +25,15 @@ test("a removed document is a Changes-only row with the document icon", async ({
   await page.goto(`/view/${comparisonPaths.changed}/`);
   const removed = navRow(page, comparisonPaths.removedDocument);
   await expect(removed).toBeHidden();
-  await page.fill("[data-mokly-search]", "retired");
+  await searchCatalogue(page, "retired");
   await expect(removed).toBeHidden();
-  await page.fill("[data-mokly-search]", "");
+  await searchCatalogue(page, "");
   await chooseFilter(page, "changed");
   await expect(removed).toBeVisible();
   await expect(removed).toHaveAttribute("data-entry-kind", "document");
   await expect(removed).toHaveAccessibleName(/^Retired document · Removed/u);
   await expect(removed.locator(DOCUMENT_ICON)).toHaveCount(1);
-  await page.fill("[data-mokly-search]", "retired");
+  await searchCatalogue(page, "retired");
   await expect(removed).toBeVisible();
 });
 
@@ -113,11 +114,9 @@ for (const changed of [false, true])
     );
     await revealInPanel(page, removed);
     await removed.click();
-    // From an unchanged parent, the Changes landing opens the first changed
-    // view, whose Mobile viewport the address names.
-    const landing = changed ? "" : "viewport=mobile&";
+    // A click under Changes keeps the viewport, so the address names none.
     await expect(page).toHaveURL(
-      new RegExp(`/view/${variant}/\\?${landing}snapshot=[a-f0-9]{64}$`),
+      new RegExp(`/view/${variant}/\\?snapshot=[a-f0-9]{64}$`),
     );
     // The shell names the removed variant and its parent, and its status.
     await awaitRoutedDetail(page, variant);

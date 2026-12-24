@@ -115,18 +115,26 @@ test("the transport carries historical documents and renews the live removed det
   );
 });
 
-test("a URL viewer without a live source keeps Props read-only and comparisons pinned", async (t) => {
+test("a URL viewer without a live source keeps Props read-only", async (t) => {
   const serve = fakeEmbeddedServe();
   serve.goLive();
   const view = await renderEmbeddedServe(t, serve, {
     defaultSelection: { screenPath: COMPONENT_PATH, viewport: "desktop" },
   });
-  const props = view.container.querySelector('[data-inspect-section="props"]');
+  const props = view.container.querySelector('[data-selection-tab="props"]');
   assert.match(
     props?.textContent ?? "",
     /Open this catalogue locally to edit props/,
   );
   assert.equal(props?.querySelector("input"), null);
+});
+
+test("a URL viewer without a live source keeps comparisons pinned", async (t) => {
+  const serve = fakeEmbeddedServe();
+  serve.goLive();
+  const view = await renderEmbeddedServe(t, serve, {
+    defaultSelection: { screenPath: COMPONENT_PATH, viewport: "desktop" },
+  });
   await view.select({ screenPath: HOME_PATH });
   const buttons = within(view.container);
   act(() => fireEvent.click(buttons.getByRole("tab", { name: "Changes" })));

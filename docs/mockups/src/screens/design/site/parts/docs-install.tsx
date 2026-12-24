@@ -1,6 +1,6 @@
 /**
  * The Install guide, word for word from the workspace package's
- * `docs/guides/start/install.md`: its five sections, with each shell
+ * `docs/guides/start/install.md`: its six sections, with each shell
  * command in a code panel under its fence language and a `$` prompt. The
  * version follows the workspace `@mokly/mokly` package, as the guide's
  * release markers keep it.
@@ -68,6 +68,16 @@ const PIN_VERSION: CodeLine = [
   " ",
   ["string", "@mokly/mokly"],
   ["number", `@${PACKAGE_VERSION}`],
+];
+
+const INSTALL_SKILLS: CodeLine = [
+  ["fn", "npx"],
+  " ",
+  ["type", "mokly"],
+  " ",
+  ["keyword", "skills"],
+  " ",
+  ["keyword", "install"],
 ];
 
 /** The Install page, the first guide of Getting started. */
@@ -146,6 +156,20 @@ export const INSTALL_PAGE: DocsPage = {
     },
     {
       body: (
+        <>
+          <Shell line={INSTALL_SKILLS} />
+          <p>
+            The command adds the Mokly skills to your repository for Claude Code
+            and Codex. The skills tell the agent how to write and check your
+            mockups. See skills install.
+          </p>
+        </>
+      ),
+      id: "set-up-your-coding-agent",
+      title: "Set up your coding agent",
+    },
+    {
+      body: (
         <ul>
           <li>
             Node.js 22.15 or newer, excluding Node 23 and Node 24.14 through
@@ -170,6 +194,6 @@ export const INSTALL_PAGE: DocsPage = {
       title: "Next",
     },
   ],
-  size: { desktop: "856 × 2718", mobile: "370 × 3195" },
+  size: { desktop: "856 × 3082", mobile: "370 × 3583" },
   title: "Install",
 };

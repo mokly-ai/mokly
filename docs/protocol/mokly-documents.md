@@ -1,7 +1,5 @@
 # Markdown Documents
 
-Status: Follow-up work remains in the related documents viewer item (`plans/follow-ups/related-docs-viewer-compatibility.md`).
-
 ## Discovery
 
 A matched file whose name ends in `.md` is a document; `.markdown` and `.mdx`
@@ -72,7 +70,7 @@ The output is one complete HTML document per effective colour scheme with a
 Mokly-owned template: `<html lang="en">`, the title in `<head>`, a
 package-owned stylesheet inlined with shell-consistent typography, and no
 script. The stylesheet uses the shell's palette and the typography that the
-document design `design/canvas/stage/document` depicts: 14.5px body text on
+document design `app/viewer/stage/document` depicts: 14.5px body text on
 a 720px measure, 26px and 17px headings, semibold underlined links, bordered
 inline code, and full-width tables; below 600px the body is 14px and the
 title 22px. Elements that the design does not show follow the same scale.
@@ -83,9 +81,9 @@ under `--out`. Nothing is written into the repository. A
 document without a dark document keeps its light one under Dark. When the
 catalogue has a dark axis, the shell names that fallback with the
 `Light only` note. A current document's note follows the file name in the
-label of its reading frame, as the `design/canvas/stage/document/light-only`
+label of its reading frame, as the `app/viewer/stage/document/light-only`
 design shows. A removed document's note follows `Showing previous version`,
-as the `design/canvas/outcomes/removed-document/light-only` design shows. The
+as the `app/viewer/outcomes/removed-document/light-only` design shows. The
 shell opens the document in the preview colour scheme that the
 [appearance contract](./mokly-viewer-appearance.md#interface-appearance-and-frame-schemes)
 defines, and documents have no viewport axis. Documents pass the same
@@ -174,18 +172,11 @@ identically.
 ## Catalogue Model And Read Model
 
 The catalogue model records a document with `kind: "document"`, its
-`colorSchemes`, and `resources`, the sorted unique list of
-repository-relative resource files the document references; `relatedDocs` is
-empty. The [read model](./mokly-catalogue.md) emits `CatalogueDocument` with
-`kind: "document"` and `colorSchemes`, and the document's
-[entry detail](./mokly-entry-details.md#entries-and-views) has empty `views`.
-Details show the description, tags, and source path. When another entry's
-`relatedDocs` repository path names a current document, that entry's detail
-carries `mock:<document path>` in its related docs. Other paths stay
-display labels, and removed entries keep the base side's labels. The viewer
-derives the URL: the Related docs row shows each such reference as a link to the
-document's `/view/<path>/`, labelled with the document's title, and every
-other value as its display label.
+`colorSchemes`, and `resources`, the sorted unique list of repository-relative
+resource files the document references. The [read model](./mokly-catalogue.md)
+emits `CatalogueDocument` with `kind: "document"` and `colorSchemes`, and the
+document's [entry detail](./mokly-entry-details.md#entries-and-views) has empty
+`views`. Details show the description, tags, and source path.
 
 ## Changes
 

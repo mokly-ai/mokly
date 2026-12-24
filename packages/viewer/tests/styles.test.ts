@@ -187,12 +187,14 @@ test("no shell stylesheet declares a cascade layer", () => {
 
 /**
  * The media queries of the package rules: the shell's layout breakpoint, its
- * panel step, the reader's reduced motion, the system appearance of Auto, and
- * the forced colours that replace the focus glow with an outline.
+ * panel step, the fine primary pointer that the dock's Keyboard shortcuts
+ * button needs, the reader's reduced motion, the system appearance of Auto,
+ * and the forced colours that replace the focus glow with an outline.
  */
 const PACKAGE_QUERIES = new Set<string>([
   NARROW_SHELL,
   NARROW_PANELS,
+  "(pointer: fine)",
   "(prefers-reduced-motion: reduce)",
   "(prefers-color-scheme: dark)",
   "(forced-colors: active)",

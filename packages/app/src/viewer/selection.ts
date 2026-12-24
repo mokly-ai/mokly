@@ -1,5 +1,5 @@
-import { keepQueryKeys, removeQueryKeys } from "../navigation/query";
 import type { Query } from "../navigation/query";
+import { screenPath, viewerPage } from "../navigation/viewer-path";
 
 import type {
   ViewerScheme,
@@ -9,8 +9,22 @@ import type {
 } from "./host";
 import { isScreenPath } from "./screen-path";
 
-/** The overlays a viewer slot opens; an absent value means every one is shut. */
-export type PanelId = "projects" | "switcher" | "history" | "share";
+/**
+ * The overlays over the viewer; an absent value means every one is shut. The
+ * command palette's tabs are panels too: All is `search`, Branches is
+ * `switcher`, History is `history`, and Screens and Actions are their own.
+ */
+const panels = [
+  "projects",
+  "switcher",
+  "history",
+  "share",
+  "search",
+  "screens",
+  "actions",
+  "feedback",
+] as const;
+export type PanelId = (typeof panels)[number];
 
 /** The viewer's complete URL state: what the stage shows, and what is over it. */
 export interface ViewerUrlState {
@@ -22,20 +36,27 @@ export interface ViewerUrlState {
 export interface SelectionDefaults {
   scheme: ViewerScheme;
   /**
-   * Whether this address has a publication a panel could act on. A panel that
-   * needs one is not a value this address can honour, so it is corrected away
-   * rather than opened over nothing.
+   * Whether this address has a link that Share could copy. Share without one
+   * is not a value this address can honour, so it is corrected away rather
+   * than opened over nothing.
    */
   publication?: boolean;
+  /**
+   * Whether the reader is signed in. Only that reader has projects to switch
+   * between and can send feedback.
+   */
+  account?: boolean;
 }
 
 const views: readonly ViewerView[] = ["all", "changes"];
 const viewports: readonly ViewerViewport[] = ["desktop", "mobile", "both"];
 const schemes: readonly ViewerScheme[] = ["light", "dark"];
-const panels: readonly PanelId[] = ["projects", "switcher", "history", "share"];
 
-/** The panels that can only act on a publication the address resolved. */
+/** The panels that can only act on a link the address has. */
 const publicationPanels: readonly PanelId[] = ["share"];
+
+/** The panels that need a signed-in reader. */
+const accountPanels: readonly PanelId[] = ["projects", "feedback"];
 
 /** The grammar of a package snapshot identity: 64 lowercase hex digits. */
 const snapshotIdentity = /^[0-9a-f]{64}$/;
@@ -47,8 +68,11 @@ const snapshotIdentity = /^[0-9a-f]{64}$/;
  */
 const retiredKeys = ["variantId"] as const;
 
-function needsPublication(panel: PanelId, defaults: SelectionDefaults) {
-  return publicationPanels.includes(panel) && defaults.publication === false;
+function unavailable(panel: PanelId, defaults: SelectionDefaults) {
+  return (
+    (publicationPanels.includes(panel) && defaults.publication === false) ||
+    (accountPanels.includes(panel) && defaults.account === false)
+  );
 }
 
 /** The one value a key carries, or nothing when it is absent or repeated. */
@@ -129,9 +153,7 @@ export function readViewerState(
   const read = readTags(query.tag);
   const named = member(panels, single(query.panel));
   const panel =
-    named !== undefined && !needsPublication(named, defaults)
-      ? named
-      : undefined;
+    named !== undefined && !unavailable(named, defaults) ? named : undefined;
   const namedScreen = single(query.catalogueScreen);
   const screen =
     namedScreen !== undefined && isScreenPath(namedScreen)
@@ -182,14 +204,16 @@ export function viewerHref(
   // address it is already on: the dialog's `paneQuery` keeps the viewer's keys
   // when it opens, and this keeps the dialog's when the viewer corrects a
   // value. A key neither owns survives both.
-  const query = new URLSearchParams(search);
+  const page = viewerPage(pathname, search);
+  const query = new URLSearchParams(page.query);
   const { selection } = state;
   const put = (key: string, value: string | undefined) =>
     value === undefined ? query.delete(key) : query.set(key, value);
   put("view", selection.view === "all" ? undefined : selection.view);
-  // The same key the API mints and the check run links: one name for the
-  // catalogue screen, on every address that carries one.
-  put("catalogueScreen", selection.screen);
+  // The same forms the API mints and the check run links: the path names the
+  // catalogue screen wherever it can, and else this one key does.
+  const { holdsScreen } = page;
+  put("catalogueScreen", holdsScreen ? undefined : selection.screen);
   put("catalogueSnapshot", selection.snapshotId);
   for (const key of retiredKeys) query.delete(key);
   put(
@@ -205,72 +229,8 @@ export function viewerHref(
   for (const tag of selection.tags) query.append("tag", tag);
   put("panel", state.panel);
   const written = query.toString();
-  return written.length > 0 ? `${pathname}?${written}` : pathname;
-}
-
-/**
- * The query keys a resolution leaves behind.
- *
- * `branch` names the reference the address asked for, and the address that
- * replaces it names the publication instead. `screen` is the key React
- * Navigation reserves for navigating into a nested navigator: the application
- * neither reads nor writes it, and this is the one place a query the reader
- * supplied crosses into a router navigation, so it is where that property is
- * enforced rather than only documented.
- */
-const droppedKeys = new Set(["branch", "screen"]);
-
-/**
- * The query a reference alias hands on to the publication it resolved to.
- *
- * The resolution is a router navigation rather than a write, so the query it
- * arrives with is the one built here. Everything the reader's link named
- * travels — the settings pane it asked for, the viewport and scheme it pinned —
- * because a reader who opens a link with the account dialog named expects the
- * dialog. Only the keys above are left behind.
- */
-export function carriedQuery(search: string): string {
-  return removeQueryKeys(search, droppedKeys);
-}
-
-/**
- * The viewer's keys that a start carries to the new branch's address: the
- * screen, the view, the viewport, the scheme, the search and the tags. A
- * removed record's snapshot belongs to the publication that it came from, and
- * the reference, the panel and the settings are the old address's own.
- */
-const startedKeys = new Set([
-  "view",
-  "catalogueScreen",
-  "viewport",
-  "scheme",
-  "search",
-  "tag",
-]);
-
-/**
- * The query that the new branch's address takes after a start, from the
- * address that the start left, so the new branch shows the same screen.
- */
-export function startedQuery(search: string): string {
-  return keepQueryKeys(search, startedKeys);
-}
-
-/**
- * Replace a reference alias with its publication while preserving every query
- * byte the resolution does not own. Invalid viewer state is the one exception:
- * its normal correction deliberately writes canonical values.
- */
-export function referenceResolutionHref(
-  pathname: string,
-  search: string,
-  state: ViewerUrlState,
-  defaults: SelectionDefaults,
-  corrected: boolean,
-): string {
-  const carried = carriedQuery(search);
-  const rawSearch = carried.length > 0 ? `?${carried}` : "";
-  return corrected
-    ? viewerHref(pathname, state, defaults, rawSearch)
-    : pathname + rawSearch;
+  const path = holdsScreen
+    ? screenPath(page.path, selection.screen)
+    : page.path;
+  return written.length > 0 ? `${path}?${written}` : path;
 }

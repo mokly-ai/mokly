@@ -13,8 +13,7 @@ import { expect } from "@playwright/test";
 import { repositoryRoot } from "../helpers/fixture.js";
 
 import { test } from "./browser_test.js";
-import { showProps } from "./live_props.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, openPropsTab } from "./workspace_actions.js";
 
 const SOURCE = path.join(
   repositoryRoot,
@@ -38,7 +37,7 @@ for (const viewport of ["desktop", "mobile"] as const)
     // The routed saved variant's frame is selected, so Props edits its row.
     // In the compact layout Inspect stands in the panel's sheet, whose
     // grabber expands it.
-    const props = await showProps(page);
+    const props = await openPropsTab(page);
     if (viewport === "mobile")
       await page.getByRole("button", { name: "Expand panel" }).click();
     // The edited variant's row shows the edit in its Light and Dark frames;

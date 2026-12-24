@@ -18,6 +18,7 @@ export type CanvasGlyphName =
   | "grip"
   | "highlight"
   | "inspect"
+  | "keyboard"
   | "layers"
   | "light"
   | "minus"
@@ -99,6 +100,13 @@ const STROKES: Record<CanvasGlyphName, () => ReactNode> = {
     </>
   ),
   inspect: () => <path d="M3.2 2.4 13 7.3l-4.3 1.3-1.9 4.3z" />,
+  // A keyboard: the control that opens the key sheet.
+  keyboard: () => (
+    <>
+      <rect x="1.6" y="3.6" width="12.8" height="8.8" rx="1.8" />
+      <path d="M4.4 6.4h.01M6.8 6.4h.01M9.2 6.4h.01M11.6 6.4h.01M4.4 8.6h.01M6.8 8.6h.01M9.2 8.6h.01M11.6 8.6h.01M5.8 10.4h4.4" />
+    </>
+  ),
   layers: () => (
     <>
       <path d="M8 2 14 5.2 8 8.4 2 5.2z" />

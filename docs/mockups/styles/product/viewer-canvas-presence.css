@@ -59,7 +59,7 @@
   [data-color-scheme]
     .fo-viewer-screen:has(.fo-presence)
     .fo-canvas-pill
-    .mono-value {
+    :is(.mono-value, .fo-canvas-pill-rule) {
     display: none;
   }
 }

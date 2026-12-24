@@ -2,10 +2,11 @@
 
 Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words.
 
-The viewer is the application: once signed in with a project, the user is
-always inside it, and one viewer serves standalone browsing and pull request
-links. The app hosts the workspace `@mokly/viewer` and fills its slots with
-workspace and project switching, branch and pull request selection,
+The viewer is the application: a user signed in with a project is always
+inside it, and so is a signed-out reader of a public project. One viewer
+serves standalone browsing and pull request links. The app hosts the
+workspace `@mokly/viewer` and fills its slots with workspace and project
+switching, branch and pull request selection,
 publication history, share, the account menu with Theme, Settings, Docs,
 Changelog and Sign out, and the Mokly check in the Changes tab; the package
 owns Browse, Changes, search, screen rendering, comparisons and viewports, and
@@ -14,12 +15,29 @@ There is no separate project or workspace page: the viewer's slots carry
 workspace, project and publication switching, so a list page outside the
 viewer would duplicate them and take the reader out of the publication. See
 [Navigation](./product-navigation.md) and [Product mockups](./product-mockups.md).
-Canonical viewer addresses are `/:workspace/:project/publications/:publicationId`.
-Branch and pull-request routes, share links and project rows use the current
-slugs returned by the API. UUID permalinks and retired slugs replace the
+Viewer addresses name a project, a branch, a pull request, or one of the last
+two at one commit, as [Viewer address state](./viewer-address-state.md#entry-and-resolution)
+defines; the app never links to a publication. Branch and pull-request
+routes, share links and project rows use the current slugs returned by the
+API. UUID permalinks and retired slugs replace the
 address with its current spelling while preserving viewer query state.
-Comments and approvals are deferred; their drafts remain in
-[Comments](./screen-comments.md) and [Approvals](./approvals.md).
+[Screen comments](./screen-comments.md) gives the comments of a publication.
+Approvals stay the draft of a later phase in [Approvals](./approvals.md).
+
+A signed-out reader of a public project reads its publications, its history
+and its share link, opens the [live screens](./view-sandboxes.md#routes) of a
+view sandbox, and the bar offers that reader
+[Sign in](./viewer-chrome-account.md#signed-out-readers). That reader gets no
+presence, no comments, no Agent tab, no New branch + and no build actions. Public
+visibility gives project read access and never member access, as
+[Projects and visibility](./platform-model.md#projects-and-visibility) says.
+The [live channel](./live-channel.md#authentication-and-access),
+[Live presence](./live-presence.md),
+[Screen comments](./screen-comments-viewer.md#who-sees-comments), the
+[Agent tab](./viewer-chrome-agent.md#the-agent-tab),
+[New branch](./viewer-chrome-new-branch.md#the--and-the-dialog) and
+[Viewer builds](./viewer-builds.md) give the rule of each part.
+[Navigation](./product-navigation.md#signed-out-readers) gives the routes.
 
 ## Package Host
 
@@ -94,12 +112,10 @@ persisted failure classification, in the reviewer's terms. The developer's half
 — paths, versions, validation names — stays in the check run and the CLI, per
 [Product copy](./product-copy.md).
 
-A pull request's waiting card is
-**No publication yet** with “Publishing starts when this pull request’s check
-runs.” and Choose another branch. The
+A pull request with no ready publication shows a project reader its
+[view sandbox](./view-sandboxes.md), as the
 [reference stage order](./viewer-builds.md#references-without-a-ready-publication)
-selects it only while the plan allows publishing and the project cannot
-build. When publishing is refused, that same order selects the Team card,
+says. When publishing is refused, that same order selects the Team card,
 including for an open pull request from the project's repository, under its
 workspace-role rule.
 [Viewer builds](./viewer-builds.md#reference-cards) owns the closed and fork
@@ -140,12 +156,12 @@ their generated inline styles need. The policy adds no script source and no
 other host; a resource either kind of document loads from anywhere else stays
 blocked, as it is in the catalogue's own frames. The catalogue domain is the
 `MKC_CATALOGUE_BASE_DOMAIN` release input, recorded at build time beside the
-origins baked into the bundle; the static server accepts no second runtime
-setting for it, and the static build writes the policy into its headers file
-from the same record. The final app header, including `frame-ancestors
-'none'`, is the one below. The static server and the static build of
-[Web application](./web-app.md#builds-and-serving) send it on every response,
-and the desktop shell sets the same policy for its pages, with `'self'` as the
+origins baked into the bundle; the static build accepts no second setting for
+it, and writes the policy into its headers file from the same record. The
+final app header, including `frame-ancestors 'none'`, is the one below. Every
+response of the static build of
+[Web application](./web-app.md#builds-and-serving) carries it, and the
+desktop shell sets the same policy for its pages, with `'self'` as the
 desktop origin:
 
 ```text

@@ -6,10 +6,12 @@ import type {
   InstanceBoxModel,
   Box,
 } from "../frame_adapter.js";
+import { validCanvasKeyList } from "../keyboard.js";
 
 import {
   ADDED_EVENTS,
   array,
+  coordinate,
   EVENTS,
   key,
   object,
@@ -51,6 +53,10 @@ export type ElementRequest =
   | { type: "measure-element" | "scroll-to-element"; element: number }
   | { type: "pick-elements"; active: boolean };
 export type InspectRequest = { type: "inspect"; on: boolean };
+export type CanvasKeysRequest = {
+  type: "canvas-keys";
+  keys: readonly string[];
+};
 export type MessageBody =
   | {
       type: "hello";
@@ -68,6 +74,10 @@ export type MessageBody =
       type: "dispose";
     }
   | {
+      type: "scroll-by";
+      deltaY: number;
+    }
+  | {
       type: "list" | "measure-content" | "ack";
       requestId: number;
     }
@@ -77,7 +87,9 @@ export type MessageBody =
       boundaries: readonly InstanceBoundary[];
       more?: true;
     }
-  | ((ElementRequest | InspectRequest) & { requestId: number })
+  | ((ElementRequest | InspectRequest | CanvasKeysRequest) & {
+      requestId: number;
+    })
   | {
       type: "element-boundaries";
       requestId: number;
@@ -138,19 +150,23 @@ export type HostMessage = Message & {
   type:
     | "hello"
     | "dispose"
+    | "scroll-by"
     | "list"
     | "highlight"
     | "scroll-to"
     | "measure"
     | "measure-content"
     | "subscribe"
+    | CanvasKeysRequest["type"]
     | InspectRequest["type"]
     | ElementRequest["type"];
 };
 /** The current and earlier wire versions supported in a mounted session. */
-export type WireVersion = 4 | 5 | 6 | 7 | 8;
+export type WireVersion = 4 | 5 | 6 | 7 | 8 | 9 | 10;
 /** The wire version of this probe. */
-export const WIRE_VERSION = 8;
+export const WIRE_VERSION = 10;
+/** Every version of a viewer that this probe answers. */
+export const ANSWERED_WIRE_VERSIONS = [WIRE_VERSION, 9, 8] as const;
 /** The event names that a `subscribe` of wire `version` may hold. */
 export function subscriptionNames(
   version: WireVersion,
@@ -183,12 +199,13 @@ export const validHostMessage = (
 ): value is HostMessage =>
   envelope(value, nonce, version) &&
   validHostFields(value, version, subscriptionNames(version));
-/** The in-frame script reads only its own wire version. */
-export const validCurrentHostMessage = (
+/** The wire versions that the in-frame script reads share one event list. */
+export const validProbeHostMessage = (
   value: unknown,
-  nonce?: string,
+  nonce: string | undefined,
+  version: WireVersion,
 ): value is HostMessage =>
-  envelope(value, nonce) && validHostFields(value, WIRE_VERSION, EVENTS);
+  envelope(value, nonce, version) && validHostFields(value, version, EVENTS);
 const validHostFields = (
   value: Record<string, unknown>,
   version: WireVersion,
@@ -196,6 +213,8 @@ const validHostFields = (
 ): boolean => {
   const { type } = value;
   if (type === "hello" || type === "dispose") return shape(value, 4);
+  if (version >= 9 && type === "scroll-by")
+    return shape(value, 5) && coordinate(value.deltaY, -1000000);
   if (!requestId(value.requestId)) return false;
   if (
     type === "list" ||
@@ -213,6 +232,7 @@ const validHostFields = (
     );
   if (!shape(value, 6)) return false;
   if (type === "scroll-to" || type === "measure") return key(value.key);
+  if (type === "canvas-keys") return validCanvasKeyList(value.keys, version);
   if (version >= 7) {
     if (type === "list-elements")
       return uniqueList(value.elements, 1024, sessionId);

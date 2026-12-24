@@ -11,7 +11,7 @@ use mokly_link::host::HostLink;
 use runner_core::protocol::codec::{self, Message};
 use runner_core::protocol::envelope::EventEnvelope;
 use runner_core::protocol::events::{BuiltinEvent, Event};
-use runner_core::protocol::handshake::{Hello, Welcome};
+use runner_core::protocol::handshake::{Capability, Hello, Welcome};
 use runner_core::protocol::sensitive::SensitiveString;
 use runner_core::protocol::turn_events::{TurnContext, TurnEndState};
 use runner_core::protocol::wire::Count;
@@ -96,13 +96,23 @@ pub(super) async fn hello(transport: &dyn Transport) -> Hello {
 
 /// Accept the hello at the given durable position without confirming new events.
 pub(super) async fn welcome(transport: &dyn Transport, hello: &Hello, confirmed_through: Count) {
+    welcome_with_capabilities(transport, hello, confirmed_through, Vec::new()).await;
+}
+
+/// Accept only the listed capabilities without confirming new events.
+pub(super) async fn welcome_with_capabilities(
+    transport: &dyn Transport,
+    hello: &Hello,
+    confirmed_through: Count,
+    capabilities: Vec<Capability>,
+) {
     transport
         .send(&Message::Welcome(Welcome {
             protocol_version: hello.protocol_version,
             accepted_protocol_versions: vec![hello.protocol_version],
             stream_id: hello.stream_id.clone(),
             confirmed_through,
-            capabilities: Vec::new(),
+            capabilities,
             extensions: Vec::new(),
             tools: Vec::new(),
             command_budget: None,

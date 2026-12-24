@@ -1,0 +1,75 @@
+import { defineScreen } from "@mokly/mokly";
+
+import {
+  ViewSandboxFailedScreen,
+  ViewSandboxLiveScreen,
+  ViewSandboxMinutesScreen,
+  ViewSandboxRepositoryScreen,
+  ViewSandboxStartingScreen,
+} from "../../../../../screens/product/viewer/view-sandbox-screens";
+
+/** The named screen component that each state draws. */
+const screens = {
+  default: ViewSandboxLiveScreen,
+  starting: ViewSandboxStartingScreen,
+  minutes: ViewSandboxMinutesScreen,
+  repository: ViewSandboxRepositoryScreen,
+  failed: ViewSandboxFailedScreen,
+};
+
+export default defineScreen({
+  title: "Branch · Live",
+  description:
+    "Standalone — a new project's default branch with nothing published, opened by Cal, a member: the stage shows the live screens of the branch's view sandbox. The pill names the branch and the short SHA of the head that the sandbox checked out, and no state.",
+  tags: ["product", "canvas", "viewer", "live", "default"],
+  propSchema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["state"],
+    properties: {
+      state: {
+        enum: ["default", "starting", "minutes", "repository", "failed"],
+      },
+    },
+  } as const,
+  props: { state: "default" },
+  render: ({ state }, { viewport }) => {
+    const Screen = screens[state];
+    return <Screen viewport={viewport} />;
+  },
+  variants: [
+    {
+      slug: "starting",
+      title: "Branch · Live · Starting",
+      description:
+        "Standalone — the view sandbox starts as Cal opens the branch: Opening live screens over its setup steps, with the clone done and the install running. Onboarding's Open project and the switcher's branches with nothing ready arrive here.",
+      tags: ["product", "canvas", "viewer", "live", "loading"],
+      useCasePaths: ["app/flows/onboarding", "app/flows/private-project"],
+      props: { state: "starting" },
+    },
+    {
+      slug: "minutes",
+      title: "Branch · Live · Minutes spent",
+      description:
+        "Standalone — the workspace's session minutes are spent, so the start was refused: when the live screens resume, the minutes used, and Cal's Upgrade to Team as an owner.",
+      tags: ["product", "canvas", "viewer", "live", "error"],
+      props: { state: "minutes" },
+    },
+    {
+      slug: "repository",
+      title: "Branch · Live · Repository",
+      description:
+        "Standalone — Mokly cannot reach the project's repository through the GitHub App, so the start was refused, with Try again.",
+      tags: ["product", "canvas", "viewer", "live", "error"],
+      props: { state: "repository" },
+    },
+    {
+      slug: "failed",
+      title: "Branch · Live · Failed",
+      description:
+        "Standalone — the view sandbox ended before its live screens were ready, with Try again, which starts it again.",
+      tags: ["product", "canvas", "viewer", "live", "error"],
+      props: { state: "failed" },
+    },
+  ],
+});

@@ -1,15 +1,20 @@
-import { UsageList } from "../../../../../../packages/ui/src/usage-list/usage-list.js";
 import {
   VariantControls,
   type VariantField,
 } from "../../parts/component_props.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
-import { InspectFold } from "../../parts/inspect.js";
-import { InspectBody, InspectLayers } from "../../parts/inspect_layers.js";
-import { InspectFrameSelected } from "../../parts/inspect_selection.js";
+import {
+  InspectBody,
+  InspectLayers,
+  listedFrames,
+} from "../../parts/inspect_layers.js";
+import {
+  InspectFrameSelected,
+  type FrameSubject,
+} from "../../parts/inspect_selection.js";
 import { layerElement as el, type LayerNode } from "../../parts/layers.js";
 
-import { MENU_STORIES } from "./branch.js";
+import { MENU, MENU_STORIES } from "./branch.js";
 
 /** The args of a Menu story, which its data args make into fields. */
 interface MenuArgs {
@@ -72,39 +77,51 @@ const ERROR_LAYERS: readonly LayerNode[] = [
   ]),
 ];
 
+/** The Menu, which each frame of its set shows in a story. */
+const MENU_SUBJECT: FrameSubject = { ...MENU, kind: "component" };
+
 /**
  * Inspect for the failed Expanded story, with its frame selected: the Layers
- * tree of the error document that the frame holds, which renders no
- * registered component, so the tree's head says so above the element rows;
- * then the selected frame; then Props, unfolded, which edits the story's
+ * tree of the set's frames, open on the error document that the selected one
+ * holds, and the selected frame on its Props tab, which edits the story's
  * args in place, as for any entry with controls, so a reader can try args
- * that render, and which the details open scrolled to; and Usage, which
- * lists no consumers, because no screen uses the Menu.
+ * that render.
  */
-export function FailedStoryInspect({ frame }: { frame: CanvasFrameSpec }) {
+export function FailedStoryInspect({
+  frame,
+  frames,
+}: {
+  frame: CanvasFrameSpec;
+  /** The set's frames. */
+  frames: readonly CanvasFrameSpec[];
+}) {
   const story = MENU_STORIES.expanded;
-  const fields = menuFields(EXPANDED_ARGS);
   return (
     <InspectBody
-      layers={<InspectLayers frames={[frame]} nodes={ERROR_LAYERS} />}
-    >
-      <InspectFrameSelected frame={frame} variant={story.title} />
-      <InspectFold
-        count={fields.length}
-        initial
-        name="props"
-        open
-        title="Props"
-      >
-        <VariantControls
-          fields={fields}
-          id={`menu-${story.slug}`}
-          title={story.title}
+      layers={
+        <InspectLayers
+          alone
+          current={frame.id}
+          frames={{ frames: listedFrames(frames) }}
+          nodes={ERROR_LAYERS}
+          selected
         />
-      </InspectFold>
-      <InspectFold count={0} name="usage" title="Usage">
-        <UsageList affected={[]} usedBy={[]} />
-      </InspectFold>
+      }
+    >
+      <InspectFrameSelected
+        frame={frame}
+        initial
+        nodes={ERROR_LAYERS}
+        props={
+          <VariantControls
+            fields={menuFields(EXPANDED_ARGS)}
+            id={`menu-${story.slug}`}
+            title={story.title}
+          />
+        }
+        subject={MENU_SUBJECT}
+        tab="props"
+      />
     </InspectBody>
   );
 }

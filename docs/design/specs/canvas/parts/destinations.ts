@@ -3,6 +3,8 @@ import { EXPLORER_PAGES } from "../components/parts/destinations.js";
 import { ELEMENT_PAGES } from "../elements/parts/destinations.js";
 import { EVIDENCE_PAGES } from "../evidence/parts/destinations.js";
 import { FLOW_PAGES } from "../flows/parts/destinations.js";
+import { INSTANCE_PAGES } from "../instances/parts/destinations.js";
+import { KEY_PAGES } from "../keys/parts/destinations.js";
 import { LAYERS_PAGES } from "../layers/parts/destinations.js";
 import { LOADING_PAGES } from "../loading/parts/destinations.js";
 import { OUTCOME_PAGES } from "../outcomes/parts/destinations.js";
@@ -17,49 +19,50 @@ import { STORY_PAGES } from "../stories/parts/destinations.js";
  * own pages in its folder's `parts/destinations.ts`.
  */
 const STAGE_PAGES = {
-  overview: "design/canvas/overview",
-  zoomed: "design/canvas/stage/zoomed",
-  componentSet: "design/canvas/stage/component-set",
-  componentSetInspect: "design/canvas/stage/component-set/inspect",
-  componentSetDefault: "design/canvas/stage/component-set/default",
-  componentSetDisabled: "design/canvas/stage/component-set/disabled",
+  overview: "app/viewer/overview",
+  zoomed: "app/viewer/stage/zoomed",
+  componentSet: "app/viewer/stage/component-set",
+  componentSetInspect: "app/viewer/stage/component-set/inspect",
+  componentSetDefault: "app/viewer/stage/component-set/default",
+  componentSetDisabled: "app/viewer/stage/component-set/disabled",
   componentSetDisabledInspect:
-    "design/canvas/stage/component-set/disabled-inspect",
-  componentSetToolbar: "design/canvas/stage/component-set/toolbar",
-  componentSetToolbarInspect:
-    "design/canvas/stage/component-set/toolbar-inspect",
-  componentSetToolbarBrowse: "design/canvas/stage/component-set/toolbar-browse",
+    "app/viewer/stage/component-set/disabled-inspect",
+  componentSetToolbar: "app/viewer/stage/component-set/toolbar",
+  componentSetToolbarInspect: "app/viewer/stage/component-set/toolbar-inspect",
+  componentSetToolbarBrowse: "app/viewer/stage/component-set/toolbar-browse",
   componentSetToolbarSecondaryBrowse:
-    "design/canvas/stage/component-set/toolbar-secondary-browse",
-  componentSetPrimary: "design/canvas/stage/component-set/toolbar-primary",
-  componentSetSecondary: "design/canvas/stage/component-set/toolbar-secondary",
-  document: "design/canvas/stage/document",
-  documentLightOnly: "design/canvas/stage/document/light-only",
-  documentLoading: "design/canvas/stage/document/loading",
-  documentFailed: "design/canvas/stage/document/failed",
-  catalogue: "design/canvas/stage/catalogue",
-  home: "design/canvas/stage/home",
-  unchanged: "design/canvas/inspect/unchanged",
-  selection: "design/canvas/inspect/selection",
-  selectionToolbar: "design/canvas/inspect/selection/toolbar",
-  selectionPrimary: "design/canvas/inspect/selection/primary",
-  selectionSecondary: "design/canvas/inspect/selection/secondary",
-  sections: "design/canvas/inspect/sections",
-  props: "design/canvas/inspect/props",
-  frames: "design/canvas/inspect/frames",
-  changesCurrent: "design/canvas/changes/current",
-  changesSide: "design/canvas/changes/side-by-side",
-  changesOverlay: "design/canvas/changes/overlay",
-  changesDifference: "design/canvas/changes/difference",
-  changesSwipe: "design/canvas/changes/swipe",
-  added: "design/canvas/outcomes/added",
-  addedChanges: "design/canvas/outcomes/added/changes",
-  addedInspect: "design/canvas/outcomes/added/inspect",
-  addedInspectSheet: "design/canvas/outcomes/added/inspect-sheet",
-  addedWelcome: "design/canvas/outcomes/added/welcome",
-  addedToolbar: "design/canvas/outcomes/added/toolbar",
-  addedPrimary: "design/canvas/outcomes/added/primary",
-  addedSecondary: "design/canvas/outcomes/added/secondary",
+    "app/viewer/stage/component-set/toolbar-secondary-browse",
+  componentSetPrimary: "app/viewer/stage/component-set/toolbar-primary",
+  componentSetSecondary: "app/viewer/stage/component-set/toolbar-secondary",
+  document: "app/viewer/stage/document",
+  documentLightOnly: "app/viewer/stage/document/light-only",
+  documentLoading: "app/viewer/stage/document/loading",
+  documentFailed: "app/viewer/stage/document/failed",
+  catalogue: "app/viewer/stage/catalogue",
+  home: "app/viewer/stage/home",
+  unchanged: "app/viewer/inspect/unchanged",
+  selection: "app/viewer/inspect/selection",
+  selectionProps: "app/viewer/inspect/selection/props",
+  selectionToolbar: "app/viewer/inspect/selection/toolbar",
+  selectionPrimary: "app/viewer/inspect/selection/primary",
+  selectionSecondary: "app/viewer/inspect/selection/secondary",
+  sections: "app/viewer/inspect/sections",
+  props: "app/viewer/inspect/props",
+  frameDetail: "app/viewer/inspect/props/detail",
+  frames: "app/viewer/inspect/frames",
+  changesCurrent: "app/viewer/changes/current",
+  changesSide: "app/viewer/changes/side-by-side",
+  changesOverlay: "app/viewer/changes/overlay",
+  changesDifference: "app/viewer/changes/difference",
+  changesSwipe: "app/viewer/changes/swipe",
+  added: "app/viewer/outcomes/added",
+  addedChanges: "app/viewer/outcomes/added/changes",
+  addedInspect: "app/viewer/outcomes/added/inspect",
+  addedInspectSheet: "app/viewer/outcomes/added/inspect-sheet",
+  addedWelcome: "app/viewer/outcomes/added/welcome",
+  addedToolbar: "app/viewer/outcomes/added/toolbar",
+  addedPrimary: "app/viewer/outcomes/added/primary",
+  addedSecondary: "app/viewer/outcomes/added/secondary",
 } as const;
 
 /**
@@ -75,12 +78,14 @@ export const CANVAS_PAGES = {
   ...SEARCH_PAGES,
   ...EXPLORER_PAGES,
   ...PROPS_PAGES,
+  ...INSTANCE_PAGES,
   ...EVIDENCE_PAGES,
   ...FLOW_PAGES,
   ...BROWSE_PAGES,
   ...LAYERS_PAGES,
   ...STORY_PAGES,
   ...PRESENCE_PAGES,
+  ...KEY_PAGES,
 } as const;
 
 export type CanvasDestination =

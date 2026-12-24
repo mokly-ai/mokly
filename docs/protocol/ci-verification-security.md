@@ -81,6 +81,50 @@ exact-artifact checks.
 Fixture ownership, test concurrency, failure cleanup, and browser shard
 balance follow the separate [suite evidence contract](./ci-suite-evidence.md).
 
+### Download Retries
+
+A short failure of a download source does not fail a job. Only the download
+gets another attempt, never a build, a test, or a job.
+
+- **npm:** Each workflow step that installs npm or the workspace packages runs
+  its npm command once more when the command fails. The retry of npm itself
+  covers a request that fails, but not a response that stops halfway. npm ends
+  a connection that is silent for 60 seconds. A failure that is not a download
+  failure, such as a lockfile that does not match, fails both attempts within
+  seconds. npm itself is downloaded before it is installed, because an install
+  of npm that stops halfway removes the npm that runs it.
+- **Cargo:** Cargo retries each download up to five times. It fetches Git
+  dependencies with the `git` command. Rejected: the Git client that Cargo
+  contains, because it fails on the `103 Early Hints` responses that github.com
+  can send. In a workflow, Git ends a transfer that stays below 1,000 bytes a
+  second for 60 seconds.
+- **Node.js:** `actions/setup-node` downloads Node.js only when the runner image
+  does not hold the version. Each step that asks for an exact version ends after
+  two minutes, and a second step with the same inputs runs when it fails. The
+  second step has no such limit, so a slow download can still pass. A step that
+  asks only for a major version needs no second step, because each runner image
+  holds one. Rejected: a version that every runner image holds, because the
+  images hold different versions and change them without notice. Rejected: a
+  download command in place of the action, because it repeats the work of the
+  action for each platform.
+- **Rust:** Each workflow step that installs a toolchain or a target runs its
+  `rustup` command once more, 60 seconds after the command fails. The pause
+  covers a refused connection, which fails at once, and a short failure of the
+  name lookup. The retry of rustup itself does not cover the release manifest.
+  rustup ends a connection that is silent for 180 seconds. Rejected: a shorter
+  limit for a complete workflow, because the variable that sets it is part of
+  each Rust build cache key.
+- **Zig:** The Linux release tools step downloads Zig with `curl`, which tries a
+  failed download up to five more times, also after a refused connection. It
+  ends a transfer that stays below 1,000 bytes a second for 60 seconds. Each
+  archive must match its pinned checksum. The step has no limit for the complete
+  download, because the download can take minutes and still pass.
+
+Decision: the steps repeat the command or the action inline. Rejected: one
+shared script or local action, because the site build of a pull request and the
+release jobs check out commits that can be older than the workflow file and then
+lack it.
+
 ### Rust Build Cache
 
 Every CI job that runs cargo restores a Rust build cache after it installs the
@@ -122,11 +166,7 @@ The entries that `main` saves stay below the cache budget of the
 [CI timing report](./ci-duration-budgets.md#actions-cache), which keeps
 headroom under the 10 GB limit.
 
-The Rust build cache follows the `main`-only save rule above. Testboxes restore with
-the cache options of the CI viewer, browser, and static-delivery jobs and never
-save, because they run unreviewed local trees, even when their workflow runs on
-`main`. CI saves on GitHub-hosted runners, so no job refreshes the cache that
-Testboxes read. The cache
+The Rust build cache follows the `main`-only save rule above. The cache
 scopes each entry to its branch, so no pull request can change what `main` or
 another pull request restores. A restored cache is the job's private copy.
 Cargo rebuilds every artifact whose inputs differ, so cache state never changes

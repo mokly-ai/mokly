@@ -1,6 +1,6 @@
 /**
- * The viewer's bar while a publication's address is read, as every alias
- * opens it once it resolves. The address names no reference, so the
+ * The viewer's bar while a publication's address is read, which only a link
+ * made outside the app opens. The address names no reference, so the
  * reference trigger is a control whose label the answer decides, which the
  * Wait composition in `folio-chrome.md` draws as a placeholder over its own
  * frame. The project is known, so the rest of the bar is the loaded bar. The
@@ -23,7 +23,7 @@ import {
 import { buttonsIn, controlStates, drawnPage, only } from "./drawn-page";
 
 /** The drawing of a publication's address while its publication is read. */
-const publicationRead = "product/viewer/standalone/publication-loading";
+const publicationRead = "app/viewer/loading/publication";
 
 /**
  * The bar's controls once the project is known, and whether each is
@@ -71,9 +71,11 @@ test("a publication's address waits for its reference in the trigger's own frame
     const placeholder = only(frame, "fo-wait-control");
     assert.equal(attribute(placeholder, "aria-hidden"), "true", where);
     assert.equal(label(frame), "", where);
-    // The state beside it keeps its known word, which names no read.
+    // The pill names no state, and no read gave a commit yet, so only the
+    // chevron stands beside the placeholder.
     const state = only(slot, "fo-top-state");
-    assert.equal(label(state), "Loading", where);
+    assert.equal(label(state), "", where);
+    assert.equal(byClass(state, "mono-value").length, 0, where);
     assert.equal(byClass(state, "fo-pending-label").length, 0, where);
     // The page's one heading names the project alone, and nothing on the
     // page names the branch that the publication will name.

@@ -29,6 +29,7 @@ export function agentBranch(over: Partial<AgentBranch> = {}): AgentBranch {
     projectId: "project",
     name: "jo/london-1234",
     startBranch: "main",
+    adopted: false,
     creator: actor,
     createdAt,
     commits: 0,
@@ -70,6 +71,8 @@ export function agentMessage(sequence: number): AgentSessionEvent {
     actor,
     messageId: `message-${sequence}`,
     body: `Message ${sequence}`,
+    attachments: [],
+    context: null,
   };
 }
 
@@ -82,13 +85,28 @@ export function configuration(
     billing: false,
     github: true,
     previewPassword: null,
+    signUps: true,
+    agentMessages: true,
+    notice: null,
     ...over,
   };
 }
 
+/**
+ * An answer from an older API, which has none of the operator's fields: the
+ * app can read one during a deploy, or after the API rolls back.
+ */
+export function olderConfiguration(): Configuration {
+  const answer: Partial<Configuration> = configuration();
+  delete answer.signUps;
+  delete answer.agentMessages;
+  delete answer.notice;
+  return answer as Configuration;
+}
+
 /** What a deployment that runs branch sandboxes says of agent discovery. */
 export function agentsOn(): DiscoveryAnswer {
-  return discoveryAnswer({ status: "ready", value: configuration() });
+  return discoveryAnswer({ status: "ready", value: configuration() }, true);
 }
 
 /** The leave to look for agent branches that such a deployment gives. */

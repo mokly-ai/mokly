@@ -34,14 +34,15 @@ impl Operation {
     pub fn agent_sessions(self) -> bool {
         matches!(
             self,
-            Self::CreateAgentBranch
-                | Self::SuggestAgentBranchName
+            Self::UploadAgentAttachment
+                | Self::CreateAgentBranch
                 | Self::CreateAgentBranchSession
                 | Self::GetAgentBranch
                 | Self::ListAgentBranches
                 | Self::IssueScreenGrant
                 | Self::ListAgentSessions
                 | Self::GetAgentSession
+                | Self::GetAgentSessionAttachment
                 | Self::GetAgentTurnFileDiff
                 | Self::ListAgentSessionEvents
                 | Self::SendAgentSessionMessage
@@ -51,6 +52,10 @@ impl Operation {
                 | Self::HideAgentSessionTab
                 | Self::ShowAgentSessionTab
                 | Self::ListStartBranches
+                | Self::StartViewSandbox
+                | Self::GetViewSandbox
+                | Self::ReportViewSandboxReader
+                | Self::IssueViewSandboxScreenGrant
         )
     }
 
@@ -81,7 +86,11 @@ impl Operation {
             | Self::RemoveWorkspaceAgentLogin => Some(OptionalConfiguration::AgentLogins),
             Self::CreateAgentBranch
             | Self::CreateAgentBranchSession
-            | Self::SendAgentSessionMessage => Some(OptionalConfiguration::BranchSandboxes),
+            | Self::SendAgentSessionMessage
+            | Self::StartViewSandbox
+            | Self::GetViewSandbox
+            | Self::ReportViewSandboxReader
+            | Self::IssueViewSandboxScreenGrant => Some(OptionalConfiguration::BranchSandboxes),
             _ => None,
         }
     }
@@ -120,6 +129,18 @@ impl Operation {
                 | Self::GetBuild
                 | Self::ListBuildLog
                 | Self::GetShareLink
+                | Self::GetViewSandbox
+        )
+    }
+
+    /// A write that a reader with no credential may send for a public project: the view
+    /// sandbox routes, which need project read access.
+    pub fn anonymous_write(self) -> bool {
+        matches!(
+            self,
+            Self::StartViewSandbox
+                | Self::ReportViewSandboxReader
+                | Self::IssueViewSandboxScreenGrant
         )
     }
 
@@ -168,6 +189,13 @@ impl Operation {
                     | Self::GetPublication
                     | Self::ListScreens
                     | Self::GetShareLink
+                    | Self::ListThreads
+                    | Self::CreateThread
+                    | Self::GetThread
+                    | Self::ResolveThread
+                    | Self::ReplyToThread
+                    | Self::EditComment
+                    | Self::DeleteComment
                     | Self::GetProject
                     | Self::GetProjectBySlug
                     | Self::UpdateProject
@@ -185,18 +213,17 @@ impl Operation {
                     | Self::RemoveProjectGrant
                     | Self::VerifyMagicLink
                     | Self::UpdateAccount
+                    | Self::SendFeedback
                     | Self::AcceptInvitation
             )
     }
 
     pub fn body_limit(self) -> usize {
-        if matches!(
-            self,
-            Self::ReceiveGitHubWebhook | Self::ReceiveBillingWebhook
-        ) {
-            2 * 1024 * 1024
-        } else {
-            16 * 1024
+        match self {
+            Self::UploadAgentAttachment => 64_000_000,
+            Self::SendFeedback => 10_000_000,
+            Self::ReceiveGitHubWebhook | Self::ReceiveBillingWebhook => 2 * 1024 * 1024,
+            _ => 16 * 1024,
         }
     }
 

@@ -34,12 +34,14 @@ interface RemovedArtboardProps {
  * historical frames at one zoom, whose head holds the title tag, the path
  * chip, the Removed status and the quiet label. A page or a document opens
  * as one reading frame. The catalogue and the right panel stay, and the zoom
- * pill and the dock's Fit act on the section.
+ * pill and the dock's Fit act on the section, except on a Markdown document,
+ * which the canvas holds fixed.
  */
 export function PreviousArtboard({
   catalogue,
   compactZoom,
   design,
+  fixed = false,
   frames,
   lightOnly = false,
   overlays,
@@ -56,6 +58,8 @@ export function PreviousArtboard({
   compactZoom: number;
   /** What lies over a frame, such as the note of a view never captured. */
   overlays?: Readonly<Record<string, ReactNode>> | undefined;
+  /** A Markdown document, which the canvas holds fixed, without zoom controls. */
+  fixed?: boolean | undefined;
   /** A document without a dark render, which keeps its light version. */
   lightOnly?: boolean | undefined;
 }) {
@@ -63,17 +67,19 @@ export function PreviousArtboard({
   return (
     <CanvasShell
       catalogue={catalogue}
-      compactZoom={compactZoom}
+      compactZoom={fixed ? undefined : compactZoom}
       design={design}
       entry={record.entry}
+      fixed={fixed}
       panel={panel}
       sheet={sheet}
       tab={tab}
       viewport={viewport}
-      zoom={zoom}
+      zoom={fixed ? undefined : zoom}
     >
       <CanvasStage
         entry={record.entry}
+        fixed={fixed}
         frames={frames}
         overlays={overlays}
         previous={previous}

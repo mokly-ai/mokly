@@ -37,7 +37,7 @@ full-width components stay inspectable through pan and zoom.
 
 The [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) in the Browse
 tab chooses the shown frames. The
-[preview scheme rules](./mokly-shell-device-chrome.md#color-scheme) give the
+[preview scheme rules](./mokly-shell-preview-scheme.md#color-scheme) give the
 standalone Appearance selector and the Dark preview control of an embedded
 host. In the [compact layout](./mokly-shell-device-chrome.md#compact-layout),
 the right panel opens as the panel sheet: a rounded, non-modal sheet with
@@ -62,25 +62,24 @@ follows the
 [Changes and evidence](./mokly-component-inspector-design.md#changes-and-evidence)
 rule. Comparison details use validated reasons, paired prop values, and
 related changed components; they never infer visual explanations from pixels
-or add a banner above the canvas. Usage contains Used by screens and
-components. These lists come from the
+or add a banner above the canvas. The
+[Used by](./mokly-component-inspector-sections.md#used-by) lists come from the
 [entry details](./mokly-entry-details.md#usage-lists): the usage lists
 `usedBy` and `affected` of the family file, and the `relatedComponents` and
 `inputChanges` of the entry. A changed component also exposes Affected
-screens. A current component variant shows its parent's Used by and Affected
-lists, which its family file holds. Its related changed components and input
-changes stay specific to its own views. A removed variant shows its own
-lists. Removed consumers link to their Removed state, which keeps their
-comparison evidence. Lists distinguish direct and transitive use and show
-actual instance and view counts without counting reused flow frames as
-additional screen uses. Empty lists have explicit empty states. The
+screens. A current component variant shows its parent's lists, which its family
+file holds. Its related changed components and input changes stay specific to
+its own views. A removed variant shows its own lists. Removed consumers link
+to their Removed state, which keeps their comparison evidence. Lists
+distinguish direct and transitive use, count the actual instances, and do not
+count reused flow frames as additional screen uses. The
 [inspector design contract](./mokly-component-inspector-design.md) defines the
 shared layout and native mockup behaviour; runtime keyboard focus and Escape
 handling belong to the shell.
 
 The index carries no usage, so no cross-route list is derived from it. Until
-all route details arrive, Usage shows `Loading usage…` with no counts, list
-headings, rows, or empty state. A current component variant waits for its
+all route details arrive, Used by shows `Loading usage…` with no counts, rows,
+or empty state. A current component variant waits for its
 family file, which holds its parent too. A detail that fails to load or is rejected
 leaves the entry unavailable with a retry control under the shell delivery
 contract. Retry preserves the state of the inspector and local edits. Only a
@@ -89,15 +88,15 @@ ready detail with a complete workspace may show the zero-consumer state.
 ## Components In The Screen Inspector
 
 The [Layers tree](./mokly-viewer-layers.md) at the top of Inspect shows the
-registered component instances of one frame's view, from the view's `usage` in
-the entry detail, where they sit among the page's elements. Its
-[head](./mokly-viewer-layers.md#head) holds the count of the instances and
-their components, and the waiting, empty, and unavailable states of that
-usage. A component row of the tree selects its instance on the tree's frame,
+registered component instances of each frame's view, from the view's `usage`
+in the entry detail, where they sit among the page's elements. Its
+[head](./mokly-viewer-layers.md#head) holds the waiting and unavailable states
+of that usage, and the details of a selected frame count its components. A
+component row of the tree selects its instance on the row's frame,
 as a click does under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab).
-Inspect's Selection section then shows the data and the slot references that
-the instance's owner supplies, with a link to its component page. Decision:
+The Props tab of Selection then shows the data and the slot references that
+the instance's owner supplies, and the chip links to its component page. Decision:
 Selection has no Highlight action of its own, because the canvas outlines the
 selected instance and the Highlight components switch highlights every
 registered instance. Unrendered conditional branches do not appear.
@@ -240,11 +239,11 @@ The [Canvas design inventory](./mokly-shell-canvas-inventory.md) depicts the
 variant set, the Browse tab with Highlight components, Inspect with the Layers
 tree and the highlight's nested depth, and the selection. The
 [component design](./mokly-component-design.md) depicts these pages in mobile
-and desktop artboards under `design/canvas/components`: a changed component's
-comparison on its variant set, its Usage and Affected screens, a removed
-variant, screen inspection while usage waits or is unavailable, and Usage that
-loads or failed. The
+and desktop artboards under `app/viewer/components`: a changed component's
+comparison on its variant set, its Used by and Affected lists, a removed
+variant, screen inspection while usage waits or is unavailable, and Used by
+that loads or failed. The
 [controls designs](./mokly-component-controls-design.md) under
-`design/canvas/props` belong to the inspector. Local Serve implements those
-controls. The [shell design](./mokly-shell-design.md#design-mockups) names the
+`app/viewer/props` show the
+[Props tab](./mokly-component-inspector-sections.md#props-tab). The [shell design](./mokly-shell-design.md#design-mockups) names the
 states that the Canvas screens do not draw.

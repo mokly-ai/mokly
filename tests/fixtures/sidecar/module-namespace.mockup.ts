@@ -5,7 +5,6 @@ import map, * as classes from "./exports.module.css";
 export default definePage({
   title: "CSS namespace",
   description: "Runtime class map exports.",
-  relatedDocs: [],
   render: () =>
     JSON.stringify({
       map,

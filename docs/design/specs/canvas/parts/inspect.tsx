@@ -43,8 +43,7 @@ export function WrappingPath({ path }: { path: string }) {
 
 /**
  * The class of a section, and of the section that the panel, or Inspect's
- * details, open scrolled to, as after a selection or once a reader unfolds
- * a section.
+ * details, open scrolled to, as after a selection.
  */
 function sectionClass(base: string, initial: boolean | undefined): string {
   return initial ? `${base} cv-initial` : base;
@@ -83,52 +82,6 @@ export function InspectSection({
 }
 
 /**
- * A folded section of Inspect: a native disclosure whose head names the
- * section and its count where one is known. An unfolded section starts open.
- */
-export function InspectFold({
-  children,
-  count,
-  initial,
-  name,
-  open,
-  title,
-}: {
-  children?: ReactNode;
-  count?: number | undefined;
-  /** The panel opens scrolled to this section. */
-  initial?: boolean | undefined;
-  name: string;
-  /** The section starts unfolded. */
-  open?: boolean | undefined;
-  title: string;
-}) {
-  return (
-    <details
-      className={sectionClass("cv-sec cv-fold", initial)}
-      data-cv-section={name}
-      open={open}
-    >
-      <summary className="cv-sec-head">
-        <span className="cv-fold-title">
-          {title}
-          {count === undefined ? null : (
-            <>
-              {" "}
-              <span className="cv-sec-count">{count}</span>
-            </>
-          )}
-        </span>
-        <CanvasGlyph name="chevron" size={14} />
-      </summary>
-      {children === undefined ? null : (
-        <div className="cv-fold-body">{children}</div>
-      )}
-    </details>
-  );
-}
-
-/**
  * The head of Browse: the entry's title with its kind and its change status,
  * its description, its path and source, and the rest of its Details rows.
  * The catalogue index gives the title, the status, and the rows, so they
@@ -149,7 +102,7 @@ export function InspectHead({
    */
   details?: PendingDetails | undefined;
   entry: CanvasEntry;
-  /** The entry's other Details rows, such as Schemes and Tags. */
+  /** The entry's other Details rows, such as Tags. */
   rows?: ReactNode;
   source: string;
 }) {
@@ -239,7 +192,9 @@ export function InspectSelection({
   return (
     <InspectSection title="Selection">
       {loading ? <ElementDetailsNote status="loading" /> : null}
-      <p className="cv-hint">Click an element on a frame to inspect it.</p>
+      <p className="cv-hint">
+        Click an element on a frame, or select a row in Layers.
+      </p>
     </InspectSection>
   );
 }

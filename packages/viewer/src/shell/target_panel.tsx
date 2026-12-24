@@ -6,9 +6,10 @@
  * An entry that the Changes filter lists has Changes, which holds the
  * stepper, the host's slot, the Compared rail and the comparison details,
  * and no compare modes: a current page's evidence, or the sentences of the
- * entry's reasons and a use case's changed steps. Any other page keeps its
- * evidence in the Browse tab, after the head. An embedded root keeps the
- * Dark preview control of a document's one preview scheme in the head.
+ * entry's reasons and a use case's changed steps. Each page starts its own
+ * evidence, so no page takes over the open cards of another. An embedded root
+ * keeps the Dark preview control of a document's one preview scheme in the
+ * head.
  */
 
 import { useMemo } from "react";
@@ -97,13 +98,11 @@ export function TargetPanel({
   const store = useShellStore();
   const entry = target.entry;
   const listed = store.context.changedEntries?.includes(entry.path) === true;
-  // The Compared rail names the branch point, so the details of the Changes
-  // tab leave out its sentence.
   const changes = listed ? (
     <ChangesTab
       details={
         page ? (
-          <PageEvidence base="" evidence={page} />
+          <PageEvidence evidence={page} key={entry.path} />
         ) : (
           <TargetEvidence
             catalogue={catalogue}
@@ -133,9 +132,6 @@ export function TargetPanel({
             entry={entry}
             status={status ? <ChangeStatus status={status} /> : undefined}
           />
-          {page && !listed ? (
-            <PageEvidence base={context.base} evidence={page} />
-          ) : null}
           {entry.kind === "use-case" && useCase ? (
             <UseCaseFrames
               choice={useCase.choice}

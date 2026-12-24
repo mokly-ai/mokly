@@ -1,8 +1,5 @@
 import type { ArtboardViewport } from "../../../parts/artboards.js";
-import {
-  actionFields,
-  type ActionValues,
-} from "../../parts/component_props.js";
+import type { ActionValues } from "../../parts/component_props.js";
 import { useChosenFrame } from "../../parts/picked_frames.js";
 
 import type { PropsDestination } from "./destinations.js";
@@ -28,8 +25,10 @@ export interface DefaultState {
   pending?: boolean | undefined;
 }
 
-/** The fields that Props counts while it edits Default. */
-const FIELDS = actionFields(DEFAULT_SAVED).length;
+/** Whether the values differ from Default's saved props. */
+function isEdited(values: ActionValues): boolean {
+  return JSON.stringify(values) !== JSON.stringify(DEFAULT_SAVED);
+}
 
 /**
  * The Action's variant set with Default chosen, in one state of an edit:
@@ -55,11 +54,10 @@ export function DefaultStateArtboard({
       panel={
         <ChosenVariantInspect
           chosen="default"
+          edited={isEdited(state.values)}
           frame={frame}
-          props={{
-            count: FIELDS,
-            body: <DefaultEditForm state={state.form} values={state.values} />,
-          }}
+          frames={frames}
+          props={<DefaultEditForm state={state.form} values={state.values} />}
         />
       }
       viewport={viewport}

@@ -10,6 +10,7 @@ import {
   noRouteList,
   paged,
   reads,
+  readTarget,
   routeList,
 } from "./entry-resolution-fixture";
 
@@ -18,6 +19,7 @@ function pullAddress(publishingAllowed = true): ViewerAddress {
     projectId: "project",
     ref: { kind: "pull-request", number: pullRow().number },
     publishingAllowed,
+    viewSandbox: false,
   };
 }
 
@@ -43,17 +45,19 @@ for (const kind of ["branch", "pull-request"] as const) {
           ? { kind, name: "topic" }
           : { kind, number: pullRow().number },
       publishingAllowed: true,
+      viewSandbox: false,
     };
     assert.deepEqual(
       await resolveEntry(address, double, route, discoveryLeave()),
-      {
-        kind: "redirect",
-        publicationId: "ready",
-      },
+      // The address stays on the reference, so it follows the reference as
+      // it moves, and the stage shows the ready target in place.
+      { kind: "publication", publication: readTarget },
     );
     assert.deepEqual(
       calls,
-      kind === "branch" ? ["listAgentSessions", "listBranches"] : [],
+      kind === "branch"
+        ? ["listAgentSessions", "listBranches", "getPublication"]
+        : ["getPublication"],
     );
     assert.equal(routeReads, kind === "branch" ? 0 : 1);
   });
@@ -102,7 +106,7 @@ test("the entry lists pull requests only when the route has not read them", asyn
   assert.deepEqual(calls, ["listPullRequests"]);
 });
 
-test("a closed pull request whose build still runs shows that build, for every plan", async () => {
+test("a closed pull request whose build still runs shows its closed card, for every plan", async () => {
   const running = summary({ state: "queued" });
   for (const publishingAllowed of [true, false]) {
     const { double } = reads();
@@ -113,7 +117,12 @@ test("a closed pull request whose build still runs shows that build, for every p
         routeList([pullRow({ state: "closed", newestBuild: running })]),
         undefined,
       ),
-      { kind: "build", buildId: running.id, route: false },
+      {
+        kind: "unpublished",
+        reference: { kind: "pull-request", number: 14 },
+        closed: "closed",
+        fork: false,
+      },
     );
   }
 });
@@ -159,16 +168,92 @@ test("a branch alias reads its row for every plan from its own branch list", asy
           projectId: "project",
           ref: { kind: "branch", name: "topic" },
           publishingAllowed,
+          viewSandbox: false,
         },
         double,
         route,
         discoveryLeave(),
       ),
-      { kind: "build", buildId: running.id, route: false },
+      // While the plan refuses publishing, the Team card stands for the build.
+      publishingAllowed
+        ? { kind: "build", buildId: running.id, route: false }
+        : {
+            kind: "unpublished",
+            reference: { kind: "branch", name: "topic" },
+            closed: undefined,
+            fork: false,
+          },
     );
     assert.deepEqual(calls, ["listAgentSessions", "listBranches"]);
     assert.equal(asked, false);
   }
+});
+
+test("a project address shows its default branch's ready target in place", async () => {
+  const { double, calls } = reads({
+    branches: [
+      branchRow("main", { latestPublicationId: "ready" }),
+      branchRow("topic", { latestPublicationId: "other" }),
+    ],
+  });
+  assert.deepEqual(
+    await resolveEntry(
+      { projectId: "project", publishingAllowed: true, viewSandbox: false },
+      double,
+      noRouteList,
+      undefined,
+    ),
+    {
+      kind: "publication",
+      publication: readTarget,
+      reference: { kind: "branch", name: "main" },
+    },
+  );
+  assert.deepEqual(calls, ["everyBranch", "getPublication"]);
+});
+
+test("a project address shows the newest ready branch while its default branch has none", async () => {
+  const running = summary({ state: "running" });
+  const { double } = reads({
+    branches: [
+      branchRow("main", { newestBuild: running }),
+      branchRow("topic", { latestPublicationId: "ready" }),
+    ],
+  });
+  assert.deepEqual(
+    await resolveEntry(
+      { projectId: "project", publishingAllowed: true, viewSandbox: false },
+      double,
+      noRouteList,
+      undefined,
+    ),
+    {
+      kind: "publication",
+      publication: readTarget,
+      reference: { kind: "branch", name: "topic" },
+    },
+  );
+});
+
+test("a project address with nothing ready names the branch whose build it shows", async () => {
+  const running = summary({ state: "running" });
+  const { double } = reads({
+    branches: [branchRow("main", { newestBuild: running })],
+  });
+  assert.deepEqual(
+    await resolveEntry(
+      { projectId: "project", publishingAllowed: true, viewSandbox: false },
+      double,
+      noRouteList,
+      undefined,
+    ),
+    {
+      kind: "build",
+      buildId: running.id,
+      route: false,
+      reference: { kind: "branch", name: "main" },
+    },
+  );
 });
 
 test("standalone entry reads the branch list once and offers its default branch", async () => {
@@ -180,7 +265,7 @@ test("standalone entry reads the branch list once and offers its default branch"
     ],
   });
   const entry = await resolveEntry(
-    { projectId: "project", publishingAllowed: true },
+    { projectId: "project", publishingAllowed: true, viewSandbox: false },
     double,
     noRouteList,
     undefined,

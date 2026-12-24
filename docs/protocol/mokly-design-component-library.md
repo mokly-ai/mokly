@@ -2,7 +2,7 @@
 
 ## Components And Saved Examples
 
-Each row defines parent `design/library/{group}/{slug}` and its variant entries under the
+Each row defines parent `viewer/{group}/{slug}` and its variant entries under the
 [variant contract](./mokly-variants.md). Each variant's slug is the table's
 kebab-case name, so its path is the parent's path plus that name, and every
 file name follows the [artifact contract](./mokly-artifact-paths.md). A
@@ -17,25 +17,25 @@ Samples are light-only except the appearance selector and the top bar that
 composes it, whose own subject is the catalogue's appearance: those render in
 both schemes like the Canvas screens, and the outer viewer shows both
 renders under the [preview scheme
-rules](./mokly-shell-device-chrome.md#color-scheme). A dual-scheme sample
+rules](./mokly-shell-preview-scheme.md#color-scheme). A dual-scheme sample
 derives the props whose own subject is the scheme from its render context
 rather than pinning them in its fixture, so the top bar's samples name the
 scheme they rendered for; a fixture sets such a prop only to depict a different
 setting, as the `auto-appearance` sample does.
 
-| Group / slug                  | Variant names                                                                                                                                 |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| chrome / top-bar              | `default`, `search`, `tag-picker`, `auto-appearance`                                                                                          |
-| chrome / catalogue-navigation | `all`, `changes`, `empty`, `drawer`, `loading`, `preparing`, `unavailable`, `variants`, `changed-variants`, `folder-screen`, `changed-member` |
-| chrome / appearance-selector  | `auto`, `light`, `dark`, `compact`                                                                                                            |
-| controls / tag-picker         | `all`, `selected`, `empty`                                                                                                                    |
-| controls / tag-chip           | `default`, `selected`, `inactive`                                                                                                             |
-| controls / change-status      | `unmodified`, `added`, `changed`, `removed`                                                                                                   |
-| controls / external-link      | `storybook`                                                                                                                                   |
-| inspector / metadata-row      | `text`, `code`, `linked`, `tags`                                                                                                              |
-| inspector / prop-field        | `text`, `boolean`, `invalid-number`, `select`, `optional-unset`                                                                               |
-| inspector / layers-tree       | `default`, `element`, `slot`, `hover`, `loading`, `components`, `waiting`, `unavailable`, `deep`, `sheet`                                     |
-| preview / empty-state         | `home`, `missing-route`, `no-changes`                                                                                                         |
+| Group / slug                  | Variant names                                                                                                                                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| chrome / top-bar              | `default`, `auto-appearance`                                                                                                                                                        |
+| chrome / catalogue-navigation | `all`, `changes`, `empty`, `drawer`, `loading`, `preparing`, `unavailable`, `variants`, `changed-variants`, `folder-screen`, `changed-member`, `search`, `tag-search`, `tag-picker` |
+| chrome / appearance-selector  | `auto`, `light`, `dark`, `compact`                                                                                                                                                  |
+| controls / tag-picker         | `all`, `selected`, `empty`                                                                                                                                                          |
+| controls / tag-chip           | `default`, `selected`, `inactive`                                                                                                                                                   |
+| controls / change-status      | `unmodified`, `added`, `changed`, `removed`                                                                                                                                         |
+| controls / external-link      | `storybook`                                                                                                                                                                         |
+| inspector / metadata-row      | `text`, `code`, `linked`, `tags`                                                                                                                                                    |
+| inspector / prop-field        | `text`, `boolean`, `invalid-number`, `select`, `optional-unset`                                                                                                                     |
+| inspector / layers-tree       | `default`, `frame`, `element`, `slot`, `hover`, `loading`, `components`, `waiting`, `unavailable`, `deep`, `sheet`                                                                  |
+| preview / empty-state         | `home`, `missing-route`, `no-changes`                                                                                                                                               |
 
 The [Canvas viewer parts](./mokly-design-component-library-canvas.md) page
 lists the other components.
@@ -53,19 +53,17 @@ paths from the [design-link contract](./mokly-design-links.md), never raw URLs
 or guessed labels. The catalogue's resource and prop limits apply. Controls
 below use text, boolean, number and primitive enum selections only.
 
-1. **Top bar:** an optional query string; available tag records, optional
-   active tag and picker-open flag; explicit navigation destinations; and an
+1. **Top bar:** the brand's destination, the host that fills its slots, and an
    `auto/light/dark` interface appearance that falls back to the render
    context's scheme. It draws no menu, as the shell's bar does. Controls:
-   query, picker-open and appearance. The appearance setting is the
+   host and appearance. The appearance setting is the
    catalogue's own and is the design catalogue's only appearance control. This
    component owns it, so every artboard with a top bar draws it; screens do not
    opt in. The value defaults to the scheme the file was rendered for and is
    overridden only to depict a different setting, as the `auto-appearance`
    sample does.
-   Brand/search structure belongs to this component;
-   it composes the registered picker, chip and appearance selector. Mobile keeps
-   compact branding.
+   The brand belongs to this component, and it composes the registered
+   appearance selector. Mobile keeps compact branding.
 2. **Catalogue navigation:** row records with stable key, label, kind
    `folder/screen/component/flow/page/document/variant`, depth, optional
    count/open/destination, changed mark, and moved flag; a variant row follows
@@ -73,7 +71,10 @@ below use text, boolean, number and primitive enum selections only.
    variant's changed mark and current state; selected destination,
    All/Changes state, changed count and presentation
    `responsive/drawer`, and optional Changes availability
-   `ready/pending/preparing/unavailable`.
+   `ready/pending/preparing/unavailable`; and an optional search with its open
+   and picker-open flags, its query, tag records and optional active tag, and
+   the destinations of its toggle and picker. It composes the registered tag
+   picker.
    Controls: All/Changes, availability and presentation. A `variant` row never
    counts as a folder child. The changed mark is a trailing dot, never an edge
    or rail. A moved row's label ends in `· Moved` and, like a Removed row, it
@@ -129,24 +130,27 @@ below use text, boolean, number and primitive enum selections only.
 10. **External link:** label. Control: label. It renders the package link
     that leaves the catalogue in its form without an address, because a design
     link opens a design entry. It opens nothing and adds no keyboard stop.
-11. **Layers tree:** the frame that the tree lists, or each frame of a
-    phone's frame picker, each with an id and a label; the tree's state; a
+11. **Layers tree:** the frames that the canvas shows, each with an id, a
+    label, a kind `desktop/mobile/frame`, and an optional destination; the id
+    of the current frame; an optional flag that this frame is selected; an
+    optional flag that the compact canvas shows it alone; the optional frames
+    of a phone's frame picker; the state of the current frame's tree; a
     separator flag; and an optional share of the panel's height, from 20 to
     80 percent. The state is waiting, unavailable, or a list with its status
-    `elements/components/loading`, the instance and component counts, and the
-    rows. A row has a kind `component/element/slot`, a depth from 0 to 64, a
+    `elements/components/loading` and the rows. A row has a kind `component/element/slot`, a depth from 0 to 64, a
     name, an optional detail, an optional disclosure `open/closed`, an
     optional state `selected/hover`, and an optional destination. Control:
-    separator. The head names one frame and shows the lines that the
+    separator. The head counts the frames and shows the lines that the
     [Head](./mokly-viewer-layers.md#head) and
     [Frames Without Element Details](./mokly-viewer-layers.md#frames-without-element-details)
-    sections of the Layers page give. A row draws its disclosure, the glyph of
+    sections of the Layers page give. The current frame's row stands open over
+    its rows, and the other frame rows are closed. A row draws its disclosure, the glyph of
     its kind, and its name, which the
     [Rows](./mokly-viewer-layers.md#rows) section of that page gives. The rows
     indent, scroll, and fill as the
     [Layers tree layout](./mokly-viewer-layers-layout.md#indent-and-width)
-    says. A row links to the artboard that shows its component or element
-    selected, or is a picture of itself. The separator is a picture of its
+    says. A row links to the artboard that shows its frame, component, or
+    element selected, or is a picture of itself. The separator is a picture of its
     grip under the tree. With a share, the tree takes up to that share of the
     panel's height. Its samples render light only, in the Canvas palette of
     `@mokly/ui`, as the
@@ -178,6 +182,6 @@ semantic parents (such as a `dl` for prop rows), bounded panel dimensions, and
 enough overflow space for popovers and frames. The host supplies no hidden
 scenario data and no other full-screen component.
 
-| Design family | Required components                                                                                                                                                                     |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Canvas viewer | Top bar, floating panel and phone dock, except on the startup states; frame and panel tabs with an entry; the zoom pill while the canvas holds a section; the other parts a state shows |
+| Design family | Required components                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Canvas viewer | Top bar, floating panel and phone dock, except on the startup states; frame and panel tabs with an entry; the zoom pill while the canvas holds a section that is not fixed; the other parts a state shows |

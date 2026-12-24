@@ -3,21 +3,23 @@
 The public website and documentation live in this repository as the static
 Astro npm workspace `apps/site`. Marketing lives here, not in `packages/app`,
 because the site documents the cloud from the cloud protocol docs and consumes
-the cloud design tokens, while the product app serves only the signed-in
-application and its account routes. The site and app share one
+the cloud design tokens, while the product app serves the application and its
+account routes. The site and app share one
 public origin; the site's explicit first segments take precedence over
 workspace slugs. This document fixes route ownership and links.
+[Product navigation](./product-navigation.md#signed-out-readers) owns who can
+read each application route.
 [Site](./site.md), [Site design](./site-design.md),
 [Site docs](./site-docs.md) and [Site delivery](./site-delivery.md) own the
 implementation contract.
 
 ## Ownership
 
-| Public surface                | Owner          | Routes                                                                                     |
-| ----------------------------- | -------------- | ------------------------------------------------------------------------------------------ |
-| Shared app/site origin        | `apps/site`    | `/`, `/docs/…`, `/changelog`, `/pricing`, `/terms`, `/privacy`, `/complaints`, `/security` |
-| Shared app/site origin        | `packages/app` | `/dashboard`, `/sign-in`, `/sign-up`, `/auth/…`, `/:workspace/:project`                    |
-| Catalogue publication origins | Rust workload  | per-publication sandbox subdomains, see [Viewer](./viewer.md)                              |
+| Public surface                | Owner          | Routes                                                                                                 |
+| ----------------------------- | -------------- | ------------------------------------------------------------------------------------------------------ |
+| Shared app/site origin        | `apps/site`    | `/`, `/docs/…`, `/changelog`, `/gallery`, `/pricing`, `/terms`, `/privacy`, `/complaints`, `/security` |
+| Shared app/site origin        | `packages/app` | `/dashboard`, `/sign-in`, `/sign-up`, `/auth/…`, `/:workspace/:project`                                |
+| Catalogue publication origins | Rust workload  | per-publication sandbox subdomains, see [Viewer](./viewer.md)                                          |
 
 The site is static, makes no API calls and sets no cookies. The app serves no
 marketing content and no documentation; `packages/app` has no static marketing
@@ -36,11 +38,14 @@ and the built output fails the checks.
 
 ## Links From The Site To The App
 
-The site links one application route, `/sign-up`. **Get started** in the
+The site links two kinds of application route. **Get started** in the
 header, the menu and the home hero, and **Create an account** and **Start a
-7-day trial** on the pricing page open it. The site has no **Sign in** link.
-[Site](./site.md#get-started) owns these rules and the link check's exception
-for application routes.
+7-day trial** on the pricing page open `/sign-up`. Each card of the
+[gallery](./site-gallery.md) opens `/:workspace/:project` of one listed public
+project, which a reader with no account can read. The site has no **Sign in**
+link. [Site](./site.md#get-started) owns these rules, and
+[Site delivery](./site-delivery.md#checks) owns the link check's exception for
+application routes.
 
 ## Signed-In Readers
 
@@ -93,7 +98,7 @@ page leads with Open project whether or not the project's default branch is
 publishing, as
 [Viewer build navigation](./viewer-build-navigation.md#project-setting-and-onboarding)
 defines. No other account screen or state adds a contextual site link. Its
-catalogue path is `product/account/project-created`.
+catalogue path is `app/account/project-created`.
 
 The signed-in account menu, and **More** on compact widths, link **Docs** at
 `/docs/` and **Changelog** at `/changelog/`, as
@@ -144,11 +149,13 @@ the site.
 
 ## Mockups
 
-The home, docs, changelog, pricing, Terms, Privacy, Complaints and Security
-screens live in the dogfood catalogue's `Design › Site` folder with stable
-`design/site/*` paths. An eight-step site tour reuses those owning screen
-components. Each screen renders mobile/desktop and light/dark, and the site
-and the mockups share selectors as [Site mockups](./site-mockups.md#mockups)
-requires. Sign-in and sign-up remain product screens under the
+The home, docs, changelog, gallery, pricing, download, Terms, Privacy,
+Complaints and Security screens live in the dogfood catalogue's
+`Marketing site` folder with stable `marketing-site/*` paths. A ten-step site
+tour reuses those owning screen components. Each screen renders mobile/desktop
+and light/dark, and the site and the mockups share selectors as
+[Site mockups](./site-mockups.md#mockups) requires. Sign-in and sign-up remain product screens under the
 `Product › Account` folder, and the pricing screen's plan actions link the
-sign-up screen; see [Product mockups](./product-mockups.md).
+sign-up screen; see [Product mockups](./product-mockups.md). Each card of the
+gallery screen links the viewer's drawing of a signed-out reader,
+`app/viewer/branch/signed-out`.

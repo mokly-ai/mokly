@@ -20,9 +20,11 @@ apply to every resolved file at discovery under the
 
 Public reads and the static output deny an entry source's lexical path and
 its realpath aliases. An entry cannot sit inside a consumer package tree or
-the static output directory. No command writes into the repository except
-`build` into its output directory, which this policy excludes, so no other
-file of the repository is Mokly-owned. The base-side extraction cache and the
+the static output directory. Of the files that commands write into the
+repository, as [No Writes](./mokly-runtime.md#no-writes) lists, this policy
+excludes the static output directory. The skill files of `skills install`
+become files of the user, like any other authored file, so no other file of
+the repository is Mokly-owned. The base-side extraction cache and the
 dependency install cache live outside the repository and never enter the
 inventory or the closure.
 
@@ -109,7 +111,9 @@ including `file`, `dataurl`, `base64`, `binary`, `css`, and `empty`, because
 an imported image or data file can change output and must be watched and
 confined. Under the Vite adapter, a `__mocks__` file that supplies the code of
 a [mocked module](./mokly-vite-adapter-storybook.md#mocks) is such an input
-too. Mokly's own package runtime and installed external dependencies
+too, and so is each repository file that a plugin
+[loads or reports](./mokly-vite-adapter-inputs.md#inputs-and-serve) for a
+module. Mokly's own package runtime and installed external dependencies
 are excluded. Both the logical path and an in-repository realpath alias are
 kept when they differ. A file that is both a source and a referenced public
 file is protected; the consumer emits a separate public artifact. A runtime

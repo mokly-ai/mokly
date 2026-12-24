@@ -1,4 +1,4 @@
-# Shell Canvas Frames, Preview Scheme And Compact Layout
+# Shell Canvas Frames And Compact Layout
 
 Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a route between the variants of a set in the compact layout, the shown frame still keeps the desktop size 1280 × 800, until the phone variant route item (`plans/follow-ups/phone-variant-route-keeps-desktop-size.md`) measures it. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them. With a long host tab label, the dock's controls spill past its end, so Fit can leave a narrow phone's screen, until the long dock label item (`plans/follow-ups/canvas-dock-long-host-label-overflows.md`) lets the label shrink.
 
@@ -63,41 +63,6 @@ side by side, at one zoom.
   Swipe's divider cross a size edge, because one frame then fits both
   versions with one measurement.
 
-## Color Scheme
-
-The interface appearance colours the chrome: the canvas, the panels, the
-section, and each frame's label, size tag and ring. A canvas frame's document
-shows the view of the frame's own scheme, whatever the interface appearance, so
-a screen shows its light and dark views at once. In a standalone catalogue, a
-document's reading frame shows the preview scheme, and a page's reading frame
-shows its one document. An embedded root keeps the preview scheme apart from
-its interface appearance, as
-[mokly-viewer-appearance.md](./mokly-viewer-appearance.md) describes.
-
-- **Control** — a standalone catalogue carries one Appearance selector in the
-  top bar at every width; see
-  [mokly-viewer-appearance.md](./mokly-viewer-appearance.md). An embedded root
-  takes its appearance from the host's `theme`, and keeps a Dark preview
-  control for a view that shows one scheme, only when the catalogue has dark
-  fragments. On the canvas, the
-  [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) turns the Light
-  and Dark frames on and off. Design artboards depict the same top-bar
-  Appearance control.
-- **Frame surface** — a canvas frame paints the opaque preview surface of its
-  own scheme behind its document, from the
-  [preview tokens](./mokly-viewer-palette.md#preview-tokens). Its ring and
-  shadow follow the interface appearance, so its edge stays visible on the
-  canvas in both appearances.
-- **Light-only views** — on the canvas, a screen with no dark view has its
-  Light frames alone, and the Frames filter's Dark toggle reads `Light only`.
-  A use-case step whose screen has no dark view keeps its Light view while
-  Dark is chosen, and its label adds `Light only`. A Markdown document with no
-  dark document keeps its light document in its reading frame under Dark. The
-  reading frame's label then adds `Light only` after the file name, such as
-  `payment-terms.md · Light only`.
-- **Comparisons** — a comparison on a canvas frame compares the views of that
-  frame's viewport and scheme.
-
 ## Responsive Behavior
 
 The shell has one layout breakpoint at **56.25rem (900px)** and one panel step
@@ -119,8 +84,8 @@ frame at a time:
   bottom sheet over the canvas, one at a time, with a grabber and a close
   control named `Close catalogue` or `Close panel`. A sheet spans the shell's
   width and opens at its compact height, or at a host tab's `sheetHeight`, and
-  a host can open the panel's sheet with `showPanel`. Its grabber expands it,
-  and a strip of the canvas stays visible above the expanded sheet.
+  a host can open the panel's sheet with `showPanel` and close it with
+  `hidePanel`. Its grabber expands it, and a strip of the canvas stays visible above the expanded sheet.
 - An entry bar over the top of the canvas names the entry: its title tag, its
   `Component` kind tag, and its change status. A frame picker, a native select
   named `Frame`, stands at the bar's end and lists the entry's shown frames:
@@ -141,8 +106,8 @@ frame at a time:
   set shows the whole set until a selection picks a frame, and then shows that
   frame alone with the picker. A reading frame has no picker. It takes the
   canvas width and reflows its document instead of scaling it.
-- The zoom pill is absent. A pinch zooms the canvas, and the dock's Fit
-  refits the shown frame to the canvas.
+- The zoom pill is absent. A pinch zooms the canvas, and the dock's Fit refits
+  the frame. A [fixed document](./mokly-shell-canvas-stage.md#fixed-document) has neither.
 - Every frame is [active](./mokly-shell-canvas-active-frame.md) in every
   tab, so the wheel and a swipe scroll the shown frame's document without a
   tap first. In Inspect, a frame's page takes no input until the frame applies
@@ -152,7 +117,9 @@ frame at a time:
   `Canvas controls` with 44px targets. It holds Catalogue, which opens the
   catalogue sheet; the right panel's selected tab, Browse, Inspect, Changes,
   or a [host tab](./mokly-viewer-api.md#host-tab), which names what a tap on
-  the frame does and opens the panel sheet; and Fit. The dock's Browse control
+  the frame does and opens the panel sheet; Fit; and, on a device with a fine
+  pointer, the
+  [Keyboard shortcuts](./mokly-shell-key-sheet.md#keyboard-shortcuts-button) button. The dock's Browse control
   draws an open eye. Fit shows only while the canvas holds a section, as the
   [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So while the
   selected entry's preview loads or failed, the dock holds Catalogue and the
@@ -194,9 +161,9 @@ frame at a time:
   sheet, and a sheet's close control closes it.
 - With Highlight components on, the frame draws its highlight also while the
   sheet that holds the switch is closed.
-- The tag picker stops anchoring to the narrow field and drops as a sheet
-  spanning the shell, flush under the bar's bottom border with only its lower
-  corners rounded.
+- The catalogue sheet holds the [search](./mokly-shell-design-search.md), so
+  the top bar has none. A search key opens the sheet with the field focused,
+  and Escape in the field closes the search and leaves the sheet open.
 
 Decision: one frame with a picker, a dock and sheets, not the floating panels
 over a fitted canvas, because a phone has room for one readable frame and its
@@ -244,6 +211,7 @@ distance, the marks' bottom at the sheet, and an entry bar that hides.
 
 - [Shell design contract](./mokly-shell-design.md)
 - [Shell canvas stage](./mokly-shell-canvas-stage.md)
+- [Shell preview scheme](./mokly-shell-preview-scheme.md)
 - [Canvas selection](./mokly-viewer-selection-canvas.md)
 - [Layers tree](./mokly-viewer-layers.md)
 - [Viewer appearance](./mokly-viewer-appearance.md)

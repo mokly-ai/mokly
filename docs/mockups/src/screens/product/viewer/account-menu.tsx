@@ -6,12 +6,12 @@ import type { ViewStyle } from "react-native";
 
 import type { ColorScheme } from "@mokly/mokly";
 
-import { Segmented } from "../../../entries/design/segmented.mockup";
+import { Segmented } from "../../../entries/forms/segmented.mockup";
 import { sample } from "../../../fixtures/product";
 import { site } from "../../../fixtures/site";
 import { Icon } from "../icons";
 
-import { ReaderAvatar } from "./account-trigger";
+import { ReaderAvatar, signInPath } from "./account-trigger";
 import { ShareGlyph } from "./glyphs";
 import { Menu } from "./menu-rows";
 import type { DrawnRow } from "./menu-rows";
@@ -87,7 +87,7 @@ const accountItems: readonly DrawnRow[] = [
     id: "settings",
     label: "Settings",
     glyph: <Icon name="settings" />,
-    to: "product/settings/sections",
+    to: "app/settings/sections",
   },
   {
     id: "docs",
@@ -105,69 +105,98 @@ const accountItems: readonly DrawnRow[] = [
     id: "sign-out",
     label: "Sign out",
     glyph: <Icon name="signOut" />,
-    to: "product/account/sign-in",
+    to: signInPath,
   },
+];
+
+/**
+ * More's account items for a reader who is not signed in: Sign in in place of
+ * Settings and Sign out.
+ */
+const signedOutItems: readonly DrawnRow[] = [
+  {
+    id: "sign-in",
+    label: "Sign in",
+    glyph: <Icon name="account" />,
+    to: signInPath,
+  },
+  ...accountItems.filter((item) => item.href !== undefined),
 ];
 
 /**
  * The account rows that end both menus: who is signed in and the Theme
  * choice, then the menu's own items, Settings, Docs, Changelog and Sign out.
+ * A reader who is not signed in gets the Theme choice, Sign in, Docs and
+ * Changelog.
  */
 function AccountRows({
   scheme,
   instance,
   marked,
+  signedIn = true,
 }: {
   scheme: ColorScheme;
   instance: string;
   marked: boolean;
+  signedIn?: boolean;
 }) {
   return (
     <>
       <div className="fo-canvas-menu-head">
-        <Identity />
+        {signedIn && <Identity />}
         <ThemeChoice scheme={scheme} instance={instance} />
       </div>
       <Menu
         label="Account"
-        rows={accountItems}
+        rows={signedIn ? accountItems : signedOutItems}
         marked={marked ? "settings" : undefined}
       />
     </>
   );
 }
 
+/** More's row of the project, which opens the projects. */
+const projectRow: DrawnRow = {
+  id: "project",
+  label: sample.workspace + " / " + sample.project,
+  glyph: <Icon name="project" />,
+  to: "app/viewer/menus/projects",
+};
+
+/** More's rows of the bar's two actions, History and Share. */
+const actionRows: readonly DrawnRow[] = [
+  {
+    id: "history",
+    label: "History",
+    glyph: <Icon name="history" />,
+    to: "app/viewer/menus/history",
+  },
+  {
+    id: "share",
+    label: "Share",
+    glyph: <ShareGlyph />,
+    to: "app/viewer/menus/share",
+  },
+];
+
 /**
  * More's own rows, above the account rows: the project, History and Share.
- * The package keeps its own search control in the compact bar, so More
- * carries no Search.
+ * The package keeps its search in the catalogue, so More carries no Search.
+ * A reader who is not signed in has no projects to open, so More starts with
+ * History, and no drawing shows what History and Share open for that reader.
  */
-function MoreRows({ marked }: { marked: boolean }) {
+function MoreRows({
+  marked,
+  signedIn,
+}: {
+  marked: boolean;
+  signedIn: boolean;
+}) {
+  const rows = signedIn
+    ? [projectRow, ...actionRows]
+    : actionRows.map(({ id, label, glyph }) => ({ id, label, glyph }));
   return (
-    <Menu
-      label="More"
-      marked={marked ? "project" : undefined}
-      rows={[
-        {
-          id: "project",
-          label: sample.workspace + " / " + sample.project,
-          glyph: <Icon name="project" />,
-          to: "product/viewer/projects",
-        },
-        {
-          id: "history",
-          label: "History",
-          glyph: <Icon name="history" />,
-          to: "product/viewer/history",
-        },
-        {
-          id: "share",
-          label: "Share",
-          glyph: <ShareGlyph />,
-          to: "product/viewer/share",
-        },
-      ]}
-    />
+    <Menu label="More" marked={marked ? rows[0]?.id : undefined} rows={rows} />
   );
 }
 
@@ -198,13 +227,39 @@ export function AccountMenu({ scheme }: { scheme: ColorScheme }) {
   );
 }
 
+/** What More starts with, over a hairline, or nothing. */
+function Lead({ children }: { children: ReactNode }) {
+  if (children === undefined) return null;
+  return (
+    <>
+      {children}
+      <span className="fo-canvas-menu-rule" />
+    </>
+  );
+}
+
 /** More, open under its trigger in a narrow desktop window's compact bar. */
-export function MorePopover({ scheme }: { scheme: ColorScheme }) {
+export function MorePopover({
+  scheme,
+  signedIn = true,
+  lead,
+}: {
+  scheme: ColorScheme;
+  signedIn?: boolean;
+  /** What More starts with, such as the status of the cloud machine. */
+  lead?: ReactNode;
+}) {
   return (
     <Popover label="More">
-      <MoreRows marked />
+      <Lead>{lead}</Lead>
+      <MoreRows marked signedIn={signedIn} />
       <span className="fo-canvas-menu-rule" />
-      <AccountRows scheme={scheme} instance="more-menu" marked={false} />
+      <AccountRows
+        scheme={scheme}
+        instance="more-menu"
+        marked={false}
+        signedIn={signedIn}
+      />
     </Popover>
   );
 }
@@ -213,12 +268,27 @@ export function MorePopover({ scheme }: { scheme: ColorScheme }) {
  * More's rows in the phone's bottom sheet, where each row is a 44px touch
  * target.
  */
-export function MoreSheetRows({ scheme }: { scheme: ColorScheme }) {
+export function MoreSheetRows({
+  scheme,
+  signedIn = true,
+  lead,
+}: {
+  scheme: ColorScheme;
+  signedIn?: boolean;
+  /** What More starts with, such as the status of the cloud machine. */
+  lead?: ReactNode;
+}) {
   return (
     <div className="fo-canvas-menu-body fo-canvas-menu-sheet">
-      <MoreRows marked={false} />
+      <Lead>{lead}</Lead>
+      <MoreRows marked={false} signedIn={signedIn} />
       <span className="fo-canvas-menu-rule" />
-      <AccountRows scheme={scheme} instance="more-sheet" marked={false} />
+      <AccountRows
+        scheme={scheme}
+        instance="more-sheet"
+        marked={false}
+        signedIn={signedIn}
+      />
     </div>
   );
 }

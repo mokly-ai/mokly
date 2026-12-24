@@ -8,10 +8,14 @@ import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
 import { FRAME_LIMIT } from "./transport.js";
 
+/** esbuild also selects a FIFO, a socket, or a device as a file. */
+const loadable = (entry: fs.Dirent) => !entry.isDirectory();
+
 /** Capture file membership without retaining source contents. */
 export async function directoryFiles(
   directory: string,
   limit = FRAME_LIMIT / 2,
+  listed = loadable,
 ): Promise<string[]> {
   const pause = cooperativeYield();
   if (pause) await pause;
@@ -21,7 +25,7 @@ export async function directoryFiles(
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const pause = cooperativeYield();
       if (pause) await pause;
-      if (!entry.isFile() && !entry.isSymbolicLink()) continue;
+      if (!listed(entry)) continue;
       bytes += Buffer.byteLength(JSON.stringify(entry.name)) + 1;
       if (bytes > limit)
         throw new SidecarError(
@@ -100,11 +104,14 @@ export async function resolutionInputs(
   };
 }
 
-export async function directorySnapshots(directories: Iterable<string>) {
+export async function directorySnapshots(
+  directories: Iterable<string>,
+  listed = loadable,
+) {
   const snapshots = new Map<string, string[]>();
   let remaining = FRAME_LIMIT / 2;
   for (const directory of [...directories].sort()) {
-    const names = await directoryFiles(directory, remaining);
+    const names = await directoryFiles(directory, remaining, listed);
     remaining -= Buffer.byteLength(JSON.stringify(names));
     snapshots.set(directory, names);
   }

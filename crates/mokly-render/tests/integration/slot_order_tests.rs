@@ -18,9 +18,9 @@ fn nested_slot_inputs_keep_one_contiguous_order_per_supplier_scope() {
 import React from 'react';
 import {defineComponent,defineScreen} from '@mokly/mokly';
 const schema={type:'object',additionalProperties:false,properties:{}};
-export const box=defineComponent({path:'box',title:'Box',description:'',relatedDocs:[],propSchema:schema,props:{},slots:['children'],render:props=><section>{props.children}</section>});
-export const leaf=defineComponent({path:'leaf',title:'Leaf',description:'',relatedDocs:[],propSchema:schema,props:{},render:()=> <b>Leaf</b>});
-export const screen=defineScreen({path:'screen',title:'Screen',description:'',relatedDocs:[],props:{},render:()=> <box.Component moklyInstance="outer"><leaf.Component moklyInstance="first"/><box.Component moklyInstance="inner"><leaf.Component moklyInstance="last"/></box.Component></box.Component>});
+export const box=defineComponent({path:'box',title:'Box',description:'',propSchema:schema,props:{},slots:['children'],render:props=><section>{props.children}</section>});
+export const leaf=defineComponent({path:'leaf',title:'Leaf',description:'',propSchema:schema,props:{},render:()=> <b>Leaf</b>});
+export const screen=defineScreen({path:'screen',title:'Screen',description:'',props:{},render:()=> <box.Component moklyInstance="outer"><leaf.Component moklyInstance="first"/><box.Component moklyInstance="inner"><leaf.Component moklyInstance="last"/></box.Component></box.Component>});
 "#).unwrap();
     let generation = consumer.generation(consumer.prepare().unwrap());
     let document = generation.render("screen/index.mobile.html").unwrap();

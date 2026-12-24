@@ -148,6 +148,26 @@ export interface paths {
         patch: operations["updateAccount"];
         trace?: never;
     };
+    "/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email a message with its files to the Mokly team.
+         * @description Requires a user credential with `account:write`. A user can send 30 messages in 24 hours. Mokly keeps no copy of the message or its files.
+         */
+        post: operations["sendFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/account/agent-logins": {
         parameters: {
             query?: never;
@@ -1052,6 +1072,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{projectId}/agent-attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload one attachment for a message in a project.
+         * @description A project member or admin can upload any file, including an empty file. The file can hold up to 64,000,000 bytes. A private project on Free receives `plan-required`.
+         */
+        post: operations["uploadAgentAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the bytes of an attachment of an agent session.
+         * @description Any reader of the session can read attachments named by its messages. Other attachment IDs receive `not-found`.
+         */
+        get: operations["getAgentSessionAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff": {
         parameters: {
             query?: never;
@@ -1120,23 +1180,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/projects/{projectId}/agent-branches/name-suggestion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Suggest a free agent branch name for the reader without reserving it. */
-        get: operations["suggestAgentBranchName"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/projects/{projectId}/agent-sessions/{sessionId}/hidden": {
         parameters: {
             query?: never;
@@ -1166,6 +1209,77 @@ export interface paths {
         get: operations["listStartBranches"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/view-sandboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start, resume or return the view sandbox of a branch or an open pull request from the project's repository, at its head or at one commit.
+         * @description Needs project read access. A reader with no credential may start the view sandbox of a public project.
+         */
+        post: operations["startViewSandbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a view sandbox of the project. */
+        get: operations["getViewSandbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/reader": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that a reader shows the view sandbox, while its sandbox starts or runs. The report never starts or resumes a sandbox. */
+        post: operations["reportViewSandboxReader"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/screen-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue one-use access to the live screens of a view sandbox. */
+        post: operations["issueViewSandboxScreenGrant"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1230,7 +1344,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List publication history, optionally filtered by branch or PR. */
+        /** List publication history, optionally filtered by branch or PR, and by the commit that a publication shows. */
         get: operations["listPublications"];
         put?: never;
         /**
@@ -1462,7 +1576,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List threads carried to the selected publication. */
+        /**
+         * List the threads in the scope of a publication.
+         * @description Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.
+         */
         get: operations["listThreads"];
         put?: never;
         post?: never;
@@ -1481,7 +1598,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a screen-anchored thread. */
+        /**
+         * Start a thread on a screen or part of a screen.
+         * @description Requires project member access. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current thread, even with a different body. This includes a thread whose first comment is a tombstone. Deleting the thread releases its key. A later request with that key creates a thread.
+         */
         post: operations["createThread"];
         delete?: never;
         options?: never;
@@ -1496,14 +1616,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a thread and original anchor. */
+        /**
+         * Read a thread with its original anchor and comments.
+         * @description Requires project member access. A bearer also needs `reviews:read`.
+         */
         get: operations["getThread"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Resolve or reopen at the expected version. */
+        /**
+         * Resolve or reopen a thread.
+         * @description Requires project member access and a writable thread. The thread author or a project administrator can resolve or reopen it. A bearer also needs `reviews:write`. Send the latest thread version. Sending the current state and version returns the current thread.
+         */
         patch: operations["resolveThread"];
         trace?: never;
     };
@@ -1516,7 +1642,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reply to an existing thread. */
+        /**
+         * Add a reply to a thread.
+         * @description Requires project member access and a writable thread. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current reply, even with a different body. Deleting the reply releases its key. A later request with that key creates a reply.
+         */
         post: operations["replyToThread"];
         delete?: never;
         options?: never;
@@ -1534,11 +1663,17 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete an authorized comment with an audit tombstone. */
+        /**
+         * Delete a comment.
+         * @description Requires project member access. The author or a project administrator can delete a comment, also on a read-only thread. A bearer also needs `reviews:write`. Send the latest comment version. The first comment becomes a tombstone when replies remain. The thread goes when no comment with text remains.
+         */
         delete: operations["deleteComment"];
         options?: never;
         head?: never;
-        /** Edit an authorized comment at the expected version. */
+        /**
+         * Edit the text of a comment.
+         * @description Requires project member access. The author can edit their comment on a writable thread. A bearer also needs `reviews:write`. Send the latest comment version.
+         */
         patch: operations["editComment"];
         trace?: never;
     };
@@ -1647,6 +1782,28 @@ export interface components {
              */
             buildId: string;
         };
+        /** @description The metadata of one uploaded file. */
+        AgentAttachment: {
+            /**
+             * Format: uuid
+             * @description A new ID for each upload.
+             */
+            attachmentId: string;
+            /** @description The file name after cleaning, or `attachment` when no usable name was given. */
+            name: string;
+            /** @description The media type that the API found from the file bytes. */
+            mediaType: components["schemas"]["AgentAttachmentMediaType"];
+            /**
+             * Format: int64
+             * @description The number of bytes in the file.
+             */
+            sizeBytes: number;
+        };
+        /**
+         * @description A media type that the API can assign to an attachment.
+         * @enum {string}
+         */
+        AgentAttachmentMediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "text/plain; charset=utf-8" | "application/octet-stream";
         AgentBranch: {
             /** Format: uuid */
             id: string;
@@ -1657,6 +1814,8 @@ export interface components {
             projectId: string;
             name: string;
             startBranch: string;
+            /** @description True when the branch existed before its first session, so Mokly did not make it. */
+            adopted: boolean;
             creator: components["schemas"]["AgentSessionActor"];
             /** Format: date-time */
             createdAt: string;
@@ -1677,14 +1836,6 @@ export interface components {
         AgentBranchCreated: {
             branch: components["schemas"]["AgentBranch"];
             session: components["schemas"]["AgentSession"];
-        };
-        /** @description A free branch name for the reader, which nothing reserves. */
-        AgentBranchNameSuggestion: {
-            /**
-             * @description A name of the form {login}/{city}-{suffix} that no agent branch of the project had
-             *     when the API read it.
-             */
-            name: string;
         };
         /** @description The pull request of an agent branch. */
         AgentBranchPullRequest: {
@@ -1770,6 +1921,15 @@ export interface components {
         };
         /** @enum {string} */
         AgentLoginState: "ready" | "refused";
+        /** @description What the stage showed when the starter sent the message. */
+        AgentMessageContext: {
+            /** @description The branch that the stage showed: a valid Git branch name of at most 255 UTF-8 bytes. */
+            branch: string;
+            frame: components["schemas"]["ContextFrame"];
+            /** @description The title of the frame's entry: 1 to 1,024 UTF-8 bytes with no control characters. */
+            screenTitle: string;
+            selection: components["schemas"]["ContextSelection"] | null;
+        };
         /** @description The session allowance of a workspace that cannot start more sandbox time. */
         AgentMinutesSpent: {
             /** @description Plan whose session minutes are spent. */
@@ -1830,10 +1990,11 @@ export interface components {
             creditsSpent: boolean;
         };
         /**
-         * @description Why the branch's sandbox ended: `lost`, or the cause of a failed start.
+         * @description Why the branch's sandbox ended: `lost`, the removal of a paused sandbox,
+         *     or the cause of a failed start.
          * @enum {string}
          */
-        AgentSandboxCause: "lost" | "start-branch-missing" | "clone-failed" | "start-failed" | "no-repository" | "repository-not-selected" | "installation-missing" | "installation-suspended" | "installation-disconnected" | "installation-elsewhere";
+        AgentSandboxCause: "lost" | "idle" | "branch-merged" | "branch-deleted" | "start-branch-missing" | "clone-failed" | "start-failed" | "no-repository" | "repository-not-selected" | "installation-missing" | "installation-suspended" | "installation-disconnected" | "installation-elsewhere";
         /** @description The busy branches whose sandboxes hold both places of a workspace's limit of two. */
         AgentSandboxLimit: {
             /** @description One row for each busy branch that the caller can read, oldest branch first. */
@@ -1938,6 +2099,9 @@ export interface components {
             /** Format: uuid */
             messageId: string;
             body: string;
+            /** @description Attachments in request order. An unattached message has an empty list. */
+            attachments: components["schemas"]["AgentAttachment"][];
+            context: components["schemas"]["AgentMessageContext"] | null;
             /** @enum {string} */
             kind: "message";
         } | {
@@ -2064,14 +2228,20 @@ export interface components {
         AgentSessionTurnFileChange: "added" | "modified" | "deleted" | "renamed" | "untracked";
         /** @enum {string} */
         AgentSessionTurnState: "finished" | "stopped" | "failed";
+        /** @description The original screen, view and part of a thread. */
         Anchor: {
-            /** Format: uuid */
-            publicationId: string;
             /**
-             * @description Entry path. Deferred comment handlers must also refuse device names and a first
-             *     segment of mokly-generated.
+             * Format: uuid
+             * @description Publication where the thread started.
              */
+            publicationId: string;
+            /** @description Entry path of the screen in the origin publication. */
             screenPath: components["schemas"]["EntryPath"];
+            /**
+             * Format: int64
+             * @description Zero-based index of the step. Omit for a screen outside a use case.
+             */
+            stepIndex?: number;
             /**
              * @description Responsive document axis.
              * @enum {string}
@@ -2082,7 +2252,38 @@ export interface components {
              * @enum {string}
              */
             colorScheme: "light" | "dark";
-            elementPath?: string;
+            /** @description Screen, instance or element where the thread started. */
+            part: components["schemas"]["AnchorPart"];
+        };
+        /** @description The part of the screen that the thread refers to. */
+        AnchorPart: {
+            /** @enum {string} */
+            kind: "screen";
+        } | {
+            /** @description Instance key. */
+            key: string;
+            /** @description Component title from the picked frame. */
+            title: string;
+            /** @description Instance ID from the picked frame. */
+            instanceId: string;
+            /** @enum {string} */
+            kind: "instance";
+        } | {
+            owner: components["schemas"]["ElementOwner"] | null;
+            path: number[];
+            /** @description Element tag. */
+            tag: string;
+            /** @description Element ID, or null when absent. */
+            id: string | null;
+            /** @description Element class name, or null when absent. */
+            className: string | null;
+            /**
+             * Format: int64
+             * @description Digest of the element's own text.
+             */
+            text: number;
+            /** @enum {string} */
+            kind: "element";
         };
         ApiKey: {
             /**
@@ -2250,11 +2451,11 @@ export interface components {
         BuildFailure: {
             step: components["schemas"]["BuildStep"];
             /** @enum {string} */
-            cause: "exit" | "upload-rejected" | "unsupported-lockfile" | "unsupported-mokly-version" | "uncommitted-changes" | "output-limit" | "deadline" | "idle" | "plan-required" | "infrastructure" | "repository-unavailable";
+            cause: "exit" | "upload-rejected" | "unsupported-mokly-version" | "uncommitted-changes" | "output-limit" | "deadline" | "idle" | "plan-required" | "infrastructure" | "repository-unavailable";
             /** Format: int32 */
             exitCode: number | null;
         };
-        /** @description Safe eligibility refusal context. */
+        /** @description Safe eligibility refusal context of a cloud build or a view sandbox. */
         BuildIneligible: {
             /** @description Condition the caller can address through CI or another reference. */
             cause: components["schemas"]["IneligibleCause"];
@@ -2369,21 +2570,48 @@ export interface components {
         };
         /** @enum {string} */
         CodeGrantType: "authorization_code";
+        /**
+         * @description Effective document colour scheme.
+         * @enum {string}
+         */
+        ColorScheme: "light" | "dark";
+        /** @description A comment in a thread, including a tombstone for a deleted first comment. */
         Comment: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Comment ID.
+             */
             id: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Author ID. Null for a deleted comment or when the account is gone.
+             */
             authorId: string | null;
-            authorName: string;
+            /** @description Author name. Null for a deleted comment or when the account is gone. */
+            authorName: string | null;
+            /** @description Trimmed plain text. Empty for a deleted comment. */
             body: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Creation time in UTC.
+             */
             createdAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Last edit time in UTC. Equal to `createdAt` for a deleted or never-edited comment.
+             */
             updatedAt: string;
+            /** @description Whether the comment is a tombstone. */
             deleted: boolean;
-            sync: components["schemas"]["Sync"];
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Version of the comment. Each edit raises this value.
+             */
             version: number;
+            /** @description True for the author of a comment with text on a writable thread. A bearer also needs `reviews:write`. */
+            canEdit: boolean;
+            /** @description True for the author and for a project administrator of a comment with text, also on a read-only thread. A bearer also needs `reviews:write`. */
+            canDelete: boolean;
         };
         /** @description The Mokly configurations on the head commit of a repository's default branch. */
         ConfigPaths: {
@@ -2392,7 +2620,10 @@ export interface components {
             /** @description False when the list may leave out a configuration of the commit. */
             complete: boolean;
         };
-        /** @description The public configuration of optional API operations. */
+        /**
+         * @description The public configuration of optional API operations, and the switches and
+         *     the notice that the operator sets while the service runs.
+         */
         Configuration: {
             github: boolean;
             billing: boolean;
@@ -2402,6 +2633,11 @@ export interface components {
                 /** Format: email */
                 account: string;
             } | null;
+            /** @description Whether a person without an account can make one. */
+            signUps: boolean;
+            /** @description Whether a person can send a message to an agent or start a session with one. */
+            agentMessages: boolean;
+            notice: components["schemas"]["OperatorNotice"] | null;
         };
         /**
          * @description Code and checkout description sent by the machine.
@@ -2463,31 +2699,104 @@ export interface components {
             state: string;
             codeVerifier: string;
         };
+        /** @description A registered component, by its entry path and its title. */
+        ContextComponent: {
+            /** @description 1 to 1,024 UTF-8 bytes with no control characters. */
+            path: string;
+            /** @description 1 to 1,024 UTF-8 bytes with no control characters. */
+            title: string;
+        };
+        /** @description The viewer's `ElementRef` of the selected element. */
+        ContextElement: {
+            /** @description Equal to the `screenPath` of the frame. */
+            screenPath: string;
+            /**
+             * Format: int32
+             * @description Equal to the `stepIndex` of the frame.
+             */
+            stepIndex?: number;
+            /** @description Equal to the `viewport` of the frame. */
+            viewport: components["schemas"]["Viewport"];
+            /** @description Equal to the `colorScheme` of the frame. */
+            colorScheme: components["schemas"]["ColorScheme"];
+            owner: components["schemas"]["ElementOwner"] | null;
+            /**
+             * @description The child indexes from the owner region down to the element: 1 to 1,000 indexes, each
+             *     from 0 to 1,000,000.
+             */
+            path: number[];
+            /** @description 1 to 1,024 UTF-8 bytes with no control characters. */
+            tag: string;
+            /** @description 1 to 1,024 UTF-8 bytes with no control characters, or null. */
+            id: string | null;
+            /** @description 1 to 1,024 UTF-8 bytes with no control characters, or null. */
+            className: string | null;
+            /**
+             * Format: int64
+             * @description The own-text digest: an integer from 0 to 4,294,967,295.
+             */
+            text: number;
+        };
+        /** @description The frame of a context, as the viewer's `FrameRef` names it. */
+        ContextFrame: {
+            /** @description The entry path: 1 to 1,024 UTF-8 bytes with no control characters. */
+            screenPath: string;
+            /**
+             * Format: int32
+             * @description The step of a use case.
+             */
+            stepIndex?: number;
+            /** @description The viewport of a screen. A page or a document has none. */
+            viewport?: components["schemas"]["Viewport"];
+            colorScheme: components["schemas"]["ColorScheme"];
+        };
+        /** @description A selected instance, or a selected element with the component that holds it. */
+        ContextSelection: {
+            /** @description The instance key: 64 lowercase hexadecimal characters. */
+            key: string;
+            component: components["schemas"]["ContextComponent"];
+            /** @enum {string} */
+            kind: "instance";
+        } | {
+            element: components["schemas"]["ContextElement"];
+            component: components["schemas"]["ContextComponent"] | null;
+            /** @enum {string} */
+            kind: "element";
+        };
         CreateAgentBranch: {
-            /** @description The branch to start from: a valid Git branch name of at most 255 UTF-8 bytes. */
-            startBranch: string;
+            /**
+             * @description The branch from which Mokly makes a new agent branch: a valid Git branch name of at most
+             *     255 UTF-8 bytes. Give exactly one of `startBranch` and `branch`.
+             */
+            startBranch?: string;
+            /**
+             * @description An existing branch of the linked repository, other than its default branch, that becomes
+             *     the agent branch: a valid Git branch name of at most 255 UTF-8 bytes. Its start branch is
+             *     the default branch. Give exactly one of `startBranch` and `branch`.
+             */
+            branch?: string;
             /** @description Non-empty after trimming whitespace. */
             message: string;
+            /** @description IDs of attachments in message order. Defaults to an empty list. */
+            attachments?: string[];
             /** @description Model of the composer. Defaults to opus. */
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
             effort?: components["schemas"]["AgentEffort"];
-            /**
-             * @description A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps
-             *     it when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in
-             *     lower case, a city of the API's list and four characters from a to z and 0 to 9, and
-             *     no agent branch of the project has it. Else the start makes a new name instead of
-             *     refusing the request.
-             */
-            name?: string;
+            /** @description What the stage showed at the send. A message without it has no context. */
+            context?: components["schemas"]["AgentMessageContext"];
         };
         CreateAgentBranchSession: {
             /** @description Non-empty after trimming whitespace. */
             message: string;
+            /** @description IDs of attachments in message order. Defaults to an empty list. */
+            attachments?: string[];
             /** @description Model of the composer. Defaults to opus. */
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
             effort?: components["schemas"]["AgentEffort"];
+            /** @description What the stage showed at the send. A message without it has no context. */
+            context?: components["schemas"]["AgentMessageContext"];
         };
         CreateGrant: {
             /**
@@ -2513,13 +2822,24 @@ export interface components {
             /** @default 90-days */
             expiresIn: components["schemas"]["KeyEnd"];
         };
+        /** @description Start a thread with its first comment. */
         CreateThread: {
+            /** @description The screen, view and part where the thread starts. */
             anchor: components["schemas"]["Anchor"];
+            /** @description Plain text of 1 to 5,000 characters after trimming surrounding white space. */
             body: string;
         };
         CreateWorkspace: {
             name: string;
             slug: components["schemas"]["WorkspaceSlug"];
+        };
+        /** @description Delete an existing comment. */
+        DeleteComment: {
+            /**
+             * Format: int64
+             * @description Latest version of the comment.
+             */
+            version: number;
         };
         DeleteProject: {
             confirmationName: string;
@@ -2533,6 +2853,31 @@ export interface components {
              * @description Project the caller can open instead of creating another.
              */
             existingProjectId: string;
+        };
+        /** @description The region that contains the anchored element. */
+        ElementOwner: {
+            /** @enum {string} */
+            kind: "root";
+        } | {
+            /** @description Instance key. */
+            key: string;
+            /**
+             * Format: int64
+             * @description Zero-based occurrence of this key and kind in the view.
+             */
+            copy: number;
+            /** @enum {string} */
+            kind: "instance";
+        } | {
+            /** @description Slot key. */
+            key: string;
+            /**
+             * Format: int64
+             * @description Zero-based occurrence of this key and kind in the view.
+             */
+            copy: number;
+            /** @enum {string} */
+            kind: "slot";
         };
         /** @description An entry path with portable segments. Server checks also exclude Windows device names and a first segment of mokly-generated. */
         EntryPath: string;
@@ -2636,7 +2981,7 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
-                reason: "build-ineligible";
+                reason: "build-ineligible" | "view-sandbox-ineligible";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
@@ -2672,11 +3017,20 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
-                reason: "agent-runner-unavailable" | "agent-sandbox-lost" | "agent-sandbox-paused" | "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "scope-missing" | "session-expired" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
+                reason: "agent-messages-paused" | "agent-runner-unavailable" | "agent-sandbox-lost" | "agent-sandbox-paused" | "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "scope-missing" | "session-expired" | "sign-ups-closed" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
             };
+        };
+        FeedbackAttachment: {
+            /** @description File name with one of the extensions png, jpg, jpeg, gif, webp, txt, md or zip. */
+            name: string;
+            /**
+             * Format: byte
+             * @description The bytes of the file in standard base64 with padding.
+             */
+            content: string;
         };
         /**
          * @description The viewport of one frame.
@@ -2693,7 +3047,7 @@ export interface components {
             kind: "build";
         };
         /**
-         * @description Pull request condition that prevents a cloud build.
+         * @description Pull request condition that prevents a cloud build or a view sandbox.
          * @enum {string}
          */
         IneligibleCause: "closed-pull-request" | "fork-pull-request";
@@ -2856,6 +3210,13 @@ export interface components {
             account: string;
             /** Format: date-time */
             login_expires_at: string;
+        };
+        /** @description A short notice of the operator to every signed-in person. */
+        OperatorNotice: {
+            /** @description Changes with each new notice. The app keeps the closed notice closed until it changes. */
+            id: string;
+            /** @description Plain text, never HTML. */
+            text: string;
         };
         /**
          * @description Why the period of an agent pool accepts no overage. The pool names the
@@ -3282,9 +3643,17 @@ export interface components {
             failureCode: ("invalid-bundle" | "unsupported-version" | "too-large" | "unauthorized" | "internal" | "expired" | "superseded") | null;
             /** Format: uri */
             catalogueUrl: string | null;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Null until approvals ship.
+             */
             reviewId: string | null;
             changes: components["schemas"]["Changes"];
+            /**
+             * @description True when the caller has member access and the publication is ready and unexpired.
+             *     The stored pull request state must be neither closed nor merged.
+             *     A bearer also needs `reviews:write`.
+             */
             canComment: boolean;
             pullRequest: components["schemas"]["PublicationPullRequest"] | null;
         };
@@ -3400,7 +3769,9 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** @description Add a comment to a thread. */
         Reply: {
+            /** @description Plain text of 1 to 5,000 characters after trimming surrounding white space. */
             body: string;
         };
         Repository: {
@@ -3439,10 +3810,17 @@ export interface components {
             /** Format: int64 */
             pullRequest: number;
         };
+        /** @description Resolve or reopen an existing thread. */
         ResolveThread: {
-            /** @enum {string} */
+            /**
+             * @description The current state of a thread.
+             * @enum {string}
+             */
             state: "open" | "resolved";
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Latest version of the thread.
+             */
             version: number;
         };
         Review: {
@@ -3523,10 +3901,22 @@ export interface components {
         SendAgentSessionMessage: {
             /** @description Non-empty after trimming whitespace. */
             body: string;
+            /** @description IDs of attachments in message order. Defaults to an empty list. */
+            attachments?: string[];
             /** @description Model of the composer. Defaults to opus. */
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
             effort?: components["schemas"]["AgentEffort"];
+            /** @description What the stage showed at the send. A message without it has no context. */
+            context?: components["schemas"]["AgentMessageContext"];
+        };
+        SendFeedback: {
+            /** @description The message, 1 to 10,000 characters after the server trims it. */
+            message: string;
+            /** @description Path and query of the page that the reader sent the message from. */
+            page: string;
+            /** @description The files of the message, in order, up to 7,000,000 decoded bytes together. */
+            attachments?: components["schemas"]["FeedbackAttachment"][];
         };
         /** @description A message sent to a project socket in one text frame. */
         ServerMessage: components["schemas"]["ServerSignal"] | components["schemas"]["PresenceSignal"] | components["schemas"]["PeerEvent"];
@@ -3609,6 +3999,12 @@ export interface components {
              */
             committedAt: string | null;
         };
+        /** @description The body of the view sandbox start. */
+        StartViewSandbox: {
+            reference: components["schemas"]["ViewSandboxReference"];
+            /** @description The pinned commit that the sandbox checks out, or null for the head of the reference. */
+            commit: string | null;
+        };
         Subscription: {
             /** @enum {string} */
             status: "trialing" | "active" | "past_due" | "canceled" | "unpaid" | "incomplete" | "incomplete_expired" | "paused";
@@ -3636,19 +4032,44 @@ export interface components {
             /** Format: uri */
             url: string | null;
         };
+        /** @description A thread with its original anchor, comments and action permissions. */
         Thread: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Thread ID.
+             */
             id: string;
+            /** @description Branch of the thread's scope. */
+            branch: string;
+            /** @description Original anchor. */
             anchor: components["schemas"]["Anchor"];
-            /** @enum {string} */
+            /**
+             * @description The current state of a thread.
+             * @enum {string}
+             */
             state: "open" | "resolved";
-            /** @enum {string} */
-            currency: "current" | "outdated" | "unverified";
-            comments: components["schemas"]["Comment"][];
-            /** Format: int64 */
+            /** @description The stored pull request state when it makes the thread read-only. Null otherwise. */
+            readOnly: ("merged" | "closed") | null;
+            /** @description Whether the original publication has expired. */
+            originExpired: boolean;
+            /**
+             * Format: int64
+             * @description Version of the thread. Each write to it or a comment in it raises this value.
+             */
             version: number;
-            canResolve: boolean;
+            /**
+             * Format: uuid
+             * @description ID of the member who started the thread. Null when the account is gone.
+             */
+            authorId: string | null;
+            /** @description Name of the member who started the thread. Null when the account is gone. */
+            authorName: string | null;
+            /** @description Comments in creation order, oldest first, with tombstones in place. */
+            comments: components["schemas"]["Comment"][];
+            /** @description True when the caller can write comments and the thread is writable. */
             canReply: boolean;
+            /** @description True when the caller can reply and either is the thread author or has project administration. */
+            canResolve: boolean;
         };
         /** @description A supported form grant on the token endpoint. */
         TokenInput: components["schemas"]["CodeGrantInput"] | components["schemas"]["RefreshGrantInput"];
@@ -3657,12 +4078,15 @@ export interface components {
         UpdateAccount: {
             name: string;
         };
+        /** @description Change the text of an existing comment. */
         UpdateComment: {
+            /** @description Plain text of 1 to 5,000 characters after trimming surrounding white space. */
             body: string;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Latest version of the comment.
+             */
             version: number;
-            /** @description Required when an administrator moderates another author’s comment. */
-            moderationReason?: string;
         };
         UpdateGrant: {
             /** @enum {string} */
@@ -3764,6 +4188,47 @@ export interface components {
              */
             currentVersion: number;
         };
+        /**
+         * @description The live sandbox that shows a project reader a reference, or one commit of it, with no ready
+         *     publication.
+         */
+        ViewSandbox: {
+            /**
+             * Format: uuid
+             * @description The view sandbox ID, the same while its sandbox pauses and resumes. A view sandbox that
+             *     ended gets a new ID at its next start.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description A project identifier.
+             */
+            projectId: string;
+            reference: components["schemas"]["ViewSandboxReference"];
+            /** @description The pinned commit, or null for a view sandbox that follows the head of the reference. */
+            commit: string | null;
+            /** @description The head that the sandbox checked out, or null before its first checkout. */
+            headSha: string | null;
+            /** @description The state of the view sandbox's sandbox, its setup step and its link. */
+            sandbox: components["schemas"]["AgentBranchSandbox"];
+        };
+        /** @description The branch or pull request that a view sandbox shows. */
+        ViewSandboxReference: {
+            /** @description Nonempty branch name with no control characters and at most 255 UTF-8 bytes. */
+            name: string;
+            /** @enum {string} */
+            kind: "branch";
+        } | {
+            /** Format: int64 */
+            number: number;
+            /** @enum {string} */
+            kind: "pull-request";
+        };
+        /**
+         * @description Responsive document axis.
+         * @enum {string}
+         */
+        Viewport: "mobile" | "desktop";
         /**
          * @description Whether anonymous reads are permitted.
          * @enum {string}
@@ -4177,6 +4642,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["User"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    sendFeedback: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendFeedback"];
+            };
+        };
+        responses: {
+            /** @description The mail provider accepted the message. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The daily limit of the user is reached. */
+            429: {
+                headers: {
+                    /** @description Seconds until the user can send another message. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
@@ -6336,6 +6844,81 @@ export interface operations {
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
+    uploadAgentAttachment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description File name in percent-encoded UTF-8. A missing or unusable name becomes attachment. */
+                "X-Mokly-Attachment-Name"?: string;
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Metadata of the new attachment. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentAttachment"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getAgentSessionAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                sessionId: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Raw file bytes. Content-Type is the recorded media type. */
+            200: {
+                headers: {
+                    /** @description The attachment disposition with the file name. */
+                    "Content-Disposition"?: string;
+                    /** @description sandbox */
+                    "Content-Security-Policy"?: string;
+                    /** @description nosniff */
+                    "X-Content-Type-Options"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                    "image/gif": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                    "text/plain; charset=utf-8": string;
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
     getAgentTurnFileDiff: {
         parameters: {
             query?: never;
@@ -6469,30 +7052,6 @@ export interface operations {
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    suggestAgentBranchName: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description A name for the reader's GitHub login that no agent branch of the project had when read. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentBranchNameSuggestion"];
-                };
-            };
-            "4XX": components["responses"]["ErrorResponse"];
-            "5XX": components["responses"]["ErrorResponse"];
-        };
-    };
     hideAgentSessionTab: {
         parameters: {
             query?: never;
@@ -6578,6 +7137,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_StartBranch"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    startViewSandbox: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartViewSandbox"];
+            };
+        };
+        responses: {
+            /** @description The view sandbox, as it starts or runs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewSandbox"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getViewSandbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                viewSandboxId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description View sandbox. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewSandbox"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    reportViewSandboxReader: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+                viewSandboxId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report recorded, or the view sandbox's sandbox is paused or lost. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    issueViewSandboxScreenGrant: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+                viewSandboxId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One-use screen grant. The response uses no-store. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenGrant"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
@@ -6679,6 +7363,8 @@ export interface operations {
             query?: {
                 branch?: string;
                 pullRequest?: number;
+                /** @description Only the publications whose head is this full commit SHA. */
+                commit?: string;
                 cursor?: string;
                 limit?: number;
             };
@@ -6791,7 +7477,7 @@ export interface operations {
                 catalogueScreen?: components["schemas"]["EntryPath"];
                 viewport?: "desktop" | "mobile";
                 scheme?: "light" | "dark";
-                /** @description Reserved; returns `validation-failed` until comments ship. */
+                /** @description A thread the caller can read in the scope of this publication. A malformed or unreadable thread ID, or one outside the publication's scope, returns `validation-failed`. */
                 thread?: string;
             };
             header?: never;
@@ -7078,13 +7764,17 @@ export interface operations {
     listThreads: {
         parameters: {
             query?: {
+                /** @description Filter to one screen by its entry path. */
                 screenPath?: components["schemas"]["EntryPath"];
+                /** @description Filter by the thread's state. Defaults to all states. */
                 state?: "open" | "resolved" | "all";
-                currency?: "current" | "outdated" | "unverified" | "all";
+                /** @description Filter by the anchor's viewport. */
+                viewport?: "mobile" | "desktop";
+                /** @description Filter by the anchor's color scheme. */
+                scheme?: "light" | "dark";
+                /** @description Pass the previous page's next cursor unchanged. */
                 cursor?: string;
                 limit?: number;
-                viewport?: "mobile" | "desktop";
-                scheme?: "light" | "dark";
             };
             header?: never;
             path: {
@@ -7095,7 +7785,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful operation. */
+            /** @description Page of threads with their comments. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7114,6 +7804,11 @@ export interface operations {
             header: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
                 /** @description Reuse this UUID when retrying the same command. */
                 "Idempotency-Key": string;
             };
@@ -7128,7 +7823,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful operation. */
+            /** @description New thread or current thread for the retry key. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -7152,7 +7847,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful operation. */
+            /** @description Current thread. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7171,6 +7866,11 @@ export interface operations {
             header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
             };
             path: {
                 threadId: string;
@@ -7183,7 +7883,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful operation. */
+            /** @description Thread in the requested state. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7202,6 +7902,11 @@ export interface operations {
             header: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
                 /** @description Reuse this UUID when retrying the same command. */
                 "Idempotency-Key": string;
             };
@@ -7216,7 +7921,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful operation. */
+            /** @description New reply or current reply for the retry key. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -7235,6 +7940,11 @@ export interface operations {
             header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
             };
             path: {
                 commentId: string;
@@ -7243,15 +7953,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    /** Format: int64 */
-                    version: number;
-                    moderationReason?: string;
-                };
+                "application/json": components["schemas"]["DeleteComment"];
             };
         };
         responses: {
-            /** @description Successful operation. */
+            /** @description Comment deleted. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -7268,6 +7974,11 @@ export interface operations {
             header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
             };
             path: {
                 commentId: string;
@@ -7280,7 +7991,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful operation. */
+            /** @description Edited comment. */
             200: {
                 headers: {
                     [name: string]: unknown;

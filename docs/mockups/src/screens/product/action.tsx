@@ -4,7 +4,7 @@ import { MockLink } from "@mokly/mokly";
 
 import type { ButtonIcon } from "../../components/button";
 import { HeldTooltip } from "../../components/button-parts";
-import { Button } from "../../entries/design/button.mockup";
+import { Button } from "../../entries/forms/button.mockup";
 
 import { PendingName } from "./placeholders";
 
@@ -62,7 +62,7 @@ export function Action({
   singleLine?: boolean;
   /** The control opens a menu, which assistive technology announces. */
   hasPopup?: "menu";
-  /** Whether the control's menu is open in the drawing. */
+  /** Whether the control's menu or panel shows in the drawing. */
   expanded?: boolean;
   /**
    * A toggle that is on, or a control whose opened part shows now: the

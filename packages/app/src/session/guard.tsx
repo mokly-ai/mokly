@@ -27,40 +27,24 @@ function Frame({ children }: { children: ReactNode }) {
 }
 
 /**
- * Every product route needs the reader signed in. Signing out sends them to the
- * entry screen with this exact location as the destination to resume, so a
- * private deep link returns to itself.
- *
- * While the session read runs, the route draws its destination's wait, because
- * a signed-in reader is the one who usually arrives. Once the read says the
- * reader is signed out, it draws the sign-in screen's wait until sign in
- * replaces it: that is the screen the reader goes to, and the destination is
- * not theirs to open yet.
+ * A route that opens for a signed-in reader and for one who is not signed in.
+ * It waits for the session read, because the read decides what the route
+ * draws, and then draws `children` with the session, or with none for a
+ * signed-out reader.
  */
-export function RequireSession({
+export function WithReader({
   children,
-  returnTo,
   waiting,
 }: {
-  children: (session: Session) => ReactNode;
-  /** Pin the intended route while a preceding client transition settles. */
-  returnTo?: string;
+  children: (session: Session | undefined) => ReactNode;
   /**
    * The destination's waiting layout while the session read runs, with the
    * identity's placeholder in its header.
    */
   waiting: ReactNode;
 }) {
-  const router = useRouter();
   const { state, reload } = useSession();
-
-  useEffect(() => {
-    if (state.status !== "signed-out") return;
-    replaceAddress(router, signInHref(returnTo));
-  }, [state.status, returnTo, router]);
-
   if (state.status === "loading") return <>{waiting}</>;
-  if (state.status === "signed-out") return <SignInWait />;
   if (state.status === "error") {
     return (
       <Frame>
@@ -81,5 +65,50 @@ export function RequireSession({
       </Frame>
     );
   }
-  return <>{children(state.session)}</>;
+  return (
+    <>{children(state.status === "signed-in" ? state.session : undefined)}</>
+  );
+}
+
+/**
+ * Send a signed-out reader to sign in, with this exact location as the
+ * destination to resume, so a private deep link returns to itself. It draws
+ * the sign-in screen's wait until sign in replaces it: that is the screen the
+ * reader goes to, and the destination is not theirs to open yet.
+ */
+export function ToSignIn({
+  returnTo,
+}: {
+  /** Pin the intended route while a preceding client transition settles. */
+  returnTo?: string;
+}) {
+  const router = useRouter();
+  useEffect(() => {
+    replaceAddress(router, signInHref(returnTo));
+  }, [returnTo, router]);
+  return <SignInWait />;
+}
+
+/**
+ * Every product route but the viewer of a public project needs the reader
+ * signed in. Signing out sends them to sign in, as `ToSignIn` does. While the
+ * session read runs, the route draws its destination's wait, because a
+ * signed-in reader is the one who usually arrives.
+ */
+export function RequireSession({
+  children,
+  returnTo,
+  waiting,
+}: {
+  children: (session: Session) => ReactNode;
+  returnTo?: string;
+  waiting: ReactNode;
+}) {
+  return (
+    <WithReader waiting={waiting}>
+      {(session) =>
+        session ? children(session) : <ToSignIn returnTo={returnTo} />
+      }
+    </WithReader>
+  );
 }

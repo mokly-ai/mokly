@@ -42,7 +42,7 @@ function linked(path: string, viewport: Viewport, sheet: string): string {
 }
 
 test("document titles preserve the screen name", () => {
-  const path = "product/viewer/standalone/build/unreadable";
+  const path = "app/viewer/branch/build/unreadable";
   const entry = catalogueEntries().find((record) => record.path === path);
   assert.equal(entry?.title, "Build · Couldn’t load");
   for (const scheme of ["light", "dark"] as const) {
@@ -62,7 +62,7 @@ test("document titles preserve the screen name", () => {
 });
 
 test("static documents carry the React Native Web atomic stylesheet", () => {
-  const { head, body } = generated("product/settings/github/menu", "desktop");
+  const { head, body } = generated("app/settings/github/menu", "desktop");
   const links = head.indexOf('<link rel="stylesheet"');
   assert.ok(links > 0);
   const group = head.indexOf('[stylesheet-group="0"]');
@@ -81,11 +81,11 @@ test("static documents carry the React Native Web atomic stylesheet", () => {
 
 test("static documents keep the theme boundary inside the wrapper and emit Firna CSS first", () => {
   for (const [path, viewport, scheme, palette] of [
-    ["product/settings/project-keys", "desktop", "light", undefined],
-    ["product/viewer/standalone", "mobile", "dark", undefined],
-    ["design/tokens", "mobile", "dark", undefined],
+    ["app/settings/project-keys", "desktop", "light", undefined],
+    ["app/viewer/branch", "mobile", "dark", undefined],
+    ["tokens", "mobile", "dark", undefined],
     [
-      "design/button/primary",
+      "forms/button/primary",
       "desktop",
       "dark",
       "paper-scope component-document",
@@ -134,7 +134,7 @@ test("every document's wrapper uses paper for components and default Canvas for 
 });
 
 test("product documents include the Folio area stylesheets", () => {
-  const path = "product/account/project-created";
+  const path = "app/account/project-created";
   const { head } = generated(path, "desktop");
   for (const sheet of ["folio", "chrome", "inventory"])
     assert.ok(
@@ -146,7 +146,7 @@ test("product documents include the Folio area stylesheets", () => {
 });
 
 test("settings documents reuse the same product stylesheets", () => {
-  const path = "product/settings/project-keys";
+  const path = "app/settings/project-keys";
   const { head, body } = generated(path, "desktop");
   assert.ok(
     head.includes(
@@ -158,11 +158,11 @@ test("settings documents reuse the same product stylesheets", () => {
 
 test("a saved variant's document carries its own title", () => {
   const entry = catalogueEntries().find(
-    (record) => record.path === "design/button/primary",
+    (record) => record.path === "forms/button/primary",
   );
   assert.equal(entry?.title, "Primary");
   for (const scheme of ["light", "dark"] as const) {
-    const { html } = generated("design/button/primary", "mobile", scheme);
+    const { html } = generated("forms/button/primary", "mobile", scheme);
     const document = parse(html);
     for (const tag of ["title", "h1"])
       assert.deepEqual(

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { ApiError } from "../../api/errors";
-import type { Screen, ShareLink } from "../../api/types";
+import type { Screen } from "../../api/types";
 import type { PagedItems } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import type { ViewerSelection } from "../../viewer/host";
@@ -28,114 +28,88 @@ const failure = new ApiError({
   requestId: "request-1",
   status: 503,
 });
-const publicationLink: ShareLink = {
-  url: "https://app.example/publications/p1",
-  access: "public",
-};
+const commit = "76d15b689ce73bad1e39aa6323368134c7785b1e";
+const target = `/acme/shop/branches/topic?commit=${commit}`;
+const origin = "https://app.example";
 const input = {
-  publicationId: "p1",
+  target,
+  origin,
+  live: false,
   comparable: true,
   selection,
+  visibility: "public" as const,
   defaults: { scheme: "light" as const, publication: true },
 };
 
-test("Share hides a held publication link while selected-screen membership loads", () => {
-  const result = shareLinkState(
-    { ...input, walk: { status: "loading" } },
-    {
-      key: "viewer-share:p1:::",
-      state: { status: "ready", value: publicationLink },
-    },
-  );
-  assert.equal(result.request, undefined);
-  assert.deepEqual(result.visible, { status: "loading" });
+/** The end of the address of the one listed screen. */
+const start = "/screens/product/start";
+
+function link(query: string, screenEnd = "") {
+  return `${origin}/acme/shop/branches/topic${screenEnd}?commit=${commit}${query}`;
+}
+
+test("Share waits while selected-screen membership loads", () => {
+  const result = shareLinkState({ ...input, walk: { status: "loading" } });
+  assert.equal(result.screen, undefined);
+  assert.equal(result.link, undefined);
 });
 
-test("a loaded screen requests its view and hides the previous link", () => {
-  for (const { scheme, sharedScheme } of [
-    { scheme: "light", sharedScheme: undefined },
-    { scheme: "dark", sharedScheme: "light" },
+test("Share waits while the address resolves", () => {
+  const result = shareLinkState({
+    ...input,
+    target: undefined,
+    walk: { status: "ready", value: { items: [screen], truncated: false } },
+  });
+  assert.equal(result.link, undefined);
+});
+
+test("a loaded screen adds its screen and its view to the reference at its commit", () => {
+  for (const { scheme, query } of [
+    { scheme: "light", query: "" },
+    { scheme: "dark", query: "&scheme=light" },
   ] as const) {
-    const current = {
+    const result = shareLinkState({
       ...input,
       selection: { ...selection, scheme },
-      walk: {
-        status: "ready" as const,
-        value: { items: [screen], truncated: false },
-      },
-    };
-    const result = shareLinkState(current, {
-      key: "viewer-share:p1:::",
-      state: { status: "ready", value: publicationLink },
+      walk: { status: "ready", value: { items: [screen], truncated: false } },
     });
     assert.equal(result.screen, "product/start");
-    assert.deepEqual(result.request?.selection, {
-      screen: "product/start",
-      viewport: undefined,
-      scheme: sharedScheme,
+    assert.deepEqual(result.link, {
+      url: link(query, start),
+      access: "public",
     });
-    assert.deepEqual(result.visible, { status: "loading" });
-    const ready: Resource<ShareLink> = {
-      status: "ready",
-      value: {
-        url: "https://app.example/publications/p1?catalogueScreen=product%2Fstart",
-        access: "public",
-      },
-    };
-    assert.deepEqual(
-      shareLinkState(current, { key: result.key, state: ready }).visible,
-      ready,
-    );
   }
 });
 
-test("failed or capped screen membership requests only the supported selection", () => {
+test("failed or capped screen membership links only the supported selection", () => {
   const cases: {
     name: string;
     walk: Resource<PagedItems<Screen>>;
-    expected?: string;
+    query: string;
+    path?: string;
   }[] = [
-    { name: "failed", walk: { status: "error", error: failure } },
+    { name: "failed", walk: { status: "error", error: failure }, query: "" },
     {
       name: "capped with selection",
       walk: { status: "ready", value: { items: [screen], truncated: true } },
-      expected: "product/start",
+      query: "",
+      path: start,
     },
     {
       name: "capped without selection",
       walk: { status: "ready", value: { items: [], truncated: true } },
+      query: "",
     },
   ];
-  for (const { name, walk, expected } of cases) {
+  for (const { name, walk, query, path } of cases) {
     const before = structuredClone(selection);
     const result = shareLinkState({ ...input, walk });
-    assert.deepEqual(
-      result.request?.selection,
-      { screen: expected, viewport: undefined, scheme: undefined },
-      name,
-    );
+    assert.equal(result.link?.url, link(query, path), name);
     assert.deepEqual(selection, before, name);
   }
 });
 
-test("Share prepares an unresolved entry and keeps the resolved empty guard", () => {
-  for (const { publication, empty } of [
-    { publication: undefined, empty: false },
-    { publication: false, empty: true },
-  ] as const) {
-    const result = shareLinkState({
-      ...input,
-      publicationId: undefined,
-      defaults: { scheme: "light", publication },
-      walk: { status: "loading" },
-    });
-    assert.equal(result.empty, empty);
-    assert.equal(result.request, undefined);
-    assert.deepEqual(result.visible, { status: "loading" });
-  }
-});
-
-test("sharing a whole publication does not wait for screen membership", () => {
+test("sharing a whole catalogue does not wait for screen membership", () => {
   for (const change of [
     { comparable: false },
     { selection: { ...selection, screen: undefined } },
@@ -145,10 +119,34 @@ test("sharing a whole publication does not wait for screen membership", () => {
       ...change,
       walk: { status: "loading" },
     });
-    assert.deepEqual(result.request?.selection, {
-      screen: undefined,
-      viewport: undefined,
-      scheme: undefined,
-    });
+    assert.deepEqual(result.link, { url: link(""), access: "public" });
   }
+});
+
+test("live screens link the screen that the address names without a screen list", () => {
+  const result = shareLinkState({
+    ...input,
+    target: "/acme/shop/branches/topic",
+    live: true,
+    comparable: false,
+    visibility: "private",
+    walk: { status: "loading" },
+  });
+  assert.equal(result.screen, "product/start");
+  assert.deepEqual(result.link, {
+    url: `${origin}/acme/shop/branches/topic/screens/product/start`,
+    access: "members",
+  });
+});
+
+test("while a thread is open, the link names it beside the screen", () => {
+  const result = shareLinkState({
+    ...input,
+    walk: { status: "ready", value: { items: [screen], truncated: false } },
+    thread: "0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b",
+  });
+  assert.equal(
+    result.link?.url,
+    link("&thread=0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b", start),
+  );
 });

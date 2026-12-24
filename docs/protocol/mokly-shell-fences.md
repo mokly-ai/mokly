@@ -1,6 +1,6 @@
 # Shell Fetch And Fences
 
-Status: A read through the host transport whose body cancel never settles still never settles, until the body cancel item (`plans/follow-ups/catalogue-read-waits-for-body-cancel.md`) ends it. A preview metadata response of the host transport with no final URL still passes the final URL check, until the transport final URL item (`plans/follow-ups/transport-metadata-skips-final-url-check.md`) checks it.
+Status: A preview metadata response of the host transport with no final URL still passes the final URL check, until the transport final URL item (`plans/follow-ups/transport-metadata-skips-final-url-check.md`) checks it.
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the rules that fetch the read model and fence each detail file.
@@ -11,7 +11,7 @@ At start the shell fetches the index, then the family file of the routed
 entry, which holds a parent with all of its variants. A use case also
 needs the family file of each step screen whose views its frames show. These
 files are the route details. The navigation renders when the index arrives.
-Browse's head shows what the index gives at once. The stage, Props, Usage and
+Browse's head shows what the index gives at once. The stage, Props, Used by and
 the text of the head that the details carry wait for all route details, under
 the [inspector design](./mokly-component-inspector-design.md#browse).
 The shell does not request the deployment file `mokly-viewer/deployment.json` on
@@ -50,7 +50,7 @@ shell stops its reads, closes its stream, and reports no later failure.
 An identity, `path`, or `kind` mismatch leaves the entry unavailable with retry. A route
 shows that state only after each of its details has arrived, failed, or been
 replaced. Until then its stage keeps loading, and an embedded host still
-receives the `onError` of each failure at once. Separate delivery for Usage was
+receives the `onError` of each failure at once. Separate delivery for Used by was
 rejected because it adds delivery state without reducing the first load's data.
 A route that still waits for a detail has the replaced delivery status: in both
 hosts its stage keeps the loading state, never the unavailable state, until the

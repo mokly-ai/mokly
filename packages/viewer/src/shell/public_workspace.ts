@@ -61,7 +61,6 @@ function variantStatus(
 
 /**
  * The routed entry's workspace from the index and the route's held details.
- * `base` is the index's branch name; it stays empty when the index names none.
  * Usage rows come from the detail that owns the two lists.
  * The detail's direct reasons reach Details before any comparison loads, when
  * Changes lists the entry.
@@ -72,7 +71,6 @@ export function publicWorkspace(
   entry: WorkspaceData["entry"],
   comparisons = model.comparisonUrl !== null,
   snapshotId?: string,
-  base = "",
 ): WorkspaceData {
   const selected = resolveCatalogueSelection(model, entry.path, snapshotId);
   // The route resolved `entry` in this catalogue, so the lookup finds its
@@ -159,7 +157,6 @@ export function publicWorkspace(
     variants,
     usedBy: workspace?.usedBy ?? [],
     affected: workspace?.affected ?? [],
-    base,
     comparisons,
     comparisonEligible:
       detail?.comparisonEligible ??

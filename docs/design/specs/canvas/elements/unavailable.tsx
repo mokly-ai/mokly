@@ -4,8 +4,8 @@ import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import { WELCOME_INSTANCES } from "../parts/instance_records.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 
-import { elementDesignMetadata } from "./parts/metadata.js";
 import { WelcomeElementStage } from "./parts/stage.js";
 
 /**
@@ -24,7 +24,7 @@ function Unavailable({ viewport }: { viewport: ArtboardViewport }) {
       panel={
         <WelcomeInspect
           design={CANVAS_PAGES.elementUnavailable}
-          initial="selection"
+          initial
           selected="toolbar"
           elementDetails="unavailable"
         />
@@ -37,7 +37,7 @@ function Unavailable({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const elementUnavailableScreen = defineScreen({
-  ...elementDesignMetadata,
+  ...canvasDesignMetadata,
   description:
     "A frame that gives no element details: a click inside the selected Toolbar keeps the component selected. The Layers tree lists component rows alone under the line that says element details are not available for this frame, and the Selection section says the same under its head. The component's props, size, box model, and source stay. On a phone, the Inspect sheet at its first height holds the same tree and section, and the canvas pans the selected Toolbar and its tags above the sheet.",
   ...artboards({
