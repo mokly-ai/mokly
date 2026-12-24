@@ -56,7 +56,7 @@ for (const mode of ["standalone", "embedded"] as const) {
     const root = page.locator(mode === "standalone" ? "html" : "main");
     for (const scheme of ["light", "dark"] as const) {
       const background =
-        scheme === "light" ? "rgb(255, 255, 255)" : "rgb(18, 21, 20)";
+        scheme === "light" ? "rgb(255, 255, 255)" : "rgb(17, 17, 19)";
       await page
         .locator("[data-preview-color-scheme]")
         .evaluateAll((surfaces, value) => {

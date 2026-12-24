@@ -26,7 +26,7 @@ const ACCENT_SOFT =
 test("shell stylesheet stays aligned with the design contract", () => {
   assert.match(STANDALONE_CSS, /--_mokly-private-accent-default: #067a45/);
   assert.match(STANDALONE_CSS, /--mb-added: var\(--mbk-accent-deep\)/);
-  assert.match(STANDALONE_CSS, /--mbk-dark-screen-bg: #121514/);
+  assert.match(STANDALONE_CSS, /--mbk-dark-screen-bg: #111113/);
   assert.match(STANDALONE_CSS, /--mbk-dark-screen-ink: #eef1ef/);
   assert.match(STANDALONE_CSS, /color-scheme: light/);
   assert.match(STANDALONE_CSS, /@media \(width < 56\.25rem\)/);
