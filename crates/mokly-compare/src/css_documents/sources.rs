@@ -33,11 +33,33 @@ pub(crate) struct StyleSources<'a> {
 }
 
 /// Every stylesheet that a document reaches, `@import` chains included.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Sheets {
     pub(crate) routes: BTreeSet<String>,
-    /// Whether a stylesheet is missing, or an `@import` names no local file.
+    /// Whether an `@import` names no local file.
     pub(crate) incomplete: bool,
+}
+
+impl Sheets {
+    /// Add stylesheets and the `@import` chain that the comparison validated for each `.css` file.
+    /// The content of another file stays unread, because no view depends on it.
+    pub(crate) fn follow(
+        &mut self,
+        memo: &dyn ResourceMemo,
+        side: ReviewSide,
+        mut pending: Vec<String>,
+    ) -> Result<()> {
+        while let Some(route) = pending.pop() {
+            if self.routes.contains(&route) {
+                continue;
+            }
+            let fact = memo.fact(side, &route)?;
+            self.incomplete |= fact.unresolved_import;
+            pending.extend(fact.imports);
+            self.routes.insert(route);
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, Default)]
@@ -63,18 +85,8 @@ impl<'a> StyleSources<'a> {
                         || matches!(&region.kind, RegionKind::Ignore { id, .. } if ignored.contains(id)),
                     ..position
                 },
-                Node::Element(element) if element.name == "style" => {
-                    sources.add_style(element, source, position);
-                    continue;
-                }
-                Node::Element(element) if stylesheet_link(element) => {
-                    sources.add_link(element, source, position);
-                    continue;
-                }
                 Node::Element(element) => {
-                    if !position.ignored && !position.template {
-                        sources.add_live_content(element, source);
-                    }
+                    sources.add(element, source, position);
                     Position {
                         head: position.head || element.name == "head",
                         template: position.template || element.name == "template",
@@ -110,38 +122,27 @@ impl<'a> StyleSources<'a> {
         }
     }
 
-    /// Follow the `@import` chain of each stylesheet on one side.
-    pub(crate) fn sheets(&self, memo: &dyn ResourceMemo, side: ReviewSide) -> Result<Sheets> {
-        let mut sheets = Sheets::default();
-        let mut pending: Vec<_> = self
-            .entries
+    /// The stylesheets that the document names directly.
+    pub(crate) fn named_sheets(&self) -> Vec<String> {
+        self.entries
             .iter()
             .filter_map(|entry| match entry {
                 StyleSource::Sheet(route) => Some(route.clone()),
                 StyleSource::Style { .. } => None,
             })
-            .collect();
-        while let Some(route) = pending.pop() {
-            if sheets.routes.contains(&route) {
-                continue;
+            .collect()
+    }
+
+    fn add(&mut self, element: &'a Element, source: &str, position: Position) {
+        if element.name == "style" {
+            if css_type(element) {
+                self.add_style(element, source, position);
             }
-            if route.ends_with(".css") {
-                let fact = memo.fact(side, &route)?;
-                sheets.incomplete |= fact.digest.is_none() || fact.unresolved_import;
-                pending.extend(fact.imports);
-            } else if let Some(bytes) = memo.read(side, &route)? {
-                for target in imports(&String::from_utf8_lossy(&bytes), &route) {
-                    match target {
-                        Some(target) => pending.push(target),
-                        None => sheets.incomplete = true,
-                    }
-                }
-            } else {
-                sheets.incomplete = true;
-            }
-            sheets.routes.insert(route);
+        } else if stylesheet_link(element) {
+            self.add_link(element, source, position);
+        } else if !position.ignored && !position.template {
+            self.add_live_content(element, source);
         }
-        Ok(sheets)
     }
 
     fn add_style(&mut self, element: &'a Element, source: &str, position: Position) {
@@ -159,8 +160,8 @@ impl<'a> StyleSources<'a> {
                 })
                 .collect(),
         };
-        for target in imports(&text, source) {
-            self.add_sheet(target);
+        for import in syntax::leading_imports(&text) {
+            self.add_sheet(local_target(source, &import.value).ok().flatten());
         }
         self.entries.push(StyleSource::Style {
             text,
@@ -210,12 +211,11 @@ impl<'a> StyleSources<'a> {
     }
 }
 
-/// The local target of each `@import` of a stylesheet, or `None` for one that names no local file.
-fn imports(css: &str, source: &str) -> impl Iterator<Item = Option<String>> {
-    syntax::references(css)
-        .into_iter()
-        .filter(|reference| reference.import)
-        .map(move |reference| local_target(source, &reference.value).ok().flatten())
+/// Whether a browser reads a `<style>` element as CSS.
+fn css_type(element: &Element) -> bool {
+    element
+        .get("type")
+        .is_none_or(|kind| kind.is_empty() || kind.eq_ignore_ascii_case("text/css"))
 }
 
 fn stylesheet_link(element: &Element) -> bool {

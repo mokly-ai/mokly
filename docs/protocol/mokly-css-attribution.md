@@ -40,7 +40,8 @@ The analysis runs only for a stylesheet whose bytes differ between the sides
 and that a view's composed document reaches on at least one side: a linked
 stylesheet, a stylesheet that a `<style>` element imports, a transitive
 `@import` chain of either, or a stylesheet that an embedded document reaches in
-these ways. An embedded document is the document that a browser loads for an
+these ways. An `@import` counts only when it comes before every block of its
+`<style>` element and a browser reads that element as CSS. An embedded document is the document that a browser loads for an
 HTML `iframe`, `frame`, `object`, or `embed` element. The analysis never widens
 the set of examined files. A private source, such as an imported `.css` or
 `.module.css` file or a token module, is never analysed and creates no evidence; a source edit that leaves the delivered bundle's bytes

@@ -17,7 +17,7 @@ use crate::error::Result;
 use crate::matching_tree;
 use crate::resource_memo::ResourceMemo;
 
-use self::sources::StyleSources;
+use self::sources::{Sheets, StyleSources};
 
 pub(crate) mod matching;
 mod readers;
@@ -39,6 +39,8 @@ pub(crate) struct CssDocument<'a> {
     pub(crate) source: String,
     pub(crate) tree: Arc<MatchTree>,
     pub(crate) sources: StyleSources<'a>,
+    /// Empty for a move candidate, whose check matches no linked rule.
+    pub(crate) sheets: Sheets,
     /// Every stylesheet that the document reaches, under its name on the current side.
     pub(crate) stylesheets: BTreeSet<String>,
 }
@@ -50,6 +52,7 @@ impl<'a> CssDocument<'a> {
             source: root.source.into(),
             tree: root.tree?.clone(),
             sources: StyleSources::read(root.nodes, root.source, root.ignored),
+            sheets: Sheets::default(),
             stylesheets: BTreeSet::new(),
         })
     }
@@ -65,6 +68,7 @@ impl<'a> CssDocument<'a> {
             )),
             sources: StyleSources::read(&nodes, &source, &BTreeSet::new()).into_owned(),
             source,
+            sheets: Sheets::default(),
             stylesheets: BTreeSet::new(),
         }
     }
@@ -83,12 +87,13 @@ pub(crate) fn collect<'a>(
     let mut visited = BTreeSet::from([ROOT.to_owned()]);
     let mut documents = Vec::new();
     while let Some((mut document, ancestors)) = queue.pop_front() {
+        let named = document.sources.named_sheets();
+        document.sheets.follow(memo, side, named)?;
         document.stylesheets = document
-            .sources
-            .sheets(memo, side)?
+            .sheets
             .routes
-            .into_iter()
-            .map(|route| aliases.get(&route).cloned().unwrap_or(route))
+            .iter()
+            .map(|route| aliases.get(route).unwrap_or(route).clone())
             .collect();
         let mut frames = 0;
         for element in document

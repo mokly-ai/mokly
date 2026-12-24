@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mokly_html::tree::{self, Node, Region, RegionKind};
 use mokly_model::usage::ComponentInputOwner;
 
+use crate::material::paired_ignores;
 use crate::owned_styles;
 
 use super::support::{compare, document, expected, hit, instance, memo, own_pages, record, slot};
@@ -213,10 +214,13 @@ fn a_move_keeps_an_owned_change_that_only_a_renamed_ignore_region_shows() {
         )
     };
     for (id, changed) in [("clock", false), ("renamed", true)] {
+        let sides = [side("clock", "red"), side(id, "blue")];
+        let nodes = sides.each_ref().map(|side| side.tree.as_slice());
         let changes = owned_styles::compare_move(
-            [&side("clock", "red").tree, &side(id, "blue").tree],
+            nodes,
             ["before.html", "after.html"],
             &BTreeMap::new(),
+            &paired_ignores(nodes.map(Some)),
             &memo(),
         )
         .unwrap();

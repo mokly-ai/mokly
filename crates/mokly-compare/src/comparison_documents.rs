@@ -23,21 +23,6 @@ pub(crate) fn prepare(
     transparent: &Transparency,
 ) -> PreparedView {
     let [before, after] = documents(&artifacts);
-    let nodes = [before, after].map(|document| document.map(|document| document.tree.as_slice()));
-    let ignored = paired_ignores(if equal_document {
-        [None, nodes[1]]
-    } else {
-        nodes
-    });
-    let tree = |nodes: &[Node], paths: &BTreeMap<_, _>| {
-        Arc::new(matching_tree::document(nodes, paths, &ignored))
-    };
-    let current = nodes[1].map(|nodes| tree(nodes, &BTreeMap::new()));
-    let trees = if equal_document {
-        [current.clone(), current]
-    } else {
-        [nodes[0].map(|nodes| tree(nodes, paths)), current]
-    };
     let material = match (moved, before, after) {
         (false, Some(_), Some(document))
             if equal_document && instance_policy::same_for(document, transparent) =>
@@ -54,6 +39,20 @@ pub(crate) fn prepare(
             transparent,
         )),
         _ => None,
+    };
+    let nodes = [before, after].map(|document| document.map(|document| document.tree.as_slice()));
+    let ignored = material.as_ref().map_or_else(
+        || paired_ignores(nodes),
+        |material| material.ignored_ids.clone(),
+    );
+    let tree = |nodes: &[Node], paths: &BTreeMap<_, _>| {
+        Arc::new(matching_tree::document(nodes, paths, &ignored))
+    };
+    let current = nodes[1].map(|nodes| tree(nodes, &BTreeMap::new()));
+    let trees = if equal_document {
+        [current.clone(), current]
+    } else {
+        [nodes[0].map(|nodes| tree(nodes, paths)), current]
     };
     PreparedView {
         recorder: None,

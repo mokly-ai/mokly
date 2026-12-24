@@ -23,7 +23,7 @@ pub(crate) fn compare(document: &Composed) -> MaterialComparison {
     MaterialComparison {
         changed: false,
         ignored_only: false,
-        ignored_ids: material::ignores(&document.tree).into_iter().collect(),
+        ignored_ids: material::ignores(&document.tree),
         inputs: incomplete,
         structure: incomplete,
         root_changed: false,

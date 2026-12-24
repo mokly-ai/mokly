@@ -108,6 +108,32 @@ pub fn references(source: &str) -> Vec<Reference> {
     output
 }
 
+/// The imports that can apply to a document: those before the first block of the stylesheet.
+/// A browser ignores an `@import` after a style rule or inside a block.
+pub fn leading_imports(source: &str) -> Vec<Reference> {
+    let may_import = source.contains('\\')
+        || source
+            .as_bytes()
+            .windows(7)
+            .any(|word| word.eq_ignore_ascii_case(b"@import"));
+    if !may_import {
+        return Vec::new();
+    }
+    let tokens = Tokens::new(source);
+    let mut range = tokens.root();
+    let mut end = source.len();
+    while let Some(index) = tokens.next(&mut range) {
+        if matches!(tokens.nodes[index].token, Token::CurlyBracketBlock) {
+            end = tokens.nodes[index].start;
+            break;
+        }
+    }
+    references(&source[..end])
+        .into_iter()
+        .filter(|reference| reference.import)
+        .collect()
+}
+
 /// Keep escaped names on the tokenizer path and reject only impossible references.
 /// Unescaped imports need an adjacent `@`, so `!important` needs no tokenization.
 pub(crate) fn may_have_references(source: &str) -> bool {

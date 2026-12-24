@@ -25,7 +25,8 @@ decision.
 - **Style sources:** the stylesheets that a composed document reaches, with
   their `@import` chains, its owned and ownerless head styles, its authored
   body `<style>` elements outside `template`, and the `style` attributes of
-  its elements. Each side of the document has its own style sources. A body
+  its elements. A `<style>` element whose `type` is not CSS is not a style
+  source. Each side of the document has its own style sources. A body
   `<style>` element is read only for readers: its own changes reach the view
   through the view's content. A `<style>` element or a stylesheet link inside
   a [Review-ignore region](./mokly-changes-serving.md#review-ignore) is not a

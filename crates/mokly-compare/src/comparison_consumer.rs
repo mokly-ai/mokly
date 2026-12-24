@@ -164,9 +164,9 @@ impl ViewConsumer for Consumer<'_> {
             Some(comparison) if comparison.ignored_only => ReviewState::IgnoredOnly,
             _ => ReviewState::Unchanged,
         };
-        let ignored_ids = comparison
-            .as_ref()
-            .map_or_else(Vec::new, |comparison| comparison.ignored_ids.clone());
+        let ignored_ids = comparison.as_ref().map_or_else(Vec::new, |comparison| {
+            comparison.ignored_ids.iter().cloned().collect()
+        });
         let same_document = before_route.is_some()
             && before_route == after_route
             && matches!(&artifacts, [Some(before), Some(after)] if before.bytes == after.bytes);

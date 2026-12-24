@@ -112,14 +112,26 @@ fn an_embedded_stylesheet_matches_its_own_document_and_cannot_match_the_host() {
 
 #[test]
 fn a_stylesheet_that_only_a_style_element_imports_matches_the_importing_document() {
-    let home = |style: &str| {
+    let screen = |attributes: &str, style: &str, rest: &str| {
         format!(
-            "---\ntitle: Home\n---\n<style>{style}</style><p class=\"host\">Home</p><iframe src=\"../../embedded.html\"></iframe>"
+            "---\ntitle: Screen\n---\n<style{attributes}>{style}</style><p class=\"host\">Text</p>{rest}"
         )
     };
     let import = "@import url(../../chain.css);.host{color:var(--x)}";
     let fixture = Fixture::new(&[
-        ("specs/home.screen.html", &home(import)),
+        ("specs/alone.screen.html", &screen("", import, "")),
+        (
+            "specs/framing.screen.html",
+            &screen("", import, "<iframe src=\"../../embedded.html\"></iframe>"),
+        ),
+        (
+            "specs/late.screen.html",
+            &screen("", ".host{color:var(--x)}@import url(../../chain.css);", ""),
+        ),
+        (
+            "specs/typed.screen.html",
+            &screen(" type=\"text/plain\"", import, ""),
+        ),
         (
             "embedded.html",
             "<!doctype html><html><head><link rel=\"stylesheet\" href=\"theme.css\"></head><body><p>Embedded</p></body></html>",
@@ -127,19 +139,56 @@ fn a_stylesheet_that_only_a_style_element_imports_matches_the_importing_document
         ("chain.css", "@import \"theme.css\";"),
         ("theme.css", ".host{margin:1px}:root{--x:red}"),
     ]);
-    for (theme, selector) in [
-        (".host{margin:2px}:root{--x:red}", ".host"),
-        (".host{margin:1px}:root{--x:blue}", ".host"),
+    for theme in [
+        ".host{margin:2px}:root{--x:red}",
+        ".host{margin:1px}:root{--x:blue}",
     ] {
         fixture.edit("theme.css", theme);
         let result = fixture.compare().unwrap();
-        assert_eq!(result.snapshot.changed_entries, ["home"], "{theme}");
-        let rules = &entry(&result, "home").views[0].rules;
-        assert_eq!(rules.len(), 1, "{theme}: {rules:?}");
-        assert_eq!(rules[0].selector, selector, "{theme}");
-        assert_eq!(rules[0].status, RuleStatus::Matched, "{theme}");
-        assert_eq!(rules[0].stylesheet, "static/theme.css", "{theme}");
+        assert_eq!(
+            result.snapshot.changed_entries,
+            ["alone", "framing"],
+            "{theme}"
+        );
+        for path in ["alone", "framing"] {
+            let rules = &entry(&result, path).views[0].rules;
+            assert_eq!(rules.len(), 1, "{path}: {theme}: {rules:?}");
+            assert_eq!(rules[0].selector, ".host", "{path}: {theme}");
+            assert_eq!(rules[0].status, RuleStatus::Matched, "{path}: {theme}");
+            assert_eq!(rules[0].stylesheet, "static/theme.css", "{path}: {theme}");
+        }
     }
+}
+
+#[test]
+fn a_link_inside_an_svg_style_element_supplies_rules() {
+    let fixture = Fixture::new(&[
+        (
+            "specs/home.screen.html",
+            "---\ntitle: Home\n---\n<iframe src=\"../../embedded.html\"></iframe>",
+        ),
+        (
+            "embedded.html",
+            "<!doctype html><html><body><svg><style><foreignObject><link rel=\"stylesheet\" href=\"theme.css\"></foreignObject></style></svg><p class=\"inside\">Text</p></body></html>",
+        ),
+        ("theme.css", ".inside{color:red}"),
+    ]);
+    fixture.edit("theme.css", ".inside{color:blue}");
+    let result = fixture.compare().unwrap();
+    assert_eq!(result.snapshot.changed_entries, ["home"]);
+}
+
+#[test]
+fn a_stylesheet_link_to_another_file_type_is_not_read_for_its_imports() {
+    let fixture = Fixture::new(&[
+        (
+            "specs/home.screen.html",
+            "---\ntitle: Home\n---\n<link rel=\"stylesheet\" href=\"../../styles.txt\"><p>Home</p>",
+        ),
+        ("styles.txt", "@import \"specs/home.screen.html\";"),
+    ]);
+    let result = fixture.compare().unwrap();
+    assert!(result.snapshot.changed_entries.is_empty());
 }
 
 #[test]
@@ -148,6 +197,10 @@ fn a_document_that_a_frame_of_an_embedded_frameset_loads_supplies_rules() {
         (
             "specs/home.screen.html",
             "---\ntitle: Home\n---\n<main class=\"host\"><iframe src=\"../../frameset.html\"></iframe></main>",
+        ),
+        (
+            "specs/foreign.screen.html",
+            "---\ntitle: Foreign\n---\n<svg><iframe src=\"../../framed.html\"></iframe></svg>",
         ),
         (
             "frameset.html",

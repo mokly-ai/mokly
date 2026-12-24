@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use mokly_css::document_readers::DocumentReaders;
 use mokly_css::syntax;
+use mokly_graph::urls::local_target;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::css_documents::CssDocument;
@@ -38,11 +39,29 @@ pub(crate) fn add(
         }
         readers.add_sheet(memo.parse(text.as_bytes()));
     }
-    let Ok(sheets) = sources.sheets(memo, side) else {
-        readers.mark_incomplete();
-        return;
-    };
-    if sources.incomplete
+    let mut sheets = document.sheets.clone();
+    let mut complete = sheets.follow(memo, side, sources.named_sheets()).is_ok();
+    let mut visited = BTreeSet::new();
+    while let Some(route) = sheets.routes.difference(&visited).next().cloned() {
+        if let Ok(Some(bytes)) = memo.read(side, &route) {
+            if !route.ends_with(".css")
+                && let Ok(text) = str::from_utf8(&bytes)
+            {
+                for import in syntax::references(text).iter().filter(|item| item.import) {
+                    complete &= local_target(&route, &import.value)
+                        .ok()
+                        .flatten()
+                        .is_some_and(|target| sheets.follow(memo, side, vec![target]).is_ok());
+                }
+            }
+            readers.add_sheet(memo.parse(&bytes));
+        } else {
+            complete = false;
+        }
+        visited.insert(route);
+    }
+    if !complete
+        || sources.incomplete
         || sheets.incomplete
         || sources
             .uses
@@ -50,12 +69,6 @@ pub(crate) fn add(
             .any(|route| reads_tokens(memo, side, route))
     {
         readers.mark_incomplete();
-    }
-    for route in sheets.routes {
-        match memo.read(side, &route) {
-            Ok(Some(bytes)) => readers.add_sheet(memo.parse(&bytes)),
-            _ => readers.mark_incomplete(),
-        }
     }
 }
 

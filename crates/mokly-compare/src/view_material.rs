@@ -1,6 +1,7 @@
 //! Paired canonical equality and caller-owned instance input signals.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::mem;
 
 use mokly_html::composition::Composed;
 use mokly_html::tree::{self, Node, RegionKind};
@@ -13,7 +14,7 @@ use crate::{instance_impact, instance_inputs};
 pub(crate) struct MaterialComparison {
     pub(crate) changed: bool,
     pub(crate) ignored_only: bool,
-    pub(crate) ignored_ids: Vec<String>,
+    pub(crate) ignored_ids: BTreeSet<String>,
     pub(crate) inputs: bool,
     pub(crate) structure: bool,
     pub(crate) root_changed: bool,
@@ -43,8 +44,7 @@ pub(crate) fn compare(
     let root_changed = material::canonical(root(&before.tree).unwrap_or_default(), &left)
         != material::canonical(root(&after.tree).unwrap_or_default(), &right);
     let instances = instance_impact::collect(&before.tree, &after.tree, &left, &right);
-    let ignored_ids = left.ignored.iter().cloned().collect();
-    left.ignored.clear();
+    let ignored_ids = mem::take(&mut left.ignored);
     right.ignored.clear();
     let ignored_only = !changed
         && material::canonical(&before.tree, &left) != material::canonical(&after.tree, &right);
