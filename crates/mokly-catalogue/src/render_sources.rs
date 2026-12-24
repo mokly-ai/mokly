@@ -36,6 +36,9 @@ pub struct JavaScriptGeneration {
     pub imported_assets: BTreeSet<String>,
     /// Logical module paths and ordered imports, including dependencies.
     pub modules: BTreeMap<String, Vec<String>>,
+    /// The stylesheets that each module imports for a value, such as with `?raw`. Their
+    /// bytes are render inputs, and such an import links no stylesheet.
+    pub value_imports: BTreeMap<String, BTreeSet<String>>,
     /// Files that plugins of a Vite setup loaded or reported while Vite transformed a module.
     /// The list can name a module of the graph too.
     pub plugin_sources: Vec<String>,
@@ -91,6 +94,8 @@ pub struct JavaScriptFolderGraph {
     pub renderers: BTreeMap<String, FolderRenderer>,
     /// Logical modules and their ordered imports in this graph.
     pub modules: BTreeMap<String, Vec<String>>,
+    /// The stylesheets that each module imports for a value in this graph.
+    pub value_imports: BTreeMap<String, BTreeSet<String>>,
     /// Consumed bytes of those modules.
     pub module_digests: BTreeMap<String, Option<String>>,
     /// Logical render inputs of the graph and its imported stylesheets.

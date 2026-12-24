@@ -19,6 +19,7 @@ import {
   viteCssEnabled,
   viteCssModule,
   viteStylesheet,
+  viteStylesheetValue,
 } from "./vite-css-paths.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
 import { recordViteInput } from "./vite-inputs.js";
@@ -191,7 +192,8 @@ export function moklyVitePlugin(
       if (!file) return;
       const confined = await paths.resolve(file);
       await recordViteInput(input, confined);
-      if (inline || !viteStylesheet(confined)) return;
+      if (inline || !viteStylesheet(confined) || viteStylesheetValue(id))
+        return;
       if (
         !viteCssModule(confined) ||
         !viteCssEnabled(params.moduleResolution.loaders, confined)

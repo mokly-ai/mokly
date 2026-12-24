@@ -15,6 +15,7 @@ fn graph(folder: &str) -> JavaScriptFolderGraph {
         roots: BTreeSet::new(),
         renderers: BTreeMap::new(),
         modules: BTreeMap::new(),
+        value_imports: Default::default(),
         module_digests: BTreeMap::new(),
         resolution_digests: BTreeMap::new(),
         class_map_digests: BTreeMap::new(),

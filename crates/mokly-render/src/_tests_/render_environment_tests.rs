@@ -145,5 +145,6 @@ fn preview(path: &str) -> Module {
         digest: None,
         imported_asset: None,
         package_import: None,
+        value_imports: None,
     }
 }

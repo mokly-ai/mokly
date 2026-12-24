@@ -136,6 +136,7 @@ pub(super) fn head(calls: Arc<Mutex<Vec<Call>>>) -> Runtime {
                         let mut reply = result(None, evidence());
                         reply.modules = vec![Module {
                             package_import: None,
+                            value_imports: None,
                             path: "renderer.ts".into(),
                             imports: vec![],
                             digest: None,

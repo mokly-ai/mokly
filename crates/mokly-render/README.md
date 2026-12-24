@@ -536,7 +536,8 @@ view after the edit and counts real process starts and hello calls.
   `DependencyUsage`, also the directories that the framework fallback of
   `@storybook/react` reports.
 - [`src/bundle_styles.rs`](./src/bundle_styles.rs) prepares the CSS Modules
-  class maps of a bundle before `describe`. Under the Vite adapter, it also
+  class maps of a bundle before `describe`. Its `ModuleGraph` skips a CSS Module
+  that modules import only for a value. Under the Vite adapter, it also
   adds the reported inputs of the Vite transforms to the render keys. With
   several Storybook folders, `BundleStyles` keeps the class maps, the named
   bindings, and the inputs of each folder graph apart, and `folder_maps` gives

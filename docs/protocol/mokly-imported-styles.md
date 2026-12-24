@@ -22,6 +22,10 @@ extends [imported CSS configuration](./mokly-configuration-imported-styles.md),
 [assets](./mokly-imported-styles-assets.md), and
 [later graph route](./mokly-imported-styles-graph-routes.md) pages continue it.
 
+The selected file, not the written name, makes an import a stylesheet import,
+as when an alias or a package export selects a `.css` file. Under the Vite
+adapter, a query can select a [stylesheet value](./mokly-vite-adapter-styles.md#stylesheet-values).
+
 An import of a plain `.css` file with the import attribute `{ type: "css" }`,
 a CSS module script, is a stylesheet import like the same import without the
 attribute. Its CSS reaches the document as a document stylesheet, and the

@@ -39,6 +39,7 @@ pub(crate) fn finish(
             class_maps_digest: bundle.lease.class_maps_digest.clone(),
             css_context: lease.side.context.clone(),
             modules: bundle.modules.clone(),
+            value_imports: bundle.value_imports.clone(),
             folder_graphs: bundle.folder_graphs.clone(),
             plugin_sources: bundle.plugin_sources.clone(),
             package_imports: bundle.package_imports.clone(),
