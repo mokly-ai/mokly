@@ -26,6 +26,8 @@ mod unix {
     use mokly_platform::processes::{ProcessGroup, ProcessGroups, SystemProcessGroups};
 
     use crate::process_tree::fixture::Tree;
+    #[cfg(target_os = "linux")]
+    use crate::process_tree::fixture::attach;
     use crate::process_tree::unix_helpers::run_helper;
     #[cfg(target_os = "linux")]
     use crate::process_tree::unix_status::parent;
@@ -119,17 +121,10 @@ mod unix {
         SystemProcessGroups.configure(&mut command).unwrap();
         let mut child = command.spawn().unwrap();
         let mut ready = String::new();
-        BufReader::new(child.stdout.take().unwrap())
-            .read_line(&mut ready)
-            .unwrap();
+        let read = BufReader::new(child.stdout.take().unwrap()).read_line(&mut ready);
+        let tree = attach(child);
+        assert!(read.is_ok(), "readiness failed: {read:?}");
         assert_eq!(ready, "ready\n");
-        let attached = SystemProcessGroups.attach(child);
-        assert!(
-            attached.is_ok(),
-            "attachment failed: {:?}",
-            attached.as_ref().err()
-        );
-        let tree = attached.unwrap();
         tree.kill().unwrap();
         assert_eq!(tree.wait().unwrap().signal(), Some(libc::SIGKILL));
     }
