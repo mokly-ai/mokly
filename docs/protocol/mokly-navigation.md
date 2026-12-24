@@ -118,8 +118,9 @@ latest-wins route transition. The shell resolves the destination in the index
 and renders it; it does not fetch a shell document. The resulting history
 entry has the canonical `/view/<path>/[?fragment=...]` URL, which in a
 standalone shell also names a kept viewport other than Both; the title,
-breadcrumbs, heading, inspector, frames, focus, and status announcement all
-describe the destination. Back and Forward return through those outer route
+breadcrumbs, heading, inspector, focus, and status announcement all describe
+the destination, and so do the frames once their new pages paint, under the
+[canvas frames](./mokly-shell-device-chrome.md#canvas-frames). Back and Forward return through those outer route
 entries. Once React owns a same-origin frame session, that ownership is
 continuous: a `navigation` that the frame sends for a valid marked activation
 during a viewport, scheme, variant, fragment, or route handoff navigates the

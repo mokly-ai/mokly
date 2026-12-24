@@ -1,6 +1,6 @@
 # Shell Canvas Frames And Compact Layout
 
-Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a route between the variants of a set in the compact layout, the shown frame still keeps the desktop size 1280 × 800, until the phone variant route item (`plans/follow-ups/phone-variant-route-keeps-desktop-size.md`) measures it. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them. With a long host tab label, the dock's controls spill past its end, so Fit can leave a narrow phone's screen, until the long dock label item (`plans/follow-ups/canvas-dock-long-host-label-overflows.md`) lets the label shrink.
+Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a route between the variants of a set in the compact layout, the shown frame still keeps the desktop size 1280 × 800, until the phone variant route item (`plans/follow-ups/phone-variant-route-keeps-desktop-size.md`) measures it. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them. With a long host tab label, the dock's controls spill past its end, so Fit can leave a narrow phone's screen, until the long dock label item (`plans/follow-ups/canvas-dock-long-host-label-overflows.md`) lets the label shrink. The private plan Smooth screen switch (`plans/smooth-screen-switch.md` of `mokly-ai/mokly-cloud`) builds the late frame, its status, and the entry bar and Fit before the detail arrives in Milestone 3 (`plans/smooth-screen-switch.md#milestone-3-the-section-from-the-index`), and the frames that keep their old pages between two screens in Milestone 4 (`plans/smooth-screen-switch.md#milestone-4-frames-that-stay-between-screens`). Until then, each frame starts empty at a switch.
 
 ## Canvas Frames
 
@@ -62,6 +62,36 @@ side by side, at one zoom.
   component a wide frame, and not each version at its own size, which makes
   Swipe's divider cross a size edge, because one frame then fits both
   versions with one measurement.
+- **Loading** — at a switch between two screens, each frame keeps its old page
+  until its new page paints. A frame matches the frame of the previous screen
+  with the same viewport and scheme. Every other frame starts empty: a frame
+  with no match, each frame of a first page load, and each frame of a switch
+  to or from a component, a use case or a document. The highlights, the markers and the selection of the old page
+  clear at the switch.
+- **Late frame** — a canvas frame is late when its page is not ready one
+  second after the switch, or after a later load of it starts. A wait before
+  the load, such as a deployment check, counts. A late frame dims the page that it shows,
+  such as its old page, under the veil of a
+  [dimmed frame](./mokly-shell-canvas-active-frame.md#dimmed-frames), and a
+  small `Loading…` note stands in its middle, in the style of the frame's
+  error note. A late frame with no earlier page shows the note alone, with no
+  veil. This holds in every layout and for the active frame. While a shown
+  frame is late, the stage has one status for screen readers,
+  `Loading preview…`. The notes are hidden from assistive technology. A
+  loading or late frame takes no input, under
+  [Page Without Input](./mokly-shell-canvas-active-frame.md#page-without-input).
+
+Decision by Cal on 2026-12-24: the frames stay between two screens, as in a
+browser navigation, because a new frame for each screen is blank for the whole
+load. Decision by Cal on 2026-12-24: a late frame dims under a note, so the
+reader does not take the old page for the new screen. Rejected: `Loading…` in
+the frame's label, which leaves the old page clear and has no room beside a
+narrow mobile frame's name; a moving placeholder, which changes the frame
+twice; `Loading…` in the section head, which does not say which frame is late;
+and the note over a clear old page, which reads more like the new screen. The
+limit is one second, because a shorter limit brings back a flash on a normal
+connection. The stage has one status, because four frames would announce the
+same words four times.
 
 ## Responsive Behavior
 
@@ -91,8 +121,8 @@ frame at a time:
   named `Frame`, stands at the bar's end and lists the entry's shown frames:
   for a screen, the frames of both viewports in the schemes that the Frames
   filter shows. A use case's picker lists its steps by number and title, such
-  as `1 · Welcome`. The bar and its picker stay while the selected entry's
-  preview loads or failed.
+  as `1 · Welcome`. The bar and its picker show at once from the catalogue
+  index, and they stay after the entry's detail failed.
 - The canvas shows the picked frame alone, large enough to read. The
   selection's viewport and scheme name a screen's picked frame, and a pick
   sets them. A screen opens on its frame of the selection's viewport, Mobile
@@ -121,9 +151,9 @@ frame at a time:
   pointer, the
   [Keyboard shortcuts](./mokly-shell-key-sheet.md#keyboard-shortcuts-button) button. The dock's Browse control
   draws an open eye. Fit shows only while the canvas holds a section, as the
-  [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So while the
-  selected entry's preview loads or failed, the dock holds Catalogue and the
-  selected tab. With nothing selected, the dock holds Catalogue alone. The
+  [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So after the
+  selected entry's detail failed, and while a removed entry's previous version
+  loads or failed, the dock holds Catalogue and the selected tab. With nothing selected, the dock holds Catalogue alone. The
   dock hides while a sheet is open. Decision: the dock names the selected tab
   alone, not each host tab, so it fits a narrow phone; the sheet lists all.
 - A tap in the Browse tab acts on the page, and a tap in Inspect selects, under

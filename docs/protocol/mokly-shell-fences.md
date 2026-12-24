@@ -1,6 +1,6 @@
 # Shell Fetch And Fences
 
-Status: A preview metadata response of the host transport with no final URL still passes the final URL check, until the transport final URL item (`plans/follow-ups/transport-metadata-skips-final-url-check.md`) checks it.
+Status: A preview metadata response of the host transport with no final URL still passes the final URL check, until the transport final URL item (`plans/follow-ups/transport-metadata-skips-final-url-check.md`) checks it. The stage still waits for the route details until the private plan Smooth screen switch (`plans/smooth-screen-switch.md` of `mokly-ai/mokly-cloud`) draws the section from the index in Milestone 3 (`plans/smooth-screen-switch.md#milestone-3-the-section-from-the-index`). The frames keep their old pages during a deployment check and after a replaced catalogue only from Milestone 4 (`plans/smooth-screen-switch.md#milestone-4-frames-that-stay-between-screens`) of that plan.
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the rules that fetch the read model and fence each detail file.
@@ -11,9 +11,12 @@ At start the shell fetches the index, then the family file of the routed
 entry, which holds a parent with all of its variants. A use case also
 needs the family file of each step screen whose views its frames show. These
 files are the route details. The navigation renders when the index arrives.
-Browse's head shows what the index gives at once. The stage, Props, Used by and
-the text of the head that the details carry wait for all route details, under
-the [inspector design](./mokly-component-inspector-design.md#browse).
+Browse's head shows what the index gives at once. Props, Used by and the text
+of the head that the details carry wait for all route details, under the
+[inspector design](./mokly-component-inspector-design.md#browse). The stage
+does not wait for them: it draws the section from the index, and its frames
+load beside the route details, under the
+[canvas stage](./mokly-shell-canvas-stage.md#section).
 The shell does not request the deployment file `mokly-viewer/deployment.json` on
 the first load. On in-shell navigation it commits the route from the index at
 once and fetches the destination's details. A static catalogue requests the file
@@ -21,7 +24,8 @@ with each detail request of that navigation, and before it opens a comparison or
 a removed entry. It requests the file again on each change of the shown views or
 the mode of an open comparison, once for each change and not for each row. It
 also requests the file on the first in-shell navigation to a screen whose family
-file arrived with another entry, and its stage waits for the check. An embedded
+file arrived with another entry. The frames of that screen keep their old
+pages during the check, and they load the new pages after it. An embedded
 viewer makes this request only when it fetched the index from a URL. Each check
 uses the catalogue origin root. An unreadable or missing file changes nothing.
 
@@ -49,12 +53,13 @@ viewer following Serve reloads the index with the same selection. The replaced
 shell stops its reads, closes its stream, and reports no later failure.
 An identity, `path`, or `kind` mismatch leaves the entry unavailable with retry. A route
 shows that state only after each of its details has arrived, failed, or been
-replaced. Until then its stage keeps loading, and an embedded host still
+replaced. Until then its section stays, and an embedded host still
 receives the `onError` of each failure at once. Separate delivery for Used by was
 rejected because it adds delivery state without reducing the first load's data.
 A route that still waits for a detail has the replaced delivery status: in both
-hosts its stage keeps the loading state, never the unavailable state, until the
-new data arrives with a page load, live reload, or `index` from the host.
+hosts its stage keeps the frames that it shows, never the unavailable state,
+until the new data arrives with a page load, live reload, or `index` from the
+host.
 A route whose details all arrived keeps them. A historical file is accepted
 only when its `identity` equals the index, its `path` selects the index's
 removed record, and its `kind`, `snapshotId` and `detailId` equal that
@@ -135,10 +140,10 @@ because the viewer cannot renew a host's access, such as a cookie that lives
 | Condition                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Shell behaviour                                                                                                                                           |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | an index, detail, or live descriptor with another `schemaVersion` of the [format inventory](./mokly-format-versions.md)                                                                                                                                                                                                                                                                                                                                                 | the version error state of the [viewer namespace](./mokly-viewer-namespace.md) contract                                                                   |
-| an index refresh with another `deploymentId`, or a current family file whose `detailId` differs from its parent's index record at the same revision                                                                                                                                                                                                                                                                                                                     | a full page load in the standalone shell; the same live reload as a stream message; one `onError` and a loading stage in other embedded hosts             |
+| an index refresh with another `deploymentId`, or a current family file whose `detailId` differs from its parent's index record at the same revision                                                                                                                                                                                                                                                                                                                     | a full page load in the standalone shell; the same live reload as a stream message; one `onError` in other embedded hosts, whose stage keeps its frames   |
 | an event message with another `deploymentId`                                                                                                                                                                                                                                                                                                                                                                                                                            | a full page load in the standalone shell; a new mount of the catalogue in an embedded viewer with a [live source](./mokly-viewer-live.md#following-serve) |
 | a static deployment file with another `deploymentId`                                                                                                                                                                                                                                                                                                                                                                                                                    | a full page load in the standalone shell; one `onError` in an embedded host                                                                               |
 | a missing or unreadable static deployment file                                                                                                                                                                                                                                                                                                                                                                                                                          | no change                                                                                                                                                 |
-| a detail or a publication refresh that fails after another `deploymentId` answered                                                                                                                                                                                                                                                                                                                                                                                      | the replaced status: the stage keeps its loading state, and the failure is not reported                                                                   |
+| a detail or a publication refresh that fails after another `deploymentId` answered                                                                                                                                                                                                                                                                                                                                                                                      | the replaced status: the stage keeps the frames that it shows, and the failure is not reported                                                            |
 | a live descriptor that fails while the index carries `live`                                                                                                                                                                                                                                                                                                                                                                                                             | browsing works; live prop editing shows `Editing could not start.` with `Try again`, which fetches the descriptor again                                   |
 | a current family file whose revision differs from the index after one refetch, or whose identity, `path`, or `kind` differs from the index, a historical file whose identity, `path`, `kind`, snapshot id, or `detailId` differs from the index, a detail file with a [record position that names no record](./mokly-component-usage-records.md#encoded-records) or a cycle of positions, or a JSON route that redirects outside the origin, has another type, or fails | the entry's unavailable state with retry after every route detail arrived, failed, or was replaced                                                        |

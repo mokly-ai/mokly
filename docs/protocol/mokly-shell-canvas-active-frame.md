@@ -1,6 +1,6 @@
 # Shell Canvas Active Frame
 
-Status: A pinch that follows a one-finger swipe over a held frame still pans and zooms the canvas by a wrong amount, until the held frame press item (`plans/follow-ups/held-frame-press-escapes-canvas-rules.md`) starts the pinch from the swipe's last point. A frame that holds a note in place of its page, such as a compared frame whose comparison failed, does not dim yet, until the note frames item (`plans/follow-ups/canvas-note-frames-skip-dimming.md`) dims it. A press or a move of focus by Tab into a failed, an outdated, or an ended frame outside Inspect does not make the frame active, until the failed-frame pinch item (`plans/follow-ups/pinch-over-failed-frame-zooms-page.md`) decides which frames take input. A press or a move of focus in a page that reloads itself does not make its frame active before the new page's load, until the reloaded page item (`plans/follow-ups/reloaded-pages-lack-inspect-until-load.md`) closes that window.
+Status: A pinch that follows a one-finger swipe over a held frame still pans and zooms the canvas by a wrong amount, until the held frame press item (`plans/follow-ups/held-frame-press-escapes-canvas-rules.md`) starts the pinch from the swipe's last point. A frame that holds a note in place of its page, such as a compared frame whose comparison failed, does not dim yet, until the note frames item (`plans/follow-ups/canvas-note-frames-skip-dimming.md`) dims it. A press or a move of focus by Tab into a failed, an outdated, or an ended frame outside Inspect does not make the frame active, until the failed-frame pinch item (`plans/follow-ups/pinch-over-failed-frame-zooms-page.md`) decides which frames take input. A press or a move of focus in a page that reloads itself does not make its frame active before the new page's load, until the reloaded page item (`plans/follow-ups/reloaded-pages-lack-inspect-until-load.md`) closes that window. A late frame does not dim yet, until the private plan Smooth screen switch (`plans/smooth-screen-switch.md` of `mokly-ai/mokly-cloud`) draws the late frame in Milestone 3 (`plans/smooth-screen-switch.md#milestone-3-the-section-from-the-index`).
 
 This continues the [canvas stage contract](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)
 for the one frame of the canvas that scrolls its document with the wheel.
@@ -114,15 +114,19 @@ active was rejected, and so was a canvas that takes no input over the frame.
 ## Dimmed Frames
 
 While one frame of the canvas is active, every other frame of the canvas
-dims, in every tab. The active frame stays clear.
+dims, in every tab. The active frame stays clear unless it is late.
 
-- Nothing dims while no frame is active. Nothing dims in the compact layout,
-  where every frame is active.
+- A [late frame](./mokly-shell-device-chrome.md#canvas-frames) dims in every
+  layout, also while it is active and while no frame is active. A late frame
+  with no earlier page shows its note with no dim.
+- Apart from a late frame, nothing dims while no frame is active, and nothing
+  dims in the compact layout, where every frame is active.
 - Nothing dims while the active frame is hidden, such as by the Frames filter
   or as a live frame while Changes compares. The frame stays active.
 - In Changes, both versions of the active comparison frame stay clear.
-- The dimming follows the active frame only. This also applies while a
-  frame's page takes no input under [Page Without Input](#page-without-input).
+- Apart from a late frame, the dimming follows the active frame only. This
+  also applies while a frame's page takes no input under
+  [Page Without Input](#page-without-input).
   The frame stays clear while it is active and dims when another frame is active.
 - The document of a dimmed frame fades toward the canvas background. A dark
   frame still reads as dark, and a light frame still reads as light.
@@ -141,6 +145,12 @@ the active frame stands out. A mark on the active frame was rejected: a ring
 around it, a tag in its label, a status chip that names it, a ring with a
 one-time hint, a scroll toggle in each label, and a scroll track beside each
 frame. A dimmed frame shows changed colours while another frame is active.
+
+Decision by Cal on 2026-12-24: a late frame dims too, also while it is active
+and in the compact layout, so that the reader does not take its old page for
+the new screen. This narrows the decision of 2026-12-10, under which only a
+frame that is not active dims. A `Loading…` note over a clear old page was
+rejected, because the old page then reads more like the new screen.
 
 Decision: the dimming holds in every tab, because one active frame holds in
 every tab. In Inspect, a selection makes its frame active, so the frames
