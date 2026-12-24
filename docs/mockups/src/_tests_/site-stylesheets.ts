@@ -24,6 +24,7 @@ export const siteScreens = [
   "marketing-site/home",
   "marketing-site/docs",
   "marketing-site/changelog",
+  "marketing-site/gallery",
   "marketing-site/pricing",
   "marketing-site/download",
   "marketing-site/terms",

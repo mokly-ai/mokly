@@ -7,6 +7,7 @@
 
 import { existsSync, readdirSync } from "node:fs";
 
+import { GALLERY_HERO } from "./components/gallery/hero-copy.js";
 import { PRICING_HERO } from "./components/pricing/hero-copy.js";
 import { HOME_HERO } from "./home.js";
 import { SITE_PATHS, type SitePath } from "./navigation.js";
@@ -42,6 +43,10 @@ export const PAGE_METADATA: Readonly<Record<PageRoute, PageMetadata>> =
     [SITE_PATHS.changelog]: {
       description: "Every release of the Mokly CLI, newest first.",
       title: "Changelog · Mokly",
+    },
+    [SITE_PATHS.gallery]: {
+      description: GALLERY_HERO.lead,
+      title: "Gallery · Mokly",
     },
     [SITE_PATHS.pricing]: {
       description: PRICING_HERO.lead,

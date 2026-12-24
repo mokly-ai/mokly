@@ -63,6 +63,7 @@ test("the open menu lists the destinations over the mobile home", () => {
   assert.deepEqual(links.map(label), [
     "Docs",
     "Changelog",
+    "Gallery",
     "Pricing",
     "GitHub",
     "Get started →",
@@ -72,12 +73,13 @@ test("the open menu lists the destinations over the mobile home", () => {
     [
       "marketing-site/docs",
       "marketing-site/changelog",
+      "marketing-site/gallery",
       "marketing-site/pricing",
       undefined,
       "app/account/sign-up",
     ],
   );
-  assert.equal(attribute(links[3]!, "href"), openSource.github);
+  assert.equal(attribute(links[4]!, "href"), openSource.github);
   // The home is not one of the destinations, so none of them is current.
   assert.deepEqual(
     links.filter((node) => attribute(node, "aria-current")),
@@ -102,7 +104,7 @@ test("the desktop view of the open menu keeps the destinations in the row", () =
       byClass(document, "site-nav")[0]!,
       (node) => node.tagName === "a",
     ).map(label),
-    ["Docs", "Changelog", "Pricing", "GitHub"],
+    ["Docs", "Changelog", "Gallery", "Pricing", "GitHub"],
   );
 });
 

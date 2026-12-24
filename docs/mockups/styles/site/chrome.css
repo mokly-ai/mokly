@@ -203,12 +203,12 @@
 
 /* The desktop steps: the tool bar sheds chrome as the window narrows, in
    the prototype's order. First the file title leaves the page centre and
-   centres between the brand and the end group, then it hides; the
-   navigation and Get started stay in the row down to 700px. The prototype
-   set its steps at 1350 and 780px for its Home title. The longest page names
-   here, Complaints and Changelog, are up to 40px wider, so each step sits
-   where every page still keeps the prototype's 12px clear gap between the
-   items. */
+   centres between the brand and the end group, then its branch chip hides,
+   then the rest of it; the navigation and Get started stay in the row down
+   to 700px. The prototype set its steps at 1350 and 780px for its Home
+   title. The longest page names here, Complaints and Changelog, are up to
+   40px wider, so each step sits where every page still keeps the
+   prototype's 12px clear gap between the items. */
 
 @media (max-width: 1399px) {
   [data-site-viewport="desktop"] .site-header {
@@ -217,6 +217,12 @@
 
   [data-site-viewport="desktop"] .site-header-title {
     justify-self: center;
+  }
+}
+
+@media (max-width: 889px) {
+  [data-site-viewport="desktop"] .site-header-title .site-chip {
+    display: none;
   }
 }
 

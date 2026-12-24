@@ -1,12 +1,21 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { GALLERY_PROJECTS, projectAddress } from "../../src/gallery.js";
 import { APP_PATHS } from "../../src/navigation.js";
 
 import type { LinkDocument } from "./documents.js";
 import { cssReferences, htmlDocument } from "./documents.js";
 
-const applicationPaths: ReadonlySet<string> = new Set(Object.values(APP_PATHS));
+/**
+ * The application routes that the site links, which no site file serves:
+ * the fixed routes and the address of each listed project. Only these exact
+ * paths pass, so a mistyped project address fails the check.
+ */
+const applicationPaths: ReadonlySet<string> = new Set([
+  ...Object.values(APP_PATHS),
+  ...GALLERY_PROJECTS.map(projectAddress),
+]);
 
 async function inventory(root: string, directory = ""): Promise<string[]> {
   const files: string[] = [];
