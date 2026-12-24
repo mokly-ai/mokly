@@ -1,7 +1,7 @@
 /**
  * The right panel's selected tab in the shell store. The reader chooses a
- * tab in the strip, and a shell rule selects one, such as Inspect for an
- * entry without Changes. A host that names the tab hears each choice of the
+ * tab in the strip, and a shell rule selects one, such as Browse for an
+ * entry without Inspect. A host that names the tab hears each choice of the
  * reader and keeps the tab, so a shell rule leaves it as it is. Otherwise
  * the store keeps the tab and tells the host of each change.
  */

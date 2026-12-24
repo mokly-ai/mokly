@@ -111,8 +111,13 @@
 }
 
 /* In the compact layout it stands 10px above the dock, with the dock's 44px
-   targets. An open sheet covers it. */
+   targets. An open sheet covers it, and the selection pill takes its place
+   while a selection shows. */
 @media (width < 56.25rem) {
+  .mbk-main:has(.mbk-selection-pill) .mbk-change-stepper-place {
+    display: none;
+  }
+
   .mbk-change-stepper-place {
     right: 0;
     bottom: calc(78px + env(safe-area-inset-bottom));

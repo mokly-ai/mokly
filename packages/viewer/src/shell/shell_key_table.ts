@@ -33,8 +33,8 @@ interface CommandKeys {
   frameKey?: FrameCanvasKey;
   /**
    * Whether a keydown for which it runs nothing can still match a later key
-   * name. Zoom to selection never acts on the Changes tab, so a layout that
-   * types 2 with Shift keeps compare mode 2 there.
+   * name. Zoom to selection acts only on a drawn selection, so a layout that
+   * types 2 with Shift keeps compare mode 2 without one.
    */
   yields?: true;
 }
@@ -173,7 +173,6 @@ export const SHELL_KEY_COMMANDS: readonly ShellKeyCommand[] = [
   shellCommand("highlight", "Highlight components", "Frames", character("h")),
   shellCommand("browse", "Browse", "Panel", character("b")),
   shellCommand("inspect", "Inspect", "Panel", character("i")),
-  shellCommand("changes", "Changes", "Panel", character("c")),
   shellCommand("nextEntry", "Next entry", "Catalogue", character("n"), true),
   shellCommand(
     "previousEntry",
@@ -182,15 +181,7 @@ export const SHELL_KEY_COMMANDS: readonly ShellKeyCommand[] = [
     character("Shift+n"),
     true,
   ),
-  shellCommand("filter", "All or Changes", "Catalogue", character("Shift+c")),
-  shellCommand("nextChange", "Next change", "Changes", character("n"), true),
-  shellCommand(
-    "previousChange",
-    "Previous change",
-    "Changes",
-    character("Shift+n"),
-    true,
-  ),
+  shellCommand("filter", "All or Changes", "Catalogue", character("c")),
   shellCommand("scrollTogether", "Scroll together", "Changes", character("s")),
   shellCommand("refresh", "Refresh comparison", "Changes", character("r")),
   ...COMPARE_MODES.map(([mode, label], index): ShellKeyCommand => ({
@@ -233,12 +224,9 @@ export interface ShellKeyActions {
   highlight?(): boolean;
   browse?(): boolean;
   inspect?(): boolean;
-  changes?(): boolean;
   nextEntry?(): boolean;
   previousEntry?(): boolean;
   filter?(): boolean;
-  nextChange?(): boolean;
-  previousChange?(): boolean;
   scrollTogether?(): boolean;
   refresh?(): boolean;
 }

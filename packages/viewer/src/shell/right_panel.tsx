@@ -2,8 +2,7 @@
  * The right panel of the routed entry: it floats over the canvas's right
  * edge, or opens as the panel's sheet in the compact layout. Its head is the
  * tab strip: Browse always, Inspect where the entry has something to
- * inspect, Changes where the entry has it, and last the host's tabs that the
- * host gives, in the host's order. Its body shows the selected tab's content
+ * inspect, and last the host's tabs that the host gives, in the host's order. Its body shows the selected tab's content
  * while the strip stays. The store holds the selected tab, which survives
  * in-shell navigation to an entry that has it; once the shell knows that an
  * entry lacks the selected tab, Browse is selected. The panel tells the store
@@ -56,20 +55,12 @@ import { useShellStore } from "./store_context.js";
 
 const BROWSE: PanelTabItem = { id: "browse", label: "Browse" };
 const INSPECT: PanelTabItem = { id: "inspect", label: "Inspect" };
-const CHANGES: PanelTabItem = { id: "changes", label: "Changes" };
 
 /** The commands of the shell's tabs, which the tabs name in their hints. */
 const TAB_KEYS = {
   browse: "browse",
-  changes: "changes",
   inspect: "inspect",
 } as const;
-
-/** The tabs that an entry has besides Browse, which every entry has. */
-export interface EntryPanelTabs {
-  changes: boolean;
-  inspect: boolean;
-}
 
 /**
  * The tab that the panel shows: the store's, where the panel has it, and
@@ -77,20 +68,19 @@ export interface EntryPanelTabs {
  */
 function shownPanelTab(
   stored: PanelStripTab,
-  offered: EntryPanelTabs,
+  inspectable: boolean,
   hostTabs: readonly ViewerHostTab[],
 ): PanelStripTab {
-  if (stored === "inspect" || stored === "changes")
-    return offered[stored] ? stored : "browse";
+  if (stored === "inspect") return inspectable ? stored : "browse";
   return stored === "browse" || hostTabOf(stored, hostTabs) === undefined
     ? "browse"
     : stored;
 }
 
-/** The tab that the routed entry's panel shows, by the tabs that it has. */
-export function useShownPanelTab(offered: EntryPanelTabs): PanelStripTab {
+/** The tab that the routed entry's panel shows, by whether it has Inspect. */
+export function useShownPanelTab(inspectable: boolean): PanelStripTab {
   const stored = useShellStore().state.panelTab;
-  return shownPanelTab(stored, offered, useHostTabs());
+  return shownPanelTab(stored, inspectable, useHostTabs());
 }
 
 function focusRoot(element: Element): Document | ShadowRoot {
@@ -138,14 +128,11 @@ class PanelFocusSnapshot extends Component<PanelFocusProps> {
 
 export function EntryRightPanel({
   browse,
-  changes,
   inspect,
   settled = true,
 }: {
   /** The Browse tab's content: the entry itself. */
   browse: ReactNode;
-  /** The Changes tab's content. Without it, the entry has no Changes tab. */
-  changes?: ReactNode;
   /**
    * Inspect's content: the selection. Without it, the entry has no Inspect
    * tab, because Inspect would hold nothing.
@@ -162,14 +149,11 @@ export function EntryRightPanel({
   const hostKeys = useHostKeys();
   const identifier = useShellIdentifierScope();
   const elements = useShellRoot()?.elements;
-  const offered = {
-    changes: changes !== undefined,
-    inspect: inspect !== undefined,
-  };
+  const inspectable = inspect !== undefined;
   const stored = store.state.panelTab;
-  const tab = shownPanelTab(stored, offered, hostTabs);
+  const tab = shownPanelTab(stored, inspectable, hostTabs);
   // Each host tab follows Inspect's canvas rules, so it reads elements too.
-  const selecting = tabCanvasMode(tab, offered.inspect) === "inspect";
+  const selecting = tabCanvasMode(tab, inspectable) === "inspect";
   const registry = useOptionalShellFrameRegistry();
   const resize = useRightPanelResize();
   useLayoutEffect(() => {
@@ -201,8 +185,7 @@ export function EntryRightPanel({
   );
   const tabs: PanelTabItem<PanelStripTab>[] = [
     BROWSE,
-    ...(offered.inspect ? [INSPECT] : []),
-    ...(offered.changes ? [CHANGES] : []),
+    ...(inspectable ? [INSPECT] : []),
     ...hostTabs.map(({ id, label }) => ({
       id,
       label,
@@ -236,7 +219,6 @@ export function EntryRightPanel({
   const tabKeys = useShellKeyHints(TAB_KEYS);
   useShellKeyAction("browse", () => chooseByKey("browse"));
   useShellKeyAction("inspect", () => chooseByKey("inspect"));
-  useShellKeyAction("changes", () => chooseByKey("changes"));
   useShellKeyAction(
     "offersHostTab",
     (id) => hostTabOf(id, hostTabs) !== undefined,
@@ -264,8 +246,7 @@ export function EntryRightPanel({
       side="right"
     >
       {body("browse", browse)}
-      {offered.inspect ? body("inspect", inspect) : null}
-      {offered.changes ? body("changes", changes) : null}
+      {inspectable ? body("inspect", inspect) : null}
       {hostTabs.map((host) => (
         <PanelHostTabBody
           hidden={tab !== host.id}

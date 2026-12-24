@@ -9,7 +9,7 @@ import type { ComparisonScope } from "./comparison_request.js";
 import type { ComparedFramePlan } from "./comparison_selection.js";
 
 /**
- * Available comparison presentations, exactly the modes that the Changes tab
+ * Available comparison presentations, exactly the modes that the Changes section
  * offers; Current never makes a request.
  */
 export type ComparisonMode = CompareMode;

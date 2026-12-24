@@ -1,7 +1,7 @@
 /**
  * The frame that Side by side compares. It starts on the first compared
  * frame, which in the compact layout is the picked frame, because the
- * compact canvas shows that frame alone; the frame chips of the Changes tab
+ * compact canvas shows that frame alone; the frame chips of the Changes section
  * choose another frame through `setComparedFrame`.
  */
 
