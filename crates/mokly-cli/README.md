@@ -1012,7 +1012,11 @@ changed.
   `gh_helper::run`, when `Helper::parse` matches the arguments before any
   other parsing.
   `Helper::parse` reads the arguments as the operating system gives them, so
-  the `gh` helper passes each argument of the call unchanged. It
+  the `gh` helper passes each argument of the call unchanged. Before `entry.rs`
+  dispatches a command, it calls `configure` of
+  [`src/temporary_files.rs`](./src/temporary_files.rs), which keeps scratch files
+  out of the working directory when `TMPDIR` is empty. On Linux it makes the
+  `connect` process not dumpable. It
   starts `connect` before `options::validate`, so `Settings::new` checks the
   connect values. Its `prepare_connect_environment` runs before any thread
   starts. It removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from the process
@@ -1137,6 +1141,8 @@ changed.
   `files.context_folder` to `false`.
   `RunnerInputs::wrap_gh` writes the `gh` wrapper into the run folder through a
   `GhWrapper`, and it keeps the environment file for `AgentSettings.env_file`.
+  `RunnerInputs::new` also prepares the path that the agent processes use to start
+  the Mokly binary. The `gh` wrapper, the MCP file and the helper commands use it.
   `RunnerInputs::delete` removes the run folder and its contents. It returns
   an error if removal fails.
   [`gh_wrapper.rs`](./src/connect/runner/gh_wrapper.rs) defines `GhWrapper`

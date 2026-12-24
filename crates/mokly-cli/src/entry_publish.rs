@@ -11,7 +11,7 @@ use mokly_catalogue::working_tree::WorkingTree;
 use mokly_cli::codes::Code;
 use mokly_cli::grammar;
 use mokly_cli::output::Style;
-use mokly_cli::publication::build::{SystemDirectories, configure_temporary_files};
+use mokly_cli::publication::build::SystemDirectories;
 use mokly_cli::publication::command::{Command, Options, Publish, Upload};
 use mokly_cli::publication::error::{Error, Result};
 use mokly_cli::publication_signals::PublicationSignals;
@@ -50,7 +50,6 @@ pub(super) fn run(
     redactor: Arc<Redactor>,
     terminal: Arc<dyn Terminal>,
 ) -> ExitCode {
-    configure_temporary_files();
     let (progress, terminal) = command_output(style, publish.common.debug_timings, terminal);
     let cache = render_runtime::cache();
     if publish.common.debug_timings {

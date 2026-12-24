@@ -15,8 +15,6 @@ use mokly_publish::snapshot::Prepared;
 
 use crate::publication::error::{DirectoryFailure, Error, Result};
 
-const LINUX_TEMPORARY_ROOT: &str = "/tmp";
-
 /// Inputs pinned before static output generation.
 #[derive(Clone, Debug)]
 pub struct BuildRequest {
@@ -105,31 +103,13 @@ impl Directories for SystemDirectories {
     }
 }
 
-/// Keep native publish scratch files out of the working directory.
-/// On Linux an empty `TMPDIR` makes `tempfile` use the working directory.
-/// Set its default to `/tmp` in that case and preserve any earlier override.
-pub fn configure_temporary_files() {
-    let tmpdir = env::var_os("TMPDIR");
-    if let Some(root) = tempfile_override(env::consts::OS, tmpdir.as_deref()) {
-        let _ = tempfile::env::override_temp_dir(root);
-    }
-}
-
-fn tempfile_override(os: &str, tmpdir: Option<&OsStr>) -> Option<&'static Path> {
-    if os == "linux" && tmpdir.is_some_and(OsStr::is_empty) {
-        Some(Path::new(LINUX_TEMPORARY_ROOT))
-    } else {
-        None
-    }
-}
-
 fn temporary_roots(
     os: &str,
     tmpdir: Option<&OsStr>,
     system_root: PathBuf,
 ) -> (Option<PathBuf>, PathBuf) {
     if os == "linux" && tmpdir.is_none_or(OsStr::is_empty) {
-        return (Some("/var/tmp".into()), LINUX_TEMPORARY_ROOT.into());
+        return (Some("/var/tmp".into()), "/tmp".into());
     }
     (None, system_root)
 }
