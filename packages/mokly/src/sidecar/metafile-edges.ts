@@ -79,6 +79,12 @@ export class MetafileEdges {
       : file;
   }
 
+  /** A stylesheet that two import names reach also has an input under its file. */
+  repeated(file: string): boolean {
+    const clean = this.clean(file);
+    return clean !== file && Object.hasOwn(this.metafile.inputs, clean);
+  }
+
   physical(file: string): string {
     return path.resolve(this.sourceRoot, this.clean(file));
   }

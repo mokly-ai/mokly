@@ -104,6 +104,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                         modules: vec![
                             Module {
                                 package_import: None,
+                                value_imports: None,
                                 path: "renderer.tsx".into(),
                                 imports: vec!["main.css".into()],
                                 digest: Some("source".into()),
@@ -111,6 +112,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                             },
                             Module {
                                 package_import: None,
+                                value_imports: None,
                                 path: "main.css".into(),
                                 imports: vec![],
                                 digest: Some("css".into()),

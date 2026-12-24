@@ -50,15 +50,20 @@ export function configureViteCss(
     const original = createResolver(options);
     if (!options?.preferRelative) return original;
     if (options.tryIndex === false && options.extensions?.length === 0)
-      return (source, importer, aliasOnly, ssr) =>
-        css.active
-          ? Promise.resolve(css.active.urls.resolve(source, importer))
-          : original(source, importer, aliasOnly, ssr);
+      return async (source, importer, aliasOnly, ssr) => {
+        if (css.active) return css.active.urls.resolve(source, importer);
+        const resolved = await original(source, importer, aliasOnly, ssr);
+        const file = resolved && viteFile(resolved);
+        if (file) {
+          await lookup.paths.resolve(file);
+          css.clearStamp(resolved);
+        }
+        return resolved;
+      };
     if (!options.mainFields?.includes("style")) return original;
     const packages = createResolver({ ...options, preferRelative: false });
     return async (source, importer, aliasOnly, ssr) => {
-      if (!css.active || aliasOnly)
-        return original(source, importer, aliasOnly, ssr);
+      if (aliasOnly) return original(source, importer, aliasOnly, ssr);
       const file = source.startsWith("file:") ? fileURLToPath(source) : source;
       const resolved = await resolveViteStylesheet(
         lookup,
@@ -67,7 +72,7 @@ export function configureViteCss(
         (target, from) => original(target, from, aliasOnly, ssr),
         (target, from) => packages(target, from, aliasOnly, ssr),
       );
-      if (resolved) await css.active.read(resolved, importer);
+      if (resolved) await css.read(resolved, importer);
       return resolved;
     };
   };
@@ -82,7 +87,10 @@ export function hookViteCss(plugins: Plugin[], css: ViteCssTransform): void {
     (transform) =>
       async function (code, id, options) {
         const active = css.forId(id);
-        if (!active) return transform.call(this, code, id, options);
+        if (!active)
+          return css.importing(this, () =>
+            transform.call(this, code, id, options),
+          );
         const watch = this.addWatchFile;
         const logger = this.environment.logger;
         const warn = logger.warn;

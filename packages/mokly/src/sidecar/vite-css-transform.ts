@@ -1,4 +1,6 @@
-import type { Plugin, ResolvedConfig } from "vite";
+import { AsyncLocalStorage } from "node:async_hooks";
+
+import type { Plugin, ResolvedConfig, Rollup } from "vite";
 
 import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
@@ -18,6 +20,11 @@ export interface ViteStylesheetSnapshot {
   dependencies: Map<string, string | null>;
   ownerAliasManifests: ReadonlyMap<string, string | null>;
 }
+
+type ImportContext = Pick<
+  Rollup.TransformPluginContext,
+  "addWatchFile" | "environment"
+>;
 
 class InlineStylesheet {
   readonly file: string;
@@ -52,6 +59,27 @@ class InlineStylesheet {
 /** Only the current inline request can use the native stylesheet hooks. */
 export class ViteCssTransform {
   active: InlineStylesheet | undefined;
+  private readonly imports = new AsyncLocalStorage<ImportContext>();
+
+  /** Run Vite's own transform of a stylesheet that a module imports for its text. */
+  importing<T>(context: ImportContext, transform: () => T): T {
+    return this.imports.run(context, transform);
+  }
+
+  /** Record a file that the current transform reads through an import. */
+  async read(id: string, importer?: string): Promise<void> {
+    if (this.active) return this.active.read(id, importer);
+    const file = viteFile(id);
+    if (file) this.imports.getStore()?.addWatchFile(file);
+  }
+
+  /** Vite adds the time of an earlier transform to an asset URL, for a browser. */
+  clearStamp(file: string): void {
+    const environment = this.imports.getStore()?.environment;
+    if (environment?.mode !== "dev") return;
+    for (const module of environment.moduleGraph.getModulesByFile(file) ?? [])
+      module.lastHMRTimestamp = 0;
+  }
 
   forId(id: string): InlineStylesheet | undefined {
     const active = this.active;
@@ -163,6 +191,10 @@ export class ViteCssTransform {
       };
     } finally {
       this.active = undefined;
+      const graph = server.environments.ssr!.moduleGraph;
+      const delivered = graph.getModuleById(active.id);
+      // A module can import the same id with `?inline`, for Vite's own text.
+      if (delivered) graph.invalidateModule(delivered);
     }
   }
 }

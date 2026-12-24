@@ -21,6 +21,11 @@ path: string,
  */
 imports: Array<string>,
 /**
+ * The stylesheets that this module imports for a value, with a Vite query such as
+ * `?raw`. `imports` names a stylesheet only when another import applies its CSS.
+ */
+valueImports?: Array<string>,
+/**
  * A bundled import reached this module by package name.
  */
 packageImport?: boolean, };

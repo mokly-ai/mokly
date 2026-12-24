@@ -9,6 +9,7 @@ import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.j
 import { SidecarError } from "./errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { viteAssetFile } from "./vite-assets.js";
+import { viteStylesheetValue } from "./vite-css-paths.js";
 import type { DeferredRenderer, ViteFetch, ViteImports } from "./vite-fetch.js";
 import { fetchKey, viteFile, viteImporter } from "./vite-urls.js";
 
@@ -127,7 +128,8 @@ export async function walkVite(
 
 /**
  * Query variants share one physical source; virtual imports retain their file edges.
- * Each module lists the files that any record imports statically before the others.
+ * Each module lists the files that any record imports statically before the others,
+ * and lists the stylesheets whose query gives a value apart from its imports.
  */
 export function viteGraph(
   recipe: Pick<ViteRecipe, "modules">,
@@ -152,18 +154,20 @@ export function viteGraph(
     id: string,
     staticOnly: boolean,
     seen = new Set<string>(),
-  ): string[] => {
+  ): { name: string; value: boolean }[] => {
     if (seen.has(id)) return [];
     seen.add(id);
     return (children.get(id) ?? []).flatMap((child) => {
       if (staticOnly && child.dynamic) return [];
       const file = fileOf(child.id);
-      return file ? [paths.name(file)] : flatten(child.id, staticOnly, seen);
+      return file
+        ? [{ name: paths.name(file), value: viteStylesheetValue(child.id) }]
+        : flatten(child.id, staticOnly, seen);
     });
   };
   const importsOf = new Map<
     string,
-    { static: Set<string>; all: Set<string> }
+    { static: Set<string>; all: Set<string>; values: Set<string> }
   >();
   for (const { result } of recipe.modules) {
     const id = "id" in result ? result.id : result.externalize;
@@ -174,10 +178,13 @@ export function viteGraph(
     const imports = importsOf.get(name) ?? {
       static: new Set(),
       all: new Set(),
+      values: new Set(),
     };
     importsOf.set(name, imports);
-    for (const edge of flatten(id, true)) imports.static.add(edge);
-    for (const edge of flatten(id, false)) imports.all.add(edge);
+    for (const { name, value } of flatten(id, true))
+      if (!value) imports.static.add(name);
+    for (const { name, value } of flatten(id, false))
+      (value ? imports.values : imports.all).add(name);
     const replacement = "code" in result ? codeSources?.get(file) : undefined;
     const bytes =
       replacement === undefined ? undefined : files.get(replacement);
@@ -200,6 +207,7 @@ export function viteGraph(
       path: name,
       digest: createHash("sha256").update(files.get(file)!).digest("hex"),
       imports: [...new Set([...imports.static, ...imports.all])],
+      ...(imports.values.size > 0 && { valueImports: [...imports.values] }),
       ...(importedAsset && { importedAsset: true }),
     });
   }

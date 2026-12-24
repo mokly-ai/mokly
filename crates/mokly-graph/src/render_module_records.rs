@@ -1,6 +1,6 @@
 //! Canonical module and resolution records for full and folder render graphs.
 
-use std::collections::{BTreeMap, btree_map::Entry};
+use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 
 use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_model::material::digest;
@@ -9,8 +9,10 @@ use serde_json::to_vec;
 use crate::render_closure::{Records, chain};
 
 /// Encode every module and resolution record once, including explicit missing imports.
+/// The record of a module holds the bytes of the stylesheets that it imports for a value.
 pub(crate) fn module_records<'a>(
     graph: &'a BTreeMap<String, Vec<String>>,
+    value_imports: &BTreeMap<String, BTreeSet<String>>,
     module_digests: &BTreeMap<String, Option<String>>,
     class_map_digests: &BTreeMap<String, String>,
     preview_stylesheet_digests: &BTreeMap<String, String>,
@@ -27,11 +29,18 @@ pub(crate) fn module_records<'a>(
             module_digests.get(path).and_then(Option::as_ref)
         };
         let fields = (path, imports, content);
-        let encoded = if let Some(styles) = preview_stylesheet_digests.get(path) {
+        let mut encoded = if let Some(styles) = preview_stylesheet_digests.get(path) {
             to_vec(&(fields, styles))?
         } else {
             to_vec(&fields)?
         };
+        if let Some(values) = value_imports.get(path) {
+            let values: Vec<_> = values
+                .iter()
+                .map(|value| (value, module_digests.get(value)))
+                .collect();
+            encoded.extend(to_vec(&values)?);
+        }
         let record = digest(&encoded);
         modules.insert(path.as_str(), to_vec(&(path, Some(record)))?);
     }

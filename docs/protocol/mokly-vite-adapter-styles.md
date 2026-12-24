@@ -59,6 +59,27 @@ because a `composes` from another file imports that file. The stylesheet of
 the CSS Module also delivers the CSS of that file. A new reason for this case
 was rejected, because the imported stylesheet reason fits.
 
+## Stylesheet Values
+
+A stylesheet import whose query holds `raw`, `inline`, `url`, `worker`, or
+`sharedworker` gives the value of Vite's own import, as in `vite dev`. For
+example, `?raw` gives the source text, and `?inline` gives the transformed CSS
+text. Such an import delivers no CSS to a document. A module can import one
+stylesheet both ways. The document then gets the CSS of the import without the
+query. Each other query, such as `?v=1`, leaves the import a stylesheet import.
+Mokly's `"empty"` opt-outs do not change a value.
+
+The file and each file that its transform reads are inputs of the importing
+module. An edit to one of them renders the documents of that module again. The
+text of an `?inline` import follows the import and `composes` resolution and
+the [confinement rules](./mokly-sidecar-modules.md#source-and-dependency-files)
+of a delivered stylesheet, and its CSS Modules names are the same names.
+
+Decision: the query decides, because Vite applies no CSS for exactly these
+queries. Rejected: a stylesheet import for each query, because the component
+then gets an empty object or a class map in place of text, and the document
+gets CSS that the product's own build does not apply.
+
 ## Imports Inside Stylesheets
 
 The setup resolves and inlines every import inside a stylesheet. The

@@ -4,12 +4,27 @@ import path from "node:path";
 import type { ResolvedConfig } from "vite";
 
 import type { ModulePaths } from "./module-paths.js";
-import { viteFile } from "./vite-urls.js";
+import { viteFile, viteModuleSuffix } from "./vite-urls.js";
 
 const stylesheet = /\.(?:css|scss|sass|less|styl|stylus|pcss|postcss|sss)$/;
 
 export function viteStylesheet(file: string): boolean {
   return stylesheet.test(file);
+}
+
+const valueQuery = /[?&](?:inline|raw|url|worker|sharedworker)\b/;
+
+/**
+ * A stylesheet import whose query gives a value, such as `?raw` or `?inline`.
+ * Vite applies the CSS of every other stylesheet import to the page.
+ */
+export function viteStylesheetValue(id: string): boolean {
+  const file = viteFile(id);
+  return (
+    file !== undefined &&
+    viteStylesheet(file) &&
+    valueQuery.test(viteModuleSuffix(id))
+  );
 }
 
 export function viteCssModule(file: string): boolean {
