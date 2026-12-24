@@ -155,23 +155,18 @@ pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) 
                 }
             };
             let primary = if cancelled {
-                Message::from(BUILD_CANCELLED)
+                recovery_output::cancelled(primary)
             } else {
                 recovery_output::cause(primary)
             };
-            let message = primary
-                .fixed(fixed!("\nRender shutdown failed: "))
-                .append(recovery_output::cause(shutdown));
+            let message = recovery_output::shutdown_failed(primary, shutdown);
             style.block(code, message, redactor)
         }
-        BuildError::Cleanup {
-            primary, cleanup, ..
-        } => {
-            let message = recovery_output::cause(primary)
-                .fixed(fixed!("\nRecovery failed: "))
-                .append(static_errors::detail(cleanup, LineFeeds::Keep));
-            style.block(Code::ExportInvalid, message, redactor)
-        }
+        BuildError::Cleanup { .. } => style.block(
+            Code::ExportInvalid,
+            recovery_output::cause(failure),
+            redactor,
+        ),
         BuildError::Viewer => style.block(
             Code::ViewerUnavailable,
             fixed!("Build or reinstall the matching @mokly/viewer package and retry."),
@@ -276,3 +271,7 @@ mod catalogue_failure_tests;
 #[cfg(test)]
 #[path = "_tests_/render_failure_tests.rs"]
 mod render_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/combined_block_tests.rs"]
+mod combined_block_tests;

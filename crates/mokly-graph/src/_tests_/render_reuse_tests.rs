@@ -48,6 +48,7 @@ fn unchanged_and_isolated_edits_avoid_unaffected_exporter_jobs() {
 fn an_edit_of_one_part_renderer_recomputes_only_the_keys_of_that_part() {
     let mut fixture = Fixture::new();
     fixture.renderers.insert(B.into(), "lib/other.ts".into());
+    fixture.name_renderer("lib/other.ts");
     let first = fixture.check(None, "two renderers");
     fixture.digest("runtime/theme.ts", "theme@2");
     let edited = fixture.check(Some(&first), "content of the first renderer");

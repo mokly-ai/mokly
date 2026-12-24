@@ -108,6 +108,27 @@ pub fn references(source: &str) -> Vec<Reference> {
     output
 }
 
+/// Extract the `@import` references, without a scan of a stylesheet that can hold none.
+/// An import that a browser ignores because of its position counts too.
+pub fn imports(source: &str) -> Vec<Reference> {
+    let may_import = source.split('@').skip(1).any(|rule| {
+        let bytes = rule.as_bytes();
+        bytes
+            .get(..6)
+            .is_some_and(|word| word.eq_ignore_ascii_case(b"import"))
+            || bytes
+                .iter()
+                .take_while(|byte| !matches!(byte, b';' | b'{'))
+                .any(|byte| *byte == b'\\')
+    });
+    if !may_import {
+        return Vec::new();
+    }
+    let mut references = references(source);
+    references.retain(|reference| reference.import);
+    references
+}
+
 /// Keep escaped names on the tokenizer path and reject only impossible references.
 /// Unescaped imports need an adjacent `@`, so `!important` needs no tokenization.
 pub(crate) fn may_have_references(source: &str) -> bool {

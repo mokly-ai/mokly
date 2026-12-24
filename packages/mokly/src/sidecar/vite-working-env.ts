@@ -45,6 +45,7 @@ export class ViteEnv {
   private readonly observations = new Map<string, Observation>();
   readonly storybookInputs = new Set<string>();
   private storybookNames: Set<string> | undefined;
+  private dotenvDirectory: string | undefined;
   private reading = false;
 
   constructor(
@@ -79,10 +80,24 @@ export class ViteEnv {
     }
   }
 
+  /** Storybook's loader names one root for each folder, so its reads move here. */
+  async storybookDotenv<T>(directory: string, load: () => Promise<T>) {
+    this.dotenvDirectory = directory;
+    try {
+      return await load();
+    } finally {
+      this.dotenvDirectory = undefined;
+    }
+  }
+
   observation(request: unknown, existsProbe = false): Observation | undefined {
     if (!this.reading) return;
-    const candidate = filename(request);
-    const name = candidate && path.basename(candidate);
+    const requested = filename(request);
+    const name = requested && path.basename(requested);
+    const candidate =
+      name && this.dotenvDirectory && this.storybookNames?.has(name)
+        ? path.join(this.dotenvDirectory, name)
+        : requested;
     if (
       !candidate ||
       !name ||

@@ -26,6 +26,19 @@ use crate::changes_output::ChangeDiagnostic;
 use crate::grammar::Build;
 use crate::pre_installation;
 
+/// The tag at the start of the text of each [`BuildError`] of a build.
+pub const TAG: Fixed = fixed!("[mokly-cli/build] ");
+/// The words before the base ref of [`BuildError::Comparison`].
+pub const COMPARISON: Fixed = fixed!("comparison against ");
+/// The words after the base ref of [`BuildError::Comparison`].
+pub const COMPARISON_FAILED: Fixed = fixed!(" failed");
+/// The text before the cause of [`BuildError::Comparison`].
+pub const COMPARISON_CAUSE: Fixed = fixed!(": ");
+/// The words between the two failures of [`BuildError::Shutdown`].
+pub const SHUTDOWN_FAILED: Fixed = fixed!("; render shutdown failed: ");
+/// The words between the two failures of [`BuildError::Cleanup`].
+pub const CLEANUP_FAILED: Fixed = fixed!("; output cleanup failed: ");
+
 /// The detail of an unavailable viewer package: the step that fixes it.
 pub(crate) const VIEWER_UNAVAILABLE: Fixed =
     fixed!("Build or reinstall the matching @mokly/viewer package.");
@@ -47,7 +60,13 @@ pub struct BuildSummary {
 #[derive(Debug, Error)]
 pub enum BuildError {
     /// Git or internal comparison failure aborts output publication.
-    #[error("[mokly-cli/build] comparison against {base_ref:?} failed: {source}")]
+    #[error(
+        "{}{}{base_ref:?}{}{}{source}",
+        TAG,
+        COMPARISON,
+        COMPARISON_FAILED,
+        COMPARISON_CAUSE
+    )]
     Comparison {
         /// Selected authored or default ref.
         base_ref: String,
@@ -63,13 +82,13 @@ pub enum BuildError {
         setting: Fixed,
     },
     /// A signal stopped work before installation; the original diagnostic remains.
-    #[error("[mokly-cli/build] {source}")]
+    #[error("{}{source}", TAG)]
     Interrupted {
         /// Primary failure before any earlier output moved.
         source: Box<BuildError>,
     },
     /// The build failed and stopping render workers also failed.
-    #[error("[mokly-cli/build] {primary}; render shutdown failed: {shutdown}")]
+    #[error("{}{primary}{}{shutdown}", TAG, SHUTDOWN_FAILED)]
     Shutdown {
         /// Original failure, including a classified cancellation.
         primary: Box<BuildError>,
@@ -77,7 +96,7 @@ pub enum BuildError {
         shutdown: Box<BuildError>,
     },
     /// Transaction cleanup failed after an earlier command error.
-    #[error("[mokly-cli/build] {primary}; output cleanup failed: {cleanup}")]
+    #[error("{}{primary}{}{cleanup}", TAG, CLEANUP_FAILED)]
     Cleanup {
         /// Original typed command failure.
         primary: Box<BuildError>,
@@ -87,16 +106,16 @@ pub enum BuildError {
         path: PathBuf,
     },
     /// The matching viewer package is unavailable.
-    #[error("[mokly-cli/build] {}", VIEWER_UNAVAILABLE)]
+    #[error("{}{}", TAG, VIEWER_UNAVAILABLE)]
     Viewer,
     /// Static output or its recovery failed.
-    #[error("[mokly-cli/build] {source}")]
+    #[error("{}{source}", TAG)]
     Static {
         /// Typed output failure, including both recovery causes.
         source: mokly_static::error::Error,
     },
     /// Comparison history could not be resolved.
-    #[error("[mokly-cli/build] Git information could not be read for {base}: {source}")]
+    #[error("{}Git information could not be read for {base}: {source}", TAG)]
     Git {
         /// Selected reference.
         base: String,
@@ -104,10 +123,10 @@ pub enum BuildError {
         source: mokly_git::error::Error,
     },
     /// The command was interrupted before successful completion.
-    #[error("[mokly-cli/build] {}", BUILD_CANCELLED)]
+    #[error("{}{}", TAG, BUILD_CANCELLED)]
     Cancelled,
     /// Graph preparation or complete view rendering failed.
-    #[error("[mokly-cli/build] rendering failed: {source}")]
+    #[error("{}rendering failed: {source}", TAG)]
     Rendering {
         /// Original typed render failure.
         source: Box<GraphError>,
@@ -115,13 +134,13 @@ pub enum BuildError {
         warnings: Vec<Warning>,
     },
     /// Config loading or catalogue preparation failed.
-    #[error("[mokly-cli/build] catalogue preparation failed: {source}")]
+    #[error("{}catalogue preparation failed: {source}", TAG)]
     Catalogue {
         /// Original typed catalogue failure.
         source: CatalogueError,
     },
     /// Strict validation counted at least one warning.
-    #[error("[mokly-cli/build] {} build warning(s) with --strict", strict_count(.warnings))]
+    #[error("{}{} build warning(s) with --strict", TAG, strict_count(.warnings))]
     Strict {
         /// Every sorted warning, counted or not, which the reporter prints before the failure.
         warnings: Vec<Warning>,

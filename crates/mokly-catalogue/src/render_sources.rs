@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Debug;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use mokly_model::fixed::Fixed;
@@ -30,6 +31,9 @@ pub struct JavaScriptGeneration {
     pub resolution_files: BTreeSet<String>,
     /// Consumed-module directories whose file membership can change resolution.
     pub resolution_directories: BTreeMap<String, BTreeSet<String>>,
+    /// The dependency folder that admits each resolution file or directory of a dependency.
+    /// Empty when the two fields above keep logical names, outside Serve.
+    pub resolution_roots: BTreeMap<String, PathBuf>,
     /// Exact consumed-byte digests; a missing digest remains explicit for static validation.
     pub module_digests: BTreeMap<String, Option<String>>,
     /// Logical module paths that used the asset-default loader.
@@ -53,6 +57,10 @@ pub struct JavaScriptGeneration {
     pub resolution_digests: BTreeMap<String, String>,
     /// Selected previews by folder, with no module name when the graph cannot name it.
     pub storybook_previews: BTreeMap<String, Option<String>>,
+    /// The graph name of each entry module, stories file, and renderer, by its
+    /// repository-relative path. Folder graphs hold their own names instead. A module
+    /// that the graph does not name is absent.
+    pub root_modules: BTreeMap<String, String>,
     /// Digests of Vite stylesheet inputs keyed by the preview module that consumes them.
     pub preview_stylesheet_digests: BTreeMap<String, String>,
     /// CSS Modules stylesheet path to the digest of its class map.
@@ -92,6 +100,9 @@ pub struct JavaScriptFolderGraph {
     /// Each renderer module that this graph defers, with the outcome of its compile
     /// in this graph.
     pub renderers: BTreeMap<String, FolderRenderer>,
+    /// The name in this graph of each root and of each ready renderer, by its
+    /// repository-relative path.
+    pub root_modules: BTreeMap<String, String>,
     /// Logical modules and their ordered imports in this graph.
     pub modules: BTreeMap<String, Vec<String>>,
     /// The stylesheets that each module imports for a value in this graph.

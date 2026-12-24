@@ -33,11 +33,14 @@ interface PackageLayout {
 
 const buildFolders = new Set(["dist", "lib", "build", "out"]);
 const javascript = new Set([".js", ".mjs", ".cjs"]);
-const scriptExtension = /\.(tsx|ts|jsx|js|mts|cts|mjs|cjs)$/;
+/** A resolve extension that ends in a script extension. */
+export const scriptExtension = /\.(tsx|ts|jsx|js|mts|cts|mjs|cjs)$/;
 const defaultExtensions = [".tsx", ".ts", ".jsx", ".js"];
 
 /** Resolve built targets against the package layout on one source side. */
 export class WorkspaceSources {
+  /** The source that replaced each built file. */
+  readonly remapped = new Map<string, string>();
   private readonly packages = new Map<string, WorkspacePackage | null>();
   private readonly layouts = new Map<string, PackageLayout>();
   private readonly overrides: readonly Record<string, SourcePackage>[];
@@ -53,6 +56,12 @@ export class WorkspaceSources {
   }
 
   source(file: string): string | undefined {
+    const source = this.layoutSource(file);
+    if (source !== undefined) this.remapped.set(file, source);
+    return source;
+  }
+
+  private layoutSource(file: string): string | undefined {
     const pkg = this.package(file);
     if (pkg === null) return undefined;
     const { root, name } = pkg;

@@ -13,7 +13,7 @@ import type { ConsumerRequire } from "./paths.js";
 import { consumerPlugins } from "./plugins.js";
 import type { BundleInputs } from "./plugins.js";
 import type { ResolutionEvidence } from "./resolution-evidence.js";
-import { resolutionOptions } from "./resolution.js";
+import { nativeLoaders, resolutionOptions } from "./resolution.js";
 import type { ServeEditImports } from "./serve-edit-imports.js";
 
 /** Warnings that can leave the require target unknown until evaluation. */
@@ -58,14 +58,6 @@ export function bundleOptions({
   const settings = params.moduleResolution;
   for (const file of previews.values()) paths.addConfigured(file);
   if (evidence) paths.workspaceLookups.recordInto(evidence.physical);
-  const loaders = Object.fromEntries(
-    Object.entries(settings.loaders).filter(
-      ([extension, loader]) =>
-        loader !== "file" &&
-        extension !== ".css" &&
-        extension !== ".module.css",
-    ),
-  );
   return {
     absWorkingDir: path.resolve(
       params.sourceRoot,
@@ -110,6 +102,6 @@ export function bundleOptions({
       ),
     ],
     ...resolutionOptions(params.sourceRoot, settings),
-    loader: loaders as Record<string, Loader>,
+    loader: nativeLoaders(settings) as Record<string, Loader>,
   } satisfies Parameters<typeof build>[0];
 }

@@ -16,8 +16,11 @@ pub(crate) struct InputStamp {
     pub(crate) storybook_setups: BTreeMap<PathBuf, Option<PathBuf>>,
     pub(crate) memberships: BTreeMap<PathBuf, Option<BTreeSet<PathBuf>>>,
     pub(crate) files: BTreeMap<PathBuf, Option<String>>,
+    /// Module candidates that reach no file, also through a link.
+    pub(crate) absent: BTreeSet<PathBuf>,
     pub(crate) unretained: BTreeMap<PathBuf, Option<String>>,
     pub(crate) projections: BTreeMap<PathBuf, Option<Option<Node>>>,
+    pub(crate) physical: BTreeMap<PathBuf, Option<Option<PathBuf>>>,
     pub(crate) assets: BTreeMap<PathBuf, Option<(Node, String)>>,
     pub(crate) identities: BTreeMap<PathBuf, Option<(Node, String)>>,
     pub(crate) directories: BTreeMap<(PathBuf, String), Option<Vec<PathBuf>>>,
@@ -109,7 +112,21 @@ impl InputStamp {
                     + file.as_ref().map_or(0, PathBuf::capacity)
             })
             .sum();
-        (files + directories + memberships + assets + projections + vite_env + previews)
+        let physical: usize = self
+            .physical
+            .iter()
+            .map(|(path, file)| {
+                let file_bytes = file.iter().flatten().map(PathBuf::capacity).sum::<usize>();
+                size_of_val(path) + path.capacity() + size_of_val(file) + file_bytes
+            })
+            .sum();
+        let absent: usize = self
+            .absent
+            .iter()
+            .map(|path| size_of_val(path) + path.capacity())
+            .sum();
+        (files + directories + memberships + assets + projections + physical + vite_env + previews)
+            .saturating_add(absent)
             .saturating_mul(2)
     }
 
@@ -152,8 +169,10 @@ impl InputStamp {
         let Self {
             memberships,
             files,
+            absent,
             unretained,
             projections,
+            physical,
             assets,
             identities,
             directories,
@@ -170,12 +189,19 @@ impl InputStamp {
             && selections_current(tree, storybook_setups, FileKind::Directory)
             && files.iter().filter(|(path, _)| !dependency(path)).all(file)
             && files.iter().filter(|(path, _)| dependency(path)).all(file)
+            && absent.iter().all(|path| {
+                tree.project(path)
+                    .is_ok_and(|node| node.is_none_or(|node| node.kind != FileKind::File))
+            })
             && unretained
                 .iter()
                 .all(|(path, hash)| tree.digest_unretained(path).ok() == *hash)
             && projections
                 .iter()
                 .all(|(path, node)| tree.project(path).ok() == *node)
+            && physical
+                .iter()
+                .all(|(path, file)| tree.physical(path).ok() == *file)
             && memberships
                 .iter()
                 .all(|(path, names)| membership(tree, path) == *names)

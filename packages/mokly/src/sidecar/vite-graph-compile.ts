@@ -3,6 +3,7 @@ import path from "node:path";
 
 import type { ViteImportResolution } from "../generated/sidecar/ViteImportResolution.js";
 
+import { rootModules } from "./bundle-entry.js";
 import type { entryModule } from "./bundle-entry.js";
 import { namePreviews } from "./storybook-folders.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
@@ -117,6 +118,7 @@ export async function compileViteGraph(
     setupDigest,
     pluginSources,
     previews: namePreviews(paths.sourceRoot, entry.previewProbe, entryModules),
+    rootModules: rootModules(paths.sourceRoot, entry.inputPaths, entryModules),
     sources: Object.fromEntries(
       [...entry.inputPaths].map(([name, file]) => [
         name,

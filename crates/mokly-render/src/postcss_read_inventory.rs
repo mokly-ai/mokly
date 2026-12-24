@@ -11,7 +11,7 @@ use mokly_source_interface::tree::SourceTree;
 
 use crate::postcss_inventory::Inventory;
 use crate::side::SideInputs;
-use crate::source_paths::SOURCE_INPUT_PREFIX;
+use crate::source_paths::{self, SOURCE_INPUT_PREFIX};
 
 /// The late digests of one context's modules and other private reads. The attempt's tree
 /// keeps each answer, so a context hashes each input once, outside the map lock.
@@ -128,7 +128,14 @@ pub(crate) fn collect(
     evidence: &Evidence,
     digests: &ModuleDigests,
 ) -> ReadEvidence {
-    let mut result = ReadEvidence::default();
+    let mut result = ReadEvidence {
+        absent: evidence
+            .absent
+            .iter()
+            .filter_map(|file| logical(file, side))
+            .collect(),
+        ..Default::default()
+    };
     for (path, digest) in &inventory.inputs {
         result.insert(
             format!("{SOURCE_INPUT_PREFIX}{path}"),
@@ -226,14 +233,7 @@ fn private_alias(path: &Path, side: &SideInputs) -> Option<String> {
         .ok()?
         .to_string_lossy()
         .replace('\\', "/");
-    side.dependency_aliases
-        .iter()
-        .filter(|(alias, _)| {
-            name.strip_prefix(alias.as_str())
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-        })
-        .max_by_key(|(alias, _)| alias.len())
-        .map(|(alias, logical)| format!("{logical}{}", &name[alias.len()..]))
+    source_paths::logical_source(&side.dependency_aliases, &name)
 }
 
 fn mapped_read(

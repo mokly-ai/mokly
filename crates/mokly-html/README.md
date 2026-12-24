@@ -203,10 +203,11 @@ aligned byte must equal its source byte or be an LF from a CR.
 - [`src/tree.rs`](./src/tree.rs) defines `Node`, `Element`, and `Region`, the
   owned HTML5 tree with explicit composition regions.
 - [`src/embeds.rs`](./src/embeds.rs) names the elements that load another
-  document: `source_attribute` gives the attribute of each one, and
-  `holds_embed_markup` finds any of them, or a `base` element, in a tree. The
-  before document writes of the view pass and the embed scan of static output
-  use the same list.
+  document. `embedded_document` gives the document that a browser loads for one
+  element. The embed scan of static output and the CSS evidence of
+  `mokly-compare` use this rule. `holds_embed_markup` finds any of the elements,
+  or a `base` element, in a tree, for the before document writes of the view
+  pass.
 - [`src/parse.rs`](./src/parse.rs) provides `html`, which parses authored or
   delivered HTML through the catalogue's shared driver with scripting disabled.
   The input type chooses the parse. Its crate-private `consumer` parses

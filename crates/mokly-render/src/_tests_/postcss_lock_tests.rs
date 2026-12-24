@@ -1,6 +1,5 @@
 //! The read inventory runs outside the PostCSS cache lock, and equal inputs stay one request.
 
-use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -91,7 +90,7 @@ fn overlap(first: &'static str, second: &'static str) -> (usize, bool, Vec<Strin
     let background = root.clone();
     let waiting = thread::spawn(move || {
         background
-            .process(first, ".a {}", &BTreeSet::new())
+            .process(first, ".a {}", &Default::default())
             .unwrap()
             .text
     });
@@ -103,7 +102,7 @@ fn overlap(first: &'static str, second: &'static str) -> (usize, bool, Vec<Strin
         gate.release.send(()).unwrap();
         result
     } else {
-        root.process(second, ".a {}", &BTreeSet::new())
+        root.process(second, ".a {}", &Default::default())
             .unwrap()
             .text
     };
@@ -161,7 +160,7 @@ fn a_cached_result_returns_while_another_input_waits_for_the_sidecar() {
     );
     let process = |processor: &dyn CssProcessor, path: &str| {
         processor
-            .process(path, ".a {}", &BTreeSet::new())
+            .process(path, ".a {}", &Default::default())
             .unwrap()
             .text
     };
@@ -203,7 +202,7 @@ fn a_request_that_waited_for_its_turn_reuses_the_result_that_arrived_meanwhile()
         let background = root.clone();
         let waiting = thread::spawn(move || {
             background
-                .process("a.css", ".a {}", &BTreeSet::new())
+                .process("a.css", ".a {}", &Default::default())
                 .unwrap()
                 .text
         });

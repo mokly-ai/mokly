@@ -14,8 +14,10 @@ impl InputStamp {
         let Self {
             memberships,
             files,
+            absent,
             unretained,
             projections,
+            physical,
             assets,
             identities,
             directories,
@@ -61,6 +63,12 @@ impl InputStamp {
                 result.file(tree, path.clone());
             }
         }
+        for path in absent {
+            let node = tree.project(path);
+            if node.is_ok_and(|node| node.is_none_or(|node| node.kind != FileKind::File)) {
+                result.absent.insert(path.clone());
+            }
+        }
         for path in unretained.keys() {
             result
                 .unretained
@@ -70,6 +78,11 @@ impl InputStamp {
             result
                 .projections
                 .insert(path.clone(), tree.project(path).ok());
+        }
+        for path in physical.keys() {
+            result
+                .physical
+                .insert(path.clone(), tree.physical(path).ok());
         }
         for path in assets.keys() {
             result.asset(tree, path.clone());

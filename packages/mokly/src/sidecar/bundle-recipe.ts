@@ -10,6 +10,7 @@ import type { ResolutionPlan } from "../generated/sidecar/ResolutionPlan.js";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { importedAssetPaths } from "./asset-imports.js";
+import { rootModules } from "./bundle-entry.js";
 import { moduleGraph } from "./bundle-graph.js";
 import { hasUnresolvedRequire } from "./bundle-runtime-requires.js";
 import type { Bundled } from "./bundle.js";
@@ -83,6 +84,7 @@ export async function bundleRecipe(
     moduleGraph(compiled.metafile!, paths),
   );
   const previews = namePreviews(params.sourceRoot, previewProbe, entryModules);
+  const roots = rootModules(params.sourceRoot, inputPaths, entryModules);
   // The compilation identity: module paths, imports and non-CSS source and
   // loader bytes, then the metadata inputs and the settings hashed below.
   // Without a full capture owner the evidence is never complete, so the
@@ -155,12 +157,21 @@ export async function bundleRecipe(
       throw error;
   }
   const directories = await measurements.run("sidecar.bundle.resolution", () =>
-    resolutionInputs(paths, physical.values(), physicalInputs, metadataInputs),
+    resolutionInputs(
+      paths,
+      physical.values(),
+      physicalInputs,
+      metadataInputs,
+      editImports?.listed,
+    ),
   );
+  const coherent =
+    folderEvidence &&
+    editImports?.ordered(folderEvidence, directories.inputDirectories);
   evidence?.peers(peers);
   const reuseEvidence: ReuseEvidence = evidence
     ? await evidence.finish(compiled.metafile!)
-    : (folderEvidence ?? {
+    : (coherent ?? {
         complete: false,
         durable: false,
         inputs: {},
@@ -191,6 +202,7 @@ export async function bundleRecipe(
       params.entryFiles,
       params.storiesFiles,
       Object.entries(previews),
+      Object.entries(roots),
       storybook?.peers,
       params.parts,
       params.fileParts,
@@ -236,6 +248,7 @@ export async function bundleRecipe(
     peers,
     ...(storybook && { storybookReact: storybook.peers }),
     ...(Object.keys(previews).length && { storybookPreviews: previews }),
+    ...(Object.keys(roots).length && { rootModules: roots }),
     unmappedDependencyDirectories: [
       ...new Set([
         ...paths.dependencyUsage.unmapped,

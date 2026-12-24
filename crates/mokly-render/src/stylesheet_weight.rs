@@ -36,6 +36,7 @@ pub(crate) fn bundle(value: &Bundle) -> usize {
         .repository_aliases
         .iter()
         .chain(&value.resolution_files)
+        .chain(&value.delivered)
     {
         bytes += size_of::<String>() + path.capacity();
     }

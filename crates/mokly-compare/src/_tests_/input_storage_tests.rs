@@ -22,7 +22,7 @@ fn storage(depth: usize) -> usize {
             children: vec![tree::element("section", &[], nodes)],
         }];
     }
-    let tree = document(&nodes, &BTreeMap::new());
+    let tree = document(&nodes, &BTreeMap::new(), &BTreeSet::new());
     assert!(tree.valid());
     let mut regions = BTreeSet::new();
     for (index, element) in tree.elements.iter().enumerate() {

@@ -36,7 +36,9 @@ It retains hashes and offsets without retaining another file payload.
 Observed file identities retain an optional verified resolved name. Historical
 bytes keep their Git proof while extracted-file identities remain distinct.
 The byte-reading methods read bytes from an inventoried regular file and reject a replacement symlink.
-Callers project an explicit alias and read its target identity. Paths are private source-tree paths; public catalogue JSON uses
+Callers project an explicit alias and read its target identity. `physical`
+returns the path of the physical file, equal for every link of the file, also
+when an adapter keeps the logical path as the projected identity. Paths are private source-tree paths; public catalogue JSON uses
 repository-relative metadata instead.
 
 `SourceError` retains the source operation, path, and original IO error.
@@ -123,7 +125,8 @@ counts without using the disk.
   opened source into private storage and checks its captured digest.
 - [`src/read_evidence.rs`](./src/read_evidence.rs) defines `ReadEvidence` and
   `ReadBaseline`, which keep each observed whole-file, byte-range, and late
-  version of an input.
+  version of an input. `absent` keeps the module candidates that a lookup
+  tried and that gave no file.
 - [`src/range_evidence.rs`](./src/range_evidence.rs) provides `verify`, which
   checks all observed byte ranges of one path in one streamed pass.
 - [`src/identity_evidence.rs`](./src/identity_evidence.rs) provides `matches`,

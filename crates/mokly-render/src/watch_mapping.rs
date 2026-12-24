@@ -1,43 +1,29 @@
-//! Captured logical probes become exact physical watch paths on the selected side.
+//! Captured logical inputs become exact physical watch paths on the selected side.
 
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use mokly_css::error::{InternalError, Result};
 use mokly_css::watch_inputs::WatchInputs;
-use mokly_source_interface::error;
+use mokly_source_interface::error::Result;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::side::SideInputs;
+use crate::source_paths::INSTALLED_INPUT_PREFIX;
 use crate::watch_candidate::optional;
 
-pub(crate) fn files(
-    logical: &BTreeSet<String>,
+/// The lexical, physical, and canonical watch paths of each logical name.
+pub(crate) fn inputs<'n>(
+    logical: impl IntoIterator<Item = &'n String>,
     root: &Path,
     side: &SideInputs,
     sources: &dyn SourceTree,
 ) -> Result<WatchInputs> {
-    match mapped(logical, root, side, sources) {
-        Ok(inputs) => Ok(inputs),
-        Err(source) => Err(InternalError::Provider {
-            source: Box::new(source),
-        }
-        .into()),
-    }
-}
-
-fn mapped(
-    logical: &BTreeSet<String>,
-    root: &Path,
-    side: &SideInputs,
-    sources: &dyn SourceTree,
-) -> error::Result<WatchInputs> {
     let mut inputs = WatchInputs::default();
-    for relative in logical {
-        if relative == "node_modules/.mokly-roots" {
+    for name in logical {
+        let name = name.strip_prefix(INSTALLED_INPUT_PREFIX).unwrap_or(name);
+        if name == "node_modules/.mokly-roots" {
             continue;
         }
-        for candidate in side.watch_candidates(relative, sources, root)? {
+        for candidate in side.watch_candidates(name, sources, root)? {
             let dependency_root = match candidate.dependency_root {
                 Some(dependency_root) => canonical_candidate(sources, &dependency_root)?,
                 None => None,
@@ -56,7 +42,7 @@ fn mapped(
     Ok(inputs)
 }
 
-fn canonical_candidate(sources: &dyn SourceTree, path: &Path) -> error::Result<Option<PathBuf>> {
+fn canonical_candidate(sources: &dyn SourceTree, path: &Path) -> Result<Option<PathBuf>> {
     for ancestor in path.ancestors() {
         if let Some(Some(node)) = optional(sources.project(ancestor))? {
             let relative = path.strip_prefix(ancestor).unwrap_or(path);

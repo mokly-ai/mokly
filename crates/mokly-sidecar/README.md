@@ -371,8 +371,8 @@ raw JSON until the core validates them. A definition's source path identifies
 its helper module separately from the exporting module in its handle. PostCSS
 dependencies keep their plugin names and optional directory globs. Separate
 [PostCSS read evidence](./src/postcss_evidence.rs) carries raw whole-file and
-byte-range witnesses, known module paths, optional opened-file identity, and an
-explicit incomplete coverage mark.
+byte-range witnesses, known module paths, absent module candidates, optional
+opened-file identity, and an explicit incomplete coverage mark.
 
 ## Quick Start
 
@@ -760,6 +760,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `PreviewModule` gives the selected candidate's real file and graph name.
   `CompiledGeneration::storybook_previews` keeps one selection
   for each compiled folder, on the esbuild path and under the Vite adapter.
+  `CompiledGeneration::root_modules` gives the graph name of each entry module,
+  stories file, and renderer by its repository-relative path. With several
+  folder graphs, `ViteFolderGraph::root_modules` gives the names of each graph.
   [`src/request_timeout.rs`](./src/request_timeout.rs) gives
   `Call::timeout_ms`, the default deadline of each request.
 - [`src/definitions.rs`](./src/definitions.rs) defines `Definitions`, the
