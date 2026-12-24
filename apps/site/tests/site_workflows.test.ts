@@ -192,22 +192,30 @@ test("deployments derive origins and build the site without mockups", () => {
   );
 });
 
-test("the site preview deploy sends its confirmed branch and pull request head to Pages", async () => {
+test("each preview deploy sends its confirmed branch and pull request head to Pages", async () => {
   const head = "a".repeat(40);
-  assert.deepEqual(
-    await pagesDeploy(previews, deploy, {
-      github: { sha: "b".repeat(40) },
-      // The record check unpacks an upload, so its outputs choose no branch.
-      needs: { check: { outputs: { branch: "main", "head-sha": head } } },
-      steps: { open: { outputs: { current: "true", branch: "pr-71" } } },
-    }),
-    {
-      command: ["wrangler", "pages", "deploy", "dist"],
-      "project-name": "mokly-site",
-      branch: "pr-71",
-      "commit-hash": head,
-    },
-  );
+  for (const [job, folder, project] of [
+    [deploy, "dist", "mokly-site"],
+    [
+      previews.jobs["deploy-preview"]!,
+      ".context/mokly-preview-deploy",
+      "mokabook",
+    ],
+  ] as const)
+    assert.deepEqual(
+      await pagesDeploy(previews, job, {
+        github: { sha: "b".repeat(40) },
+        // The record check unpacks an upload, so its outputs choose no branch.
+        needs: { check: { outputs: { branch: "main", "head-sha": head } } },
+        steps: { open: { outputs: { current: "true", branch: "pr-71" } } },
+      }),
+      {
+        command: ["wrangler", "pages", "deploy", folder],
+        "project-name": project,
+        branch: "pr-71",
+        "commit-hash": head,
+      },
+    );
 });
 
 test("missing deployment settings fail before build with an annotation", async (t) => {
