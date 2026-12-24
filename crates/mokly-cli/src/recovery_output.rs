@@ -3,7 +3,6 @@
 use std::path::Path;
 
 use mokly_model::fixed;
-use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 use mokly_static::error::Error;
 
@@ -12,6 +11,7 @@ use crate::output::{Mode, Style, warning_line};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::static_errors::detail;
 use crate::tag_prefixes::untagged;
+use crate::unprinted::left_out;
 
 /// Display a path relative to the invocation directory only when it is inside it.
 pub fn path(path: &Path, cwd: &Path, redactor: &Redactor) -> SafeText {
@@ -47,11 +47,6 @@ fn placed(path: &Path, cwd: &Path, failure: &str) -> Message {
     places().fold(before.append(shown(path, cwd)), |message, place| {
         left_out(message, &failure[place + name.len()..])
     })
-}
-
-/// Add input that does not print.
-fn left_out(message: Message, text: &str) -> Message {
-    message.left_out_text(&MessageText::new().input(text))
 }
 
 /// Keep a successful publication's retained snapshot path complete in either mode.
@@ -149,7 +144,7 @@ pub(crate) fn cancelled(error: &BuildError) -> Message {
 }
 
 /// The message after the tag of a build failure, which does not print.
-fn tagged(message: Message) -> Message {
+pub(crate) fn tagged(message: Message) -> Message {
     Message::new().left_out_text(&TAG.into()).append(message)
 }
 

@@ -270,3 +270,7 @@ mod combined_block_tests;
 #[cfg(test)]
 #[path = "_tests_/comparison_secret_tests.rs"]
 mod comparison_secret_tests;
+
+#[cfg(test)]
+#[path = "_tests_/comparison_words_tests.rs"]
+mod comparison_words_tests;

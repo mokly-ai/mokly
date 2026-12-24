@@ -119,6 +119,10 @@ pub(crate) fn diagnostics(error: &GraphError) -> Vec<Diagnostic> {
     let mut output = Vec::new();
     let mut before = MessageText::new();
     collect(error, "", &mut before, &mut BTreeSet::new(), &mut output);
+    if let Some(last) = output.last_mut() {
+        let rest = MessageText::from(fixed!("\n")).append(before);
+        last.message = mem::take(&mut last.message).left_out_text(&rest);
+    }
     output
 }
 
@@ -173,7 +177,7 @@ fn collect(
                         .append(presentation(error, Unprinted::Keep)),
                 });
             } else {
-                *before = mem::take(before).append(error.text()).fixed(fixed!("\n"));
+                *before = mem::take(before).input(error).fixed(fixed!("\n"));
             }
         }
     }

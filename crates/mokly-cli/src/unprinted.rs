@@ -48,6 +48,11 @@ impl Unprinted {
     }
 }
 
+/// Add input that does not print.
+pub(crate) fn left_out(message: Message, text: &str) -> Message {
+    message.left_out_text(&MessageText::new().input(text))
+}
+
 /// The text of a failure before `end`, such as the text of its cause, as text
 /// that does not print. It is empty when the text does not end with `end`.
 pub(crate) fn before(text: &MessageText, end: &MessageText) -> MessageText {

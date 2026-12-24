@@ -1,5 +1,5 @@
-//! The failure block hides a secret that spans the text that a failed
-//! comparison or a failed Git read prints in other words, or leaves out.
+//! The failure block hides each value of a secret that spans the text that a
+//! failed comparison or a failed Git read leaves out.
 
 use std::io;
 use std::sync::Arc;
@@ -19,9 +19,9 @@ use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use crate::build::BuildError;
 
-use super::combined_block_tests::{block, check};
+use super::combined_block_tests::check;
 
-fn comparison(base_ref: &str, source: Error) -> BuildError {
+pub(super) fn comparison(base_ref: &str, source: Error) -> BuildError {
     BuildError::Comparison {
         base_ref: base_ref.into(),
         source: Box::new(source),
@@ -29,7 +29,7 @@ fn comparison(base_ref: &str, source: Error) -> BuildError {
     }
 }
 
-fn base(commit: &str, source: Error) -> Error {
+pub(super) fn base(commit: &str, source: Error) -> Error {
     Error::Base {
         commit: commit.into(),
         scripts_off: true,
@@ -44,7 +44,7 @@ fn runtime(message: &str) -> RuntimeDiagnostic {
     }
 }
 
-fn attempt(failures: Vec<GraphError>) -> Error {
+pub(super) fn attempt(failures: Vec<GraphError>) -> Error {
     Error::Graph {
         source: GraphError::Attempt {
             failures,
@@ -53,7 +53,7 @@ fn attempt(failures: Vec<GraphError>) -> Error {
     }
 }
 
-fn html(source: HtmlError) -> GraphError {
+pub(super) fn html(source: HtmlError) -> GraphError {
     GraphError::Document {
         entry: "entry".into(),
         source: Box::new(GraphError::Html {
@@ -65,7 +65,7 @@ fn html(source: HtmlError) -> GraphError {
     }
 }
 
-fn routed(route: &str, message: &str) -> GraphError {
+pub(super) fn routed(route: &str, message: &str) -> GraphError {
     html(HtmlError::Route {
         route: route.into(),
         source: Box::new(HtmlError::Runtime {
@@ -86,85 +86,6 @@ fn located(path: &str, line: usize, column: usize, export: Option<&str>) -> Grap
             handle: "handle".into(),
         }),
     })
-}
-
-#[test]
-fn a_secret_across_the_words_of_a_failed_comparison_is_hidden() {
-    let outside = || Error::LocalOutside { path: "ken".into() };
-    let cases = [
-        (
-            "a secret across the words before the base ref",
-            comparison("to", outside()),
-            "comparison against \"to",
-            "[mokly/review-invalid] [redacted]\" failed: [mokly-compare/dependencies] local package is outside the repository: \"ken\"\n",
-        ),
-        (
-            "a secret across the words that the block prints",
-            comparison("to", outside()),
-            "against base ref \"to",
-            "[mokly/review-invalid] comparison [redacted]\" failed: [mokly-compare/dependencies] local package is outside the repository: \"ken\"\n",
-        ),
-        (
-            "a secret of Mokly's words only",
-            comparison("to", outside()),
-            "comparison against \"",
-            "[mokly/review-invalid] comparison against base ref \"to\" failed: [mokly-compare/dependencies] local package is outside the repository: \"ken\"\n",
-        ),
-        (
-            "a secret across the exit status of a Git command",
-            comparison(
-                "main",
-                base(
-                    "ken",
-                    Error::Git {
-                        source: error::Error::CommandFailed {
-                            status: Some(3),
-                            stderr: b"fatal".to_vec(),
-                        },
-                    },
-                ),
-            ),
-            "ken: [mokly-compare/git] [mokly-git/command] Git exited with status Some(3)",
-            "[mokly/git-failed] comparison against base ref \"main\" failed: base [redacted]: fatal. If this base needs lifecycle scripts, enable `review.baseInstallScripts` or use `--base-install-scripts`.\n",
-        ),
-        (
-            "a secret across a repeated failure, which prints once",
-            comparison(
-                "main",
-                attempt(vec![
-                    routed("first", "again"),
-                    routed("second", "again"),
-                    routed("third", "ken end"),
-                    routed("fourth", "again"),
-                ]),
-            ),
-            "second: [mokly-html/runtime] [mokly-model/runtime] again\n[mokly-graph/build-invalid] [mokly-graph/build-invalid] [mokly-html/build-invalid] [mokly-html] third: [mokly-html/runtime] [mokly-model/runtime] ken",
-            "[mokly/build-invalid] comparison against base ref \"main\" failed: again\\u000a[redacted] end\n",
-        ),
-        (
-            "a secret across the text of a failed Git read",
-            comparison(
-                "to",
-                Error::Git {
-                    source: error::Error::NoMergeBase,
-                },
-            ),
-            "to\" failed: [mokly-compare/git] [mokly-git/base] histories",
-            "[mokly/git-failed] Git information could not be read for [redacted]. Check the repository and configured base.\n",
-        ),
-        (
-            "a secret across the text of a failed Git read of a build",
-            BuildError::Git {
-                base: "to".into(),
-                source: error::Error::NoMergeBase,
-            },
-            "for to: [mokly-git/base] histories",
-            "[mokly/git-failed] Git information could not be read [redacted]. Check the repository and configured base.\n",
-        ),
-    ];
-    for (case, error, secret, expected) in cases {
-        assert_eq!(block(&error, Some(secret)), expected, "{case}");
-    }
 }
 
 /// Checks each way in which the block changes the text of the cause: a tag
