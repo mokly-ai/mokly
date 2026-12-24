@@ -39,7 +39,7 @@ command.
 | Frames    | Mobile frames, Desktop frames                    | `m`, `d`          | While the Frames filter offers the toggle     |
 | Frames    | Light and dark                                   | `l`               | While the entry has a dark view               |
 | Frames    | Highlight components                             | `h`               | The Browse tab                                |
-| Panel     | Browse, Inspect, Changes                         | `b`, `i`, `c`     | While the right panel offers the tab          |
+| Panel     | Browse, Inspect, Changes                         | `b`, `i`, `g`     | While the right panel offers the tab          |
 | Catalogue | Next entry, Previous entry                       | `n`, Shift+N      | Every tab except Changes                      |
 | Catalogue | All or Changes                                   | Shift+C           | While the catalogue offers the Changes filter |
 | Changes   | Current to Swipe                                 | `1` to `5`        | The Changes tab                               |
@@ -52,6 +52,10 @@ Decision by Cal on 2026-12-18: this key list. It follows Figma and Paper
 where their keys overlap: zoom, frame stepping, selection, and the key sheet.
 A key that hides the panels and a key that copies the entry path are not part
 of it.
+
+Decision by Cal on 2026-12-24: `g` opens Changes, so that `c` is free for the
+comments of a host, as in Figma. `o` and Shift+M for comments, which leave `c`
+on Changes, were rejected.
 
 At most one command acts for one keydown. Two commands that share a key act
 in places that never overlap, such as `n` on the Changes tab and on the other

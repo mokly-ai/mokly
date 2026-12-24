@@ -123,7 +123,7 @@ test("in development each excluded host key warns once, and the first binding wi
   const repeated = binding("third", "a");
   const hostKeys = [
     binding("first", "a"),
-    binding("tab", "c"),
+    binding("tab", "g"),
     binding("zoom", "="),
     binding("first-child", "Enter"),
     binding("get-help", "Shift+?"),
@@ -146,7 +146,7 @@ test("in development each excluded host key warns once, and the first binding wi
   assert.deepEqual(
     warn.mock.calls.map(({ arguments: args }) => args),
     [
-      ["tab", 'the shell uses "c"'],
+      ["tab", 'the shell uses "g"'],
       ["zoom", 'the shell uses "="'],
       ["first-child", 'the shell uses "Enter"'],
       ["get-help", 'the shell uses "Shift+?"'],
@@ -167,7 +167,7 @@ test("in development each excluded host key warns once, and the first binding wi
   assert.equal(press("a", { code: "KeyA" }, browse), true);
   assert.equal(press("t", { code: "KeyT" }, browse), true);
   assert.equal(press("/", { code: "Slash", ctrlKey: true }, browse), true);
-  assert.equal(press("c", { code: "KeyC" }, browse), true);
+  assert.equal(press("g", { code: "KeyG" }, browse), true);
   assert.equal(
     tab(viewer.container, "Changes").getAttribute("aria-selected"),
     "true",

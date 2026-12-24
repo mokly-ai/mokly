@@ -109,7 +109,7 @@ const PANEL: KeyGroup = {
   rows: [
     { id: "browse", label: "Browse", chords: [["B"]] },
     { id: "inspect", label: "Inspect", chords: [["I"]] },
-    { id: "changes", label: "Changes", chords: [["C"]] },
+    { id: "changes", label: "Changes", chords: [["G"]] },
   ],
 };
 
