@@ -165,7 +165,7 @@ const rejectedAssets: [string, (assets: GitHubAsset[]) => void, RegExp][] = [
         size: 12,
         state: "uploaded",
       }),
-    /without a complete linux inventory/,
+    /outside the fixed release files: Mokly-linux-extra\.deb\./,
   ],
 ];
 

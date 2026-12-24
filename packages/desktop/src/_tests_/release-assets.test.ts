@@ -42,6 +42,7 @@ function fixture(
     skipped?: string[];
     release?: { id: number } | null;
     remote?: { draft?: boolean; tag_name?: string };
+    remoteAfterUploads?: { draft?: boolean; tag_name?: string };
   } = {},
 ) {
   const calls: string[] = [];
@@ -69,6 +70,7 @@ function fixture(
         prerelease: false,
         tag_name: "v1.2.3",
         ...options.remote,
+        ...(publisher.uploaded.size > 0 ? options.remoteAfterUploads : {}),
       };
     },
     async assets(id: number) {
@@ -127,6 +129,7 @@ test("a complete draft is checked by id and returns the verified platform manife
   const manifest = await publishRelease(artifacts, publisher, github, identity);
   assert.deepEqual(calls, [
     "assets 7",
+    "release 7",
     ...artifacts.map((asset) => `upload ${asset.file}`),
     "release 7",
     "assets 7",
@@ -146,13 +149,39 @@ test("a complete draft is checked by id and returns the verified platform manife
 });
 
 test("the final upload check rejects a published release or a different tag", async () => {
-  for (const remote of [{ draft: false }, { tag_name: "v1.2.4" }]) {
-    const { publisher, github } = fixture({ remote });
+  for (const remoteAfterUploads of [{ draft: false }, { tag_name: "v1.2.4" }]) {
+    const { calls, publisher, github } = fixture({ remoteAfterUploads });
     await assert.rejects(
       publishRelease(artifacts, publisher, github, identity),
       /Release 7 is not a draft with tag v1\.2\.3/,
     );
+    assert.deepEqual(calls, [
+      "assets 7",
+      "release 7",
+      ...artifacts.map((asset) => `upload ${asset.file}`),
+      "release 7",
+    ]);
   }
+});
+
+test("a published release or a draft with an unprefixed tag gets no upload", async () => {
+  for (const remote of [{ draft: false }, { tag_name: "1.2.3" }]) {
+    const { calls, publisher, github } = fixture({ remote });
+    await assert.rejects(
+      publishRelease(artifacts, publisher, github, identity),
+      /Release 7 is not a draft with tag v1\.2\.3/,
+    );
+    assert.deepEqual(calls, ["assets 7", "release 7"]);
+  }
+});
+
+test("a build without its update file gets no upload", async () => {
+  const { calls, publisher, github } = fixture();
+  await assert.rejects(
+    publishRelease(artifacts.slice(0, 2), publisher, github, identity),
+    /linux build is not the fixed release set, so nothing was uploaded\. Missing release files are latest-linux\.yml\./,
+  );
+  assert.deepEqual(calls, ["assets 7"]);
 });
 
 test("a skipped publisher fails even if matching assets appear remotely", async () => {
