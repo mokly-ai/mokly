@@ -18,7 +18,7 @@ export const appearanceSelect = "[data-mokly-appearance-select]";
 export const face = (value: string) =>
   `[data-appearance-option="${value}"] .mbk-appearance-value`;
 
-export const darkSurface = "rgb(18, 21, 20)";
+export const darkSurface = "rgb(17, 17, 19)";
 
 export const formsChip =
   '[data-inspect-section="details"] [data-mokly-tag="forms"]';
