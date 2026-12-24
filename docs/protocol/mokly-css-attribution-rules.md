@@ -27,10 +27,14 @@ attached and their ignored content kept in place, before any projection of
 owned regions. A missing view has no tree. Every element knows the instance regions
 that contain it: an element inside a nested instance region lies within each
 enclosing instance region too, and this inclusive containment decides the
-entry's own evidence. Ignored content shapes sibling, position, and
-relational selectors as the browser sees it, but an ignored element is never
-a match target, and its own links and styles stay ignored. Such a link or
-style keeps a token change unresolved, under the
+entry's own evidence. Ignored content is the content of an ignore region that
+[pairs by id across the sides](./mokly-comparison.md#materiality). A region
+whose id exists on one side only is ordinary content: its elements are match
+targets, and token tracing reads its links and styles. On a view that one side
+lacks, each ignore region holds ignored content. Ignored content shapes
+sibling, position, and relational selectors as the browser sees it, but an
+ignored element is never a match target, and its own links and styles stay
+ignored. Such a link or style keeps a token change unresolved, under the
 [conservative cases](./mokly-css-token-tracing.md#conservative-cases) of
 token tracing. Decision: keep
 ignored content in the matched trees. Rejected: removing it before matching,

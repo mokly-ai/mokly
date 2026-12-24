@@ -355,10 +355,13 @@ retain trusted sidecar style owners. Authored owner attributes supply no
 trusted proof. Owned rules enter the same catalogue-wide evidence reducer of
 `mokly-css` as linked and ownerless head CSS, under the
 [CSS attribution contract](../../docs/protocol/mokly-css-attribution.md).
-To trace a changed design token, the comparison gives the matching the style
-sources of each document on both sides: its linked stylesheets, its head
-styles, its owned styles, and its `style` attributes. `mokly-css` finds the
-readers of the token among them under
+The private `css_documents::sources` module lists the style sources of each
+document on both sides: its linked and imported stylesheets, its `<style>`
+elements, and their `@import` chains. One list decides which documents a
+changed stylesheet can match and which sources can read a changed design token.
+An ignore region hides its content from that list and from the matching only
+when it pairs by id. To trace a token, `mokly-css` also reads the `style`
+attributes, and it finds the readers of the token among them under
 [CSS token tracing](../../docs/protocol/mokly-css-token-tracing.md).
 Registry rule ownership stays separate from delivery style groups. Both the
 shared document codec and the head comparison retain these rule records.

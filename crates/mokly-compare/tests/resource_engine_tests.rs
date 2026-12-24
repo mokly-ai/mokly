@@ -109,3 +109,76 @@ fn an_embedded_stylesheet_matches_its_own_document_and_cannot_match_the_host() {
     assert!(entry(&result, "home").included);
     assert_eq!(entry(&result, "home").views[0].rules[0].selector, ".inside");
 }
+
+#[test]
+fn a_stylesheet_that_only_a_style_element_imports_matches_the_importing_document() {
+    let home = |style: &str| {
+        format!(
+            "---\ntitle: Home\n---\n<style>{style}</style><p class=\"host\">Home</p><iframe src=\"../../embedded.html\"></iframe>"
+        )
+    };
+    let import = "@import url(../../chain.css);.host{color:var(--x)}";
+    let fixture = Fixture::new(&[
+        ("specs/home.screen.html", &home(import)),
+        (
+            "embedded.html",
+            "<!doctype html><html><head><link rel=\"stylesheet\" href=\"theme.css\"></head><body><p>Embedded</p></body></html>",
+        ),
+        ("chain.css", "@import \"theme.css\";"),
+        ("theme.css", ".host{margin:1px}:root{--x:red}"),
+    ]);
+    for (theme, selector) in [
+        (".host{margin:2px}:root{--x:red}", ".host"),
+        (".host{margin:1px}:root{--x:blue}", ".host"),
+    ] {
+        fixture.edit("theme.css", theme);
+        let result = fixture.compare().unwrap();
+        assert_eq!(result.snapshot.changed_entries, ["home"], "{theme}");
+        let rules = &entry(&result, "home").views[0].rules;
+        assert_eq!(rules.len(), 1, "{theme}: {rules:?}");
+        assert_eq!(rules[0].selector, selector, "{theme}");
+        assert_eq!(rules[0].status, RuleStatus::Matched, "{theme}");
+        assert_eq!(rules[0].stylesheet, "static/theme.css", "{theme}");
+    }
+}
+
+#[test]
+fn a_document_that_a_frame_of_an_embedded_frameset_loads_supplies_rules() {
+    let fixture = Fixture::new(&[
+        (
+            "specs/home.screen.html",
+            "---\ntitle: Home\n---\n<main class=\"host\"><iframe src=\"../../frameset.html\"></iframe></main>",
+        ),
+        (
+            "frameset.html",
+            "<!doctype html><html><head><title>Frames</title></head><frameset><frame src=\"framed.html\"></frameset></html>",
+        ),
+        (
+            "framed.html",
+            "<!doctype html><html><head><link rel=\"stylesheet\" href=\"framed.css\"></head><body><p class=\"inside\">Framed</p></body></html>",
+        ),
+        ("framed.css", ".host{color:red}.inside{color:red}"),
+    ]);
+    for (styles, changed, selector, status) in [
+        (
+            ".host{color:blue}.inside{color:red}",
+            &[][..],
+            "",
+            RuleStatus::Excluded,
+        ),
+        (
+            ".host{color:red}.inside{color:blue}",
+            &["home"][..],
+            ".inside",
+            RuleStatus::Matched,
+        ),
+    ] {
+        fixture.edit("framed.css", styles);
+        let result = fixture.compare().unwrap();
+        assert_eq!(result.snapshot.changed_entries, changed, "{styles}");
+        let rules = &entry(&result, "home").views[0].rules;
+        assert_eq!(rules.len(), 1, "{styles}: {rules:?}");
+        assert_eq!(rules[0].selector, selector, "{styles}");
+        assert_eq!(rules[0].status, status, "{styles}");
+    }
+}

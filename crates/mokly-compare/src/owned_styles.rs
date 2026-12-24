@@ -14,7 +14,7 @@ use crate::css_documents::{ROOT, RootDocument};
 use crate::error::Result;
 use crate::instance_impact::PairedInstance;
 use crate::matching_tree;
-use crate::material::mapped;
+use crate::material::{self, mapped};
 use crate::owned_style_chain_source::DocumentIndex;
 use crate::owned_style_instances;
 use crate::resource_memo::ResourceMemo;
@@ -35,8 +35,13 @@ pub(crate) fn compare_move(
     paths: &BTreeMap<String, String>,
     memo: &dyn ResourceMemo,
 ) -> Result<Changes> {
-    let before = Arc::new(matching_tree::document(nodes[0], paths));
-    let after = Arc::new(matching_tree::document(nodes[1], &BTreeMap::new()));
+    let ignored = material::paired_ignores(nodes.map(Some));
+    let before = Arc::new(matching_tree::document(nodes[0], paths, &ignored));
+    let after = Arc::new(matching_tree::document(
+        nodes[1],
+        &BTreeMap::new(),
+        &ignored,
+    ));
     let mut css = DocumentCss::root_pair(
         memo,
         [
@@ -44,11 +49,13 @@ pub(crate) fn compare_move(
                 source: sources[0],
                 nodes: nodes[0],
                 tree: Some(&before),
+                ignored: &ignored,
             },
             RootDocument {
                 source: sources[1],
                 nodes: nodes[1],
                 tree: Some(&after),
+                ignored: &ignored,
             },
         ],
     );

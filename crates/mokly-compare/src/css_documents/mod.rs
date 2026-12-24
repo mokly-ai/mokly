@@ -1,14 +1,13 @@
-//! Linked CSS matches in its composed document, including embedded HTML and srcdoc.
+//! Changed CSS matches in its composed document, including embedded HTML and srcdoc.
 
-use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_css::containment::ContainmentPath;
-use mokly_css::match_tree::MatchTree;
-use mokly_graph::reference_positions::{self, ReferenceKind};
+use mokly_css::match_tree::{MatchElement, MatchTree};
 use mokly_graph::urls::local_target;
+use mokly_html::embeds::{self, EmbeddedDocument};
 use mokly_html::parse;
 use mokly_html::tree::Node;
 use mokly_model::evidence::EvidenceOwner;
@@ -18,22 +17,29 @@ use crate::error::Result;
 use crate::matching_tree;
 use crate::resource_memo::ResourceMemo;
 
+use self::sources::StyleSources;
+
 pub(crate) mod matching;
 mod readers;
+mod sources;
 
 pub(crate) const ROOT: &str = "root";
 
+#[derive(Clone, Copy)]
 pub(crate) struct RootDocument<'a> {
     pub(crate) source: &'a str,
     pub(crate) nodes: &'a [Node],
     pub(crate) tree: Option<&'a Arc<MatchTree>>,
+    /// The ignore regions that hide their content, as in `tree`.
+    pub(crate) ignored: &'a BTreeSet<String>,
 }
 
 pub(crate) struct CssDocument<'a> {
     pub(crate) id: String,
     pub(crate) source: String,
     pub(crate) tree: Arc<MatchTree>,
-    pub(crate) nodes: Cow<'a, [Node]>,
+    pub(crate) sources: StyleSources<'a>,
+    /// Every stylesheet that the document reaches, under its name on the current side.
     pub(crate) stylesheets: BTreeSet<String>,
 }
 
@@ -43,9 +49,24 @@ impl<'a> CssDocument<'a> {
             id: ROOT.into(),
             source: root.source.into(),
             tree: root.tree?.clone(),
-            nodes: Cow::Borrowed(root.nodes),
+            sources: StyleSources::read(root.nodes, root.source, root.ignored),
             stylesheets: BTreeSet::new(),
         })
+    }
+
+    fn embedded(id: String, source: String, html: &str, element: &MatchElement) -> Self {
+        let nodes = parse::html(DeliveredHtml::document(html));
+        Self {
+            id,
+            tree: Arc::new(matching_tree::embedded(
+                &nodes,
+                &element.regions,
+                &element.owner,
+            )),
+            sources: StyleSources::read(&nodes, &source, &BTreeSet::new()).into_owned(),
+            source,
+            stylesheets: BTreeSet::new(),
+        }
     }
 }
 
@@ -55,72 +76,52 @@ pub(crate) fn collect<'a>(
     root: RootDocument<'a>,
     aliases: &BTreeMap<String, String>,
 ) -> Result<Vec<CssDocument<'a>>> {
-    let Some(tree) = root.tree else {
-        return Ok(Vec::new());
-    };
-    let mut queue = VecDeque::from([(
-        ROOT.to_owned(),
-        root.source.to_owned(),
-        tree.clone(),
-        Cow::Borrowed(root.nodes),
-        Vec::new(),
-    )]);
+    let mut queue: VecDeque<_> = CssDocument::from_root(root)
+        .map(|document| (document, Vec::new()))
+        .into_iter()
+        .collect();
     let mut visited = BTreeSet::from([ROOT.to_owned()]);
     let mut documents = Vec::new();
-    while let Some((id, source, tree, nodes, ancestors)) = queue.pop_front() {
-        let mut stylesheets = BTreeSet::new();
+    while let Some((mut document, ancestors)) = queue.pop_front() {
+        document.stylesheets = document
+            .sources
+            .sheets(memo, side)?
+            .routes
+            .into_iter()
+            .map(|route| aliases.get(&route).cloned().unwrap_or(route))
+            .collect();
         let mut frames = 0;
-        for element in &tree.elements {
-            if element.ignored {
-                continue;
-            }
-            if element.name == "link"
-                && element.attributes.get("rel").is_some_and(|rel| {
-                    rel.split_ascii_whitespace()
-                        .any(|value| value.eq_ignore_ascii_case("stylesheet"))
+        for element in document
+            .tree
+            .elements
+            .iter()
+            .filter(|element| !element.ignored)
+        {
+            let Some(embedded) =
+                embeds::embedded_document(&element.namespace, &element.name, &|name| {
+                    element.attributes.get(name).map(String::as_str)
                 })
-                && let Some(href) = element.attributes.get("href")
-                && let Ok(Some(route)) = local_target(&source, href)
-            {
-                imports(memo, side, &route, aliases, &mut stylesheets)?;
-            }
-            if !matches!(element.name.as_str(), "iframe" | "object" | "embed") {
+            else {
                 continue;
-            }
+            };
             let frame = frames;
             frames += 1;
-            if reference_positions::kind(&element.name, "srcdoc")
-                == Some(ReferenceKind::EmbeddedDocument)
-                && let Some(srcdoc) = element.attributes.get("srcdoc")
-            {
-                let id = format!("{id}#srcdoc-{frame}");
-                if !visited.insert(id.clone()) {
+            let reference = match embedded {
+                EmbeddedDocument::Blank => continue,
+                EmbeddedDocument::Inline(html) => {
+                    let id = format!("{}#srcdoc-{frame}", document.id);
+                    if visited.insert(id.clone()) {
+                        let source = document.source.clone();
+                        queue.push_back((
+                            CssDocument::embedded(id, source, html, element),
+                            ancestors.clone(),
+                        ));
+                    }
                     continue;
                 }
-                let nodes = parse::html(DeliveredHtml::document(srcdoc));
-                let embedded = Arc::new(matching_tree::embedded(
-                    &nodes,
-                    &element.regions,
-                    &element.owner,
-                ));
-                queue.push_back((
-                    id,
-                    source.clone(),
-                    embedded,
-                    Cow::Owned(nodes),
-                    ancestors.clone(),
-                ));
-                continue;
-            }
-            let attribute = if element.name == "object" {
-                "data"
-            } else {
-                "src"
+                EmbeddedDocument::Address(reference) => reference,
             };
-            let Some(reference) = element.attributes.get(attribute) else {
-                continue;
-            };
-            let Ok(Some(route)) = local_target(&source, reference) else {
+            let Ok(Some(route)) = local_target(&document.source, reference) else {
                 continue;
             };
             if (!route.ends_with(".html") && !route.ends_with(".htm")) || ancestors.contains(&route)
@@ -135,23 +136,14 @@ pub(crate) fn collect<'a>(
             let Some(bytes) = memo.read(side, &route)? else {
                 continue;
             };
-            let nodes = parse::html(DeliveredHtml::document(&String::from_utf8_lossy(&bytes)));
-            let embedded = Arc::new(matching_tree::embedded(
-                &nodes,
-                &element.regions,
-                &element.owner,
-            ));
             let mut ancestors = ancestors.clone();
             ancestors.push(route.clone());
-            queue.push_back((id, route, embedded, Cow::Owned(nodes), ancestors));
+            queue.push_back((
+                CssDocument::embedded(id, route, &String::from_utf8_lossy(&bytes), element),
+                ancestors,
+            ));
         }
-        documents.push(CssDocument {
-            id,
-            source,
-            tree,
-            nodes,
-            stylesheets,
-        });
+        documents.push(document);
     }
     Ok(documents)
 }
@@ -173,22 +165,4 @@ fn frame_id(route: &str, regions: &ContainmentPath, owner: &EvidenceOwner) -> St
         id.push(if region.root { '!' } else { '.' });
     }
     id
-}
-
-fn imports(
-    memo: &dyn ResourceMemo,
-    side: ReviewSide,
-    route: &str,
-    aliases: &BTreeMap<String, String>,
-    output: &mut BTreeSet<String>,
-) -> Result<()> {
-    let mut queue = vec![route.to_owned()];
-    while let Some(route) = queue.pop() {
-        let identity = aliases.get(&route).unwrap_or(&route);
-        if !output.insert(identity.clone()) {
-            continue;
-        }
-        queue.extend(memo.fact(side, &route)?.imports);
-    }
-    Ok(())
 }

@@ -64,6 +64,7 @@ impl ViewConsumer for Consumer<'_> {
             artifacts,
             mut resources,
             trees: [before_tree, after_tree],
+            ignored,
             material,
             equal_document,
         } = prepared;
@@ -95,11 +96,13 @@ impl ViewConsumer for Consumer<'_> {
                     source: &before_source,
                     nodes: nodes[0],
                     tree: before_tree.as_ref(),
+                    ignored: &ignored,
                 },
                 RootDocument {
                     source: &after_source,
                     nodes: nodes[1],
                     tree: after_tree.as_ref(),
+                    ignored: &ignored,
                 },
             ],
             &resources.aliases,

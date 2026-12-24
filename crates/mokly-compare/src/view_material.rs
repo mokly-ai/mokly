@@ -1,6 +1,6 @@
 //! Paired canonical equality and caller-owned instance input signals.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use mokly_html::composition::Composed;
 use mokly_html::tree::{self, Node, RegionKind};
@@ -69,12 +69,7 @@ pub(crate) fn projections(
     resources: &BTreeMap<String, String>,
     transparent: &Transparency,
 ) -> (Projection, Projection) {
-    let ignored_before = material::ignores(&before.tree);
-    let ignored_after = material::ignores(&after.tree);
-    let ignored: BTreeSet<_> = ignored_before
-        .intersection(&ignored_after)
-        .cloned()
-        .collect();
+    let ignored = material::paired_ignores([Some(&before.tree), Some(&after.tree)]);
     let before_instances = material::instances(&before.tree, paths);
     let after_instances = material::instances(&after.tree, &BTreeMap::new());
     let instances = before_instances

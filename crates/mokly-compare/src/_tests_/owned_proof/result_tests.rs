@@ -2,10 +2,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mokly_html::tree::{self, Node};
+use mokly_html::tree::{self, Node, Region, RegionKind};
 use mokly_model::usage::ComponentInputOwner;
 
-use super::support::{compare, document, expected, hit, instance, own_pages, record, slot};
+use crate::owned_styles;
+
+use super::support::{compare, document, expected, hit, instance, memo, own_pages, record, slot};
 
 #[test]
 fn an_owned_token_keeps_the_declared_claim_when_another_style_reads_it() {
@@ -185,4 +187,39 @@ fn a_blocked_chain_keeps_the_inner_owner_copy() {
     );
     let proofs: Vec<_> = changes.instances(&pages).into_iter().map(record).collect();
     assert_eq!(proofs, [expected("owner", "inner")]);
+}
+
+#[test]
+fn a_move_keeps_an_owned_change_that_only_a_renamed_ignore_region_shows() {
+    let side = |id: &str, color| {
+        let region = |id: &str, kind, children| Node::Region {
+            region: Region {
+                id: id.into(),
+                kind,
+            },
+            children,
+        };
+        let ignore = RegionKind::Ignore {
+            id: id.into(),
+            material_key: None,
+        };
+        let root = RegionKind::Root {
+            path: "owner".into(),
+        };
+        document(
+            vec![region("r-0", root, vec![region(id, ignore, vec![hit()])])],
+            color,
+            "owner",
+        )
+    };
+    for (id, changed) in [("clock", false), ("renamed", true)] {
+        let changes = owned_styles::compare_move(
+            [&side("clock", "red").tree, &side(id, "blue").tree],
+            ["before.html", "after.html"],
+            &BTreeMap::new(),
+            &memo(),
+        )
+        .unwrap();
+        assert_eq!(changes.changes_owner(Some("owner")), changed, "{id}");
+    }
 }
