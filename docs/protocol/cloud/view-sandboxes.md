@@ -1,6 +1,6 @@
 # View Sandboxes
 
-Status: The app does not yet start a view sandbox from a prop edit on stored screens or for the newest commit, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`. The start schedules no `open` build, until Milestone 8 of that plan (`plans/commit-keyed-viewer.md#milestone-8-commit-list-and-the-build-behind-the-first-open-server`).
+Status: The app does not yet start a view sandbox from a prop edit on stored screens or for the newest commit, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
 
 A view sandbox shows the live screens of a branch or a pull request that has
 no ready publication, or of one commit of it that has none, so that a project

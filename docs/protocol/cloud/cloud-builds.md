@@ -1,6 +1,6 @@
 # Cloud Builds
 
-Status: Milestone 8 of the Bun package manager plan (`plans/bun-package-manager-support.md#milestone-8-pin-move-and-cause-removal-private`) removes the `unsupported-lockfile` cause from the runner and the stored builds. Milestone 8 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-8-commit-list-and-the-build-behind-the-first-open-server`) in `mokly-ai/mokly-cloud` adds the `open` trigger.
+Status: Milestone 8 of the Bun package manager plan (`plans/bun-package-manager-support.md#milestone-8-pin-move-and-cause-removal-private`) removes the `unsupported-lockfile` cause from the runner and the stored builds.
 
 A cloud build publishes a catalogue without the consumer's CI. When a push or
 pull request reaches an installation-linked project, Mokly Cloud schedules a

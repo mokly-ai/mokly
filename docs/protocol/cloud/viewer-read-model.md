@@ -37,8 +37,8 @@ history filters, and last row's complete ordering key. Reject malformed,
 cross-operation, cross-project and mismatched-filter cursors. A cursor does
 not grant access or require the anchor row to still exist. Comparisons use the
 keys below, never a positional offset. Branch and screen strings use bytewise
-ordering. History timestamps are server admission times, not producer export
-times; UUIDs break timestamp ties.
+ordering. [Viewer history](./viewer-history.md#listhistory) defines commit
+ordering. Publication UUIDs break admission time ties.
 
 The collections are live, not snapshots across requests. Concurrent changes
 to a branch default or PR state/update time can move a row across the cursor;
@@ -124,9 +124,9 @@ The list's `fork` fact and the fork eligibility of builds never disagree.
 the publication); filters together mean intersection. Branch and share screen
 query values are limited to 2048 UTF-8 bytes. Order newest admission first, UUID
 breaking ties, and include all states, including failed and expired rows.
-Metadata-free admission failures appear only in unfiltered history. Every
-history read omits unfinished and failed uploads of a build, because the build
-represents them. Exact reads still return owned failed attempts. Publication
+Metadata-free admission failures appear only in unfiltered `listPublications`.
+The [commit history](./viewer-history.md#listhistory) omits unfinished and failed
+uploads of a build. Exact reads still return owned failed attempts. Publication
 reads and reference summaries include nullable `buildId`, the stored build
 association or null when none remains. Uploads with an API key or an OAuth
 access token start with `buildId: null`. Build retention also clears the link.
@@ -138,7 +138,7 @@ readable as details, without a catalogue. No catalogue URL is returned unless
 the row is ready and unexpired. Ready URLs use only the configured sandbox
 catalogue origin; publication content never uses the app/API origin.
 
-Both history and exact publication reads include required nullable `pullRequest`
+List and exact publication reads include required nullable `pullRequest`
 with `number`, `title`, nullable `author` login and canonical GitHub `url`.
 The context is the pull request whose number the upload envelope admitted,
 read through the project's stable repository binding; it is never inferred
@@ -146,7 +146,7 @@ from a branch or a current head. Reads never contact GitHub. Renames and newer h
 do not change the admitted PR identity. Details reflect the last stored
 provider observation, not a frozen upload-time snapshot. A missing admitted PR
 number, repository binding or observed PR gives null; an observation without
-an author keeps `author: null`. Expired history retains the same context,
+an author keeps `author: null`. Expired publications retain the same context,
 while exact expired reads remain not-found. Supplying an exact ID also requires
 an unexpired row; an absent ID retains expired history under the other filters.
 

@@ -1,6 +1,6 @@
 # Viewer History
 
-Status: The server does not keep commit lists yet, and `listHistory` still lists publications and builds, until Milestone 8 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-8-commit-list-and-the-build-behind-the-first-open-server`) in `mokly-ai/mokly-cloud`. The History tab still lists publications and builds with their states, until Milestone 9 of that plan (`plans/commit-keyed-viewer.md#milestone-9-history-as-commits-viewer`).
+Status: The History tab still draws publication and build states. It does not yet group commits by day, show their messages and authors, or pin the shown commit. Milestone 9 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-9-history-as-commits-viewer`) in `mokly-ai/mokly-cloud` builds this behaviour.
 
 History lists the commits of one branch or one pull request, newest first.
 The server keeps a [commit list](#the-commit-list) for each reference,
@@ -25,9 +25,10 @@ one (Cal, 2026-12-23).
 - A push adds its commits at the head of the list of its branch, and of the
   list of each open pull request from that branch.
 - The first time that the server observes a reference, it reads the newest
-  100 commits of the reference from GitHub, once. The list then holds at most
-  those 100 commits, and it grows with each push. It never reads older
-  commits. Decision: one read of 100 commits, rather than the whole history,
+  100 commits that GitHub returns, once. For a pull request with more than
+  250 commits, GitHub returns the first 250. The list starts with the newest
+  100 of those. The list grows with each push. Decision: read only 100
+  commits into the list on the first read, rather than the whole history,
   so that the cost of a reference stays small and fixed.
 - The server reads the reference again, and the read replaces the list, after
   a force push, after a push whose commit list GitHub cut, and after a push or
@@ -61,7 +62,8 @@ Each item is one row:
 | `sha`           | The full SHA of the commit                                                                              |
 | `title`         | The first line of the commit message, or null for an upload and for a commit that the list did not read |
 | `author`        | The author name of the commit, or null where `title` is null                                            |
-| `time`          | The commit time, or the admission time of an upload                                                     |
+| `time`          | The commit time, or the admission time of a publication, upload or build without commit metadata        |
+| `publicationId` | The ID of the ready stored render, or null when the row has none                                        |
 | `failedBuildId` | The newest `failed` or `timed-out` build of the commit, while the commit has no ready publication       |
 | `uploadFailed`  | True for a failed upload of a project without a repository link                                         |
 

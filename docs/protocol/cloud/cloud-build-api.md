@@ -1,7 +1,5 @@
 # Cloud Build API
 
-Status: The `open` trigger and the commit rows of `listHistory` come with Milestone 8 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-8-commit-list-and-the-build-behind-the-first-open-server`) in `mokly-ai/mokly-cloud`.
-
 The REST surface of [cloud builds](./cloud-builds.md). It follows
 [REST transport](./rest-transport.md) for bodies, cursors, CSRF, cache headers
 and error envelopes, and [Viewer read model](./viewer-read-model.md) for

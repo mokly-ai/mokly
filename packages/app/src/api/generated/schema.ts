@@ -857,7 +857,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read publication and build history. */
+        /** Read commit or upload history for one reference. */
         get: operations["listHistory"];
         put?: never;
         post?: never;
@@ -2409,7 +2409,7 @@ export interface components {
             projectId: string;
             state: components["schemas"]["BuildState"];
             /** @enum {string} */
-            trigger: "push" | "pull-request" | "setup" | "request" | "rerun";
+            trigger: "push" | "pull-request" | "setup" | "request" | "rerun" | "open";
             branch: string;
             headSha: string;
             pullRequest: components["schemas"]["PublicationPullRequest"] | null;
@@ -3022,14 +3022,31 @@ export interface components {
          * @enum {string}
          */
         FrameViewport: "mobile" | "desktop";
+        /** @description A commit or, for a project without a repository link, one upload. */
         HistoryEntry: {
-            publication: components["schemas"]["Publication"];
-            /** @enum {string} */
-            kind: "publication";
-        } | {
-            build: components["schemas"]["Build"];
-            /** @enum {string} */
-            kind: "build";
+            /** @description The full commit ID. */
+            sha: string;
+            /** @description First line of the commit message, or null without commit metadata. */
+            title: string | null;
+            /** @description The commit author, or null without commit metadata. */
+            author: string | null;
+            /**
+             * Format: date-time
+             * @description Commit time or, without commit metadata, the stored attempt's time.
+             */
+            time: string;
+            /**
+             * Format: uuid
+             * @description The ready stored render, or null when there is none.
+             */
+            publicationId: string | null;
+            /**
+             * Format: uuid
+             * @description The newest failed build when there is no render and the reader may see builds.
+             */
+            failedBuildId: string | null;
+            /** @description Whether this row is a failed upload of an unlinked project. */
+            uploadFailed: boolean;
         };
         /**
          * @description Pull request condition that prevents a cloud build or a view sandbox.
@@ -6409,6 +6426,8 @@ export interface operations {
             query?: {
                 branch?: string;
                 pullRequest?: number;
+                /** @description Only rows of this full commit SHA. */
+                commit?: string;
                 cursor?: string;
                 limit?: number;
             };

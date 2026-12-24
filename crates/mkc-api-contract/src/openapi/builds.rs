@@ -26,11 +26,12 @@ pub(super) struct Doc;
     path = "/v1/projects/{projectId}/history",
     operation_id = "listHistory",
     tag = "Workspace",
-    summary = "Read publication and build history.",
+    summary = "Read commit or upload history for one reference.",
     params(
         ("projectId" = String, Path, format = "uuid"),
         ("branch" = Option<String>, Query, nullable = false, min_length = 1, max_length = 2048),
         ("pullRequest" = inline(Option<PositiveInteger>), Query, nullable = false, minimum = 1),
+        ("commit" = Option<String>, Query, nullable = false, pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$", description = "Only rows of this full commit SHA."),
         Cursor,
         Limit,
     ),
