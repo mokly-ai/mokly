@@ -1,7 +1,5 @@
 # Live Presence
 
-Status: The app does not yet report a place or draw remote presence on live screens. Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud` adds live-screen presence.
-
 Presence shows a reader the other people who have the same project open: the
 place of each person, which is the branch or the pull request, the commit and
 the screen that the person reads, and their pointer, view and selection. It runs on the

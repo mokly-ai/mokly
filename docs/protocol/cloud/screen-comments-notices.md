@@ -1,7 +1,5 @@
 # Screen Comments: Notices
 
-Status: The app still takes the list scope from the stored render, not the address, until Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud`.
-
 This is the notices sub-contract of [Screen comments](./screen-comments.md):
 the live notices of threads and comments, and the reads of the app that
 follow them. [Screen comments: routes](./screen-comments-routes.md) gives the

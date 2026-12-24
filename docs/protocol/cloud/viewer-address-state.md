@@ -1,6 +1,6 @@
 # Viewer Address State
 
-Status: A newer publication, not the newest commit, gets the offer, until Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud`. A built publication still replaces live screens, until Milestone 7 of that plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`).
+Status: A built publication still replaces live screens, and the app does not get the newest commit ready behind the stage, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
 
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
