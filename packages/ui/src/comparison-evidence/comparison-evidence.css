@@ -37,7 +37,8 @@
    its props in the Canvas mono on the code fill, which wrap in the narrow
    panel. The sentence after the last pair keeps the gap that follows a list.
    Each rule names both classes of the section, so it outweighs the type that
-   a host sets on the section's headings and paragraphs. */
+   a host sets on the section's headings and paragraphs. The block first drops
+   what a host page sets on every pre, such as a border. */
 .mbk-comparison-evidence.mbk-reset > h3 ~ h3 {
   margin: 14px 0 0;
   font-weight: 560;
@@ -50,6 +51,8 @@
 }
 
 .mbk-comparison-evidence.mbk-reset > pre {
+  all: revert;
+  box-sizing: border-box;
   margin: 3px 0 0;
   padding: 5px 8px;
   border-radius: 6px;

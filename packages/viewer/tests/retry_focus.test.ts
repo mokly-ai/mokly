@@ -18,9 +18,9 @@ function fakeElement(document: FakeDocument, shows = true) {
     isConnected: true,
     shows,
     ownerDocument: document,
-    checkVisibility: () => element.isConnected && element.shows,
+    getClientRects: () => (element.isConnected && element.shows ? [{}] : []),
     focus() {
-      if (!element.checkVisibility()) return;
+      if (!element.getClientRects().length) return;
       element.focused += 1;
       document.activeElement = element;
     },
@@ -28,7 +28,7 @@ function fakeElement(document: FakeDocument, shows = true) {
       element.isConnected = false;
     },
   };
-  return element as typeof element & HTMLElement;
+  return element as unknown as typeof element & HTMLElement;
 }
 
 /** A failed state whose focused Try again the reader presses. */
@@ -175,6 +175,8 @@ test("an element that does not show claims no step, also after its claim", () =>
   focus.claim(hidden);
   focus.claim(first);
   focus.claim(second);
+  focus.content(second);
+  assert.equal(second.focused, 0);
   // The reader's window narrows, and the compact layout hides the first one.
   first.shows = false;
   focus.claim(second);

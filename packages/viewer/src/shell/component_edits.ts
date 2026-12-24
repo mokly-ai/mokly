@@ -192,7 +192,7 @@ function withDraft(
   target: ControlTarget,
   draft: ControlDraft,
 ): ComponentEdits {
-  const entered = changedFields(target, draft);
+  const entered = Object.fromEntries(changedFields(target, draft));
   const { edited, errors, overrides } = validateControlDraft(
     target,
     entered,
@@ -232,7 +232,8 @@ function captured(
   const added = names.filter((name) => !known?.has(name));
   if (!added.length) return saved;
   const values = new Map(known);
-  for (const name of added) values.set(name, target.props[name]);
+  const props = new Map(Object.entries(target.props));
+  for (const name of added) values.set(name, props.get(name));
   return new Map(saved).set(key, values);
 }
 

@@ -77,20 +77,18 @@ export class RetryFocus {
 
   /**
    * Attach an element of the content that takes no focus yet, such as a
-   * preview frame whose page Inspect holds. When it is the first one that
-   * shows, it claims the step, so the other elements of the content take no
-   * focus.
+   * preview frame whose page Inspect holds. The first one that shows claims
+   * the step, so the other elements of the content take no focus.
    */
   claim(element: HTMLElement): void {
-    if (this.#waitsFor(element) && element.checkVisibility())
-      this.#step = { claimed: element };
+    if (this.#waitsFor(element)) this.#step = { claimed: element };
   }
 
   /**
    * Whether the step waits for `element`: the status has left, and no other
-   * element claimed the step. A claimed element that left the page or no
-   * longer shows, such as a frame's element that a new element replaced,
-   * keeps no claim.
+   * element claimed the step. A claimed element that does not show keeps no
+   * claim, such as a frame that the Frames filter hides, or a frame's element
+   * that a new element replaced.
    */
   #waitsFor(element: HTMLElement): boolean {
     const step = this.#step;
@@ -98,9 +96,14 @@ export class RetryFocus {
     return (
       typeof step === "string" ||
       step.claimed === element ||
-      !step.claimed.checkVisibility()
+      !shows(step.claimed)
     );
   }
+}
+
+/** Whether an element has a box on the page, so that it can take focus. */
+function shows(element: HTMLElement): boolean {
+  return element.isConnected && element.getClientRects().length > 0;
 }
 
 /**

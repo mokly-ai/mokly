@@ -101,15 +101,19 @@ export function controlDraft(target: ControlTarget): ControlDraft {
   );
 }
 
-/** The fields of `draft` that do not show the saved props of `target`. */
+/**
+ * The fields of `draft` that do not show the saved props of `target`, by prop
+ * name. A map holds them, because a prop can have the name of a member that
+ * every object inherits, such as `toString`.
+ */
 export function changedFields(
   target: ControlTarget,
   draft: ControlDraft,
-): ControlDraft {
-  const before = controlDraft(target);
-  return Object.fromEntries(
+): ReadonlyMap<string, ControlDraftField> {
+  const before = new Map(Object.entries(controlDraft(target)));
+  return new Map(
     Object.entries(draft).filter(([name, field]) => {
-      const old = before[name];
+      const old = before.get(name);
       return (
         old !== undefined &&
         (old.supplied !== field.supplied ||
@@ -133,20 +137,23 @@ export function validateControlDraft(
   draft: ControlDraft,
   scope: ControlDraftScope = "complete",
 ): ValidatedControlDraft {
-  const saved = decodeProps(target.props);
-  const merged: Record<string, unknown> = { ...saved };
+  const props = decodeProps(target.props);
+  const saved = new Map(Object.entries(props));
+  const merged: Record<string, unknown> = { ...props };
   const overrides: Record<string, ComponentOverride> = {};
   const errors: Record<string, string> = {};
   const changed = changedFields(target, draft);
   const fields =
-    scope === "changed" ? changed : { ...controlDraft(target), ...draft };
+    scope === "changed"
+      ? changed
+      : new Map([...Object.entries(controlDraft(target)), ...changed]);
   for (const [key, control] of controlEntries(target)) {
-    const field = fields[key];
+    const field = fields.get(key);
     if (!field) continue;
     if (!field.supplied) {
       if (scope === "changed" && !optionalProperty(target.propSchema, key))
         errors[key] = fieldError(target, key, control, field);
-      else if (saved[key] !== undefined) overrides[key] = { kind: "unset" };
+      else if (saved.get(key) !== undefined) overrides[key] = { kind: "unset" };
       delete merged[key];
       continue;
     }
@@ -162,9 +169,9 @@ export function validateControlDraft(
         !isMultipleOf(value as number, control.step)
       )
         throw new Error("off step");
-      if (!changed[key]) continue;
+      if (!changed.has(key)) continue;
       merged[key] = value;
-      if (!Object.is(value, saved[key]))
+      if (!Object.is(value, saved.get(key)))
         overrides[key] = { kind: "set", value };
     } catch {
       errors[key] = fieldError(target, key, control, field);
@@ -183,7 +190,7 @@ export function validateControlDraft(
   return {
     edited: new Set([
       ...Object.keys(overrides),
-      ...invalid.filter((key) => changed[key] !== undefined),
+      ...invalid.filter((key) => changed.has(key)),
     ]),
     errors,
     ...(invalid.length ? {} : { overrides }),
