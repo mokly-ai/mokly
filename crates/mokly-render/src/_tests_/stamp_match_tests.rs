@@ -189,6 +189,7 @@ fn stamp_of(tree: &MemoryTree) -> InputStamp {
         vite_env: BTreeSet::new(),
         previews: BTreeMap::new(),
         storybook_setups: BTreeMap::from([(STORYBOOK_SETUP.into(), None)]),
+        absent: BTreeSet::new(),
         memberships: BTreeMap::from([("/repo/src".into(), None)]),
         unretained: BTreeMap::new(),
         projections: BTreeMap::new(),

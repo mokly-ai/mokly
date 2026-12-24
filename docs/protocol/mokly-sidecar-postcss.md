@@ -106,7 +106,7 @@ that gave no file, when Node's own lookup found none. It names the candidates
 before the selected source, those of Node included, or every candidate when
 none is a file. The core keeps them as private stylesheet evidence and as exact
 Serve watch inputs. A stylesheet bundle is not reused when one of them is a
-file. They never enter the catalogue source inventory. Other lookups send no
+file, also through a link. They never enter the catalogue source inventory. Other lookups send no
 absent candidate.
 
 The core maps module evidence through the selected source and dependency roots

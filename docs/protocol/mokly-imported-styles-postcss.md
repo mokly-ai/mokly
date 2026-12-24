@@ -58,7 +58,8 @@ under the [dependency tiers](./mokly-comparison.md#sides).
 A path request is a relative or an absolute path in a synchronous `require`
 or `require.resolve` of a repository source. Node's own lookup comes first, so
 a file that Node finds keeps its place. When Node finds no file, Mokly tries
-these candidates inside the repository, in this order:
+these candidates, in this order. A request that ends in `.json` or `.node`
+names no script and keeps Node's error.
 
 1. The path with each resolve extension that ends in a script extension, in
    the configured order. Then the TypeScript name of a JavaScript path, as
@@ -69,9 +70,10 @@ these candidates inside the repository, in this order:
    as a folder with an index file.
 3. The index file of the folder, with each of these resolve extensions.
 
-The request keeps Node's error when no candidate is a file. A path request
-never maps a build folder to a source folder, and it never tries another
-folder than that of the requiring file or of the `paths` option.
+A candidate must be a regular file whose real path is a repository source of
+the side. The request keeps Node's error when no candidate matches. A path
+request never maps a build folder to a source folder. It tries only the folder
+of the requiring file, or each folder of the `paths` option in turn.
 
 Decision: Node's lookup comes first, so a source that loads without this rule
 keeps its files. The order of the PostCSS bundler for every request was

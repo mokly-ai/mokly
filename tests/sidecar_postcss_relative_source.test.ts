@@ -4,6 +4,7 @@ import test from "node:test";
 import type { TestContext } from "node:test";
 
 import type { CssResult } from "../packages/mokly/src/generated/sidecar/CssResult.js";
+import type { ProcessCssParams } from "../packages/mokly/src/generated/sidecar/ProcessCssParams.js";
 
 import { link, nativeRoot, write } from "./helpers/native_resolution.js";
 import { bundleParams, cssParams, startSidecar } from "./helpers/sidecar.js";
@@ -18,27 +19,16 @@ interface RelativeCase {
 
 const label = (value: string) => `export const label: string = "${value}";`;
 
-/** Run a computed require of a workspace package whose build is missing. */
-async function computedRequire(
+/** Run a PostCSS module that puts `value` in the CSS. */
+async function moduleValue(
   context: TestContext,
-  source: string,
-  files: Record<string, string>,
-  resolveExtensions: string[] = [],
-): Promise<{ result: CssResult; folder: string }> {
-  const root = await nativeRoot(context);
-  const pkg = path.join(root, "packages/local");
-  await write(
-    path.join(pkg, "package.json"),
-    '{"name":"workspace-local","exports":"./dist/index.js"}',
-  );
-  await write(path.join(pkg, "src/index.ts"), source);
-  for (const [file, text] of Object.entries(files))
-    await write(path.join(pkg, "src", file), text);
-  await link(pkg, path.join(root, "node_modules/workspace-local"));
+  root: string,
+  body: string,
+  params: Partial<ProcessCssParams> = {},
+): Promise<CssResult> {
   await write(
     path.join(root, "postcss.mjs"),
-    `
-    const {value} = require(["workspace", "local"].join("-"));
+    `${body}
     export default {plugins: [{postcssPlugin:"selected", Once(root) {
       root.append({prop:"selected", value});
     }}]};
@@ -54,13 +44,48 @@ async function computedRequire(
       moduleResolution: {
         ...bundleParams().moduleResolution,
         packageRoots: [root],
-        resolveExtensions,
       },
       text: "a{}",
+      ...params,
     }),
   );
   await sidecar.call("shutdown");
-  return { result, folder: path.join(pkg, "src") };
+  return result;
+}
+
+const selected = (result: CssResult) =>
+  /selected:\s*(\w+)/.exec(result.text)?.[1];
+
+/** Run a computed require of a workspace package whose build is missing. */
+async function computedRequire(
+  context: TestContext,
+  { request, files, extensions = [] }: RelativeCase,
+): Promise<CssResult> {
+  const root = await nativeRoot(context);
+  const pkg = path.join(root, "packages/local");
+  await write(
+    path.join(pkg, "package.json"),
+    '{"name":"workspace-local","exports":"./dist/index.js"}',
+  );
+  await write(
+    path.join(pkg, "src/index.ts"),
+    `import {label} from ${JSON.stringify(request)}; export const value = label;`,
+  );
+  for (const [file, text] of Object.entries(files))
+    await write(path.join(pkg, "src", file), text);
+  await link(pkg, path.join(root, "node_modules/workspace-local"));
+  return moduleValue(
+    context,
+    root,
+    'const {value} = require(["workspace", "local"].join("-"));',
+    {
+      moduleResolution: {
+        ...bundleParams().moduleResolution,
+        packageRoots: [root],
+        resolveExtensions: extensions,
+      },
+    },
+  );
 }
 
 const cases: RelativeCase[] = [
@@ -115,11 +140,101 @@ const cases: RelativeCase[] = [
 
 for (const row of cases)
   test(`a computed PostCSS require loads ${row.name}`, async (context) => {
-    const { result } = await computedRequire(
-      context,
-      `import {label} from ${JSON.stringify(row.request)}; export const value = label;`,
-      row.files,
-      row.extensions,
-    );
-    assert.equal(/selected:\s*(\w+)/.exec(result.text)?.[1], row.selected);
+    assert.equal(selected(await computedRequire(context, row)), row.selected);
   });
+
+test("a computed PostCSS require of a missing JSON file keeps Node's error", async (context) => {
+  const root = await nativeRoot(context);
+  await write(path.join(root, "label.json.ts"), label("script"));
+  const result = await moduleValue(
+    context,
+    root,
+    `let value;
+    try { value = require(["./label", "json"].join(".")).label; }
+    catch (error) { value = error.code; }`,
+  );
+  assert.equal(selected(result), "MODULE_NOT_FOUND");
+});
+
+test("a computed PostCSS resolve records its source and the earlier candidates of each folder", async (context) => {
+  const root = await nativeRoot(context);
+  await write(path.join(root, "one/label.ts"), label("one"));
+  await write(path.join(root, "two/label.ts"), label("two"));
+  const result = await moduleValue(
+    context,
+    root,
+    `import path from "node:path";
+    const paths = ["one", "two"].map((name) => path.join(import.meta.dirname, name));
+    const value = path.basename(path.dirname(require.resolve("./label", {paths})));`,
+  );
+  assert.equal(selected(result), "one");
+  const evidence = result.readEvidence;
+  assert.ok(evidence.modules.includes(path.join(root, "one/label.ts")));
+  const absent = new Set(evidence.absent);
+  for (const [file, recorded] of [
+    ["one/label.tsx", true],
+    ["two/label.js", true],
+    ["two/label.tsx", false],
+  ] as const)
+    assert.equal(absent.has(path.join(root, file)), recorded, file);
+});
+
+test("a computed PostCSS require follows a workspace link in a relative path", async (context) => {
+  const root = await nativeRoot(context);
+  await write(path.join(root, "packages/local/label.ts"), label("linked"));
+  await link(
+    path.join(root, "packages/local"),
+    path.join(root, "node_modules/local"),
+  );
+  const result = await moduleValue(
+    context,
+    root,
+    'const value = require(["./node_modules", "local", "label"].join("/")).label;',
+  );
+  assert.equal(selected(result), "linked");
+});
+
+test("a base PostCSS require finds the neighbor of its own source", async (context) => {
+  const root = await nativeRoot(context);
+  const head = path.join(root, "head");
+  const base = path.join(root, "base");
+  for (const side of [head, base])
+    await write(
+      path.join(side, "packages/local/package.json"),
+      '{"name":"workspace-local","exports":"./dist/index.js"}',
+    );
+  await write(
+    path.join(head, "packages/local/dist/index.js"),
+    'exports.value = "head-build";',
+  );
+  await write(
+    path.join(head, "packages/local/src/label.js"),
+    'exports.label = "head";',
+  );
+  await write(
+    path.join(base, "packages/local/src/index.ts"),
+    'export {label as value} from "./label.js";',
+  );
+  await write(path.join(base, "packages/local/src/label.ts"), label("base"));
+  await link(
+    path.join(head, "packages/local"),
+    path.join(head, "node_modules/workspace-local"),
+  );
+  const result = await moduleValue(
+    context,
+    base,
+    'const {value} = require(["workspace", "local"].join("-"));',
+    {
+      repositoryRoots: [head],
+      moduleResolution: {
+        ...bundleParams().moduleResolution,
+        dependencyRoot: head,
+        packageRoots: [head],
+      },
+    },
+  );
+  assert.equal(selected(result), "base");
+  const absent = result.readEvidence.absent ?? [];
+  assert.ok(absent.includes(path.join(base, "packages/local/src/label.js")));
+  assert.ok(absent.every((file) => file.startsWith(base + path.sep)));
+});

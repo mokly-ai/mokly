@@ -83,3 +83,15 @@ fn a_candidate_that_appears_after_the_lookup_is_not_hidden() {
     assert_eq!(css(&generation(&serving, &consumer).0), TAN);
     assert_eq!(requests(&consumer).len(), 2);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_candidate_that_appears_as_a_link_ends_css_reuse() {
+    let consumer = themed("");
+    consumer.write("shared/tan.tsx", "export const color = 'tan';\n");
+    let serving = runtime(&consumer);
+    assert_eq!(css(&generation(&serving, &consumer).0), RED);
+    std::os::unix::fs::symlink("../shared/tan.tsx", consumer.root().join("theme/label.tsx"))
+        .unwrap();
+    assert_eq!(css(&generation(&serving, &consumer).0), TAN);
+}

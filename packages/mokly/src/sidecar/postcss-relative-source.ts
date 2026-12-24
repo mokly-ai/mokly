@@ -18,15 +18,24 @@ export function absentCandidates(): string[] {
   return [...absences];
 }
 
-/** Whether Node resolves the name as a path, not as a package. */
-export function pathRequest(name: string): boolean {
-  return path.isAbsolute(name) || /^\.\.?(?:\/|$)/.test(name);
+/** Whether Node resolves the name as a path that can stand for a script. */
+export function scriptRequest(name: string): boolean {
+  const written = portable(name);
+  return (
+    (path.isAbsolute(name) || /^\.\.?(?:\/|$)/.test(written)) &&
+    !/\.(?:json|node)$/.test(written)
+  );
+}
+
+function portable(name: string): string {
+  return path.sep === "\\" ? name.replaceAll("\\", "/") : name;
 }
 
 /**
- * Find a script source after Node misses a path request. As in the PostCSS
- * compiler, a file comes first, then the `main` target of a folder, then its
- * index file. Every candidate before the source is recorded, also those of Node.
+ * Find a script source after Node misses a request in every folder. As in the
+ * PostCSS compiler, a file comes first, then the `main` target of a folder, then
+ * its index file. Every candidate that can win before the source is recorded,
+ * also those of Node.
  */
 export function relativeSource(
   paths: ModulePaths,
@@ -37,32 +46,30 @@ export function relativeSource(
   const extensions = resolutionExtensions(
     paths.settings.resolveExtensions,
   ).filter((extension) => scriptExtension.test(extension));
-  const folderOnly = /(?:^|\/)\.{0,2}$/.test(name);
-  for (const folder of folders) {
-    const base = path.resolve(folder, name);
-    if (!paths.repositoryOwned(base)) continue;
+  const folderOnly = /(?:^|\/)\.{0,2}$/.test(portable(name));
+  const candidates: string[] = [];
+  for (const base of new Set(
+    folders.map((folder) => path.resolve(folder, name)),
+  )) {
+    if (!paths.workspaceLookups.confined(base)) continue;
     const main = mainTarget(paths, base);
-    const candidates = [
-      ...(folderOnly ? [] : fileCandidates(base, extensions)),
-      ...(main === undefined
-        ? []
-        : [
-            ...fileCandidates(main, extensions),
-            ...indexCandidates(main, extensions),
-          ]),
-      ...indexCandidates(base, extensions),
-    ];
-    if (!folderOnly) recordNodeFile(base, nodeExtensions);
-    if (main !== undefined) {
-      recordNodeFile(main, nodeExtensions);
-      recordNodeIndex(main, nodeExtensions);
+    if (!folderOnly) {
+      recordNodeFile(base, nodeExtensions);
+      candidates.push(...fileCandidates(base, extensions));
     }
-    recordNodeIndex(base, nodeExtensions);
-    for (const named of candidates) {
-      const file = paths.workspaceLookups.candidate(named);
-      if (file !== undefined) return { named, file: paths.observe(file) };
-      absences.add(named);
+    for (const folder of main === undefined ? [base] : [main, base]) {
+      if (folder === main) {
+        recordNodeFile(main, nodeExtensions);
+        candidates.push(...fileCandidates(main, extensions));
+      }
+      recordNodeIndex(folder, nodeExtensions);
+      candidates.push(...indexCandidates(folder, extensions));
     }
+  }
+  for (const named of candidates) {
+    const file = paths.workspaceLookups.candidate(named);
+    if (file !== undefined) return { named, file: paths.observe(file) };
+    absences.add(named);
   }
 }
 
@@ -71,7 +78,7 @@ function mainTarget(paths: ModulePaths, folder: string): string | undefined {
   const contents = paths.workspaceLookups.manifest(manifest, false);
   if (contents === undefined) absences.add(manifest);
   if (!contents) return;
-  const [main] = parsePackageJson(contents, [], true).values("main");
+  const main = parsePackageJson(contents, [], true).values("main").at(-1);
   if (typeof main === "string" && main) return path.resolve(folder, main);
 }
 

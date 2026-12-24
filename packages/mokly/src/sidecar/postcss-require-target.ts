@@ -1,12 +1,14 @@
 import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { errorCode, resolveRequire } from "./importer-resolution.js";
 import type { ModulePaths } from "./module-paths.js";
 import { importerDirectory } from "./package-directory.js";
 import { inside } from "./path-scope.js";
-import { pathRequest, relativeSource } from "./postcss-relative-source.js";
+import { recordModulePath } from "./postcss-evidence.js";
+import { relativeSource, scriptRequest } from "./postcss-relative-source.js";
 
 /** Select a native require target and keep the name used to reach it. */
 export function postcssRequireTarget(
@@ -34,15 +36,16 @@ export function postcssRequireTarget(
     });
   } catch (error) {
     const source =
-      errorCode(error) === "MODULE_NOT_FOUND" && pathRequest(name)
+      errorCode(error) === "MODULE_NOT_FOUND" && scriptRequest(name)
         ? relativeSource(
             sources,
             name,
-            options?.paths ?? [directory],
+            (path.isAbsolute(name) ? undefined : options?.paths) ?? [directory],
             Object.keys(native.extensions),
           )
         : undefined;
     if (!source) throw error;
+    recordModulePath(pathToFileURL(source.file).href);
     return source;
   }
   sources.dependencyUsage.resolvedSync(

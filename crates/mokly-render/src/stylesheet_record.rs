@@ -216,8 +216,8 @@ fn context_evidence(evidence: &mut ReadEvidence) -> ReadEvidence {
     }
 }
 
-/// Stamp every whole-file version, file identity, and absent candidate, and report whether they
-/// agree.
+/// Stamp every whole-file version, file identity, and absent candidate, and report whether the
+/// versions agree.
 fn stamp_evidence(
     tree: &dyn SourceTree,
     root: &Path,
@@ -251,10 +251,8 @@ fn stamp_evidence(
             consistent = false;
         }
     }
-    for path in &evidence.absent {
-        let previous = stamp.files.insert(root.join(path), None);
-        consistent &= previous.flatten().is_none();
-    }
+    let absent = evidence.absent.iter().map(|path| root.join(path));
+    stamp.absent.extend(absent);
     consistent
 }
 
