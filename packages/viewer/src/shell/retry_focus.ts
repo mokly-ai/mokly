@@ -5,7 +5,8 @@
  * not moved it: a step that finds focus on another element does nothing.
  * An element of the content that takes no focus yet, such as a preview frame
  * whose page Inspect holds, keeps the step when it comes first, and takes
- * focus once it can.
+ * focus once it can. An element that does not show, such as a frame that the
+ * Frames filter hides, leaves the step to the next one.
  */
 
 import {
@@ -28,9 +29,9 @@ type Step = "content" | "status" | { claimed: HTMLElement } | undefined;
  * The focus of one Try again. `retry` wraps the action of the button,
  * `status` receives the status that replaces the button, and `content`
  * receives the content that replaces the status. When several elements of
- * the content attach, the first one takes focus. `claim` receives an element
- * of the content that takes no focus yet: when it comes first, the step
- * waits until `content` receives that element.
+ * the content attach, the first one that can take focus takes it. `claim`
+ * receives an element of the content that takes no focus yet: when it is the
+ * first one that shows, the step waits until `content` receives that element.
  */
 export class RetryFocus {
   #step: Step;
@@ -68,22 +69,28 @@ export class RetryFocus {
   readonly content: RefCallback<HTMLElement> = (element) => {
     if (!element || !this.#waitsFor(element)) return;
     this.#step = undefined;
-    if (focusIsFree(element)) element.focus();
+    if (!focusIsFree(element)) return;
+    element.focus();
+    // An element that cannot take focus leaves the step to the next one.
+    if (element.ownerDocument.activeElement !== element) this.#step = "content";
   };
 
   /**
    * Attach an element of the content that takes no focus yet, such as a
-   * preview frame whose page Inspect holds. When it comes first, it claims
-   * the step, so the other elements of the content take no focus.
+   * preview frame whose page Inspect holds. When it is the first one that
+   * shows, it claims the step, so the other elements of the content take no
+   * focus.
    */
   claim(element: HTMLElement): void {
-    if (this.#waitsFor(element)) this.#step = { claimed: element };
+    if (this.#waitsFor(element) && element.checkVisibility())
+      this.#step = { claimed: element };
   }
 
   /**
    * Whether the step waits for `element`: the status has left, and no other
-   * element claimed the step. A claimed element that left the page, such as
-   * a frame's element that a new element replaced, keeps no claim.
+   * element claimed the step. A claimed element that left the page or no
+   * longer shows, such as a frame's element that a new element replaced,
+   * keeps no claim.
    */
   #waitsFor(element: HTMLElement): boolean {
     const step = this.#step;
@@ -91,7 +98,7 @@ export class RetryFocus {
     return (
       typeof step === "string" ||
       step.claimed === element ||
-      !step.claimed.isConnected
+      !step.claimed.checkVisibility()
     );
   }
 }
