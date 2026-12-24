@@ -12,6 +12,7 @@ import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 import type { HarnessHostTab } from "../../packages/viewer/tests/browser_host_tab.js";
 
 import { test } from "./browser_test.js";
+import { awaitViewerWork } from "./viewer_work.js";
 
 import type {} from "./viewer_harness.js";
 
@@ -244,3 +245,28 @@ for (const width of [1280, 1100, 390, 360, 320])
       .poll(() => stripFits(root))
       .toEqual({ tabs: 5, scrolls: false, fades: false, outside: 0 });
   });
+
+test("a pointer over a tab of a four-tab strip shows its key tooltip and moves no tab", async ({
+  page,
+}) => {
+  await start(page, 1280, [
+    { id: "comments", label: "Comments", content: "fill" },
+    agent(),
+  ]);
+  const strip = page.locator("#one .mbk-panel-tabs");
+  const places = () =>
+    strip.getByRole("tab").evaluateAll((tabs) =>
+      tabs.map((tab) => {
+        const { left, width } = tab.getBoundingClientRect();
+        return { left, width };
+      }),
+    );
+  await expect(strip.getByRole("tab")).toHaveCount(4);
+  await awaitViewerWork(page, () =>
+    window.holdViewerWork(document.fonts.ready.then(() => undefined)),
+  );
+  const resting = await places();
+  await strip.getByRole("tab", { name: "Inspect", exact: true }).hover();
+  await expect(strip.locator(".mbk-key-tip")).toBeVisible();
+  expect(await places()).toEqual(resting);
+});
