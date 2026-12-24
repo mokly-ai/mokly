@@ -4,57 +4,12 @@ use std::mem;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use mokly_graph::closure::ClosureBuilder;
 use mokly_graph::comparison_proof::ContentIdentity;
-use mokly_graph::head_validation::{ClosureFacts, DocumentChecks};
-use mokly_graph::types::RenderGeneration;
+use mokly_graph::head_validation::{ClosureFacts, DocumentChecks, ValidationRead};
 
-use crate::reuse_budget::Resident;
 use crate::reuse_optional::Arena;
-use crate::validation_facts::{Fact, Pending, Read, Step, checks_bytes, closure_bytes};
-
-/// The current reads that prove kept facts, shared through the current arena when it exists.
-pub(crate) struct Replay<'a> {
-    pub(crate) current: Option<&'a Arena>,
-    pub(crate) resident: &'a Arc<Resident>,
-    pub(crate) generation: &'a dyn RenderGeneration,
-}
-
-impl Replay<'_> {
-    /// Read one input's current identity, shared with the other views of this attempt.
-    pub(crate) fn identity(
-        &self,
-        read: &Read,
-        previous: Option<&Arc<Read>>,
-    ) -> Option<ContentIdentity> {
-        match self.current {
-            Some(current) => current
-                .input(
-                    self.resident,
-                    self.generation,
-                    read.kind,
-                    &read.route,
-                    previous,
-                )
-                .map(|input| input.identity),
-            None => self.generation.validation_identity(read.kind, &read.route),
-        }
-    }
-
-    /// Replay the walk order and stop at the first read whose identity changed.
-    pub(crate) fn closure(&self, fact: &Fact, route: &str, observer: &dyn ClosureBuilder) -> bool {
-        fact.steps.iter().all(|step| {
-            let read = match step {
-                Step::Read(index) => &fact.reads[*index],
-                Step::Observe(index) => {
-                    observer.observe(route, &fact.closure.replay[*index]);
-                    return true;
-                }
-            };
-            self.identity(read, Some(read)) == Some(read.identity)
-        })
-    }
-}
+use crate::validation_facts::{Fact, Pending, Read, checks_bytes, closure_bytes};
+use crate::validation_reads::Kept;
 
 impl Arena {
     /// Borrow the kept fact of a route whose document key and policy are unchanged.
@@ -70,30 +25,25 @@ impl Arena {
         (fact.key == key).then_some(fact)
     }
 
-    /// Prove a kept closure after the checked read whose current checks the caller passes.
-    pub(crate) fn reuse(
+    /// Find the read of one input that a view's kept fact or kept outputs hold.
+    pub(crate) fn kept_read(
         &self,
-        replay: &Replay<'_>,
-        route: &str,
-        key: ContentIdentity,
-        observer: &dyn ClosureBuilder,
-        checks: Option<&DocumentChecks>,
-    ) -> Option<ClosureFacts> {
-        let fact = self.fact(route, key)?;
-        if fact.checks.is_some() && fact.checks.as_ref() != checks {
-            return None;
-        }
-        if !replay.closure(&fact, route, observer) {
-            return None;
-        }
-        if let Some(current) = replay.current {
-            current.keep(route, &fact);
-        }
-        Some(ClosureFacts {
-            files: fact.closure.files.clone(),
-            warnings: fact.closure.warnings.clone(),
-            replay: Vec::new(),
-        })
+        kept: Kept<'_>,
+        kind: ValidationRead,
+        path: &str,
+    ) -> Option<Arc<Read>> {
+        let find = |reads: &[Arc<Read>]| {
+            reads
+                .iter()
+                .find(|read| read.kind == kind && *read.route == *path)
+                .cloned()
+        };
+        self.fact(kept.route, kept.key)
+            .and_then(|fact| find(&fact.reads))
+            .or_else(|| {
+                self.outputs(kept.route, kept.key)
+                    .and_then(|outputs| find(&outputs.reads))
+            })
     }
 
     pub(crate) fn keep(&self, route: &str, fact: &Arc<Fact>) {
@@ -188,7 +138,3 @@ impl Arena {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "_tests_/validation_replay_tests.rs"]
-mod validation_replay_tests;

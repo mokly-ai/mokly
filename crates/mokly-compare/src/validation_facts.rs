@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::comparison_proof::ContentIdentity;
 use mokly_graph::head_validation::{ClosureFacts, DocumentChecks, ValidationRead};
+use mokly_graph::head_walks::WalkStep;
 use mokly_html::links::Reference;
 use mokly_model::usage::CatalogueUsage;
 
@@ -20,6 +21,13 @@ pub(crate) struct Read {
     pub(crate) _charge: Charge,
 }
 
+impl Read {
+    /// Copy this read without its charge, for a replay outside the arena borrow.
+    pub(crate) fn step(&self) -> WalkStep {
+        WalkStep::Read(self.kind, self.route.to_string(), self.identity)
+    }
+}
+
 pub(crate) struct Fact {
     pub(crate) key: ContentIdentity,
     pub(crate) closure: ClosureFacts,
@@ -27,6 +35,19 @@ pub(crate) struct Fact {
     pub(crate) steps: Vec<Step>,
     pub(crate) checks: Option<DocumentChecks>,
     pub(crate) _charge: Charge,
+}
+
+impl Fact {
+    /// Copy the walk order without its charge, for a replay outside the arena borrow.
+    pub(crate) fn walk(&self) -> Vec<WalkStep> {
+        self.steps
+            .iter()
+            .map(|step| match step {
+                Step::Read(index) => self.reads[*index].step(),
+                Step::Observe(index) => WalkStep::Observe(self.closure.replay[*index].clone()),
+            })
+            .collect()
+    }
 }
 
 /// The validated outputs of one view's document and its link reads, kept beside its fact.

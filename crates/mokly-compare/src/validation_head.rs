@@ -9,7 +9,7 @@ use mokly_graph::closure::ClosureBuilder;
 use mokly_graph::comparison_proof::{ComparisonRead, ContentIdentity, DocumentProof, ProofMode};
 use mokly_graph::error::Result;
 use mokly_graph::head_validation::{
-    ClosureFacts, ClosureProof, HeadProof, HeadValidation, ValidationRead,
+    ClosureFacts, ClosureProof, DocumentChecks, HeadProof, HeadValidation, ValidationRead,
 };
 use mokly_graph::head_walks::WalkRecord;
 use mokly_graph::types::RenderGeneration;
@@ -20,7 +20,7 @@ use mokly_model::usage::CatalogueUsage;
 
 use crate::reuse_budget::Resident;
 use crate::reuse_digest;
-use crate::validation_arena::Replay;
+use crate::validation_reads::{Inputs, Kept};
 use crate::validation_recording::Recording;
 
 pub(crate) struct Head {
@@ -67,18 +67,11 @@ impl HeadValidation for Head {
         let checks = self.generation.validation_checks(route);
         let mut saved = None;
         if proof == ClosureProof::Unknown
-            && let Some(key) = key
+            && let (Some(key), Some(arena)) = (key, self.previous)
         {
             saved = self
-                .resident
-                .with_optional([self.previous, self.current], |arenas| {
-                    let replay = Replay {
-                        current: arenas[1],
-                        resident: &self.resident,
-                        generation: self.generation.as_ref(),
-                    };
-                    arenas[0]?.reuse(&replay, route, key, builder, checks.as_ref())
-                });
+                .inputs()
+                .reuse(Kept { arena, route, key }, builder, checks.as_ref());
         }
         if saved.is_none()
             && let Some(pass) = pass
@@ -90,33 +83,20 @@ impl HeadValidation for Head {
             return Ok(saved);
         }
         self.walks.fetch_add(1, Ordering::Relaxed);
-        self.resident.with_optional([self.current, None], |arenas| {
-            if let Some(arena) = arenas[0] {
-                arena.begin(&self.resident, route);
-            }
-        });
+        let recording = self.begin(route);
         let closure = builder.collect_recorded(
             route,
             &document.tree,
             &document.resources,
             fonts,
-            &Recording {
-                resident: &self.resident,
-                arena: self.current,
-                generation: self.generation.as_ref(),
-                route,
-            },
+            &recording,
         )?;
         let closure = ClosureFacts {
             files: closure.files,
             warnings: closure.warnings,
             replay: vec![],
         };
-        self.resident.with_optional([self.current, None], |arenas| {
-            if let Some(arena) = arenas[0] {
-                arena.finish(route, key, &closure, checks);
-            }
-        });
+        self.finish(route, key, &closure, checks);
         Ok(closure)
     }
 
@@ -146,6 +126,44 @@ impl Head {
             policy,
             forward,
         }
+    }
+
+    pub(crate) fn inputs(&self) -> Inputs<'_> {
+        Inputs {
+            resident: &self.resident,
+            generation: self.generation.as_ref(),
+            current: self.current,
+        }
+    }
+
+    /// Start the pending fact of a walk and return its recorder.
+    pub(crate) fn begin<'a>(&'a self, route: &'a str) -> Recording<'a> {
+        self.resident.with_optional([self.current, None], |arenas| {
+            if let Some(arena) = arenas[0] {
+                arena.begin(&self.resident, route);
+            }
+        });
+        Recording {
+            resident: &self.resident,
+            arena: self.current,
+            generation: self.generation.as_ref(),
+            route,
+        }
+    }
+
+    /// Keep the pending fact of a walk that recorded every input.
+    pub(crate) fn finish(
+        &self,
+        route: &str,
+        key: Option<ContentIdentity>,
+        closure: &ClosureFacts,
+        checks: Option<DocumentChecks>,
+    ) {
+        self.resident.with_optional([self.current, None], |arenas| {
+            if let Some(arena) = arenas[0] {
+                arena.finish(route, key, closure, checks);
+            }
+        });
     }
 
     /// Identify a route's facts by its document key and the policy of this generation.
