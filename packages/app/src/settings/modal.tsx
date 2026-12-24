@@ -1,5 +1,4 @@
 import { WebModalFrame } from "@firna/ui/modal";
-import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -8,8 +7,6 @@ import {
   overlaySurface,
 } from "../components/overlay-frame";
 import { useCompact } from "../layout/viewport";
-
-import { useTopmostTab } from "./modal-focus";
 
 /**
  * A question a pane asks over itself, a row's menu on a compact surface, or
@@ -20,9 +17,6 @@ import { useTopmostTab } from "./modal-focus";
  * returns focus to the control that opened it when it closes. The composition
  * inside is the registered panel's bar and body, so the bar carries the one
  * title and the frame's own header stays hidden.
- *
- * Tab stays inside it even when it is open over the settings dialog's own
- * frame; see `useTopmostTab`.
  *
  * `dismissible` is false while the modal's write is in flight, so neither
  * Escape nor the backdrop abandons a write already sent, and false for a
@@ -47,8 +41,6 @@ export function SettingsModal({
   children: ReactNode;
 }) {
   const compact = useCompact();
-  const surface = useRef<HTMLDivElement>(null);
-  useTopmostTab(surface);
   return (
     <WebModalFrame
       title={title}
@@ -63,7 +55,7 @@ export function SettingsModal({
       headerStyle={hiddenFrameHeader}
       testID={testID}
     >
-      <div className="fo-viewer-panel-live" ref={surface}>
+      <div className="fo-viewer-panel-live">
         <div className="fo-viewer-panel-bar">
           <div className="fo-viewer-panel-heading">
             <span className="fo-viewer-panel-title">{title}</span>

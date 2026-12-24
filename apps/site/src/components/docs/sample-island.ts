@@ -21,7 +21,15 @@
  * the controls, the marks or the wire.
  */
 
-import { contentBox, inView, placeMark, placeWire } from "./sample-marks.js";
+import { pageZoom } from "../page-zoom.js";
+
+import {
+  contentBox,
+  inView,
+  placeMark,
+  placeWire,
+  viewUnit,
+} from "./sample-marks.js";
 import {
   MARKER,
   type View,
@@ -73,8 +81,11 @@ function start(band: HTMLElement): void {
         ? contentBox(lit)
         : undefined;
     if (!lit || !box || !inView(box, iframe)) return;
+    // The boxes of the page are in the window's pixels, and the parts take
+    // their places in the page's own.
+    const zoom = pageZoom();
     const scaled = iframe.getBoundingClientRect();
-    const scale = scaled.width / iframe.offsetWidth;
+    const scale = scaled.width / iframe.offsetWidth / zoom;
     placeMark(mark, box, scale, lit.localName);
     const line = lines.find((each) => each.classList.contains(LIT));
     const panel = code.getBoundingClientRect();
@@ -85,12 +96,12 @@ function start(band: HTMLElement): void {
     placeWire(
       wire,
       {
-        x: panel.right - space.left,
-        y: from.top + from.height / 2 - space.top,
+        x: (panel.right - space.left) / zoom,
+        y: (from.top + from.height / 2 - space.top) / zoom,
       },
       {
-        x: screen.getBoundingClientRect().left - space.left,
-        y: scaled.top + (box.top + box.height / 2) * scale - space.top,
+        x: (screen.getBoundingClientRect().left - space.left) / zoom,
+        y: (scaled.top - space.top) / zoom + (box.top + box.height / 2) * scale,
       },
     );
   };
@@ -151,7 +162,7 @@ function start(band: HTMLElement): void {
     const content = loaded(view);
     if (view !== shown || !content) return;
     const scaled = view.iframe.getBoundingClientRect();
-    const scale = scaled.width / view.iframe.offsetWidth;
+    const scale = scaled.width / view.iframe.offsetWidth / viewUnit(content);
     const hit = content.elementFromPoint(
       (event.clientX - scaled.left) / scale,
       (event.clientY - scaled.top) / scale,

@@ -13,7 +13,8 @@
 
 /* The drawing's scrim and dialog frame. The application's dialog is the
    package modal: its public surface style takes the same radius and deep
-   shadow, and its backdrop is the package's. */
+   shadow, and its backdrop is the same scrim, which the shared control theme
+   gives the package. */
 
 /* The scrim, as over an open panel: no blur, so the canvas still reads. */
 [data-color-scheme] .fo-settings-overlay {
