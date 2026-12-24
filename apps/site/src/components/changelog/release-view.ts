@@ -10,6 +10,8 @@
  * animation, so reduced motion changes nothing.
  */
 
+import { pageZoom } from "../page-zoom.js";
+
 /** How far below the landing place of a jump the reading line sits. */
 const READING_LINE = 32;
 
@@ -99,7 +101,8 @@ export function followReleaseInView(
     const box = list.getBoundingClientRect();
     const at = row.getBoundingClientRect();
     if (at.top >= box.top && at.bottom <= box.bottom) return;
-    list.scrollTop += at.top - box.top - (box.height - at.height) / 2;
+    list.scrollTop +=
+      (at.top - box.top - (box.height - at.height) / 2) / pageZoom();
   };
 
   const mark = (frame: HTMLElement): void => {
@@ -149,15 +152,17 @@ export function followReleaseInView(
   };
 
   // A jump lands a frame at the root's scroll padding, which clears the tool
-  // bar, plus the frame's own scroll margin.
+  // bar, plus the frame's own scroll margin. The line is in the window's
+  // pixels.
   const measure = (): void => {
     const first = frames[0];
     line =
-      pixels(getComputedStyle(document.documentElement).scrollPaddingTop) +
-      (first === undefined
-        ? 0
-        : pixels(getComputedStyle(first).scrollMarginTop)) +
-      READING_LINE;
+      (pixels(getComputedStyle(document.documentElement).scrollPaddingTop) +
+        (first === undefined
+          ? 0
+          : pixels(getComputedStyle(first).scrollMarginTop)) +
+        READING_LINE) *
+      pageZoom();
   };
 
   window.addEventListener("scroll", queue, { passive: true });

@@ -7,10 +7,12 @@
  * keeps no position.
  */
 
+import { pageFrom } from "../page-zoom.js";
+
 import { revealCurrent } from "./tree-reveal.js";
 
 const STORAGE_KEY = "mokly.docs.tree.scrollTop";
-const PANEL = window.matchMedia("(min-width: 1024px)");
+const PANEL = pageFrom(1024);
 
 function savedScrollTop(): number | null {
   try {
@@ -54,6 +56,6 @@ if (tree) {
   tree.addEventListener("click", () => {
     if (PANEL.matches) saveScrollTop(tree.scrollTop);
   });
-  PANEL.addEventListener("change", restore);
+  PANEL.onChange(restore);
   restore();
 }
