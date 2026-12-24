@@ -1257,6 +1257,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   A module's own `?inline` import uses the same resolver and confinement
   through `ViteCssTransform.runValue`. Both transforms compile a CSS Module
   under its file without the query, so both give the same scoped names.
+  `ViteCssTransform.exclusive` runs one native transform at a time, so
+  `current` names the stylesheet of each lookup, also in the callbacks of the
+  lightningcss transformer.
 - [`vite-css-paths.ts`](./vite-css-paths.ts) decides which files are Vite
   stylesheets and CSS Modules. `viteStylesheetValue` finds the queries for
   which Vite gives a value and applies no CSS. Its `ViteCssUrls` keeps each authored relative

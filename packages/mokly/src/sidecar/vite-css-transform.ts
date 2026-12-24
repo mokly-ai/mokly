@@ -1,5 +1,3 @@
-import { AsyncLocalStorage } from "node:async_hooks";
-
 import type { Plugin, ResolvedConfig } from "vite";
 
 import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
@@ -28,6 +26,8 @@ class InlineStylesheet {
   readonly id: string;
   readonly urls: ViteCssUrls;
   readonly imports = new Map<string, string>();
+  /** The stylesheets that Vite reports without a lookup, such as a public file. */
+  readonly reported = new Set<string>();
   bindings: Pick<ViteCssResult, "classMap" | "namedExports"> = {
     classMap: {},
     namedExports: {},
@@ -57,11 +57,28 @@ class InlineStylesheet {
 export class ViteCssTransform {
   active: InlineStylesheet | undefined;
   readonly values = new ViteStylesheetValues();
-  private readonly value = new AsyncLocalStorage<InlineStylesheet>();
+  /** The stylesheet whose native transform runs now, for its lookups. */
+  current: InlineStylesheet | undefined;
+  private turn: Promise<unknown> = Promise.resolve();
 
-  /** The stylesheet whose native transform runs, for its lookups. */
-  get current(): InlineStylesheet | undefined {
-    return this.active ?? this.value.getStore();
+  /**
+   * Run one native transform at a time, because the callbacks of the
+   * lightningcss transformer keep no async context that names their stylesheet.
+   */
+  exclusive<T>(
+    stylesheet: InlineStylesheet | undefined,
+    transform: () => Promise<T>,
+  ): Promise<T> {
+    const turn = this.turn.then(async () => {
+      this.current = stylesheet;
+      try {
+        return await transform();
+      } finally {
+        this.current = undefined;
+      }
+    });
+    this.turn = turn.catch(() => undefined);
+    return turn;
   }
 
   /** Run Vite's transform of a stylesheet that a module imports for its text. */
@@ -78,15 +95,20 @@ export class ViteCssTransform {
       input,
       input.paths.name(file),
     );
-    const result = await this.value.run(stylesheet, () =>
+    const result = await this.exclusive(stylesheet, () =>
       transform(stylesheet),
     );
     const reads = new Set<string>();
-    for (const read of stylesheet.imports.keys()) {
-      const confined = await input.paths.resolve(read);
-      if (!input.files.has(confined)) await recordViteInput(input, confined);
-      reads.add(confined);
+    for (const read of stylesheet.imports.keys())
+      reads.add(await input.paths.resolve(read));
+    for (const read of stylesheet.reported) {
+      // The plugin reports own the diagnostic of a file outside the roots.
+      const confined = await input.paths.resolve(read).catch(() => undefined);
+      if (confined !== undefined) reads.add(confined);
     }
+    reads.delete(file);
+    for (const read of reads)
+      if (!input.files.has(read)) await recordViteInput(input, read);
     this.values.record(id, reads, input.files);
     return result;
   }

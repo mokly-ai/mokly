@@ -75,7 +75,8 @@ inputs changes, and only then:
   file;
 - the class map of a CSS Module in the closure. An edit that keeps every
   class map of a stylesheet that modules only apply moves only stylesheet keys;
-- the files of each stylesheet value that a closure module imports;
+- the files of each stylesheet value that a closure module imports, and the
+  resolution files in their directories and parents;
 - the path or title of a definition that a closure module exports or
   declares, also when an entry module only re-exports it;
 - the [story registration](./mokly-sidecar-definitions.md#story-registrations)

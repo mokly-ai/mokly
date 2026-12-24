@@ -45,6 +45,8 @@ export interface DeferredRenderer {
 export interface ViteImports {
   deps: string[];
   dynamicDeps: string[];
+  /** The files that Vite read into a stylesheet value, apart from its own file. */
+  reads?: string[];
   renderers?: DeferredRenderer[];
 }
 
@@ -164,8 +166,10 @@ export function createViteFetch(
               )
             : [];
         const deferred = new Set(renderers.map(({ url }) => url));
+        const reads = values.files(result.id);
         imports.set(result.id, {
           deps,
+          reads,
           dynamicDeps: dynamicDeps.filter((url) => !deferred.has(url)),
           ...(renderers.length > 0 && {
             renderers: renderers.map((renderer) => ({
@@ -174,10 +178,9 @@ export function createViteFetch(
             })),
           }),
         });
-        const reads = new Set(values.files(result.id));
         for (const read of reads) retain(read);
         for (const [file, digest] of reports.forModule(environment, result.id))
-          if (!reads.has(file) && !input.pluginInputs.has(file))
+          if (!reads.includes(file) && !input.pluginInputs.has(file))
             input.pluginInputs.set(file, digest);
         if (
           file &&

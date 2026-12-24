@@ -29,6 +29,7 @@ export async function compileViteGraph(
 ) {
   const { paths } = input;
   for (const file of entry.previews.values()) paths.addConfigured(file);
+  const imports = new Map<string, ViteImports>();
   const { recipe, children, mocks, renderers } = await withViteConfigResolution(
     input.lookup,
     async () => {
@@ -38,7 +39,6 @@ export async function compileViteGraph(
         input,
         entry.previewProbe,
       );
-      const imports = new Map<string, ViteImports>();
       const fetch = createViteFetch(
         setup.server,
         input,
@@ -72,7 +72,7 @@ export async function compileViteGraph(
     paths,
     input.files,
     input.entryImports,
-    (id) => setup.stylesheetValues.files(id),
+    (id) => imports.get(id)?.reads ?? [],
     mocks?.codeSources,
   );
   await verifyViteInputs(input);

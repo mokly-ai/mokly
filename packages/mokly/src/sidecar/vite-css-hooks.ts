@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 
@@ -7,6 +8,7 @@ import type { Plugin, ResolvedConfig } from "vite";
 import {
   viteCssModule,
   viteCssPath,
+  viteStylesheet,
   viteStylesheetValue,
 } from "./vite-css-paths.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
@@ -56,11 +58,13 @@ export function configureViteCss(
     if (!options?.preferRelative) return original;
     if (options.tryIndex === false && options.extensions?.length === 0)
       return async (source, importer, aliasOnly, ssr) => {
-        if (css.active) return css.active.urls.resolve(source, importer);
+        const { active, current } = css;
+        if (current && current === active)
+          return current.urls.resolve(source, importer);
         const resolved = await original(source, importer, aliasOnly, ssr);
         const file = resolved && viteFile(resolved);
-        if (!file || !css.current) return resolved;
-        return css.current.urls.locate(
+        if (!file || !current) return resolved;
+        return current.urls.locate(
           await lookup.paths.resolve(file),
           viteModuleSuffix(resolved),
         );
@@ -99,7 +103,10 @@ export function hookViteCss(
       async function (code, id, options) {
         const active = css.forId(id);
         const value = !active && viteStylesheetValue(id);
-        if (!active && !value) return transform.call(this, code, id, options);
+        if (!active && !value)
+          return css.exclusive(undefined, async () =>
+            transform.call(this, code, id, options),
+          );
         const file = viteFile(id)!;
         // The lightningcss transformer hashes this id into each scoped name.
         const compileId = viteCssModule(file) ? viteCssPath(file) : id;
@@ -109,9 +116,11 @@ export function hookViteCss(
             id,
             this.environment.getTopLevelConfig(),
             input(),
-            async ({ urls }) => {
+            async ({ urls, reported }) => {
               this.addWatchFile = (file) => {
-                if (!urls.owns(file)) watch.call(this, file);
+                if (urls.owns(file)) return;
+                if (viteStylesheet(file)) reported.add(path.normalize(file));
+                watch.call(this, file);
               };
               try {
                 return restored(
@@ -135,8 +144,10 @@ export function hookViteCss(
           if (!active.urls.owns(file)) watch.call(this, file);
         };
         try {
-          const result = await active.urls.preserve(() =>
-            Promise.resolve(transform.call(this, code, compileId, options)),
+          const result = await css.exclusive(active, () =>
+            active.urls.preserve(async () =>
+              transform.call(this, code, compileId, options),
+            ),
           );
           if (droppedImport) this.error(droppedImport);
           return restored(result, (css) => active.urls.restore(css));

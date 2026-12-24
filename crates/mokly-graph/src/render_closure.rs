@@ -49,7 +49,7 @@ pub(crate) struct Records<'a> {
     pub(crate) resolution: BTreeMap<&'a str, Vec<u8>>,
     /// Exported or declared binding tuples, in handle order within each module.
     pub(crate) bindings: BTreeMap<&'a str, Vec<Vec<u8>>>,
-    /// Resolution candidates for graph members only.
+    /// Resolution candidates for graph members and for the values that they import.
     pub(crate) chains: BTreeMap<&'a str, Vec<String>>,
 }
 

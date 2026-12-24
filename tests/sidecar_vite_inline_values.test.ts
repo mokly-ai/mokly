@@ -149,6 +149,10 @@ testViteVersions(
         (module) => module.path === "src/review.mockup.ts",
       );
       assert.deepEqual(entry?.imports, ["src/suffix.js"]);
+      const value = result.modules.find(
+        (module) => module.path === "src/site.module.css",
+      );
+      assert.deepEqual(value?.imports, []);
       assert.deepEqual(entry?.valueImports?.toSorted(), [
         "src/composed.css",
         "src/imported.css",

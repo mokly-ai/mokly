@@ -61,16 +61,16 @@ was rejected, because the imported stylesheet reason fits.
 
 ## Stylesheet Values
 
-A stylesheet import whose query holds `raw`, `inline`, `url`, `worker`, or
-`sharedworker` gives the value of Vite's own import, as in `vite dev`. For
+A stylesheet import whose query holds the word `raw`, `inline`, `url`,
+`worker`, or `sharedworker` gives the value of Vite's own import, as in `vite dev`. For
 example, `?raw` gives the source text, and `?inline` gives the transformed CSS
 text. Such an import delivers no CSS to a document. A module can import one
 stylesheet both ways. The document then gets the CSS of the import without the
 query. Each other query, such as `?v=1`, leaves the import a stylesheet import.
 Mokly's `"empty"` opt-outs do not change a value.
 
-The file and each file that Vite reads into the value are inputs of the
-importing module only. The code of a value can import a module, for example
+The file, each file that Vite reports or looks up for the value, and the
+resolution files of all these files are inputs of the importing module only. The code of a value can import a module, for example
 through a plugin. That module counts as an import of the importing module. The
 text of an `?inline` import follows the import and `composes` resolution, the
 CSS Modules names, and the

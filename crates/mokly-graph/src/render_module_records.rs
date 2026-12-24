@@ -9,7 +9,8 @@ use serde_json::to_vec;
 use crate::render_closure::{Records, chain};
 
 /// Encode every module and resolution record once, including explicit missing imports.
-/// The record of a module holds the bytes of the stylesheets that it imports for a value.
+/// The record of a module holds the bytes of the stylesheets that it imports for a value,
+/// and its chain holds the resolution files that select the imports inside them.
 pub(crate) fn module_records<'a>(
     graph: &'a BTreeMap<String, Vec<String>>,
     value_imports: &BTreeMap<String, BTreeSet<String>>,
@@ -55,7 +56,12 @@ pub(crate) fn module_records<'a>(
         .collect::<serde_json::Result<_>>()?;
     let chains = graph
         .keys()
-        .map(|path| (path.as_str(), chain(path)))
+        .map(|path| {
+            let values = value_imports.get(path).into_iter().flatten();
+            let mut chains = chain(path);
+            chains.extend(values.flat_map(|value| chain(value)));
+            (path.as_str(), chains)
+        })
         .collect();
     Ok(Records {
         modules,

@@ -128,7 +128,7 @@ export async function walkVite(
 
 /**
  * Query variants share one physical source; virtual imports retain their file edges.
- * Each module lists the files that any record imports statically before the others,
+ * Each module lists the files that a record imports statically before the others,
  * and lists the stylesheets whose query gives a value, with the files that
  * `valueReads` gives for them, apart from its imports. The files that the code of
  * a value imports are imports of the module, as for a virtual module.
@@ -200,12 +200,14 @@ export function viteGraph(
       values: new Set(),
     };
     importsOf.set(name, imports);
-    for (const { name, value } of flatten(id, true))
-      if (!value) imports.static.add(name);
-    for (const { name, value } of flatten(id, false))
-      (value ? imports.values : imports.all).add(name);
     if (viteStylesheetValue(id))
       for (const read of valueReads(id)) addSource(read);
+    else {
+      for (const { name, value } of flatten(id, true))
+        if (!value) imports.static.add(name);
+      for (const { name, value } of flatten(id, false))
+        (value ? imports.values : imports.all).add(name);
+    }
     const replacement = "code" in result ? codeSources?.get(file) : undefined;
     if (replacement && files.has(replacement) && replacement !== file)
       imports.all.add(addSource(replacement));
