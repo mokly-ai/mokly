@@ -13,6 +13,7 @@ use mokly_watch::observer::Observer;
 use mokly_watch::plan::Plan;
 
 use crate::serve_watch::watch_result;
+use crate::serve_watch_plan::Coverage;
 
 /// The kernel stamps writes from a coarse clock, so a change this close before the start
 /// still counts.
@@ -29,6 +30,8 @@ pub(super) trait Observers: Send + Sync {
     fn now(&self) -> SystemTime;
     /// The modification time of a regular file, or `None` for any other path.
     fn modified(&self, path: &Path) -> Option<SystemTime>;
+    /// The path with every symbolic link resolved, or `None` when it cannot resolve.
+    fn identity(&self, path: &Path) -> Option<PathBuf>;
 }
 
 pub(super) struct NativeObservers(pub(super) Arc<dyn SourceTree>);
@@ -49,25 +52,37 @@ impl Observers for NativeObservers {
         }
         metadata.modified().ok()
     }
+    fn identity(&self, path: &Path) -> Option<PathBuf> {
+        Some(self.0.project(path).ok()??.identity)
+    }
 }
 
-/// A change event for each regular file among `paths` modified after `started`, up to now.
+/// A change event for each unobserved regular file modified after `started`, up to now. An
+/// alias gives none when its real file is observed or checked here too, and reports the change.
 pub(super) fn changed(
-    paths: &[PathBuf],
+    coverage: &Coverage<'_>,
     started: SystemTime,
     files: &dyn Observers,
 ) -> Vec<mokly_watch::error::Result<Event>> {
     let now = files.now();
-    paths
+    let reported =
+        |file: &Path| coverage.observed.contains(file) || coverage.unobserved.contains(file);
+    coverage
+        .unobserved
         .iter()
         .filter(|path| {
             files
                 .modified(path)
                 .is_some_and(|time| earliest(started, time) <= time && time <= now)
         })
+        .filter(|path| {
+            files
+                .identity(path)
+                .is_none_or(|file| file == **path || !reported(&file))
+        })
         .map(|path| {
             Ok(Event {
-                path: path.clone(),
+                path: path.to_path_buf(),
                 kind: Kind::File,
             })
         })

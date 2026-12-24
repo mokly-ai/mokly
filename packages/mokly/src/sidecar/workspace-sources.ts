@@ -33,7 +33,8 @@ interface PackageLayout {
 
 const buildFolders = new Set(["dist", "lib", "build", "out"]);
 const javascript = new Set([".js", ".mjs", ".cjs"]);
-const scriptExtension = /\.(tsx|ts|jsx|js|mts|cts|mjs|cjs)$/;
+/** A resolve extension that ends in a script extension. */
+export const scriptExtension = /\.(tsx|ts|jsx|js|mts|cts|mjs|cjs)$/;
 const defaultExtensions = [".tsx", ".ts", ".jsx", ".js"];
 
 /** Resolve built targets against the package layout on one source side. */

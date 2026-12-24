@@ -27,6 +27,7 @@ pub(super) fn css(modules: Vec<String>) -> MethodResult {
             coverage: Default::default(),
             reads: Vec::new(),
             modules,
+            absent: Vec::new(),
         },
         unmapped_dependency_directories: None,
         text: "a{}".into(),

@@ -62,6 +62,10 @@ pub struct Evidence {
     pub reads: Vec<Read>,
     /// Known module input names, including modules with no byte observation.
     pub modules: Vec<String>,
+    /// Candidates of synchronous path requires that gave no file.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub absent: Vec<String>,
 }
 
 impl Default for Evidence {
@@ -70,6 +74,7 @@ impl Default for Evidence {
             coverage: "incomplete".into(),
             reads: Vec::new(),
             modules: Vec::new(),
+            absent: Vec::new(),
         }
     }
 }
@@ -103,7 +108,12 @@ impl Evidence {
                     }
                 })
                 .sum::<usize>()
-            + self.modules.capacity() * size_of::<String>()
-            + self.modules.iter().map(String::capacity).sum::<usize>()
+            + [&self.modules, &self.absent]
+                .into_iter()
+                .map(|names| {
+                    names.capacity() * size_of::<String>()
+                        + names.iter().map(String::capacity).sum::<usize>()
+                })
+                .sum::<usize>()
     }
 }

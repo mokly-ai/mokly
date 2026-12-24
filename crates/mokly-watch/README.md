@@ -35,6 +35,9 @@ changed roots must prepare again. `observes` reports whether one directory is
 registered, so Serve checks the modification times of exact files only where
 no event could arrive. Exact inputs extend registrations without repeating
 the root walk.
+`Plan::resolution` adds the resolution files of stylesheets, and the files and
+directories of modules. An input outside the repository needs the dependency
+folder that admits it, outside the cache locations.
 
 `dyn WatchFactory` and `dyn DirectoryWatch` own native handle creation and
 batched updates. Existing paths remain attached. Linux and Windows renew
