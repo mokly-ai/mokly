@@ -1,16 +1,20 @@
 /**
- * The readers of a drawn canvas selection, for a host that places the
- * selection in view or keeps other layers clear of its marks: the boxes of
- * its marks, the box of its name tag, and the areas that its marks paint.
- * Each length is in CSS pixels from the viewport. A mark that the canvas
- * hides, such as a tag below 60% zoom, gives no box.
+ * The readers of a drawn canvas selection and of a drawn hover outline, for a
+ * host that places the selection in view or keeps other layers clear of the
+ * marks: the boxes of the selection's marks, the box of its name tag, and
+ * the areas that the marks of either paint. Each length is in CSS pixels
+ * from the viewport. A mark that the canvas hides, such as a tag below 60%
+ * zoom, gives no box.
  */
 
 /**
  * The outline's ring outside the selected box, as the stylesheet draws it in
  * `canvas-selection.css`, with half a pixel more for its anti-aliased edge.
  */
-const RING = 2;
+const SELECTION_RING = 2;
+
+/** The ring of the hover outline, which the same stylesheet draws, likewise. */
+const HOVER_RING = 1.5;
 
 /** The box of a part that shows, if it has one. */
 function shown(part: Element): DOMRect[] {
@@ -38,6 +42,26 @@ export function canvasSelectionNameTag(
 }
 
 /**
+ * The areas that an outline's marks paint: a ring of the width around its
+ * box, and each part inside it that shows.
+ */
+function markAreas(outline: Element, width: number): DOMRect[] {
+  const box = outline.getBoundingClientRect();
+  const left = box.left - width;
+  const across = box.width + 2 * width;
+  const ring =
+    box.width > 0 || box.height > 0
+      ? [
+          new DOMRect(left, box.top - width, across, width),
+          new DOMRect(left, box.bottom, across, width),
+          new DOMRect(left, box.top, width, box.height),
+          new DOMRect(box.right, box.top, width, box.height),
+        ]
+      : [];
+  return [...ring, ...[...outline.querySelectorAll("*")].flatMap(shown)];
+}
+
+/**
  * The areas that a drawn selection's marks paint, for a host that keeps them
  * clear of a layer over the frame, such as a highlight's scrim: the ring of
  * the outline around the box, and each handle and tag that shows. The box
@@ -45,20 +69,13 @@ export function canvasSelectionNameTag(
  * layer gives it.
  */
 export function canvasSelectionMarkAreas(selection: Element): DOMRect[] {
-  const box = selection.getBoundingClientRect();
-  const ring =
-    box.width > 0 || box.height > 0
-      ? [
-          new DOMRect(
-            box.left - RING,
-            box.top - RING,
-            box.width + 2 * RING,
-            RING,
-          ),
-          new DOMRect(box.left - RING, box.bottom, box.width + 2 * RING, RING),
-          new DOMRect(box.left - RING, box.top, RING, box.height),
-          new DOMRect(box.right, box.top, RING, box.height),
-        ]
-      : [];
-  return [...ring, ...[...selection.querySelectorAll("*")].flatMap(shown)];
+  return markAreas(selection, SELECTION_RING);
+}
+
+/**
+ * The areas that a drawn hover outline's marks paint, for the same host: the
+ * ring of the outline around the box, and the name tag if it shows.
+ */
+export function canvasHoverMarkAreas(outline: Element): DOMRect[] {
+  return markAreas(outline, HOVER_RING);
 }

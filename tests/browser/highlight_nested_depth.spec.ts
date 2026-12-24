@@ -7,7 +7,9 @@
  * Action, whose place above the first Action covers, stands just below its
  * box; and the other frame keeps the outermost depth. A press of a focused
  * label selects its Action, whose name tag then takes the label's place, so
- * focus moves to the selected tab. The page draws and measures the labels.
+ * focus moves to the selected tab. The hover outline of a Layers row outside
+ * every highlighted component keeps its name tag clear of the scrim too. The
+ * page draws and measures the labels.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -18,6 +20,7 @@ import {
   openWelcome,
   primaryAction,
 } from "./canvas_selection_actions.js";
+import { layer } from "./layers_actions.js";
 import {
   canvasFrame,
   openPanelTab,
@@ -55,6 +58,14 @@ async function labelsOver(page: Page, frame: string) {
   return labels.sort((a, b) => a.text.localeCompare(b.text));
 }
 
+/** Show the mobile frames alone, at a zoom that shows the tags, in Inspect. */
+async function showMobileFrames(page: Page): Promise<void> {
+  await openPanelTab(page, "Browse");
+  await setFrames(page, { mobile: true, desktop: false });
+  await openPanelTab(page, "Inspect");
+  await zoomToTags(page);
+}
+
 /** Turn Highlight components on or off with its switch in the Browse tab. */
 async function highlight(page: Page, on: boolean): Promise<void> {
   await openPanelTab(page, "Browse");
@@ -64,10 +75,15 @@ async function highlight(page: Page, on: boolean): Promise<void> {
   await openPanelTab(page, "Inspect");
 }
 
-/** The pixels of a tag's inner area, inside its rounded corners. */
+/**
+ * The pixels of a tag's inner area, inside its rounded corners. The shot
+ * leaves the caret as it is, because hiding it changes each frame's page,
+ * which ends a hover outline.
+ */
 async function innerShot(page: Page, tag: Locator): Promise<Buffer> {
   const box = await boxOf(tag);
   return page.screenshot({
+    caret: "initial",
     clip: {
       x: box.x + 4,
       y: box.y + 4,
@@ -90,10 +106,7 @@ test("a selected nested Action focuses its frame's highlight on the Toolbar's Ac
   page,
 }) => {
   await openWelcome(page);
-  await openPanelTab(page, "Browse");
-  await setFrames(page, { mobile: true, desktop: false });
-  await openPanelTab(page, "Inspect");
-  await zoomToTags(page);
+  await showMobileFrames(page);
   // Without the highlight, the first click selects the innermost component.
   await primaryAction(page).click();
   const action = drawnSelection(page, "Action");
@@ -157,4 +170,25 @@ test("a selected nested Action focuses its frame's highlight on the Toolbar's Ac
       Math.abs((await boxOf(action)).y - (await boxOf(neighbour)).y),
     )
     .toBeLessThan(4);
+});
+
+test("the name tag of a Layers row's hover outline reads the same over a highlight's scrim as without the highlight", async ({
+  page,
+}) => {
+  await openWelcome(page);
+  // Tall enough for the head of the frame's page at a zoom that shows tags.
+  await page.setViewportSize({ width: 1440, height: 1600 });
+  await showMobileFrames(page);
+  const tag = page
+    .locator('[data-canvas-hover="element"]')
+    .getByText("header.example-head");
+  const shot = async () => {
+    await layer(page, "header.example-head").hover();
+    await expect(tag).toBeVisible();
+    return innerShot(page, tag);
+  };
+  const plain = await shot();
+  await highlight(page, true);
+  await expect(page.locator(".mbk-highlight-layer").first()).toBeVisible();
+  await expect.poll(async () => (await shot()).equals(plain)).toBe(true);
 });
