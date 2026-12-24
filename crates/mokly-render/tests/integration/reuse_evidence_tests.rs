@@ -71,6 +71,14 @@ fn a_skipped_link_record_matches_until_the_link_reaches_a_file() {
     unlink_directory(&candidate);
     fs::write(&candidate, "export {};").unwrap();
     assert!(!skipped());
+    fs::remove_file(&candidate).unwrap();
+    let file = root.join("file.ts");
+    fs::write(&file, "export {};").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&file, &candidate).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file(&file, &candidate).unwrap();
+    assert!(!skipped());
 }
 
 #[test]

@@ -116,6 +116,27 @@ test("a marked compile is not reused after an earlier file appears in another ca
   assert.equal(first.result.compiled.reuseEvidence.uncaptured, undefined);
 });
 
+test("a marked compile is not reused after a file appears beside a link in another case", async (context) => {
+  const fixture = await folderPackage(context, { name: "case collision" });
+  await fs.promises.symlink(
+    "./value/index.js",
+    path.join(fixture.pkg, "lib/VALUE.ts"),
+    "file",
+  );
+  const first = await bundle(
+    fixture.params,
+    buildThenWrite(fixture.preferred),
+    undefined,
+    undefined,
+    "serveEdit",
+  );
+  assert.match(first.result.compiled.code, /original-index/);
+  assert.equal(
+    (await reuse([first.generation], fixture.params, "serveEdit"))?.runtimeKey,
+    undefined,
+  );
+});
+
 test("each target that reaches the selected module needs its own order check", async (context) => {
   const fixture = await folderPackage(context, {
     name: "linked condition targets",

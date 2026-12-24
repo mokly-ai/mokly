@@ -78,12 +78,12 @@ export class FolderOrder {
         const listed = (folder.get(foldedName(path.basename(file))) ?? []).map(
           (name) => path.join(directory, name),
         );
-        if (listed.some((entry) => reaches(entry, target.selected))) break;
-        if (listed.length && target.exact) return undefined;
-        for (const entry of listed) {
-          if (!skippedLink(entry)) return undefined;
-          links.add(entry);
-        }
+        let reached = false;
+        for (const entry of listed)
+          if (reaches(entry, target.selected)) reached = true;
+          else if (!target.exact && skippedLink(entry)) links.add(entry);
+          else return undefined;
+        if (reached) break;
       }
     }
     return links;

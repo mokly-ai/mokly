@@ -60,6 +60,16 @@ const orders: OrderCase[] = [
     extra: ["lib/value/index.js"],
     nestedManifest: '{"main":"./dist/"}',
   },
+  // A backslash is part of the name except on Windows.
+  ...(process.platform === "win32"
+    ? []
+    : [
+        {
+          name: "a main folder with a final backslash",
+          original: "lib/value/dist\\/index.js",
+          nestedManifest: '{"main":"./dist\\\\"}',
+        },
+      ]),
   {
     name: "an exact target of a bare remap",
     manifest: '{"name":"chosen","imports":{"#sub/":"other/sub/"}}',

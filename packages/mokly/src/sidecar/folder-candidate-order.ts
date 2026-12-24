@@ -115,7 +115,7 @@ export function* folderCandidateOrder(
   for (const field of mainFields.length ? mainFields : ["main", "module"]) {
     const value = target(field);
     if (value === undefined) continue;
-    const main = path.join(base, value).replace(/(.)[/\\]$/, "$1");
+    const main = path.resolve(path.join(base, value));
     yield* files(main, extensions);
     yield* indexes(main, extensions);
   }
