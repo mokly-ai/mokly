@@ -2,7 +2,7 @@
  * The gallery page: each listed project is one link that opens the
  * project's page in the application, named for the project and described by
  * what it is; each shows the picture of the page's scheme from the files
- * that the site serves; the first frame is selected; and the page closes
+ * that the site serves; no frame is selected at rest; and the page closes
  * with the address that an owner writes to. The home's Browse module links
  * the page.
  */
@@ -92,12 +92,10 @@ for (const viewport of ["mobile", "desktop"] as const) {
     assert.deepEqual(
       cards.map((card) => [
         byClass(card, "site-frame-name--selected").length,
-        byClass(card, "site-sel-handle").length,
+        byClass(card, "site-sel").length,
       ]),
-      GALLERY_PROJECTS.map((_project, index) =>
-        index === 0 ? [1, 4] : [0, 0],
-      ),
-      "the first frame is selected with its corner handles",
+      GALLERY_PROJECTS.map(() => [0, 0]),
+      "no frame is selected at rest",
     );
   });
 

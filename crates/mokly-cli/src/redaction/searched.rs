@@ -195,11 +195,18 @@ impl Piece {
     }
 }
 
-/// The start of the cut text of a place between a cause and its nested cause,
-/// while the parts of that place go by.
+/// The start of the cut text of a place in a cause chain, and the breaks that
+/// started and did not end, while the parts go by.
 #[derive(Default)]
 struct CutPlace {
     start: Option<usize>,
+    breaks: Vec<OpenBreak>,
+}
+
+/// A break that started: its start, and the start of the cut text before it.
+struct OpenBreak {
+    cut: Option<usize>,
+    start: usize,
 }
 
 impl CutPlace {
@@ -217,13 +224,25 @@ impl CutPlace {
                 self.start = None;
                 Some(Jump::Over(range))
             }
-            Part::Break(_) => Some(match self.start.take() {
-                Some(start) => Jump::OneOf {
-                    first: start..range.start,
-                    second: range,
-                },
-                None => Jump::Over(range),
-            }),
+            Part::BreakStart(_) => {
+                self.breaks.push(OpenBreak {
+                    cut: self.start.take(),
+                    start: range.start,
+                });
+                None
+            }
+            Part::BreakEnd(_) => {
+                self.start = None;
+                let open = self.breaks.pop()?;
+                let printed = open.start..range.end;
+                Some(match open.cut {
+                    Some(cut) => Jump::OneOf {
+                        first: cut..open.start,
+                        second: printed,
+                    },
+                    None => Jump::Over(printed),
+                })
+            }
             _ => {
                 self.start = None;
                 None

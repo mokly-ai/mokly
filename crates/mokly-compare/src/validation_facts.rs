@@ -12,12 +12,24 @@ use mokly_html::links::Reference;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::reuse_budget::Charge;
+use crate::validation_reads::{KeptStep, Stored};
 
 pub(crate) struct Read {
     pub(crate) kind: ValidationRead,
     pub(crate) route: Arc<str>,
     pub(crate) identity: ContentIdentity,
     pub(crate) _charge: Charge,
+}
+
+impl Read {
+    fn step(&self, stored: Stored) -> KeptStep {
+        KeptStep::Read {
+            stored,
+            kind: self.kind,
+            path: self.route.to_string(),
+            identity: self.identity,
+        }
+    }
 }
 
 pub(crate) struct Fact {
@@ -29,6 +41,19 @@ pub(crate) struct Fact {
     pub(crate) _charge: Charge,
 }
 
+impl Fact {
+    /// Copy the walk order without its charge, for a replay outside the arena borrow.
+    pub(crate) fn walk(&self) -> Vec<KeptStep> {
+        self.steps
+            .iter()
+            .map(|step| match step {
+                Step::Read(index) => self.reads[*index].step(Stored::Fact(*index)),
+                Step::Observe(index) => KeptStep::Observe(self.closure.replay[*index].clone()),
+            })
+            .collect()
+    }
+}
+
 /// The validated outputs of one view's document and its link reads, kept beside its fact.
 pub(crate) struct Outputs {
     pub(crate) key: ContentIdentity,
@@ -38,6 +63,17 @@ pub(crate) struct Outputs {
     pub(crate) usage: CatalogueUsage,
     pub(crate) reads: Vec<Arc<Read>>,
     pub(crate) _charge: Charge,
+}
+
+impl Outputs {
+    /// Copy the link reads without their charge, for a replay outside the arena borrow.
+    pub(crate) fn links(&self) -> Vec<KeptStep> {
+        self.reads
+            .iter()
+            .enumerate()
+            .map(|(index, read)| read.step(Stored::Outputs(index)))
+            .collect()
+    }
 }
 
 pub(crate) struct Pending {

@@ -139,8 +139,8 @@ picture of itself. The bar draws no menu, also in a static mockup, because the
 dock opens the catalogue's sheet; its `drawerOpen`, `navigationId`, and
 `onDrawer` props stay for earlier hosts and change nothing. It gives
 `CatalogueNavigation` a `filterHref`, which draws each filter that has an
-address as a link, and sets `operable={false}`, which draws Collapse all and
-the other filters as text and the separator as a picture of its grip. The
+address as a link, and sets `operable={false}`, which draws the other filters
+as text, and Collapse all and the separator as pictures of themselves. The
 `toggleHref` and `closeHref` of its `search` draw the search's toggle and Close
 search as links, and without an address each is a picture of itself. The link
 or the text of the shown filter is marked as the current page. A tree row
@@ -469,8 +469,10 @@ handle, size tag or redline, so the reader's own selection hides none of them.
 `CanvasHoverOutline` draws what a click at the pointer would select, an element
 or an instance: a 1px outline at its box with its name in a soft tag, and no
 handles, size tag, or redline. It lets the pointer through to the frame, and
-assistive technology skips it, because it follows the pointer. `CanvasFrame`
-holds the selection as its `marks`, over its document and outside its
+assistive technology skips it, because it follows the pointer. It gives its
+element to `ref`, and `canvasHoverMarkAreas` gives the areas that its ring and
+its name tag paint, for a host that keeps them clear of a highlight's scrim.
+`CanvasFrame` holds the selection as its `marks`, over its document and outside its
 clip. With `selected`, the frame's label reads in the signal colour, and with
 `onSelect`, its name is a button. `CanvasSelection` gives its element to `ref`,
 and `canvasSelectionBoxes` gives the boxes of its outline, handles, tags, and
@@ -770,7 +772,7 @@ show with `depth`, which `labelLayerDepth` reads.
 draws the dimmed layer with a cutout and an outline for each box, in the
 colours of the `--mbk-highlight-scrim` and `--mbk-highlight-edge` roles. It
 leaves each area of `clear` clear of the scrim without an outline, such as
-the marks of a selection over the preview.
+the marks of a selection or of a hover outline over the preview.
 The masks, the label layers and an embedded root's marker layer lie over the
 canvas and under its floating chrome: the zoom pill, the entry bar, the
 dock, the floating panels and the top bar cover them, as they cover the
@@ -996,6 +998,8 @@ override the desktop layout rules.
   — `CatalogueNavigation`: the column, the All and Changes filter, the status
   line, the foot of the comparison base, and the resize separator with its
   drag and keys
+- [`src/catalogue-navigation/navigation-collapse.tsx`](./src/catalogue-navigation/navigation-collapse.tsx)
+  — Collapse all, the icon control of the column's head, with its tooltip
 - [`src/catalogue-navigation/navigation-search.tsx`](./src/catalogue-navigation/navigation-search.tsx)
   — the search of the catalogue: its toggle, the row of its field with the tag
   picker and Close search, and their focus
@@ -1112,7 +1116,8 @@ override the desktop layout rules.
   tag of other readers' selection; `selection-readers.ts` holds
   `canvasSelectionBoxes`, `canvasSelectionNameTag`, and
   `canvasSelectionMarkAreas`, the functions that read the boxes of a drawn
-  selection from the page; `canvas-hover-outline.tsx` holds
+  selection from the page, and `canvasHoverMarkAreas`, which reads a drawn
+  hover outline; `canvas-hover-outline.tsx` holds
   `CanvasHoverOutline`, and `selection-box.ts` the box that both place
 - [`src/person-avatar/person-avatar.tsx`](./src/person-avatar/person-avatar.tsx)
   — `PersonAvatar`, `personInitials`, and `personColorStyle`: another
@@ -1265,7 +1270,8 @@ override the desktop layout rules.
 - [`src/key-cap/key-cap.tsx`](./src/key-cap/key-cap.tsx) — `KeyCap`,
   `isSingleCharacterKey`, `actingKeys` and `ariaKeyShortcuts`: the caps of a
   key name, the key name's kind, the names that act under the switch, and
-  their attribute form
+  their attribute form, with `keyPlatform` and `useKeyPlatform` of
+  `key-platform.ts`, which give a host the reader's platform
 - [`src/key-tooltip/key-tooltip.tsx`](./src/key-tooltip/key-tooltip.tsx) —
   `useKeyTooltip` and `KeyHints`: the key tooltip of a control and the keys
   that a part takes, with the drawn `KeyTooltip` and its top-layer placement

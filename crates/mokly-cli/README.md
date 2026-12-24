@@ -840,12 +840,13 @@ changed.
   each fixed part as fixed copy, with `Message::line_feed` for each of its
   line feeds, each input part as input, and each part that does not print as
   a part that a match reads or leaves out and the writer leaves out.
-  `Message::blocks` in [`src/redaction/block.rs`](./src/redaction/block.rs)
-  adds the lines of each cause as one `Block`, each line after an indent. The
-  indent before a later line of a block is layout, which prints as fixed copy
-  does, and a match reads it or leaves it out. The break before the block of a
-  nested cause prints in place of the text that the chain cuts there, such as
-  `: `, and a match reads one of the two. Each other break is fixed copy.
+  `Message::chain` in [`src/redaction/chain.rs`](./src/redaction/chain.rs)
+  adds a `Chain`: the lines of the cause chain, each line after an indent, with
+  the text that the chain cuts between them. The indent before a later line of
+  one cause is layout, which prints as fixed copy does, and a match reads it or
+  leaves it out. Between two other lines of the text of a failure, a match reads
+  the cut text, such as `: `, or all that prints in its place, such as the line
+  break and a line that is not part of the text. Each other break is fixed copy.
   `Redactor::redact` hides each secret occurrence that reads input in one of
   two texts of the message, which
   [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the text
@@ -879,9 +880,13 @@ changed.
 - [`src/cause_lines.rs`](./src/cause_lines.rs) splits the text of one cause
   of the `MOKLY_DIAGNOSTIC=1` cause chain into its detail lines, without
   tags, and the text that the chain cuts before the nested cause. Each line
-  keeps the tag text that it holds as text that does not print. The chain adds
-  both to a `Block`, so a secret that crosses a line break of a cause, or the
-  cut text before a nested cause, matches.
+  keeps the tag text that it holds as text that does not print.
+  [`src/command_diagnostics.rs`](./src/command_diagnostics.rs) adds both to a
+  `Chain`, so a secret that crosses a line break of a cause, or the cut text
+  before a nested cause, matches. For a failure that joins its errors, such as
+  a render failure with a failed shutdown, it prints a line of other words and
+  adds the joining words of the failure's text, such as
+  `; render shutdown failed: `, as cut text.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents
@@ -1013,11 +1018,11 @@ changed.
   `gh_helper::run`, when `Helper::parse` matches the arguments before any
   other parsing.
   `Helper::parse` reads the arguments as the operating system gives them, so
-  the `gh` helper passes each argument of the call unchanged. Before `entry.rs`
-  dispatches a command, it calls `configure` of
-  [`src/temporary_files.rs`](./src/temporary_files.rs), which keeps scratch files
-  out of the working directory when `TMPDIR` is empty. On Linux it makes the
-  `connect` process not dumpable. It
+  the `gh` helper passes each argument of the call unchanged. On Unix, before
+  `entry.rs` dispatches a command, it calls `configure` of
+  [`src/temporary_files.rs`](./src/temporary_files.rs), which counts an empty or
+  relative `TMPDIR` as not set for the default folder of the `tempfile` crate. On
+  Linux it makes the `connect` process not dumpable. It
   starts `connect` before `options::validate`, so `Settings::new` checks the
   connect values. Its `prepare_connect_environment` runs before any thread
   starts. It removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from the process

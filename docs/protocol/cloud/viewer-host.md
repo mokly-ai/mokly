@@ -170,7 +170,8 @@ its Project group:
   [Projects panel](./viewer-chrome-projects.md#search-and-keys), as the project
   trigger does. The host passes the key only to a signed-in reader.
 - Shift+H, labelled `History`, opens History in the palette, as its control
-  in the bar does.
+  in the bar does. That control's
+  [key hint](../mokly-shell-key-sheet.md#key-hints) names Shift+H.
 
 Each key follows the package's key rules, the off switch included, so the
 cloud binds no key listener of its own. The host marks all four with

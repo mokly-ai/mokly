@@ -15,7 +15,7 @@ declare const happyDOM: DetachedWindowAPI;
 
 const defaults = { scheme: "light", publication: true } as const;
 
-const pathname = "/acme/web/branches/topic/screens/notice/draft";
+const pathname = "/acme/web/branches/topic/~/notice/draft";
 
 /** The address left after the reader leaves a snapshot at `search`. */
 function leftFrom(search: string): string {

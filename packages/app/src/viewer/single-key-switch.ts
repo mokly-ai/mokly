@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { createContext, useCallback, useState } from "react";
 
 import { deviceStorage } from "../device-storage";
 
@@ -48,6 +48,13 @@ export interface SingleKeySwitch {
   singleKeyShortcuts: boolean;
   onSingleKeyShortcutsChange: (on: boolean) => void;
 }
+
+/**
+ * Whether single-key shortcuts are on in the package viewer that holds a
+ * cloud control, whose key hint names the keys that act. Outside the package
+ * viewer it is `undefined`, because no host key acts there.
+ */
+export const SingleKeysContext = createContext<boolean | undefined>(undefined);
 
 /**
  * The viewer's Single-key shortcuts switch, which this device keeps: the

@@ -1,14 +1,21 @@
 import { createHash } from "node:crypto";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 
 import type { Plugin, ResolvedConfig } from "vite";
 
-import { viteCssModule } from "./vite-css-paths.js";
+import {
+  viteCssModule,
+  viteCssPath,
+  viteStylesheet,
+  viteStylesheetValue,
+} from "./vite-css-paths.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
+import type { ViteInputs } from "./vite-plugin.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { resolveViteStylesheet } from "./vite-stylesheet-lookup.js";
-import { viteFile } from "./vite-urls.js";
+import { viteFile, viteModuleSuffix } from "./vite-urls.js";
 
 type Transform = Exclude<
   NonNullable<Plugin["transform"]>,
@@ -50,14 +57,23 @@ export function configureViteCss(
     const original = createResolver(options);
     if (!options?.preferRelative) return original;
     if (options.tryIndex === false && options.extensions?.length === 0)
-      return (source, importer, aliasOnly, ssr) =>
-        css.active
-          ? Promise.resolve(css.active.urls.resolve(source, importer))
-          : original(source, importer, aliasOnly, ssr);
+      return async (source, importer, aliasOnly, ssr) => {
+        const { active, current } = css;
+        if (current && current === active)
+          return current.urls.resolve(source, importer);
+        const resolved = await original(source, importer, aliasOnly, ssr);
+        const file = resolved && viteFile(resolved);
+        if (!file || !current) return resolved;
+        return current.urls.locate(
+          await lookup.paths.resolve(file),
+          viteModuleSuffix(resolved),
+        );
+      };
     if (!options.mainFields?.includes("style")) return original;
     const packages = createResolver({ ...options, preferRelative: false });
     return async (source, importer, aliasOnly, ssr) => {
-      if (!css.active || aliasOnly)
+      const { current } = css;
+      if (!current || aliasOnly)
         return original(source, importer, aliasOnly, ssr);
       const file = source.startsWith("file:") ? fileURLToPath(source) : source;
       const resolved = await resolveViteStylesheet(
@@ -67,7 +83,7 @@ export function configureViteCss(
         (target, from) => original(target, from, aliasOnly, ssr),
         (target, from) => packages(target, from, aliasOnly, ssr),
       );
-      if (resolved) await css.active.read(resolved, importer);
+      if (resolved) await current.read(resolved, importer);
       return resolved;
     };
   };
@@ -75,15 +91,47 @@ export function configureViteCss(
 }
 
 /** Share the native CSS module cache between inline CSS and its JS exports. */
-export function hookViteCss(plugins: Plugin[], css: ViteCssTransform): void {
+export function hookViteCss(
+  plugins: Plugin[],
+  css: ViteCssTransform,
+  input: () => ViteInputs,
+): void {
   hook(
     plugins,
     "vite:css",
     (transform) =>
       async function (code, id, options) {
         const active = css.forId(id);
-        if (!active) return transform.call(this, code, id, options);
+        const value = !active && viteStylesheetValue(id);
+        if (!active && !value)
+          return css.exclusive(undefined, async () =>
+            transform.call(this, code, id, options),
+          );
+        const file = viteFile(id)!;
+        // The lightningcss transformer hashes this id into each scoped name.
+        const compileId = viteCssModule(file) ? viteCssPath(file) : id;
         const watch = this.addWatchFile;
+        if (!active)
+          return css.runValue(
+            id,
+            this.environment.getTopLevelConfig(),
+            input(),
+            async ({ urls, reported }) => {
+              this.addWatchFile = (file) => {
+                if (urls.owns(file)) return;
+                if (viteStylesheet(file)) reported.add(path.normalize(file));
+                watch.call(this, file);
+              };
+              try {
+                return restored(
+                  await transform.call(this, code, compileId, options),
+                  (css) => urls.restoreValue(css),
+                );
+              } finally {
+                this.addWatchFile = watch;
+              }
+            },
+          );
         const logger = this.environment.logger;
         const warn = logger.warn;
         let droppedImport: string | undefined;
@@ -96,18 +144,13 @@ export function hookViteCss(plugins: Plugin[], css: ViteCssTransform): void {
           if (!active.urls.owns(file)) watch.call(this, file);
         };
         try {
-          const cacheId = viteCssModule(active.file) ? active.file : id;
-          const result = await active.urls.preserve(() =>
-            Promise.resolve(transform.call(this, code, cacheId, options)),
+          const result = await css.exclusive(active, () =>
+            active.urls.preserve(async () =>
+              transform.call(this, code, compileId, options),
+            ),
           );
           if (droppedImport) this.error(droppedImport);
-          if (typeof result === "string") return active.urls.restore(result);
-          if (result?.code !== undefined)
-            return {
-              ...result,
-              code: active.urls.restore(result.code.toString()),
-            };
-          return result;
+          return restored(result, (css) => active.urls.restore(css));
         } finally {
           logger.warn = warn;
           this.addWatchFile = watch;
@@ -129,6 +172,15 @@ export function hookViteCss(plugins: Plugin[], css: ViteCssTransform): void {
         return transform.call(this, code, id, options);
       },
   );
+}
+
+function restored(
+  result: Awaited<ReturnType<Transform>>,
+  restore: (css: string) => string,
+): Awaited<ReturnType<Transform>> {
+  if (typeof result === "string") return restore(result);
+  if (result?.code === undefined) return result;
+  return { ...result, code: restore(result.code.toString()) };
 }
 
 function droppedImportWarning(message: string): string | undefined {

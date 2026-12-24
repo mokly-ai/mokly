@@ -101,7 +101,9 @@ each import in this list before every plugin of the setup:
 - `.css` and `.module.css` imports, which give an empty module or the class
   map of the
   [Vite adapter stylesheet rules](./mokly-vite-adapter-styles.md#css-modules),
-  and enter the module graph as stylesheets;
+  and enter the module graph as stylesheets. An import whose query gives a
+  [stylesheet value](./mokly-vite-adapter-styles.md#stylesheet-values), such as
+  `?raw`, keeps Vite's own value instead;
 - JavaScript asset imports, which give the asset tokens of the
   [asset import rules](./mokly-imported-assets.md#imported-types);
 - React, React DOM, and the JSX development shim, under the
@@ -125,7 +127,10 @@ imports, each in source order, with stylesheets among them. Decision: dynamic
 imports come last, because a module evaluates every static import first, as in
 the project's own Vite build. The esbuild path's interleaved order was rejected
 under the adapter. A file that a query selects, such as `?raw`, `?url`, or
-`?react`, counts as its file with its bytes. A plugin's virtual module is not a
+`?react`, counts as its file with its bytes. The graph lists a
+[stylesheet value](./mokly-vite-adapter-styles.md#stylesheet-values), and each
+file that Vite reads into it, apart from the imports of the module, because its
+CSS reaches no document. A plugin's virtual module is not a
 module of the graph. The files that it imports count as imports of its importer.
 
 A dependency that the setup externalizes is a module of the graph with the

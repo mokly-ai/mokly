@@ -10,9 +10,8 @@ import { productRun } from "./product-runs";
 
 /**
  * Where an open presence menu stands: under the control that opened it, with
- * the menu's end edge on the control's end edge. From 86rem the full bar
- * draws History's label, which moves the people's controls, so the check
- * runs on a full bar on each side of that width and on a compact bar. Where
+ * the menu's end edge on the control's end edge. The
+ * check runs on two widths of the full bar and on a compact bar. Where
  * the rows and the items lead, and which control a drawing draws open, is
  * checked in `viewer-presence.test.ts`. A row that leads nowhere keeps the
  * default cursor, so only a row that leads somewhere looks like a control.
@@ -20,7 +19,7 @@ import { productRun } from "./product-runs";
 
 const { url } = productRun("desktop", "light");
 
-/** A compact bar, a full bar with History's clock, and one with its label. */
+/** A compact bar and two widths of the full bar. */
 const widths = [960, 1280, 1440] as const;
 
 /** The narrowest full bar, the switch of `viewer-bar.css` at 16px a rem. */

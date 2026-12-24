@@ -106,7 +106,7 @@ test("post-publish verification retries a propagating tarball", async (context) 
   assert.deepEqual(waits, [2_000]);
 });
 
-test("default propagation retries span five minutes", async () => {
+test("default propagation retries span thirty minutes", async () => {
   const registry = await registryVerifier();
   let waitedMilliseconds = 0;
   await assert.rejects(
@@ -126,7 +126,7 @@ test("default propagation retries span five minutes", async () => {
     ),
     /metadata is not visible on npm/,
   );
-  assert.equal(waitedMilliseconds, 5 * 60 * 1_000);
+  assert.equal(waitedMilliseconds, 30 * 60 * 1_000);
 });
 
 test("pre-publish guard treats ETARGET as an unpublished version", async () => {

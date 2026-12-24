@@ -23,7 +23,7 @@ pub struct Hello {
 }
 
 /// A module's ordered import edges.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq, TS)]
 pub struct Module {
     /// Digest of the bytes that the bundler actually consumed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -43,6 +43,16 @@ pub struct Module {
     /// Vite lists static imports and re-exports first, then dynamic imports.
     /// Vite keeps source order within each group.
     pub imports: Vec<String>,
+    /// The stylesheets that this module imports for a value, with a Vite query such as
+    /// `?raw`, and the files that Vite reads into the value. `imports` names a
+    /// stylesheet only when another import applies its CSS.
+    #[serde(
+        default,
+        rename = "valueImports",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[ts(optional)]
+    pub value_imports: Option<Vec<String>>,
     /// A bundled import reached this module by package name.
     #[serde(
         default,

@@ -138,8 +138,11 @@ is designed rather than inverted. Light steps up from the dotted `background`
 canvas to white `surface` frames, panels and cards, with `surfaceMuted` one
 step below a surface for fields and panel feet. Dark steps up from a
 near-black graphite canvas to lifted surfaces, never reaching pure black or
-white. Dark Canvas is a neutral graphite with no hue tint. A surface always
-announces itself with a hairline as well as a fill.
+white. Both schemes use neutral greys with no green tint, and dark Canvas is a
+graphite. Decision: the light greys belong to the dark family, not to the
+green-tinted greys of the first palette or to pure greys, because a green tint
+shows behind an open dialog and one family keeps both schemes consistent. A
+surface always announces itself with a hairline as well as a fill.
 
 Every product and marketing document binds its semantic roles to Canvas. The
 paper scope of the Design material rebinds only the surface, text and line

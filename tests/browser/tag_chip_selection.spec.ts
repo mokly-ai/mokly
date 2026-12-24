@@ -15,7 +15,7 @@ const ACCENT = "rgb(6, 122, 69)";
 const ON_ACCENT = "rgb(255, 255, 255)";
 const ACCENT_SOFT = "rgb(227, 246, 236)";
 /** The resting chip's fill. */
-const CHIP_FILL = "rgb(241, 242, 238)";
+const CHIP_FILL = "rgb(244, 244, 245)";
 
 test.use({ colorScheme: "light" });
 

@@ -1,10 +1,11 @@
 /**
- * A host's inspection layer beside the canvas selection, which moves in a
- * render of its own, as the canvas selection renders apart from a host's
- * layer. The phone frame of Welcome stands at x 100 of the viewport at 100%,
+ * A host's inspection layer beside the canvas selection and the hover
+ * outline, which each move in a render of their own, as the canvas renders
+ * apart from a host's layer. The phone frame of Welcome stands at x 100 of the viewport at 100%,
  * so the frame's document pixels are the viewport's, shifted by 100 on x. The
  * host's label layer stands at x 10, y 20. The selection stands at the box
- * that it holds, with its name tag 26px to 6px above it. Each label draws 90
+ * that it holds, with its name tag 26px to 6px above it, and so does the
+ * hover outline while the test hovers one. Each label draws 90
  * by 19 pixels, wider than the guess of a label that has not drawn, so a
  * layer that measures its labels places them and hides them under the name
  * tag at that size. Every other part has no box.
@@ -16,6 +17,7 @@ import { act, render } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 
 import {
+  CanvasHoverOutline,
   CanvasSelection,
   type CanvasSelectionBox,
 } from "@mokly/ui/canvas-selection";
@@ -114,7 +116,7 @@ export const ELEMENT_HIGHLIGHT: HostHighlight = {
   },
 };
 
-/** Lay out the label layer and the drawn selection, as the header says. */
+/** Lay out the label layer and the drawn marks, as the header says. */
 function layout(t: TestContext): void {
   t.mock.method(
     Element.prototype,
@@ -124,23 +126,24 @@ function layout(t: TestContext): void {
         return new DOMRect(10, 20, 1000, 700);
       if (this.classList.contains("mbk-highlight-label"))
         return new DOMRect(0, 0, 90, 19);
-      const selection = this.closest(".mbk-canvas-selection");
-      if (!(selection instanceof HTMLElement)) return new DOMRect();
+      const outline = this.closest(".mbk-canvas-selection, .mbk-canvas-hover");
+      if (!(outline instanceof HTMLElement)) return new DOMRect();
       const read = (name: string) =>
-        Number(selection.style.getPropertyValue(`--mbk-selection-${name}`));
+        Number(outline.style.getPropertyValue(`--mbk-selection-${name}`));
       const left = 100 + read("x");
       const top = read("y");
-      if (this === selection)
+      if (this === outline)
         return new DOMRect(left, top, read("width"), read("height"));
-      if (this.classList.contains("mbk-canvas-selection-name"))
+      if (this.matches(".mbk-canvas-selection-name, .mbk-canvas-hover-name"))
         return new DOMRect(left - 1, top - 26, 70, 20);
       return new DOMRect();
     },
   );
 }
 
-/** The move of the selection, which the test calls. */
+/** The moves of the selection and of the hover, which the test calls. */
 interface Moves {
+  hover?: (box: CanvasSelectionBox | undefined) => void;
   move?: (box: CanvasSelectionBox) => void;
 }
 
@@ -164,6 +167,21 @@ function Selection({
       size={{ width: box.width, height: box.height }}
     />
   );
+}
+
+/** The hover outline, which shows and goes in a render of its own. */
+function Hover({ moves }: { moves: Moves }) {
+  const elements = useShellRoot()?.elements;
+  const [box, setBox] = useState<CanvasSelectionBox>();
+  moves.hover = setBox;
+  return box ? (
+    <CanvasHoverOutline
+      box={box}
+      kind="instance"
+      name="Action"
+      ref={elements?.hoverOutline}
+    />
+  ) : null;
 }
 
 /** The shell's page, which the watch of a host's layer observes. */
@@ -196,6 +214,7 @@ export async function renderHostHighlight(
     <ShellRootProvider>
       <Root>
         <Selection moves={moves} start={start} />
+        <Hover moves={moves} />
         <ViewerInspectionLayer
           model={{
             components: [{ path: "components/action", title: "Action" }],
@@ -212,21 +231,32 @@ export async function renderHostHighlight(
   );
   unmount = view.unmount;
   await act(flush);
+  // The page's change reaches the watch in a microtask, and the watch reads
+  // the drawn marks again at the next animation frame.
+  const readAgain = async () => {
+    await act(async () => {
+      await Promise.resolve();
+      await new Promise(requestAnimationFrame);
+    });
+    await act(flush);
+  };
   return {
     container: view.container,
+    /**
+     * Show the hover outline at the box, or end it without one, in a render
+     * of the outline alone, and let the host's layer read the page again.
+     */
+    hover: async (box: CanvasSelectionBox | undefined) => {
+      act(() => moves.hover?.(box));
+      await readAgain();
+    },
     /**
      * Move the selection to the box in a render of the selection alone, and
      * let the host's layer read the page again.
      */
     moveSelection: async (box: CanvasSelectionBox) => {
       act(() => moves.move?.(box));
-      // The page's change reaches the watch in a microtask, and the watch
-      // reads the selection again at the next animation frame.
-      await act(async () => {
-        await Promise.resolve();
-        await new Promise(requestAnimationFrame);
-      });
-      await act(flush);
+      await readAgain();
     },
   };
 }

@@ -30,6 +30,39 @@ pub(crate) struct BundleStyles {
     pub(crate) folders: BTreeMap<String, BundleStyles>,
 }
 
+/// The import edges of one compiled graph.
+#[derive(Clone, Copy)]
+pub(crate) struct ModuleGraph<'a> {
+    /// Each module and its ordered imports.
+    modules: &'a BTreeMap<String, Vec<String>>,
+    /// The stylesheets that each module imports for a value.
+    value_imports: &'a BTreeMap<String, BTreeSet<String>>,
+}
+
+impl<'a> ModuleGraph<'a> {
+    pub(crate) fn new(
+        modules: &'a BTreeMap<String, Vec<String>>,
+        value_imports: &'a BTreeMap<String, BTreeSet<String>>,
+    ) -> Self {
+        Self {
+            modules,
+            value_imports,
+        }
+    }
+
+    /// Whether every import of a stylesheet gives a value.
+    fn value_only(&self, path: &str) -> bool {
+        self.value_imports
+            .values()
+            .any(|values| values.contains(path))
+            && !self
+                .modules
+                .values()
+                .flatten()
+                .any(|imported| imported == path)
+    }
+}
+
 enum InputScope<'a> {
     Ignore,
     Shared,
@@ -136,7 +169,7 @@ pub(crate) fn local_input_digest(
 /// PostCSS module of the owner part of each root.
 pub(crate) fn prepare(
     compiler: &dyn ClassMapCompiler,
-    modules: &BTreeMap<String, Vec<String>>,
+    graph: ModuleGraph<'_>,
     graphs: &[JavaScriptFolderGraph],
     params: &Bundle,
     renderers: &RendererRoots,
@@ -153,7 +186,7 @@ pub(crate) fn prepare(
     let roots = prepare_roots(
         compiler,
         ModuleRoots {
-            modules,
+            modules: graph.modules,
             graphs,
             renderers,
             postcss,
@@ -192,13 +225,13 @@ pub(crate) fn prepare(
         };
     }
     if graphs.is_empty() {
-        fill_uncovered(compiler, &mut styles, modules, params, None, postcss)?;
+        fill_uncovered(compiler, &mut styles, graph, params, None, postcss)?;
     } else {
         for graph in graphs {
             fill_uncovered(
                 compiler,
                 styles.for_folder(Some(&graph.folder)),
-                &graph.modules,
+                ModuleGraph::new(&graph.modules, &graph.value_imports),
                 params,
                 Some(&graph.folder),
                 postcss,
@@ -209,21 +242,23 @@ pub(crate) fn prepare(
 }
 
 /// Compile each CSS Module that no root reaches for its class map, with the PostCSS
-/// module that `postcss` gives such a file.
+/// module that `postcss` gives such a file. A module that is only a value has no map.
 fn fill_uncovered(
     compiler: &dyn ClassMapCompiler,
     styles: &mut BundleStyles,
-    modules: &BTreeMap<String, Vec<String>>,
+    graph: ModuleGraph<'_>,
     params: &Bundle,
     folder: Option<&str>,
     postcss: &PostcssOwners<'_>,
 ) -> Result<()> {
-    for path in modules
+    for path in graph
+        .modules
         .keys()
         .filter(|path| stylesheets::css_module(path, params.vite))
     {
         if !styles.maps.contains_key(path)
             && !stylesheets::ignored_for(path, &params.module_resolution.loaders, params.vite)
+            && !graph.value_only(path)
         {
             let root = StylesheetRoot {
                 path: path.clone(),

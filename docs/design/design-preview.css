@@ -9,7 +9,7 @@
    deliberately separate from the interface palette in design.css, so a light
    frame keeps its light surfaces and ink inside a dark Mokly interface. */
 :root {
-  --mbk-dark-screen-bg: #121514;
+  --mbk-dark-screen-bg: #111113;
   --mbk-dark-screen-ink: #eef1ef;
   --mbk-screen-bg: #ffffff;
   --mbk-screen-ink: #1a1d1c;

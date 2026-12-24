@@ -60,18 +60,18 @@ const ROLES: readonly (readonly [role: string, light: string, dark: string])[] =
     ["--cv-signal-deep", "#067a45", "#5be3a0"],
     ["--cv-people-orange-ink", "#1f0e02", "#111113"],
     // Shell roles that take a Canvas role.
-    ["--chrome-ink", "#0d1410", "#f4f4f5"],
+    ["--chrome-ink", "#121214", "#f4f4f5"],
     ["--chrome-raised", "#ffffff", "#1b1b1e"],
-    ["--chrome-control-edge", "#626a64", "#71717a"],
+    ["--chrome-control-edge", "#63636b", "#71717a"],
     ["--_mokly-private-accent-default", "#067a45", "#5be3a0"],
     ["--_mokly-private-accent-contrast-default", "#ffffff", "#1b1b1e"],
     // text at 5% and textMuted at 32% over surface, mixed in sRGB.
     ["--chrome-hover", "#f3f3f3", "#262629"],
-    ["--chrome-border-strong", "#cdcfcd", "#46464b"],
+    ["--chrome-border-strong", "#cdcdd0", "#46464b"],
     // A role at an opacity, and the shade: text in Light, background in Dark.
     [
       "--chrome-count-bg",
-      "rgba(13, 20, 16, 0.08)",
+      "rgba(18, 18, 20, 0.08)",
       "rgba(244, 244, 245, 0.08)",
     ],
     [
@@ -79,23 +79,23 @@ const ROLES: readonly (readonly [role: string, light: string, dark: string])[] =
       "rgba(18, 183, 106, 0.45)",
       "rgba(34, 201, 125, 0.45)",
     ],
-    ["--chrome-scrim", "rgba(13, 20, 16, 0.4)", "rgba(17, 17, 19, 0.4)"],
+    ["--chrome-scrim", "rgba(18, 18, 20, 0.4)", "rgba(17, 17, 19, 0.4)"],
     // Shadows in the shade, where Dark adds a 1px ring in text.
     [
       "--chrome-shadow-soft",
-      "0 1px 0 rgba(13, 20, 16, 0.03), 0 1px 2px rgba(13, 20, 16, 0.06)",
+      "0 1px 0 rgba(18, 18, 20, 0.03), 0 1px 2px rgba(18, 18, 20, 0.06)",
       "0 0 0 1px rgba(244, 244, 245, 0.03), 0 1px 2px rgba(17, 17, 19, 0.5)",
     ],
     [
       "--chrome-shadow-sheet",
-      "0 -18px 40px -18px rgba(13, 20, 16, 0.28)",
+      "0 -18px 40px -18px rgba(18, 18, 20, 0.28)",
       "0 -18px 40px -18px rgba(17, 17, 19, 0.6)",
     ],
     // Fixed roles without a Canvas source.
-    ["--chrome-disabled-ink", "#5d6f63", "#a1a1aa"],
+    ["--chrome-disabled-ink", "#66666e", "#a1a1aa"],
     [
       "--chrome-shadow-press",
-      "inset 0 1px 2px rgba(20, 28, 22, 0.14)",
+      "inset 0 1px 2px rgba(18, 18, 20, 0.14)",
       "inset 0 1px 2px rgba(0, 0, 0, 0.55)",
     ],
     ["--mbk-status-removed-ink", "#9b433c", "#f1a99c"],
@@ -136,10 +136,10 @@ test("the preview tokens keep their fixed values in a block that no appearance c
   const theme = themeStylesheet(palettes.canvas);
   const preview = declared(theme, ROOT, 1);
   assert.equal(preview.get("--mbk-screen-bg"), "#ffffff");
-  assert.equal(preview.get("--mbk-dark-screen-bg"), "#121514");
+  assert.equal(preview.get("--mbk-dark-screen-bg"), "#111113");
   assert.equal(
     preview.get("--mbk-highlight-scrim"),
-    "rgba(244, 246, 244, 0.72)",
+    "rgba(245, 245, 245, 0.72)",
   );
   for (const selector of [AUTO_DARK, EXPLICIT_DARK])
     assert.deepEqual(
@@ -156,10 +156,10 @@ test("the document palette declares the colours and fonts of the Markdown docume
   const light = declared(css, "html");
   const dark = declared(css, 'html[style*="dark"]');
   const colours = [
-    ["--document-bg", "#f1f2ee", "#111113"],
+    ["--document-bg", "#f4f4f5", "#111113"],
     ["--document-surface", "#ffffff", "#1b1b1e"],
-    ["--document-ink", "#0d1410", "#f4f4f5"],
-    ["--document-border", "#e1e4de", "#2c2c31"],
+    ["--document-ink", "#121214", "#f4f4f5"],
+    ["--document-border", "#e4e4e7", "#2c2c31"],
     ["--document-accent", "#067a45", "#5be3a0"],
   ] as const;
   for (const [role, lightValue, darkValue] of colours) {

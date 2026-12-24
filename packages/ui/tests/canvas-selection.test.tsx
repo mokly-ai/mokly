@@ -9,6 +9,7 @@ import { createRef } from "react";
 import {
   CanvasHoverOutline,
   CanvasSelection,
+  canvasHoverMarkAreas,
   canvasSelectionBoxes,
   canvasSelectionMarkAreas,
   canvasSelectionNameTag,
@@ -230,6 +231,34 @@ test("the marks' reader gives the ring of the outline around the box and each ma
     [98, 226, 124, 2],
     [98, 200, 2, 26],
     [220, 200, 2, 26],
+    [99, 174, 70, 20],
+  ]);
+});
+
+test("the hover outline's reader gives the ring of the outline around its box and its name tag while it shows", () => {
+  const outline = createRef<HTMLDivElement>();
+  render(
+    <CanvasHoverOutline
+      box={{ x: 0, y: 0, width: 120, height: 26 }}
+      kind="instance"
+      name="Action"
+      ref={outline}
+    />,
+  );
+  assert.ok(outline.current);
+  outline.current.getBoundingClientRect = () => new DOMRect(100, 200, 120, 26);
+  const ring = [
+    [98.5, 198.5, 123, 1.5],
+    [98.5, 226, 123, 1.5],
+    [98.5, 200, 1.5, 26],
+    [220, 200, 1.5, 26],
+  ];
+  // The canvas hides the tag below 60% zoom, so it has no box.
+  assert.deepEqual(canvasHoverMarkAreas(outline.current).map(place), ring);
+  screen.getByText("Action").getBoundingClientRect = () =>
+    new DOMRect(99, 174, 70, 20);
+  assert.deepEqual(canvasHoverMarkAreas(outline.current).map(place), [
+    ...ring,
     [99, 174, 70, 20],
   ]);
 });

@@ -55,7 +55,7 @@ test("host accent overrides and interactive overlay stay within the viewer", asy
   // The current row reads in the shell's ink on the host's soft accent, with
   // its glyph in the host's accent.
   const current = page.locator('#one .mbk-nav-row[aria-current="page"]');
-  await expect(current).toHaveCSS("color", "rgb(13, 20, 16)");
+  await expect(current).toHaveCSS("color", "rgb(18, 18, 20)");
   await expect(current.locator(".mbk-nav-ico")).toHaveCSS(
     "color",
     "rgb(12, 34, 56)",
