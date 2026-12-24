@@ -82,13 +82,12 @@ test("the Browse frame is hidden from assistive technology and takes no focus", 
       - paragraph: 01 Browse
       - heading "A visual diff for every branch." [level=3]
       - paragraph: Each branch and pull request publishes a catalogue built from your real components. Changes shows what moved, and the check on the pull request counts it.
+      - link "See real projects"
   `);
-  // From the hero's last action, the focus passes the Specs panel's seven
-  // rows on a desktop, then leaves the features for the open foundation.
-  await page
-    .getByRole("main")
-    .getByRole("link", { name: "Download for Mac" })
-    .focus();
+  // See real projects is the module's one control, before the check card
+  // and the frame. From it, the focus leaves the features for the open
+  // foundation, and never enters the card or the frame.
+  await browse.getByRole("link", { name: "See real projects" }).focus();
   for (let tab = 1; tab <= 9; tab++) {
     await page.keyboard.press("Tab");
     await expect(browse.locator(":focus"), `Tab ${tab}`).toHaveCount(0);

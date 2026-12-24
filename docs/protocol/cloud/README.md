@@ -117,7 +117,8 @@ The private repository holds the other cloud protocol pages and their index
 - [Public site](./site.md) — public routes, actions, the source rule,
   accessibility and ahead-of-release pages; [chrome](./site-chrome.md) owns
   the header, menu, footer and scheme control,
-  [pricing](./site-pricing.md) the pricing page, and
+  [pricing](./site-pricing.md) the pricing page,
+  [gallery](./site-gallery.md) the gallery's list, cards and copy, and
   [changelog](./site-changelog.md) the changelog sources and its version
   history.
 - [Site home copy](./site-copy.md) — approved hero, demo spread, Specs panel,
@@ -127,8 +128,8 @@ The private repository holds the other cloud protocol pages and their index
 - [Site design](./site-design.md) — Canvas roles, type, layout and brand;
   [components](./site-design-components.md) owns the Canvas parts, buttons,
   header, menu, footer, document pages and code panel, and
-  [pages](./site-design-pages.md) the look of the home, the changelog and the
-  pricing page.
+  [pages](./site-design-pages.md) the look of the home, the changelog, the
+  gallery and the pricing page.
 - [Site mockups](./site-mockups.md) — site screen paths, tour and parity checks.
 - [Site docs](./site-docs.md) — package/cloud content ownership, merged page
   model, navigation and verification; [layout](./site-docs-layout.md) owns the

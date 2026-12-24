@@ -233,6 +233,7 @@ docs/protocol/cloud/site-design.md
 docs/protocol/cloud/site-design-pages.md
 docs/protocol/cloud/site-docs-layout.md
 docs/protocol/cloud/site-docs.md
+docs/protocol/cloud/site-gallery.md
 docs/protocol/cloud/site-legal.md
 docs/protocol/cloud/site.md
 docs/protocol/cloud/site-mockups.md

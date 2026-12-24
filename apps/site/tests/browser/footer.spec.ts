@@ -31,6 +31,7 @@ const FOOTER = `
       - link "Home"
       - link "Docs"
       - link "Changelog"
+      - link "Gallery"
       - link "Pricing"
       - paragraph: Legal
       - link "Terms"
@@ -82,7 +83,7 @@ test(
       );
       boxes.push(box);
     }
-    expect(boxes).toHaveLength(8);
+    expect(boxes).toHaveLength(9);
     for (const [index, box] of boxes.entries())
       for (const other of boxes.slice(index + 1)) {
         const apart =

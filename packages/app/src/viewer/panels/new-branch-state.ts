@@ -9,10 +9,12 @@ import { useResource } from "../../data/use-resource";
 import type { Resource } from "../../data/use-resource";
 import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 import type { Write } from "../../settings/write";
+import { withContext } from "../agent/message-context";
 import { defaultModelChoice } from "../agent/model";
 import type { ModelChoice } from "../agent/model";
 import { noteSpent, sendRefusal } from "../agent/refusals";
 import type { SendRefusal, Spent } from "../agent/state";
+import type { MessageContextState } from "../agent/use-message-context";
 
 import { startBranch, startRows } from "./start-from";
 import type { StartPage, StartRow } from "./start-from";
@@ -59,6 +61,8 @@ export interface NewBranchState {
   refusal: SendRefusal | undefined;
   /** What a notice's way on keeps for the next opening. */
   draft: NewBranchDraft;
+  /** The context of the stage under the dialog, which Create gives. */
+  context: MessageContextState;
 }
 
 /** Read the start branches for one search, with the time of the answer. */
@@ -80,8 +84,10 @@ export function useNewBranch(input: {
   onSpent: (spent: Spent) => void;
   /** What a notice's way on kept for this opening, if anything. */
   kept: NewBranchDraft | undefined;
+  context: MessageContextState;
 }): NewBranchState {
-  const { projectId, named, onStarted, onSpent, kept } = input;
+  const { projectId, named, onStarted, onSpent, kept, context } = input;
+  const { context: given, sent } = context;
   // The dialog mounts when it opens, so a kept draft fills it once.
   const [message, setMessage] = useState(kept?.message ?? "");
   const [model, setModel] = useState(kept?.model ?? defaultModelChoice);
@@ -134,21 +140,33 @@ export function useNewBranch(input: {
   const create = useWrite(nothingToDo, alwaysSendable);
   const send = useCallback(() => {
     if (start === undefined || message.trim() === "") return;
-    void create.run(async () =>
-      onStarted(
-        await noteSpent(
-          createAgentBranch(projectId, {
-            startBranch: start,
-            message,
-            // The first message carries the composer's model and effort.
-            model: model.model,
-            effort: model.effort,
-          }),
-          onSpent,
-        ),
-      ),
-    );
-  }, [create, onStarted, onSpent, projectId, start, message, model]);
+    void create.run(async () => {
+      const created = await noteSpent(
+        createAgentBranch(projectId, {
+          startBranch: start,
+          message,
+          // The first message carries the stage's context, and the
+          // composer's model and effort.
+          ...withContext(given),
+          model: model.model,
+          effort: model.effort,
+        }),
+        onSpent,
+      );
+      sent();
+      onStarted(created);
+    });
+  }, [
+    create,
+    onStarted,
+    onSpent,
+    projectId,
+    start,
+    message,
+    model,
+    given,
+    sent,
+  ]);
 
   return {
     message,
@@ -165,5 +183,6 @@ export function useNewBranch(input: {
     send,
     refusal: create.error && sendRefusal(create.error),
     draft: { message, model, picked },
+    context,
   };
 }

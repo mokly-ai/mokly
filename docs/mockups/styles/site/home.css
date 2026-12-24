@@ -101,6 +101,12 @@
   margin-top: 14px;
 }
 
+/* An action under a module's body, such as Browse's See real projects */
+
+.site-module-action {
+  margin-top: 24px;
+}
+
 .site-module-detail {
   grid-column: 1 / -1;
   min-width: 0;

@@ -11,6 +11,7 @@ import { writeFailure } from "../../components/write-failure";
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import { writeLabel } from "../../settings/write";
 import { ModelMenu, useAttachClip } from "../agent/composer-parts";
+import { composerContext } from "../agent/context";
 import { composerCopy, noticeCopy } from "../agent/copy";
 import {
   LimitRows,
@@ -21,6 +22,7 @@ import {
 } from "../agent/notices";
 import { agentFoot } from "../agent/state";
 import type { AgentFoot, Spent, TabAccess } from "../agent/state";
+import type { MessageContextState } from "../agent/use-message-context";
 import { ViewerPanel } from "../panel";
 
 import { newBranchCopy } from "./new-branch-copy";
@@ -105,6 +107,7 @@ function FirstMessage({
             shown,
             <AgentComposer
               frame="plain"
+              attachments={composerContext(state.context)}
               field={
                 <MessageField
                   name={composerCopy.field}
@@ -215,6 +218,7 @@ export function NewBranchDialog({
   onSpent,
   exits,
   paused,
+  context,
 }: {
   project: Project;
   access: Extract<TabAccess, { kind: "can-start" }>;
@@ -227,6 +231,8 @@ export function NewBranchDialog({
   exits: NewBranchExits;
   /** Whether the configuration answer says that agent messages are paused. */
   paused: boolean;
+  /** The context of the stage under the dialog. */
+  context: MessageContextState;
 }) {
   const state = useNewBranch({
     projectId: project.id,
@@ -234,6 +240,7 @@ export function NewBranchDialog({
     onStarted,
     onSpent,
     kept,
+    context,
   });
   const draft = state.draft;
   const noticeExits: NoticeExits = {

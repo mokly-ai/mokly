@@ -9,12 +9,15 @@ import { MessageField, sendOnEnter } from "../../components/message-field";
 import type { Write } from "../../settings/write";
 
 import { ModelMenu, useAttachClip } from "./composer-parts";
+import { composerContext } from "./context";
 import { composerCopy } from "./copy";
 import type { ModelChoice } from "./model";
+import type { MessageContextState } from "./use-message-context";
 
 /**
  * The composer of the Agent tab: the message field over its foot, with the
- * attach clip, the model menu, Stop while a turn runs, and Send. A message
+ * attach clip, the model menu, Stop while a turn runs, and Send. The chip of
+ * the message's context stands over the field. A message
  * during a turn steers it, so the field stays open while Claude works.
  */
 
@@ -43,6 +46,7 @@ export function Composer({
   onChoose,
   frame = "panel",
   field,
+  context,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -56,6 +60,8 @@ export function Composer({
   frame?: AgentComposerFrame;
   /** The message field's handle, which the tab row's + focuses. */
   field?: Ref<TextInput>;
+  /** The context that the message gives, whose chip stands over the field. */
+  context?: MessageContextState | undefined;
 }) {
   const attach = useAttachClip();
   const refused =
@@ -63,6 +69,7 @@ export function Composer({
   return (
     <AgentComposer
       frame={frame}
+      attachments={composerContext(context)}
       field={
         <MessageField
           name={running ? composerCopy.steer : composerCopy.field}

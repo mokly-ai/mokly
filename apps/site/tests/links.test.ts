@@ -8,8 +8,14 @@ import type { TestContext } from "node:test";
 import { promisify } from "node:util";
 
 import { checkLinks } from "../scripts/links/check.js";
+import { GALLERY_PROJECTS } from "../src/gallery.js";
 
 const origin = "https://mokly.example";
+
+/** The application address of each listed project, as the list gives it. */
+const projectAddresses = GALLERY_PROJECTS.map(
+  ({ project, workspace }) => `/${workspace}/${project}`,
+);
 
 async function output(
   t: TestContext,
@@ -80,8 +86,29 @@ test("relative and same-origin sign-up links need no site file", async (t) => {
   assert.equal(await checkLinks(root, origin), 2);
 });
 
+test("each listed project's address needs no site file", async (t) => {
+  const root = await output(t, {
+    "index.html": projectAddresses
+      .flatMap((address) => [
+        `<a href="${address}">Open</a>`,
+        `<a href="${origin}${address}">Open</a>`,
+      ])
+      .join(""),
+  });
+  assert.equal(await checkLinks(root, origin), projectAddresses.length * 2);
+});
+
 test("an application link must still resolve in the site output", async (t) => {
-  for (const route of ["/sign-in", "/unknown", "/sign-up/", "/sign-upx"]) {
+  const [listed = ""] = projectAddresses;
+  for (const route of [
+    "/sign-in",
+    "/unknown",
+    "/sign-up/",
+    "/sign-upx",
+    "/firna/other",
+    `${listed}/`,
+    `${listed}/main`,
+  ]) {
     const root = await output(t, {
       "index.html": `<a href="${route}">Application</a>`,
     });
