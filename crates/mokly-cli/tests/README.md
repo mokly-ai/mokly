@@ -50,8 +50,11 @@ It runs rich watched Serve with a pseudo-terminal as stdin. It waits until
 Serve answers the `h` shortcut and reads all queued input. It then closes the
 terminal and checks that Serve still answers HTTP. Next, it sends `SIGHUP` and
 checks that Serve exits 0 and frees its port.
+On Linux, a second test runs a plain build with `MOKLY_PROGRESS=redraw`, first
+with a pseudo-terminal of 12 columns as stdout and then with a pipe. It checks
+that only the terminal gets cut and erased lines.
 
-The test runs only on Unix. It starts the crate's `mokly` binary directly, not
+The Serve test runs only on Unix. It starts the crate's `mokly` binary directly, not
 through the npm shim. Its timeouts only guard against a hang. Set
 `MOKLY_TEST_TERMINAL_BINARY` to a binary path to run the same test against
 another build. Unit tests in
