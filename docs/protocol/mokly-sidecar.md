@@ -112,7 +112,9 @@ and dependencies with imports, including re-exports, dynamic imports, and
 stylesheets. The import order follows the compile path: the
 [esbuild order](./mokly-sidecar-modules.md#source-and-dependency-files) or the
 [Vite order](./mokly-vite-adapter.md#module-graph). The graph marks each module
-that gives an [asset token](./mokly-imported-assets.md#asset-tokens). A file inside
+that gives an [asset token](./mokly-imported-assets.md#asset-tokens). It lists
+[stylesheet values](./mokly-vite-adapter-styles.md#stylesheet-values) apart from
+the imports of a module. A file inside
 a selected dependency root, a `node_modules` directory, is a dependency on
 both sides. JavaScript and CSS imports from it are allowed and use stable
 logical names relative to that root, such as `node_modules/pkg/style.css`.

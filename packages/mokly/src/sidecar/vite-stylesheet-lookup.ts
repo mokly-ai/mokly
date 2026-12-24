@@ -1,6 +1,8 @@
 import path from "node:path";
 
+import { inside } from "./path-scope.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
+import { bareSpecifier } from "./specifier.js";
 import { viteKeepsResult, viteLookupImporter } from "./vite-lookup-paths.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
@@ -28,6 +30,13 @@ export async function resolveViteStylesheet(
     const packageId = await resolvePackage(source, from).catch(() => undefined);
     if (!packageId || viteFile(packageId) !== file)
       return (await paths.resolve(file)) + preferred.slice(file.length);
+  }
+  if (bareSpecifier(source)) {
+    // A new file or index file here wins over the package.
+    const local = path.join(path.dirname(from), source);
+    for (const directory of [local, path.dirname(local)])
+      if (inside(paths.sourceRoot, directory))
+        paths.lookupDirectories.add(directory);
   }
   const target = await lookup.aliased(source, importer);
   const candidates = lookup.importers(target, importer);

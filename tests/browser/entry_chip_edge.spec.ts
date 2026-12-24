@@ -11,8 +11,8 @@ import { test } from "./browser_test.js";
 import { renderWithShellStyles } from "./shell_styles_page.js";
 
 /** The Light palette's control edge and decorative hairline. */
-const CONTROL_EDGE = "rgb(98, 106, 100)";
-const HAIRLINE = "rgb(225, 228, 222)";
+const CONTROL_EDGE = "rgb(99, 99, 107)";
+const HAIRLINE = "rgb(228, 228, 231)";
 
 test.use({ colorScheme: "light" });
 

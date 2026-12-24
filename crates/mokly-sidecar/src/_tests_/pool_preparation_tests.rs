@@ -37,6 +37,7 @@ fn fixture() -> (State, Slot) {
         "g".into(),
         vec![Module {
             package_import: None,
+            value_imports: None,
             digest: Some("digest".into()),
             imported_asset: None,
             path: "entry.ts".into(),

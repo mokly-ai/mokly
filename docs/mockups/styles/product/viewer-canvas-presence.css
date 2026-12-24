@@ -46,34 +46,20 @@
    its width from the centre. */
 [data-color-scheme] .fo-viewer-screen:has(.fo-presence) {
   --fo-presence-room: 6.5rem;
-  --fo-viewer-end-room: calc(20.125rem + var(--fo-presence-room));
-  --fo-viewer-end-room-glyphs: calc(16.4375rem + var(--fo-presence-room));
+  --fo-viewer-end-room: calc(16.4375rem + var(--fo-presence-room));
 }
 /* The retry glyph of a reconnect stands before the stack. */
 [data-color-scheme] .fo-viewer-screen:has(.fo-presence-waiting) {
   --fo-presence-room: 7.875rem;
 }
-/* Keep the SHA step 3px above the History label step while people show.
-   History's clock leaves room for the full reference on a 1280px bar. */
+/* The people take their room from the centre, so the pill gives up its SHA on
+   a wider bar while they show, and a 1280px bar keeps the full reference. */
 @container fo-viewer-bar (width < 86.1875rem) {
   [data-color-scheme]
     .fo-viewer-screen:has(.fo-presence)
     .fo-canvas-pill
     :is(.mono-value, .fo-canvas-pill-rule) {
     display: none;
-  }
-}
-@container fo-viewer-bar (width < 86rem) {
-  [data-color-scheme] .fo-viewer-screen:has(.fo-presence) .fo-bar-label-only {
-    display: none;
-  }
-  [data-color-scheme] .fo-viewer-screen:has(.fo-presence) .fo-bar-glyph-only {
-    display: flex;
-  }
-  [data-color-scheme]
-    .fo-viewer-screen:has(.fo-presence)
-    .fo-package-slot-center:not(.fo-package-slot-compact) {
-    --fo-centre-room: var(--fo-viewer-end-room-glyphs);
   }
 }
 

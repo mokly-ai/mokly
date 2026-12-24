@@ -17,6 +17,7 @@ const HANDLE: &str = "opaque.stories.tsx#default";
 
 fn graph(name: &str, root: &str, leaf: &str) -> JavaScriptFolderGraph {
     JavaScriptFolderGraph {
+        value_imports: BTreeMap::new(),
         folder: name.into(),
         roots: [root.to_owned()].into(),
         renderers: BTreeMap::new(),

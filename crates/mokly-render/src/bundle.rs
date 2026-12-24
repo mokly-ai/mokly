@@ -15,6 +15,7 @@ use mokly_sidecar::definitions::Definitions;
 use mokly_sidecar::methods::{BundleCapture, Call, CssModules, Describe};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
 
+use crate::bundle_styles::ModuleGraph;
 use crate::error::{RenderError, Result};
 use crate::input_stamp::InputStamp;
 use crate::leases::{BundleLease, ContextLease};
@@ -38,6 +39,7 @@ pub(crate) struct BundleState {
     pub(crate) lease: Arc<BundleLease>,
     pub(crate) definitions: Definitions,
     pub(crate) modules: BTreeMap<String, Vec<String>>,
+    pub(crate) value_imports: BTreeMap<String, BTreeSet<String>>,
     pub(crate) folder_graphs: Arc<[JavaScriptFolderGraph]>,
     pub(crate) plugin_sources: Vec<String>,
     pub(crate) package_imports: BTreeSet<String>,
@@ -102,7 +104,7 @@ pub(crate) fn describe(
         let selected = &previous.render.storybook_previews;
         let maps = bundle_styles::prepare(
             compiler.as_ref(),
-            &previous.modules,
+            ModuleGraph::new(&previous.modules, &previous.value_imports),
             &previous.folder_graphs,
             &params,
             &renderers(selected, &previous.folder_graphs),
@@ -147,7 +149,7 @@ pub(crate) fn describe(
             let selected = bundle_attempt::selected_previews(&result);
             bundle_styles::prepare(
                 compiler.as_ref(),
-                &modules,
+                ModuleGraph::new(&modules, &bundle_attempt::value_imports(&result.modules)),
                 &folder_graphs,
                 &params,
                 &renderers(&selected, &folder_graphs),
@@ -236,6 +238,7 @@ pub(crate) fn describe(
         lease,
         definitions,
         modules,
+        value_imports: bundle_attempt::value_imports(&result.modules),
         folder_graphs,
         plugin_sources: bundle_attempt::plugin_sources(&result),
         package_imports,

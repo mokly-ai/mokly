@@ -279,8 +279,8 @@ function keptValues(
     [...saved].flatMap(([key, values]) => {
       const kept = [...values].filter(
         ([name]) =>
-          targets.get(key)?.draft[name] !== undefined ||
-          rendered.get(key)?.overrides[name] !== undefined,
+          Object.hasOwn(targets.get(key)?.draft ?? {}, name) ||
+          Object.hasOwn(rendered.get(key)?.overrides ?? {}, name),
       );
       return kept.length ? [[key, new Map(kept)] as const] : [];
     }),

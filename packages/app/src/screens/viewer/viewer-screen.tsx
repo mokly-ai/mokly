@@ -248,7 +248,7 @@ export function ViewerScreen({
       {...handoff.rootProps}
     >
       {bar.probe}
-      <CompactBarProvider compact={bar.compact} labels={bar.labels}>
+      <CompactBarProvider compact={bar.compact}>
         <ViewerBody beneath={beneath} heading={heading} stage={stage} />
       </CompactBarProvider>
       {sheet && <MoreSheet input={slots} reader={reader} />}

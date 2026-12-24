@@ -77,6 +77,7 @@ impl<'a> Prepared<'a> {
             .collect();
         let mut records = module_records(
             graph,
+            &generation.value_imports,
             &generation.module_digests,
             &generation.class_map_digests,
             &generation.preview_stylesheet_digests,
@@ -256,6 +257,7 @@ pub(crate) fn folder_story_registrations(
         }
         let records = module_records(
             &graph.modules,
+            &graph.value_imports,
             &graph.module_digests,
             &graph.class_map_digests,
             &graph.preview_stylesheet_digests,

@@ -42,7 +42,6 @@ export async function drawn(props: Pill, compact: boolean): Promise<string> {
       theme,
       children: createElement(CompactBarProvider, {
         compact,
-        labels: true,
         children: createElement(PublicationTrigger, {
           ...props,
           open: false,

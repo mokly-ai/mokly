@@ -26,6 +26,7 @@ export function Action({
   whole,
   lead,
   iconOnly,
+  largeIcon,
   hasPopup,
   expanded,
   pressed,
@@ -59,6 +60,8 @@ export function Action({
   /** A brand's own image before the label, such as the Google "G". */
   brand?: ButtonBrand;
   iconOnly?: boolean;
+  /** Draw the icon-only form's glyph at the package's largest icon size. */
+  largeIcon?: boolean;
   chevron?: boolean;
   size?: "sm" | "md" | "lg";
   block?: boolean;
@@ -84,6 +87,7 @@ export function Action({
     ...(icon === undefined ? {} : { icon }),
     ...(brand === undefined ? {} : { brand }),
     ...(iconOnly === undefined ? {} : { iconOnly }),
+    ...(largeIcon === undefined ? {} : { largeIcon }),
     ...(pressed === undefined ? {} : { pressed }),
     ...(chevron === undefined ? {} : { chevron }),
     ...(size === undefined ? {} : { size }),

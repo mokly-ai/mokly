@@ -6,6 +6,7 @@ import { members, sample } from "../../../fixtures/product";
 import { denseViewerChrome } from "../../../fixtures/product-states";
 
 import { addressReader, namedReader } from "./account-trigger";
+import { HistoryHovered } from "./bar-actions";
 import {
   StageFailed,
   StageWorkspaceUnreadable,
@@ -152,6 +153,26 @@ export function ViewerStandaloneLatestScreen({
       screen="app/viewer/branch/latest"
       latest
     />
+  );
+}
+
+/**
+ * The full bar with the pointer on History, whose key tooltip names the
+ * control and its key. A phone has no hover, so it draws the bar at rest.
+ */
+export function ViewerStandaloneHistoryHintScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <HistoryHovered.Provider value={viewport === "desktop"}>
+      <StandalonePage
+        viewport={viewport}
+        state="default"
+        screen="app/viewer/branch/history-hint"
+      />
+    </HistoryHovered.Provider>
   );
 }
 

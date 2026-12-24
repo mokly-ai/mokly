@@ -40,8 +40,8 @@ Decision: on the esbuild path, the import attribute wins over every loader, as
 in esbuild. Rejected: a configured loader first, because an import then gets
 another value than in the product's own esbuild build.
 
-A `.css` or `.module.css` import is the exception to these rules. It stays a
-stylesheet import under the
+An import of a `.css` or `.module.css` file is the exception to these rules. It
+stays a stylesheet import under the
 [imported stylesheet contract](./mokly-imported-styles.md), also with an import
 attribute. That contract also gives its loader rules.
 

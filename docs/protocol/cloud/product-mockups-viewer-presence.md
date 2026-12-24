@@ -40,9 +40,8 @@ and then the count of the rest. An avatar is the person's initials on a circle
 of their colour. Its control is named by the person and their place, the
 screen and, when it is not the reader's, the reference, such as
 `Alex, Home · #1`. The bar keeps its centre in the middle, so the stack takes
-twice its width from the centre. While people show, History therefore draws
-its clock alone on a bar narrower than 86rem, and a 1280px bar keeps the
-pill's reference whole. The compact bar draws one control before More: the
+twice its width from the centre. While people show, the pill therefore drops
+its SHA on a wider bar, and a 1280px bar keeps the pill's reference whole. The compact bar draws one control before More: the
 first avatar and the count of the rest, so that a phone's pill keeps its room.
 
 A person's avatar opens their menu: the avatar, the name and the place, then

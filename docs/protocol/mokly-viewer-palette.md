@@ -2,7 +2,7 @@
 
 The shell draws in Canvas, the look of a design file: a dot-grid canvas,
 white frames and panels with hairlines, near-black ink, one signal green, and
-Geist with Geist Mono. Dark uses neutral graphite with a lighter signal green.
+Geist with Geist Mono. Both schemes use neutral greys, dark a lighter green.
 This page holds the Canvas palette, the roles of the shell theme that take its
 values, and their recorded contrast. The
 [preview palette](./mokly-viewer-palette-preview.md) holds the colours of
@@ -24,16 +24,16 @@ Each scheme has these roles, each an opaque six-digit hex value:
 
 | Role            | Light     | Dark      | Use                                        |
 | --------------- | --------- | --------- | ------------------------------------------ |
-| `background`    | `#f1f2ee` | `#111113` | The canvas behind every frame and panel    |
-| `dot`           | `#c9cec5` | `#2b2b30` | The dots of the canvas grid                |
+| `background`    | `#f4f4f5` | `#111113` | The canvas behind every frame and panel    |
+| `dot`           | `#cfcfd4` | `#2b2b30` | The dots of the canvas grid                |
 | `surface`       | `#ffffff` | `#1b1b1e` | Frames, panels and cards                   |
 | `surfaceRaised` | `#ffffff` | `#232326` | Popovers, menus and selected rows          |
-| `surfaceMuted`  | `#f7f8f5` | `#161618` | Fields, rails and panel feet               |
-| `text`          | `#0d1410` | `#f4f4f5` | Headings, body text and icons              |
-| `textSecondary` | `#434c46` | `#d4d4d8` | Descriptions and secondary values          |
-| `textMuted`     | `#626a64` | `#a1a1aa` | Labels, frame labels, size tags and counts |
-| `border`        | `#e1e4de` | `#2c2c31` | Decorative hairlines                       |
-| `borderStrong`  | `#626a64` | `#71717a` | Control boundaries and meaningful outlines |
+| `surfaceMuted`  | `#fafafa` | `#161618` | Fields, rails and panel feet               |
+| `text`          | `#121214` | `#f4f4f5` | Headings, body text and icons              |
+| `textSecondary` | `#3f3f46` | `#d4d4d8` | Descriptions and secondary values          |
+| `textMuted`     | `#63636b` | `#a1a1aa` | Labels, frame labels, size tags and counts |
+| `border`        | `#e4e4e7` | `#2c2c31` | Decorative hairlines                       |
+| `borderStrong`  | `#63636b` | `#71717a` | Control boundaries and meaningful outlines |
 | `signal`        | `#12b76a` | `#22c97d` | Selections, handles, guides and size tags  |
 | `onSignal`      | `#04130b` | `#04130b` | Text and glyphs on `signal`                |
 | `signalSoft`    | `#e3f6ec` | `#0f2a1d` | Selected rows and approved states          |
@@ -126,10 +126,10 @@ The roles without a Canvas source keep fixed values:
 
 | Role                     | Light                                    | Dark                                  |
 | ------------------------ | ---------------------------------------- | ------------------------------------- |
-| `--chrome-shadow-press`  | `inset 0 1px 2px rgba(20, 28, 22, 0.14)` | `inset 0 1px 2px rgba(0, 0, 0, 0.55)` |
-| `--chrome-disabled-bg`   | `#e6ebe7`                                | `#1d1d20`                             |
-| `--chrome-disabled-edge` | `#d7dfd9`                                | `#34343a`                             |
-| `--chrome-disabled-ink`  | `#5d6f63`                                | `#a1a1aa`                             |
+| `--chrome-shadow-press`  | `inset 0 1px 2px rgba(18, 18, 20, 0.14)` | `inset 0 1px 2px rgba(0, 0, 0, 0.55)` |
+| `--chrome-disabled-bg`   | `#e9e9ec`                                | `#1d1d20`                             |
+| `--chrome-disabled-edge` | `#d9d9de`                                | `#34343a`                             |
+| `--chrome-disabled-ink`  | `#66666e`                                | `#a1a1aa`                             |
 
 Status and validation pairs keep fixed values. Added takes `signalDeep` text
 on `signalSoft`, the selected-state pair, so one family covers both jobs.
@@ -152,29 +152,29 @@ Unmodified keeps `--chrome-ink-2` without a fill, and every status badge draws
 
 | Pair                                           | Light | Dark  | Requirement  |
 | ---------------------------------------------- | ----- | ----- | ------------ |
-| ink on surface                                 | 18.67 | 15.63 | 4.5 text     |
-| ink on background                              | 16.60 | 17.15 | 4.5 text     |
-| secondary ink on surface                       | 8.89  | 11.62 | 4.5 text     |
-| secondary ink on background                    | 7.91  | 12.76 | 4.5 text     |
-| muted on surface                               | 5.57  | 6.70  | 4.5 text     |
-| muted on background                            | 4.96  | 7.35  | 4.5 text     |
-| muted on muted surface (fields, panel feet)    | 5.23  | 7.05  | 4.5 text     |
-| muted on hover surface                         | 5.02  | 5.88  | 4.5 text     |
+| ink on surface                                 | 18.71 | 15.63 | 4.5 text     |
+| ink on background                              | 17.02 | 17.15 | 4.5 text     |
+| secondary ink on surface                       | 10.44 | 11.62 | 4.5 text     |
+| secondary ink on background                    | 9.50  | 12.76 | 4.5 text     |
+| muted on surface                               | 5.95  | 6.70  | 4.5 text     |
+| muted on background                            | 5.41  | 7.35  | 4.5 text     |
+| muted on muted surface (fields, panel feet)    | 5.70  | 7.05  | 4.5 text     |
+| muted on hover surface                         | 5.36  | 5.88  | 4.5 text     |
 | accent link on surface                         | 5.41  | 10.58 | 4.5 text     |
-| accent link on background                      | 4.81  | 11.62 | 4.5 text     |
+| accent link on background                      | 4.92  | 11.62 | 4.5 text     |
 | deep accent on accent surface                  | 4.81  | 9.45  | 4.5 text     |
-| ink on accent surface (selected row)           | 16.59 | 13.95 | 4.5 text     |
+| ink on accent surface (selected row)           | 16.62 | 13.95 | 4.5 text     |
 | accent contrast on accent (active row)         | 5.41  | 10.58 | 4.5 text     |
 | on-signal text on signal (tags)                | 7.25  | 8.81  | 4.5 text     |
 | button label on button fill                    | 3.42  | 3.42  | 3 (decision) |
-| control edge on surface                        | 5.57  | 3.55  | 3 non-text   |
-| control edge on background                     | 4.96  | 3.90  | 3 non-text   |
-| control edge on accent surface                 | 4.95  | 3.17  | 3 non-text   |
-| focus outline (deep accent) on background      | 4.81  | 11.62 | 3 non-text   |
+| control edge on surface                        | 5.95  | 3.55  | 3 non-text   |
+| control edge on background                     | 5.41  | 3.90  | 3 non-text   |
+| control edge on accent surface                 | 5.28  | 3.17  | 3 non-text   |
+| focus outline (deep accent) on background      | 4.92  | 11.62 | 3 non-text   |
 | state boundary (deep accent) on accent surface | 4.81  | 9.45  | 3 non-text   |
-| brand mark outline on surface                  | 18.67 | 15.63 | 3 non-text   |
+| brand mark outline on surface                  | 18.71 | 15.63 | 3 non-text   |
 | validation ink on validation surface           | 5.97  | 8.04  | 4.5 text     |
-| disabled ink on disabled surface               | 4.43  | 6.56  | disabled     |
+| disabled ink on disabled surface               | 4.69  | 6.56  | disabled     |
 | changed status ink on its surface              | 5.62  | 8.27  | 4.5 text     |
 | removed status ink on its surface              | 5.73  | 8.04  | 4.5 text     |
 | added status ink on its surface                | 4.81  | 9.45  | 4.5 text     |
