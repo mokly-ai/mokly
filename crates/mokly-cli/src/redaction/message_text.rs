@@ -1,6 +1,7 @@
 //! The text of a diagnostic or an error that another Mokly crate writes,
 //! added to a message as fixed copy and input.
 
+use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::{MessagePart, MessageText};
 
@@ -27,6 +28,39 @@ impl Message {
             MessagePart::Input(value) => message.input_with(value, feeds),
             MessagePart::Escaped(input) => message.escaped_input(input.value(), input.escape()),
             MessagePart::LeftOut(part) => message.left_out(left_out(part)),
+        })
+    }
+
+    /// Add text of a failure that the message leaves out: each part as text
+    /// that does not print. A match reads or leaves out each part.
+    pub(crate) fn left_out_text(self, text: &MessageText) -> Self {
+        text.parts()
+            .iter()
+            .fold(self, |message, part| message.left_out(left_out(part)))
+    }
+
+    /// Add `printed`, which prints in the place of `text` of a failure, such
+    /// as other words between its two causes. A match reads `text` or
+    /// `printed`, never both, and a secret that spans the place hides all of
+    /// `printed`. When `text` is empty, `printed` adds to the failure, and a
+    /// match reads it or leaves it out. A part of `text` that does not print
+    /// stays a part that a match reads or leaves out.
+    pub(crate) fn in_place_of(self, text: &MessageText, printed: impl Into<Message>) -> Self {
+        self.cut_text(text)
+            .part(Part::BreakStart(fixed!("")))
+            .append(printed.into())
+            .part(Part::BreakEnd(fixed!("")))
+    }
+
+    /// Add the text that the next break prints in the place of.
+    pub(super) fn cut_text(self, text: &MessageText) -> Self {
+        text.parts().iter().fold(self, |message, part| {
+            let cut = left_out(part);
+            if part.is_left_out() {
+                message.left_out(cut)
+            } else {
+                message.part(Part::Cut(Box::new(cut)))
+            }
         })
     }
 
