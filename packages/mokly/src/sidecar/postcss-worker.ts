@@ -23,6 +23,7 @@ import { bundledPostcssSource } from "./postcss-module.js";
 import { observeModulePaths, postcssRequest } from "./postcss-path-hooks.js";
 import { PostcssPhases } from "./postcss-phases.js";
 import { observeFileReads } from "./postcss-read-files.js";
+import { absentCandidates } from "./postcss-relative-source.js";
 import {
   configureResolution,
   loadedFiles,
@@ -165,7 +166,10 @@ process.once("message", (workerData: WorkerData) => {
           id,
           result: {
             text: result.css,
-            readEvidence: readEvidence(moduleFiles),
+            readEvidence: {
+              ...readEvidence(moduleFiles),
+              absent: absentCandidates(),
+            },
             dependencies,
             unmappedDependencyDirectories: [
               ...paths.dependencyUsage.unmapped,

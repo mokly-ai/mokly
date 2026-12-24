@@ -57,6 +57,9 @@ impl CachedStylesheets {
         if let Some(env) = &self.vite_env {
             env.deliver(&record.stamp, &mut bundle)?;
         }
+        bundle
+            .resolution_files
+            .extend(bundle.read_evidence.absent.iter().cloned());
         let watched = self.inner.watch_files(&bundle.resolution_files)?;
         bundle.resolution_files = watched.files;
         bundle.resolution_roots = watched.dependency_roots;

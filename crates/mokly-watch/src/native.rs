@@ -12,6 +12,7 @@ use crate::backend::{DirectoryWatch, NotifyFactory, WatchFactory};
 use crate::error::Result;
 use crate::event::{Event, Kind};
 use crate::native_events::Receiver;
+use crate::native_scan::Request;
 use crate::observer::{Inbox, Observer};
 use crate::plan::Plan;
 use crate::{native_attachment, native_scan};
@@ -29,10 +30,17 @@ struct State {
     watcher: Box<dyn DirectoryWatch>,
     roots: BTreeSet<PathBuf>,
     root_directories: BTreeSet<PathBuf>,
-    parents: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
-    dependency_roots: BTreeMap<PathBuf, PathBuf>,
+    registrations: BTreeMap<PathBuf, (Request, BTreeSet<PathBuf>)>,
     directories: BTreeSet<PathBuf>,
     replaced: BTreeSet<PathBuf>,
+}
+
+fn registered(
+    registrations: &BTreeMap<PathBuf, (Request, BTreeSet<PathBuf>)>,
+) -> impl Iterator<Item = PathBuf> {
+    registrations
+        .values()
+        .flat_map(|(_, directories)| directories.iter().cloned())
 }
 
 impl NativeObserver {
@@ -67,17 +75,16 @@ impl NativeObserver {
         let replace = state.as_ref().is_none_or(|state| state.roots != plan.roots);
         if replace {
             let root_directories = native_scan::directories(self.tree.as_ref(), plan)?;
-            let parents: BTreeMap<_, _> = targets
-                .iter()
+            let registrations: BTreeMap<_, _> = targets
+                .into_iter()
                 .map(|path| {
-                    (
-                        path.clone(),
-                        native_scan::input_parents(self.tree.as_ref(), path, plan),
-                    )
+                    let request = Request::of(&path, plan);
+                    let registered = request.directories(self.tree.as_ref(), plan);
+                    (path, (request, registered))
                 })
                 .collect();
             let mut directories = root_directories.clone();
-            directories.extend(parents.values().flatten().cloned());
+            directories.extend(registered(&registrations));
             let mut watcher = self.factory.create(Arc::new(Receiver {
                 repository: plan.repository.clone(),
                 inbox: self.inbox.clone(),
@@ -99,8 +106,7 @@ impl NativeObserver {
                 watcher,
                 roots: plan.roots.clone(),
                 root_directories,
-                parents,
-                dependency_roots: plan.dependency_roots.clone(),
+                registrations,
                 directories,
                 replaced: BTreeSet::new(),
             });
@@ -114,18 +120,17 @@ impl NativeObserver {
             if scan {
                 state.root_directories = native_scan::directories(self.tree.as_ref(), plan)?;
             }
-            state.parents.retain(|path, _| targets.contains(path));
+            state.registrations.retain(|path, _| targets.contains(path));
             for path in targets {
-                if scan
-                    || !state.parents.contains_key(&path)
-                    || state.dependency_roots.get(&path) != plan.dependency_roots.get(&path)
-                {
-                    let parents = native_scan::input_parents(self.tree.as_ref(), &path, plan);
-                    state.parents.insert(path, parents);
+                let request = Request::of(&path, plan);
+                let known = state.registrations.get(&path);
+                if scan || known.is_none_or(|(known, _)| *known != request) {
+                    let registered = request.directories(self.tree.as_ref(), plan);
+                    state.registrations.insert(path, (request, registered));
                 }
             }
             let mut directories = state.root_directories.clone();
-            directories.extend(state.parents.values().flatten().cloned());
+            directories.extend(registered(&state.registrations));
             advisory.extend(
                 directories
                     .difference(&state.root_directories)
@@ -160,7 +165,6 @@ impl NativeObserver {
                 directories.retain(|path| !add.contains(path) || attached.contains(path));
             }
             state.directories = directories;
-            state.dependency_roots = plan.dependency_roots.clone();
             state.replaced.clear();
         }
         Ok(())

@@ -171,7 +171,8 @@ the private source inventory even without a JavaScript entry. Private
 JavaScript recipes retain handles separately from source attribution, saved
 React slots, module edges, class-map identity, and the resolved handle table.
 Resolution metadata and consumed-module directories remain private watch
-inputs, including missing manifest and tsconfig candidates. An opaque provider lease keeps the bundle alive while a prepared model
+inputs, including missing manifest and tsconfig candidates. In Serve, they hold
+physical paths, and `resolution_roots` names the dependency folder of each. An opaque provider lease keeps the bundle alive while a prepared model
 or graph uses it. JavaScript diagnostics retain module and export
 attribution without invented coordinates.
 
