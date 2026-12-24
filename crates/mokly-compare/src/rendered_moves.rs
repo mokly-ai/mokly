@@ -9,7 +9,7 @@ use mokly_model::namespace;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_error::CompareResult;
-use crate::comparison_resources::{aliases, closures};
+use crate::comparison_resources::{Resources, aliases, closures};
 use crate::error::Result;
 use crate::material::{self, Projection};
 use crate::move_context::RenderedMoves;
@@ -41,8 +41,18 @@ impl MoveEvidence for RenderedMoves<'_> {
                 .into_keys()
                 .collect();
             let route = format!("static/mokly-generated/{}", plan.route);
-            let resources =
-                move_fingerprint::resources(generation, self.memo.as_ref(), side, &plan.route)?;
+            let closure = generation.closure(&plan.route).compare()?;
+            let unignored_resources = if ignores.is_empty() {
+                None
+            } else {
+                Some(move_fingerprint::resources(
+                    self.memo.as_ref(),
+                    side,
+                    &closure,
+                )?)
+            };
+            let closure = closure.without_ignored(&ignores);
+            let resources = move_fingerprint::resources(self.memo.as_ref(), side, &closure)?;
             let mut projection = Projection {
                 ignored: ignores,
                 instances,
@@ -59,6 +69,9 @@ impl MoveEvidence for RenderedMoves<'_> {
                 material_traits::fingerprint(&material::canonical(&document.tree, &projection)),
             ));
             projection.ignored.clear();
+            if let Some(resources) = unignored_resources {
+                projection.resources = resources;
+            }
             unignored.push((
                 key.viewport,
                 key.color_scheme,
@@ -161,7 +174,7 @@ impl MoveEvidence for RenderedMoves<'_> {
                 .document
                 .as_ref()
                 .expect("the graph composes a document for every current move candidate plan");
-            let mut resources = closures(
+            let closures = closures(
                 self.before.as_ref(),
                 self.after.as_ref(),
                 Some(&left_plan.route),
@@ -169,11 +182,12 @@ impl MoveEvidence for RenderedMoves<'_> {
                 None,
                 None,
             )?;
+            let ignored =
+                material::paired_ignores([Some(&left_document.tree), Some(&right_document.tree)]);
+            let mut resources = Resources::join(closures, &ignored);
             resources.aliases = aliases(&resources.before, &resources.after, self.memo.as_ref())?;
             let before_source = namespace::generated(&left_plan.route);
             let after_source = namespace::generated(&right_plan.route);
-            let ignored =
-                material::paired_ignores([Some(&left_document.tree), Some(&right_document.tree)]);
             let comparison = view_material::compare(
                 left_document,
                 right_document,

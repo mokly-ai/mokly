@@ -145,7 +145,7 @@ impl ViewPreparation for Preparation<'_> {
             return match retained {
                 Some(RetainedComparisonInput::Ready(input)) => {
                     let artifacts = [Some(input.artifact.clone()), Some(head)];
-                    let resources = comparison_resources::closures(
+                    let closures = comparison_resources::closures(
                         self.before,
                         self.after,
                         before,
@@ -155,7 +155,7 @@ impl ViewPreparation for Preparation<'_> {
                     )?;
                     Ok(ViewInput::Ready(Box::new(comparison_documents::prepare(
                         artifacts,
-                        resources,
+                        closures,
                         [before, after],
                         self.paths,
                         moved,
@@ -245,7 +245,7 @@ impl ViewPreparation for Preparation<'_> {
             })
             .transpose()?;
         let artifacts = [before, after];
-        let resources = comparison_resources::closures(
+        let closures = comparison_resources::closures(
             self.before,
             self.after,
             before_route,
@@ -255,7 +255,7 @@ impl ViewPreparation for Preparation<'_> {
         )?;
         Ok(comparison_documents::prepare(
             artifacts,
-            resources,
+            closures,
             [before_route, after_route],
             self.paths,
             moved,

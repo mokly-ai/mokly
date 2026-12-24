@@ -8,13 +8,13 @@ use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_graph::cache::Artifact;
 use mokly_graph::closure::Closure;
-use mokly_graph::resource_reach::ResourceReach;
+use mokly_graph::resource_reach::{ReachedResource, ResourceReach};
 use mokly_html::composition::Composed;
 use mokly_html::tree::{Node, Region, RegionKind};
 use mokly_html::{parse, tree};
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry, VisualEntry};
-use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::evidence::EvidenceOwner;
 use mokly_model::message_text::MessageText;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 use mokly_model::wire_props::{ComponentWireValue, StringTag};
@@ -200,9 +200,10 @@ impl Fixture {
                 .collect(),
             evidence: routes
                 .iter()
-                .map(|route| ResourceEvidence {
+                .map(|route| ReachedResource {
                     path: (*route).into(),
                     owner: EvidenceOwner::Entry,
+                    ignores: [].into(),
                 })
                 .collect(),
             references: vec![ResourceReach {
@@ -211,6 +212,7 @@ impl Fixture {
                     path: self.badge.clone(),
                 },
                 instance_key: Some(INSTANCE.into()),
+                ignores: [].into(),
                 source: "static/child.html".into(),
                 url: "/static/icon.png".into(),
             }],

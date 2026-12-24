@@ -2,20 +2,17 @@
 
 use std::collections::BTreeMap;
 
-use mokly_graph::types::RenderGeneration;
+use mokly_graph::closure::Closure;
 use mokly_model::review_affected::ReviewSide;
 
-use crate::comparison_error::CompareResult;
 use crate::error::Result;
 use crate::resource_memo::ResourceMemo;
 
 pub(crate) fn resources(
-    generation: &dyn RenderGeneration,
     memo: &dyn ResourceMemo,
     side: ReviewSide,
-    route: &str,
+    closure: &Closure,
 ) -> Result<BTreeMap<String, String>> {
-    let closure = generation.closure(route).compare()?;
     let mut hashes = BTreeMap::new();
     let mut stylesheets = Vec::new();
     for resource in &closure.evidence {

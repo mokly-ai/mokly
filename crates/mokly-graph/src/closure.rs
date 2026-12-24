@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use mokly_catalogue::diagnostic::Warning;
 use mokly_html::tree::Node;
-use mokly_model::evidence::ResourceEvidence;
 use mokly_source_interface::tree::SourceTree;
 use serde::Serialize;
 
@@ -15,7 +14,7 @@ use crate::error::Result;
 use crate::head_validation::{Unrecorded, ValidationRecorder};
 use crate::policy::PublicPolicy;
 use crate::reference_index::ReferenceIndex;
-use crate::resource_reach::ResourceReach;
+use crate::resource_reach::{ReachedResource, ResourceReach};
 use crate::viewer_fonts::ViewerFonts;
 
 /// Generation-owned resources are read from plans and cache, never by disk route.
@@ -45,10 +44,22 @@ pub struct Closure {
     pub files: BTreeSet<String>,
     /// Per-file reference lists reused by watch.
     pub edges: BTreeMap<String, Vec<String>>,
-    /// Every resource reached by an entry or component owner.
-    pub evidence: Vec<ResourceEvidence>,
+    /// Every resource reached by an entry or component owner, ignore regions included.
+    pub evidence: Vec<ReachedResource>,
     /// Exact instance and referring edge for comparison-only implementation proof.
     pub references: Vec<ResourceReach>,
+}
+
+impl Closure {
+    /// Drop the evidence and the references inside each ignore region of `ignored`. The files
+    /// and edges stay, because delivery needs them.
+    pub fn without_ignored(mut self, ignored: &BTreeSet<String>) -> Self {
+        self.evidence
+            .retain(|resource| resource.ignores.is_disjoint(ignored));
+        self.references
+            .retain(|reference| reference.ignores.is_disjoint(ignored));
+        self
+    }
 }
 
 /// Injected closure traversal boundary.

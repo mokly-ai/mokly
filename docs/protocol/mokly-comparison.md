@@ -132,8 +132,8 @@ policy](./mokly-public-closure.md) and embedded documents; the head side reads
 files from the working tree, the base side from checkout-converted Git blobs,
 and bytes are compared. A changed referenced resource is conservative evidence
 of a rendering change for every view that reaches it, attributed to the owner of
-the reference. A resource is never discovered by joining text across a removed
-region.
+the reference. A reference inside a paired ignored region gives no evidence.
+A resource is never discovered by joining text across a removed region.
 
 A base resource that cannot complete checkout conversion is unavailable with
 one `base-conversion` warning. Failed filters, timeouts, and converted-byte
