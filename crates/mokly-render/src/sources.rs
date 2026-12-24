@@ -35,17 +35,22 @@ pub(crate) enum SourceOrigin {
 }
 
 impl SideTree {
+    /// The folder that holds the installations of importer directories by their
+    /// repository-relative paths.
+    pub(crate) fn installation(&self) -> &Path {
+        self._base
+            .as_ref()
+            .and_then(|base| base.dependencies.node_modules.parent())
+            .unwrap_or(&self.root)
+    }
+
     pub(crate) fn mapped(&self, path: &Path) -> Option<(PathBuf, PathBuf, PathBuf)> {
         let relative = path.strip_prefix(&self.root).ok()?;
         let text = relative.to_string_lossy().replace('\\', "/");
         let text = text.strip_prefix(INSTALLED_INPUT_PREFIX).unwrap_or(&text);
         if !text.starts_with("node_modules/") && text != "node_modules" {
             let directory = dependency_directory(text)?;
-            let root = self
-                ._base
-                .as_ref()
-                .and_then(|base| base.dependencies.node_modules.parent())
-                .unwrap_or(&self.root);
+            let root = self.installation();
             return Some((root.join(directory), root.join(text), relative.to_owned()));
         }
         let rest = if text == "node_modules" {

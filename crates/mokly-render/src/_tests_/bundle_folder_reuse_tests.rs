@@ -18,7 +18,8 @@ use crate::physical_inputs::PhysicalInputsMock;
 use crate::runtime::Runtime;
 use crate::{bundle_inputs, render_environment};
 
-use super::bundle_reuse_tests::{definitions, pool};
+use super::bundle_reuse_support::definitions;
+use super::bundle_reuse_tests::pool;
 
 #[test]
 fn folder_file_changes_reject_a_retained_marked_generation() {

@@ -4,17 +4,23 @@ use std::path::{Path, PathBuf};
 
 use mokly_compare::ancestor_roots;
 use mokly_source_interface::error::Result;
-use mokly_source_interface::tree::SourceTree;
 
+use crate::source_paths;
 use crate::sources::SideTree;
 
 impl SideTree {
-    /// The repository path of the file that a logical path reaches, or, inside an
-    /// installation, the logical name of its real path. A projection keeps the logical
-    /// path instead, so two links of one installed file have two projected identities.
+    /// The repository path of the file that a logical path reaches, or, inside a
+    /// dependency root, the logical name of its real path. So a file has one physical
+    /// path under every link, and files of two dependency roots never share one. A
+    /// projection keeps the logical path instead.
     pub(crate) fn physical_file(&self, path: &Path) -> Result<Option<PathBuf>> {
         if let Some((source, _)) = self.source(path)? {
-            return Ok(Some(source));
+            let logical = source
+                .strip_prefix(&self.root)
+                .ok()
+                .map(|name| name.to_string_lossy().replace('\\', "/"))
+                .and_then(|name| source_paths::logical_source(&self.aliases, &name));
+            return Ok(Some(logical.map_or(source, |name| self.root.join(name))));
         }
         let Some((_, installed, _)) = self.mapped(path) else {
             return self.sources.physical(path);
@@ -25,17 +31,27 @@ impl SideTree {
         if let Some(source) = self.source_alias(&node.identity) {
             return self.sources.physical(&source);
         }
-        for (index, root) in self.dependency_roots.iter().enumerate() {
+        let selected = self
+            .dependency_roots
+            .iter()
+            .enumerate()
+            .map(|(index, root)| {
+                (
+                    root.as_path(),
+                    self.root.join(ancestor_roots::logical(index)),
+                )
+            });
+        for (root, logical) in selected.chain([(self.installation(), self.root.clone())]) {
             let real = self.dependencies.project(root)?.map(|root| root.identity);
             let below = real
-                .iter()
+                .as_deref()
+                .into_iter()
                 .chain([root])
                 .find_map(|root| node.identity.strip_prefix(root).ok());
             if let Some(below) = below {
-                let logical = self.root.join(ancestor_roots::logical(index));
                 return Ok(Some(logical.join(below)));
             }
         }
-        Ok(self.project(path)?.map(|node| node.identity))
+        Ok(Some(path.into()))
     }
 }

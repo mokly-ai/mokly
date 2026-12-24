@@ -142,6 +142,33 @@ fn installation_membership_is_not_shadowed_by_a_tracked_source_directory() {
     assert_eq!(tree.children(&path).unwrap()[0].name, "new-package.js");
 }
 
+/// The app's installation and the repository's tracked `node_modules` each hold the same
+/// package path, so each file keeps the logical prefix of its own dependency root.
+#[test]
+fn a_tracked_dependency_and_an_installed_one_have_two_physical_paths() {
+    let sources = Unimock::new(SourceTreeMock::project.each_call(matching!(_)).answers(
+        &|_, path| {
+            let tracked = path == Path::new("/repo/node_modules/theme/skin.css");
+            Ok(tracked.then(|| node(path, FileKind::File)))
+        },
+    ));
+    let dependencies = Unimock::new(
+        SourceTreeMock::project
+            .each_call(matching!(_))
+            .answers(&|_, path| Ok(Some(node(path, FileKind::File)))),
+    );
+    let tree: &dyn SourceTree = &tree(sources, dependencies, Unimock::new(()));
+    for logical in [
+        "/repo/node_modules/theme/skin.css",
+        "/repo/node_modules/.mokly-roots/1/theme/skin.css",
+    ] {
+        assert_eq!(
+            tree.physical(Path::new(logical)).unwrap().as_deref(),
+            Some(Path::new(logical))
+        );
+    }
+}
+
 #[test]
 fn postcss_source_paths_use_the_extracted_tracked_file() {
     let source = Unimock::new(
