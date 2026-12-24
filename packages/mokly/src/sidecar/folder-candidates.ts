@@ -62,6 +62,11 @@ export class FolderCandidates {
     return true;
   }
 
+  /** The base of each package target, without the main targets inside it. */
+  *targets(): Generator<string> {
+    for (const [base, uses] of this.bases) if (uses & 2) yield base;
+  }
+
   merge(other: FolderCandidates): void {
     if (other === this) return;
     this.present ||= other.present;

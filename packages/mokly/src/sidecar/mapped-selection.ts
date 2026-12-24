@@ -4,12 +4,14 @@ import path from "node:path";
 import { missingFile } from "./file-digests.js";
 import { inside } from "./path-scope.js";
 
-const rewrittenExtensions: Readonly<Record<string, readonly string[]>> = {
-  ".js": [".ts", ".tsx"],
-  ".jsx": [".ts", ".tsx"],
-  ".mjs": [".mts"],
-  ".cjs": [".cts"],
-};
+/** The TypeScript extensions that esbuild tries for a JavaScript one. */
+export const rewrittenExtensions: Readonly<Record<string, readonly string[]>> =
+  {
+    ".js": [".ts", ".tsx"],
+    ".jsx": [".ts", ".tsx"],
+    ".mjs": [".mts"],
+    ".cjs": [".cts"],
+  };
 
 export function resolutionExtensions(
   configured: readonly string[],

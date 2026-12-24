@@ -6,10 +6,14 @@ import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
 import type { PhysicalInputs } from "./physical-inputs.js";
 
-/** Select cache-only metadata files and their links without retaining discovery-only observations. */
+/**
+ * Select cache-only metadata files and their links without retaining discovery-only observations.
+ * Each pinned candidate link keeps its canonical folder or its absent final target.
+ */
 export function markedFileEvidence(
   reader: PhysicalInputs,
   files: Iterable<string>,
+  links: ReadonlyMap<string, string>,
 ): ReuseEvidence | undefined {
   const selected = new Map<string, PhysicalInput>();
   for (const file of files) {
@@ -27,6 +31,8 @@ export function markedFileEvidence(
       if (current === path.dirname(current)) break;
     }
   }
+  for (const [file, target] of links)
+    selected.set(file, { kind: "link", target });
   const evidence: ReuseEvidence = {
     complete: false,
     durable: false,
@@ -37,7 +43,7 @@ export function markedFileEvidence(
   };
   if (
     Buffer.byteLength(JSON.stringify(evidence)) > EVIDENCE_LIMIT ||
-    !reader.current({ complete: true, durable: false, inputs: evidence.inputs })
+    !reader.markedCurrent(evidence)
   )
     return undefined;
   return evidence;

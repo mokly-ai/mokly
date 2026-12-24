@@ -709,6 +709,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `finish` returns no evidence when the table passes `EVIDENCE_LIMIT`, holds
   another kind, or fails a fresh read. Otherwise it adds the candidate
   folders to the live lookup directories.
+  [`src/sidecar/folder-order.ts`](./folder-order.ts) holds `FolderOrder`, which
+  `ServeEditImports` gives to the folder recorder. `accept` calls its `place`
+  for each target of a selection, and withholds the marker when neither a
+  target nor an `exact` target outside the folder checks reaches the module.
+  `place` returns the candidates before the module. `accept` pins each of them
+  that is a link to a folder or a dangling link, and names it with `skip`.
+  After `resolutionInputs`, `bundleRecipe` calls `ServeEditImports.ordered`,
+  whose `FolderOrder.matches` finds any other earlier candidate in the listings
+  of the recipe. The marker then stays off.
+  [`src/sidecar/folder-candidate-order.ts`](./folder-candidate-order.ts) gives
+  the candidate order and the name folding of esbuild 0.28.2.
 - [`src/sidecar/pnp-locations.ts`](./pnp-locations.ts) holds `PnpLocations`,
   the shared catalogue of PnP package roots. On first use, it reads the
   present PnP state file through `PhysicalInputs` and parses it with `pnpJson`

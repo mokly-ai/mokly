@@ -157,10 +157,14 @@ export async function bundleRecipe(
   const directories = await measurements.run("sidecar.bundle.resolution", () =>
     resolutionInputs(paths, physical.values(), physicalInputs, metadataInputs),
   );
+  const coherent =
+    folderEvidence && (await editImports?.ordered(directories.inputDirectories))
+      ? folderEvidence
+      : undefined;
   evidence?.peers(peers);
   const reuseEvidence: ReuseEvidence = evidence
     ? await evidence.finish(compiled.metafile!)
-    : (folderEvidence ?? {
+    : (coherent ?? {
         complete: false,
         durable: false,
         inputs: {},

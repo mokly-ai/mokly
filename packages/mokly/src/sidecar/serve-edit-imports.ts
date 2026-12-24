@@ -6,6 +6,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { ConfigInputs } from "./config-inputs.js";
+import { FolderOrder } from "./folder-order.js";
 import type { ModulePaths } from "./module-paths.js";
 import { absoluteSpecifierPattern, substitution } from "./path-pattern.js";
 import { PhysicalInputs } from "./physical-inputs.js";
@@ -15,6 +16,7 @@ import { serveEditLookups } from "./serve-edit-lookups.js";
 /** Classify authored absolute imports without capturing mapped candidates on Serve edits. */
 export class ServeEditImports {
   reusable = true;
+  private order: FolderOrder | undefined;
   readonly plugin: Plugin;
 
   constructor(
@@ -59,15 +61,20 @@ export class ServeEditImports {
   }
 
   record(metafile: Metafile, paths: ModulePaths): ReuseEvidence | undefined {
-    return this.reusable
-      ? serveEditLookups(
-          metafile,
-          paths,
-          path.resolve(
-            this.params.sourceRoot,
-            this.params.configurationDirectory,
-          ),
-        )
-      : undefined;
+    if (!this.reusable) return undefined;
+    this.order = new FolderOrder(paths);
+    return serveEditLookups(
+      metafile,
+      paths,
+      path.resolve(this.params.sourceRoot, this.params.configurationDirectory),
+      this.order,
+    );
+  }
+
+  /** The recorded listings must still give each module that a folder selects. */
+  async ordered(
+    listings: Readonly<Record<string, readonly string[]>>,
+  ): Promise<boolean> {
+    return (await this.order?.matches(listings)) ?? false;
   }
 }

@@ -8,7 +8,7 @@ use mokly_render::physical_inputs::{PhysicalInputs, SystemPhysicalInputs};
 use mokly_sidecar::compiled::{PhysicalEntry, PhysicalEntryKind, PhysicalInput};
 use mokly_sidecar::methods::Call;
 
-use super::support::{Consumer, link_directory, workspace};
+use super::support::{Consumer, link_directory, unlink_directory, workspace};
 
 #[test]
 fn canonical_file_records_reject_an_introduced_source_directory_link() {
@@ -50,6 +50,21 @@ fn canonical_file_records_reject_an_introduced_source_directory_link() {
     fs::rename(root.join("chosen"), root.join("retained")).unwrap();
     link_directory(&root.join("changed/nested"), &root.join("chosen"));
     assert_eq!(matches(), [false, false, false]);
+}
+
+#[test]
+fn a_dangling_link_stops_matching_when_a_file_or_its_target_appears() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(directory.path()).unwrap();
+    let candidate = root.join("value.ts");
+    let dangling = || SystemPhysicalInputs.dangling(&candidate).unwrap();
+    link_directory(&root.join("missing/nested"), &candidate);
+    assert!(dangling());
+    fs::create_dir_all(root.join("missing/nested")).unwrap();
+    assert!(!dangling());
+    unlink_directory(&candidate);
+    fs::write(&candidate, "export {};").unwrap();
+    assert!(!dangling());
 }
 
 #[test]

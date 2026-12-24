@@ -12,10 +12,12 @@ export interface FolderSelection {
   manifests: string[];
   identities: string[];
   placed: boolean;
+  /** A target outside the folder checks also selects the module. */
+  exact?: boolean;
 }
 
 export function ordinaryFolderSelection(): FolderSelection {
-  return { manifests: [], identities: [], placed: true };
+  return { manifests: [], identities: [], placed: true, exact: true };
 }
 
 export function mergeFolderSelections(
@@ -35,6 +37,7 @@ export function mergeFolderSelections(
     manifests: [...new Set([...previous.manifests, ...next.manifests])],
     identities: [...new Set([...previous.identities, ...next.identities])],
     placed,
+    exact: previous.exact || next.exact || false,
   };
 }
 
@@ -151,6 +154,7 @@ export class PackageFolderMaps {
     result.manifests.push(location.file);
     if (location.identity) result.identities.push(location.identity);
     result.placed ||= exact;
+    result.exact ||= exact;
     return result;
   }
 }
