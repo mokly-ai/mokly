@@ -39,6 +39,9 @@ function esbuildValues(
   return Object.fromEntries(values);
 }
 
+/** The characters that end a line comment for esbuild. */
+const lineEnds = ["\n", "\r", "\u2028", "\u2029"];
+
 function plainJson(text: string): string {
   let cleaned = "";
   let quoted = false;
@@ -52,7 +55,7 @@ function plainJson(text: string): string {
       quoted = true;
       cleaned += character;
     } else if (character === "/" && text[index + 1] === "/") {
-      while (index < text.length && text[index] !== "\n") index++;
+      while (index < text.length && !lineEnds.includes(text[index]!)) index++;
       cleaned += "\n";
     } else if (character === "/" && text[index + 1] === "*") {
       index += 2;

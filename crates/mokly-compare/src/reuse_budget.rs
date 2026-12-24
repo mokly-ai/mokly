@@ -259,3 +259,7 @@ impl Drop for Charge {
 #[cfg(test)]
 #[path = "_tests_/optional_budget_tests.rs"]
 mod optional_budget_tests;
+
+#[cfg(test)]
+#[path = "_tests_/identity_read_locks_tests.rs"]
+mod identity_read_locks_tests;
