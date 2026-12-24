@@ -151,3 +151,35 @@ test("a narrow comparison file card wraps at part boundaries and keeps long text
       ).toBeGreaterThan(firstLine! + 2);
   }
 });
+
+test("the props before and after a change wrap inside the narrow panel", async ({
+  page,
+}) => {
+  await renderWithShellStyles(
+    page,
+    new URL("./comparison_evidence_wrap_entry.tsx", import.meta.url),
+  );
+  const evidence = page.locator("[data-workspace-evidence]");
+  const values = await evidence.locator("pre").evaluateAll((blocks) =>
+    blocks.map((block) => {
+      const panel = block.parentElement!.getBoundingClientRect();
+      const text = document.createRange();
+      text.selectNodeContents(block);
+      const lines = [...text.getClientRects()];
+      return {
+        inside: lines.every(
+          ({ left, right }) => left >= panel.left && right <= panel.right,
+        ),
+        wraps: new Set(lines.map(({ top }) => top)).size > 1,
+      };
+    }),
+  );
+  // The pair of an instance, then the pair of the saved props: the current
+  // props of each are wider than the panel, with and without spaces.
+  expect(values).toEqual([
+    { inside: true, wraps: false },
+    { inside: true, wraps: true },
+    { inside: true, wraps: false },
+    { inside: true, wraps: true },
+  ]);
+});

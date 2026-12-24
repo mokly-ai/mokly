@@ -32,6 +32,39 @@
   overflow-wrap: anywhere;
 }
 
+/* The props before and after a change: a heading names the instance or the
+   saved props, then Before and Current in the quiet label type, each above
+   its props in the Canvas mono on the code fill, which wrap in the narrow
+   panel. The sentence after the last pair keeps the gap that follows a list.
+   Each rule names both classes of the section, so it outweighs the type that
+   a host sets on the section's headings and paragraphs. */
+.mbk-comparison-evidence.mbk-reset > h3 ~ h3 {
+  margin: 14px 0 0;
+  font-weight: 560;
+}
+
+.mbk-comparison-evidence.mbk-reset > p:has(+ pre) {
+  margin-top: 6px;
+  color: var(--cv-text-muted);
+  font-size: 11.5px;
+}
+
+.mbk-comparison-evidence.mbk-reset > pre {
+  margin: 3px 0 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--chrome-hover);
+  box-shadow: inset 0 0 0 1px var(--cv-border);
+  color: var(--cv-text);
+  font: 11.5px/1.5 var(--cv-mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.mbk-comparison-evidence.mbk-reset > pre + p:not(:has(+ pre)) {
+  margin-top: 14px;
+}
+
 /* Each list that EvidenceList draws: the changed files, the stylesheets that
    were examined and excluded, and the selectors of an outcome. The list has
    no markers and no indent. Safari exposes a list without markers as a
