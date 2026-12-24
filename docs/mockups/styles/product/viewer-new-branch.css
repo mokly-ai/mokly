@@ -44,7 +44,8 @@
 }
 @media (max-width: 767px) {
   [data-color-scheme] .fo-new-branch-frame {
-    height: 2.5rem;
+    height: 40px;
+    min-height: 0;
   }
 }
 /* While a read decides the pill, the + waits with it: its frame holds the

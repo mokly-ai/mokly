@@ -41,9 +41,12 @@
   background: var(--mk-color-surface-muted);
   white-space: nowrap;
 }
+/* A phone's frame keeps its 40px in pixels, because the bar keeps its height
+   too when the reader enlarges the text. */
 @media (max-width: 767px) {
   [data-color-scheme] .fo-canvas-pill {
-    height: 2.5rem;
+    height: 40px;
+    min-height: 0;
   }
 }
 /* The phone's Button is taller than its frame, so it stands in the middle and

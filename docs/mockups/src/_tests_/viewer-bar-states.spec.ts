@@ -27,15 +27,18 @@ const viewports = {
    bar's white surface and over the muted surface of the joined control. */
 const onBar = [171, 221, 198];
 const onNeighbour = [166, 217, 191];
+/** The Canvas accent ink, `signalDeep`, of the focus line. */
+const line = [6, 122, 69];
 
-/** The colour of the glow 2px outside each side of the frame. */
-async function glow(page: Page, frame: Locator) {
+/** The colour of the glow outside each side of the frame, and of its line. */
+async function focusMark(page: Page, frame: Locator) {
   const box = await frame.boundingBox();
   if (!box) throw new Error("the frame has no box");
   const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const right = box.x + box.width;
   const bottom = box.y + box.height;
   const at = {
+    line: [middle.x, Math.round(box.y)],
     top: [middle.x, box.y - 1],
     right: [Math.ceil(right), middle.y],
     bottom: [middle.x, Math.ceil(bottom)],
@@ -57,6 +60,7 @@ async function glow(page: Page, frame: Locator) {
         ...paint.getImageData(Math.floor(x), Math.floor(y), 1, 1).data,
       ];
       return {
+        line: pixel(at.line).slice(0, 3),
         top: pixel(at.top).slice(0, 3),
         right: pixel(at.right).slice(0, 3),
         bottom: pixel(at.bottom).slice(0, 3),
@@ -104,7 +108,8 @@ for (const [bar, path] of bars)
         await test.step("the pill's focus glows on every side, and each control keeps its press", async () => {
           await control(pill).focus();
           await expect(control(pill)).toHaveCSS("outline-style", "none");
-          expect(await glow(page, pill)).toEqual({
+          expect(await focusMark(page, pill)).toEqual({
+            line,
             top: near(onBar),
             right: near(onNeighbour),
             bottom: near(onBar),
@@ -119,7 +124,8 @@ for (const [bar, path] of bars)
         await test.step("the +'s focus glows on every side", async () => {
           await control(plus).focus();
           await expect(control(plus)).toHaveCSS("outline-style", "none");
-          expect(await glow(page, plus)).toEqual({
+          expect(await focusMark(page, plus)).toEqual({
+            line,
             top: near(onBar),
             right: near(onBar),
             bottom: near(onBar),
