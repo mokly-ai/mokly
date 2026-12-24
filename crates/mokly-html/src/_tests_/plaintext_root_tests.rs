@@ -33,6 +33,7 @@ fn own_plaintext_root_survives_repeated_repair_without_changing_text() {
             viewport: Viewport::Mobile,
             color_scheme: ColorScheme::Light,
             stylesheets: Vec::new(),
+            instance_edits: None,
         })
         .unwrap();
         let before = serialize::html(&document.tree);

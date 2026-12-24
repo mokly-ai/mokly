@@ -61,7 +61,7 @@ pub(super) fn warning_fixture() -> TempDir {
     let root = base(&[
         (
             ".gitignore",
-            "node_modules/\nmokly-static/\ngenerated/\npackages/*/dist/\npackages/*/esm/\npackages/theme/root.cjs\npackages/theme/source/ignored-source.js\n",
+            "node_modules/\nmokly-static/\ngenerated/*\n!generated/postcss.mjs\npackages/*/dist/\npackages/*/esm/\npackages/theme/root.cjs\npackages/theme/source/ignored-source.js\n",
         ),
         (
             "package.json",

@@ -178,11 +178,22 @@ fn dependency_preparation_uses_exact_git_paths_and_never_lists_the_whole_tree() 
         0,
         "{trees:?}"
     );
-    assert!(
-        !commands
-            .iter()
-            .any(|args| args.iter().any(|arg| arg == "ls-files")),
-        "{commands:?}"
+    let listings = commands
+        .iter()
+        .filter_map(|args| {
+            let start = args.iter().position(|arg| arg == "ls-files")?;
+            Some(&args[start..])
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        listings,
+        [[
+            "ls-files",
+            "-z",
+            "--cached",
+            "--format=%(objectmode)%x09%(path)"
+        ]],
+        "only the ignored-module check of the configured stylesheet lists files"
     );
     assert!(
         trees

@@ -173,6 +173,11 @@ chrome offers View latest beside the publication it is already showing and
 moves nobody; `app/viewer/branch/latest` draws that offer as a screen beside
 `app/viewer/branch`.
 
+`app/viewer/branch/notice` draws the operator's notice, as
+[Operator switches](./operator-switches.md#the-app) defines, in its bar
+above the viewer, as a screen beside `app/viewer/branch`. The viewer takes
+the bar's height off its own.
+
 A ready publication is still behind its own host's credential, so the stage has
 three more cards before a catalogue mounts: the exchange in flight, the refusal
 another press can fix, and the blocked third-party cookie, whose card is a
@@ -218,6 +223,10 @@ link below its artboard.
 Its cloud chrome surrounds the cloud stage card; the package is not mounted
 for that failed source.
 The drawing and the app use the same version-failure card.
+
+## Keyboard Shortcuts
+
+`app/viewer/branch/keys` draws the [key sheet](../mokly-shell-key-sheet.md) that `?` opens over the ready viewer, as a screen beside `app/viewer/branch`. The sheet lists every key of the embedded viewer by group, with the Single-key shortcuts switch on, as by default. The cloud's [host keys](../mokly-viewer-api-host-keys.md) end the sheet in the Project group: Agent (`a`), Switch branch (Shift+B) and History (Shift+H). Shift+B and Shift+H open the Branches and History tabs of the [command palette](./viewer-chrome-palette.md#opening). The account menu sets the theme, so the sheet omits the Appearance row. A phone draws the sheet as a bottom sheet with one column.
 
 ## Builds
 

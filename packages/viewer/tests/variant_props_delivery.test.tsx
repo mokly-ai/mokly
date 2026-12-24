@@ -5,7 +5,6 @@ import { act } from "@testing-library/react";
 
 import { detailFileFixture } from "./catalogue_reader_fixture.js";
 import { flush, liveDescriptor } from "./data_fakes.js";
-import { showPropsSection } from "./props_section_on.js";
 import {
   LIVE_GENERATION,
   publication,
@@ -19,7 +18,6 @@ const PARENT = "components/action";
 const VARIANT = "components/action/default";
 
 test("a component variant whose controls differ from its parent's edits its own controls in Props", async (t) => {
-  showPropsSection(t);
   registerShellDocument(t, `/view/${VARIANT}/`);
   // The family's head labels the label control "Label". The variant holds its
   // own control, as a story's argTypes give one, with another label.

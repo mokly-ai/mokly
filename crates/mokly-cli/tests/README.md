@@ -187,7 +187,9 @@ checks the allowed origin in its response. On Linux it checks the host origin
 option and JSON reporter setting of the child process. The binary starts with
 relative and empty entries in `PATH`, `LD_LIBRARY_PATH`, and `PYTHONPATH`. The
 test reads the environment of the serve child. It checks that the child gets
-only their absolute entries, and no connect code or endpoint.
+only their absolute entries, and no connect code or endpoint. On Linux it also
+checks that the test process, which runs as the same user and is an ancestor,
+cannot open the `environ` and `mem` files of the `connect` process.
 [`connect/process_runner.rs`](./connect/process_runner.rs) then runs one turn.
 The stub of that turn calls both helpers of the real binary, and `gh` by name
 with two arguments. A fake real `gh` sits in the stub folder. It comes from
@@ -315,6 +317,9 @@ publish fails at once with `upload-failed` and spends no retries or backoff.
 On Linux, [`publish_roots_tests.rs`](./publish_roots_tests.rs) runs
 `SystemDirectories::host()` in a child process for each `TMPDIR` case.
 The child checks the selected roots and exits.
+[`publish_cleanup_tests.rs`](./publish_cleanup_tests.rs) runs `build` on Unix and
+`publish` on Linux with an empty `TMPDIR` and a cold base. It checks that neither
+command adds or removes an entry in the root of the checkout.
 
 A test whose cases start independent `mokly` processes runs them through
 `each()` in [`process_support/parallel.rs`](./process_support/parallel.rs).

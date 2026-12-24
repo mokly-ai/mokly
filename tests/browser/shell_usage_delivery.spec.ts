@@ -13,12 +13,12 @@ import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_read
 import { test } from "./browser_test.js";
 import { expectMarkedLayer, layersHead } from "./layers_actions.js";
 import { mainHeading } from "./main_heading.js";
+import { usageRow } from "./panel_parts.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
 import {
   openVariant,
   DOCUMENT_FRAME,
   openUsage,
-  usageRow,
   openPanelTab,
 } from "./workspace_actions.js";
 
@@ -143,8 +143,10 @@ test("an instance deep link selects its instance once the destination detail arr
   // Inspect's Selection names its props.
   await detail.release();
   await expect(
-    page.locator('[data-inspect-section="selection"]'),
-  ).toContainText("View details");
+    page
+      .locator('[data-inspect-section="selection"]')
+      .getByLabel("Label", { exact: true }),
+  ).toHaveValue("View details");
   await expectMarkedLayer(page, "Action · details");
   await expect(page).toHaveURL(new RegExp(`[?&]instance=${instance}(?:&|$)`));
 });

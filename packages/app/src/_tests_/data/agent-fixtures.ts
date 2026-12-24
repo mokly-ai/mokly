@@ -72,6 +72,7 @@ export function agentMessage(sequence: number): AgentSessionEvent {
     messageId: `message-${sequence}`,
     body: `Message ${sequence}`,
     attachments: [],
+    context: null,
   };
 }
 
@@ -84,8 +85,23 @@ export function configuration(
     billing: false,
     github: true,
     previewPassword: null,
+    signUps: true,
+    agentMessages: true,
+    notice: null,
     ...over,
   };
+}
+
+/**
+ * An answer from an older API, which has none of the operator's fields: the
+ * app can read one during a deploy, or after the API rolls back.
+ */
+export function olderConfiguration(): Configuration {
+  const answer: Partial<Configuration> = configuration();
+  delete answer.signUps;
+  delete answer.agentMessages;
+  delete answer.notice;
+  return answer as Configuration;
 }
 
 /** What a deployment that runs branch sandboxes says of agent discovery. */

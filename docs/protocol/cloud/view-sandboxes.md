@@ -70,6 +70,11 @@ owns what the stage shows of it.
 - When the workspace gets no new sandbox time, each of its view sandboxes
   that starts or runs pauses at once, and a start gets the
   [minutes refusal](./agent-usage.md#the-minutes-refusal).
+- A paused view sandbox ends 14 days after its pause when no reader opened
+  its address in that time, as a paused agent sandbox ends with `idle` in
+  [A Removed Sandbox](./agent-sessions-sandbox-ends.md#a-removed-sandbox).
+  It then reads `lost`, and the next opening of its address starts a new
+  sandbox. Reason: a view sandbox holds no edits.
 
 ## Routes
 

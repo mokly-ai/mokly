@@ -4,6 +4,7 @@ import type { Viewport } from "@mokly/mokly";
 
 import { LayerBeneath } from "../../../components/layer-beneath";
 import { agentBranch } from "../../../fixtures/agent-session";
+import type { CloudState } from "../../../fixtures/cloud-machine";
 import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
 
@@ -11,7 +12,8 @@ import type { AccountLabel } from "./account-trigger";
 import { StartCover } from "./agent-stage";
 import { ViewerChrome } from "./chrome";
 import type { PublishedSubject } from "./published-slots";
-import type { AgentAccess, AgentTab } from "./published-viewer";
+import type { AgentAccess, AgentTab } from "./published-viewer-types";
+import type { SampleSelection } from "./sample-screen";
 import { ViewerScreen } from "./screen";
 
 /**
@@ -34,30 +36,31 @@ export interface ShownBranch extends StagePublication {
  * the short SHA of a publication that the stage shows:
  *
  * - `live`: the agent branch's live screens, as the session changed them or
- *   not.
+ *   not, with the part of the first frame that the reader selected.
  * - `starting`: the start branch's screens, dimmed under their note, while
  *   the sandbox starts.
  * - `paused`: the publication that a paused or lost sandbox leaves on the
  *   stage, the branch's newest or, while it has none, its start branch's,
- *   with its short SHA in the pill.
+ *   with its short SHA in the pill. A sandbox that `ended` leaves no cloud
+ *   machine, so the bar draws no cloud.
  * - `published`: a branch's publication, with its short SHA in the pill. This is a branch that Mokly did not make, or an agent branch
  *   while the Agent tab reads it. The pill and stage keep that publication
  *   until the read answers.
  */
 export type AgentStage =
-  | { kind: "live"; edited: boolean }
+  | { kind: "live"; edited: boolean; selected?: SampleSelection }
   | { kind: "starting" }
-  | { kind: "paused"; publication: StagePublication }
+  | { kind: "paused"; publication: StagePublication; ended?: true }
   | { kind: "published"; branch: ShownBranch };
 
 /**
- * The stage of a paused or lost sandbox on Cal's agent branch: the branch's
+ * The stage of a paused sandbox on Cal's agent branch: the branch's
  * newest publication, which holds the session's pushed edit.
  */
-export const pausedStage: AgentStage = {
+export const pausedStage = {
   kind: "paused",
   publication: agentBranch.publication,
-};
+} as const satisfies AgentStage;
 
 /** The branch that Cal reads, which Mokly did not make. */
 export const readBranch: ShownBranch = {
@@ -66,17 +69,39 @@ export const readBranch: ShownBranch = {
   edited: false,
 };
 
-/** What the pill says of the stage. */
-function stageSubject(stage: AgentStage): PublishedSubject {
+/** The stage of the same branch once its sandbox is lost or removed. */
+export const endedStage: AgentStage = { ...pausedStage, ended: true };
+
+/** What the bar's cloud says of the branch's machine, where it has one. */
+function stageCloud(stage: AgentStage): CloudState | undefined {
+  switch (stage.kind) {
+    case "live":
+      return "running";
+    case "starting":
+      return "starting";
+    case "paused":
+      return stage.ended === true ? undefined : "paused";
+    case "published":
+      return undefined;
+  }
+}
+
+/** What the bar says of the stage; `open` draws the cloud's status open. */
+export function stageSubject(
+  stage: AgentStage,
+  open = false,
+): PublishedSubject {
   if (stage.kind === "published")
     return {
       label: stage.branch.name,
       kind: "branch",
       meta: { sha: stage.branch.sha },
     };
+  const state = stageCloud(stage);
   return {
     label: agentBranch.name,
     kind: "branch",
+    ...(state === undefined ? {} : { cloud: { state, open } }),
     meta: stage.kind === "paused" ? { sha: stage.publication.sha } : {},
   };
 }
@@ -96,10 +121,13 @@ function stageEdited(stage: AgentStage): boolean {
 }
 
 /** The Agent tab of a drawing: its panel over the stage that `stage` names. */
-function agentTab(stage: AgentStage, panel: ReactNode): AgentTab {
+export function agentTab(stage: AgentStage, panel: ReactNode): AgentTab {
   return {
     panel,
     edited: stageEdited(stage),
+    ...(stage.kind === "live" && stage.selected !== undefined
+      ? { selected: stage.selected }
+      : {}),
     ...(stage.kind === "starting"
       ? { cover: <StartCover from={agentBranch.from} /> }
       : {}),

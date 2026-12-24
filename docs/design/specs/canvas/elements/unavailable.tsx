@@ -24,7 +24,7 @@ function Unavailable({ viewport }: { viewport: ArtboardViewport }) {
       panel={
         <WelcomeInspect
           design={CANVAS_PAGES.elementUnavailable}
-          initial="selection"
+          initial
           selected="toolbar"
           elementDetails="unavailable"
         />

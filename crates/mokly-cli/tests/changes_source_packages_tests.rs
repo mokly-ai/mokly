@@ -1,7 +1,7 @@
 //! The native CLI compares workspace packages with custom build and source layouts.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::public_index::CatalogueReadModel;
@@ -14,8 +14,10 @@ use tempfile::TempDir;
 mod changes_support;
 #[path = "changes_support/links.rs"]
 mod links;
-use changes_support::{base, run, run_configured, write};
-use links::link_directory;
+#[path = "changes_support/source_packages.rs"]
+mod source_packages;
+use changes_support::{run, run_configured, write};
+use source_packages::{built, workspace_fixture};
 
 const CONFIG_PATH: &str = "app/mokly.config.json";
 const STYLESHEET_PATH: &str = "app/style.css";
@@ -24,6 +26,17 @@ const STYLESHEET_PATH: &str = "app/style.css";
 fn changes_use_source_when_both_configurations_have_the_same_override() {
     let root = workspace(Some("source"));
     assert_changes_use_source(root.path());
+}
+
+#[test]
+fn changes_use_source_when_tailwind_inlines_the_workspace_stylesheet() {
+    let config = config(Some("source")).replacen('{', r#"{"postcss":"postcss.mjs","#, 1);
+    let plugin = [(
+        "app/postcss.mjs",
+        "import tailwind from '@tailwindcss/postcss'; export default { plugins: [tailwind({ base: import.meta.dirname, optimize: false })] };",
+    )];
+    let css = "@import '@acme/ui/skin.css' layer(components);";
+    assert_changes_use_source(built(workspace_fixture(&config, css, &plugin)).path());
 }
 
 #[test]
@@ -133,7 +146,11 @@ fn changes_keep_a_tracked_base_stylesheet_when_the_working_build_is_absent() {
 
 #[test]
 fn changes_explain_the_missing_override_when_only_the_head_can_load_the_build() {
-    let root = workspace_with_stylesheet(None, ".workspace-card { color: blue; }");
+    let root = built(workspace_fixture(
+        &config(None),
+        ".workspace-card { color: blue; }",
+        &[],
+    ));
     let output = run_configured(
         root.path(),
         &["build", "--config", CONFIG_PATH],
@@ -165,75 +182,11 @@ fn changes_explain_the_missing_override_when_only_the_head_can_load_the_build() 
 }
 
 fn workspace(base_source: Option<&str>) -> TempDir {
-    workspace_with_stylesheet(base_source, "@import '@acme/ui/skin.css';")
-}
-
-fn workspace_fixture(config: &str, stylesheet: &str, additional: &[(&str, &str)]) -> TempDir {
-    let mut files = vec![
-        (
-            ".gitignore",
-            "node_modules/\nmokly-static/\npackages/ui/esm/\n",
-        ),
-        (
-            "package.json",
-            r#"{"name":"catalogue","private":true,"workspaces":["packages/*"]}"#,
-        ),
-        (CONFIG_PATH, config),
-        (STYLESHEET_PATH, stylesheet),
-        (
-            "app/specs/card.mockup.tsx",
-            "import {defineComponent} from '@mokly/mokly'; import {label} from '@acme/ui'; export const card=defineComponent({title:'Card',description:'',props:{},element:'ui-card',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p className='workspace-card'>{label}</p>});",
-        ),
-        (
-            "packages/ui/package.json",
-            r#"{"name":"@acme/ui","exports":{".":"./esm/index.js","./skin.css":"./esm/skin.css"}}"#,
-        ),
-        (
-            "packages/ui/source/index.ts",
-            "export const label = 'Base source';",
-        ),
-        (
-            "packages/ui/source/skin.css",
-            ".workspace-card { --workspace-tone: base-source; }",
-        ),
-    ];
-    files.extend_from_slice(additional);
-    let root = base(&files);
-    let path = root.path();
-    let modules = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../node_modules");
-    link_directory(&modules, &path.join("node_modules"));
-    fs::create_dir_all(path.join("app/node_modules/@acme")).unwrap();
-    link_directory(
-        &path.join("packages/ui"),
-        &path.join("app/node_modules/@acme/ui"),
-    );
-    root
-}
-
-fn workspace_with_stylesheet(base_source: Option<&str>, stylesheet: &str) -> TempDir {
-    let root = workspace_fixture(&config(base_source), stylesheet, &[]);
-    let path = root.path();
-    write(
-        path,
-        "packages/ui/esm/index.js",
-        "export const label = 'Build output';",
-    );
-    write(
-        path,
-        "packages/ui/esm/skin.css",
-        ".workspace-card { --workspace-tone: build-output; }",
-    );
-    write(
-        path,
-        "packages/ui/source/index.ts",
-        "export const label = 'Working source';",
-    );
-    write(
-        path,
-        "packages/ui/source/skin.css",
-        ".workspace-card { --workspace-tone: working-source; }",
-    );
-    root
+    built(workspace_fixture(
+        &config(base_source),
+        "@import '@acme/ui/skin.css';",
+        &[],
+    ))
 }
 
 fn config(source: Option<&str>) -> String {

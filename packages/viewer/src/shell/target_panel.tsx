@@ -6,8 +6,10 @@
  * An entry that the Changes filter lists has Changes, which holds the
  * stepper, the host's slot, the Compared rail and the comparison details,
  * and no compare modes: a current page's evidence, or the sentences of the
- * entry's reasons and a use case's changed steps. An embedded root keeps the
- * Dark preview control of a document's one preview scheme in the head.
+ * entry's reasons and a use case's changed steps. Each page starts its own
+ * evidence, so no page takes over the open cards of another. An embedded root
+ * keeps the Dark preview control of a document's one preview scheme in the
+ * head.
  */
 
 import { useMemo } from "react";
@@ -100,7 +102,7 @@ export function TargetPanel({
     <ChangesTab
       details={
         page ? (
-          <PageEvidence evidence={page} />
+          <PageEvidence evidence={page} key={entry.path} />
         ) : (
           <TargetEvidence
             catalogue={catalogue}

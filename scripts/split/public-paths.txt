@@ -115,6 +115,7 @@ docs/protocol/verification-*.md
 # docs/protocol/cloud/: each public page
 docs/protocol/cloud/agent-logins.md
 docs/protocol/cloud/agent-sessions-attachments.md
+docs/protocol/cloud/agent-sessions-context.md
 docs/protocol/cloud/agent-sessions-diffs.md
 docs/protocol/cloud/agent-sessions.md
 docs/protocol/cloud/agent-sessions-names-and-tabs.md
@@ -169,6 +170,7 @@ docs/protocol/cloud/mokly-fixture-regeneration.md
 docs/protocol/cloud/oauth-pages.md
 docs/protocol/cloud/oauth-server.md
 docs/protocol/cloud/open-source-protocol-boundary.md
+docs/protocol/cloud/operator-switches.md
 docs/protocol/cloud/platform-invitations-and-deletion.md
 docs/protocol/cloud/platform-model.md
 docs/protocol/cloud/preview-sign-in.md
@@ -243,6 +245,7 @@ docs/protocol/cloud/viewer-chrome-agent-diffs.md
 docs/protocol/cloud/viewer-chrome-agent-replies.md
 docs/protocol/cloud/viewer-chrome-agent.md
 docs/protocol/cloud/viewer-chrome-check.md
+docs/protocol/cloud/viewer-chrome-cloud.md
 docs/protocol/cloud/viewer-chrome-live-stage.md
 docs/protocol/cloud/viewer-chrome.md
 docs/protocol/cloud/viewer-chrome-new-branch.md
@@ -250,6 +253,7 @@ docs/protocol/cloud/viewer-chrome-palette.md
 docs/protocol/cloud/viewer-chrome-switcher.md
 docs/protocol/cloud/viewer-host.md
 docs/protocol/cloud/viewer.md
+docs/protocol/cloud/viewer-paths.md
 docs/protocol/cloud/viewer-read-model.md
 docs/protocol/cloud/web-api-client.md
 docs/protocol/cloud/web-app.md

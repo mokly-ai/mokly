@@ -80,10 +80,11 @@ async function readResponse<T>(
   try {
     return await consume(response);
   } finally {
-    await cancelResponseBody(response);
+    void cancelResponseBody(response);
   }
 }
 
+/** Cancel an unread body. A host's stream can hold this forever, so no read waits for it. */
 async function cancelResponseBody(response: Response): Promise<void> {
   try {
     await response.body?.cancel();

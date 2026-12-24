@@ -18,14 +18,18 @@ import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
 
 import { api, setCsrfToken } from "../../../api/client";
+import { ConfigurationProvider } from "../../../data/configuration-provider";
 import { apiFailure } from "../../api-responses";
+import { configuration } from "../../data/agent-fixtures";
+import { noContext } from "../agent/context-fixture";
 import { reduceMotion } from "../agent/own-session";
 import { building } from "../stage-view-fixtures";
 
 /*
- * The New branch dialog in a DOM, with its own state and its one write, and
- * the API's answers: one page of start branches, and a
- * start that Mokly refuses because it is busy. Expo Router resolves to the
+ * The New branch dialog in a DOM, with its own state and its one write, under
+ * the app's configuration answer, and the API's answers: one page of start
+ * branches, and a start that Mokly refuses because it is busy, or because
+ * the operator paused agent messages. Expo Router resolves to the
  * press doubles, and `@mokly/ui`, which exports only its ES modules, through
  * its `import` condition. The hook belongs to this file's own test process.
  */
@@ -44,14 +48,27 @@ registerHooks({
 });
 
 /**
- * Answer the dialog's reads, and refuse each start because Mokly is busy.
- * Return the starts, in order.
+ * Answer the dialog's reads, with the configuration answer that `paused`
+ * gives, and refuse each start with `reason`. Return the starts, in order,
+ * and the configuration reads.
  */
-function answering(t: TestContext): Request[] {
-  const starts: Request[] = [];
+function answering(
+  t: TestContext,
+  {
+    reason = "unavailable",
+    paused = false,
+  }: {
+    reason?: "unavailable" | "agent-messages-paused";
+    paused?: boolean;
+  } = {},
+): Request[] & { reads: number } {
+  const starts = Object.assign([] as Request[], { reads: 0 });
   const middleware: Middleware = {
     onRequest({ request, schemaPath }) {
       switch (schemaPath) {
+        case "/v1/configuration":
+          starts.reads += 1;
+          return Response.json(configuration({ agentMessages: !paused }));
         case "/v1/projects/{projectId}/start-branches":
           return Response.json({
             items: [{ name: "main", default: true, committedAt: null }],
@@ -59,7 +76,7 @@ function answering(t: TestContext): Request[] {
           });
         case "/v1/projects/{projectId}/agent-branches": {
           starts.push(request);
-          const { status, body } = apiFailure("unavailable");
+          const { status, body } = apiFailure(reason);
           return new Response(body, {
             status,
             headers: { "content-type": "application/json" },
@@ -79,33 +96,39 @@ function answering(t: TestContext): Request[] {
   return starts;
 }
 
-/** The dialog for a reader who can start a branch, on the bar's `main`. */
-async function drawDialog(): Promise<void> {
+/**
+ * The dialog for a reader who can start a branch, on the bar's `main`, while
+ * the page's answer says `paused` or not.
+ */
+async function drawDialog(paused = false): Promise<void> {
   const { NewBranchDialog } = await import("../../../viewer/panels/new-branch");
   const nothing = () => undefined;
+  const dialog = createElement(NewBranchDialog, {
+    project: building,
+    access: {
+      kind: "can-start",
+      owner: false,
+      signInRequired: false,
+      spent: null,
+    },
+    readerId: "reader",
+    named: "main",
+    kept: undefined,
+    onClose: nothing,
+    onStarted: nothing,
+    onSpent: nothing,
+    exits: {
+      openBilling: nothing,
+      openAgents: nothing,
+      recheckSpent: nothing,
+    },
+    paused,
+    context: noContext,
+  });
   render(
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
-      children: createElement(NewBranchDialog, {
-        project: building,
-        access: {
-          kind: "can-start",
-          owner: false,
-          signInRequired: false,
-          spent: null,
-        },
-        readerId: "reader",
-        named: "main",
-        kept: undefined,
-        onClose: nothing,
-        onStarted: nothing,
-        onSpent: nothing,
-        exits: {
-          openBilling: nothing,
-          openAgents: nothing,
-          recheckSpent: nothing,
-        },
-      }),
+      children: createElement(ConfigurationProvider, null, dialog),
     }),
   );
 }
@@ -196,4 +219,67 @@ test("Enter in the message field presses Create, Shift+Enter starts a line, and 
     timeout: 10_000,
   });
   assert.equal(starts.length, 1, "Enter sends the message once");
+});
+
+/** The lines over the dialog's field: tone, words, and whether one has an action. */
+function lines(): (string | boolean | null)[][] {
+  return [...document.querySelectorAll(".mbk-agent-line")].map((line) => [
+    line.getAttribute("data-tone"),
+    line.textContent,
+    line.querySelector("button") !== null,
+  ]);
+}
+
+test("while agent messages are paused, the first message shows the quiet line, Create is off and Enter sends nothing", async (t) => {
+  reduceMotion(t);
+  const starts = answering(t, { paused: true });
+  await drawDialog(true);
+  await screen.findByRole(
+    "button",
+    { name: "Start from main" },
+    { timeout: 10_000 },
+  );
+  write("Give the cards one height");
+  assert.deepEqual(lines(), [
+    ["warning", "Agent messages are paused for now", false],
+  ]);
+  assert.deepEqual(create(), { label: "Create", disabled: true });
+  await act(async () => {
+    enter();
+  });
+  assert.equal(starts.length, 0, "Enter sends nothing");
+});
+
+test("a start refused as paused keeps the message, shows the line and reads the answer again", async (t) => {
+  reduceMotion(t);
+  const starts = answering(t, { reason: "agent-messages-paused" });
+  await drawDialog();
+  await screen.findByRole(
+    "button",
+    { name: "Start from main" },
+    { timeout: 10_000 },
+  );
+  assert.deepEqual(lines(), []);
+  write("Give the cards one height");
+  await act(async () => {
+    fireEvent.click(screen.getByTestId("new-branch-create"));
+  });
+  await waitFor(
+    () =>
+      assert.deepEqual(lines(), [
+        ["warning", "Agent messages are paused for now", false],
+      ]),
+    { timeout: 10_000 },
+  );
+  assert.equal(starts.length, 1);
+  assert.equal(
+    (
+      screen.getByRole("textbox", {
+        name: "Message Claude",
+      }) as HTMLTextAreaElement
+    ).value,
+    "Give the cards one height",
+  );
+  assert.deepEqual(screen.queryAllByRole("alert"), []);
+  await waitFor(() => assert.equal(starts.reads, 2));
 });

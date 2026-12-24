@@ -11,13 +11,18 @@ import { expect, type Page } from "@playwright/test";
 
 import { revealNavRow } from "./nav_reveal.js";
 import {
+  browseTab,
+  changesPanel,
+  dockButton,
+  usageRow,
+} from "./panel_parts.js";
+import {
   closeReadOnlyCatalogue,
   test,
 } from "./serve_comparison_read_only_test.js";
 import {
   canvasFrame,
   openUsage,
-  usageRow,
   openPanelSheet,
   openPanelTab,
 } from "./workspace_actions.js";
@@ -51,7 +56,7 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
   await page.goto(`/view/${changes.paths.changed}/`);
   await expectTabs(page, ["Browse", "Inspect", "Changes"], "Browse");
   // Browse shows the entry, and Inspect the selection.
-  const browse = page.getByRole("tabpanel", { name: "Browse" });
+  const browse = browseTab(page);
   const inspect = page.getByRole("tabpanel", { name: "Inspect" });
   await expect(
     browse.getByRole("switch", { name: "Highlight components" }),
@@ -65,7 +70,7 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
   await openPanelTab(page, "Changes");
   await expectTabs(page, ["Browse", "Inspect", "Changes"], "Changes");
   // Changes holds the comparison band and then the comparison details.
-  const tab = page.getByRole("tabpanel", { name: "Changes" });
+  const tab = changesPanel(page);
   await expect(
     tab.getByRole("group", { name: "Comparison mode" }),
   ).toBeVisible();
@@ -165,7 +170,7 @@ test("in Changes a click on a frame selects nothing, and the canvas draws no sel
   await expect(drawn).toHaveCount(0);
   await expect(
     page.locator('[data-inspect-section="selection"]'),
-  ).toContainText("Click an element on a frame to inspect it.");
+  ).toContainText("Click an element on a frame, or select a row in Layers.");
 });
 
 test("the compact layout's dock names the panel's current tab, Browse first", async ({
@@ -174,12 +179,11 @@ test("the compact layout's dock names the panel's current tab, Browse first", as
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/view/${changes.paths.changed}/`);
-  const dock = page.getByRole("group", { name: "Canvas controls" });
-  await expect(dock.getByRole("button", { name: "Browse" })).toBeVisible();
+  await expect(dockButton(page, "Browse")).toBeVisible();
   await openPanelSheet(page);
   await expectTabs(page, ["Browse", "Inspect", "Changes"], "Browse");
   await openPanelTab(page, "Changes");
   await page.getByRole("button", { name: "Close panel", exact: true }).click();
-  await expect(dock.getByRole("button", { name: "Changes" })).toBeVisible();
-  await expect(dock.getByRole("button", { name: "Browse" })).toHaveCount(0);
+  await expect(dockButton(page, "Changes")).toBeVisible();
+  await expect(dockButton(page, "Browse")).toHaveCount(0);
 });

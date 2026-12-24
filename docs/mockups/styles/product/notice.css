@@ -1,0 +1,75 @@
+/* The operator's notice: one bar at the top of every page of a signed-in
+   person, above everything. It takes its own room in the page's flow, so it
+   pushes the page down and covers nothing. Its ink is inverted: the text
+   color of the scheme is its surface and the page background is its text.
+   The page takes `--fo-notice-height` off its full height: the height of one
+   line of text here, and in the application the height that the bar reports
+   on the document root, also where its text wraps. In the Mac window the bar
+   keeps clear of the native window buttons: `--fo-window-inset` at the left
+   and `--fo-window-inset-end` at the right, where a right-to-left locale
+   puts them. */
+:root:has(.fo-operator-notice) {
+  --fo-notice-height: 36px;
+}
+.fo-operator-notice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mk-space-2);
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: var(--mk-space-2) 0;
+  padding-left: max(44px, var(--fo-window-inset, 0px));
+  padding-right: calc(44px + var(--fo-window-inset-end, 0px));
+  background: var(--mk-color-text);
+  color: var(--mk-color-background);
+  font-family: var(--mk-font-sans);
+  font-size: 13px;
+  line-height: 20px;
+}
+.fo-operator-notice-glyph {
+  display: flex;
+  flex: none;
+  color: var(--mk-color-warning-inverse);
+}
+.fo-operator-notice-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* Close is the quiet registered Button in the theme of the other scheme,
+   so its glyph takes the bar's inverted ink. On a desktop it stands 8px from
+   the end, so the button's hit area stays inside the window. */
+.fo-operator-notice-close {
+  position: absolute;
+  right: calc(var(--mk-space-2) + var(--fo-window-inset-end, 0px));
+  top: 50%;
+  display: flex;
+  transform: translateY(-50%);
+}
+/* On a phone the text starts at the left and wraps. Close keeps its whole
+   44px touch target in the bar's flow, so the bar is at least 44px high,
+   and it stands at the end also where the text's measure ends sooner. */
+@media (max-width: 767.98px) {
+  :root:has(.fo-operator-notice) {
+    --fo-notice-height: 44px;
+  }
+  .fo-operator-notice {
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 0;
+    padding-left: max(var(--mk-space-4), var(--fo-window-inset, 0px));
+    padding-right: calc(var(--mk-space-2) + var(--fo-window-inset-end, 0px));
+  }
+  .fo-operator-notice-text {
+    flex: 1 1 auto;
+    padding-block: var(--mk-space-2);
+  }
+  .fo-operator-notice-close {
+    position: static;
+    margin-left: auto;
+    transform: none;
+  }
+}

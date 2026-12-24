@@ -3,10 +3,10 @@ import { expect } from "@playwright/test";
 import { test } from "./browser_test.js";
 import { componentExplorer } from "./component_explorer_fixture.js";
 import { expectMarkedLayer, layer, openLayer } from "./layers_actions.js";
+import { usageRow } from "./panel_parts.js";
 import {
   chooseViewport,
   openUsage,
-  usageRow,
   openPanelTab,
 } from "./workspace_actions.js";
 
@@ -29,7 +29,9 @@ test("Used by links select a real screen instance and clear stale selection on n
   // component and its props.
   const selection = page.locator('[data-inspect-section="selection"]');
   await expect(selection).toContainText("Action");
-  await expect(selection).toContainText("Finish");
+  await expect(selection.getByLabel("label", { exact: true })).toHaveValue(
+    "Finish",
+  );
   await expect(
     page.locator(
       '.mbk-canvas-frame[data-selected] iframe[data-workspace-frame="mobile"]',

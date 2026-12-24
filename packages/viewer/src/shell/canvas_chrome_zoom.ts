@@ -13,11 +13,44 @@
  * `touchstart` and the `gesturestart` take.
  */
 
+import { useEffect } from "react";
+import type { RefObject } from "react";
+
 import {
   bindGestureScale,
   wheelPixels,
   wheelZoom,
+  type CanvasStageHandle,
 } from "@mokly/ui/canvas-stage";
+
+import { useShellRoot } from "./root_context.js";
+
+/** Whether the canvas shows, which a comparison's state in its place hides. */
+export function canvasShown(canvas: HTMLElement): boolean {
+  return typeof canvas.checkVisibility === "function"
+    ? canvas.checkVisibility()
+    : canvas.offsetParent !== null;
+}
+
+/** Bind wheel and trackpad zoom over the shell's chrome. */
+export function useChromeZoom(
+  canvas: RefObject<HTMLDivElement | null>,
+  handle: RefObject<CanvasStageHandle | null>,
+  embedded: boolean,
+): void {
+  const root = useShellRoot()?.elements.root;
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element) return;
+    const target = embedded ? root?.current : element.ownerDocument;
+    if (!target) return;
+    return bindChromeZoom(target, {
+      canvas: element,
+      shown: () => canvasShown(element),
+      zoomBy: (factor) => handle.current?.zoomBy(factor),
+    });
+  }, [canvas, embedded, handle, root]);
+}
 
 /** What the chrome's zoom moves. */
 export interface ChromeZoomTarget {

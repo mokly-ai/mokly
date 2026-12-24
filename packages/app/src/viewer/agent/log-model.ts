@@ -6,6 +6,7 @@ import type {
   AgentTurnState,
 } from "../../data/agent-sessions";
 
+import type { MessageContext, SentMessage } from "./message-context";
 import { turnMessages } from "./turn-retry";
 import { addStep, stepViews, subagentThreads } from "./turn-steps";
 import type { StepDraft, SubagentThread, TurnStep } from "./turn-steps";
@@ -35,7 +36,7 @@ export interface TurnView {
    * The messages that started the turn, oldest first, which Try again sends
    * again, or nothing while one of them is not in the log.
    */
-  messages: readonly string[] | undefined;
+  messages: readonly SentMessage[] | undefined;
   /**
    * When the turn's first message was sent, for the time of a running turn, or
    * when the turn started, while that message is not in the log.
@@ -52,7 +53,13 @@ export interface TurnView {
 
 /** One entry of the log, in the order that the events give. */
 export type LogEntry =
-  | { kind: "prompt"; key: string; who: "you" | { name: string }; body: string }
+  | {
+      kind: "prompt";
+      key: string;
+      who: "you" | { name: string };
+      body: string;
+      context: MessageContext | null;
+    }
   | {
       kind: "sandbox";
       key: string;
@@ -122,7 +129,7 @@ function addTurnEvent(
  */
 export function turnView(
   turn: TurnDraft,
-  bodies: ReadonlyMap<string, string>,
+  bodies: ReadonlyMap<string, SentMessage>,
 ): TurnView {
   const items = stepViews(turn.items, turn.end !== undefined);
   const last = items.at(-1);
@@ -186,20 +193,21 @@ export function logEntries(
 ): LogEntry[] {
   const entries: (LogEntry | TurnDraft)[] = [];
   const turns = new Map<string, TurnDraft>();
-  const bodies = new Map<string, string>();
+  const bodies = new Map<string, SentMessage>();
   const sent = new Map<string, string>();
   const threads = subagentThreads(events);
   for (const event of events) {
     const key = String(event.sequence);
     switch (event.kind) {
       case "message":
-        bodies.set(event.messageId, event.body);
+        bodies.set(event.messageId, event);
         sent.set(event.messageId, event.createdAt);
         entries.push({
           kind: "prompt",
           key,
           who: event.actor.id === readerId ? "you" : { name: event.actor.name },
           body: event.body,
+          context: event.context,
         });
         break;
       case "sandbox":

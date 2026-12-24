@@ -4,6 +4,8 @@ import { AccountControl } from "./account-trigger";
 import type { DrawnAccount } from "./account-trigger";
 import { HistoryTrigger, MoreTrigger, ShareTrigger } from "./bar-actions";
 import type { CheckedPullRequest } from "./check-panel";
+import { CloudTrigger } from "./cloud-trigger";
+import type { BarCloud } from "./cloud-trigger";
 import { PickPrompt } from "./comments-pick";
 import { JoinedPill } from "./new-branch-trigger";
 import type { PillMeta, ReferenceKind } from "./pill";
@@ -27,6 +29,8 @@ export interface PublishedSubject {
   kind: ReferenceKind;
   github?: boolean;
   latest?: boolean;
+  /** The cloud machine behind the branch, where one runs, starts or waits. */
+  cloud?: BarCloud;
   /** The pull request whose Mokly check the Changes tab shows. */
   check?: CheckedPullRequest;
 }
@@ -167,16 +171,19 @@ export function PublishedSlotCenter({
  * primary action; under a panel, a sheet, the Agent tab or the Comments tab
  * it keeps the secondary tone, because the layer or the tab owns the
  * screen's actions. The people who have the project open come first, where
- * a drawing shows them.
+ * a drawing shows them, and then the full bar's cloud, for a branch with a
+ * cloud machine.
  */
 function EndSlot({
   bar,
   account,
+  cloud,
   layered,
   presence,
   picking,
 }: {
   bar: SlotBar;
+  cloud: BarCloud | undefined;
   account: DrawnAccount;
   layered: boolean;
   presence: BarPresence | undefined;
@@ -189,6 +196,11 @@ function EndSlot({
         !picking && <MoreTrigger />
       ) : (
         <>
+          {cloud !== undefined && (
+            <span className="fo-top-slot fo-top-fixed">
+              <CloudTrigger cloud={cloud} />
+            </span>
+          )}
           <span className="fo-top-slot fo-top-fixed fo-bar-label-only">
             <HistoryTrigger />
           </span>
@@ -212,17 +224,21 @@ function EndSlot({
  * for a reader who is not signed in, on the full bar, with History's label or
  * its glyph alone as the bar's width holds, and one More menu on the compact
  * bar, which leaves its room to the prompt while a pick of a part runs. The
- * people of `presence` come first.
+ * people of `presence` come first, and then the cloud of `cloud`, on the full
+ * bar.
  */
 export function PublishedSlotEnd({
   viewport,
   account,
+  cloud,
   layered,
   presence,
   picking = false,
 }: {
   viewport: "mobile" | "desktop";
   account: DrawnAccount;
+  /** The cloud machine behind the open branch, where it has one. */
+  cloud?: BarCloud | undefined;
   layered: boolean;
   /** The people who have the project open, where the drawing shows them. */
   presence?: BarPresence;
@@ -234,6 +250,7 @@ export function PublishedSlotEnd({
       key={bar.part ?? "compact"}
       bar={bar}
       account={account}
+      cloud={cloud}
       layered={layered}
       presence={presence}
       picking={picking}

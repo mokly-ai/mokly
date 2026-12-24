@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 
+import { act, render } from "@testing-library/react";
+
 import type {
   CataloguePage,
   CatalogueReadModel,
@@ -14,7 +16,7 @@ import {
 } from "../../../tests/helpers/evidence_card_markup.js";
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import type { ShellCatalogueReadModel } from "../src/catalogue/scoped_types.js";
-import type { Catalogue } from "../src/shell/catalogue.js";
+import { createCatalogue, type Catalogue } from "../src/shell/catalogue.js";
 import { ShellMain } from "../src/shell/views.js";
 
 import {
@@ -24,9 +26,13 @@ import {
   rawDetailFixtures,
   shellModelFixture,
 } from "./catalogue_reader_fixture.js";
-import { storeMarkup } from "./shell_markup.js";
+import { flush } from "./data_fakes.js";
+import { ShellStoreFixture, storeMarkup } from "./shell_markup.js";
 
 export const BASE = "origin/main";
+
+/** The detail id of the second page of {@link mountTwoPages}. */
+const NEXT_ID = "2".repeat(64);
 
 /**
  * The approved story as review v8 records: one rule also changes Action; the
@@ -155,6 +161,70 @@ export function renderPage(
     />,
     index ? { index } : {},
   );
+}
+
+/** A second page that a move from `guide` opens. */
+export const NEXT_PAGE = "next";
+
+/**
+ * A mounted main region whose Changes tab lists `guide` and a second page.
+ * Both pages list the same changed stylesheet, and both details are held.
+ * `open` moves to a page, and `card` finds the stylesheet's card.
+ */
+export async function mountTwoPages() {
+  const changes = { status: "ready", kind: "changed", included: true } as const;
+  const index = indexFixture((model) => {
+    const [guide] = model.pages;
+    assert.ok(guide);
+    model.pages = [
+      { ...guide, changes },
+      { ...guide, changes, path: NEXT_PAGE, title: "Next", detailId: NEXT_ID },
+    ];
+    model.tree.push({ kind: "entry", path: NEXT_PAGE });
+  });
+  const rule = CHANGED.rules[2]!;
+  const fixtures = rawDetailFixtures();
+  const guide = fixtures.current["guide"];
+  assert.ok(guide?.entries[0]);
+  guide.entries[0].resourceEvidence = { rules: [rule], resources: [] };
+  const next = structuredClone(guide);
+  Object.assign(next, { detailId: NEXT_ID, path: NEXT_PAGE });
+  next.entries[0]!.path = NEXT_PAGE;
+  fixtures.current[NEXT_PAGE] = next;
+  const catalogue = createCatalogue(
+    shellModelFixture(index, heldFiles(detailPairs(undefined, fixtures))),
+  );
+  const page = (path: string) => {
+    const entry = catalogue.byPath.get(path);
+    assert.ok(entry?.kind === "page", path);
+    return (
+      <ShellStoreFixture index={index}>
+        <ShellMain
+          catalogue={catalogue}
+          context={{ base: BASE }}
+          view={{ kind: "target", target: { entry, kind: "entry" } }}
+        />
+      </ShellStoreFixture>
+    );
+  };
+  // Each render opens a preview frame, whose load settles before the next step.
+  const settled = (step: () => void) =>
+    act(async () => {
+      step();
+      await flush();
+    });
+  const view = render(page("guide"));
+  await act(flush);
+  return {
+    card(): HTMLDetailsElement {
+      const cards = view.container.querySelectorAll<HTMLDetailsElement>(
+        "[data-page-evidence] details",
+      );
+      assert.equal(cards.length, 1);
+      return cards[0]!;
+    },
+    open: (path: string) => settled(() => view.rerender(page(path))),
+  };
 }
 
 /**

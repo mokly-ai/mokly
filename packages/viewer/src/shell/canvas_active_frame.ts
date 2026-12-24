@@ -20,7 +20,8 @@ import {
   useState,
 } from "react";
 
-import { useCanvasEscape } from "./canvas_escape.js";
+import { useOptionalShellFrameRegistry } from "./frame_registry.js";
+import { useShellKeyAction } from "./shell_key_bindings.js";
 
 /** The canvas's active frame, for the frames of its section. */
 export interface CanvasActiveFrame {
@@ -111,9 +112,10 @@ export function useCanvasActiveFrame(
       ),
     [path],
   );
-  // One listener decides both, so the Escape's step and the active frame
-  // read the same selection, whatever order the shell's listeners take.
-  useCanvasEscape(() => {
+  const registry = useOptionalShellFrameRegistry();
+  useShellKeyAction("escapeCanvas", () => {
+    const inspection = registry?.inspection.getSnapshot().active?.kind;
+    if (inspection === "workspace" || inspection === "pick") return;
     if (!onEscape?.()) end();
   });
   // A change between the compact and the wide layout ends the active frame.

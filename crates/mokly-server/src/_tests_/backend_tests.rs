@@ -157,7 +157,7 @@ fn preview_asset_capacity_is_checked_before_copying_any_payload() {
             .next_call(matching!())
             .returns(BTreeMap::new()),
         RenderGenerationMock::render_props
-            .next_call(matching!("home/index.html", _))
+            .next_call(matching!("home/index.html", _, _))
             .returns(Ok(rendered)),
         GeneratedResourcesMock::open_asset
             .next_call(matching!("assets/a.svg"))
@@ -179,7 +179,7 @@ fn preview_asset_capacity_is_checked_before_copying_any_payload() {
         Arc::new(Unimock::new(())),
     );
     assert!(matches!(
-        documents.preview("home/index.html", &Default::default()),
+        documents.preview("home/index.html", &Default::default(), &Default::default()),
         Err(ServerError::PreviewCapacity)
     ));
 }
@@ -203,7 +203,7 @@ fn preview_pjp_asset_uses_the_declared_content_type() {
             .next_call(matching!())
             .returns(BTreeMap::new()),
         RenderGenerationMock::render_props
-            .next_call(matching!("home/index.html", _))
+            .next_call(matching!("home/index.html", _, _))
             .returns(Ok(rendered)),
         GeneratedResourcesMock::open_asset
             .next_call(matching!("assets/logo.pjp"))
@@ -225,7 +225,7 @@ fn preview_pjp_asset_uses_the_declared_content_type() {
         Arc::new(Unimock::new(())),
     );
     let preview = documents
-        .preview("home/index.html", &Default::default())
+        .preview("home/index.html", &Default::default(), &Default::default())
         .expect("preview with a generated image");
     let asset = &preview.files[&asset_route];
     assert_eq!(asset.bytes.as_ref(), PAYLOAD);

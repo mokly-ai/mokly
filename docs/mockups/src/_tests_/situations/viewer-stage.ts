@@ -40,6 +40,34 @@ export const viewerStageSituations = [
     folder: "app/viewer/menus",
     states: ["default"],
   },
+  // The status of the branch's cloud machine, open under the bar's cloud, and
+  // at the start of More on a narrow bar and on a phone. Send waits for the
+  // start.
+  {
+    path: "app/viewer/menus/cloud-machine",
+    family: "viewer",
+    screen: "branch",
+    name: "cloud-machine",
+    folder: "app/viewer/menus",
+    states: ["default"],
+  },
+  {
+    path: "app/viewer/menus/cloud-machine/starting",
+    family: "viewer",
+    screen: "branch",
+    name: "starting",
+    parent: "app/viewer/menus/cloud-machine",
+    gated: "Send",
+    states: ["default"],
+  },
+  {
+    path: "app/viewer/menus/cloud-machine/paused",
+    family: "viewer",
+    screen: "branch",
+    name: "paused",
+    parent: "app/viewer/menus/cloud-machine",
+    states: ["default"],
+  },
   // The settings dialog over the viewer, on the Members pane that its rail
   // opens.
   {
@@ -49,11 +77,28 @@ export const viewerStageSituations = [
     name: "settings",
     states: ["default"],
   },
+  // The key sheet that `?` opens over the viewer, with the cloud's own keys
+  // in their own group.
+  {
+    path: "app/viewer/branch/keys",
+    family: "viewer",
+    screen: "branch",
+    name: "keys",
+    states: ["default"],
+  },
   {
     path: "app/viewer/branch/failed",
     family: "viewer",
     screen: "branch",
     name: "failed",
+    states: ["default"],
+  },
+  // The operator's notice in its bar above the viewer.
+  {
+    path: "app/viewer/branch/notice",
+    family: "viewer",
+    screen: "branch",
+    name: "notice",
     states: ["default"],
   },
   {

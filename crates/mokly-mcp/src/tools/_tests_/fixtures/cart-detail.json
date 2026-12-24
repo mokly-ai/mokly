@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 6,
+  "identity": {
+    "id": "689f6a627384c7dcb2dcc1487e540223e77bdf9dcd0d8be8a326eda65b0ce9a4",
+    "title": "Mokly"
+  },
+  "detailId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "revision": 7,
+  "kind": "screen",
+  "path": "shop/cart",
+  "propSchema": {
+    "type": "object",
+    "additionalProperties": false
+  },
+  "controls": {},
+  "controlOrder": [],
+  "records": {
+    "instances": [
+      {
+        "id": "checkout",
+        "componentId": "kit/button",
+        "owner": {
+          "kind": "entry"
+        },
+        "props": {
+          "label": ["string", "Check out"]
+        }
+      }
+    ],
+    "slots": [],
+    "ranges": [
+      {
+        "id": "r-0",
+        "target": {
+          "kind": "instance",
+          "instance": 0
+        }
+      }
+    ]
+  },
+  "entries": [
+    {
+      "path": "shop/cart",
+      "details": {
+        "description": "The cart with two items."
+      },
+      "props": {},
+      "views": [
+        {
+          "viewport": "mobile",
+          "colorScheme": "light",
+          "documentKey": "1111111111111111111111111111111111111111111111111111111111111111",
+          "usage": {
+            "status": "ready",
+            "instances": [0],
+            "slots": [],
+            "ranges": [0]
+          }
+        },
+        {
+          "viewport": "mobile",
+          "colorScheme": "dark",
+          "documentKey": "2222222222222222222222222222222222222222222222222222222222222222",
+          "usage": {
+            "status": "ready",
+            "instances": [0],
+            "slots": [],
+            "ranges": [0]
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "documentKey": "3333333333333333333333333333333333333333333333333333333333333333",
+          "usage": {
+            "status": "ready",
+            "instances": [0],
+            "slots": [],
+            "ranges": [0]
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "dark",
+          "documentKey": "4444444444444444444444444444444444444444444444444444444444444444",
+          "usage": {
+            "status": "ready",
+            "instances": [0],
+            "slots": [],
+            "ranges": [0]
+          }
+        }
+      ]
+    },
+    {
+      "path": "shop/cart/empty",
+      "details": {
+        "description": ""
+      },
+      "props": {},
+      "views": [
+        {
+          "viewport": "mobile",
+          "colorScheme": "light",
+          "documentKey": "5555555555555555555555555555555555555555555555555555555555555555",
+          "usage": {
+            "status": "ready",
+            "instances": [0],
+            "slots": [],
+            "ranges": [0]
+          }
+        },
+        {
+          "viewport": "mobile",
+          "colorScheme": "dark",
+          "documentKey": "6666666666666666666666666666666666666666666666666666666666666666",
+          "usage": {
+            "status": "ready",
+            "instances": [0],
+            "slots": [],
+            "ranges": [0]
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "documentKey": "7777777777777777777777777777777777777777777777777777777777777777",
+          "usage": {
+            "status": "ready",
+            "instances": [0],
+            "slots": [],
+            "ranges": [0]
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "dark",
+          "documentKey": "8888888888888888888888888888888888888888888888888888888888888888",
+          "usage": {
+            "status": "ready",
+            "instances": [0],
+            "slots": [],
+            "ranges": [0]
+          }
+        }
+      ]
+    }
+  ]
+}

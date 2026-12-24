@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, Weak};
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::asset_streams::{AssetRequest, AssetStreams, Capture};
@@ -74,7 +75,12 @@ pub trait Documents: Send + Sync {
     /// Check public membership and reserve admission for a fresh authored read.
     fn authored_request(&self, path: String) -> Option<AuthoredRequest>;
     /// Render complete edited props through the shared graph without saving the document.
-    fn preview(&self, route: &str, props: &Props) -> Result<PreviewDocument>;
+    fn preview(
+        &self,
+        route: &str,
+        props: &Props,
+        instances: &InstanceEdits,
+    ) -> Result<PreviewDocument>;
 }
 
 /// Native graph adapter with one document lock per declared route.
@@ -185,8 +191,13 @@ impl Documents for GraphDocuments {
         }
         Some(self.authored_assets.reserve(path, self.public.clone()))
     }
-    fn preview(&self, route: &str, props: &Props) -> Result<PreviewDocument> {
-        let rendered = match self.generation.render_props(route, props) {
+    fn preview(
+        &self,
+        route: &str,
+        props: &Props,
+        instances: &InstanceEdits,
+    ) -> Result<PreviewDocument> {
+        let rendered = match self.generation.render_props(route, props, instances) {
             Ok(rendered) => rendered,
             Err(source) => {
                 self.warnings.report(&source.warnings(), true);

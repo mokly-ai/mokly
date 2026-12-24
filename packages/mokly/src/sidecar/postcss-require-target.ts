@@ -22,14 +22,11 @@ export function postcssRequireTarget(
   if (alias) name = sources.settings.aliases[alias] + name.slice(alias.length);
   const directory = importerDirectory(sources, name, path.dirname(file));
   const native = createRequire(path.join(directory, path.basename(file)));
-  const resolvers = [
-    native,
-    ...sources.dependencyRoots.map((root) =>
+  const selected = resolveRequire(sources, name, directory, native, {
+    options,
+    packageResolvers: sources.dependencyRoots.map((root) =>
       createRequire(path.join(path.dirname(root), "package.json")),
     ),
-  ];
-  const selected = resolveRequire(sources, name, directory, resolvers, {
-    options,
     reportTarget,
   });
   sources.dependencyUsage.resolvedSync(

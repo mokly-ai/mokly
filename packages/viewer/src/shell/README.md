@@ -267,8 +267,8 @@ renders Inspect's split and `workspace_layers.tsx` its Layers tree with
 with `@mokly/ui/canvas-selection`, and `workspace_selection_view.tsx` the
 compact layout's pill with `@mokly/ui/selection-pill`. `views.tsx` and
 `workspace.tsx` render the status beside a title with
-`@mokly/ui/change-status`. Inspect's Props section, which `props_section.ts`
-keeps out of Inspect while it is off, and the Browse tab's Used by render
+`@mokly/ui/change-status`. The Props tab of Inspect's Selection and the Browse
+tab's Used by render
 `@mokly/ui/prop-field`,
 `@mokly/ui/controls-panel`, `@mokly/ui/props-panel`, `@mokly/ui/usage-list`,
 and `@mokly/ui/comparison-evidence`, from records
@@ -377,21 +377,38 @@ and a page load show the viewport that their address names.
 `store_browser_urls.ts` holds these address rules. `store_host.ts` owns host
 selection commits.
 `store_routes.ts` installs each route's display for both roots.
-`store_interactions.ts` binds both roots to clicks and Escape. It dismisses
+`store_interactions.ts` binds both roots to clicks. It dismisses
 the tag picker on an outside click, including a click outside an embedded
 root. It returns picker focus only when the panel held focus.
-`search_keys.ts` binds the search keys of the
-[search design](../../../../docs/protocol/mokly-shell-design-search.md#search-keys)
-while the catalogue is mounted: ⌘K and Ctrl+K from anywhere, and `/` outside a
-text field.
-It listens on the document of a standalone shell and on an embedded root
-only, so the host page keeps its own keys. A key that acts loses its default
-action and asks `nav_search.tsx` for the field.
-A search key that a canvas frame's document forwards arrives as the
-`mokly-shell-key` event of `canvas_input.ts` on the same target, and it acts
-the same way. The frame has already cancelled its default action.
+`shell_key_bindings.ts` binds the [shell keys](../../../../docs/protocol/mokly-shell-keys.md)
+to the document of a standalone shell or to the embedded root. `shell_keys.ts`
+routes shell and frame keydowns through the same table. It also routes the
+six fixed values from earlier frame probes. `host_keys.ts` checks and adds
+the embedded viewer's host commands. The key matcher and the rules for
+text fields and activation controls come from `@mokly/frame/internal`.
+`shell_frame_keys.ts` derives the frame key list from the current commands
+and the switch. `shell_key_sheet.tsx` holds the
+[key sheet](../../../../docs/protocol/mokly-shell-key-sheet.md) and the
+Single-key shortcuts switch. The standalone shell stores the switch as
+`mokly:single-key-shortcuts` in the origin's storage. `embedded_key_state.ts`
+keeps the embedded switch for the viewer's mount and applies the host's
+values. `ShellKeysProvider` gives the key routes the current commands,
+switch value, and open state of the sheet. While the sheet is open, no other
+key of the shell acts. `shell_key_sheet_rows.ts` builds the sheet's groups,
+including Project for host commands and Appearance only in a standalone
+shell. `useShellKeyHints` gives each part the `KeyHints` of its shell
+controls, and `useSingleKeys` gives the catalogue search the switch, so its search
+field names `/` only while `/` acts. The shell's Escape command, in
+`shell_key_bindings.ts`, also hides the shown key tooltip, so an Escape that
+a canvas frame forwards hides it too. `switch_preference.ts` holds the stored and in-memory choices
+that the switch and Scroll together share.
+`shell_pane_focus.ts` moves focus among the catalogue, main region and right
+panel through the shell's refs. The catalogue and change stepper register
+their own entry steps. The stepper uses the same address for its key and its
+link. The Frames filter, Appearance, right panel strip, comparison controls
+and Inspect Layers tree register their commands where they handle input.
 `useSearchShortcut` makes the toggle's tooltip name `⌘K` on Apple's platforms
-and `Ctrl K` on the others.
+and `Ctrl K` on the others. The field's hint and the key caps use the same platform.
 `nav_search.tsx` builds the search record of `@mokly/ui/catalogue-navigation`
 from the store. For a search key it focuses the field at once, or opens the
 search first and focuses the field in the render that shows it, because a
@@ -402,6 +419,9 @@ query. The state keeps `searchOpen`, and `searchShown` of `store_state.ts`
 shows the field also while a query filters the catalogue. Each action commits
 its query before its other state, because an uncontrolled embedded root
 replaces its whole state when it commits a selection.
+`nav_search.tsx` registers Search with the shared key table, and gives it
+the host's `onSearchKey` from `search_key_host.ts` when present. Its
+Escape handler lets a host pick or an open tag picker take the key first.
 `routes.ts`,
 `nav_model.ts`, `search_query.ts` and `entry_wording.ts` are deterministic
 helpers. `selection.ts` owns selection changes and query equality.
@@ -529,10 +549,11 @@ embedded host gives one, in that order. The Browse tab of
 `workspace_browse.tsx` shows the entry: the head, Variants, Frames, and Used
 by. Inspect of `workspace_inspect.tsx` shows the Layers tree of `workspace_layers.tsx` at its
 top and, under the tree's separator, the details, which scroll apart from it.
-Selection fills the details while `PROPS_SECTION_SHOWN` of `props_section.ts`
-is off. The switch shows the Props section again, in the product and in the
-design mockups. The tests of the section show it on their own page through
-`propsSectionShown`. A page, a Markdown document, a use case, and a removed screen's previous version have
+Selection fills the details. `workspace_inspect.tsx` keeps its chosen icon tab,
+Detail or Props, and gives a selected frame the edit form of
+`workspace_props.tsx` on Props and the count of its components on Detail. A
+selected component takes the form of `component_instance_controls.tsx` in Serve,
+and the list of its props elsewhere. A page, a Markdown document, a use case, and a removed screen's previous version have
 no Inspect. `target_panel.tsx` gives a page, a document, and a use case, also
 a removed one, the Browse tab, with Changes while the Changes filter lists the
 entry, and `workspace_panel.tsx` gives a removed screen's previous version the
@@ -646,7 +667,14 @@ shown frame on the wide canvas, and the picked frame in the compact
 layout, so a pick of another frame changes the contexts and cancels
 the old render. A component's own route in the compact layout shows its
 whole set, so an edit of its row renders both of its frames.
-`withEditPreviews` gives the frames the edit's renders. The workspace passes
+`withEditPreviews` gives the frames the edit's renders. `component_controls.tsx`
+holds the edits of the entry and of the components on it as the one value of
+`component_edits.ts`, and one render sends them all in the form of
+`edit_overrides.ts`. `component_instance_target.ts` gives the selected
+component as a target of the form, with the schema that
+`component_details.ts` loads from its family file, and `layers_edited.ts` names
+the Layers rows that mark an edit. While edits exist, the canvas selection
+keeps its instance when a render replaces the frame's document. The workspace passes
 the frames with the stage, and its highlights draw on every shown frame. `canvas_workspace.tsx` mounts each frame
 with `canvas_live_frame.tsx`, which shares the mount hook of `stage_frame.tsx`
 and names its frame `{title} — {viewport} — {scheme}`, with
@@ -672,13 +700,12 @@ input: the mount hook's
 `useCanvasFrameInput` hook of `canvas_frame_input.tsx` routes it through
 `CanvasControlContext`.
 `canvas_input.ts` maps a point of the frame's viewport to the page through
-the frame's box and scale: ⌘ or Ctrl with the wheel and a pinch zoom the
-canvas about that point with the handle's `zoomAt`, and a zoom key runs
-its command. Escape and the search keys belong to the shell, not to the
-canvas: `useCanvasFrameInput` sends each from the frame element as a bubbling
-`mokly-shell-key` DOM event, which `canvas_input.ts` owns, so the one Escape
-listener of the canvas's active frame in `canvas_active_frame.ts` and
-`search_keys.ts` hear it on the same target as their own keydown listeners.
+the frame's box and scale. ⌘ or Ctrl with the wheel and a pinch zoom the
+canvas about that point with the handle's `zoomAt`. `useCanvasFrameInput`
+routes forwarded zoom, Escape, and search keys through the shell key table,
+only while focus is in the frame that reports them. A host key also needs the
+host's `frames` mark, and a recent reader action, which
+`reader_activation.ts` reads for the keys and for the links of a frame.
 While the document reports keyboard focus, the frame's
 `focusVisible` draws its focus glow; `canvas-blur`, a focus without
 `visible`, and the end of the document's mount put the glow out, since the
@@ -697,7 +724,8 @@ tells the frame's mount, or `forwardCanvasInput` for a frame without an
 adapter, to forward the plain wheel while the frame is not active, and each
 caller passes it to its `CanvasFrame` as `wheelPans`, so the canvas's wheel
 shield keeps that frame's document from pointer input while the wheel moves
-the canvas. The hook's `dimmed`, from the context's `dimmed(key)`, is true while another
+the canvas. Both paths also pass the current frame key list and replace it
+when it changes. The hook's `dimmed`, from the context's `dimmed(key)`, is true while another
 frame of the canvas is active, and each caller passes it to its
 `CanvasFrame`. `CanvasEntryStage` wraps each frame of its section with
 `withFrameShown` of `canvas_frame_shown.tsx`, and the hook records its key
@@ -707,7 +735,7 @@ while the canvas compares. It is also false while no frame is active and in the
 compact layout, and the panes of Side by side share the active key, so both
 stay clear.
 `canvas_input.ts` turns a forwarded `canvas-scroll` into the handle's `panBy`.
-A click on the empty canvas, the Escape of `canvas_escape.ts`, and a change
+A click on the empty canvas, the shell's Escape command, and a change
 of layout end the active frame, and in the compact layout every frame is
 active. The active frame hears each Escape of the canvas once, and it first
 asks the canvas's `onEscape`, which a workspace gives as its selection's
@@ -727,13 +755,18 @@ keys, registers no canvas for the dock's Fit, and treats its frame as active.
 The frame gives the canvas its document's scroll through
 `canvas_document_scroll.ts`, from `scrollBy` of the mount hook, or from the
 presented document of a previous version's `SnapshotFrame`. `canvas_stage.tsx`
-gives the section the head band's title, path chip copy and status. Through
-the hooks of `canvas_stage_input.ts`, it binds the
-canvas's keys on the whole document of a standalone shell and only on an
-embedded root while the canvas shows, and binds the zoom wheel and Safari's pinch
-over the chrome on the same target, through `canvas_chrome_zoom.ts`, to zoom the
-canvas about the stage's centre with the handle's `zoomBy`, and leaves a touch
-pinch to the page. `canvas_stage.tsx` also asks the registry's geometry for one
+gives the section the head band's title, path chip copy and status.
+`canvas_stage_keys.ts` supplies its key actions while the canvas shows and its section can move: the
+zoom keys; Zoom to selection, which zooms the canvas to the box of the
+selection that the canvas draws, through the handle's `zoomToBox`; and
+Space, which holds the canvas's hand while the pointer is over the canvas
+and releases it when Space is released or the window loses focus. A held
+Space's repeats keep the hand and cancel the page's scroll. Zoom to
+selection, which never acts on the Changes tab, leaves a digit that the
+layout types with Shift to the compare modes. `canvas_chrome_zoom.ts`
+binds the zoom wheel and Safari's pinch over the chrome on the same target.
+It zooms the canvas about the stage's centre with the handle's `zoomBy` and
+leaves a touch pinch to the page. `canvas_stage.tsx` also asks the registry's geometry for one
 refresh per animation frame after each pan or zoom, which fire no scroll or
 resize event. The canvas clips the frames and their highlights. The frames'
 stage is the canvas stage's invisible box, the canvas between the floating
@@ -943,9 +976,8 @@ on the whole document of a standalone shell and only on an embedded root, and
 Highlight components and a host pick take it first. The canvas's active frame
 hears the Escape and asks the selection's `escape`, whose step keeps the
 frame active, so the selection steps only while its canvas shows. An Escape
-that a canvas frame's document forwards arrives as the `mokly-shell-key`
-event of `canvas_input.ts` on the same target, and it steps the selection up
-under the same rule. `holding_component.ts` gives the holding component of an
+that a canvas frame's document forwards steps the selection up through the
+same shell key table. `holding_component.ts` gives the holding component of an
 element or of a copy: the innermost instance range around its region, through
 slot ranges, up to the root range. One table of holders, which one pass over the
 ranges fills, gives it to Escape, to the click rules, and to the component rows
@@ -1058,7 +1090,8 @@ first to the status that replaces the button and then to the content, under
 the [recovery focus rule](../../../../docs/protocol/mokly-viewer.md#package-and-props).
 An element of the content that takes no focus yet claims the content's step
 when it comes first, so the other elements take none, and it takes focus once
-it can, while focus is still on nothing.
+it can, while focus is still on nothing. An element that does not show, such as
+a frame that the Frames filter hides, leaves the step to the next one.
 Frame sessions carry their source choices and stage refs, so
 geometry never reads package selectors. Each shell root
 owns one `frame_registry.tsx` instance, so frame
@@ -1128,9 +1161,8 @@ while a host listens to instance hover or click. Idle marks a frame that
 waits for its first read moment. In Inspect, pending can start while a frame
 with ready usage waits for its mount. `elementDetailsLine` of
 `frame_element_details.ts` gives the element-details line of the Layers head
-from the frame's usage and element state, and `use_frame_layers.ts` gives
-`workspace_inspect.tsx` the Layers model of the frame that Inspect lists
-once, whose line the Layers head and Selection both show, so Selection shows `Loading element details…` exactly while the head does: also
+from the frame's usage and element state, and `use_frames_layers.ts` gives
+`workspace_inspect.tsx` the Layers model of the current frame once, whose line the Layers head and Selection both show, so Selection shows `Loading element details…` exactly while the head does: also
 before the first list, and while layers of usage that names other regions
 wait. A frame without a session shows no line.
 `frame_element_session.ts` lists the layers of one mounted frame for one
@@ -1182,8 +1214,8 @@ usage and its element state, which `frameLayersSources` reads for a canvas
 frame: from its newest session, else pending usage while the frame's plan
 holds a page and unavailable usage while it holds none. While the frame's
 page loads, its usage waits until the mount adopts it. The model gives the
-head's usage line and element-details line as the records of
-`@mokly/ui/layers-tree`, states and not copy; the element-details line and the listed layers come from
+head's usage state and element-details state as the records of
+`@mokly/ui/layers-tree`, states and not copy, and the count of the frame's components; the element-details line and the listed layers come from
 `frame_element_details.ts`. While the usage is ready, its tree holds the
 element, component, and slot rows of a frame with element details, which
 `layers_element_links.ts` links, or the component rows alone, which
@@ -1194,11 +1226,17 @@ holds its place, else the top, so the links always form a finite tree with
 every row. `layers_rows.ts` names each row, gives the path of a canvas
 selection, and lists the rows under open rows, at a cost that follows the
 number of rows that show. An element row's id names its session id.
-`layers_open_rows.ts` holds the rows that the reader or a selection opened or
-closed on one canvas frame, by row id, so they stay when the element rows
-join or leave the tree, when a list of the layers moves an element, and
-across a new document of that frame. Another frame starts at the default depth. `workspace_layers.tsx`
-draws the tree and keeps its open rows while its frame stays, and
+`layers_frame_rows.ts` joins the frames into one tree: a row for each frame
+that the canvas shows, and under an open one the rows of its page.
+`use_frames_layers.ts` gives it the frames' models. It computes a model only
+for the current frame and the open frames, because a model costs work for each
+layer of its page, and keeps the model while the frame's sources stay the same.
+`layers_open_rows.ts` holds the frames that the reader opened or closed, and
+for each frame the rows that the reader or a selection opened or
+closed, by row id, so they stay when the element rows
+join or leave the tree, when a list of the layers moves an element,
+across a new document of that frame, and while its row is closed.
+`workspace_layers.tsx` draws the tree and keeps its open rows, and
 `workspace_layers_input.ts` gives its rows' press and hover.
 `selection_box_model.ts` gives the box of the canvas selection, which the
 canvas outline, Selection, the pill, and the sheet pan read.
@@ -1351,8 +1389,9 @@ none otherwise or for a removed screen; the tiles of
 `@mokly/ui/compare-modes` with a chip for each shown frame whose row
 compares, or for each view of a removed component or variant; Scroll
 together of `use_scroll_together.ts`; and Refresh while the comparison holds
-a row's generation. While Changes is the selected tab,
-`compare_mode_keys.ts` binds the keys 1 to 5 to the offered modes. The tab's
+a row's generation. While Changes is the selected tab, the shell key table
+routes the keys 1 to 5 to the offered modes, and the Scroll together and
+Refresh keys to their controls while they show. The tab's
 comparison details list the outcome line of each compared frame, such as
 `Desktop · Light · Screen changed` (`comparison_outcome.ts`). The canvas
 shows the chosen mode only while Changes is the selected tab: the workspace
@@ -1442,7 +1481,7 @@ belongs to from the focused element or last pointer target, right-to-left
 regions included; `comparison_region_reveal.ts` reveals anchors in their
 enclosing regions, innermost first. `comparison_scroll_preference.ts` owns the
 `mokly:comparison-scroll-together` value and its stored, in-memory and fixed
-stores, and `use_scroll_together.ts` reads the one the comparison environment
+stores, on the preferences of `switch_preference.ts`, and `use_scroll_together.ts` reads the one the comparison environment
 supplies; the embedded viewer keeps its store above source replacement. No
 module reloads a pane presentation when the switch changes. The
 [comparison pane contract](../../../../docs/protocol/mokly-comparison-panes.md)
@@ -1591,8 +1630,9 @@ frame adapter.
 - [`workspace_layers.tsx`](./workspace_layers.tsx) draws Inspect's Layers
   tree, [`workspace_layers_input.ts`](./workspace_layers_input.ts) gives it
   the press and the hover of a row, and
-  [`use_frame_layers.ts`](./use_frame_layers.ts) the Layers model of the frame
-  that Inspect lists.
+  [`layers_frame_rows.ts`](./layers_frame_rows.ts) its rows, and
+  [`use_frames_layers.ts`](./use_frames_layers.ts) the Layers models of the
+  listed frames.
 - [`store_inspect_split.ts`](./store_inspect_split.ts) gives the store
   Inspect's split and keeps it for a standalone shell's origin.
 - [`comparison_selection.ts`](./comparison_selection.ts) derives pane

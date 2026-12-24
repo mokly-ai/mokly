@@ -4,17 +4,20 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_model::axes::{ColorScheme, Viewport};
-use mokly_model::controls::{self, ComponentControl, ControlInput};
-use mokly_model::data::{DataValue, Props};
+use mokly_model::controls::{self, ComponentControl};
+use mokly_model::data::Props;
 use mokly_model::diagnostic::{AuthoringKind, Context};
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::member_controls::MemberControls;
-use mokly_model::prop_schema::{JsonType, PropSchema, Types};
+use mokly_model::prop_schema::PropSchema;
 use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueReadModel;
-use mokly_model::validation::{PropValidator, accepts};
+use mokly_model::validation::PropValidator;
 use mokly_model::{routes, wire_decode};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
+
+use crate::render_overrides::{self as overrides, InstanceOverrides, Override};
 
 /// One complete temporary prop edit, without source or renderer selection.
 #[derive(Clone, Debug, Deserialize)]
@@ -32,19 +35,9 @@ pub struct RenderRequest {
     pub page_id: String,
     /// Controlled top-level edits.
     pub overrides: BTreeMap<String, Override>,
-}
-
-/// A JSON value or removal of an optional controlled prop.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
-pub enum Override {
-    /// Set an ordinary JSON value.
-    Set {
-        /// Data validated against the entry's schema.
-        value: DataValue,
-    },
-    /// Remove an optional controlled prop.
-    Unset {},
+    /// Controlled edits of component instances inside the view, by instance key.
+    #[serde(default)]
+    pub instances: BTreeMap<String, InstanceOverrides>,
 }
 
 /// Stable render HTTP failure categories.
@@ -75,6 +68,8 @@ pub struct ValidatedRender {
     pub route: String,
     /// Complete props after overrides.
     pub props: Props,
+    /// Accepted edits of instances inside the view.
+    pub instances: InstanceEdits,
 }
 
 /// Validate a request against one immutable catalogue publication.
@@ -149,27 +144,8 @@ fn validate_with(
         Ok(props) => props,
         Err(_) => return Err(Rejection::InvalidInput),
     };
-    for (name, edit) in &request.overrides {
-        let control = controls.get(name).ok_or(Rejection::InvalidInput)?;
-        match edit {
-            Override::Set { value } => {
-                if !controlled(&control.input, value) {
-                    return Err(Rejection::InvalidInput);
-                }
-                props.insert(name.clone(), value.clone());
-            }
-            Override::Unset {} => {
-                if schema
-                    .required
-                    .as_ref()
-                    .is_some_and(|required| required.contains(name))
-                {
-                    return Err(Rejection::InvalidInput);
-                }
-                props.remove(name);
-            }
-        }
-    }
+    let overrides = overrides::accept(&request.overrides, schema, controls)?;
+    overrides.apply(&mut props);
     let original = match validators {
         Some(validators) => Some(
             validators
@@ -185,6 +161,7 @@ fn validate_with(
     Ok(ValidatedRender {
         route: routes::view(&request.entry_path, request.viewport, request.color_scheme),
         props,
+        instances: overrides::instances(&request.instances, index, details)?,
     })
 }
 
@@ -224,41 +201,6 @@ fn valid_props(
         return false;
     };
     validator.validate(&props, &context).is_ok()
-}
-
-fn controlled(control: &ControlInput, value: &DataValue) -> bool {
-    match (control, value) {
-        (ControlInput::Text { max_length }, DataValue::String(text)) => max_length
-            .as_ref()
-            .and_then(|number| number.as_u64())
-            .is_none_or(|maximum| text.chars().count() as u64 <= maximum),
-        (ControlInput::Boolean, DataValue::Boolean(_)) => true,
-        (
-            ControlInput::Number {
-                minimum,
-                maximum,
-                step,
-            },
-            DataValue::Number(_),
-        ) => accepts(
-            &PropSchema {
-                types: Some(Types::Single(JsonType::Number)),
-                minimum: minimum.clone(),
-                maximum: maximum.clone(),
-                multiple_of: step.clone(),
-                ..Default::default()
-            },
-            value,
-        ),
-        (ControlInput::Select { options }, _) => accepts(
-            &PropSchema {
-                enumeration: Some(options.iter().map(|option| option.value.clone()).collect()),
-                ..Default::default()
-            },
-            value,
-        ),
-        _ => false,
-    }
 }
 
 #[cfg(test)]

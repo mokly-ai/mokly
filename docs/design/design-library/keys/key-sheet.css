@@ -1,0 +1,6 @@
+/* The key sheet: the @mokly/ui stylesheets of the key caps and the key
+   sheet, a raised surface that lists every key of the shell by group under
+   its head and the Single-key shortcuts switch. The Canvas layout places the
+   sheet over its scrim. */
+@import "../../../../packages/ui/src/key-cap/key-cap.css";
+@import "../../../../packages/ui/src/key-sheet/key-sheet.css";

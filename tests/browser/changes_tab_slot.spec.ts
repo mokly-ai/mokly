@@ -9,9 +9,10 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { changesSlotHost, type ChangesSlotHost } from "./changes_slot_host.js";
-import { changeCount, changesPanel, comparedRail } from "./changes_tab_ui.js";
+import { changeCount, comparedRail } from "./changes_tab_ui.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import { openPanelTab } from "./panel_actions.js";
+import { changesPanel } from "./panel_parts.js";
 
 let host: ChangesSlotHost;
 

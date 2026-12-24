@@ -62,6 +62,7 @@ fn stored_fragment_calls_keep_source_root_current_generation_and_exact_transport
                 ("footer".into(), "replaced".into()),
             ]),
             saved_slots: BTreeMap::from([("footer".into(), "current:footer".into())]),
+            instance_edits: Default::default(),
         });
     }
     let actual = recorded.lock().unwrap();

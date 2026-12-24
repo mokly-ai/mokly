@@ -99,20 +99,6 @@
   },
   {
     "kind": "private-app",
-    "advisory": "GHSA-rwwr-mcmf-whxp",
-    "package": "plist",
-    "path": [
-      "packages/desktop",
-      "node_modules/electron-builder",
-      "node_modules/app-builder-lib",
-      "node_modules/plist"
-    ],
-    "until": "2027-01-21",
-    "reason": "Hoisted plist 3.1.0 serves desktop packaging through app-builder-lib 26.18.0, @electron/osx-sign, and @electron/universal, and Expo prebuild through xcode and simple-plist. The advisory names the binary property-list parser, and plist 3.1.0 has no binary parser: it parses XML only. These tools read repository-authored and Electron plists, which cloud users cannot supply. plist 5.0.1 fixes it, but it is ESM only, app-builder-lib pins plist 3.1.0, and the other parents accept only plist 3. Accept this for 31 days.",
-    "tracking": "https://github.com/advisories/GHSA-rwwr-mcmf-whxp"
-  },
-  {
-    "kind": "private-app",
     "advisory": "GHSA-g3hv-75wg-m249",
     "package": "minimatch",
     "path": [

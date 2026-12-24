@@ -1,4 +1,4 @@
-//! Native composition keeps body link bases, forwarded slots, and shared Markdown assets.
+//! Native composition keeps body link bases and forwarded slots.
 
 use std::fs;
 use std::path::Path;
@@ -113,50 +113,6 @@ fn directly_forwarded_slots_keep_the_original_owner_and_input_scope() {
 }
 
 #[test]
-fn an_explicit_markdown_asset_can_also_have_a_delivered_css_copy() {
-    let directory = fixture(&[
-        (
-            "specs/home.screen.html",
-            "---\ntitle: Home\n---\n<h1>Home</h1>",
-        ),
-        (
-            "specs/guide.md",
-            "# Guide\n\n![Shared](./assets/shared.svg)\n",
-        ),
-        (
-            "specs/assets/shared.svg",
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
-        ),
-        (
-            "css/base.css",
-            ".x { background: url('../specs/assets/shared.svg') }",
-        ),
-    ]);
-    fs::write(
-        directory.path().join("mokly.config.json"),
-        r#"{"stylesheets":[{"match":"**","stylesheets":["css/base.css"]}]}"#,
-    )
-    .unwrap();
-    let (generation, _) = support::prepare(directory.path(), 2 * 1024 * 1024, 2);
-    let generation = generation.unwrap();
-    let summary = generation.render_all().unwrap();
-    assert!(summary.closure.contains("specs/assets/shared.svg"));
-    assert!(
-        !generation
-            .catalogue()
-            .model
-            .sources
-            .contains(&"specs/assets/shared.svg".into())
-    );
-    assert!(
-        generation
-            .resource("assets/specs/assets/shared.svg")
-            .unwrap()
-            .is_some()
-    );
-}
-
-#[test]
 fn page_links_use_the_canonical_desktop_light_view() {
     let directory = fixture(&[
         (
@@ -267,7 +223,9 @@ fn live_saved_props_reuse_a_warm_document_and_edits_keep_the_catalogue_cache() {
         panic!("screen fixture")
     };
     let before = cache.stats();
-    let preview = generation.render_props(route, &visual.props).unwrap();
+    let preview = generation
+        .render_props(route, &visual.props, &Default::default())
+        .unwrap();
     assert_eq!(preview.artifact.bytes, saved.bytes);
     assert!(cache.stats().hits > before.hits);
     let mut edited = visual.props.clone();
@@ -276,7 +234,9 @@ fn live_saved_props_reuse_a_warm_document_and_edits_keep_the_catalogue_cache() {
         mokly_model::data::DataValue::String("Edited".into()),
     );
     let entries = cache.stats().entries;
-    let preview = generation.render_props(route, &edited).unwrap();
+    let preview = generation
+        .render_props(route, &edited, &Default::default())
+        .unwrap();
     assert!(
         String::from_utf8(preview.artifact.bytes.clone())
             .unwrap()

@@ -455,7 +455,8 @@ complete entry announces nothing.
 the pin, and before the kept-base lookup, `Changes` adds the `ignored-module`
 warnings of the head to that list, so the caller keeps them also when the
 base fails. The private `ignored_modules` module reads the files that the
-head loaded through `RenderGeneration::module_imports`. Then
+head loaded through `RenderGeneration::module_imports`, and adds
+each configured renderer and the configured PostCSS modules among them. Then
 `Repository::working_path_statuses` checks each path and supplies the cause
 for ignored files, nested checkouts, and submodules. When Git cannot give the
 statuses, the check records a debug event and classification continues without

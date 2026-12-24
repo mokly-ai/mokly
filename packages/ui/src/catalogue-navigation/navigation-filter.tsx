@@ -6,6 +6,8 @@
 
 import type { ReactNode } from "react";
 
+import { useKeyTooltip, type KeyHints } from "../key-tooltip/key-tooltip.js";
+
 import type {
   NavigationFilter,
   NavigationStatus,
@@ -43,11 +45,14 @@ const FILTER_NAMES = { all: "all", changes: "changed" } as const;
  * One filter. A filter with an address is a link. A filter without one is a
  * toggle button that reports its view, or text when the column is not
  * operable. A link or text names the shown filter as the current page,
- * because each filter of a static depiction is its own page.
+ * because each filter of a static depiction is its own page. A link or a
+ * button with the filter's key names it in `aria-keyshortcuts` and in its key
+ * tooltip.
  */
 function FilterOption({
   children,
   href,
+  keyHints,
   onView,
   operable,
   shown,
@@ -55,11 +60,18 @@ function FilterOption({
 }: {
   children: ReactNode;
   href: string | undefined;
+  keyHints: KeyHints<"filter"> | undefined;
   onView: ((view: "all" | "changes") => void) | undefined;
   operable: boolean;
   shown: boolean;
   view: "all" | "changes";
 }) {
+  const hint = useKeyTooltip({
+    control: "filter",
+    keyHints,
+    label: view === "all" ? "All" : "Changes",
+    named: true,
+  });
   const depicted = {
     "aria-current": shown ? ("page" as const) : undefined,
     className: shown
@@ -69,21 +81,34 @@ function FilterOption({
   };
   if (href !== undefined)
     return (
-      <a {...depicted} href={href}>
-        {children}
-      </a>
+      <>
+        <a
+          {...depicted}
+          {...hint.anchor}
+          aria-keyshortcuts={hint.keyShortcuts}
+          href={href}
+        >
+          {children}
+        </a>
+        {hint.tooltip}
+      </>
     );
   if (!operable) return <span {...depicted}>{children}</span>;
   return (
-    <button
-      aria-pressed={shown}
-      className="mbk-nav-filter-opt mbk-reset"
-      data-filter={FILTER_NAMES[view]}
-      onClick={() => onView?.(view)}
-      type="button"
-    >
-      {children}
-    </button>
+    <>
+      <button
+        {...hint.anchor}
+        aria-keyshortcuts={hint.keyShortcuts}
+        aria-pressed={shown}
+        className="mbk-nav-filter-opt mbk-reset"
+        data-filter={FILTER_NAMES[view]}
+        onClick={() => onView?.(view)}
+        type="button"
+      >
+        {children}
+      </button>
+      {hint.tooltip}
+    </>
   );
 }
 
@@ -95,11 +120,13 @@ function FilterOption({
 export function FilterGroup({
   filter,
   href,
+  keyHints,
   onView,
   operable,
 }: {
   filter: NavigationFilter;
   href: ((view: "all" | "changes") => string | undefined) | undefined;
+  keyHints?: KeyHints<"filter"> | undefined;
   onView: ((view: "all" | "changes") => void) | undefined;
   operable: boolean;
 }) {
@@ -114,6 +141,7 @@ export function FilterGroup({
     >
       <FilterOption
         href={href?.("all")}
+        keyHints={keyHints}
         onView={onView}
         operable={operable}
         shown={filter.view === "all"}
@@ -123,6 +151,7 @@ export function FilterGroup({
       </FilterOption>
       <FilterOption
         href={href?.("changes")}
+        keyHints={keyHints}
         onView={onView}
         operable={operable}
         shown={filter.view === "changes"}

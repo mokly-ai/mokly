@@ -144,6 +144,51 @@ test("a computed PostCSS require keeps an existing workspace build", async (cont
   await sidecar.call("shutdown");
 });
 
+test("a computed PostCSS require searches from a package root for a package and not for a relative file", async (context) => {
+  const root = await nativeRoot(context);
+  await write(path.join(root, "package.json"), '{"name":"catalogue"}');
+  const tools = path.join(root, "tools/css");
+  await write(path.join(tools, "node_modules/other/index.js"), "");
+  await write(
+    path.join(root, "tools/node_modules/installed/index.js"),
+    'module.exports = "package";',
+  );
+  await write(path.join(tools, "helper.cjs"), 'module.exports = "unrelated";');
+  await write(
+    path.join(root, "config/postcss.mjs"),
+    `
+    const load = (name) => {
+      try {
+        return require(name);
+      } catch (error) {
+        return error.code;
+      }
+    };
+    const value = ["installed", "./helper.cjs"].map(load).join(" ");
+    export default {plugins: [{postcssPlugin:"selected", Once(root) {
+      root.append({prop:"selected", value});
+    }}]};
+  `,
+  );
+
+  const sidecar = startSidecar(context);
+  await sidecar.call("hello");
+  const result = await sidecar.call<CssResult>(
+    "processCss",
+    cssParams({
+      sourceRoot: root,
+      postcss: "config/postcss.mjs",
+      moduleResolution: {
+        ...bundleParams().moduleResolution,
+        packageRoots: [root, tools],
+      },
+      text: "a{}",
+    }),
+  );
+  assert.match(result.text, /selected:\s*package MODULE_NOT_FOUND/);
+  await sidecar.call("shutdown");
+});
+
 test("a computed PostCSS require can use an export that exists only in the base manifest", async (context) => {
   const root = await nativeRoot(context);
   const head = path.join(root, "head");

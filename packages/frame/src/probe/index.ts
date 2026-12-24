@@ -5,9 +5,9 @@ import { sendList } from "./list_reply_parts.js";
 import { readMetadata, unavailableMetadata } from "./metadata.js";
 import { probeRuntime } from "./runtime.js";
 import {
+  ANSWERED_WIRE_VERSIONS,
   encodeMessage,
   envelope,
-  PREVIOUS_WIRE_VERSION,
   validProbeHostMessage,
   WIRE_VERSION,
   type MessageBody,
@@ -57,10 +57,11 @@ const receive = (event: MessageEvent<unknown>): void => {
     return;
   const message = boundedJson(event.data);
   // The first accepted hello sets the version of the session.
-  const spoken =
-    !nonce && envelope(message, nonce, PREVIOUS_WIRE_VERSION)
-      ? PREVIOUS_WIRE_VERSION
-      : version;
+  const spoken = nonce
+    ? version
+    : (ANSWERED_WIRE_VERSIONS.find((answered) =>
+        envelope(message, nonce, answered),
+      ) ?? version);
   if (!validProbeHostMessage(message, nonce, spoken)) return;
   const { type } = message;
   if (type === "hello") {
@@ -85,6 +86,7 @@ const receive = (event: MessageEvent<unknown>): void => {
           send(event.type === "error" ? { ...event, requestId: null } : event),
         {
           elements: elementInspection(doc),
+          earlierCanvasKeys: version !== WIRE_VERSION,
           onDispose: () => win.removeEventListener("message", receive),
         },
       );
@@ -109,6 +111,9 @@ const receive = (event: MessageEvent<unknown>): void => {
         break;
       case "subscribe":
         runtime.__subscribe(message.events);
+        break;
+      case "canvas-keys":
+        runtime.__canvasKeys(message.keys);
         break;
       case "list":
         reply = { type: "boundaries", requestId, boundaries: runtime.__list() };

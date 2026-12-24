@@ -39,19 +39,25 @@ function fieldControl(control: ComponentControl): PropFieldControl {
 
 /**
  * Native form fields for every control of the shown entry, one row each: the
- * field's name in a label column, then its value, help, and error.
+ * field's name in a label column, its value, the undo of an edit, and its help
+ * or error.
  */
 export function ComponentControlFields({
   disabled,
   draft,
+  edited,
   errors,
   onChange,
+  onUndo,
   target,
 }: {
   disabled: boolean;
   draft: ControlDraft;
+  /** The props that the reader changed, each of which offers its Undo. */
+  edited: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
   onChange(key: string, field: ControlDraftField, immediate: boolean): void;
+  onUndo(key: string): void;
   target: ControlTarget;
 }) {
   const identifier = useShellIdentifierScope();
@@ -75,6 +81,7 @@ export function ComponentControlFields({
             control={fieldControl(control)}
             description={help}
             disabled={disabled}
+            edited={edited.has(key)}
             error={error}
             id={identifier(`mb-prop-${target.path}-${key}`)}
             key={key}
@@ -84,13 +91,15 @@ export function ComponentControlFields({
               onChange(key, { ...field, value }, immediate)
             }
             onSupply={(supplied) => onChange(key, { ...field, supplied }, true)}
+            onUndo={() => onUndo(key)}
             optional={optionalProperty(target.propSchema, key)}
             supplied={field.supplied}
             value={field.value}
             wording={{
               notSet: CONTROLS_COPY.notSet,
-              optional: CONTROLS_COPY.optional,
               set: CONTROLS_COPY.set(label),
+              setAction: CONTROLS_COPY.setAction,
+              undo: CONTROLS_COPY.undo(label),
             }}
           />
         );

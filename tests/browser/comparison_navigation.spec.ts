@@ -13,11 +13,11 @@ import {
   showMode,
 } from "./comparison_ui.js";
 import { mainHeading } from "./main_heading.js";
+import { usageTitles } from "./panel_parts.js";
 import {
   chooseViewport,
   openCatalogueSheet,
   openUsage,
-  usageTitles,
 } from "./workspace_actions.js";
 
 /** Visible catalogue rows, by entry path. */

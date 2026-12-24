@@ -164,6 +164,7 @@ fn stored_background_views_record_served_inputs_without_root_render_or_handoff()
                 ignore_enabled: true,
                 slots: BTreeMap::new(),
                 saved_slots: BTreeMap::new(),
+                instance_edits: Default::default(),
             }]
         );
         assert_eq!(offers.load(Ordering::SeqCst), 0);

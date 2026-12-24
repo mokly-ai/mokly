@@ -132,6 +132,16 @@ export const causes = {
 export const notices = {
   githubOpensSoon:
     "GitHub sign-in opens soon. Continue with your email address.",
+  signUpsClosed: "New accounts are closed for now.",
+} as const;
+
+/**
+ * The operator's notice that the notice bar draws, which the configuration
+ * answer carries as plain text.
+ */
+export const operatorNotice = {
+  text: "Builds are slow today. We are working on it.",
+  close: "Close notice",
 } as const;
 
 /**

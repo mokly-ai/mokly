@@ -60,6 +60,7 @@ export interface EmbeddedSlots {
 
 export function EmbeddedLayout({
   announcement,
+  catalogueRef,
   catalogueSheet,
   colorScheme,
   dock,
@@ -85,6 +86,8 @@ export function EmbeddedLayout({
 }: {
   /** The route status's announcement of the last navigation. */
   announcement: string;
+  /** Receives the floating catalogue's region. */
+  catalogueRef?: Ref<HTMLElement> | undefined;
   /**
    * The catalogue's sheet of the compact layout. With it, the rail host
    * floats over the canvas, and below the layout breakpoint it opens as this
@@ -206,7 +209,11 @@ export function EmbeddedLayout({
         {catalogueSheet === undefined ? (
           rail
         ) : (
-          <FloatingCatalogue interactive={interactive} sheet={catalogueSheet}>
+          <FloatingCatalogue
+            interactive={interactive}
+            ref={catalogueRef}
+            sheet={catalogueSheet}
+          >
             {rail}
           </FloatingCatalogue>
         )}

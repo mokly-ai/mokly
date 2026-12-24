@@ -51,7 +51,7 @@ pub(super) async fn render(context: &Context, arguments: Value) -> Result<ToolOu
 
 /// The picture request of the view of the entry in `index`, after serve
 /// answered 200 for its document.
-async fn checked(
+pub(super) async fn checked(
     context: &Context,
     origin: &ServeOrigin,
     input: &RenderInput,

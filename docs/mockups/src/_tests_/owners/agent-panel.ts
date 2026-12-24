@@ -49,6 +49,14 @@ const dialogAttachments = {
   region: "dialog",
   pending: "viewer/agent/attachments.tsx",
 } as const;
+/**
+ * The drawings of a message's context: `viewer/agent/context.tsx` draws the
+ * chip of the composer and of the log, with the words of
+ * `viewer/agent/copy.ts`, which answers for them, as for the panel and the
+ * dialog.
+ */
+const context = panel;
+const dialogContext = dialog;
 const pictureView = {
   region: "dialog",
   pending: "viewer/agent/attachment-view.tsx",
@@ -101,6 +109,12 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/attached/preview": pictureView,
   "app/viewer/branch/agent/attached/unloaded": attachments,
   "app/viewer/branch/agent/attached/dropped": attachments,
+  "app/viewer/branch/agent/context": context,
+  "app/viewer/branch/agent/context/instance": context,
+  "app/viewer/branch/agent/context/screen": context,
+  "app/viewer/branch/agent/context/files": attachments,
+  "app/viewer/branch/agent/context/removed": context,
+  "app/viewer/branch/agent/context/sent": context,
   "app/viewer/branch/agent/draft/spent": panel,
   "app/viewer/branch/agent/draft/sign-in": panel,
   "app/viewer/branch/agent/draft/hidden": panel,
@@ -119,6 +133,9 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/paused": panel,
   "app/viewer/branch/agent/paused/limit": panel,
   "app/viewer/branch/agent/lost": panel,
+  "app/viewer/branch/agent/lost/idle": panel,
+  "app/viewer/branch/agent/lost/branch-merged": panel,
+  "app/viewer/branch/agent/lost/branch-deleted": panel,
   "app/viewer/branch/agent/stopped": panel,
   "app/viewer/branch/agent/stopped/time-limit": panel,
   "app/viewer/branch/agent/stopped/minutes": panel,
@@ -133,6 +150,7 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/sign-in/default-branch": panel,
   "app/viewer/branch/agent/refused": panel,
   "app/viewer/branch/agent/refused/workspace": panel,
+  "app/viewer/branch/agent/messages-paused": panel,
   // The Team card: the tab's copy gives its title, and the one Upgrade of
   // every plan line writes the owner's way on.
   "app/viewer/branch/agent/plan": {
@@ -167,6 +185,7 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/new-branch/attachments/no-text": dialogAttachments,
   "app/viewer/branch/agent/new-branch/attachments/paste": dialogAttachments,
   "app/viewer/branch/agent/new-branch/attachments/drop": dialogAttachments,
+  "app/viewer/branch/agent/new-branch/context": dialogContext,
   // The live screens' refusal is the card that `stage.tsx` writes, in the
   // stage that the application already draws.
   "app/viewer/branch/agent/live-refused": {

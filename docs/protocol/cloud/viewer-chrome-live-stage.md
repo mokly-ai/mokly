@@ -40,6 +40,7 @@ reference that shows a [view sandbox](./view-sandboxes.md).
   pill names no state: no Live, Starting or Paused, and no mark. The live
   screens show no short SHA, because they have no commit of their own.
   Decision: the pill names only the reference and its SHA (Cal, 2026-12-21).
+  The bar's [cloud](./viewer-chrome-cloud.md) names the state of the machine.
 - While the link of a `running` sandbox is offline, the stage keeps what it
   shows, the live screens or a publication, until the link is back or the
   sandbox is lost. Reason: the link of a running sandbox comes back within
@@ -73,9 +74,8 @@ the agent reads serve's errors through its Mokly MCP server
   resumes it, through the start route, with the address's commit or null. A
   reader with no credential of a public project starts it too.
 - While the sandbox starts, the stage shows the card "Opening live screens"
-  over the setup steps of its start: "Cloning {repository}",
-  "Installing dependencies" and "Starting live screens", with the current step
-  from the read.
+  over the [setup steps](./viewer-chrome-cloud.md#setup-steps) of its start,
+  with the current step from the read.
 - When the sandbox runs, its link is online and serve is ready, the stage
   confirms the screen cookie of the view sandbox's session host and shows the
   live screens, with no tag, as the [tag row](#tag-row) says. The pill names

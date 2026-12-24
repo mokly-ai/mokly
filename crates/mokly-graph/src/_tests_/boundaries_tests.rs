@@ -39,7 +39,15 @@ fn a_source_snapshot_reads_each_input_once_and_keeps_generation_bytes() {
 
 #[test]
 fn public_policy_caches_success_and_denial_and_allows_ordinary_browser_scripts() {
+    let private = Node {
+        identity: "/repo/inputs/private.js".into(),
+        lexical_kind: FileKind::File,
+        kind: FileKind::File,
+    };
     let mock = Arc::new(Unimock::new((
+        SourceTreeMock::project
+            .next_call(matching!((path) if *path == Path::new("/repo/inputs/private.js")))
+            .returns(Ok(Some(private.clone()))),
         SourceTreeMock::project
             .next_call(matching!((path) if *path == Path::new("/repo/site")))
             .returns(Ok(Some(Node {
@@ -77,11 +85,7 @@ fn public_policy_caches_success_and_denial_and_allows_ordinary_browser_scripts()
             }))),
         SourceTreeMock::project
             .next_call(matching!((path) if *path == Path::new("/repo/inputs/private.js")))
-            .returns(Ok(Some(Node {
-                identity: "/repo/inputs/private.js".into(),
-                lexical_kind: FileKind::File,
-                kind: FileKind::File,
-            }))),
+            .returns(Ok(Some(private))),
     )));
     let config = ResolvedConfig {
         input: Config::default(),
@@ -153,6 +157,7 @@ fn fragment_cache_reuses_equal_props_and_separates_ignore_scope() {
         entry_path: "components/chip".into(),
         entry_title: "Chip".into(),
         saved_slots: Default::default(),
+        instance_edits: Default::default(),
         handle: "button.mockup.tsx#Button".into(),
         kind: RenderKind::Component,
         props: BTreeMap::new(),

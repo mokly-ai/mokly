@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
+import type { CloudState } from "../../../fixtures/cloud-machine";
 import { sample } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import type { BarPresence } from "./presence-person";
-import type { AgentAccess, CommentsView } from "./published-viewer";
+import type { AgentAccess, CommentsView } from "./published-viewer-types";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta } from "./slots";
 import { BranchSlot } from "./slots";
@@ -49,6 +50,7 @@ export function StandalonePage({
   access,
   comments,
   commentsTab,
+  cloud,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -96,6 +98,8 @@ export function StandalonePage({
   comments?: CommentsView;
   /** Whether the reader has the Comments tab, a reader with member access. */
   commentsTab?: boolean;
+  /** What the cloud machine behind the reference does, where it has one. */
+  cloud?: CloudState;
 }) {
   const current: SlotMeta = publicationMeta ?? meta[state];
   const name = reference ?? subject;
@@ -121,6 +125,7 @@ export function StandalonePage({
         {...(comments === undefined ? {} : { comments })}
         {...(commentsTab === undefined ? {} : { commentsTab })}
         publishedSubject={{
+          ...(cloud === undefined ? {} : { cloud: { state: cloud } }),
           label: name,
           meta: current,
           kind: "branch",
@@ -131,6 +136,7 @@ export function StandalonePage({
   return (
     <ViewerScreen
       {...shared}
+      {...(cloud === undefined ? {} : { cloud })}
       publication={
         <BranchSlot
           viewport={viewport}

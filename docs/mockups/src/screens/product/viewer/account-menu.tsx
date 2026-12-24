@@ -227,16 +227,31 @@ export function AccountMenu({ scheme }: { scheme: ColorScheme }) {
   );
 }
 
+/** What More starts with, over a hairline, or nothing. */
+function Lead({ children }: { children: ReactNode }) {
+  if (children === undefined) return null;
+  return (
+    <>
+      {children}
+      <span className="fo-canvas-menu-rule" />
+    </>
+  );
+}
+
 /** More, open under its trigger in a narrow desktop window's compact bar. */
 export function MorePopover({
   scheme,
   signedIn = true,
+  lead,
 }: {
   scheme: ColorScheme;
   signedIn?: boolean;
+  /** What More starts with, such as the status of the cloud machine. */
+  lead?: ReactNode;
 }) {
   return (
     <Popover label="More">
+      <Lead>{lead}</Lead>
       <MoreRows marked signedIn={signedIn} />
       <span className="fo-canvas-menu-rule" />
       <AccountRows
@@ -256,12 +271,16 @@ export function MorePopover({
 export function MoreSheetRows({
   scheme,
   signedIn = true,
+  lead,
 }: {
   scheme: ColorScheme;
   signedIn?: boolean;
+  /** What More starts with, such as the status of the cloud machine. */
+  lead?: ReactNode;
 }) {
   return (
     <div className="fo-canvas-menu-body fo-canvas-menu-sheet">
+      <Lead>{lead}</Lead>
       <MoreRows marked={false} signedIn={signedIn} />
       <span className="fo-canvas-menu-rule" />
       <AccountRows

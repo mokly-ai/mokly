@@ -220,6 +220,12 @@ except its element messages. The
 [frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md) defines the
 element layers, the element messages, and the `layers` event.
 
+## Wire Protocol v9 And v10
+
+[Version 9](./mokly-frame-probe-wire-v9.md) adds `scroll-by` to
+[version 8](./mokly-frame-probe-wire-v8.md). [Version 10](./mokly-frame-probe-wire-v10.md) adds the key list,
+the keydown report, and the sessions of [earlier viewers](./mokly-frame-probe-wire-v10.md#earlier-viewers).
+
 ## Earlier Probes
 
 The [frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
@@ -237,6 +243,7 @@ inert metadata, presentation, and the size budget.
 - [Frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md)
 - [Frame probe wire protocol v8](./mokly-frame-probe-wire-v8.md)
 - [Frame probe wire protocol v9](./mokly-frame-probe-wire-v9.md)
+- [Frame probe wire protocol v10](./mokly-frame-probe-wire-v10.md)
 - [Frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame package](./mokly-frame-package.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

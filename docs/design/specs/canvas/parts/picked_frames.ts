@@ -87,3 +87,16 @@ export function useChosenFrame(
       : undefined;
   return compact ?? frameOf(frames, `${variant}-light`);
 }
+
+/**
+ * The frame that an artboard shows selected on a screen: Desktop · Light, the
+ * first frame of the wide canvas, and on a phone the frame that the compact
+ * form opens the screen on.
+ */
+export function useSelectedFrame(
+  frames: readonly CanvasFrameSpec[],
+  viewport: ArtboardViewport,
+): CanvasFrameSpec {
+  const opening = useOpeningFrame(frames);
+  return frameOf(frames, viewport === "mobile" ? opening : "desktop-light");
+}

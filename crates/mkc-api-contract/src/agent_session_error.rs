@@ -67,6 +67,15 @@ pub enum AgentSessionError {
         message = "The start branch is no longer on GitHub."
     )]
     StartBranchMissing,
+    /// The operator paused messages to agents. A turn that already runs finishes.
+    #[error("[mkc-api-contract/agent_session_error] agent-messages-paused")]
+    #[rpc_error(
+        code = "failed-precondition",
+        severity = "warn",
+        reason = "agent-messages-paused",
+        message = "Agent messages are paused for now."
+    )]
+    MessagesPaused,
     /// The branch's sandbox is paused.
     #[error("[mkc-api-contract/agent_session_error] agent-sandbox-paused")]
     #[rpc_error(

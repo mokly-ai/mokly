@@ -43,6 +43,8 @@ pub struct RunnerInputs {
     pub state_file: PathBuf,
     /// File with the Mokly MCP registration for this run.
     pub mcp_file: PathBuf,
+    /// Path that the agent processes use to start the Mokly binary.
+    pub(super) launch_path: PathBuf,
     attachments_dir: PathBuf,
     /// File with the environment additions of each agent process, when the
     /// `gh` wrapper of the run is ready.
@@ -51,8 +53,13 @@ pub struct RunnerInputs {
 }
 
 impl RunnerInputs {
-    /// Prepare the private runner paths outside the physical checkout root.
-    pub fn new(claude: Option<PathBuf>, checkout_root: &Path) -> io::Result<Self> {
+    /// Prepare the private runner paths outside the physical checkout root, for
+    /// agent processes that start `executable`.
+    pub fn new(
+        claude: Option<PathBuf>,
+        checkout_root: &Path,
+        executable: &Path,
+    ) -> io::Result<Self> {
         let run_folder = Self::create_run_folder(checkout_root)?;
         let attachments_dir = run_folder.path().join("attachments");
         DirBuilder::new().mode(0o700).create(&attachments_dir)?;
@@ -61,6 +68,7 @@ impl RunnerInputs {
             claude,
             state_file: run_folder.path().join("runner-state.json"),
             mcp_file: run_folder.path().join("mcp.json"),
+            launch_path: launch_path(executable, run_folder.path()),
             attachments_dir,
             env_file: None,
             run_folder,
@@ -72,13 +80,7 @@ impl RunnerInputs {
         builder
             .prefix("mokly-connect-")
             .permissions(Permissions::from_mode(0o700));
-        let preferred = tempfile::env::temp_dir();
-        let preferred = if preferred.as_os_str().is_empty() {
-            Path::new(".")
-        } else {
-            preferred.as_path()
-        }
-        .canonicalize()?;
+        let preferred = tempfile::env::temp_dir().canonicalize()?;
         if !preferred.starts_with(checkout_root) {
             return builder.tempdir_in(preferred);
         }
@@ -100,13 +102,8 @@ impl RunnerInputs {
     /// the real `gh` on `path`, the `PATH` of the command. Each runner start
     /// then gives the agent processes its environment file. With no real `gh`,
     /// nothing changes. On an error, the runner starts without the file.
-    pub fn wrap_gh(
-        &mut self,
-        wrapper: &dyn GhWrapper,
-        executable: &Path,
-        path: &OsStr,
-    ) -> Result<(), GhWrapperError> {
-        self.env_file = wrapper.write(self.run_folder.path(), &launch_path(executable), path)?;
+    pub fn wrap_gh(&mut self, wrapper: &dyn GhWrapper, path: &OsStr) -> Result<(), GhWrapperError> {
+        self.env_file = wrapper.write(self.run_folder.path(), &self.launch_path, path)?;
         Ok(())
     }
 

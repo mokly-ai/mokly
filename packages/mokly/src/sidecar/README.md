@@ -581,7 +581,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   expands a
   `${configDir}` prefix from the folder of the top-level configuration, as
   found. [`src/sidecar/config-json.ts`](./config-json.ts) parses JSON
-  with comments and trailing commas.
+  with comments and trailing commas. Its `parseEsbuildConfig` reads a
+  repeated key as esbuild does: the first value, and the joined targets of
+  a repeated `paths` pattern. The workspace layout reader keeps the last
+  value.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
   `resolveSync` add the `moduleResolution.sourcePackages` hint when lookup
@@ -807,7 +810,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each importer, its written specifier, the module that the specifier selects
   with its query variant, and the file of that module. It also returns the
   `ViteRendererState` that `walkVite` gives for each deferred renderer import
-  of the graph, by renderer module. It adds the file that supplies the code
+  of the graph, by renderer module. Its `pluginSources` name the present files
+  that plugins loaded or reported for a module. The recipe keeps them, and the
+  core adds them to the source inventory. It adds the file that supplies the code
   of a mocked module to the consumed files. Its setup digest adds the
   automock or spy mode of each module of the graph that a mock replaces
   without a `__mocks__` file.
@@ -971,14 +976,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [CommonJS default import rules](../../../../docs/protocol/mokly-sidecar-modules.md#authoring-and-evaluation).
 - [`vite-graph.ts`](./vite-graph.ts) records every fetch from the virtual entry
   of a graph before evaluation and builds its module graph. `walkVite`
-  records one fetch for each URL and importer. It walks each deferred renderer
-  import of a folder graph after the other imports, one renderer at a time,
-  with `walkRenderer`. `walkRenderer` stages the fetches and the edges of the
-  branch of one renderer apart from the graph, and `walkVite` keeps them only
-  when that renderer compiles. The `ViteRendererState` of each deferred renderer is
-  ready, or failed with the `bundle-failed` message. A module whose code a
-  `__mocks__` file supplies imports that file in the module graph, with the
-  digest of its bytes.
+  records one fetch for each URL and importer, and whether each import is static
+  or dynamic. `viteGraph` lists the static imports of a module first, also
+  through virtual modules and query variants. `walkVite` walks each deferred
+  renderer import of a folder graph after the other imports, one renderer at a
+  time, with `walkRenderer`. `walkRenderer` stages the fetches and the edges of
+  the branch of one renderer apart from the graph, and `walkVite` keeps them
+  only when that renderer compiles. The `ViteRendererState` of each deferred
+  renderer is ready, or failed with the `bundle-failed` message. A module whose
+  code a `__mocks__` file supplies imports that file in the module graph, with
+  the digest of its bytes.
   [`vite-recipe.ts`](./vite-recipe.ts) holds `viteRecipe`, which builds the
   compiled recipe. With several folders, the recipe keeps the fetches, the
   declaring exports, the import resolutions, the renderer states, the module

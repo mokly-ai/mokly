@@ -11,28 +11,38 @@ import { expect, type Page, type Route } from "@playwright/test";
 import { readEntryDetail } from "@mokly/viewer";
 
 import { test } from "./browser_test.js";
-import { showProps } from "./live_props.js";
 import { failThenHold, retry } from "./retry_focus.js";
 import { networkFailure } from "./shell_error_allowances.js";
-import { openUsage, showPropsSection } from "./workspace_actions.js";
+import { openUsage, openPropsTab } from "./workspace_actions.js";
 
 const ENTRY = "example/components/action";
-const DETAIL = `/mokly-viewer/entries/${ENTRY}.json`;
+const DETAIL = detailAddress(ENTRY);
+const SCREEN = "example/screens/welcome";
 const DESCRIPTION = "A shared action with an optional destination and hint.";
 
+/** The address of the detail file of `entry`. */
+function detailAddress(entry: string): string {
+  return `/mokly-viewer/entries/${entry}.json`;
+}
+
 /**
- * Open the entry with its first detail read failed and the next one held.
+ * Open an entry with its first detail read failed and the next one held.
  * The entry's heading is found by its name: once the read fails, the stage's
  * failure heading comes before it.
  */
-async function openFailed(page: Page): Promise<Route[]> {
+async function openFailed(
+  page: Page,
+  { entry, search = "", title } = { entry: ENTRY, title: "Action" },
+): Promise<Route[]> {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const held = await failThenHold(page, DETAIL, (route) => route.abort());
-  await page.goto(`/view/${ENTRY}/`);
+  const held = await failThenHold(page, detailAddress(entry), (route) =>
+    route.abort(),
+  );
+  await page.goto(`/view/${entry}/${search}`);
   await expect(
     page
       .locator("#mb-main")
-      .getByRole("heading", { level: 2, name: "Action", exact: true }),
+      .getByRole("heading", { level: 2, name: title, exact: true }),
   ).toBeVisible();
   return held;
 }
@@ -58,14 +68,36 @@ test("Try again on the stage focuses its loading state, then its first frame", a
   await expect(page.locator("#mb-main iframe").first()).toBeFocused();
 });
 
+test("Try again on a screen whose first frame the Frames filter hides focuses the first shown frame", async ({
+  allowBrowserError,
+  baseURL,
+  page,
+}) => {
+  allowBrowserError(networkFailure(baseURL!, detailAddress(SCREEN)));
+  const held = await openFailed(page, {
+    entry: SCREEN,
+    search: "?viewport=mobile",
+    title: "Welcome",
+  });
+  const stage = page
+    .getByRole("alert")
+    .filter({ hasText: "This screen could not be shown" });
+  await retry(
+    held,
+    stage,
+    page.locator("[data-mokly-stage]").filter({ hasText: "Loading preview…" }),
+  );
+  await expect(page.getByTitle("Welcome — desktop — light")).toBeHidden();
+  await expect(page.getByTitle("Welcome — mobile — light")).toBeFocused();
+});
+
 test("Try again in Props focuses Loading props, then the panel heading", async ({
   page,
 }) => {
-  await showPropsSection(page);
   const held = await openFailed(page);
   // Props edits the row of the selected frame, so this chooses the
   // component's own row first.
-  const props = await showProps(page);
+  const props = await openPropsTab(page);
   await expect(props.getByRole("alert")).toHaveText(
     "Props couldn’t be loaded.",
   );

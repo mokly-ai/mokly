@@ -23,7 +23,7 @@
   <a href="#development">Development</a>
 </p>
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) owns that fix.
+Status: Some cleanup errors from removed host content can become catalogue failures. The host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) owns that fix. Canvas frames still forward only the earlier key set.
 
 `@mokly/viewer` is an open-source React library that renders a Mokly catalogue
 inside another product. It reads the catalogue that `mokly serve` serves or
@@ -177,7 +177,9 @@ configuration.
 ### Read and set the stage
 
 Use `onStagePointer` to read the pointer's position relative to a frame. Use
-`onStageSelectionChange` to read the selected frame or instance. Use
+`onStageSelectionChange` to read the selected frame, instance or element,
+with the element's `ElementRef`. Each view and selection report gives
+`names`: the title of the frame's entry and of the selected component. Use
 `onStageViewChange` to read the canvas zoom and centre. Its `reader` flag
 identifies changes from reader input. Call `setStageView` on the viewer ref
 to apply a view from the host. Pass `{ exactFrame: true }` to restore a view
@@ -243,6 +245,23 @@ The live viewer reads the index and details directly. Supply a
 [`transport`](./docs/api/README.md#viewertransport) when the Serve host
 requires authentication.
 
+### Add host shortcuts
+
+Pass `hostKeys` to add commands to the Project group of the Keyboard
+shortcuts sheet. Each `ViewerHostKey` gives an `id`, a `key`, a `label` and a
+`run` callback. If the callback opens a host tab, set `tab` to its ID to show
+the shortcut in that tab's hint and `aria-keyshortcuts`. Set `frames: true`
+to let the shortcut act also while focus is in a canvas frame. A script in the
+page can send such a shortcut, so set it only for a command that is safe to
+run without the reader, such as one that shows a tab. The shortcut also needs
+focus in that frame and a recent action of the reader. The viewer
+skips invalid and colliding keys and warns about each one in development.
+
+Pass `singleKeyShortcuts` to supply the switch's value. Use
+`onSingleKeyShortcutsChange` to receive each change and store it in your app.
+Without a value, the switch starts on and keeps the reader's choice for the
+mount. [Viewer host keys](../../docs/protocol/mokly-viewer-api-host-keys.md)
+
 ## Guides
 
 - [Core concepts](./docs/concepts/README.md): catalogue sources, selection,
@@ -276,6 +295,15 @@ says, so the viewer renders only package components, fragments, providers, and
 portals. The containers reach measured and focused elements
 through package refs. A root context shares those refs across the shell.
 Comparison and appearance state reach package components through props.
+The viewer owns the shell's key table and listener. The standalone shell
+listens on its document. An embedded viewer listens inside its root. The
+registered commands use the shell's catalogue, canvas and right panel
+controls. `?` and the Keyboard shortcuts button open the
+[key sheet](../../docs/protocol/mokly-shell-key-sheet.md), whose Single-key
+shortcuts switch turns the single-character keys off. The standalone shell
+remembers the switch in the origin's storage. An embedded viewer uses no
+storage for the switch. Controls with keys name them in key tooltips and
+`aria-keyshortcuts`. [Shell keys](../../docs/protocol/mokly-shell-keys.md)
 The viewer makes no analytics or discovery requests and reads no cookies.
 Consumer code never enters the browser through the viewer.
 The standalone shell sends `same-origin` on its reads. An embedded viewer

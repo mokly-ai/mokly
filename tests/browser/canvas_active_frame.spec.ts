@@ -9,6 +9,7 @@ import {
   veilOpacities,
   veils,
 } from "./canvas_veils.js";
+import { framesToggle } from "./panel_parts.js";
 import { canvasFrame } from "./workspace_actions.js";
 
 /** A page, whose one frame stands on a canvas that pans. */
@@ -188,7 +189,7 @@ test("a press in a frame dims every other frame, a press on a dimmed frame moves
   await expect
     .poll(() => veilOpacities(page))
     .toEqual(dimmedBut(await veilIndex(dark)));
-  const darkToggle = page.locator('input[data-frames-toggle="dark"]');
+  const darkToggle = framesToggle(page, "dark");
   await darkToggle.click();
   await expect.poll(() => veilOpacities(page)).toEqual(none);
   await darkToggle.click();
@@ -222,7 +223,7 @@ test("the Frames filter clears dimming only when it hides the active frame", asy
     await page.mouse.click(point.x, point.y);
     await expect.poll(() => veilOpacities(page)).toEqual(dimmed);
 
-    await page.locator(`input[data-frames-toggle="${filter}"]`).uncheck();
+    await framesToggle(page, filter).uncheck();
     await expect
       .poll(() => veilOpacities(page))
       .toEqual(hidesActive ? dimmed.map(() => "0") : dimmed);

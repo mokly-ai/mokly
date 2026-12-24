@@ -177,6 +177,7 @@ every guide. The site can describe a newer release than the installed one.
 | The Vite adapter                        | `authoring/vite.md`                                                              |
 | The catalogue screens                   | `catalogue/browse.md`, `catalogue/details.md`, `catalogue/search-and-filters.md` |
 | Changes between a branch and its base   | `catalogue/changes.md`                                                           |
+| Keys of the catalogue screens           | `catalogue/keyboard-shortcuts.md`                                                |
 | The strict check                        | `cli/check.md`                                                                   |
 | Build, serve, every option, exit status | `cli/build.md`, `cli/serve.md`, `cli/options-and-exit-status.md`                 |
 | Static hosting                          | `catalogue/export-and-host.md`, `cli/export.md`                                  |

@@ -36,6 +36,7 @@ const message = (sequence: number, actor = "reader"): AgentSessionEvent => ({
   messageId: `m${sequence}`,
   body: `Message ${sequence}`,
   attachments: [],
+  context: null,
 });
 
 const started = (sequence: number): AgentSessionEvent => ({
@@ -138,7 +139,7 @@ test("a running turn folds its steps, keeps what Claude said first above them an
     ["home:done", "hero:running"],
   );
   assert.equal(turn.turn.reply, "Done so");
-  assert.deepEqual(turn.turn.messages, ["Message 1"]);
+  assert.deepEqual(turn.turn.messages, [{ body: "Message 1", context: null }]);
   assert.equal(turn.turn.startedAt, createdAt);
   assert.equal(turn.turn.end, undefined);
 });

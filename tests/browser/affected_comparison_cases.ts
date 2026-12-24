@@ -20,7 +20,8 @@ import {
   modeButton,
   navRow,
 } from "./comparison_ui.js";
-import { openPanelTab, openUsage, usageRow } from "./panel_actions.js";
+import { openPanelTab, openUsage } from "./panel_actions.js";
+import { changesPanel, usageRow, usageSection } from "./panel_parts.js";
 import { awaitSelectedComparison } from "./serve_comparison_ui.js";
 
 /** Where the catalogue comes from: Serve, or a static build. */
@@ -68,9 +69,7 @@ async function awaitRoutedEntry(page: Page, path: string): Promise<void> {
   await expect(
     page.locator('[data-mokly-stage][aria-busy="true"]'),
   ).toHaveCount(0);
-  await expect(
-    page.locator('[data-inspect-section="usage"] p[role="status"]'),
-  ).toHaveCount(0);
+  await expect(usageSection(page).locator('p[role="status"]')).toHaveCount(0);
 }
 
 /** The right panel's Changes tab. */
@@ -121,8 +120,7 @@ async function expectSideBySide(
     "true",
   );
   await expect(
-    page
-      .getByRole("tabpanel", { name: "Changes" })
+    changesPanel(page)
       .getByRole("list", { name: "Compared frames" })
       .getByRole("listitem"),
   ).toHaveText(lines);

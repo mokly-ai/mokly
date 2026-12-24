@@ -74,7 +74,10 @@ export async function compileViteGraph(
   );
   await verifyViteInputs(input);
   await verifySetup(setup, directory, paths);
-  excludeRebuildFiles(setup, new Set(physical.keys()));
+  const pluginSources = [...input.pluginInputs].flatMap(([file, digest]) =>
+    digest === null ? [] : [paths.name(file)],
+  );
+  excludeRebuildFiles(setup, new Set([...physical.keys(), ...pluginSources]));
   const graphFiles = new Set(physical.values());
   const metadata = await viteMetadata(
     input,
@@ -103,6 +106,7 @@ export async function compileViteGraph(
     importResolutions: resolutions(input, graphFiles),
     setup: setup.state,
     setupDigest,
+    pluginSources,
     previews: namePreviews(paths.sourceRoot, entry.previewProbe, entryModules),
     sources: Object.fromEntries(
       [...entry.inputPaths].map(([name, file]) => [

@@ -11,6 +11,7 @@ use utoipa::{PartialSchema, ToSchema};
 use uuid::Uuid;
 
 use super::attachments::AgentAttachmentView;
+use super::context::AgentMessageContext;
 use super::turn_event_views::{
     ToolView, TurnEndCauseView, TurnEndReasonView, TurnEndStateView, TurnErrorView, TurnFileView,
 };
@@ -36,6 +37,9 @@ pub enum EventFields {
         body: String,
         /// Attachments in request order. An unattached message has an empty list.
         attachments: Vec<AgentAttachmentView>,
+        /// The context of the message as its request gave it, or null.
+        #[schema(required)]
+        context: Option<Box<AgentMessageContext>>,
     },
     Stop {
         #[schema(minimum = 1, maximum = 9007199254740991.0)]
@@ -145,13 +149,17 @@ pub enum EventFields {
     },
 }
 
-/// Why the branch's sandbox ended: `lost`, or the cause of a failed start.
+/// Why the branch's sandbox ended: `lost`, the removal of a paused sandbox,
+/// or the cause of a failed start.
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
 #[derive(Clone, Copy, Debug, Serialize, ToSchema)]
 #[serde(rename_all = "kebab-case")]
 #[schema(as = AgentSandboxCause)]
 pub enum SandboxCause {
     Lost,
+    Idle,
+    BranchMerged,
+    BranchDeleted,
     StartBranchMissing,
     CloneFailed,
     StartFailed,

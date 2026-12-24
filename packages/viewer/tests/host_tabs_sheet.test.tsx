@@ -125,7 +125,12 @@ test("the dock names the current host tab, opens the sheet on it at its height, 
   await pressDock(viewer.container, "Browse");
   await press(tab(viewer.container, "Review"));
   await close();
-  assert.deepEqual(dock(viewer.container), ["Catalogue", "Review", "Fit"]);
+  assert.deepEqual(dock(viewer.container), [
+    "Catalogue",
+    "Review",
+    "Fit",
+    "Keyboard shortcuts",
+  ]);
   assert.equal(
     viewer.container.querySelectorAll("[data-dock-control] [data-review-glyph]")
       .length,

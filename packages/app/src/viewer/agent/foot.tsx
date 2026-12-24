@@ -23,6 +23,7 @@ import {
   CreditLine,
   LimitRows,
   NoLoginNotice,
+  PausedLine,
   RunsLine,
   SignInNotice,
   SkippedLoginLine,
@@ -104,6 +105,7 @@ function OwnComposer({
   // Only the starter's own session gives credit facts, and a draft has none.
   const credit = session?.credits ? creditLine(session.credits) : undefined;
   const lines = composerLines({
+    paused: foot.paused && <PausedLine key="paused" held={foot.paused.held} />,
     skipped: skipped && (
       <SkippedLoginLine key="skipped" scope={skipped} onReplace={onReplace} />
     ),
@@ -136,14 +138,18 @@ function OwnComposer({
                   session && again
                     ? tab.sendAgain(session, again)
                     : tab.sendFrom(place),
-                // A draft that no start branch is known for sends nothing.
-                held: place.kind === "branch-draft" && place.branch === "",
+                // A draft that no start branch is known for sends nothing,
+                // and nothing goes while agent messages are paused.
+                held:
+                  (place.kind === "branch-draft" && place.branch === "") ||
+                  foot.paused?.held === true,
                 repeats: again !== undefined,
               }}
               stop={{ write: stop, onStop }}
               choice={tab.model}
               onChoose={tab.setModel}
               field={field}
+              context={tab.context}
             />,
           )}
         </div>

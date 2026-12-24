@@ -1,22 +1,21 @@
 import { expect, type Page, type Locator } from "@playwright/test";
 
 import { revealInPanel } from "./panel_actions.js";
+import {
+  framesToggle,
+  type FramesToggleName,
+  variantRow,
+} from "./panel_parts.js";
 
 export {
   closeOpenSheet,
   openCatalogueSheet,
-  openPropsFold,
-  showPropsSection,
+  openPropsTab,
   openUsage,
   openPanelSheet,
   openPanelTab,
   revealInPanel,
-  usageRow,
-  usageTitles,
 } from "./panel_actions.js";
-
-/** A toggle of the Frames filter in the Browse tab. */
-export type FramesToggleName = "mobile" | "desktop" | "light" | "dark";
 
 /**
  * Choose an appearance. A standalone document has one Appearance control that
@@ -31,9 +30,8 @@ export async function chooseScheme(
 ): Promise<void> {
   await expect(
     page
-      .locator(
-        "[data-mokly-appearance-select], [data-workspace-scheme], [data-frames-toggle]",
-      )
+      .locator("[data-mokly-appearance-select], [data-workspace-scheme]")
+      .or(framesToggle(page))
       .first(),
   ).toBeAttached();
   const appearance = page.locator("[data-mokly-appearance-select]");
@@ -65,10 +63,10 @@ export async function chooseViewport(
   page: Page,
   value: "mobile" | "desktop" | "both",
 ): Promise<void> {
-  const toggles = page.locator(
-    '[data-frames-toggle="mobile"], [data-frames-toggle="desktop"]',
+  const toggles = framesToggle(page, "mobile").or(
+    framesToggle(page, "desktop"),
   );
-  await expect(page.locator("[data-frames-toggle]").first()).toBeAttached();
+  await expect(framesToggle(page).first()).toBeAttached();
   if (!(await toggles.count())) return;
   await setFrames(page, {
     desktop: value !== "mobile",
@@ -85,10 +83,9 @@ export async function setFrames(
   scope: Page | Locator,
   choice: Partial<Record<FramesToggleName, boolean>>,
 ): Promise<void> {
-  const toggle = (name: string) =>
-    scope.locator(`[data-frames-toggle="${name}"]`);
-  await revealInPanel(scope, toggle(Object.keys(choice)[0] ?? "light"));
-  const entries = Object.entries(choice);
+  const toggle = (name: FramesToggleName) => framesToggle(scope, name);
+  const entries = Object.entries(choice) as [FramesToggleName, boolean][];
+  await revealInPanel(scope, toggle(entries[0]?.[0] ?? "light"));
   for (const [name, on] of entries)
     if (on && !(await toggle(name).isChecked())) await toggle(name).check();
   for (const [name, on] of entries)
@@ -100,12 +97,6 @@ export async function setFrames(
       await toggle(name).uncheck();
 }
 
-/** A Variants row's accessible name: its title, with its state or its mark. */
-function variantName(title: string): RegExp {
-  const escaped = title.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-  return new RegExp(`^${escaped}(?: · Removed| · Moved| Changed)?$`, "u");
-}
-
 /**
  * Open a saved variant, or a removed row, through its link in the Browse
  * tab's Variants list, which another selected tab hides until it shows. It
@@ -113,9 +104,7 @@ function variantName(title: string): RegExp {
  * expects.
  */
 export async function openVariant(page: Page, title: string): Promise<void> {
-  const row = page
-    .locator('[data-inspect-section="variants"]')
-    .getByRole("link", { name: variantName(title), includeHidden: true });
+  const row = variantRow(page, title, { includeHidden: true });
   await revealInPanel(page, row);
   await row.click();
 }
@@ -129,9 +118,7 @@ export async function chooseOwnExample(
   page: Page,
   title: string,
 ): Promise<void> {
-  const row = page
-    .locator('[data-inspect-section="variants"]')
-    .getByRole("button", { name: variantName(title), includeHidden: true });
+  const row = variantRow(page, title, { role: "button", includeHidden: true });
   await revealInPanel(page, row);
   await row.click();
 }
@@ -186,12 +173,8 @@ export async function expectCanvasViewport(
   viewport: "desktop" | "mobile",
 ): Promise<void> {
   const other = viewport === "desktop" ? "mobile" : "desktop";
-  await expect(
-    page.locator(`[data-frames-toggle="${viewport}"]`),
-  ).toBeChecked();
-  await expect(
-    page.locator(`[data-frames-toggle="${other}"]`),
-  ).not.toBeChecked();
+  await expect(framesToggle(page, viewport)).toBeChecked();
+  await expect(framesToggle(page, other)).not.toBeChecked();
   await expect(page.locator(canvasFrame(viewport))).toBeVisible();
   await expect(page.locator(canvasFrame(other))).toBeHidden();
 }

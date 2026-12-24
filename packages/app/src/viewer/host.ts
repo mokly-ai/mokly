@@ -13,6 +13,7 @@ import type {
   StageSelection,
   StageViewEvent,
   ViewerError,
+  ViewerHostKey,
   ViewerHostTab,
   ViewerLiveTransport,
   ViewerMarker,
@@ -49,6 +50,7 @@ export type ViewerSlotName =
   | "history"
   | "share"
   | "account"
+  | "cloud"
   | "more";
 
 /** The typed form of the viewer's URL keys. */
@@ -76,6 +78,8 @@ export interface ViewerSlots {
   people?: ReactNode;
   project?: ReactNode;
   publication?: ReactNode;
+  /** The cloud of the machine behind the open reference, before History. */
+  cloud?: ReactNode;
   history?: ReactNode;
   share?: ReactNode;
   /** The reader's avatar and the account menu it opens. */
@@ -195,6 +199,8 @@ export interface ViewerHostProps {
    * opening the right panel's sheet.
    */
   viewerRef?: Ref<MoklyViewerHandle>;
+  /** The cloud's keys, which the package's key sheet lists in its Project group. */
+  hostKeys?: readonly ViewerHostKey[];
   /**
    * Takes the search keys, ⌘K, Ctrl+K and `/`, where the package hears them,
    * in place of the catalogue's search, such as to open the command
@@ -208,6 +214,8 @@ export interface ViewerHostProps {
   onPickEnd?: (event: PickEnd) => void;
   /** Hears each view of the stage, beside the presence's report. */
   onStageView?: (event: StageViewEvent) => void;
+  /** Hears each selection of the stage, beside the presence's report. */
+  onStageSelection?: (selection: StageSelection | null) => void;
 }
 
 /** The selection a route falls back to before any URL state is read. */

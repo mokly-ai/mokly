@@ -60,6 +60,10 @@ beside the branch selector and the New branch dialog that it opens.
   the device. The clip, the paste, the drop and the chips follow
   [The Composer](./agent-sessions-attachments.md#the-composer), and the
   attachments go with the first message.
+- The context chip of the stage under the dialog stands first among the
+  chips, and the context goes with the first message, as
+  [The Composer](./agent-sessions-context.md#the-composer) of the context
+  says.
 - On a phone, the dialog is a bottom sheet with **Close**.
 - While the workspace gets no new sandbox time, the + still opens the dialog.
   The dialog keeps its top row, and the spent notice of

@@ -241,7 +241,12 @@ test("hidePanel closes the panel's sheet, keeps the current tab, and leaves the 
   assert.equal(sheet(viewer.container), "compact");
   await hide();
   assert.equal(sheet(viewer.container), "closed");
-  assert.deepEqual(dock(viewer.container), ["Catalogue", "Agent", "Fit"]);
+  assert.deepEqual(dock(viewer.container), [
+    "Catalogue",
+    "Agent",
+    "Fit",
+    "Keyboard shortcuts",
+  ]);
   await pressDock(viewer.container, "Catalogue");
   await hide();
   assert.equal(sheet(viewer.container, "left"), "compact");

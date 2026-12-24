@@ -13,11 +13,13 @@ import type { AgentFollowState } from "../../../data/agent-follow-state";
 import type { AgentSession } from "../../../data/agent-sessions";
 import { defaultModelChoice } from "../../../viewer/agent/model";
 import type { SkippedLogin } from "../../../viewer/agent/skipped-login";
-import { agentView } from "../../../viewer/agent/state";
+import { agentView, composerLines } from "../../../viewer/agent/state";
 import type { TabAccess } from "../../../viewer/agent/state";
 import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
 import { agentBranch, agentSession } from "../../data/agent-fixtures";
 import { project } from "../stage-view-fixtures";
+
+import { noContext } from "./context-fixture";
 
 /*
  * The lines over the reader's own composer, in a DOM: the line of a skipped
@@ -70,6 +72,7 @@ function tabState(selected: string): AgentTabState {
     sendFrom: nothing,
     sendAgain: nothing,
     again: undefined,
+    context: noContext,
     refusal: undefined,
     sentKey: undefined,
   };
@@ -122,6 +125,7 @@ async function drawn(
           readerId: reader.id,
           choice: tab.choice,
           refusal: undefined,
+          paused: false,
         }),
         follow,
         apply: nothing,
@@ -208,4 +212,18 @@ test("the credit line of the reader's own session stands nearest the composer, u
     [null, "On Mokly credits · $9.40 left until 15 Oct"],
   ]);
   assert.deepEqual((await drawn("draft", undefined, pool)).lines, []);
+});
+
+test("the lines over the composer stand in their order, the credit line nearest the composer", () => {
+  assert.deepEqual(composerLines({ skipped: "skipped", credit: "credit" }), [
+    "skipped",
+    "credit",
+  ]);
+  assert.deepEqual(composerLines({ skipped: undefined, credit: "credit" }), [
+    "credit",
+  ]);
+  assert.deepEqual(
+    composerLines<string>({ skipped: undefined, credit: undefined }),
+    [],
+  );
 });

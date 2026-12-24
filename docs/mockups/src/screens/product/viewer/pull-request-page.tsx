@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
+import type { CloudState } from "../../../fixtures/cloud-machine";
 import { sample } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { pullRequest } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import type { BarPresence } from "./presence-person";
-import type { AgentAccess, CommentsView } from "./published-viewer";
+import type { AgentAccess, CommentsView } from "./published-viewer-types";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta, SlotPullRequest } from "./slots";
 import { PullRequestSlot } from "./slots";
@@ -37,6 +38,7 @@ export function PullRequestPage({
   presence,
   access,
   comments,
+  cloud,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -57,6 +59,8 @@ export function PullRequestPage({
   access?: AgentAccess;
   /** The comments panel beside the stage, with its pins and its view. */
   comments?: CommentsView;
+  /** What the cloud machine behind the reference does, where it has one. */
+  cloud?: CloudState;
 }) {
   const title = pull.number + " " + pull.title;
   const status = current;
@@ -80,6 +84,7 @@ export function PullRequestPage({
         view="changes"
         {...(presence === undefined ? {} : { presence })}
         publishedSubject={{
+          ...(cloud === undefined ? {} : { cloud: { state: cloud } }),
           label: title,
           meta: status,
           kind: "pullRequest",
@@ -91,6 +96,7 @@ export function PullRequestPage({
   return (
     <ViewerScreen
       {...shared}
+      {...(cloud === undefined ? {} : { cloud })}
       publication={
         <PullRequestSlot
           viewport={viewport}

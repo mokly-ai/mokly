@@ -2,8 +2,9 @@
    mockup's own rules. */
 @import "../../../../packages/ui/src/prop-field/prop-field.css";
 
-/* A mobile render draws the narrow label column at every width. Below the
-   breakpoint the package stylesheet draws it on its own, as the shell does. */
+/* A mobile render draws the taller controls at every width. Below the
+   breakpoint the package stylesheet draws them on its own, as the shell
+   does. */
 .mbk-shell--mobile .mbk-control-field {
-  grid-template-columns: 100px minmax(0, 1fr);
+  --mbk-control-height: 32px;
 }

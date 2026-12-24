@@ -16,6 +16,7 @@ import {
   type NavigationTargets,
 } from "../catalogue-tree/catalogue-tree.js";
 import { CanvasIcon } from "../icons/canvas-icons.js";
+import type { KeyHints } from "../key-tooltip/key-tooltip.js";
 
 import { FilterGroup, StatusLine } from "./navigation-filter.js";
 import type {
@@ -59,11 +60,13 @@ export type {
 export function CatalogueNavigation({
   base,
   busy,
+  collapseAllRef,
   currentRowRef,
   filter,
   filterHref,
   id,
   interactive,
+  keyHints,
   maximumWidth,
   onCollapseAll,
   onDisclosure,
@@ -92,6 +95,8 @@ export function CatalogueNavigation({
   base?: string | undefined;
   /** Whether the tree waits for change detection, which `aria-busy` reports. */
   busy: boolean;
+  /** Receives the Collapse all button, which can take focus for the catalogue. */
+  collapseAllRef?: Ref<HTMLButtonElement> | undefined;
   /** The All and Changes filter; absent where the catalogue has no Changes. */
   filter?: NavigationFilter | undefined;
   /**
@@ -106,6 +111,8 @@ export function CatalogueNavigation({
    * `onDisclosure` instead of their native toggle.
    */
   interactive: boolean;
+  /** The key of the All and Changes filter, which its tooltips name. */
+  keyHints?: KeyHints<"filter"> | undefined;
   /** The widest column, in pixels. */
   maximumWidth: number;
   onCollapseAll?: (() => void) | undefined;
@@ -185,6 +192,7 @@ export function CatalogueNavigation({
               className="mbk-nav-collapse mbk-reset"
               data-mokly-collapse=""
               onClick={() => onCollapseAll?.()}
+              ref={collapseAllRef}
               type="button"
             >
               Collapse all
@@ -216,6 +224,7 @@ export function CatalogueNavigation({
         <FilterGroup
           filter={filter}
           href={filterHref}
+          keyHints={keyHints}
           onView={onView}
           operable={operable}
         />

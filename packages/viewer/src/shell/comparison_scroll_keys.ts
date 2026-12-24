@@ -11,6 +11,7 @@ const PAGE_FRACTION = 0.875;
 /** The key event fields that decide whether and where a pane scrolls. */
 export interface ScrollKey {
   altKey: boolean;
+  composedPath(): EventTarget[];
   ctrlKey: boolean;
   defaultPrevented: boolean;
   isComposing: boolean;
@@ -28,29 +29,34 @@ export interface ScrollArea {
 
 interface TargetElement {
   isContentEditable?: boolean;
-  localName?: unknown;
+  localName: string;
 }
 
 const EDITABLE = new Set(["input", "select", "textarea"]);
 const SPACE_ACTIVATED = new Set(["button", "summary"]);
 
-function element(target: EventTarget | null): TargetElement | undefined {
-  const candidate = target as TargetElement | null;
-  return candidate && typeof candidate.localName === "string"
-    ? candidate
-    : undefined;
+function isElement(
+  target: EventTarget | null,
+): target is EventTarget & TargetElement {
+  const candidate: (EventTarget & Partial<TargetElement>) | null = target;
+  return typeof candidate?.localName === "string";
 }
 
 /** Whether a key belongs to the focused control rather than to scrolling. */
-function ownedByTarget(key: string, target: EventTarget | null): boolean {
-  const focused = element(target);
-  if (!focused) return false;
+function ownedByControl(event: ScrollKey): boolean {
+  const path = event.composedPath();
+  const focused = path[0] ?? event.target;
   if (
-    focused.isContentEditable === true ||
-    EDITABLE.has(focused.localName as string)
+    isElement(focused) &&
+    (focused.isContentEditable || EDITABLE.has(focused.localName))
   )
     return true;
-  return key === " " && SPACE_ACTIVATED.has(focused.localName as string);
+  return (
+    event.key === " " &&
+    (path.length > 0 ? path : [focused]).some(
+      (target) => isElement(target) && SPACE_ACTIVATED.has(target.localName),
+    )
+  );
 }
 
 function clamp(value: number, maximum: number): number {
@@ -89,7 +95,7 @@ export function scrollKeyTarget(
     event.altKey ||
     event.ctrlKey ||
     event.metaKey ||
-    ownedByTarget(event.key, event.target)
+    ownedByControl(event)
   )
     return;
   const page = Math.max(1, Math.floor(area.height * PAGE_FRACTION));

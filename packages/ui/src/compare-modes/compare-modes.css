@@ -102,6 +102,11 @@ button.mbk-compare-tile {
   background: var(--cv-surface);
 }
 
+/* While single-key shortcuts are off, the digits do not act, so they dim. */
+.mbk-compare-tile > .mbk-compare-key[data-key-off] {
+  opacity: 0.4;
+}
+
 /* Side by side compares one frame, which its chip names. */
 .mbk-compare-chips {
   display: flex;

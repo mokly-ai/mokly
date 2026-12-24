@@ -23,7 +23,12 @@ function frame(props: Partial<FrameProps> = {}): FrameProps {
     label: "label",
     optional: false,
     supplied: true,
-    wording: { notSet: "Not set", optional: "Optional", set: "Set label" },
+    wording: {
+      notSet: "Not set",
+      set: "Set label",
+      setAction: "Set",
+      undo: "Undo label",
+    },
     ...props,
   };
 }
@@ -33,8 +38,8 @@ test("a static field frames the host's control in the shell's markup", () => {
     renderToStaticMarkup(<PropFieldFrame {...frame()} />),
     '<div class="mbk-control-field mbk-reset">' +
       `<label class="mbk-control-label mbk-reset" for="${ID}">label</label>` +
-      '<div class="mbk-control-value mbk-reset">' +
-      `<input id="${ID}" type="text" value="Continue"/>` +
+      '<div class="mbk-control-value mbk-reset"><div class="mbk-control-line mbk-reset">' +
+      `<input id="${ID}" type="text" value="Continue"/></div>` +
       `<small class="mbk-reset" hidden="" id="${ID}-help"></small>` +
       `<small class="mbk-control-error mbk-reset" hidden="" id="${ID}-error"></small>` +
       "</div></div>",
@@ -65,7 +70,7 @@ test("the label column names the host's control, and the help or the error follo
   assert.equal(error?.hasAttribute("hidden"), false);
 });
 
-test("an unset optional field says Optional, offers Set, and says Not set beside the host's control", () => {
+test("an unset optional field offers Set and says Not set beside the host's control", () => {
   render(
     <PropFieldFrame
       {...frame({
@@ -74,19 +79,32 @@ test("an unset optional field says Optional, offers Set, and says Not set beside
         label: "hint",
         optional: true,
         supplied: false,
-        wording: { notSet: "Not set", optional: "Optional", set: "Set hint" },
+        wording: {
+          notSet: "Not set",
+          set: "Set hint",
+          setAction: "Set",
+          undo: "Undo hint",
+        },
       })}
     />,
   );
   const set = screen.getByRole("checkbox", { name: "Set hint" });
   assert.equal((set as HTMLInputElement).checked, false);
   assert.equal(
-    screen.getByText("Optional").getAttribute("aria-hidden"),
-    "true",
-  );
-  assert.equal(
     screen.getByText("Not set").className,
     "mbk-control-unset mbk-reset",
   );
-  assert.equal(screen.getByLabelText("hint Optional").id, "sample-hint");
+  assert.equal(screen.getByLabelText("hint").id, "sample-hint");
+});
+
+test("the Undo of an edited static field opens an address, or is a picture of itself", () => {
+  const { rerender } = render(
+    <PropFieldFrame {...frame({ edited: true, undoHref: "../saved/" })} />,
+  );
+  assert.equal(
+    screen.getByRole("link", { name: "Undo label" }).getAttribute("href"),
+    "../saved/",
+  );
+  rerender(<PropFieldFrame {...frame({ edited: true })} />);
+  assert.equal(screen.getByRole("img", { name: "Undo label" }).tagName, "SPAN");
 });

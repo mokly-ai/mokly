@@ -30,24 +30,22 @@ pub(crate) fn stylesheet_imports(
     root: &StylesheetRoot,
     bundle: &Bundle,
 ) {
-    let stylesheets = bundle
-        .inputs
-        .keys()
-        .filter(|path| !root.local_css || **path != root.path)
-        .map(|path| {
-            let package = bundle
-                .imported_by
-                .get(path)
-                .is_some_and(|origin| origin.package_import);
-            (
-                path,
-                if package {
-                    ImportKind::Package
-                } else {
-                    ImportKind::File
-                },
-            )
-        });
+    let stylesheets = bundle.inputs.keys().map(|path| {
+        let package = bundle
+            .imported_by
+            .get(path)
+            .is_some_and(|origin| origin.package_import);
+        (
+            path,
+            if root.local_css && *path == root.path {
+                ImportKind::Configured
+            } else if package {
+                ImportKind::Package
+            } else {
+                ImportKind::File
+            },
+        )
+    });
     let plugins = bundle
         .plugin_inputs
         .iter()

@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { readQuery } from "../../navigation/query";
-import type { ViewerSelection } from "../../viewer/host";
 import {
   carriedQuery,
-  readViewerState,
   referenceResolutionHref,
-  viewerHref,
-} from "../../viewer/selection";
+} from "../../viewer/carried-address";
+import type { ViewerSelection } from "../../viewer/host";
+import { readViewerState, viewerHref } from "../../viewer/selection";
 
 import { defaults, removed } from "./fixtures";
 

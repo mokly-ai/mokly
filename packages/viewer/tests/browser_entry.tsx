@@ -13,6 +13,7 @@ import type {
   EntryDetailV6,
   MoklyViewerHandle,
   MoklyViewerProps,
+  ViewerHostKey,
   ViewerSelection,
   ViewerTheme,
 } from "@mokly/viewer";
@@ -38,6 +39,8 @@ interface HostOptions {
   topBarCenter?: boolean;
   /** The host's tabs of the right panel, in the strip's order. */
   hostTabs?: readonly HarnessHostTab[];
+  /** Keys whose callbacks select one of the host's tabs. */
+  hostKeys?: readonly (Omit<ViewerHostKey, "run"> & { tab: string })[];
 }
 interface Host {
   root: Root;
@@ -201,6 +204,15 @@ const start = (id: string, options: HostOptions = {}) => {
       ...host.props.slots,
       hostTabs: options.hostTabs.map(harnessHostTab),
     };
+  if (options.hostKeys)
+    host.props.hostKeys = options.hostKeys.map((key) => ({
+      ...key,
+      run: () => {
+        host.props.panelTab = key.tab;
+        host.render();
+        ref.current?.showPanel();
+      },
+    }));
   hosts.set(id, host);
   host.render();
   return host;

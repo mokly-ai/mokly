@@ -64,7 +64,7 @@ function screenIn<const Screen extends string, const Name extends string>(
  * each refusal of Open pull request around the branch line and the press
  * while its request runs, the phone's
  * closed sheet, a paused sandbox with the refusal at the workspace's limit,
- * a lost sandbox, stopped turns, another member's session, a reviewer's
+ * a lost or removed sandbox, stopped turns, another member's session, a reviewer's
  * tab, no login, a GitHub sign-in that Mokly cannot use, also in another
  * member's session, and a turn that skipped a refused login. `agent-limits.ts` holds the plan's refusal and the credit notices.
  */
@@ -148,6 +148,16 @@ const agentSessionSituations = [
   variantOf("attached", "reader"),
   variantOf("attached", "unloaded"),
   variantOf("attached", "dropped"),
+  // The context of a message: the chip of a selected element over Cal's
+  // message, of a component's instance, of the screen alone, beside files,
+  // and after Remove. Then the sent message with its chip while Claude
+  // works.
+  besideAgent("context"),
+  variantOf("context", "instance"),
+  variantOf("context", "screen"),
+  variantOf("context", "files"),
+  variantOf("context", "removed"),
+  screenIn("context", "sent"),
   // The session history, the home of hidden tabs, a hide that Mokly refused
   // around the tab row, and the history that the clock opens for Cal and for
   // Sam, a reviewer, after each hid every tab.
@@ -173,7 +183,13 @@ const agentSessionSituations = [
   // refuses while its two running sandboxes both run turns.
   besideAgent("paused"),
   variantOf("paused", "limit"),
+  // A lost sandbox, and a paused sandbox that Mokly removed 14 days after
+  // its pause, after GitHub reported its branch merged, and after GitHub
+  // reported its branch deleted.
   besideAgent("lost"),
+  variantOf("lost", "idle"),
+  variantOf("lost", "branch-merged"),
+  variantOf("lost", "branch-deleted"),
   besideAgent("stopped"),
   // Mokly stops a turn at the 2-hour limit, when the session minutes run
   // out and when the Mokly credits run out, and the log says why.
@@ -197,6 +213,9 @@ const agentSessionSituations = [
   // the workspace's refused login and ran on Mokly credits.
   besideAgent("refused"),
   variantOf("refused", "workspace"),
+  // The operator paused agent messages: the line over the composer, and Send
+  // off whatever the field holds.
+  { ...besideAgent("messages-paused"), gated: "Send" },
 ] as const satisfies readonly ProductSituation[];
 
 /**
@@ -241,6 +260,7 @@ export const agentBarSituations = [
   { ...variantOf("new-branch/attachments", "no-text"), gated: "Create" },
   screenIn("new-branch/attachments", "paste"),
   screenIn("new-branch/attachments", "drop"),
+  screenIn("new-branch", "context"),
   besideAgent("no-github"),
 ] as const satisfies readonly ProductSituation[];
 

@@ -49,6 +49,9 @@ The private repository holds the other cloud protocol pages and their index
   credentials, cookies, rotation and CSRF. [Preview sign-in](./preview-sign-in.md)
   owns the password exchange, the configuration answer's password field and the
   sign-in section.
+- [Operator switches](./operator-switches.md) — the notice, the switch of new
+  accounts and the switch of agent messages that the operator sets while the
+  service runs, their refusals and what the app shows.
 - [OAuth server](./oauth-server.md) — known clients, discovery, codes, tokens,
   logins and revoke. [OAuth pages](./oauth-pages.md) covers the approval and
   code pages.
@@ -166,6 +169,8 @@ The private repository holds the other cloud protocol pages and their index
   publication context and mockups; [account menu](./viewer-chrome-account.md)
   owns the avatar trigger, the account menu with Theme, Settings, Docs,
   Changelog and Sign out, and More's account rows,
+  [cloud machine](./viewer-chrome-cloud.md) owns the cloud in the bar, the status
+  that it opens and the setup steps of a start,
   [check slot](./viewer-chrome-check.md) owns the check in the Changes tab,
   [switcher](./viewer-chrome-switcher.md) owns the search, the rows and the keys
   of the publication switcher, and [agents panel](./viewer-chrome-agent.md) the
@@ -173,6 +178,7 @@ The private repository holds the other cloud protocol pages and their index
   the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md), its [replies](./viewer-chrome-agent-replies.md) and the [live stage](./viewer-chrome-live-stage.md).
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
+  [Viewer paths](./viewer-paths.md) gives the branch and the screen in the path.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
   comparison-backed screen projection and canonical sharing.
 - [Screen comments](./screen-comments.md) — threads on a screen or a part: anchors, places, scope, read-only threads, access, deletes and retention.
@@ -211,7 +217,7 @@ The private repository holds the other cloud protocol pages and their index
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
 - [Agent sessions](./agent-sessions.md) — branches, sessions, roles and Open
-  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md) with the [pull request route](./agent-sessions-pull-request-route.md), [diffs](./agent-sessions-diffs.md),
+  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md) with the [pull request route](./agent-sessions-pull-request-route.md), [diffs](./agent-sessions-diffs.md), [context](./agent-sessions-context.md),
   the sandbox lifecycle in [sandboxes](./agent-sessions-sandbox.md)
   and [ends](./agent-sessions-sandbox-ends.md), [names and tabs](./agent-sessions-names-and-tabs.md)
   and [notices](./agent-sessions-notices.md);

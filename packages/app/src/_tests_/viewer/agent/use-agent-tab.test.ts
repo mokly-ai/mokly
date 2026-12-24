@@ -16,6 +16,8 @@ import {
   agentStart,
 } from "../../data/agent-fixtures";
 
+import { noContext } from "./context-fixture";
+
 /*
  * The reader's own state of the Agent tab, through the real `useWrite` and
  * the real API client, whose answers `agentRequests` gives.
@@ -50,6 +52,7 @@ function agentTab(t: TestContext, ...answers: Response[]) {
         apply: () => undefined,
         onStarted: () => undefined,
         onSpent: (fact) => facts.push(fact),
+        context: noContext,
       }),
     { initialProps: "jo/one" },
   );

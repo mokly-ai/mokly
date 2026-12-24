@@ -155,7 +155,7 @@ fn build_warning_transient_hook_keeps_warnings_out_of_preview_files_and_errors()
                 .next_call(matching!())
                 .returns(plans()),
             RenderGenerationMock::render_props
-                .next_call(matching!("home/index.html", _))
+                .next_call(matching!("home/index.html", _, _))
                 .returns(result),
             RenderWarningsMock::report
                 .next_call(matching!(_, _))
@@ -170,7 +170,7 @@ fn build_warning_transient_hook_keeps_warnings_out_of_preview_files_and_errors()
             Arc::new(mock),
             Arc::new(Unimock::new(())),
         );
-        let result = documents.preview(ROUTE, &Default::default());
+        let result = documents.preview(ROUTE, &Default::default(), &Default::default());
         if fails {
             assert!(result.is_err());
         } else {
@@ -196,7 +196,7 @@ fn build_warning_preview_resource_failure_keeps_the_rendered_records() {
             .next_call(matching!())
             .returns(plans()),
         RenderGenerationMock::render_props
-            .next_call(matching!("home/index.html", _))
+            .next_call(matching!("home/index.html", _, _))
             .returns(Ok(rendered)),
         PublicReaderMock::read
             .next_call(matching!("missing.svg", _))
@@ -211,5 +211,9 @@ fn build_warning_preview_resource_failure_keeps_the_rendered_records() {
         Arc::new(mock),
         Arc::new(Unimock::new(())),
     );
-    assert!(documents.preview(ROUTE, &Default::default()).is_err());
+    assert!(
+        documents
+            .preview(ROUTE, &Default::default(), &Default::default())
+            .is_err()
+    );
 }

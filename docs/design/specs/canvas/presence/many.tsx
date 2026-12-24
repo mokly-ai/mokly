@@ -53,7 +53,7 @@ function Many({ viewport }: { viewport: ArtboardViewport }) {
       panel={
         <WelcomeInspect
           design={CANVAS_PAGES.presenceMany}
-          initial="selection"
+          initial
           selected="toolbar"
         />
       }

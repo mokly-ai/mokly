@@ -5,7 +5,7 @@ import { unnamedMember } from "../../../fixtures/product-states";
 
 import { addressReader } from "./account-trigger";
 import { FinishedPanel } from "./agent-branch-panel";
-import { AgentPage, pausedStage } from "./agent-page";
+import { AgentPage, endedStage, pausedStage } from "./agent-page";
 import { mainBranch } from "./agent-screens";
 import { DraftTabPanel } from "./agent-session-panels";
 import { BranchDraftPanel } from "./agent-start-panels";
@@ -16,13 +16,14 @@ import {
   NoLoginPanel,
   SignInPanel,
 } from "./agent-wait-panels";
+import type { SandboxRemoval } from "./agent-wait-panels";
 import { StandalonePage } from "./standalone-page";
 
 /**
- * The drawings of Cal's agent branch while its sandbox is paused or lost,
- * of the readers whose next turn needs a login or a GitHub sign-in, and of
- * the bar of a reader with no GitHub account. Each is one screen component
- * that renders in both viewports.
+ * The drawings of Cal's agent branch while its sandbox is paused, lost or
+ * removed, of the readers whose next turn needs a login or a GitHub
+ * sign-in, and of the bar of a reader with no GitHub account. Each is one
+ * screen component that renders in both viewports.
  */
 
 /**
@@ -59,19 +60,46 @@ export function AgentPausedLimitScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * The branch's sandbox was lost: the stage shows the
- * branch's newest publication, and the log says what was lost.
+ * The drawing of the branch's sandbox after it ended: the stage shows the
+ * branch's newest publication, and the log says why the sandbox ended and
+ * what was lost.
  */
-export function AgentLostScreen({ viewport }: { viewport: Viewport }) {
-  const screen = agentPath + "/lost";
+function endedPage(viewport: Viewport, removal?: SandboxRemoval) {
+  const screen = agentPath + "/lost" + (removal ? "/" + removal : "");
   return (
     <AgentPage
       viewport={viewport}
       screen={screen}
-      stage={pausedStage}
-      panel={<LostPanel viewport={viewport} screen={screen} />}
+      stage={endedStage}
+      panel={
+        <LostPanel viewport={viewport} screen={screen} removal={removal} />
+      }
     />
   );
+}
+
+/** The branch's sandbox was lost. */
+export function AgentLostScreen({ viewport }: { viewport: Viewport }) {
+  return endedPage(viewport);
+}
+
+/** Mokly removed the paused sandbox 14 days after its pause. */
+export function AgentRemovedIdleScreen({ viewport }: { viewport: Viewport }) {
+  return endedPage(viewport, "idle");
+}
+
+/** Mokly removed the paused sandbox after GitHub reported a merge. */
+export function AgentRemovedMergedScreen({ viewport }: { viewport: Viewport }) {
+  return endedPage(viewport, "branch-merged");
+}
+
+/** Mokly removed the paused sandbox after GitHub reported a deletion. */
+export function AgentRemovedDeletedScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return endedPage(viewport, "branch-deleted");
 }
 
 /**
