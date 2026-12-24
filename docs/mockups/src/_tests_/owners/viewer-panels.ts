@@ -187,6 +187,7 @@ export const viewerPanelOwners = {
   "app/viewer/branch/latest": {
     region: "bar",
     files: [
+      "viewer/latest-commit.tsx",
       "viewer/chrome.tsx",
       "screens/viewer/slots.tsx",
       "screens/viewer/more-menu.tsx",

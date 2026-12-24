@@ -10,16 +10,12 @@ import type {
   ViewerMarker,
 } from "@mokly/viewer";
 
-import type {
-  Project,
-  Publication,
-  PullRequest,
-  Session,
-} from "../../api/types";
+import type { Project, PullRequest, Session } from "../../api/types";
 import { CommentGlyph } from "../../components/comment-icons";
 import { MountSignal, useStartOpen } from "../agent/start-open";
 import type { ViewerSelection } from "../host";
 import type { PanelOwner } from "../panel-owner";
+import type { ShownCommit } from "../shown-commit";
 
 import { threadHref } from "./address";
 import { useCommands } from "./commands";
@@ -73,16 +69,15 @@ export function useViewerComments(input: {
   /** Absent for a reader who is not signed in. */
   session: Session | undefined;
   project: Project;
-  /** The publication that the stage shows, which is not live screens. */
-  publication: Publication | undefined;
-  agentStage: boolean;
-  /** The pull request of the shown publication, from `listPullRequests`. */
+  /** The reference of the address and the commit of the shown screens. */
+  shown: ShownCommit | null | undefined;
+  /** The pull request that the address names, from `listPullRequests`. */
   pullRequest: PullRequest | undefined;
   /** What the stage shows: its screen, view and scheme. */
   selection: ViewerSelection;
   /** The catalogue's entries, by their path. */
   entries: CommentEntries;
-  /** The shown publication's entry details, for the picked instance. */
+  /** The shown screens' entry details, for the picked instance. */
   detail: DetailSource | undefined;
   /** Whether the bar draws its compact composition, as on a phone. */
   compact: boolean;
@@ -91,10 +86,10 @@ export function useViewerComments(input: {
   /** Show another screen, and keep the `thread` key. */
   selectScreen: (screen: string) => void;
   panel: PanelOwner;
-  /** The guard of the changes of the screen and of the publication. */
+  /** The guard of the changes of the screen and of the commit. */
   guard: DraftGuard;
 }): ViewerComments {
-  const { session, project, publication, selection, panel, entries } = input;
+  const { session, project, selection, panel, entries } = input;
   const { screen } = selection;
   const entry = screen === undefined ? undefined : entries.get(screen);
   const current = panel.tab === commentsTabId;
@@ -113,8 +108,16 @@ export function useViewerComments(input: {
     if (shown && address.thread !== undefined) request(address.thread);
   }, [shown, address.thread, request]);
 
-  const scope = [session?.user.id, publication?.id, screen].join("\n");
-  const commit = publication?.headSha ?? undefined;
+  // The scope names the reference and the commit, not the source, so a
+  // change between stored and live screens of one commit keeps the drafts.
+  const commit = input.shown?.commit ?? undefined;
+  const scope = [
+    session?.user.id,
+    input.shown?.branch,
+    input.shown?.pullRequest,
+    commit,
+    screen,
+  ].join("\n");
   const drafts = useDrafts(scope);
   const commands = useCommands(scope);
   const titles = useMemo(

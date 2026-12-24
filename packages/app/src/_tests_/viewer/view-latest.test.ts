@@ -33,7 +33,13 @@ async function viewerAt(t: TestContext, named: Partial<ViewerAddress> = {}) {
     viewSandbox: false,
     ...named,
   };
-  const project = { id: projectId, workspaceSlug: "acme", slug: "web" };
+  const project = {
+    id: projectId,
+    workspaceSlug: "acme",
+    slug: "web",
+    repositoryConnected: true,
+    publishingAllowed: true,
+  };
   const followed: string[] = [];
   const follow = (href: string) => void followed.push(href);
   const wrapper = ResourceInvalidationProvider;
@@ -58,6 +64,7 @@ async function viewerAt(t: TestContext, named: Partial<ViewerAddress> = {}) {
       const shown = {
         ref: shownRef(address.ref, entry),
         commit: address.commit,
+        viewSandbox: address.viewSandbox,
       };
       const latest = useViewLatest(project, entry, shown, { follow, reload });
       return { entry, latest };
@@ -68,6 +75,9 @@ async function viewerAt(t: TestContext, named: Partial<ViewerAddress> = {}) {
   await act(async () => undefined);
   return { app, first, name, result, followed };
 }
+
+/** The commit of the reference's newer publication. */
+const nextSha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 
 const references: [string, Partial<ViewerAddress>][] = [
   ["a project", { ref: undefined }],
@@ -88,10 +98,11 @@ for (const [title, named] of references)
     const shown = { kind: "publication", publication: first, ...own };
     assert.deepEqual(result.current.entry, shown);
 
-    const next = app.save("next");
+    const next = app.save("next", undefined, nextSha);
     await app.tick(latestPollIntervalMs);
     assert.deepEqual(result.current.entry, shown);
-    await act(async () => result.current.latest?.());
+    assert.deepEqual(result.current.latest?.state, "ready");
+    await act(async () => result.current.latest?.open?.());
 
     assert.deepEqual(result.current.entry, {
       kind: "publication",
@@ -105,8 +116,15 @@ for (const [title, named] of references)
 test("View latest at one commit opens the branch's own address", async (t) => {
   const commit = "76d15b689ce73bad1e39aa6323368134c7785b1e";
   const { app, name, result, followed } = await viewerAt(t, { commit });
-  app.save("next");
+  app.save("next", undefined, nextSha);
   await app.tick(latestPollIntervalMs);
-  await act(async () => result.current.latest?.());
+  await act(async () => result.current.latest?.open?.());
   assert.deepEqual(followed, [branchPath("acme", "web", name)]);
+});
+
+test("a newer publication of the shown commit offers nothing", async (t) => {
+  const { app, result } = await viewerAt(t);
+  app.save("again");
+  await app.tick(latestPollIntervalMs);
+  assert.equal(result.current.latest, undefined);
 });

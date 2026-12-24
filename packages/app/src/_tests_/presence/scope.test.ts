@@ -159,7 +159,7 @@ test("a reader without member access takes no part on the project's pages", asyn
   );
 });
 
-test("an agent branch reports the shown commit under its own name and clears the place when live screens take over", async (t) => {
+test("an agent branch reports the shown commit under its own name, and its branch with no commit when live screens take over", async (t) => {
   const { madeOf, pages, agentPage, presenceOf } = await loaded;
   const go = mock.fn<(next: ViewerUrlState, push: boolean) => void>();
   const open = mock.fn<(href: string) => void>();
@@ -248,7 +248,14 @@ test("an agent branch reports the shown commit under its own name and clears the
       viewport: "both",
       colorScheme: "light",
     },
-    null,
+    {
+      commit: null,
+      branch,
+      pullRequest: null,
+      screenPath: null,
+      viewport: "both",
+      colorScheme: "light",
+    },
   ]);
   view.unmount();
 });

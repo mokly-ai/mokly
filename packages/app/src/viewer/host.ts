@@ -114,6 +114,11 @@ export interface ViewerSlots {
    * agent branch's stage shows its start branch's screens dimmed.
    */
   cover?: ReactNode;
+  /**
+   * The compact bar's note of the reference's newer commit, in the package's
+   * stage overlay, above the dock of a phone and the canvas controls.
+   */
+  note?: ReactNode;
 }
 
 /**

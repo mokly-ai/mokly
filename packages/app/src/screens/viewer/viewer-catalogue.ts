@@ -1,3 +1,5 @@
+import type { CatalogueReadModel, DetailSource } from "@mokly/viewer";
+
 import type { Project, Publication } from "../../api/types";
 import { accessOpen, useCatalogueAccess } from "../../viewer/access";
 import type { CatalogueAccess } from "../../viewer/access";
@@ -5,6 +7,7 @@ import { catalogueReadiness } from "../../viewer/catalogue-readiness";
 import type { ShownScreens } from "../../viewer/cloud-machine";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { HostedCatalogue } from "../../viewer/host";
+import { useLiveCatalogue } from "../../viewer/live-index";
 import { shortSha } from "../../viewer/resolution";
 import type { StageCatalogue } from "../../viewer/stage-view";
 import { useCatalogueSource } from "../../viewer/use-catalogue-source";
@@ -19,6 +22,10 @@ export interface ViewerCatalogue {
   liveOrigin?: string;
   /** The screens that the stage shows, once its catalogue is ready. */
   shown?: ShownScreens;
+  /** The index of the shown screens, stored or live, once the host read it. */
+  index?: CatalogueReadModel;
+  /** The reader of the shown screens' entry details, beside `index`. */
+  detail?: DetailSource;
 }
 
 /** `screens` once the stage's own rule says that it shows them. */
@@ -98,9 +105,23 @@ export function useViewerCatalogue(
         : undefined;
   const published = usePublishedCatalogue(project, publication);
   const live = useLiveScreenAccess(project.id, sandbox, holdReady);
-  if (sandbox === undefined) return { ...published, publication };
-
   const { state, retry, report, failure } = live;
+  const granted =
+    sandbox !== undefined && state.status === "granted" && !failure
+      ? state
+      : undefined;
+  const liveCatalogue = useLiveCatalogue(granted);
+  if (sandbox === undefined) {
+    const hosted = published.hosted;
+    return {
+      ...published,
+      publication,
+      ...(hosted?.kind === "publication"
+        ? { index: hosted.index, detail: hosted.detail }
+        : {}),
+    };
+  }
+
   const opened = {
     access: { state, retry },
     state: {
@@ -112,15 +133,16 @@ export function useViewerCatalogue(
     ...opened,
     ...onceReady(opened, { kind: "live" }),
     liveOrigin: "origin" in state ? state.origin : undefined,
-    ...(state.status === "granted" && failure === undefined
+    ...(granted
       ? {
           hosted: {
             kind: "live",
-            origin: state.origin,
-            transport: state.transport,
+            origin: granted.origin,
+            transport: granted.transport,
             onError: report,
           },
         }
       : {}),
+    ...liveCatalogue,
   };
 }

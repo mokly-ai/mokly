@@ -167,12 +167,13 @@ export function agentEntryFixture(
   return {
     state,
     sockets,
-    save(id: string, name = branch.name) {
+    save(id: string, name = branch.name, headSha?: string) {
       const row = publication({
         id,
         branch: name,
         projectId: branch.projectId,
         catalogueUrl: `https://p-${id}.catalogues.example`,
+        ...(headSha === undefined ? {} : { headSha }),
       });
       saved.set(name, row);
       return row;

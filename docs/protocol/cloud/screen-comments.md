@@ -1,7 +1,5 @@
 # Screen Comments
 
-Status: The app takes the comment scope from the stored render and does not show comments on live screens, until Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud`.
-
 Members of a project comment on the screens of its branches and pull
 requests: the stored screens of a commit, and the live screens of a
 [view sandbox](./view-sandboxes.md). A thread is
