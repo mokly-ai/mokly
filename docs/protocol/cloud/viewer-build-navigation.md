@@ -1,7 +1,5 @@
 # Viewer Build Navigation
 
-Status: History still lists publications and builds with their states, until Milestone 9 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-9-history-as-commits-viewer`) in `mokly-ai/mokly-cloud`.
-
 This is the navigation sub-contract of [Viewer builds](./viewer-builds.md).
 Viewer builds owns build cards, output, closed and fork card copy, and the
 reference stage order when no ready publication exists; this document owns

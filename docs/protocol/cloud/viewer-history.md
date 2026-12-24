@@ -1,7 +1,5 @@
 # Viewer History
 
-Status: The History tab still draws publication and build states. It does not yet group commits by day, show their messages and authors, or pin the shown commit. Milestone 9 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-9-history-as-commits-viewer`) in `mokly-ai/mokly-cloud` builds this behaviour.
-
 History lists the commits of one branch or one pull request, newest first.
 The server keeps a [commit list](#the-commit-list) for each reference,
 [`listHistory`](#listhistory) reads it, and the
@@ -90,8 +88,8 @@ Each item is one row:
 ## The History Tab
 
 - History reads one page of `listHistory` for the reference that the address
-  names. It groups the rows by day, newest first: Today, Yesterday, then the
-  date.
+  names. It groups the rows by day in the reader's time zone, newest first:
+  Today, Yesterday, then the date.
 - A row names its title, its author and time, and the short SHA. A row with
   a null `title` names its time as its title.
 - No row has a status dot or a state. A row with `failedBuildId` ends with
@@ -103,8 +101,9 @@ Each item is one row:
   [Viewer address state](./viewer-address-state.md#entry-and-resolution)
   says. Decision: no row says whether its commit opens at once, because the
   choice of the reader stays the same (Cal, 2026-12-24).
-- The row of the commit on the stage says Current, and the keys start on it.
-  It is no link once the address names that commit.
+- The row of the commit on the stage says Current in place of its status,
+  and the keys start on it. It is no link once the address names that commit.
+  Of several uploads of that commit, only the one on the stage says Current.
 - When the page does not hold the commit on the stage, History reads its row
   with `commit` and lists it first, pinned, with its date. If that read fails,
   History shows its page alone.

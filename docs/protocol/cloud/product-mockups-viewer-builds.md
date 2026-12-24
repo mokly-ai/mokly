@@ -92,7 +92,7 @@ which opens the build's details. Every other part of the row opens the
 commit: its stored screens, `app/viewer/branch`, or, for a commit without
 them, its view sandbox, `app/viewer/branch/live/commit`. The `older` variant
 of `app/viewer/menus/command-palette/history` is a phone in dark mode on an
-older commit, which stands in its own list under the newest commits.
+older commit, which stands first, in its own list, above the newest commits.
 `app/viewer/menus/command-palette/history/uploads` is a project without a
 repository, whose History lists its uploads. A failed upload ends with Upload
 failed and opens nothing.

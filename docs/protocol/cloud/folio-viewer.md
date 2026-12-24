@@ -1,6 +1,6 @@
 # Viewer Compositions
 
-Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The modal backdrop item (`plans/follow-ups/modal-backdrop-misses-canvas-scrim.md`) brings the scrim. History rows still lead with a status dot, until Milestone 9 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-9-history-as-commits-viewer`) in `mokly-ai/mokly-cloud`.
+Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The modal backdrop item (`plans/follow-ups/modal-backdrop-misses-canvas-scrim.md`) brings the scrim.
 
 The compositions of the viewer and of the surfaces layered over it, from
 [Folio chrome](./folio-chrome.md): the stage, the viewer top bar, the
@@ -154,8 +154,9 @@ it. A row that cannot be opened links to its details instead. The row the
 reader is already on is no link or button. It takes a neutral fill, the `text`
 ink at 8% with no hue of its own, with the 8px chrome radius, and at its end it carries its mark in semibold `signalDeep`: `Current`
 in the switcher and the projects panel, and `Selected` on Share's chosen screen. History's current
-publication carries no mark, because its state line already says Current
-publication.
+commit carries `Current` in place of its status, and stays a link until the
+address names its commit. History's one status, Build failed or Upload failed,
+stands in the same column in the danger ink.
 
 **Build card**. One [cloud build](./viewer-builds.md) in the stage, drawn in
 place of the State card and at most 760px wide: a `surface` card that floats on
