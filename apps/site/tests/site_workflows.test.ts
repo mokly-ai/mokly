@@ -192,12 +192,14 @@ test("deployments derive origins and build the site without mockups", () => {
   );
 });
 
-test("the site preview deploy sends its branch and pull request head to Pages", async () => {
+test("the site preview deploy sends its confirmed branch and pull request head to Pages", async () => {
   const head = "a".repeat(40);
   assert.deepEqual(
     await pagesDeploy(previews, deploy, {
       github: { sha: "b".repeat(40) },
-      needs: { check: { outputs: { branch: "pr-71", "head-sha": head } } },
+      // The record check unpacks an upload, so its outputs choose no branch.
+      needs: { check: { outputs: { branch: "main", "head-sha": head } } },
+      steps: { open: { outputs: { current: "true", branch: "pr-71" } } },
     }),
     {
       command: ["wrangler", "pages", "deploy", "dist"],

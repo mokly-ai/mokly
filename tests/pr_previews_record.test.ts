@@ -31,7 +31,6 @@ test("an open pull request at the head of its run gets a deploy", async () => {
     action: "deploy",
     number: "71",
     "head-sha": HEAD,
-    branch: "pr-71",
   });
 });
 
@@ -42,7 +41,7 @@ test("a closed pull request loses its previews only when the API shows it closed
   });
   assert.deepEqual(closed.failures, []);
   assert.equal(closed.outputs.action, "close");
-  assert.equal(closed.outputs.branch, "pr-71");
+  assert.equal(closed.outputs.number, "71");
   for (const current of [pull("open"), pull("closed", OTHER_HEAD)]) {
     const result = await run(check, { record: record(true), pull: current });
     assert.deepEqual(result.outputs, { action: "skip" });
@@ -119,7 +118,7 @@ test("a build that did not succeed reports while its pull request is open at its
     assert.deepEqual(result.failures, [], conclusion);
     assert.deepEqual(
       result.outputs,
-      { action: "report", number: "71", "head-sha": HEAD, branch: "pr-71" },
+      { action: "report", number: "71", "head-sha": HEAD },
       conclusion,
     );
   }
@@ -152,7 +151,6 @@ test("a run that stopped before its record reports for its one open pull request
     action: "report",
     number: "71",
     "head-sha": HEAD,
-    branch: "pr-71",
   });
   assert.deepEqual(result.requests, [71]);
   for (const [label, pullRequests] of [
@@ -206,7 +204,7 @@ test("each trusted change goes on only while its pull request has the state that
       const current = state === expected && sha === HEAD;
       assert.deepEqual(
         result.outputs,
-        { current: String(current) },
+        current ? { current: "true", branch: "pr-71" } : { current: "false" },
         `${job}:${id} with a pull request ${state} at ${sha}`,
       );
       assert.deepEqual(result.requests, [71]);
