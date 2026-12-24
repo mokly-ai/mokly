@@ -1161,7 +1161,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   copy of `@next/env` before the Next.js config loads. `@next/env` loads
   each project over the process values that its first load saw. So
   `loadNextEnv` first replaces those values with the current ones, which hold
-  the values of Storybook's dotenv loader for this folder.
+  the values of Storybook's dotenv loader for this folder. After the presets
+  load, `loadStorybookVite` gives `@next/env` the process values from before
+  the setup again.
   `captureNextEnv` runs the `config` hook of `vite-plugin-storybook-nextjs-env`
   while those values are in `process.env`, and the plugin gives that result
   again when Vite calls the hook.
