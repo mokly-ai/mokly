@@ -233,6 +233,9 @@ that belongs to their generation.
 Both cache layers replay the original evidence to static admission. Private
 PostCSS inputs remain separate from plugin privacy and catalogue membership.
 They include the selected modules and the mapped reads that no plugin declares.
+They also include the absent module candidates of the PostCSS child. The stamp
+of a context keeps each candidate as a path without a file, also when a file
+appeared before the stamp. Each delivery adds the candidates to its watch paths.
 Base witnesses compare with pinned Git bytes through the shared admission
 observer. They never enter the head path ledger.
 Conflicting versions cannot seed cross-generation stylesheet reuse.

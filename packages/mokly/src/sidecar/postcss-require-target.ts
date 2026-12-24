@@ -2,10 +2,11 @@ import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-import { resolveRequire } from "./importer-resolution.js";
+import { errorCode, resolveRequire } from "./importer-resolution.js";
 import type { ModulePaths } from "./module-paths.js";
 import { importerDirectory } from "./package-directory.js";
 import { inside } from "./path-scope.js";
+import { pathRequest, relativeSource } from "./postcss-relative-source.js";
 
 /** Select a native require target and keep the name used to reach it. */
 export function postcssRequireTarget(
@@ -22,13 +23,28 @@ export function postcssRequireTarget(
   if (alias) name = sources.settings.aliases[alias] + name.slice(alias.length);
   const directory = importerDirectory(sources, name, path.dirname(file));
   const native = createRequire(path.join(directory, path.basename(file)));
-  const selected = resolveRequire(sources, name, directory, native, {
-    options,
-    packageResolvers: sources.dependencyRoots.map((root) =>
-      createRequire(path.join(path.dirname(root), "package.json")),
-    ),
-    reportTarget,
-  });
+  let selected;
+  try {
+    selected = resolveRequire(sources, name, directory, native, {
+      options,
+      packageResolvers: sources.dependencyRoots.map((root) =>
+        createRequire(path.join(path.dirname(root), "package.json")),
+      ),
+      reportTarget,
+    });
+  } catch (error) {
+    const source =
+      errorCode(error) === "MODULE_NOT_FOUND" && pathRequest(name)
+        ? relativeSource(
+            sources,
+            name,
+            options?.paths ?? [directory],
+            Object.keys(native.extensions),
+          )
+        : undefined;
+    if (!source) throw error;
+    return source;
+  }
   sources.dependencyUsage.resolvedSync(
     authored,
     path.dirname(file),

@@ -47,9 +47,35 @@ through the side's repository-root mapping, including record-form packages,
 static imports, dynamic imports, and module-bound CommonJS requires. Linked
 workspace packages are bundled from the mapped source copy; installed
 packages stay unbundled. The [module rules](./mokly-sidecar-modules.md) own
-confinement and dependency names. On the base side of a comparison the module
+confinement and dependency names. A synchronous require of
+a repository source, such as a require with a computed name, selects a file in
+the order of the [path requests](#path-requests-of-synchronous-requires). On the base side of a comparison the module
 runs with the base commit's sources and selected dependencies
 under the [dependency tiers](./mokly-comparison.md#sides).
+
+## Path Requests Of Synchronous Requires
+
+A path request is a relative or an absolute path in a synchronous `require`
+or `require.resolve` of a repository source. Node's own lookup comes first, so
+a file that Node finds keeps its place. When Node finds no file, Mokly tries
+these candidates inside the repository, in this order:
+
+1. The path with each resolve extension that ends in a script extension, in
+   the configured order. Then the TypeScript name of a JavaScript path, as
+   esbuild gives it, such as `label.ts` and `label.tsx` for `label.js`. Then a
+   `.js`, `.mjs`, or `.cjs` path with its extension replaced by each of these
+   resolve extensions. A path that ends in `/`, `.`, or `..` skips this step.
+2. The `main` target of the `package.json` of the folder, as a file and then
+   as a folder with an index file.
+3. The index file of the folder, with each of these resolve extensions.
+
+The request keeps Node's error when no candidate is a file. A path request
+never maps a build folder to a source folder, and it never tries another
+folder than that of the requiring file or of the `paths` option.
+
+Decision: Node's lookup comes first, so a source that loads without this rule
+keeps its files. The order of the PostCSS bundler for every request was
+rejected, because it can select another file than Node.
 
 ## Transform
 

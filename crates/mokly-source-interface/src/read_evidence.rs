@@ -100,6 +100,8 @@ pub struct ReadEvidence {
     pub coverage: ReadCoverage,
     /// Per-path versions; equal observations may coalesce only after digest comparison.
     pub inputs: BTreeMap<String, BTreeSet<ReadBaseline>>,
+    /// Module candidates that a lookup tried and that gave no file.
+    pub absent: BTreeSet<String>,
 }
 
 impl ReadEvidence {
@@ -113,6 +115,40 @@ impl ReadEvidence {
         for (path, versions) in other.inputs {
             self.inputs.entry(path).or_default().extend(versions);
         }
+        self.absent.extend(other.absent);
+    }
+
+    /// Whether no version and no absent candidate is known.
+    pub fn is_empty(&self) -> bool {
+        self.inputs.is_empty() && self.absent.is_empty()
+    }
+
+    /// The number of versions and absent candidates.
+    pub fn len(&self) -> usize {
+        self.inputs.values().map(BTreeSet::len).sum::<usize>() + self.absent.len()
+    }
+
+    /// Whether every version and absent candidate of `other` occurs here.
+    pub fn contains(&self, other: &Self) -> bool {
+        other.absent.is_subset(&self.absent)
+            && other.inputs.iter().all(|(path, versions)| {
+                self.inputs
+                    .get(path)
+                    .is_some_and(|available| versions.is_subset(available))
+            })
+    }
+
+    /// Drop every version and absent candidate of `other`.
+    pub fn remove(&mut self, other: &Self) {
+        for (path, versions) in &other.inputs {
+            if let Some(kept) = self.inputs.get_mut(path) {
+                kept.retain(|version| !versions.contains(version));
+                if kept.is_empty() {
+                    self.inputs.remove(path);
+                }
+            }
+        }
+        self.absent.retain(|path| !other.absent.contains(path));
     }
 
     /// Conservative metadata charge; no consumed payload is retained.
@@ -127,6 +163,11 @@ impl ReadEvidence {
                         .map(|version| size_of::<ReadBaseline>() + version.retained_bytes())
                         .sum::<usize>()
             })
+            .chain(
+                self.absent
+                    .iter()
+                    .map(|path| size_of::<String>() + path.capacity()),
+            )
             .sum::<usize>()
             .saturating_mul(2)
     }

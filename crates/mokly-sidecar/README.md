@@ -371,8 +371,8 @@ raw JSON until the core validates them. A definition's source path identifies
 its helper module separately from the exporting module in its handle. PostCSS
 dependencies keep their plugin names and optional directory globs. Separate
 [PostCSS read evidence](./src/postcss_evidence.rs) carries raw whole-file and
-byte-range witnesses, known module paths, optional opened-file identity, and an
-explicit incomplete coverage mark.
+byte-range witnesses, known module paths, absent module candidates, optional
+opened-file identity, and an explicit incomplete coverage mark.
 
 ## Quick Start
 

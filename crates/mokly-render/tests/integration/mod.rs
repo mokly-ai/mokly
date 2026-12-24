@@ -33,6 +33,7 @@ mod plan_support;
 mod postcss_config_reuse_tests;
 mod postcss_contract_tests;
 mod postcss_preparation_tests;
+mod postcss_relative_reuse_tests;
 mod postcss_retirement_tests;
 mod preview_stylesheet_tests;
 mod process_counts;
