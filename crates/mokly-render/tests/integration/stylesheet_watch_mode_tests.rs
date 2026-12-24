@@ -1,6 +1,6 @@
 //! Build and historical preparations do no physical watch-only projection.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -19,7 +19,7 @@ fn build_and_historical_runtimes_deliver_css_without_watch_projections() {
         consumer.write(
             "mokly.config.json",
             r#"{
-              "roots":[{"dir":"specs","files":["**/*.screen.html"]}],
+              "roots":[{"dir":"specs","files":["**/mixed.screen.html","**/screen.mockup.tsx"]}],
               "stylesheets":[{"match":"**","stylesheets":["theme.css"]}]
             }"#,
         );
@@ -59,7 +59,15 @@ fn build_and_historical_runtimes_deliver_css_without_watch_projections() {
             );
         }
         consumer.runtime = Arc::new(runtime.with_tree(Arc::new(WorkingTree)));
-        let generation = consumer.generation(consumer.prepare().unwrap());
+        let prepared = consumer.prepare().unwrap();
+        let javascript = prepared.javascript.generation.clone().unwrap();
+        assert!(
+            javascript
+                .resolution_files
+                .contains("node_modules/react/package.json")
+        );
+        assert_eq!(javascript.resolution_roots, BTreeMap::new());
+        let generation = consumer.generation(prepared);
         let css = generation.resource("styles/theme.css").unwrap().unwrap();
         assert_eq!(
             String::from_utf8(css).unwrap(),

@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
@@ -16,10 +16,12 @@ use mokly_watch::plan::Plan;
 
 use crate::serve_watch::{CandidateWatch, watch_result};
 
-/// Module resolution files, and resolution directories with the file names they hold.
+/// Module resolution files, resolution directories with the file names they hold, and the
+/// dependency folder that admits each of them.
 type Resolution<'a> = (
     Cow<'a, BTreeSet<String>>,
     Cow<'a, BTreeMap<String, BTreeSet<String>>>,
+    Cow<'a, BTreeMap<String, PathBuf>>,
 );
 
 /// Every value that the watch plan of a prepared generation reads. A candidate borrows
@@ -54,6 +56,7 @@ impl<'a> PlanInputs<'a> {
                 (
                     Cow::Borrowed(&generation.resolution_files),
                     Cow::Borrowed(&generation.resolution_directories),
+                    Cow::Borrowed(&generation.resolution_roots),
                 )
             }),
         }
@@ -81,14 +84,23 @@ impl<'a> PlanInputs<'a> {
             stylesheet_resolution_roots,
             cache_root,
             cache_namespace,
-            resolution: resolution.map(|(files, directories)| {
+            resolution: resolution.map(|(files, directories, roots)| {
                 (
                     Cow::Owned(files.into_owned()),
                     Cow::Owned(directories.into_owned()),
+                    Cow::Owned(roots.into_owned()),
                 )
             }),
         }
     }
+}
+
+/// The paths of a plan, split by what the watcher of a preparation can report.
+pub(super) struct Coverage<'a> {
+    /// Exact files whose change gives an event.
+    pub(super) observed: BTreeSet<&'a Path>,
+    /// Targets other than roots, whose change shows only in their modification times.
+    pub(super) unobserved: BTreeSet<&'a Path>,
 }
 
 /// A watch plan with the inputs that it derives from and its targets.
@@ -108,14 +120,17 @@ impl PlanRecord {
             &inputs.directories,
             &inputs.resources,
         ))?;
-        if let Some((files, directories)) = &inputs.resolution {
-            plan.resolution(files, directories);
+        let cache = inputs.cache_root.as_deref();
+        let namespace = inputs.cache_namespace.as_deref();
+        if let Some((files, directories, roots)) = &inputs.resolution {
+            plan.resolution(files, directories, roots, cache, namespace);
         }
-        plan.stylesheet_resolution(
+        plan.resolution(
             &inputs.stylesheet_resolution,
+            &BTreeMap::new(),
             &inputs.stylesheet_resolution_roots,
-            inputs.cache_root.as_deref(),
-            inputs.cache_namespace.as_deref(),
+            cache,
+            namespace,
         );
         let targets = plan.targets();
         Ok(Self {
@@ -143,13 +158,24 @@ impl PlanRecord {
         }
     }
 
-    /// Targets of the plan other than roots whose directory `active` does not watch.
-    pub(super) fn unobserved(&self, active: &dyn Observer) -> Vec<PathBuf> {
-        self.targets
-            .iter()
-            .filter(|path| !self.plan.roots.contains(*path))
-            .filter(|path| path.parent().is_none_or(|parent| !active.observes(parent)))
-            .cloned()
-            .collect()
+    /// What `active` can report of the plan, before it takes over the targets of the plan.
+    pub(super) fn coverage(&self, active: &dyn Observer) -> Coverage<'_> {
+        let observed = |path: &&Path| path.parent().is_some_and(|parent| active.observes(parent));
+        Coverage {
+            observed: self
+                .plan
+                .exact
+                .keys()
+                .map(PathBuf::as_path)
+                .filter(observed)
+                .collect(),
+            unobserved: self
+                .targets
+                .iter()
+                .filter(|path| !self.plan.roots.contains(*path))
+                .map(PathBuf::as_path)
+                .filter(|path| !observed(path))
+                .collect(),
+        }
     }
 }

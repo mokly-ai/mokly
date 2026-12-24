@@ -74,9 +74,14 @@ fn plan() -> Plan {
             path("/shared/install"),
         ),
         ("/shared/mokly/base/cache.css".into(), path("/shared/mokly")),
+        (
+            "/nested/node_modules/pkg/lib".into(),
+            path("/nested/node_modules"),
+        ),
     ]);
-    plan.stylesheet_resolution(
+    plan.resolution(
         &files,
+        &BTreeMap::from([("/nested/node_modules/pkg/lib".into(), BTreeSet::new())]),
         &roots,
         Some(&path("/cache")),
         Some(&path("/shared/mokly")),
@@ -121,6 +126,7 @@ fn external_registrations_are_confined_per_input_and_refresh_changed_boundaries(
             "/deps/node_modules/theme",
             "/nested/node_modules",
             "/nested/node_modules/pkg",
+            "/nested/node_modules/pkg/lib",
             "/shared/install",
             "/shared/install/theme",
         ])
@@ -144,8 +150,9 @@ fn external_registrations_are_confined_per_input_and_refresh_changed_boundaries(
         "/deps/node_modules/theme/tokens.css".into(),
         "/deps/node_modules/theme/alias/child.css".into(),
     ]);
-    plan.stylesheet_resolution(
+    plan.resolution(
         &files,
+        &BTreeMap::new(),
         &BTreeMap::from([
             (
                 "/deps/node_modules/theme/tokens.css".into(),
@@ -166,6 +173,17 @@ fn external_registrations_are_confined_per_input_and_refresh_changed_boundaries(
     );
     assert!(!observer.observes(&path("/deps/node_modules")));
     assert!(observer.observes(&path("/deps/node_modules/theme")));
+    let alias = "/deps/node_modules/theme/tokens.css";
+    assert!(!observer.observes(&path(alias)));
+    plan.resolution(
+        &BTreeSet::new(),
+        &BTreeMap::from([(alias.into(), BTreeSet::new())]),
+        &BTreeMap::from([(alias.into(), path("/deps/node_modules/theme"))]),
+        Some(Path::new("/cache")),
+        None,
+    );
+    observer.replace(&plan).unwrap();
+    assert!(observer.observes(&path(alias)));
     observer.close();
 }
 
