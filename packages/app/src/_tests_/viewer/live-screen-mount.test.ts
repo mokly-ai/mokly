@@ -43,9 +43,11 @@ test("the live viewer mounts only after the exchange confirmation returns", asyn
 
   assert.deepEqual(host.order, ["grant", exchange, index]);
   assert.ok(stage.viewer() === null, "The viewer waits for confirmation");
+  assert.equal(stage.shown(), undefined);
 
   await act(async () => confirmation.resolve());
   assert.ok(stage.shell());
+  assert.deepEqual(stage.shown(), { kind: "live" });
   assert.deepEqual(host.order.slice(0, 4), ["grant", exchange, index, index]);
 });
 
@@ -82,6 +84,7 @@ test("a failed live confirmation names live screens and offers Try again", async
   const stage = await host.mount();
   assert.ok(stage.viewer() === null);
   stage.getByText("Live screens couldn’t open");
+  assert.equal(stage.shown(), undefined);
   stage.getByRole("button", { name: "Try again" });
 });
 

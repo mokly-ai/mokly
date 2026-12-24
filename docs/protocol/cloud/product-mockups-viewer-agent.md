@@ -34,7 +34,9 @@ shows, and names no state. The stage's tag row adds nothing, as the
 keeps the start branch's screens dimmed under their note, and while it is
 paused or lost, the stage shows the branch's newest publication. When the
 session host refuses the live screens, the cloud's own bar names the branch
-above the stage's refusal card, as for a refused publication. On a branch
+above the stage's refusal card, as for a refused publication. The bar
+draws the [cloud](./viewer-chrome-cloud.md) in the state of the drawing's
+sandbox, and none once the sandbox is lost or removed. On a branch
 with no sessions, the tab has no tab row, and the pill shows the
 branch's publication. The drawings of Free sessions use a public project,
 because a private project on Free starts no branch. A press on the composer's
@@ -177,3 +179,6 @@ with Working, and the start branch's screens dimmed. Every other situation is a 
 | `app/viewer/branch/agent/credits/limit`                     | `app/viewer/branch/agent/credits`                | Screen   | A message that no login can run at the overage limit: Connect Claude, and an owner's Open billing                                                                                                                                                        |
 | `app/viewer/branch/agent/credits/limit/reader`              | `app/viewer/branch/agent/credits/limit`          | Variant  | The same notice read by a member who is not an owner: Connect Claude alone                                                                                                                                                                               |
 | `app/viewer/branch/agent/credits/trial`                     | `app/viewer/branch/agent/credits`                | Variant  | A Free turn on the member's own trial credit                                                                                                                                                                                                             |
+| `app/viewer/menus/cloud-machine`                            | `app/viewer/branch/agent`                        | Screen   | The status of the running cloud machine, open under the cloud, and at the start of **More** on a compact bar and a phone                                                                                                                                 |
+| `app/viewer/menus/cloud-machine/starting`                   | `app/viewer/menus/cloud-machine`                 | Variant  | The machine starts: the sheen over the cloud and the setup steps                                                                                                                                                                                         |
+| `app/viewer/menus/cloud-machine/paused`                     | `app/viewer/menus/cloud-machine`                 | Variant  | The machine is paused: the published screens, their commit and the message that starts it again                                                                                                                                                          |

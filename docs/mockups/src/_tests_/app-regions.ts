@@ -23,6 +23,9 @@
  * `comments` is the Comments tab in the right panel's host slot, from its
  * start to the end of the page.
  *
+ * `cloud` is the status of the cloud machine, in its popover and at the start
+ * of More, to the hairline over More's own rows.
+ *
  * `dialog` is a panel whose bar holds its own row in place of its title, the
  * New branch dialog, from the start of that bar to the end of the page: its
  * top row, the Start from list that the row opens and the waits of both name
@@ -39,11 +42,13 @@ export const regions = {
   agent: "mbk-agent-tab",
   notice: "fo-operator-notice",
   comments: "fo-comments-tab",
+  cloud: "fo-cloud-status",
 } as const;
 
 /** Where a region stops, for each region that is not the last on its page. */
 export const regionEnds: Partial<Record<keyof typeof regions, string>> = {
   bar: "fo-stage-canvas",
+  cloud: "fo-canvas-menu-rule",
   notice: "fo-viewer-screen",
 };
 

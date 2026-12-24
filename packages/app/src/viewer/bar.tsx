@@ -6,8 +6,14 @@ import { useCompactBar } from "./bar-width";
 import type { ViewerSlotName, ViewerSlots } from "./host";
 import { ViewerSlotSourceBoundary } from "./slot-source";
 
+/**
+ * A slot whose control can carry a cloud action. The cloud opens its own
+ * status only, which no overlay returns to.
+ */
+export type CarrierSlot = Exclude<ViewerSlotName, "cloud">;
+
 /** One of the five cloud actions, whichever control carries it now. */
-export type ViewerAction = Exclude<ViewerSlotName, "more">;
+export type ViewerAction = Exclude<CarrierSlot, "more">;
 
 /**
  * An action More can carry: every one but the publication and New branch's +
@@ -50,7 +56,7 @@ function carriedByMore(placement: BarPlacement, action: ViewerAction): boolean {
 export function carrierSlot(
   placement: BarPlacement,
   action: ViewerAction,
-): ViewerSlotName {
+): CarrierSlot {
   return carriedByMore(placement, action) ? "more" : action;
 }
 
@@ -59,7 +65,8 @@ function useBarPlacement(): BarPlacement {
 }
 
 /**
- * The other people who have the project open, then History, Share and the
+ * The other people who have the project open, then, on the full bar, the cloud
+ * of the machine behind the open reference, then History, Share and the
  * account where the placement gives each its own trigger, then More when it
  * carries any action.
  *
@@ -79,6 +86,7 @@ function EndTriggers({
   return (
     <>
       {slots.people}
+      {!placement.compact && slots.cloud}
       {own("history") && slots.history}
       {own("share") && slots.share}
       {own("account") && slots.account}
