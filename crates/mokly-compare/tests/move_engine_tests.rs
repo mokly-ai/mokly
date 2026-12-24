@@ -164,6 +164,24 @@ fn a_moved_screen_reads_the_files_of_an_ignore_region_only_when_one_side_lacks_i
 }
 
 #[test]
+fn an_identical_move_pairs_when_a_region_no_longer_repeats_a_stylesheet_link() {
+    let link = r#"<link rel="stylesheet" href="../../theme.css">"#;
+    let screen = |repeated: &str| format!("---\ntitle: Home\n---\n{link}{repeated}<p>Text</p>");
+    let fixture = Fixture::new(&[
+        (
+            "specs/old.screen.html",
+            &screen(&format!("<mokly-ignore id=\"a\">{link}</mokly-ignore>")),
+        ),
+        ("theme.css", "@import \"theme.css\";"),
+    ]);
+    fixture.remove("specs/old.screen.html");
+    fixture.edit("specs/new.screen.html", &screen(link));
+    let result = fixture.compare().unwrap();
+    assert_eq!(result.counts.moved, 1);
+    assert!(entry(&result, "new").reasons.is_empty());
+}
+
+#[test]
 fn pure_moved_references_do_not_propagate_screen_reasons_into_a_flow() {
     let fixture = Fixture::new(&[
         (

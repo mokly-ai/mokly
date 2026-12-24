@@ -67,8 +67,9 @@ impl NodeRef<'_> {
 }
 
 enum Step<'a> {
-    Node(NodeRef<'a>, EvidenceOwner, Option<String>, BTreeSet<String>),
+    Node(NodeRef<'a>, EvidenceOwner, Option<String>),
     Reference(ResourceReference),
+    LeaveIgnore(String),
 }
 
 fn walk(
@@ -79,6 +80,7 @@ fn walk(
     styles: &dyn Fn(&str) -> Arc<[Reference]>,
     output: &mut Vec<ResourceReference>,
 ) {
+    let mut ignores = BTreeSet::new();
     let mut pending: Vec<_> = nodes
         .iter()
         .rev()
@@ -87,19 +89,23 @@ fn walk(
                 NodeRef::Borrowed(node),
                 owner.clone(),
                 instance_key.map(str::to_owned),
-                BTreeSet::new(),
             )
         })
         .collect();
     while let Some(step) = pending.pop() {
-        let (node, mut owner, mut instance_key, mut ignores) = match step {
+        let (node, mut owner, mut instance_key) = match step {
             Step::Reference(reference) => {
                 output.push(reference);
                 continue;
             }
-            Step::Node(node, owner, instance_key, ignores) => (node, owner, instance_key, ignores),
+            Step::LeaveIgnore(id) => {
+                ignores.remove(&id);
+                continue;
+            }
+            Step::Node(node, owner, instance_key) => (node, owner, instance_key),
         };
         let mut next = Vec::new();
+        let mut leave = None;
         match node.as_ref() {
             Node::Region { region, .. } => {
                 owner = match &region.kind {
@@ -129,6 +135,7 @@ fn walk(
                 };
                 if let RegionKind::Ignore { id, .. } = &region.kind {
                     ignores.insert(id.clone());
+                    leave = Some(Step::LeaveIgnore(id.clone()));
                 }
             }
             Node::Element(element) => {
@@ -146,8 +153,9 @@ fn walk(
         next.extend(
             children(node)
                 .into_iter()
-                .map(|node| Step::Node(node, owner.clone(), instance_key.clone(), ignores.clone())),
+                .map(|node| Step::Node(node, owner.clone(), instance_key.clone())),
         );
+        next.extend(leave);
         pending.extend(next.into_iter().rev());
     }
 }
@@ -197,7 +205,6 @@ fn element_references(
                             NodeRef::Owned(Box::new(node)),
                             owner.clone(),
                             instance_key.map(str::to_owned),
-                            ignores.clone(),
                         )
                     }),
             ),
