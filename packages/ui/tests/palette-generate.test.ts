@@ -8,8 +8,8 @@ const DOCUMENT = "crates/mokly-html/src/document_palette.css";
 
 /** Two generated stylesheets, as the generator formats them. */
 const STYLESHEETS = [
-  { path: THEME, css: ".mbk {\n  --chrome-ink: #0d1410;\n}\n" },
-  { path: DOCUMENT, css: "html {\n  --document-ink: #0d1410;\n}\n" },
+  { path: THEME, css: ".mbk {\n  --chrome-ink: #121214;\n}\n" },
+  { path: DOCUMENT, css: "html {\n  --document-ink: #121214;\n}\n" },
 ];
 
 /**
@@ -47,8 +47,8 @@ test("a check names each stylesheet that differs or is missing, writes nothing, 
 
 test("a check of stylesheets that match their committed files reports nothing and passes", async () => {
   const { status, written, reported } = await run(true, {
-    [THEME]: ".mbk {\n  --chrome-ink: #0d1410;\n}\n",
-    [DOCUMENT]: "html {\n  --document-ink: #0d1410;\n}\n",
+    [THEME]: ".mbk {\n  --chrome-ink: #121214;\n}\n",
+    [DOCUMENT]: "html {\n  --document-ink: #121214;\n}\n",
   });
   assert.equal(status, 0);
   assert.deepEqual(reported, []);
@@ -58,7 +58,7 @@ test("a check of stylesheets that match their committed files reports nothing an
 test("generating writes each stylesheet that differs from its committed file, and only those", async () => {
   const { status, written } = await run(false, {
     [THEME]: ".mbk {\n  --chrome-ink: #1a1d1c;\n}\n",
-    [DOCUMENT]: "html {\n  --document-ink: #0d1410;\n}\n",
+    [DOCUMENT]: "html {\n  --document-ink: #121214;\n}\n",
   });
   assert.equal(status, 0);
   assert.deepEqual(written, [THEME]);

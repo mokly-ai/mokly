@@ -24,7 +24,7 @@ for (const [name, width] of [
     const bar = page.getByRole("banner");
     const brand = bar.getByRole("link", { name: "Mokly", exact: true });
     await expect(bar.locator("[data-mokly-menu]")).toHaveCount(0);
-    await expect(brand).toHaveCSS("color", "rgb(13, 20, 16)");
+    await expect(brand).toHaveCSS("color", "rgb(18, 18, 20)");
     await expect(brand.locator(".mbk-mark")).toHaveCSS(
       "color",
       "rgb(18, 183, 106)",
@@ -35,7 +35,7 @@ for (const [name, width] of [
     );
     const wordmark = brand.locator(".mbk-name");
     if (name === "desktop")
-      await expect(wordmark).toHaveCSS("color", "rgb(13, 20, 16)");
+      await expect(wordmark).toHaveCSS("color", "rgb(18, 18, 20)");
     else await expect(wordmark).toBeHidden();
 
     const panel = page.locator(".mbk-search .mbk-tag-picker");
