@@ -52,7 +52,10 @@ document, fragment, and stylesheet bundle survives:
   its final graph or request releases it. An HTML-only edit never rebundles.
 - An edit to a configured or imported stylesheet, or to a PostCSS dependency,
   recomputes the stylesheet bundle. Documents that link it depend on its
-  emitted CSS and generated asset digests. Equal output keeps their keys.
+  emitted CSS and generated asset digests. Equal output keeps their keys. An
+  edit to a file of a
+  [stylesheet value](./mokly-vite-adapter-styles.md#stylesheet-values) also moves
+  the key of each module that imports the value.
 - An edit to a referenced resource recomputes the documents that reference
   it and clears their resource evidence.
 - A configuration change reloads the configuration under the
@@ -70,8 +73,9 @@ inputs changes, and only then:
   module, or the closure of the preview file of the stories file's
   [Storybook folder](./mokly-storybook.md#storybook-folders), for a stories
   file;
-- the class map of a CSS Module in the closure. A stylesheet edit that keeps
-  every class map moves only stylesheet keys;
+- the class map of a CSS Module in the closure. An edit that keeps every
+  class map of a stylesheet that modules only apply moves only stylesheet keys;
+- the files of each stylesheet value that a closure module imports;
 - the path or title of a definition that a closure module exports or
   declares, also when an entry module only re-exports it;
 - the [story registration](./mokly-sidecar-definitions.md#story-registrations)

@@ -32,6 +32,7 @@ export async function compileViteGraph(
   const { recipe, children, mocks, renderers } = await withViteConfigResolution(
     input.lookup,
     async () => {
+      await setup.stylesheetValues.refresh(setup.server.environments.ssr!);
       const mocks = await prepareStorybookMocks(
         setup.server.environments.ssr!,
         input,
@@ -44,6 +45,7 @@ export async function compileViteGraph(
         imports,
         version,
         setup.pluginReports,
+        setup.stylesheetValues,
         setup.snapshot?.files,
         entry.deferred,
       );
@@ -70,6 +72,7 @@ export async function compileViteGraph(
     paths,
     input.files,
     input.entryImports,
+    (id) => setup.stylesheetValues.files(id),
     mocks?.codeSources,
   );
   await verifyViteInputs(input);

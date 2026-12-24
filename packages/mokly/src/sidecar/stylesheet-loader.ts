@@ -11,7 +11,7 @@ import { cssModuleSource } from "./virtual-modules.js";
 /** Marks the imports of the code that `stylesheetLoader` generates. */
 const generated = Symbol("mokly-css");
 
-/** The namespace that owns an import, also for a stylesheet in the file namespace. */
+/** The namespace that owns an import. The generated code of a stylesheet has its own. */
 export function generatedNamespace(
   args: Pick<OnResolveArgs, "namespace" | "pluginData">,
 ): string {

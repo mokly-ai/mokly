@@ -69,11 +69,15 @@ stylesheet both ways. The document then gets the CSS of the import without the
 query. Each other query, such as `?v=1`, leaves the import a stylesheet import.
 Mokly's `"empty"` opt-outs do not change a value.
 
-The file and each file that its transform reads are inputs of the importing
-module. An edit to one of them renders the documents of that module again. The
-text of an `?inline` import follows the import and `composes` resolution and
-the [confinement rules](./mokly-sidecar-modules.md#source-and-dependency-files)
-of a delivered stylesheet, and its CSS Modules names are the same names.
+The file and each file that Vite reads into the value are inputs of the
+importing module only. The code of a value can import a module, for example
+through a plugin. That module counts as an import of the importing module. The
+text of an `?inline` import follows the import and `composes` resolution, the
+CSS Modules names, and the
+[confinement rules](./mokly-sidecar-modules.md#source-and-dependency-files) of a
+delivered stylesheet. A `url()` that selects a local file is relative to the
+folder of the stylesheet. Decision: rejected was Vite's own URL there, because
+it can hold the path of the checkout.
 
 Decision: the query decides, because Vite applies no CSS for exactly these
 queries. Rejected: a stylesheet import for each query, because the component

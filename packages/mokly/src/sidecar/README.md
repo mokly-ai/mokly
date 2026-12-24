@@ -479,9 +479,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the folder pass waits until `ServeEditPaths.finish` succeeds. A failure of
   either recorder withholds the marker. `moduleGraph` in
   [`src/sidecar/bundle-graph.ts`](./bundle-graph.ts) also uses `MetafileEdges`,
-  which maps a `mokly-css:` edge to its physical stylesheet and follows a
-  style wrapper to its first import, the wrapped module. Its `repeated` finds
-  a stylesheet that both forms reach, so the graph lists that file once. Mokly's own
+  which follows a style wrapper to its first import, the wrapped module. Mokly's own
   authoring, JSX, and entry modules need no lookup. For each authored bare
   import with a readable configuration chain, `ServeEditPaths` in
   [`src/sidecar/serve-edit-paths.ts`](./serve-edit-paths.ts) stages the
@@ -985,7 +983,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   records one fetch for each URL and importer, and whether each import is static
   or dynamic. `viteGraph` lists the static imports of a module first, also
   through virtual modules and query variants. It lists each stylesheet whose
-  query gives a value in `valueImports`, apart from `imports`. `walkVite` walks each deferred
+  query gives a value in `valueImports`, apart from `imports`, with the files
+  that Vite read into the value.
+  [`vite-stylesheet-values.ts`](./vite-stylesheet-values.ts) holds these files.
+  Its `refresh` transforms a value again after an edit to one of them, so the
+  setup stays. `walkVite` walks each deferred
   renderer import of a folder graph after the other imports, one renderer at a
   time, with `walkRenderer`. `walkRenderer` stages the fetches and the edges of
   the branch of one renderer apart from the graph, and `walkVite` keeps them
@@ -1252,14 +1254,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
   class map and the inline CSS. A late `@import` that Vite drops is a failure.
-  A module's own `?inline` import uses the same resolver and confinement. For
-  it, `ViteCssTransform.importing` reports each file that the transform reads
-  to the module, and `clearStamp` removes the browser time stamp that Vite adds
-  to an asset URL after an earlier transform.
+  A module's own `?inline` import uses the same resolver and confinement
+  through `ViteCssTransform.runValue`. Both transforms compile a CSS Module
+  under its file without the query, so both give the same scoped names.
 - [`vite-css-paths.ts`](./vite-css-paths.ts) decides which files are Vite
   stylesheets and CSS Modules. `viteStylesheetValue` finds the queries for
   which Vite gives a value and applies no CSS. Its `ViteCssUrls` keeps each authored relative
   `url()` and rebases the URL of an inlined file onto the requested stylesheet.
+  Its `locate` gives a `url()` in a value the logical path of its file.
 
 ### Shared Rendering and Styles
 

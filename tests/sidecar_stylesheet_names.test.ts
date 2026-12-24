@@ -29,6 +29,7 @@ async function compile(
         ".": "./dist/styles.css",
         "./card": "./dist/card.module.css",
         "./button": "./dist/button.js",
+        "./script": "./dist/script.js",
       },
     }),
     "node_modules/plain/package.json": JSON.stringify({
@@ -38,6 +39,8 @@ async function compile(
     "node_modules/plain/main.css": ".plain { color: teal }",
     "node_modules/theme/dist/button.js":
       'import "./base"; import styles, { face } from "./card.module"; export default [styles.face, face].join();',
+    "node_modules/theme/dist/script.js":
+      'export default "script"; export const face = "named";',
     "node_modules/theme/dist/base.css": ".base { color: teal }",
     [theme]: ".theme { color: teal }",
     [card]: ".face { color: teal }",
@@ -136,10 +139,23 @@ test("a dependency's extensionless imports of stylesheets keep their CSS Module 
 test("one stylesheet imported by two names is one module", async (context) => {
   const compiled = await compile(
     await fixture(context),
-    'import first from "./local"; import second from "./local.css"; const value = [first, second];',
+    'import first from "./local"; import second from "./local.css"; const value = [first, first === second];',
   );
-  assert.deepEqual(compiled.value, [{}, {}]);
+  assert.deepEqual(compiled.value, [{}, true]);
   assert.deepEqual(compiled.paths, ["entry.mjs", "local.css"]);
+});
+
+test("a stylesheet name that selects a script gives the exports of the script", async (context) => {
+  const compiled = await compile(
+    await fixture(context),
+    'import base, { face } from "theme.css"; const value = [base, face];',
+    { aliases: { "theme.css": "theme/script" } },
+  );
+  assert.deepEqual(compiled.value, ["script", "named"]);
+  assert.deepEqual(compiled.imports["entry.mjs"], [
+    "node_modules/theme/dist/script.js",
+  ]);
+  assert.deepEqual(compiled.cssModules, []);
 });
 
 test("an authored import of a reserved runtime path fails", async (context) => {

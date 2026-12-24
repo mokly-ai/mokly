@@ -189,7 +189,7 @@ export function consumerPlugins(
               args.resolveDir,
               file,
             );
-            return { path: file, namespace: "mokly-css" };
+            return { path: file };
           } catch (error) {
             return { errors: [{ text: detail(error) }] };
           }
@@ -252,9 +252,6 @@ export function consumerPlugins(
         };
         for (const filter of resolveFilters)
           build.onResolve({ filter }, resolve);
-        build.onLoad({ filter: /.*/, namespace: "mokly-css" }, (args) =>
-          stylesheet(args.path),
-        );
       },
     },
   ];

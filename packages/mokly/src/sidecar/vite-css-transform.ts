@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import type { Plugin, ResolvedConfig, Rollup } from "vite";
+import type { Plugin, ResolvedConfig } from "vite";
 
 import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
@@ -8,10 +8,12 @@ import { fileDigest, metadataDigest } from "./file-digests.js";
 import { metadataPath } from "./resolution-inputs.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
+import { invalidateViteModule } from "./vite-invalidation.js";
 import { viteMetadata } from "./vite-metadata.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
 import type { ViteSetup } from "./vite-setup.js";
+import { ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import { viteFile } from "./vite-urls.js";
 
 export interface ViteStylesheetSnapshot {
@@ -20,11 +22,6 @@ export interface ViteStylesheetSnapshot {
   dependencies: Map<string, string | null>;
   ownerAliasManifests: ReadonlyMap<string, string | null>;
 }
-
-type ImportContext = Pick<
-  Rollup.TransformPluginContext,
-  "addWatchFile" | "environment"
->;
 
 class InlineStylesheet {
   readonly file: string;
@@ -59,26 +56,39 @@ class InlineStylesheet {
 /** Only the current inline request can use the native stylesheet hooks. */
 export class ViteCssTransform {
   active: InlineStylesheet | undefined;
-  private readonly imports = new AsyncLocalStorage<ImportContext>();
+  readonly values = new ViteStylesheetValues();
+  private readonly value = new AsyncLocalStorage<InlineStylesheet>();
 
-  /** Run Vite's own transform of a stylesheet that a module imports for its text. */
-  importing<T>(context: ImportContext, transform: () => T): T {
-    return this.imports.run(context, transform);
+  /** The stylesheet whose native transform runs, for its lookups. */
+  get current(): InlineStylesheet | undefined {
+    return this.active ?? this.value.getStore();
   }
 
-  /** Record a file that the current transform reads through an import. */
-  async read(id: string, importer?: string): Promise<void> {
-    if (this.active) return this.active.read(id, importer);
-    const file = viteFile(id);
-    if (file) this.imports.getStore()?.addWatchFile(file);
-  }
-
-  /** Vite adds the time of an earlier transform to an asset URL, for a browser. */
-  clearStamp(file: string): void {
-    const environment = this.imports.getStore()?.environment;
-    if (environment?.mode !== "dev") return;
-    for (const module of environment.moduleGraph.getModulesByFile(file) ?? [])
-      module.lastHMRTimestamp = 0;
+  /** Run Vite's transform of a stylesheet that a module imports for its text. */
+  async runValue<T>(
+    id: string,
+    config: ResolvedConfig,
+    input: ViteInputs,
+    transform: (stylesheet: InlineStylesheet) => Promise<T>,
+  ): Promise<T> {
+    const file = await input.paths.resolve(viteFile(id)!);
+    const stylesheet = new InlineStylesheet(
+      file,
+      config,
+      input,
+      input.paths.name(file),
+    );
+    const result = await this.value.run(stylesheet, () =>
+      transform(stylesheet),
+    );
+    const reads = new Set<string>();
+    for (const read of stylesheet.imports.keys()) {
+      const confined = await input.paths.resolve(read);
+      if (!input.files.has(confined)) await recordViteInput(input, confined);
+      reads.add(confined);
+    }
+    this.values.record(id, reads, input.files);
+    return result;
   }
 
   forId(id: string): InlineStylesheet | undefined {
@@ -194,7 +204,7 @@ export class ViteCssTransform {
       const graph = server.environments.ssr!.moduleGraph;
       const delivered = graph.getModuleById(active.id);
       // A module can import the same id with `?inline`, for Vite's own text.
-      if (delivered) graph.invalidateModule(delivered);
+      if (delivered) invalidateViteModule(graph, delivered);
     }
   }
 }

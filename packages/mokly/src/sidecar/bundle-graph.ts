@@ -25,7 +25,7 @@ export function moduleGraph(
     return named.logical;
   };
   const modules: Module[] = Object.keys(metafile.inputs)
-    .filter((file) => !edges.own(file) && !edges.repeated(file))
+    .filter((file) => !edges.own(file))
     .map((file) => ({
       path: name(file),
       imports: edges.imports(file).map(name),

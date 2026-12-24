@@ -22,7 +22,8 @@ path: string,
 imports: Array<string>,
 /**
  * The stylesheets that this module imports for a value, with a Vite query such as
- * `?raw`. `imports` names a stylesheet only when another import applies its CSS.
+ * `?raw`, and the files that Vite reads into the value. `imports` names a
+ * stylesheet only when another import applies its CSS.
  */
 valueImports?: Array<string>,
 /**
