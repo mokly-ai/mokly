@@ -16,6 +16,8 @@ pub(crate) struct InputStamp {
     pub(crate) storybook_setups: BTreeMap<PathBuf, Option<PathBuf>>,
     pub(crate) memberships: BTreeMap<PathBuf, Option<BTreeSet<PathBuf>>>,
     pub(crate) files: BTreeMap<PathBuf, Option<String>>,
+    /// Module candidates that reach no file, also through a link.
+    pub(crate) absent: BTreeSet<PathBuf>,
     pub(crate) unretained: BTreeMap<PathBuf, Option<String>>,
     pub(crate) projections: BTreeMap<PathBuf, Option<Option<Node>>>,
     pub(crate) physical: BTreeMap<PathBuf, Option<Option<PathBuf>>>,
@@ -118,7 +120,13 @@ impl InputStamp {
                 size_of_val(path) + path.capacity() + size_of_val(file) + file_bytes
             })
             .sum();
+        let absent: usize = self
+            .absent
+            .iter()
+            .map(|path| size_of_val(path) + path.capacity())
+            .sum();
         (files + directories + memberships + assets + projections + physical + vite_env + previews)
+            .saturating_add(absent)
             .saturating_mul(2)
     }
 
@@ -161,6 +169,7 @@ impl InputStamp {
         let Self {
             memberships,
             files,
+            absent,
             unretained,
             projections,
             physical,
@@ -180,6 +189,10 @@ impl InputStamp {
             && selections_current(tree, storybook_setups, FileKind::Directory)
             && files.iter().filter(|(path, _)| !dependency(path)).all(file)
             && files.iter().filter(|(path, _)| dependency(path)).all(file)
+            && absent.iter().all(|path| {
+                tree.project(path)
+                    .is_ok_and(|node| node.is_none_or(|node| node.kind != FileKind::File))
+            })
             && unretained
                 .iter()
                 .all(|(path, hash)| tree.digest_unretained(path).ok() == *hash)

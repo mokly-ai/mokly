@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
+use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_graph::types::RenderGenerationMock;
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::observer::{Observer, ObserverMock};
@@ -20,10 +21,14 @@ fn at(seconds: u64) -> SystemTime {
 }
 
 fn generation() -> Unimock {
+    generation_of(catalogue())
+}
+
+fn generation_of(catalogue: PreparedCatalogue) -> Unimock {
     Unimock::new((
         RenderGenerationMock::catalogue
             .next_call(matching!())
-            .returns(catalogue()),
+            .returns(catalogue),
         RenderGenerationMock::stylesheet_directories
             .next_call(matching!())
             .returns(vec![]),
@@ -53,6 +58,13 @@ fn modified(time: Option<SystemTime>) -> impl Clause {
     ObserversMock::modified
         .each_call(matching!((path) if *path == Path::new("/repo/src/new.ts")))
         .returns(time)
+}
+
+/// `src/new.ts` names the file at `path`.
+fn identity(path: &'static str) -> impl Clause {
+    ObserversMock::identity
+        .each_call(matching!((alias) if *alias == Path::new("/repo/src/new.ts")))
+        .returns(Some(path.into()))
 }
 
 fn replayed(events: Arc<Mutex<Vec<Event>>>) -> impl Clause {
@@ -93,13 +105,62 @@ fn files_changed_from_the_margin_before_the_start_until_now_replay_once() {
         } else {
             Unimock::new((observes(), replace))
         });
-        let factory = Unimock::new((clock(at(100), at(110)), modified(time)));
+        let clock = clock(at(100), at(110));
+        let factory = if replays {
+            Unimock::new((clock, modified(time), identity("/repo/src/new.ts")))
+        } else {
+            Unimock::new((clock, modified(time)))
+        };
         let watch = watch(observer, factory);
         watch.begin();
         let candidate = watch.candidate(&prepared("specs", generation())).unwrap();
         assert!(!candidate.recheck);
         let expected: Vec<_> = replays.then(changed).into_iter().collect();
         assert_eq!(*events.lock().unwrap(), expected, "{time:?}");
+    }
+}
+
+#[test]
+fn an_unobserved_alias_replays_unless_its_real_file_reports_the_change() {
+    for (real, watched, replays) in [
+        ("/repo/lib/new.ts", true, vec![]),
+        ("/repo/lib/new.ts", false, vec![changed()]),
+        ("/repo/specs/pruned/new.ts", true, vec![changed()]),
+    ] {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let clauses = (
+            ObserverMock::observes
+                .each_call(matching!(_))
+                .answers(&|_, directory| {
+                    ![Path::new("/repo/src"), Path::new("/repo/specs/pruned")].contains(&directory)
+                }),
+            ObserverMock::replace
+                .next_call(matching!(_))
+                .returns(Ok(())),
+        );
+        let observer = Arc::new(if replays.is_empty() {
+            Unimock::new(clauses)
+        } else {
+            Unimock::new((clauses, replayed(events.clone())))
+        });
+        let factory = Unimock::new((
+            clock(at(100), at(110)),
+            modified(Some(at(105))),
+            identity(real),
+        ));
+        let watch = watch(observer, factory);
+        watch.begin();
+        let mut catalogue = catalogue();
+        if watched {
+            catalogue
+                .model
+                .sources
+                .push(real.trim_start_matches("/repo/").into());
+        }
+        watch
+            .candidate(&prepared("specs", generation_of(catalogue)))
+            .unwrap();
+        assert_eq!(*events.lock().unwrap(), replays, "{real} watched={watched}");
     }
 }
 
@@ -118,6 +179,7 @@ fn covered_new_roots_replay_into_the_new_observer() {
             .returns(Ok(next.clone())),
         ObserversMock::now.next_call(matching!()).returns(at(110)),
         modified(Some(at(105))),
+        identity("/repo/src/new.ts"),
     ));
     let watch = watch(active, factory);
     watch.begin();
@@ -147,6 +209,7 @@ fn an_uncovered_candidate_replays_only_after_its_second_preparation() {
             .returns(Ok(next.clone())),
         clock(at(120), at(130)),
         modified(Some(at(125))),
+        identity("/repo/src/new.ts"),
     ));
     let watch = watch(active, factory);
     let mut candidate = watch.candidate(&prepared("next", generation())).unwrap();
@@ -173,6 +236,7 @@ fn an_equal_candidate_still_replays_a_file_changed_during_its_preparation() {
         clock(at(100), at(110)),
         clock(at(200), at(210)),
         modified(Some(at(205))),
+        identity("/repo/src/new.ts"),
     ));
     let watch = watch(observer, factory);
     watch.begin();

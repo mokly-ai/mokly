@@ -100,6 +100,15 @@ witnesses. A late digest cannot overwrite an observed digest. A byte-range
 witness keeps its range and is checked against that late whole-file baseline
 without claiming an observed whole-file read.
 
+`absent` lists the candidates of
+[path requests](./mokly-imported-styles-postcss.md#path-requests-of-synchronous-requires)
+that gave no file, when Node's own lookup found none. It names the candidates
+before the selected source, those of Node included, or every candidate when
+none is a file. The core keeps them as private stylesheet evidence and as exact
+Serve watch inputs. A stylesheet bundle is not reused when one of them is a
+file, also through a link. They never enter the catalogue source inventory. Other lookups send no
+absent candidate.
+
 The core maps module evidence through the selected source and dependency roots
 for each side. Base source witnesses compare with the pinned Git bytes. They
 never use a head source baseline. Module evidence does not add installed

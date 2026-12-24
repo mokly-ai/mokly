@@ -36,6 +36,7 @@ pub(super) fn definitions() -> Definitions {
     }
 }
 
+/// Only a watching runtime lists a directory, so the mocks skip their call-count check.
 pub(super) fn tree(changed: Arc<AtomicBool>) -> Arc<dyn SourceTree> {
     let read = |path: &Path, changed: bool| match path.file_name().unwrap().to_str().unwrap() {
         "theme.module.css" => b".token {color:red}".to_vec(),
@@ -43,7 +44,7 @@ pub(super) fn tree(changed: Arc<AtomicBool>) -> Arc<dyn SourceTree> {
         _ => b"old".to_vec(),
     };
     let content = changed.clone();
-    Arc::new(Unimock::new((
+    let tree = Unimock::new((
         SourceTreeMock::project
             .each_call(matching!(_))
             .answers(&|_, path| {
@@ -63,6 +64,9 @@ pub(super) fn tree(changed: Arc<AtomicBool>) -> Arc<dyn SourceTree> {
                     kind,
                 }))
             }),
+        SourceTreeMock::children
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok(vec![])),
         SourceTreeMock::read
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, path| {
@@ -79,7 +83,8 @@ pub(super) fn tree(changed: Arc<AtomicBool>) -> Arc<dyn SourceTree> {
             .each_call(matching!(_, _))
             .answers(&|_, _, _| Ok(()))
             .at_least_times(0),
-    )))
+    ));
+    Arc::new(tree.no_verify_in_drop())
 }
 
 pub(super) fn config(postcss: bool) -> ResolvedConfig {
@@ -122,9 +127,9 @@ pub(super) fn base_side() -> Arc<BaseSide> {
     })
 }
 
-/// A head runtime that reads no source and records each pool request. Its pool answers one plain
-/// bundle whose renderer imports no stylesheet. A side may skip the dependency tree, and an
-/// attempt may release no context, so the mocks skip their call-count check.
+/// A head runtime whose source and dependency trees hold no file. It records each pool request.
+/// Its pool answers one plain bundle whose renderer imports no stylesheet. A side may skip a
+/// tree, and an attempt may release no context, so the mocks skip their call-count check.
 pub(super) fn head(calls: Arc<Mutex<Vec<Call>>>) -> Runtime {
     let pool = Unimock::new((
         PoolMock::request
@@ -158,15 +163,17 @@ pub(super) fn head(calls: Arc<Mutex<Vec<Call>>>) -> Runtime {
             .returns(()),
     ))
     .no_verify_in_drop();
-    let dependencies = Unimock::new(
-        SourceTreeMock::project
-            .each_call(matching!(_))
-            .answers(&|_, _| Ok(None)),
-    )
-    .no_verify_in_drop();
+    let empty = || {
+        let tree = Unimock::new(
+            SourceTreeMock::project
+                .each_call(matching!(_))
+                .answers(&|_, _| Ok(None)),
+        );
+        Arc::new(tree.no_verify_in_drop())
+    };
     Runtime::new(
-        Arc::new(Unimock::new(())),
-        Arc::new(dependencies),
+        empty(),
+        empty(),
         Arc::new(Unimock::new(())),
         Arc::new(pool),
         Arc::new(Unimock::new(())),
