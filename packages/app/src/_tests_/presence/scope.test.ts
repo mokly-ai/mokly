@@ -4,8 +4,15 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
 import { act, render } from "@testing-library/react";
+import type { DetachedWindowAPI } from "happy-dom";
 
 import type { ClientEvent, PresenceLocation } from "../../api/types";
+import {
+  branchPath,
+  pullRequestPath,
+  referencePath,
+} from "../../navigation/paths";
+import { screenPath } from "../../navigation/viewer-path";
 import type { ViewerUrlState } from "../../viewer/selection";
 
 import { place, tab } from "./fixture";
@@ -17,6 +24,8 @@ import {
   signedIn,
   startPublication,
 } from "./scope-fixture";
+
+declare const happyDOM: DetachedWindowAPI;
 
 function places(events: readonly ClientEvent[]) {
   return events.flatMap((event) =>
@@ -150,10 +159,24 @@ test("a reader without member access takes no part on the project's pages", asyn
   );
 });
 
-test("an agent branch reports the publication it shows and clears it when live screens take over", async () => {
+test("an agent branch reports the shown commit under its own name and clears the place when live screens take over", async (t) => {
   const { madeOf, pages, agentPage, presenceOf } = await loaded;
   const go = mock.fn<(next: ViewerUrlState, push: boolean) => void>();
   const open = mock.fn<(href: string) => void>();
+  const { workspaceSlug, slug } = agentProject;
+  const branch = "jo/london-1234";
+  const commit = startPublication.headSha;
+  const previous = window.location.href;
+  t.after(() => happyDOM.setURL(previous));
+  happyDOM.setURL(
+    "https://app.example" +
+      referencePath(
+        workspaceSlug,
+        slug,
+        { kind: "branch", name: branch },
+        commit,
+      ),
+  );
   const view = render(
     pages(
       "acme/agent-project",
@@ -163,7 +186,7 @@ test("an agent branch reports the publication it shows and clears it when live s
   const [held] = madeOf(agentProject.id);
   const presence = presenceOf(agentProject.id);
   if (!held || !presence) throw new Error("the agent page holds no presence");
-  const target = place("specs/home", startPublication.id, { branch: "main" });
+  const target = place("specs/home", commit, { branch });
   act(() => held.socket.open(tab("maya-1", "maya", { location: target })));
   act(() => presence.goTo("maya"));
   assert.deepEqual(
@@ -187,6 +210,29 @@ test("an agent branch reports the publication it shows and clears it when live s
   );
   assert.equal(open.mock.callCount(), 0);
 
+  for (const [location, path] of [
+    [
+      { ...target, branch: "main", pullRequest: 7 },
+      pullRequestPath(workspaceSlug, slug, 7),
+    ],
+    [
+      { ...target, branch: "jo/live", commit: null },
+      branchPath(workspaceSlug, slug, "jo/live"),
+    ],
+  ] as const) {
+    act(() =>
+      held.socket.hear({ type: "location", connection: "maya-1", location }),
+    );
+    act(() => presence.goTo("maya"));
+    const href = open.mock.calls.at(-1)?.arguments[0];
+    assert.notEqual(href, undefined);
+    const arrived = new URL(href ?? "", window.location.href);
+    assert.equal(arrived.pathname, screenPath(path, "specs/home"));
+    assert.equal(arrived.searchParams.get("commit"), location.commit);
+  }
+  assert.equal(go.mock.callCount(), 1);
+  assert.equal(open.mock.callCount(), 2);
+
   view.rerender(
     pages(
       "acme/agent-project",
@@ -195,8 +241,8 @@ test("an agent branch reports the publication it shows and clears it when live s
   );
   assert.deepEqual(places(held.socket.sent), [
     {
-      publication: "start-publication",
-      branch: "jo/london-1234",
+      commit,
+      branch,
       pullRequest: null,
       screenPath: null,
       viewport: "both",

@@ -8645,13 +8645,13 @@
         ]
       }
     },
-    "/v1/projects/{projectId}/publications/{publicationId}/threads": {
+    "/v1/projects/{projectId}/threads": {
       "get": {
         "tags": [
           "Review"
         ],
-        "summary": "List the threads in the scope of a publication.",
-        "description": "Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.",
+        "summary": "List the threads in the scope of a branch or pull request.",
+        "description": "Supply exactly one of `branch` and `pullRequest`. Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.",
         "operationId": "listThreads",
         "parameters": [
           {
@@ -8664,12 +8664,25 @@
             }
           },
           {
-            "name": "publicationId",
-            "in": "path",
-            "required": true,
+            "name": "branch",
+            "in": "query",
+            "description": "Branch name. Supply exactly one of this and `pullRequest`.",
+            "required": false,
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "maxLength": 2048,
+              "minLength": 1
+            }
+          },
+          {
+            "name": "pullRequest",
+            "in": "query",
+            "description": "Pull request number. Supply exactly one of this and `branch`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
             }
           },
           {
@@ -8784,9 +8797,7 @@
           "unauthenticated",
           "validation-failed"
         ]
-      }
-    },
-    "/v1/projects/{projectId}/threads": {
+      },
       "post": {
         "tags": [
           "Review"
@@ -11118,21 +11129,21 @@
         "type": "object",
         "description": "The original screen, view and part of a thread.",
         "required": [
-          "publicationId",
+          "commit",
           "screenPath",
           "viewport",
           "colorScheme",
           "part"
         ],
         "properties": {
-          "publicationId": {
+          "commit": {
             "type": "string",
-            "format": "uuid",
-            "description": "Publication where the thread started."
+            "description": "Full lowercase SHA of the commit where the thread started.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           },
           "screenPath": {
             "$ref": "#/components/schemas/EntryPath",
-            "description": "Entry path of the screen in the origin publication."
+            "description": "Entry path of the screen at that commit."
           },
           "stepIndex": {
             "type": "integer",
@@ -11716,6 +11727,7 @@
         "type": "object",
         "required": [
           "name",
+          "headSha",
           "latestPublicationId",
           "newestPublication",
           "newestBuild",
@@ -11724,6 +11736,14 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "headSha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Observed head commit, or null without a provider observation.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           },
           "latestPublicationId": {
             "type": [
@@ -13066,10 +13086,15 @@
         "type": "object",
         "description": "Start a thread with its first comment.",
         "required": [
+          "reference",
           "anchor",
           "body"
         ],
         "properties": {
+          "reference": {
+            "$ref": "#/components/schemas/ViewSandboxReference",
+            "description": "The branch or pull request where the thread starts."
+          },
           "anchor": {
             "$ref": "#/components/schemas/Anchor",
             "description": "The screen, view and part where the thread starts."
@@ -15164,7 +15189,7 @@
                 "oneOf": [
                   {
                     "$ref": "#/components/schemas/PresenceLocation",
-                    "description": "The current place, or null when no publication is open."
+                    "description": "The current place, or null when the page shows no screens."
                   },
                   {
                     "type": "null"
@@ -15265,16 +15290,28 @@
       },
       "PresenceFrame": {
         "type": "object",
-        "description": "The identity of one frame in one publication.",
+        "description": "The identity of one frame in the shown screens.",
         "required": [
-          "publication",
+          "commit",
+          "branch",
           "screenPath",
           "colorScheme"
         ],
         "properties": {
-          "publication": {
-            "$ref": "#/components/schemas/PublicationId",
-            "description": "The publication that owns the frame."
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit of the shown screens, or null when they have no commit.",
+            "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?(?![\\s\\S])"
+          },
+          "branch": {
+            "type": "string",
+            "description": "The branch shown in the reader's bar, in 1 to 255 UTF-8 bytes without control characters.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])"
           },
           "screenPath": {
             "$ref": "#/components/schemas/PresencePath",
@@ -15301,7 +15338,7 @@
         "type": "object",
         "description": "The place shown in the reader's bar and catalogue.",
         "required": [
-          "publication",
+          "commit",
           "branch",
           "pullRequest",
           "screenPath",
@@ -15309,9 +15346,13 @@
           "colorScheme"
         ],
         "properties": {
-          "publication": {
-            "$ref": "#/components/schemas/PublicationId",
-            "description": "The publication that the reader has open."
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit of the shown screens, or null when they have no commit.",
+            "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?(?![\\s\\S])"
           },
           "branch": {
             "type": "string",
@@ -15539,6 +15580,7 @@
           "visibility",
           "requireApproval",
           "canAdmin",
+          "canComment",
           "publishingAllowed",
           "automaticBuilds",
           "repositoryConnected",
@@ -15587,6 +15629,10 @@
           },
           "canAdmin": {
             "type": "boolean"
+          },
+          "canComment": {
+            "type": "boolean",
+            "description": "True when the caller has project member access. A bearer also needs `reviews:write`."
           },
           "publishingAllowed": {
             "type": "boolean",
@@ -15728,6 +15774,7 @@
           "visibility",
           "requireApproval",
           "canAdmin",
+          "canComment",
           "publishingAllowed",
           "automaticBuilds",
           "repositoryConnected",
@@ -15778,6 +15825,10 @@
           },
           "canAdmin": {
             "type": "boolean"
+          },
+          "canComment": {
+            "type": "boolean",
+            "description": "True when the caller has project member access. A bearer also needs `reviews:write`."
           },
           "publishingAllowed": {
             "type": "boolean",
@@ -15853,7 +15904,6 @@
           "catalogueUrl",
           "reviewId",
           "changes",
-          "canComment",
           "pullRequest"
         ],
         "properties": {
@@ -15941,10 +15991,6 @@
           "changes": {
             "$ref": "#/components/schemas/Changes"
           },
-          "canComment": {
-            "type": "boolean",
-            "description": "True when the caller has member access and the publication is ready and unexpired.\nThe stored pull request state must be neither closed nor merged.\nA bearer also needs `reviews:write`."
-          },
           "pullRequest": {
             "oneOf": [
               {
@@ -15958,11 +16004,6 @@
           }
         },
         "additionalProperties": false
-      },
-      "PublicationId": {
-        "type": "string",
-        "format": "uuid",
-        "description": "An immutable publication or upload attempt identifier."
       },
       "PublicationPullRequest": {
         "type": "object",
@@ -16104,6 +16145,7 @@
           "title",
           "author",
           "branch",
+          "headSha",
           "fork",
           "state",
           "url",
@@ -16129,6 +16171,14 @@
           },
           "branch": {
             "type": "string"
+          },
+          "headSha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Observed head commit, or null when the observation has no head.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           },
           "fork": {
             "type": "boolean",
@@ -17095,10 +17145,10 @@
         "required": [
           "id",
           "branch",
+          "pullRequest",
           "anchor",
           "state",
           "readOnly",
-          "originExpired",
           "version",
           "authorId",
           "authorName",
@@ -17115,6 +17165,15 @@
           "branch": {
             "type": "string",
             "description": "Branch of the thread's scope."
+          },
+          "pullRequest": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Pull request of the thread's scope, or null for a branch thread.",
+            "minimum": 1
           },
           "anchor": {
             "$ref": "#/components/schemas/Anchor",
@@ -17143,10 +17202,6 @@
               }
             ],
             "description": "The stored pull request state when it makes the thread read-only. Null otherwise."
-          },
-          "originExpired": {
-            "type": "boolean",
-            "description": "Whether the original publication has expired."
           },
           "version": {
             "type": "integer",
@@ -17570,11 +17625,12 @@
                   "branch"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
-            "description": "An open pull request from the project's repository.",
+            "description": "A pull request from the project's repository.",
             "required": [
               "number",
               "kind"
@@ -17591,10 +17647,11 @@
                   "pull-request"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           }
         ],
-        "description": "The branch or pull request that a view sandbox shows."
+        "description": "A reference to a branch or pull request of the project."
       },
       "Viewport": {
         "type": "string",

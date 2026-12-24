@@ -120,7 +120,7 @@ export function shownView(
  * the same way, such as to Light on a screen without a dark view.
  */
 export function screenAnchor(
-  publicationId: string,
+  commit: string,
   screenPath: string,
   wanted: CommentView,
   views: CommentEntry["views"],
@@ -130,7 +130,7 @@ export function screenAnchor(
     Number(view.colorScheme === wanted.colorScheme);
   const [nearest = wanted] = [...views].sort((a, b) => rank(b) - rank(a));
   return {
-    publicationId,
+    commit,
     screenPath,
     viewport: nearest.viewport,
     colorScheme: nearest.colorScheme,

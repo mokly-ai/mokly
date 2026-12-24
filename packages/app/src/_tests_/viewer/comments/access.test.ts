@@ -15,6 +15,7 @@ const reviewed: Project = {
   ...privateProject,
   visibility: "public",
   canAdmin: false,
+  canComment: false,
   canStartAgents: false,
 };
 

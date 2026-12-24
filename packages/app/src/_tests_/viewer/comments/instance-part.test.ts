@@ -35,7 +35,7 @@ const innerKey =
 
 function picked(key: string): ThreadAnchor {
   return {
-    publicationId: "publication",
+    commit: "a".repeat(40),
     screenPath: "order",
     viewport: "desktop",
     colorScheme: "light",

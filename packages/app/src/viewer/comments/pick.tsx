@@ -24,13 +24,13 @@ export interface PickedParts {
   instance?: ThreadAnchor;
 }
 
-/** The anchor of a picked element in the shown publication. */
+/** The anchor of a picked element at the shown commit. */
 export function elementAnchor(
-  publicationId: string,
+  commit: string,
   element: ElementRef,
 ): ThreadAnchor {
   return {
-    publicationId,
+    commit,
     screenPath: element.screenPath,
     ...(element.stepIndex === undefined
       ? {}
@@ -144,13 +144,13 @@ export interface CommentPick {
  */
 export function useCommentPick(input: {
   handle: () => MoklyViewerHandle | null;
-  publicationId: string | undefined;
+  commit: string | undefined;
   detail: DetailSource | undefined;
   titles: ReadonlyMap<string, string>;
   /** The screen and the publication, whose change drops the pick. */
   scope: string;
 }): CommentPick {
-  const { handle, publicationId, detail, titles } = input;
+  const { handle, commit, detail, titles } = input;
   const [picking, setPicking] = useState(false);
   const { value: record, change } = usePickRecord(input.scope);
   const own = useRef(false);
@@ -183,8 +183,8 @@ export function useCommentPick(input: {
       own.current = false;
       setPicking(false);
       handle()?.showPanel();
-      if (!("element" in event) || publicationId === undefined) return;
-      const element = elementAnchor(publicationId, event.element);
+      if (!("element" in event) || commit === undefined) return;
+      const element = elementAnchor(commit, event.element);
       const parts: PickedParts = { element };
       const pending = detail !== undefined;
       change(() => ({ parts, pending, choice: undefined }));
@@ -203,7 +203,7 @@ export function useCommentPick(input: {
         settle(undefined),
       );
     },
-    [handle, publicationId, detail, titles, change],
+    [handle, commit, detail, titles, change],
   );
   const picked = record?.parts;
   const choice =

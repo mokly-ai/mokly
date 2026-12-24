@@ -27,8 +27,7 @@ export function probeAnswer(
 
 /**
  * Decide whether the viewer shows comments, as `screen-comments-viewer.md`
- * gives it. Comments need a ready publication, because a thread needs an
- * origin publication on a branch, so a live view sandbox and the stage of an
+ * gives it. Comments stay on stored screens, so a live view sandbox and the stage of an
  * agent branch, which shows the screens of its start branch, have none. A
  * reader who is not signed in has no member access, and no list read runs for
  * one. Member access shows them: the project and the session reads prove it, and so does

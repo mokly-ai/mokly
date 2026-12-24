@@ -1,7 +1,7 @@
 import type { PresenceLocation, PresenceView } from "../api/types";
 
 import type { Person } from "./people";
-import { samePlace } from "./place";
+import { samePlace, sameScreens } from "./place";
 
 /**
  * How long Follow waits for a person whose tabs all left the reader's list:
@@ -39,7 +39,7 @@ export const notFollowing: Follow = { kind: "off" };
 
 /** The reader's side: their place, and whether their stage shows a section. */
 export interface ReaderSide {
-  /** Null while the page shows no publication; undefined while it resolves. */
+  /** Null while the page shows no screens; undefined while it resolves. */
   place: PresenceLocation | null | undefined;
   /** Whether the stage reported a section since the reader's place changed. */
   section: boolean;
@@ -60,7 +60,7 @@ const unchanged = (follow: Follow): FollowStep => ({ follow, commands: [] });
 /** The person's view, when it is a view of their place. */
 function placeView(leader: Person): PresenceView | undefined {
   const { location, view } = leader;
-  return location && view?.frame.publication === location.publication
+  return location && view && sameScreens(location, view.frame)
     ? view
     : undefined;
 }
@@ -69,7 +69,7 @@ function placeView(leader: Person): PresenceView | undefined {
  * Keep the reader in step with the person: open the person's place when the
  * reader is elsewhere and Follow has not opened it yet, then set the person's
  * view once the reader's stage shows a section of it. A person whose page
- * shows no publication moves nothing until it shows one.
+ * shows no screens moves nothing until it shows them.
  */
 function catchUp(
   follow: Following,
