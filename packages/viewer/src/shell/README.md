@@ -1090,7 +1090,8 @@ first to the status that replaces the button and then to the content, under
 the [recovery focus rule](../../../../docs/protocol/mokly-viewer.md#package-and-props).
 An element of the content that takes no focus yet claims the content's step
 when it comes first, so the other elements take none, and it takes focus once
-it can, while focus is still on nothing.
+it can, while focus is still on nothing. An element that does not show, such as
+a frame that the Frames filter hides, leaves the step to the next one.
 Frame sessions carry their source choices and stage refs, so
 geometry never reads package selectors. Each shell root
 owns one `frame_registry.tsx` instance, so frame

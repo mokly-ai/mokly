@@ -27,7 +27,23 @@ document.body.innerHTML = renderToStaticMarkup(
               },
             ],
           }}
+          inputChanges={[
+            {
+              after:
+                '{"label": "View details of the selected workspace member", "tone": "primary"}',
+              before: '{"label": "View"}',
+              colorScheme: "light",
+              instanceId: "details",
+              key: "details",
+              title: "Action",
+              viewport: "desktop",
+            },
+          ]}
           mark="data-workspace-evidence"
+          savedProps={{
+            after: `{"token": "${"a".repeat(80)}"}`,
+            before: '{"token": "a"}',
+          }}
         />
       }
     />

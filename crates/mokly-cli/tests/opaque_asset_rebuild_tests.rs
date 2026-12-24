@@ -80,6 +80,47 @@ async fn watched_asset_edits_publish_a_new_generation_before_the_completion_line
     );
 }
 
+#[tokio::test]
+async fn a_document_resource_stays_public_when_css_reads_it_through_a_workspace_link() {
+    let root = fixture();
+    let path = root.path();
+    fs::create_dir(path.join("specs/ui")).unwrap();
+    fs::create_dir(path.join("node_modules")).unwrap();
+    std::os::unix::fs::symlink(path.join("specs/ui"), path.join("node_modules/ui")).unwrap();
+    for (file, text) in [
+        ("specs/ui/shared.svg", "shared"),
+        ("specs/guide.md", "# Guide\n\n![Shared](./ui/shared.svg)\n"),
+        (
+            "css/main.css",
+            ".image{background:url('../node_modules/ui/shared.svg')}",
+        ),
+    ] {
+        fs::write(path.join(file), text).unwrap();
+    }
+    let serve = Serve::start(path, false).await;
+    let guide = get(&serve.host, "/static/mokly-generated/guide/index.html").await;
+    assert_eq!(guide.0, 200);
+    assert_eq!(
+        get(&serve.host, "/static/specs/ui/shared.svg").await,
+        (200, "shared".into())
+    );
+    serve.close().await;
+
+    let cache = Cache::new();
+    let build = Command::new(env!("CARGO_BIN_EXE_mokly"))
+        .args(["build", "--no-changes"])
+        .current_dir(path)
+        .envs(cache.environment())
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(build.status.code(), Some(0), "{build:?}");
+    assert_eq!(
+        fs::read_to_string(path.join("mokly-static/static/specs/ui/shared.svg")).unwrap(),
+        "shared"
+    );
+}
+
 fn fixture() -> TempDir {
     let root = TempDir::new().unwrap();
     fs::create_dir(root.path().join("specs")).unwrap();

@@ -85,3 +85,48 @@ for (const [workflow, deploy, close, deployName, reportName] of [
     );
   });
 }
+
+test("no trusted step takes its Cloudflare branch from the record check", () => {
+  // The record check unpacks an upload of the pull request job. When that
+  // upload takes the job over, it can set any output.
+  const confirmed = { outputs: { current: "true", branch: "pr-71" } };
+  const context: Record<string, Record<string, { outputs: unknown }>> = {
+    needs: {
+      check: { outputs: { number: "71", branch: "main" } },
+      "deploy-preview": { outputs: { branch: "pr-71" } },
+    },
+    steps: { open: confirmed, closed: confirmed, "still-closed": confirmed },
+  };
+  const read = (expression: string) =>
+    expression
+      .split(".")
+      .reduce<unknown>(
+        (value, name) => (value as Record<string, unknown>)[name],
+        context,
+      );
+  const branches = Object.entries(previewJobs).flatMap(([job, { steps }]) =>
+    steps.flatMap(({ name, env }) =>
+      env?.PREVIEW_BRANCH
+        ? [
+            [
+              `${job}: ${name}`,
+              env.PREVIEW_BRANCH.replace(
+                /\$\{\{ ([\w.-]+) \}\}/gu,
+                (_, expression: string) => String(read(expression)),
+              ),
+            ],
+          ]
+        : [],
+    ),
+  );
+  assert.deepEqual(Object.fromEntries(branches), {
+    "deploy-site: Deploy site preview": "pr-71",
+    "close-site: Delete Cloudflare Pages PR deployments": "pr-71",
+    "close-site: Mark preview inactive": "pr-71",
+    "deploy-preview: Deploy Mokly preview": "pr-71",
+    "close-preview: Delete Cloudflare Pages PR deployments": "pr-71",
+    "close-preview: Mark preview inactive": "pr-71",
+    "report: Report the site preview": "pr-71",
+    "report: Report the Mokly preview": "pr-71",
+  });
+});

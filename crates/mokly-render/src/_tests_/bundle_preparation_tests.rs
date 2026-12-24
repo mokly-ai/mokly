@@ -151,6 +151,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
         let params = bundle_inputs::params(&config, &[], &side);
         let previous = result(None, evidence());
         let state = Arc::new(BundleState {
+            plugin_sources: Vec::new(),
             package_imports: Default::default(),
             persistence_identity: None,
             repository: config.repo_root.clone(),

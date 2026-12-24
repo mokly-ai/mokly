@@ -15,6 +15,8 @@ use crate::{lookup_roots, paths, workspace_sources};
 pub trait ImportResolver: Send + Sync {
     /// Resolve an authored import to a repository-relative logical CSS path.
     fn resolve(&self, importer: &str, specifier: &str) -> Result<String>;
+    /// Resolve an import only when the workspace source rule replaces its built target.
+    fn workspace_source(&self, importer: &str, specifier: &str) -> Result<Option<String>>;
 }
 
 /// Relative CSS imports and Node-style package stylesheet entrypoints.
@@ -27,8 +29,26 @@ pub struct SourceResolver {
     pub settings: Resolution,
 }
 
+/// A resolved logical path, and whether the workspace source rule selected it.
+struct Selected {
+    path: String,
+    source: bool,
+}
+
 impl ImportResolver for SourceResolver {
     fn resolve(&self, importer: &str, specifier: &str) -> Result<String> {
+        self.select(importer, specifier)
+            .map(|selected| selected.path)
+    }
+
+    fn workspace_source(&self, importer: &str, specifier: &str) -> Result<Option<String>> {
+        let selected = self.select(importer, specifier)?;
+        Ok(selected.source.then_some(selected.path))
+    }
+}
+
+impl SourceResolver {
+    fn select(&self, importer: &str, specifier: &str) -> Result<Selected> {
         let failure = |package| match package {
             Some(package) => CssError::WorkspaceImport {
                 stylesheet: importer.into(),
@@ -51,8 +71,8 @@ impl ImportResolver for SourceResolver {
         let relative = (!aliased)
             .then(|| paths::resolve(&relative_source, &specifier))
             .flatten();
-        if let Some(path) = relative.as_deref().and_then(|path| self.file(path, None)) {
-            return Ok(path);
+        if let Some(selected) = relative.as_deref().and_then(|path| self.file(path, None)) {
+            return Ok(selected);
         }
         if specifier.starts_with('.') || specifier.starts_with('/') {
             return Err(failure(None));
@@ -105,18 +125,18 @@ impl ImportResolver for SourceResolver {
                     if let Some(target) = exports.resolve(&subpath, &self.settings)
                         && target.starts_with("./")
                         && let Some(path) = paths::resolve(&format!("{base}/package.json"), &target)
-                        && let Some(path) = file(&path)
+                        && let Some(selected) = file(&path)
                     {
-                        return Ok(path);
+                        return Ok(selected);
                     }
                     continue;
                 }
                 if subpath == "." {
                     for main in package.mains {
                         if let Some(path) = paths::resolve(&format!("{base}/package.json"), &main)
-                            && let Some(path) = file(&path)
+                            && let Some(selected) = file(&path)
                         {
-                            return Ok(path);
+                            return Ok(selected);
                         }
                     }
                 }
@@ -126,15 +146,13 @@ impl ImportResolver for SourceResolver {
             } else {
                 format!("{base}/{}", subpath.trim_start_matches("./"))
             };
-            if let Some(path) = file(&path) {
-                return Ok(path);
+            if let Some(selected) = file(&path) {
+                return Ok(selected);
             }
         }
         Err(failure(missing_package))
     }
-}
 
-impl SourceResolver {
     fn alias(&self, specifier: &str) -> (String, bool) {
         if let Some((name, replacement)) = self
             .settings
@@ -159,7 +177,7 @@ impl SourceResolver {
         .then_some(node.identity)
     }
 
-    fn file(&self, path: &str, workspace: Option<(&str, &Path)>) -> Option<String> {
+    fn file(&self, path: &str, workspace: Option<(&str, &Path)>) -> Option<Selected> {
         std::iter::once(path.to_owned())
             .chain(
                 self.settings
@@ -171,42 +189,47 @@ impl SourceResolver {
                 let Some(target) = workspace.and_then(|(base, root)| {
                     Some(root.join(Path::new(&file).strip_prefix(base).ok()?))
                 }) else {
-                    return regular(self.tree.as_ref(), &self.repo_root.join(&file))
-                        .then_some(file);
+                    return regular(self.tree.as_ref(), &self.repo_root.join(&file)).then_some(
+                        Selected {
+                            path: file,
+                            source: false,
+                        },
+                    );
                 };
                 self.workspace_file(file, &target)
             })
     }
 
-    fn workspace_file(&self, file: String, target: &Path) -> Option<String> {
+    fn workspace_file(&self, file: String, target: &Path) -> Option<Selected> {
         let tree = self.tree.as_ref();
         let root = &self.repo_root;
         if let Some(source) = workspace_sources::source(tree, root, target, &self.settings) {
-            return Some(
-                source
-                    .strip_prefix(root)
-                    .ok()?
-                    .to_string_lossy()
-                    .replace('\\', "/"),
-            );
+            return Some(Selected {
+                path: logical(root, &source)?,
+                source: true,
+            });
         }
         let kept = workspace_sources::regular_file(tree, root, target)?;
-        if tree
+        let path = if tree
             .project(&root.join(&file))
             .ok()
             .flatten()
             .is_some_and(|node| node.kind == FileKind::File && node.identity == kept)
         {
-            return Some(file);
-        }
-        Some(
-            target
-                .strip_prefix(root)
-                .ok()?
-                .to_string_lossy()
-                .replace('\\', "/"),
-        )
+            file
+        } else {
+            logical(root, target)?
+        };
+        Some(Selected {
+            path,
+            source: false,
+        })
     }
+}
+
+fn logical(root: &Path, file: &Path) -> Option<String> {
+    let path = file.strip_prefix(root).ok()?;
+    Some(path.to_string_lossy().replace('\\', "/"))
 }
 
 pub(crate) fn regular(tree: &dyn SourceTree, path: &Path) -> bool {

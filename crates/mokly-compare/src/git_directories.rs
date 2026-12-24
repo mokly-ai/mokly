@@ -97,6 +97,6 @@ pub(super) fn kind(mode: Mode) -> FileKind {
         Mode::File | Mode::Executable => FileKind::File,
         Mode::Directory => FileKind::Directory,
         Mode::Symlink => FileKind::Symlink,
-        Mode::Submodule => FileKind::Other,
+        Mode::Submodule => FileKind::Submodule,
     }
 }

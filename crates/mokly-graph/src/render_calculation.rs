@@ -147,6 +147,7 @@ fn build_folders(
             resolution_directories: BTreeMap::new(),
             imported_assets: BTreeSet::new(),
             folder_graphs: [].into(),
+            plugin_sources: Vec::new(),
             package_imports: BTreeSet::new(),
         };
         let renderers: BTreeMap<_, _> = inputs

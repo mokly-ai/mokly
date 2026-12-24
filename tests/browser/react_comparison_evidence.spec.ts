@@ -33,12 +33,8 @@ import {
 } from "./comparison_evidence_page.js";
 import { chooseFilter, navRow } from "./comparison_ui.js";
 import { layersTree } from "./layers_actions.js";
-import {
-  openUsage,
-  usageTitles,
-  openPanelTab,
-  zoomToTags,
-} from "./workspace_actions.js";
+import { usageTitles } from "./panel_parts.js";
+import { openUsage, openPanelTab, zoomToTags } from "./workspace_actions.js";
 
 const test = additionsCopyTest(
   "browser-react-evidence",

@@ -15,9 +15,8 @@ pub(crate) struct Cursor<'a> {
 }
 
 /// The attributes that the HTML parser puts in a namespace on SVG and MathML elements,
-/// each as the match tree stores it and with its local name. `xmlns` has both spellings,
-/// because the HTML tree can write it as `:xmlns`.
-const FOREIGN_ATTRIBUTES: [(&str, &str); 12] = [
+/// each as the match tree stores it and with its local name.
+const FOREIGN_ATTRIBUTES: [(&str, &str); 11] = [
     ("xlink:actuate", "actuate"),
     ("xlink:arcrole", "arcrole"),
     ("xlink:href", "href"),
@@ -29,7 +28,6 @@ const FOREIGN_ATTRIBUTES: [(&str, &str); 12] = [
     ("xml:space", "space"),
     ("xmlns", "xmlns"),
     ("xmlns:xlink", "xlink"),
-    (":xmlns", "xmlns"),
 ];
 
 impl Cursor<'_> {

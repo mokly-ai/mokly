@@ -35,6 +35,10 @@ modules: Array<ViteModuleFetch>,
  */
 declaredExports?: { [key in string]: Array<string> },
 /**
+ * Files that plugins loaded or reported while Vite transformed a module.
+ */
+pluginSources?: Array<string>,
+/**
  * Built-in module identifiers of the compile runtime.
  */
 builtins?: Array<string>,

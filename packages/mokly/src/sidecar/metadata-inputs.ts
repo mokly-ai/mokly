@@ -1,4 +1,4 @@
-import { jsonObject, parseJson } from "./config-json.js";
+import { parseEsbuildConfig } from "./config-json.js";
 import { PackageJson, parsePackageJson } from "./package-json.js";
 import type { PhysicalInputs } from "./physical-inputs.js";
 
@@ -29,8 +29,7 @@ export class MetadataInputs {
     const value = this.inputs.inspectMetadata(file);
     if (!value?.bytes) return undefined;
     try {
-      const json = parseJson(value.bytes.toString("utf8"));
-      if (!jsonObject(json)) throw new Error("configuration must be an object");
+      const json = parseEsbuildConfig(value.bytes.toString("utf8"));
       this.configurations.set(file, json);
       return json;
     } catch {

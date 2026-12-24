@@ -8,13 +8,20 @@ interface FakeDocument {
   body: unknown;
 }
 
-/** One element of a fake document, which counts its focus calls. */
-function fakeElement(document: FakeDocument) {
+/**
+ * One element of a fake document, which counts the focus that it takes. As in
+ * a browser, an element that does not show or that is inert takes none.
+ */
+function fakeElement(document: FakeDocument, shows = true) {
   const element = {
     focused: 0,
+    inert: false,
     isConnected: true,
+    shows,
     ownerDocument: document,
+    getClientRects: () => (element.isConnected && element.shows ? [{}] : []),
     focus() {
+      if (element.inert || !element.getClientRects().length) return;
       element.focused += 1;
       document.activeElement = element;
     },
@@ -22,7 +29,7 @@ function fakeElement(document: FakeDocument) {
       element.isConnected = false;
     },
   };
-  return element as typeof element & HTMLElement;
+  return element as unknown as typeof element & HTMLElement;
 }
 
 /** A failed state whose focused Try again the reader presses. */
@@ -148,4 +155,37 @@ test("the element that replaces a claimed element that left the page takes the c
   focus.content(later);
   focus.content(replacement);
   assert.deepEqual([later.focused, replacement.focused], [0, 1]);
+});
+
+test("a first element that takes no focus leaves the step to the first one that does", () => {
+  const { document, focus } = waitingForContent();
+  const hidden = fakeElement(document, false);
+  const inert = fakeElement(document);
+  inert.inert = true;
+  const first = fakeElement(document);
+  const second = fakeElement(document);
+  focus.content(hidden);
+  focus.content(inert);
+  focus.content(first);
+  focus.content(second);
+  assert.deepEqual([hidden.focused, first.focused, second.focused], [0, 1, 0]);
+});
+
+test("an element that does not show claims no step, also after its claim", () => {
+  const { document, focus } = waitingForContent();
+  const hidden = fakeElement(document, false);
+  const first = fakeElement(document);
+  const second = fakeElement(document);
+  focus.claim(hidden);
+  // The reader shows the hidden one, which made no claim while it was hidden.
+  hidden.shows = true;
+  focus.claim(first);
+  focus.claim(second);
+  focus.content(second);
+  assert.equal(second.focused, 0);
+  // The reader's window narrows, and the compact layout hides the first one.
+  first.shows = false;
+  focus.claim(second);
+  focus.content(second);
+  assert.deepEqual([hidden.focused, first.focused, second.focused], [0, 0, 1]);
 });

@@ -45,10 +45,10 @@ test("directory lists retain files and links within the exact byte limit", async
       assert.equal(directory, "directory");
       assert.deepEqual(options, { withFileTypes: true });
       return [
-        { name: "z", isFile: () => true, isSymbolicLink: () => false },
-        { name: "folder", isFile: () => false, isSymbolicLink: () => false },
-        { name: "ln", isFile: () => false, isSymbolicLink: () => true },
-        { name: "a", isFile: () => true, isSymbolicLink: () => false },
+        { name: "z", isDirectory: () => false },
+        { name: "folder", isDirectory: () => true },
+        { name: "ln", isDirectory: () => false },
+        { name: "a", isDirectory: () => false },
       ];
     },
   );

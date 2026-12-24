@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { ServerResponse } from "node:http";
@@ -175,3 +176,36 @@ test("Vite checks the bytes Node read before a native config helper edit", async
     fixture.write(file, 'module.exports = "after";'),
   );
 });
+
+test(
+  "a FIFO that appears beside the Vite config keeps the compile",
+  { skip: process.platform === "win32" && "Windows folders hold no FIFO" },
+  async (context) => {
+    const fixture = await reviewFixture(context);
+    const gate = await setupGate(context);
+    await fixture.write("src/review.mockup.ts", reviewPage('"entry"'));
+    await fixture.write(
+      "vite.config.mjs",
+      `let waited = false;
+export default { plugins: [{ name: 'gate', async transform(_code, id) {
+  if (waited || !id.includes('review.mockup')) return;
+  waited = true;
+  ${gate.wait};
+} }] };`,
+    );
+    const bundle = fixture.compile();
+    const response = await Promise.race([gate.arrival, bundle]);
+    assert.ok("end" in response, "the transform must reach the gate");
+    try {
+      execFileSync("mkfifo", [path.join(fixture.root, "tool.pipe")]);
+    } finally {
+      response.end();
+    }
+    assert.ok(
+      (await bundle).modules.some(
+        ({ path }) => path === "src/review.mockup.ts",
+      ),
+    );
+    await fixture.sidecar.call("shutdown");
+  },
+);

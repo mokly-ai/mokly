@@ -91,16 +91,18 @@ impl Redactor {
 
     /// Hide each literal or percent-encoded secret that reaches into an input
     /// part, and escape the control characters of input. The redactor
-    /// searches three texts of the message, each also without Mokly's layout
-    /// so that a secret that the layout splits matches, and hides each
-    /// occurrence of each secret in any of them:
+    /// searches two texts of the message, and hides each occurrence of each
+    /// secret in any of them:
     ///
     /// - the held text: the text of every part, the text that does not print
-    ///   included, so a secret that spans that text matches.
-    /// - the kept text: the text of the parts that print, so a secret that the
-    ///   text that does not print splits matches.
-    /// - the printed text: the kept text with each escaped value in its
+    ///   included.
+    /// - the printed text: the same text with each escaped value in its
     ///   escaped form, so a secret that matches the printed form matches.
+    ///
+    /// In both, a match reads or leaves out each part that does not print and
+    /// Mokly's layout, so a secret matches with each mix of them. Between a
+    /// cause and its nested cause, a match reads the cut text or the break
+    /// that prints in its place.
     ///
     /// Each occurrence hides the bytes of the held text that it shows, so
     /// fixed and computed text stay unchanged unless a secret also reaches
@@ -113,7 +115,7 @@ impl Redactor {
     }
 
     /// Return the sorted byte ranges of the held text to hide: each
-    /// occurrence of each secret in a searched text that overlaps input, with
+    /// occurrence of each secret in a searched text that reads input, with
     /// overlapping occurrences merged into one range.
     fn hidden(&self, spans: &[Span<'_>]) -> Vec<Range<usize>> {
         let secrets = self

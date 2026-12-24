@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 
 import { hasMarker, markPage, shellRoot } from "./browse_assertions.js";
 import { searchCatalogue, searchField } from "./catalogue_search.js";
+import { framesToggle } from "./panel_parts.js";
 import {
   documentMark,
   folder,
@@ -98,9 +99,7 @@ test("watched authored edits replace the changed document and retain Browse stat
       "dark",
     );
     // The publication keeps the Frames filter's choice of the Mobile frames.
-    await expect(
-      page.locator('[data-frames-toggle="desktop"]'),
-    ).not.toBeChecked();
+    await expect(framesToggle(page, "desktop")).not.toBeChecked();
     await expect(page.locator(".mbk[data-mokly-shell]")).toHaveAttribute(
       "data-drawer",
       "open",

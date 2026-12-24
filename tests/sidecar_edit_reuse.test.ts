@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
 import test from "node:test";
 
 import { build } from "esbuild";
@@ -53,6 +55,22 @@ test("marked recipes keep settings, roots, source, metadata, and directory reuse
   await write("new.ts", "export const value=1;");
   assert.equal(await reuse([edit.generation], params, "serveEdit"), undefined);
 });
+
+test(
+  "a FIFO at an earlier candidate path ends the reuse of a marked recipe",
+  { skip: process.platform === "win32" && "Windows folders hold no FIFO" },
+  async (context) => {
+    const { root, params, write } = await editSource(context);
+    await write("entry.ts", 'export {value} from "./values/value";');
+    await write("values/value.js", "export const value='regular';");
+    const edit = await bundle(params, build, undefined, undefined, "serveEdit");
+    const unchanged = await reuse([edit.generation], params, "serveEdit");
+    assert.equal(unchanged?.runtimeKey, edit.generation.runtimeKey);
+    execFileSync("mkfifo", [path.join(root, "values/value.ts")]);
+    const changed = await reuse([edit.generation], params, "serveEdit");
+    assert.equal(changed?.runtimeKey, undefined);
+  },
+);
 
 test("Serve edits reject malformed markers and missing or foreign toolchains", async (context) => {
   const { params } = await editSource(context);

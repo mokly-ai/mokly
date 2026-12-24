@@ -16,12 +16,13 @@ import {
   modeButton,
   navRow,
 } from "./comparison_ui.js";
+import { usageRow } from "./panel_parts.js";
 import { test } from "./serve_comparison_test.js";
 import {
   awaitSelectedComparison,
   selectedRequests,
 } from "./serve_comparison_ui.js";
-import { openPanelTab, openUsage, usageRow } from "./workspace_actions.js";
+import { openPanelTab, openUsage } from "./workspace_actions.js";
 
 /** A source outside Card and Consumer, so the update leaves both unchanged. */
 const STABLE_SOURCE = "specs/screens/stable.screen.html";
