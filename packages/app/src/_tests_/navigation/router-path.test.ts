@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
+import type * as AddressModule from "../../navigation/address";
 import { holdRouterPath } from "../../navigation/router-path";
 
 /** The addresses that reached the browser, in order. */
@@ -9,6 +10,7 @@ const write = (_state: unknown, _title: string, url?: string | URL | null) => {
   writes.push(url);
 };
 
+let address: typeof AddressModule;
 let saved: PropertyDescriptor | undefined;
 
 before(async () => {
@@ -26,7 +28,7 @@ before(async () => {
       addEventListener: () => undefined,
     },
   });
-  await import("../../navigation/address");
+  address = await import("../../navigation/address");
 });
 
 after(() => {
@@ -77,4 +79,11 @@ test("another address keeps its text while a branch is held", () => {
   ])
     assert.deepEqual(routed(other), [other, other]);
   release();
+});
+
+test("the router gets the marker as its routes spell it", () => {
+  const opened: string[] = [];
+  const router = { replace: (href: string) => opened.push(href) };
+  address.replaceAddress(router, "/acme/site/%7E/home?note=/%7E");
+  assert.deepEqual(opened, ["/acme/site/~/home?note=/%7E"]);
 });

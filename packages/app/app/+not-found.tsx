@@ -18,10 +18,9 @@ export default function NotFoundRoute() {
   const router = useRouter();
   const pathname = useAddressPathname();
   const search = useAddressSearch();
-  const literal = literalMarkers(pathname);
-  const escaped = literal !== pathname;
+  const escaped = literalMarkers(pathname) !== pathname;
   useEffect(() => {
-    if (escaped) replaceAddress(router, literal + search);
-  }, [escaped, literal, router, search]);
+    if (escaped) replaceAddress(router, pathname + search);
+  }, [escaped, pathname, router, search]);
   return escaped ? null : <NotFoundScreen />;
 }

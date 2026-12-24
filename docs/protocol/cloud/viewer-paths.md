@@ -53,10 +53,10 @@ The viewer replaces it with the form above in the same history entry, and
 keeps every other key. When an address names a value in its path and in its
 query, the path wins.
 
-An upload can name a branch that Git refuses. When a part of that name is
-empty, `.`, `..` or `~`, no path can hold the name. Its address keeps the
-query form `/:workspace/:project/branches?branch=<name>`, with the entry in
-`catalogueScreen=`.
+An upload can name a branch that Git refuses. A name keeps the query form
+`/:workspace/:project/branches?branch=<name>`, with the entry in
+`catalogueScreen=`, when one of its parts is empty, `.` or `..`, or when it
+holds a space or one of `~`, `^`, `:`, `?`, `*`, `[` and `\`.
 
 `/screens/` after a branch is a part of the branch name.
 

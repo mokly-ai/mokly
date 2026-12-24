@@ -71,13 +71,12 @@ const SCREEN_MARKER: &str = "~";
 /// Canonical application address for one branch, with the slashes of its name
 /// as they are.
 ///
-/// Git refuses every name that a path cannot hold, but an upload can still give
-/// one. That name is the `branch` value of the query.
+/// An upload can give a name that Git refuses for a part or for a character. That
+/// name is the `branch` value of the query.
 pub fn branch(workspace: &WorkspaceSlug, project: &ProjectSlug, name: &str) -> String {
     let branches = format!("{}/branches", self::project(workspace, project));
-    if name
-        .split('/')
-        .any(|part| matches!(part, "" | "." | ".." | SCREEN_MARKER))
+    if name.contains([' ', '~', '^', ':', '?', '*', '[', '\\'])
+        || name.split('/').any(|part| matches!(part, "" | "." | ".."))
     {
         return format!("{branches}?branch={}", query_value(name));
     }

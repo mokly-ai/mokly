@@ -22,13 +22,14 @@ const branchKeys = new Set(["branch"]);
 const screenKeys = new Set(["catalogueScreen"]);
 
 /**
- * Whether a path can name the branch. Git refuses every name that it cannot,
- * but an upload can still give one to a publication.
+ * Whether a path names the branch. Git refuses every other name, for a part or
+ * for a character, but an upload can still give one to a publication.
  */
 function pathHoldsBranch(branch: string): boolean {
-  return branch
-    .split("/")
-    .every((part) => !["", ".", "..", screenMarker].includes(part));
+  return (
+    !/[ ~^:?*[\\]/.test(branch) &&
+    branch.split("/").every((part) => !["", ".", ".."].includes(part))
+  );
 }
 
 /** `encodeURIComponent`, and also the characters that it leaves for a query. */
@@ -182,9 +183,16 @@ export function viewerPage(pathname: string, search = ""): ViewerPage {
   };
 }
 
-/** A path with each escaped marker as it is, for the router's literal routes. */
-export function literalMarkers(pathname: string): string {
-  return pathname.replace(/\/%7e(?=\/|$)/gi, "/" + screenMarker);
+/**
+ * An address with each escaped marker in its path as it is. The router matches
+ * the marker only so.
+ */
+export function literalMarkers(href: string): string {
+  const [path] = href.split("?", 1);
+  return (
+    path.replace(/\/%7e(?=\/|$)/gi, "/" + screenMarker) +
+    href.slice(path.length)
+  );
 }
 
 /** The path of the page that an address is on, without its screen. */

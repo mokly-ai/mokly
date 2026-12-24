@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { exactRouterPath } from "./router-path";
 import { noteRoutedEntry, onQueryOnlyTraversal } from "./traversal";
+import { literalMarkers } from "./viewer-path";
 
 /**
  * Who owns the address.
@@ -230,7 +231,8 @@ function restoreExactAddress(
  * reviewed address text after the router has decoded and serialized it, using
  * the history entry the router just replaced so application state survives.
  */
-export function replaceAddress(router: AddressRouter, href: string): void {
+export function replaceAddress(router: AddressRouter, address: string): void {
+  const href = literalMarkers(address);
   const history = typeof window === "undefined" ? undefined : window.history;
   if (!history?.replaceState) {
     router.replace(href);

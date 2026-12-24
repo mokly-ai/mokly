@@ -89,9 +89,16 @@ fn a_name_that_no_path_can_hold_stays_in_the_query() {
         ("a//b", "a%2F%2Fb"),
         ("a/", "a%2F"),
         ("a/../b", "a%2F..%2Fb"),
+        ("a~b", "a%7Eb"),
+        ("a b", "a+b"),
+        ("what?", "what%3F"),
+        ("v1:next", "v1%3Anext"),
+        ("a\\b", "a%5Cb"),
+        ("a^*[b", "a%5E*%5Bb"),
     ] {
         let address = branch(&workspace, &project, name);
         assert_eq!(address, format!("/acme/web/branches?branch={value}"));
+        assert_eq!(return_to(Some(&address)), address);
         assert_eq!(
             screen(&address, "app/home"),
             format!("{address}&catalogueScreen=app%2Fhome")
