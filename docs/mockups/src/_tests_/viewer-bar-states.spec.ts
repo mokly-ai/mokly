@@ -1,14 +1,15 @@
 import { pathToFileURL } from "node:url";
 
 import { expect, test } from "@playwright/test";
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { screenFile } from "./catalogue-paths";
 
 /**
  * How the publication pill and New branch's + show a hover and the keyboard's
  * focus: each frame draws both in its own shape, with square corners where the
- * two frames meet, and no slot of the bar cuts the focus glow.
+ * two frames meet. The focus glow shows whole on every side, over the control
+ * beside it, and leaves that control its own press area.
  */
 
 /** The bars that hold the pill: the package's, and the cloud's own. */
@@ -17,68 +18,125 @@ const bars = [
   ["the cloud's own bar", "app/viewer/branch/build"],
 ] as const;
 
-/** The ancestors that cut a box drawn 3px around the frame. */
-function cutsGlow(frame: Locator): Promise<string[]> {
-  return frame.evaluate((node) => {
-    const box = node.getBoundingClientRect();
-    const cuts: string[] = [];
-    for (let at = node.parentElement; at; at = at.parentElement) {
-      if (getComputedStyle(at).overflowX === "visible") continue;
-      const outer = at.getBoundingClientRect();
-      if (
-        outer.left > box.left - 3 ||
-        outer.top > box.top - 3 ||
-        outer.right < box.right + 3 ||
-        outer.bottom < box.bottom + 3
-      )
-        cuts.push(at.className);
-    }
-    return cuts;
-  });
+const viewports = {
+  desktop: { width: 1440, height: 900 },
+  mobile: { width: 390, height: 844 },
+} as const;
+
+/* The glow is the Canvas `signalFill` at 35%, mixed by hand in sRGB over the
+   bar's white surface and over the muted surface of the joined control. */
+const onBar = [171, 221, 198];
+const onNeighbour = [166, 217, 191];
+
+/** The colour of the glow 2px outside each side of the frame. */
+async function glow(page: Page, frame: Locator) {
+  const box = await frame.boundingBox();
+  if (!box) throw new Error("the frame has no box");
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const right = box.x + box.width;
+  const bottom = box.y + box.height;
+  const at = {
+    top: [middle.x, box.y - 1],
+    right: [Math.ceil(right), middle.y],
+    bottom: [middle.x, Math.ceil(bottom)],
+    left: [box.x - 1, middle.y],
+  } as const;
+  const shot = (await page.screenshot()).toString("base64");
+  return page.evaluate(
+    async ({ shot, at }) => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + shot;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const paint = canvas.getContext("2d");
+      if (!paint) throw new Error("the browser gives no canvas");
+      paint.drawImage(image, 0, 0);
+      const pixel = ([x, y]: readonly [number, number]) => [
+        ...paint.getImageData(Math.floor(x), Math.floor(y), 1, 1).data,
+      ];
+      return {
+        top: pixel(at.top).slice(0, 3),
+        right: pixel(at.right).slice(0, 3),
+        bottom: pixel(at.bottom).slice(0, 3),
+        left: pixel(at.left).slice(0, 3),
+      };
+    },
+    { shot, at },
+  );
 }
 
-/** The colour that a frame fills with, as the bytes that it paints. */
-function fill(frame: Locator): Promise<number[]> {
+/** A colour within one step of each channel, which the browser rounds. */
+function near(color: readonly number[]) {
+  return color.map((channel) => expect.closeTo(channel, -0.5));
+}
+
+/** The name of the control that a press 4px inside the frame's start reaches. */
+function pressedAtStart(frame: Locator): Promise<string | null | undefined> {
   return frame.evaluate((node) => {
-    const paint = document.createElement("canvas").getContext("2d");
-    if (!paint) throw new Error("the browser gives no canvas");
-    paint.fillStyle = getComputedStyle(node).backgroundColor;
-    paint.fillRect(0, 0, 1, 1);
-    return [...paint.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    const box = node.getBoundingClientRect();
+    return document
+      .elementFromPoint(box.left + 4, box.top + box.height / 2)
+      ?.closest("[aria-label]")
+      ?.getAttribute("aria-label");
   });
 }
 
 for (const [bar, path] of bars)
-  test(
-    "the pill and the + draw their hover and their focus in their own frames: " +
-      bar,
-    async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(pathToFileURL(screenFile(path, "desktop")).href);
-      const join = page.locator(".fo-pill-join").filter({ visible: true });
-      const pill = join.locator(".fo-canvas-pill");
-      const plus = join.locator(".fo-new-branch-frame");
-      await page.keyboard.press("Tab");
-      for (const [name, frame] of [
-        ["the pill", pill],
-        ["the +", plus],
-      ] as const)
-        await test.step(name, async () => {
-          // A drawing's control that leads to another drawing is a link.
-          const button = frame.getByRole("button").or(frame.getByRole("link"));
-          await expect(frame).toHaveCSS("box-shadow", "none");
-          await button.focus();
-          // The Canvas accent ink, and its solid green at 35%.
-          await expect(frame).toHaveCSS("border-color", "rgb(6, 122, 69)");
-          await expect(frame).toHaveCSS("box-shadow", /0px 0px 0px 3px$/);
-          await expect(button).toHaveCSS("box-shadow", "none");
-          expect(await cutsGlow(frame)).toEqual([]);
-          await button.blur();
+  for (const viewport of ["desktop", "mobile"] as const)
+    test(
+      "the pill and the + draw their hover and their focus in their own frames: " +
+        bar +
+        " " +
+        viewport,
+      async ({ page }) => {
+        await page.setViewportSize(viewports[viewport]);
+        await page.goto(pathToFileURL(screenFile(path, viewport)).href);
+        const join = page.locator(".fo-pill-join").filter({ visible: true });
+        const pill = join.locator(".fo-canvas-pill");
+        const plus = join.locator(".fo-new-branch-frame");
+        // A drawing's control that leads to another drawing is a link.
+        const control = (frame: Locator) =>
+          frame.getByRole("button").or(frame.getByRole("link"));
+        await page.keyboard.press("Tab");
 
-          await button.hover();
-          // The Canvas ink at 5% over `surfaceMuted`, mixed by hand in sRGB.
-          await expect.poll(() => fill(frame)).toEqual([235, 237, 234]);
-          await page.mouse.move(0, 0);
+        await test.step("the pill's focus glows on every side, and each control keeps its press", async () => {
+          await control(pill).focus();
+          await expect(control(pill)).toHaveCSS("outline-style", "none");
+          expect(await glow(page, pill)).toEqual({
+            top: near(onBar),
+            right: near(onNeighbour),
+            bottom: near(onBar),
+            left: near(onBar),
+          });
+          expect(await pressedAtStart(pill)).toMatch(
+            /^calummoore\/sydney-v1, /,
+          );
+          expect(await pressedAtStart(plus)).toBe("New branch");
         });
-    },
-  );
+
+        await test.step("the +'s focus glows on every side", async () => {
+          await control(plus).focus();
+          await expect(control(plus)).toHaveCSS("outline-style", "none");
+          expect(await glow(page, plus)).toEqual({
+            top: near(onBar),
+            right: near(onBar),
+            bottom: near(onBar),
+            left: near(onNeighbour),
+          });
+          await control(plus).blur();
+        });
+
+        await test.step("a hover fills each whole frame", async () => {
+          for (const frame of [pill, plus]) {
+            await control(frame).hover();
+            // The Canvas ink at 5% over `surfaceMuted`.
+            await expect(frame).toHaveCSS(
+              "background-color",
+              /^color\(srgb 0\.9227\d* 0\.9278\d* 0\.9158\d*\)$/,
+            );
+          }
+        });
+      },
+    );

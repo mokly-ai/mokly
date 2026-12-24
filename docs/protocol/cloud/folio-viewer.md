@@ -1,6 +1,6 @@
 # Viewer Compositions
 
-Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The modal backdrop item (`plans/follow-ups/modal-backdrop-misses-canvas-scrim.md`) brings the scrim.
+Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The modal backdrop item (`plans/follow-ups/modal-backdrop-misses-canvas-scrim.md`) brings the scrim. A held touch on the publication pill or on the + joined to it still draws the press fill with the Button's rounded corners, and on a phone the fill reaches 2px past the frame, until the follow-up item for the press fill (`plans/follow-ups/pill-press-fill-misses-frame.md`) draws it in the frame's shape.
 
 The compositions of the viewer and of the surfaces layered over it, from
 [Folio chrome](./folio-chrome.md): the stage, the viewer top bar, the

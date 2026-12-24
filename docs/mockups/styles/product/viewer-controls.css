@@ -46,6 +46,15 @@
     height: 2.5rem;
   }
 }
+/* The phone's Button is taller than its frame, so it stands in the middle and
+   reaches past both edges alike. The bar's slot then holds the whole Button,
+   so its focus does not scroll the slot and cut the glow. */
+@media (max-width: 767px) {
+  [data-color-scheme] .fo-canvas-pill:not(.fo-canvas-pill-waiting) {
+    flex-wrap: wrap;
+    align-content: center;
+  }
+}
 /* In the Mac app the whole pill takes the press, its hairline too, so no part
    of it moves the window. A waiting pill holds no control, so it moves the
    window as the bar around it does. */
@@ -56,7 +65,8 @@
    Button in their own shape, because a Button rounds each of its corners and
    a joined frame squares two of them. A hovering pointer darkens the whole
    frame: it takes the wash that the Button's scoped theme draws, and its
-   hairline takes the divider's stronger line. A press takes the deeper wash.
+   hairline takes the divider's stronger line. A press takes the deeper wash,
+   also a press of the Space key, which makes the Button alone active.
    A waiting frame holds no control, so it takes no state, and a touch draws no
    hover. */
 @media (hover: hover) {
@@ -77,24 +87,32 @@
   :is(
     .fo-canvas-pill:not(.fo-canvas-pill-waiting),
     .fo-new-branch-frame:not(.fo-new-branch-waiting)
-  ):active {
+  ):is(:active, :has(:active)) {
   background: color-mix(
     in srgb,
     var(--mk-color-text) 7%,
     var(--mk-color-surface-muted)
   );
 }
-/* The keyboard's focus turns the frame's hairline into the focus line, with a
-   glow around it. The Button's scoped theme draws no focus of its own, and
-   forced colors, which drop the glow, keep the browser's outline on it. */
+/* The keyboard's focus lays the focus line over the frame's hairline, with a
+   glow around it. The mark is a layer of its own that takes no pointer: it
+   stands over the joined control beside it, while each control keeps its own
+   press area. The Button's scoped theme draws no focus of its own, and forced
+   colors, which drop the glow, keep the browser's outline on it. */
+[data-color-scheme] :is(.fo-canvas-pill, .fo-new-branch-frame) {
+  position: relative;
+}
 [data-color-scheme]
-  :is(
-    .fo-canvas-pill:not(.fo-canvas-pill-waiting),
-    .fo-new-branch-frame:not(.fo-new-branch-waiting)
-  ):has(:focus-visible) {
-  border-color: var(--mk-color-focus);
+  :is(.fo-canvas-pill, .fo-new-branch-frame):has(:focus-visible)::after {
+  position: absolute;
+  z-index: 1;
+  inset: -1px;
+  border: 1px solid var(--mk-color-focus);
+  border-radius: inherit;
   box-shadow: 0 0 0 var(--fo-bar-focus-glow)
     color-mix(in srgb, var(--mk-color-accent-solid) 35%, transparent);
+  content: "";
+  pointer-events: none;
 }
 /* While a read decides the reference, the pill holds no control: the
    reference's placeholder, which takes the muted surface itself, so the pill

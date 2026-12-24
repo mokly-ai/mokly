@@ -18,11 +18,6 @@
   min-width: 0;
   isolation: isolate;
 }
-/* The focused frame stands over the other one, so its line and its glow show
-   whole where the two meet. */
-[data-color-scheme] .fo-pill-join > :has(:focus-visible) {
-  z-index: 1;
-}
 [data-color-scheme] .fo-pill-join > .fo-canvas-pill {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
