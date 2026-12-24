@@ -23,7 +23,7 @@ frame that scrolls its document with the wheel.
   panel at 312px. Below 73.75rem (1180px), they start at 224px and 284px.
   The reader can resize the catalogue under the
   [navigation design](./mokly-shell-design-navigation.md) and the
-  [right panel](./mokly-shell-right-panel-size.md#width) under the rules below.
+  [right panel](./mokly-shell-right-panel-size.md#width) under its size rules.
 - The right panel shows only while an entry is selected. With nothing selected,
   the canvas holds the home guidance of the
   [shell design](./mokly-shell-design.md#layout) and no section.
@@ -196,8 +196,9 @@ pan or zoom, in the wide and the compact layout. A page keeps the canvas's pan
 and zoom.
 
 - Fit places the section, also when the stage changes size. There is no zoom
-  pill, and the wide section takes the pill's room, so its box stands in line
-  with the top and bottom edges of the floating panels. The text wraps to the
+  pill, and the wide section takes the pill's room, so its box stands 8px
+  from the canvas's top and bottom edges, in line with the catalogue, whatever
+  the right panel's height. The text wraps to the
   frame's width and keeps its size while the stage has room for it.
 - The wheel over the canvas or the frame scrolls the document vertically,
   without a press first, once the frame has loaded. The frame is always

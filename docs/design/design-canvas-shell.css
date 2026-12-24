@@ -86,7 +86,7 @@
 }
 
 /* A Markdown document stands fixed: its section runs from the top of the
-   floating panels to their bottom, because no zoom pill needs the room, and
+   catalogue to its bottom, because no zoom pill needs the room, and
    its frame fills the section up to its reading width. */
 @container cv (width >= 56.25rem) {
   .cv-view[data-cv-fixed] {

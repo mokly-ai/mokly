@@ -45,8 +45,9 @@ test("a Markdown document stays in its place, and the wheel scrolls it beside an
   await expect(reading).toHaveAttribute("data-mokly-frame-state", "ready");
   await expect(page.getByRole("group", { name: "Zoom" })).toHaveCount(0);
   const placed = await box(section(page));
-  // The section stands in line with the floating panels.
-  const panel = await box(page.locator('[data-floating-panel="right"]'));
+  // The section stands in line with the catalogue, which ends 8px above the
+  // canvas's bottom edge, where the right panel ends with its content.
+  const panel = await box(page.locator('[data-floating-panel="left"]'));
   expect(Math.abs(placed.y - panel.y)).toBeLessThanOrEqual(1);
   expect(
     Math.abs(placed.y + placed.height - (panel.y + panel.height)),

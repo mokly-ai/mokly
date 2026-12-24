@@ -364,11 +364,11 @@ number of its open rows. `separator` draws the separator on the
 tree's lower hairline, which a drag, Up and Down by 16px, Home and End, and a
 double click move. Its share is a fraction of the split's greatest height, at
 most one half (`STARTING_SHARE`) by default, and each share that it reports to `onShare`
-and `onShareCommit` keeps the tree's head and three rows above it and the
+and `onShareCommit` keeps the tree's head and three rows above it, or all rows of a shorter tree, and the
 Selection head below it. The tree writes its share at each render, the
-host's or the starting share, as `--mbk-layers-share`, a percentage, or a
-length in a panel that fits its content, which
-the split's stylesheet reads. The separator measures its bounds at its first
+host's or the starting share, as the number `--mbk-layers-share`, which
+the split's stylesheet multiplies with the height that the split can take.
+The right panel gives that height as `--mbk-panel-room`. The separator measures its bounds at its first
 render and at each size change of the split, the tree, and the head, and announces them
 as its range in whole percent, rounded inward, with its value clamped into
 the range. Home, End, and a drag stop at the same bounds. The host keeps the

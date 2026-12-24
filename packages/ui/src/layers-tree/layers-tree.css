@@ -292,19 +292,21 @@
   min-height: 0;
 }
 
-/* A kept share from a taller window never covers the Selection strip: the
-   tree leaves the 36px that the separator keeps below itself. */
+/* The share is a part of the panel's room, or of the split's own height in a
+   parent that gives none. A kept share from a taller window never covers the
+   Selection strip: the tree leaves the 36px that the separator keeps below
+   itself. */
 .mbk-inspect-split > .mbk-layers {
   flex-shrink: 0;
-  height: var(--mbk-layers-share, auto);
-  max-height: calc(var(--mbk-layers-room, 100%) - 36px);
+  height: calc(var(--mbk-layers-share) * var(--mbk-panel-room, 100%));
+  max-height: calc(var(--mbk-panel-room, 100%) - 36px);
 }
 
 .mbk-inspect-split > .mbk-layers:where([data-layers-fit]) {
   height: auto;
   max-height: min(
-    var(--mbk-layers-share, 100%),
-    var(--mbk-layers-room, 100%) - 36px
+    var(--mbk-layers-share) * var(--mbk-panel-room, 100%),
+    var(--mbk-panel-room, 100%) - 36px
   );
 }
 

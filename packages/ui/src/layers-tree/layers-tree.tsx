@@ -15,8 +15,6 @@
 
 import { useRef, type CSSProperties, type ReactNode } from "react";
 
-import { usePanelRoom } from "../floating-panel/panel-room.js";
-
 import { LayersHead } from "./layers-head.js";
 import {
   STARTING_SHARE,
@@ -44,14 +42,8 @@ export {
 } from "./layers-records.js";
 export type { LayersRowActions } from "./layers-rows.js";
 
-/**
- * What the split's stylesheet reads: the share, and the whole split where a
- * fitted panel holds it. The share is a CSS percentage of the split, or in a
- * fitted panel, whose split follows its content, a length of its room.
- */
-type ShareStyle = CSSProperties &
-  Record<"--mbk-layers-share", string> &
-  Partial<Record<"--mbk-layers-room", string>>;
+/** The share that the split's stylesheet reads, a number from 0 to 1. */
+type ShareStyle = CSSProperties & Record<"--mbk-layers-share", string>;
 
 export function LayersTree({
   count,
@@ -86,17 +78,11 @@ export function LayersTree({
 }) {
   const tree = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
-  const { room } = usePanelRoom();
-  const share = separator?.share ?? STARTING_SHARE;
   // The tree always writes its share, the host's or the starting share, so
   // the stylesheet holds no copy of the starting share.
-  const style: ShareStyle =
-    room === undefined
-      ? { "--mbk-layers-share": `${share * 100}%` }
-      : {
-          "--mbk-layers-room": `${room}px`,
-          "--mbk-layers-share": `${share * room}px`,
-        };
+  const style: ShareStyle = {
+    "--mbk-layers-share": `${separator?.share ?? STARTING_SHARE}`,
+  };
   return (
     <section
       aria-label="Layers"

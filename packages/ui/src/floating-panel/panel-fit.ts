@@ -22,6 +22,9 @@ import type { PanelRoom } from "./panel-room.js";
 const DURATION = 200;
 const EASING = "cubic-bezier(0.2, 0, 0, 1)";
 
+/** The room, which the stylesheets of the parts in the panel read. */
+const ROOM = "--mbk-panel-room";
+
 /** The mark of a panel whose height moves, which hides its scroll bars. */
 const MOVING = "data-float-moving";
 
@@ -92,6 +95,7 @@ class PanelFit {
     const panel = this.#panel;
     const area = panel.offsetParent;
     if (!area || getComputedStyle(panel).maxHeight === "none") {
+      panel.style.removeProperty(ROOM);
       this.#onRoom(undefined);
       return undefined;
     }
@@ -103,7 +107,11 @@ class PanelFit {
     }
     const limit = area.clientHeight - 2 * panel.offsetTop;
     const body = panel.querySelector<HTMLElement>(":scope > .mbk-float-body");
-    this.#onRoom(Math.max(0, limit - (body?.offsetTop ?? 0)));
+    const room = Math.max(0, limit - (body?.offsetTop ?? 0));
+    // The stylesheets take the room before the height is read, so a change of
+    // the room and the height that follows from it are one change.
+    panel.style.setProperty(ROOM, `${room}px`);
+    this.#onRoom(room);
     // An important height beats the height that a running animation holds.
     if (this.#motion) panel.style.setProperty("height", "auto", "important");
     const place = {

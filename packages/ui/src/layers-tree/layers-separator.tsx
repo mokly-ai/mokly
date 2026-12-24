@@ -33,7 +33,10 @@ const DETAILS_HEAD = 36;
 interface SplitBounds {
   /** The split's height. */
   split: number;
-  /** The least tree height: the head and three rows. */
+  /**
+   * The least tree height: the head and three rows, or the drawn tree while
+   * its open rows need less.
+   */
   minimum: number;
   /** The greatest tree height: the split less the Selection strip. */
   maximum: number;
@@ -52,11 +55,12 @@ function measure(
   if (!tree || !head || split <= 0) return undefined;
   const maximum = Math.max(0, split - DETAILS_HEAD);
   const minimum = head.offsetHeight + MINIMUM_ROWS * ROW_HEIGHT + TREE_END;
+  const drawnTree = tree.offsetHeight;
   return {
     split,
-    minimum: Math.min(minimum, maximum),
+    minimum: Math.min(minimum, maximum, drawnTree),
     maximum,
-    tree: tree.offsetHeight,
+    tree: drawnTree,
   };
 }
 
@@ -227,6 +231,7 @@ export function LayersSeparatorHandle({
         const target = targets[event.key];
         if (target === undefined) return;
         event.preventDefault();
+        if (target === measured.tree) return;
         choose(target, measured.split);
       }}
       onLostPointerCapture={(event) =>
@@ -251,6 +256,8 @@ export function LayersSeparatorHandle({
         const active = drag.current;
         if (active?.pointer !== event.pointerId) return;
         const height = moved(active.heights, event.clientY - active.start);
+        if (dragged.current === undefined && height === active.heights.tree)
+          return;
         dragged.current = height / active.heights.split;
         onShare(dragged.current);
       }}

@@ -68,8 +68,8 @@ inspection orchestrator on 2026-12-09: the range names the bounds that Home
 and End reach, as the catalogue's separator does. A range of 0 to 100 was
 rejected, because the moves never reach it. Decision by Cal on 2026-12-24: the
 tree starts at the height of its open rows, not at one half, because the panel
-fits its content. A share that the reader chose still holds past the last
-row, because a region that shrank to its open rows held the separator there,
+fits its content. Decision by Cal on 2026-12-17: a share that the reader chose
+holds past the last row, because a region that shrank to its open rows held the separator there,
 and the reader could not move it down until more rows opened.
 
 ## Indent And Width

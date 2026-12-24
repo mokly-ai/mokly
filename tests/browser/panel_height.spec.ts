@@ -1,14 +1,19 @@
 /**
  * The height of the right panel on the wide layout, under the right panel
  * size contract: the panel ends with the selected tab's content, up to its
- * full height, a change of tab or of the content moves its bottom edge, and
- * a move of the Layers separator and reduced motion change it at once.
+ * full height, and a change of tab or of the content moves its bottom edge,
+ * also on its way to another height. A change of the window's height, of the
+ * panel's width or of the Layers separator, and reduced motion, change it at
+ * once.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
-import { openWelcome } from "./canvas_selection_actions.js";
+import {
+  expectElementDetails,
+  openWelcome,
+} from "./canvas_selection_actions.js";
 import { layer } from "./layers_actions.js";
 import { panelRests } from "./panel_actions.js";
 import { openPanelTab } from "./workspace_actions.js";
@@ -56,6 +61,7 @@ test("the panel ends with its tab's content, and a change of tab or of the conte
   page,
 }) => {
   await openWelcome(page);
+  await expectElementDetails(page);
   await openPanelTab(page, "Browse");
   const canvas = await box(page.locator("[data-mokly-stage]"));
   const browse = await restingHeight(page);
@@ -107,7 +113,7 @@ test("a move of the Layers separator changes the panel's height at once", async 
   page,
 }) => {
   await openWelcome(page);
-  await openPanelTab(page, "Inspect");
+  await expectElementDetails(page);
   const before = await restingHeight(page);
   const separator = page.getByRole("separator", { name: "Resize Layers" });
   await separator.focus();
@@ -135,4 +141,86 @@ test("under reduced motion a change of tab changes the panel's height at once", 
   const { before, motion } = await clickHeights(tab);
   expect(motion).toBeUndefined();
   expect((await box(panelOf(page))).height).not.toBeCloseTo(before, 0);
+});
+
+test("a change of tab during a motion turns the panel from its place to the new height", async ({
+  page,
+}) => {
+  await openWelcome(page);
+  await expectElementDetails(page);
+  const inspect = await restingHeight(page);
+  await openPanelTab(page, "Browse");
+  const browse = await restingHeight(page);
+  const turned = await panelOf(page).evaluate(async (panel: HTMLElement) => {
+    const tab = (name: string) =>
+      [...panel.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+        (element) => element.textContent === name,
+      )!;
+    tab("Inspect").click();
+    for (let frame = 0; frame < 2; frame += 1)
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    const [first] = panel.getAnimations();
+    first!.pause();
+    first!.currentTime = 60;
+    const place = panel.offsetHeight;
+    tab("Browse").click();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const motions = panel.getAnimations();
+    motions[0]!.pause();
+    motions[0]!.currentTime = 0;
+    const start = panel.offsetHeight;
+    motions[0]!.finish();
+    return { count: motions.length, end: panel.offsetHeight, place, start };
+  });
+  expect(turned.place).not.toBe(Math.round(browse));
+  expect(turned.place).not.toBe(Math.round(inspect));
+  expect(turned).toEqual({
+    count: 1,
+    end: Math.round(browse),
+    place: turned.place,
+    start: turned.place,
+  });
+});
+
+/** Count each motion of the panel's height that starts from now on. */
+async function countMotions(page: Page): Promise<() => Promise<number>> {
+  await panelOf(page).evaluate((panel: HTMLElement) => {
+    const animate = panel.animate.bind(panel);
+    panel.dataset["motions"] = "0";
+    panel.animate = (...options) => {
+      panel.dataset["motions"] = `${Number(panel.dataset["motions"]) + 1}`;
+      return animate(...options);
+    };
+  });
+  return async () => Number(await panelOf(page).getAttribute("data-motions"));
+}
+
+test("a change of the window's height or of the panel's width changes the panel's height at once", async ({
+  page,
+}) => {
+  await openWelcome(page);
+  await expectElementDetails(page);
+  // A share that the reader chose, so the tree follows the window's height.
+  await page.getByRole("separator", { name: "Resize Layers" }).focus();
+  await page.keyboard.press("ArrowDown");
+  const tall = await restingHeight(page);
+  const motions = await countMotions(page);
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await expect
+    .poll(async () => (await box(panelOf(page))).height)
+    .toBeLessThan(tall - 50);
+  await panelRests(page);
+  expect(await motions()).toBe(0);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openPanelTab(page, "Browse");
+  const before = await restingHeight(page);
+  const counted = await motions();
+  await page.getByRole("separator", { name: "Resize panel" }).focus();
+  await page.keyboard.press("Home");
+  await expect
+    .poll(async () => (await box(panelOf(page))).height)
+    .not.toBeCloseTo(before, 0);
+  await panelRests(page);
+  expect(await motions()).toBe(counted);
 });

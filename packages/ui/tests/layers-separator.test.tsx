@@ -107,7 +107,7 @@ test("the split holds the tree and then the details, and the tree carries its sh
     [...split.children].map((child) => child.className),
     ["mbk-layers mbk-reset", "mbk-inspect-details mbk-reset"],
   );
-  assert.equal(layers.getAttribute("style"), "--mbk-layers-share: 25%;");
+  assert.equal(layers.getAttribute("style"), "--mbk-layers-share: 0.25;");
   assert.deepEqual(
     [
       "aria-orientation",
@@ -122,10 +122,10 @@ test("the split holds the tree and then the details, and the tree carries its sh
   );
 });
 
-test("without a host share, the tree writes the starting share, which the separator announces", () => {
-  const { layers } = renderSplit([]);
-  assert.equal(layers.getAttribute("style"), "--mbk-layers-share: 50%;");
-  assert.equal(separator().getAttribute("aria-valuenow"), "50");
+test("without a host share, the tree writes the starting share, and the separator announces the drawn tree's", () => {
+  const { layers } = renderSplit([], { tree: 240 });
+  assert.equal(layers.getAttribute("style"), "--mbk-layers-share: 0.5;");
+  assert.equal(separator().getAttribute("aria-valuenow"), "30");
 });
 
 test("a split or a head that changes its height measures the range again, which the value, Home, and End follow", () => {
@@ -191,6 +191,31 @@ test("a key keeps the separator inside its bounds", () => {
     ["commit", 141 / 800],
     ["share", 764 / 800],
     ["commit", 764 / 800],
+  ]);
+});
+
+test("a tree shorter than three rows stays as it is under Up and Home, and Down lengthens it", () => {
+  const calls: unknown[][] = [];
+  renderSplit(calls, { tree: 88 });
+  assert.equal(separator().getAttribute("aria-valuenow"), "11");
+  fireEvent.keyDown(separator(), { key: "ArrowUp" });
+  fireEvent.keyDown(separator(), { key: "Home" });
+  assert.deepEqual(calls, []);
+  fireEvent.keyDown(separator(), { key: "ArrowDown" });
+  assert.deepEqual(calls, [
+    ["share", 104 / 800],
+    ["commit", 104 / 800],
+  ]);
+});
+
+test("a press on the separator without a move chooses no share", () => {
+  const calls: unknown[][] = [];
+  renderSplit(calls);
+  fireEvent.pointerDown(separator(), { ...PRIMARY, clientY: 400 });
+  fireEvent.pointerUp(separator(), PRIMARY);
+  assert.deepEqual(calls, [
+    ["resizing", true],
+    ["resizing", false],
   ]);
 });
 

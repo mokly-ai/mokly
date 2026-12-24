@@ -92,9 +92,9 @@ export interface LayersSeparator {
   /** Receives the share to keep once a drag, a key, or a double click ends. */
   onShareCommit?: ((share: number) => void) | undefined;
   /**
-   * Receives a double click, which restores the starting share. With it the
-   * host forgets the chosen share instead of receiving the starting share
-   * through `onShare` and `onShareCommit`.
+   * Receives a double click, which restores the start: the host forgets the
+   * chosen share. Without it, a double click chooses a share of one half
+   * through `onShare` and `onShareCommit`, which can be taller than the start.
    */
   onShareReset?: (() => void) | undefined;
   /** Receives `true` when a drag starts and `false` when it ends. */
