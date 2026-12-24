@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { Workspace, Session } from "../../api/types";
@@ -89,8 +89,17 @@ function Resolved({
   const router = useRouter();
   const pathname = useAddressPathname();
   const search = useAddressSearch();
+  // An address that names no workspace opens the reader's first one, and each
+  // later read is of that one, also when the list's order changed meanwhile.
+  const first = useRef<string | undefined>(undefined);
   const workspace = useResource(
-    () => loadWorkspace(workspaceSlug, workspaceId),
+    async () => {
+      if (workspaceSlug || workspaceId)
+        return loadWorkspace(workspaceSlug, workspaceId);
+      const opened = await loadWorkspace(undefined, first.current);
+      first.current = opened?.id;
+      return opened;
+    },
     `workspace:${workspaceSlug ?? ""}:${workspaceId ?? ""}`,
     true,
     (value) => (value ? [workspaceResourceScope(value.id)] : []),

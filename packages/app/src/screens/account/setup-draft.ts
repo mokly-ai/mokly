@@ -84,15 +84,22 @@ function parseDraft(value: unknown): StoredSetupDraft | undefined {
   };
 }
 
-/** Whether two drafts hold the same answers. */
+/**
+ * Whether two drafts hold the same answers of the reader. How the form holds a
+ * config path is not an answer. An automatic path is the form's own, and it
+ * reads the default while a form that opened again detects the paths, so two
+ * automatic paths of one repository are the same answer.
+ */
 function sameAnswers(
   one: StoredSetupDraft | undefined,
   other: StoredSetupDraft | undefined,
 ): boolean {
+  const automatic =
+    one?.configPathMode === "automatic" &&
+    other?.configPathMode === "automatic";
   return (
     one?.repository === other?.repository &&
-    one?.configPath === other?.configPath &&
-    one?.configPathMode === other?.configPathMode &&
+    (automatic || one?.configPath === other?.configPath) &&
     one?.slug === other?.slug &&
     one?.visibility === other?.visibility
   );

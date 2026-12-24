@@ -16,6 +16,7 @@ import {
   readSetupDraft,
 } from "../../../screens/account/setup-draft";
 import type {
+  SetupDraft,
   SetupDraftKey,
   SetupForm,
   StoredSetupDraft,
@@ -122,6 +123,60 @@ test("creating the project forgets only that form's answers for that account in 
       answers,
     );
   });
+});
+
+/** What the tab still holds after the create of `sent` is answered. */
+function heldAfterCreate(
+  sent: SetupDraft,
+  now: SetupDraft,
+): StoredSetupDraft | undefined {
+  const key = draftOf("repository", acme);
+  let held: StoredSetupDraft | undefined;
+  withWindow({ sessionStorage: memoryStorage() }, () => {
+    keepSetupDraft(ada, key, now);
+    forgetSetupDraft(ada, key, sent);
+    held = readSetupDraft(ada, key);
+  });
+  return held;
+}
+
+test("a create keeps each answer that the reader changed after it was sent", () => {
+  const sent: SetupDraft = {
+    repository: "first",
+    configPath: web,
+    configPathMode: "picked",
+    slug: "web",
+    visibility: "private",
+  };
+  const changes: Partial<SetupDraft>[] = [
+    { repository: "second" },
+    { configPath: ui },
+    { configPath: ui, configPathMode: "manual" },
+    { slug: "site" },
+    { slug: undefined },
+    { visibility: "public" },
+  ];
+  for (const change of changes) {
+    const { slug, ...rest } = { ...sent, ...change };
+    const now = slug === undefined ? rest : { ...rest, slug };
+    assert.deepEqual(heldAfterCreate(sent, now), now, JSON.stringify(change));
+  }
+});
+
+test("a create forgets its answers when only the form's own hold on the path changed", () => {
+  const sent: SetupDraft = {
+    repository: "first",
+    configPath: web,
+    configPathMode: "automatic",
+    visibility: "public",
+  };
+  // The form that opened again reads the repository's paths.
+  const detecting: SetupDraft = { ...sent, configPath: "mokly.config.json" };
+  assert.equal(heldAfterCreate(sent, detecting), undefined);
+  // The read no longer finds the picked path, which moves to Custom path.
+  const picked: SetupDraft = { ...sent, configPathMode: "picked" };
+  const custom: SetupDraft = { ...sent, configPathMode: "manual" };
+  assert.equal(heldAfterCreate(picked, custom), undefined);
 });
 
 /**
