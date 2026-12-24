@@ -77,8 +77,8 @@ proves nothing. The page first reads the session, and then what the
 No answer can be sent when the server does not know the app or the redirect.
 The same state shows when the request breaks a rule and the app is a website
 that Mokly has not checked. The page sends the error of every other app back at
-once, as for a known client. Decision: the page opens an unchecked website only
-after **Allow** or **Cancel**. Reason: any person can register a website, so a
+once, as for a known client. Decision by Cal on 2026-12-24: the page opens an
+unchecked website only after **Allow** or **Cancel**. Reason: any person can register a website, so a
 link to Mokly could otherwise send a reader straight to it. A website has no
 process that waits, as a CLI has.
 
