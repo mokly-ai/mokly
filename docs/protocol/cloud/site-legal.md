@@ -41,9 +41,10 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
 - Cloudflare handles the public site, DNS, TLS and limited request metadata at
   its edge. GitHub processes authentication and repository-integration data;
   Postmark processes service email.
-- The public site sets no cookies and runs no analytics. It keeps two items in
-  browser storage and sends neither to Mokly: the scheme choice of
-  [Site chrome](./site-chrome.md#scheme-control) and the tree position of
+- The public site sets no cookies and runs no analytics. It keeps three items in
+  browser storage and sends none to Mokly: the scheme choice and the
+  [zoom](./site-chrome.md#zoom-control) of
+  [Site chrome](./site-chrome.md#scheme-control), and the tree position of
   [Site docs layout](./site-docs-layout.md#tree-scroll).
 - The application uses the session, catalogue-access and browser-storage
   mechanisms defined by [Authentication](./auth-sessions.md),

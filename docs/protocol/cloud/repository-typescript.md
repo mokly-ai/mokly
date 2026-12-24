@@ -40,7 +40,7 @@ formatting, lint and import rules.
   of the [version boundary](./mokly-artifact-compatibility.md#version-boundary). The
   private `cloud-toolchain-pins` suite checks the minimum version, as Policies
   (`crates/mkc-xtask/README.md#policies`) describes.
-- The shared controls use `@firna/ui` 4.0.0, the one `@firna/ui` version of
+- The shared controls use `@firna/ui` 5.5.0, the one `@firna/ui` version of
   the repository. Its peers and the React runtime install once, as
   [Shared controls](./shared-controls.md#dependencies) requires. React pins
   also live at the npm workspace root to keep every peer on one hoisted
