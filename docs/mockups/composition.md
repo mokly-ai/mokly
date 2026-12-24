@@ -277,7 +277,7 @@ its illustration styles; the preserved Folio screens use their own layout rules.
 
 ## Shared Control Adoption
 
-The catalogue uses `@firna/ui` 4.0.0 and the verified peers, with
+The catalogue uses `@firna/ui` 5.5.0 and the verified peers, with
 `@mokly-cloud/tokens/shared-ui-theme` as the sole control theme mapping, shared
 with the application. Button, input, and badge retain their saved variants.
 Button adds a danger tone and the optional `block`, `size`, `icon` and

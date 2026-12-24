@@ -26,7 +26,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@firna/ui": "4.0.0",
+    "@firna/ui": "5.5.0",
     "@mokly/ui": "0.34.0"
   },
   "devDependencies": {

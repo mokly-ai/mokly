@@ -69,7 +69,7 @@ async function loadConfig(
       selected,
       lookup,
       (file, digest) => reads.record(file, digest),
-      { optional },
+      { optional, probe: (file) => probeConfig(file, reads) },
     );
     locate = loaded.locate;
     const exported = loaded.exported;
@@ -96,10 +96,14 @@ async function configFile(directory: string, reads: ConfigReads) {
   for (const name of viteConfigFiles) reads.record(path.join(directory, name));
   for (const name of viteConfigFiles) {
     const file = path.join(directory, name);
-    const present = await configPresent(file);
-    reads.probes.set(file, present);
-    if (present) return file;
+    if (await probeConfig(file, reads)) return file;
   }
+}
+
+async function probeConfig(file: string, reads: ConfigReads) {
+  const present = await configPresent(file);
+  reads.probes.set(file, present);
+  return present;
 }
 
 export async function configPresent(file: string): Promise<boolean> {

@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createRequire } from "node:module";
+import path from "node:path";
 
 import type * as NextEnv from "@next/env";
 import type { InlineConfig, PluginOption, UserConfig } from "vite";
@@ -12,7 +13,13 @@ import {
 } from "./vite-setup-environment.js";
 
 interface StorybookPresetSetup {
+  /** The directory where the folder's own Storybook starts. */
+  workingDirectory: string;
   env: Record<string, string>;
+  /** Whether Storybook's own dotenv load reads the folder's working directory. */
+  readsWorkingDirectory: boolean;
+  /** The process values that Storybook's own dotenv load added. */
+  dotenv: Map<string, string | undefined>;
   repairPostcss(config: InlineConfig): Promise<InlinePostcss | undefined>;
 }
 
@@ -30,8 +37,12 @@ export async function replaceStorybookEnv(
   result: Promise<Record<string, unknown>>,
 ) {
   const setup = active.getStore();
+  const previous = { ...process.env };
   const values = await result;
-  return setup ? env(values, { moklyStorybookEnv: setup.env }) : values;
+  if (!setup) return values;
+  for (const [name, value] of Object.entries(process.env))
+    if (!Object.hasOwn(previous, name)) setup.dotenv.set(name, value);
+  return env(values, { moklyStorybookEnv: setup.env });
 }
 
 /** Supply the preset's PostCSS repair in memory. */
@@ -55,12 +66,26 @@ export async function withNextPostcss(
   };
 }
 
+/** Find the Next.js project where the folder's own Storybook finds it. */
+export function nextDirectory(directory?: string): string | undefined {
+  const setup = active.getStore();
+  return setup
+    ? path.resolve(setup.workingDirectory, directory ?? "")
+    : directory;
+}
+
 /** Load this Next.js project's dotenv files before its config starts loading. */
 export function refreshNextEnv(
   plugin: string,
   directory = process.cwd(),
 ): void {
-  if (!active.getStore()) return;
+  const setup = active.getStore();
+  if (!setup) return;
+  // Next.js keeps each value that the process already has over its own files.
+  const dotenv = [...setup.dotenv].filter(
+    ([name, value]) => process.env[name] === value,
+  );
+  for (const [name] of dotenv) delete process.env[name];
   const require = createRequire(plugin);
   const pluginEnv: typeof NextEnv = require("@next/env");
   const requireNext = createRequire(
@@ -77,6 +102,8 @@ export function refreshNextEnv(
     }
   }
   pluginEnv.loadEnvConfig(directory, development, undefined, true);
+  if (setup.readsWorkingDirectory)
+    Object.assign(process.env, Object.fromEntries(dotenv));
 }
 
 /** Read Next.js env defines before the preset scope restores process.env. */
