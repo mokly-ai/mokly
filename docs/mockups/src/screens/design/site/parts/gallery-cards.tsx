@@ -5,29 +5,27 @@
  * labelled with the project's address. It shows a picture of one of the
  * project's own screens, the project's name, what it is and the drawn
  * Open. The first frame is selected, with its corner handles; hovering
- * another frame draws a signal ring, as on the pricing plans.
+ * another frame draws a signal ring, as on the pricing plans. The projects
+ * and the names and size of their pictures come from the site's one gallery
+ * module, `apps/site/src/gallery.ts`.
  */
 
 import { MockLink } from "@mokly/mokly";
 
+import {
+  GALLERY_PROJECTS,
+  GALLERY_SCHEMES,
+  PICTURE_SIZE,
+  pictureName,
+  type GalleryProject,
+  type GalleryScheme,
+} from "../../../../../../../apps/site/src/gallery";
 import { useRepositoryFile } from "../../../../resource-root";
 
 import { classNames } from "./class-names.js";
 import { SiteFrameLabel } from "./frame-label.js";
-import {
-  GALLERY_PROJECTS,
-  galleryPicture,
-  type GalleryProject,
-  type GalleryScheme,
-} from "./gallery-projects.js";
 import { PUBLIC_PROJECT_SCREEN } from "./links.js";
 import { SiteSelection } from "./selection.js";
-
-/** The pixel size of every picture, which holds the frame's place. */
-const PICTURE_SIZE = { height: 750, width: 1200 } as const;
-
-/** The schemes of the two pictures, which the page's scheme chooses from. */
-const SCHEMES: readonly GalleryScheme[] = ["light", "dark"];
 
 /**
  * One picture of the project in one scheme. The picture repeats the name
@@ -50,7 +48,9 @@ function GalleryPicture({
       decoding="async"
       fetchPriority="low"
       height={PICTURE_SIZE.height}
-      src={useRepositoryFile(galleryPicture(project, scheme))}
+      src={useRepositoryFile(
+        `apps/site/gallery/${pictureName(project, scheme)}`,
+      )}
       width={PICTURE_SIZE.width}
     />
   );
@@ -84,7 +84,7 @@ function GalleryCard({
           selected={selected}
         />
         <span className="site-gallery-picture">
-          {SCHEMES.map((scheme) => (
+          {GALLERY_SCHEMES.map((scheme) => (
             <GalleryPicture key={scheme} project={project} scheme={scheme} />
           ))}
         </span>

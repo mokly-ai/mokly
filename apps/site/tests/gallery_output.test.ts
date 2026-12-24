@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 
-import { GALLERY_PROJECTS } from "../src/gallery.js";
+import {
+  GALLERY_PROJECTS,
+  GALLERY_SCHEMES,
+  pictureName,
+} from "../src/gallery.js";
 import { SITE_PATHS } from "../src/navigation.js";
 import { sitePath } from "../src/workspace.js";
 
@@ -68,7 +72,7 @@ test("each project holds a decorative, lazy picture of each scheme from the site
         attribute(image, "width"),
         attribute(image, "height"),
       ]),
-      ["light", "dark"].map((scheme) => [
+      GALLERY_SCHEMES.map((scheme) => [
         `site-gallery-image site-gallery-image--${scheme}`,
         "",
         "lazy",
@@ -76,16 +80,10 @@ test("each project holds a decorative, lazy picture of each scheme from the site
         "750",
       ]),
     );
-    for (const [image, scheme] of pictures.map(
-      (node, at) => [node, at === 0 ? "light" : "dark"] as const,
-    )) {
-      const source = attribute(image, "src") ?? "";
-      assert.match(
-        source,
-        new RegExp(
-          `^/_astro/${project.workspace}-${project.project}-${scheme}\\.[\\w-]+\\.webp$`,
-        ),
-      );
+    for (const [place, scheme] of GALLERY_SCHEMES.entries()) {
+      const source = attribute(pictures[place]!, "src") ?? "";
+      const name = pictureName(project, scheme).replace(/\.webp$/, "");
+      assert.match(source, new RegExp(`^/_astro/${name}\\.[\\w-]+\\.webp$`));
       assert.ok(existsSync(sitePath("dist", source)), source);
     }
   }

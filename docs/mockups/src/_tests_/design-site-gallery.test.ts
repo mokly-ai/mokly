@@ -11,6 +11,12 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 
+import {
+  GALLERY_PROJECTS,
+  GALLERY_SCHEMES,
+  pictureName,
+} from "../../../../apps/site/src/gallery";
+
 import { outputRoot } from "./catalogue-paths";
 import {
   assertHoverChangesMoreThanColor,
@@ -26,20 +32,6 @@ import {
 } from "./design-site-test-helpers";
 
 const gallery = "marketing-site/gallery";
-
-/** The listed projects in the page's order, as the approved copy gives them. */
-const PROJECTS = [
-  [
-    "firna/mokly",
-    "Open Mokly",
-    "The design tool itself: the app, this website and the emails.",
-  ],
-  [
-    "firna/conductive",
-    "Open Conductive",
-    "A coding tool for the browser and the Mac, where agents work on their own branch.",
-  ],
-] as const;
 
 /** The elements of one tag name under a node, in document order. */
 function tags(node: Parameters<typeof elements>[0], name: string): Element[] {
@@ -83,7 +75,11 @@ for (const viewport of ["mobile", "desktop"] as const) {
         referenced(main, attribute(card, "aria-labelledby")),
         referenced(main, attribute(card, "aria-describedby")),
       ]),
-      PROJECTS,
+      GALLERY_PROJECTS.map((project) => [
+        `${project.workspace}/${project.project}`,
+        `Open ${project.name}`,
+        project.summary,
+      ]),
     );
     for (const card of cards) {
       assert.equal(card.tagName, "a");
@@ -98,10 +94,9 @@ for (const viewport of ["mobile", "desktop"] as const) {
         byClass(card, "site-frame-name--selected").length,
         byClass(card, "site-sel-handle").length,
       ]),
-      [
-        [1, 4],
-        [0, 0],
-      ],
+      GALLERY_PROJECTS.map((_project, index) =>
+        index === 0 ? [1, 4] : [0, 0],
+      ),
       "the first frame is selected with its corner handles",
     );
   });
@@ -109,28 +104,26 @@ for (const viewport of ["mobile", "desktop"] as const) {
   for (const scheme of ["light", "dark"] as const)
     test(`${viewport} ${scheme}: each project holds a decorative picture for each scheme from the site's files`, () => {
       const { main, route } = galleryMain(viewport, scheme);
-      for (const [card, [address]] of byClass(main, "site-gallery-card").map(
-        (node, index) => [node, PROJECTS[index]!] as const,
-      )) {
-        const pictures = tags(card, "img");
+      const cards = byClass(main, "site-gallery-card");
+      assert.equal(cards.length, GALLERY_PROJECTS.length);
+      for (const [index, project] of GALLERY_PROJECTS.entries()) {
+        const pictures = tags(cards[index]!, "img");
         assert.deepEqual(
           pictures.map((image) => [
             attribute(image, "class"),
             attribute(image, "alt"),
           ]),
-          [
-            ["site-gallery-image site-gallery-image--light", ""],
-            ["site-gallery-image site-gallery-image--dark", ""],
-          ],
+          GALLERY_SCHEMES.map((picture) => [
+            `site-gallery-image site-gallery-image--${picture}`,
+            "",
+          ]),
         );
-        for (const [image, picture] of pictures.map(
-          (node, index) => [node, index === 0 ? "light" : "dark"] as const,
-        )) {
+        for (const [place, picture] of GALLERY_SCHEMES.entries()) {
           const file = new URL(
-            attribute(image, "src") ?? "",
+            attribute(pictures[place]!, "src") ?? "",
             `https://catalogue.test/${route}`,
           ).pathname;
-          const source = `apps/site/gallery/${address.replace("/", "-")}-${picture}.webp`;
+          const source = `apps/site/gallery/${pictureName(project, picture)}`;
           assert.equal(file, `/static/${source}`);
           assert.ok(existsSync(resolve(repositoryRoot, source)), source);
           assert.ok(existsSync(resolve(outputRoot, file.slice(1))), file);

@@ -104,7 +104,10 @@ project:
    the name, a summary of one sentence, the catalogue screen that the
    pictures show, and the date of the agreement as `YYYY-MM-DD`. Add no email
    address.
-4. From `apps/site`, run `node scripts/gallery-pictures.mjs`. Check that each
+4. From `apps/site`, run
+   `node scripts/gallery-pictures.mjs {workspace}/{project}={branch}`, with the
+   default branch that the repository or its owner names. It captures only the
+   projects that you name. Check that each
    picture shows invented data and no personal data, and get the owner's
    approval of the pictures.
 

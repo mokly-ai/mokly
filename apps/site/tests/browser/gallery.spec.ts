@@ -119,13 +119,13 @@ test("the frames take two columns on a desktop and one on a phone", async ({
   page,
 }) => {
   await page.goto(SITE_PATHS.gallery);
-  const [first = 0, second = 0] = await page
-    .locator(".site-gallery-card")
-    .evaluateAll((cards) =>
-      cards.map((card) => card.getBoundingClientRect().top),
+  // The grid's tracks give the columns also when the list has one project.
+  const columns = await page
+    .locator(".site-gallery-grid")
+    .evaluate(
+      (grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length,
     );
-  if (narrow(page)) expect(second).toBeGreaterThan(first);
-  else expect(second).toBe(first);
+  expect(columns).toBe(narrow(page) ? 1 : 2);
 });
 
 test(
