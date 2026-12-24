@@ -138,9 +138,10 @@ keeps the page chrome.
 
 `/docs/index.md` and `/docs/llms.txt` hold the same index document. It lists
 the docs pages by section, in the tree order, each with its title, its
-description and the absolute URL of its copy. It then lists Pricing, the
-Changelog and the legal documents by the absolute URLs of their pages, and
-names `npx mokly skills install`, which adds the Mokly skills to a coding
+description and the absolute URL of its copy. It then lists the copies of the
+home and the pricing page, which [Site home copy](./site-copy.md#markdown-copy)
+and [Site pricing](./site-pricing.md#markdown-copy) define, the Changelog and
+the legal documents by the absolute URLs of their pages, and names `npx mokly skills install`, which adds the Mokly skills to a coding
 agent. `/docs/llms-full.txt` holds the copy of every page of the section tree,
 in the page order.
 

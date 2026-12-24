@@ -8,8 +8,9 @@ chrome and delivery. Product and account routes remain in `packages/app`.
 
 - Build `/`, `/docs/…`, `/changelog/`, `/pricing/`, `/terms/`, `/privacy/`,
   `/complaints/`, `/security/`, the 404 page, feeds, sitemap, robots file,
-  favicon, public logo assets, per-page social cards, and the Markdown copy
-  of each docs page with `/docs/llms.txt` and `/docs/llms-full.txt`.
+  favicon, public logo assets, per-page social cards, the Markdown copy of
+  each docs page with `/docs/llms.txt` and `/docs/llms-full.txt`, and the
+  Markdown copies of the home and the pricing page.
 - Draw every page in the Canvas look that
   [Site design](../../docs/protocol/cloud/site-design.md) defines, from the
   `@mokly-cloud/tokens` roles and self-hosted faces.

@@ -91,11 +91,12 @@ declared site segments to Pages unchanged.
   and the documentation search under the deployed policy without a policy
   violation.
 
-- The [Markdown copies](./site-docs.md#markdown-copies) under `/docs/` are
-  served as `text/markdown; charset=utf-8`, and `/docs/llms.txt` and
+- The [Markdown copies](./site-docs.md#markdown-copies) under `/docs/`,
+  `/index.md` and `/pricing/index.md` are served as
+  `text/markdown; charset=utf-8`, and `/docs/llms.txt` and
   `/docs/llms-full.txt` as `text/plain; charset=utf-8`. Every `/docs/*`
-  response carries `Vary: Accept`, because the edge can answer a docs route
-  with its Markdown copy.
+  response, `/`, `/pricing/` and their copies carry `Vary: Accept`, because
+  the edge can answer each of those routes with its Markdown copy.
 
 ## Home Demos
 

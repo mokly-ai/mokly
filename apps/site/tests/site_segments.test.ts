@@ -19,6 +19,7 @@ const expected = [
   "complaints",
   "docs",
   "favicon.svg",
+  "index.md",
   "og",
   "pagefind",
   "pricing",

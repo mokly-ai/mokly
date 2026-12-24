@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { POLICIES } from "../legal.js";
+import { markdownText } from "../markdown/text.js";
 import { canonicalUrl } from "../metadata.js";
 import { SITE_PATHS } from "../navigation.js";
 
@@ -9,28 +10,6 @@ import type { DocsPage, DocsSection } from "./pages.js";
 import { repositoryRelative, rewriteHref } from "./reference.js";
 
 type CopyPage = Pick<DocsPage, "description" | "kind" | "source" | "title">;
-
-function markdownText(
-  text: string,
-  context: "inline" | "heading" | "paragraph" = "inline",
-): string {
-  const escaped = text.replace(
-    /[\\[\]*_`~<|]|&(?=(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);)/giu,
-    "\\$&",
-  );
-  if (context === "heading") {
-    return escaped.replace(/(^|[ \t])(#+)(?=[ \t]*$)/u, "$1\\$2");
-  }
-  if (context === "paragraph") {
-    return escaped
-      .replace(/^([ \t]*)([>#]|[+-](?=[ \t]|$)|-(?=-))/u, "$1\\$2")
-      .replace(/^([ \t]*\d{1,9})([.)])(?=[ \t]|$)/u, "$1\\$2")
-      .replace(/^[ \t]+/u, (indent) =>
-        indent.replaceAll(" ", "&#32;").replaceAll("\t", "&#9;"),
-      );
-  }
-  return escaped;
-}
 
 /** The copy advertised in the HTML head and in the agent index. */
 export function markdownCopyPath(route: string): string {
@@ -78,8 +57,13 @@ export function markdownFull(
   return pages.map((page) => readMarkdownCopy(page, origin)).join("\n");
 }
 
+/**
+ * The other site pages in the index: the home and the pricing page by their
+ * Markdown copies, the changelog and the policies by their HTML pages.
+ */
 const MORE = [
-  { label: "Pricing", route: SITE_PATHS.pricing },
+  { label: "Home", route: markdownCopyPath(SITE_PATHS.home) },
+  { label: "Pricing", route: markdownCopyPath(SITE_PATHS.pricing) },
   { label: "Changelog", route: SITE_PATHS.changelog },
   ...Object.values(POLICIES),
 ];

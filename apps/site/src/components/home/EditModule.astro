@@ -21,6 +21,7 @@
  * `src/styles/home-edit.css`.
  */
 // status: "ahead" (agent sessions, Claude)
+import { HOME_MODULES } from "../../home.js";
 import Cursor from "../Cursor.astro";
 import Icon from "../Icon.astro";
 import Presence from "../Presence.astro";
@@ -73,13 +74,11 @@ import "../../styles/home-edit.css";
         <div class="site-home-edit-canvas">
           <ModuleText
             headingId="edit-title"
-            index="03"
-            kicker="Edit"
-            title="Ask for the change beside the screen."
+            index={HOME_MODULES.edit.index}
+            kicker={HOME_MODULES.edit.kicker}
+            title={HOME_MODULES.edit.title}
           >
-            An agent edits the mockup source in a live branch session. Click an
-            element to bring it into the conversation, then publish back to the
-            branch.
+            {HOME_MODULES.edit.body}
           </ModuleText>
           <div aria-hidden="true" class="site-home-edit-board">
             <Artboard device="phone" live name="pricing">

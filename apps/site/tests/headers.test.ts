@@ -23,11 +23,16 @@ test("Cloudflare Pages lets any origin read the public static files", () => {
   );
 });
 
-test("Cloudflare Pages varies docs responses by Accept and declares the copy types", () => {
+test("Cloudflare Pages varies copied pages by Accept and declares the copy types", () => {
+  const markdown = "Content-Type: text/markdown; charset=utf-8";
   assert.deepEqual(pagesRules().slice(1), [
     "/docs/*\n  Vary: Accept",
-    "/docs/*.md\n  Content-Type: text/markdown; charset=utf-8",
+    `/docs/*.md\n  ${markdown}`,
     "/docs/*.txt\n  Content-Type: text/plain; charset=utf-8",
+    "/\n  Vary: Accept",
+    `/index.md\n  ${markdown}\n  Vary: Accept`,
+    "/pricing/\n  Vary: Accept",
+    `/pricing/index.md\n  ${markdown}\n  Vary: Accept`,
   ]);
 });
 

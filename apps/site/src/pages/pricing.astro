@@ -11,6 +11,7 @@ import Hero from "../components/pricing/Hero.astro";
 import Plans from "../components/pricing/Plans.astro";
 import Questions from "../components/pricing/Questions.astro";
 import Site from "../layouts/Site.astro";
+import { markdownCopyPath } from "../docs/markdown-copy.js";
 import { PAGE_METADATA } from "../metadata.js";
 import { SITE_PATHS } from "../navigation.js";
 
@@ -25,6 +26,12 @@ const { description, title } = PAGE_METADATA[SITE_PATHS.pricing];
   route={SITE_PATHS.pricing}
   title={title}
 >
+  <link
+    slot="head"
+    rel="alternate"
+    type="text/markdown"
+    href={markdownCopyPath(SITE_PATHS.pricing)}
+  />
   <Hero />
   <Plans />
   <Compare />

@@ -15,6 +15,11 @@
  * - `dark`: the app's own dark screen.
  * - `class`: the screen's own class, such as `site-acme-settings`.
  *
+ * The root carries `data-nosnippet`, so search engines and their AI answers
+ * do not quote the demo app's text, such as its plans and prices, as the
+ * site's own text. Every acme screen and set draws inside a root, so this one
+ * attribute marks every demo drawing.
+ *
  * Use: `<AcmeRoot dark kind="phone">…</AcmeRoot>`. The screen is the slot.
  */
 import "../../../styles/home-acme.css";
@@ -40,6 +45,7 @@ const { class: className, dark = false, kind } = Astro.props;
     dark && "site-acme--dark",
     className,
   ]}
+  data-nosnippet
 >
   <slot />
 </div>

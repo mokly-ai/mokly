@@ -77,13 +77,17 @@ Every route also serves under its trailing-slash form and a `404.html` page
 uses the shared layout. Under `/docs/`, the site also publishes the files for
 coding agents and chat assistants that
 [Site docs](./site-docs.md#markdown-copies) defines: the Markdown copy of each
-docs page, `/docs/llms.txt` and `/docs/llms-full.txt`. There are no other
+docs page, `/docs/llms.txt` and `/docs/llms-full.txt`. The home and the
+pricing page have the Markdown copies `/index.md` and `/pricing/index.md`,
+which [Site home copy](./site-copy.md#markdown-copy) and
+[Site pricing](./site-pricing.md#markdown-copy) define. There are no other
 public routes. The edge rules that serve the agent index at the root and
 answer a request for Markdown with the copy are in Origin router
 (`docs/protocol/cloud/origin-router.md`).
 
 The site owns the first segment of every route above and of its root asset
-outputs. The agent files sit under the `docs` segment and add no segment.
+outputs. The home's copy is the root output `index.md`. The other agent files
+sit under the `docs` and `pricing` segments and add no segment.
 [Marketing site](./marketing-site.md#ownership) fixes how that ownership
 reaches the origin router and the reserved workspace names.
 

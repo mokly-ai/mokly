@@ -83,3 +83,23 @@ pull request.`
 Tone reference: short and plain, one idea per sentence. Section headings take
 two lines, and the second line is muted. Install commands appear only in the
 docs.
+
+## Markdown Copy
+
+The home has a Markdown copy at `/index.md` for coding agents and chat
+assistants. It states the approved copy above in page order: `# Mokly`, the
+hero heading and lead with the targets of its two actions, the features with
+each module as `<kicker>: <heading>`, and the open foundation with its links,
+its four facts and the three steps. A two-line heading is one heading line.
+The copy leaves out the demo app and the canvas, because they are drawings and
+not facts about Mokly. The home page links it with
+`<link rel="alternate" type="text/markdown">`, and the copy states the same
+text as the page.
+
+Each root of a demo-app drawing carries `data-nosnippet`, so search engines
+and their AI answers do not quote the demo's plans and prices as Mokly's own.
+The page's own copy carries no `data-nosnippet`. Decision 2 of 2026-12-24
+chose the Markdown copy and the snippet rule together. Rejected: relying on the
+root `/llms.txt` alone, because a reader that converts the home page still gets
+the demo text, and drawing the demo text as CSS content, because it is a large
+change for the same result.

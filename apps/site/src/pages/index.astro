@@ -2,6 +2,7 @@
 import Hero from "../components/home/Hero.astro";
 import Workspace from "../components/home/Workspace.astro";
 import Site from "../layouts/Site.astro";
+import { markdownCopyPath } from "../docs/markdown-copy.js";
 import { PAGE_METADATA } from "../metadata.js";
 import { SITE_PATHS } from "../navigation.js";
 
@@ -11,6 +12,12 @@ const { description, title } = PAGE_METADATA[SITE_PATHS.home];
 ---
 
 <Site description={description} route={SITE_PATHS.home} title={title}>
+  <link
+    slot="head"
+    rel="alternate"
+    type="text/markdown"
+    href={markdownCopyPath(SITE_PATHS.home)}
+  />
   <Hero />
   <Workspace />
 </Site>

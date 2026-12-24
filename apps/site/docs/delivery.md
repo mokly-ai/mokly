@@ -10,8 +10,9 @@ Generated social cards, Astro output and search output are not committed.
 `public/_headers` and the Astro preview configuration both add
 `Access-Control-Allow-Origin: *`, so any origin, a sandboxed frame with an
 opaque origin included, can read the public static files. The same file emits
-the site CSP, `Vary: Accept` on `/docs/*`, and the Markdown and text content
-types of the docs copies and the agent index files. The build moves every
+the site CSP, `Vary: Accept` on `/docs/*`, `/`, `/pricing/` and their copies,
+and the Markdown and text content types of the copies and the agent index
+files. The build moves every
 inline script, Astro's island bootstraps and the scheme island included, into
 content-hashed, same-origin assets and rejects inline executable scripts or
 scripts loaded from outside the page's own origin. Astro preview serves the production CSP so the browser
