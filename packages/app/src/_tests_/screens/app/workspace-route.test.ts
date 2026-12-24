@@ -68,9 +68,10 @@ globalThis.fetch = async (input: RequestInfo | URL) => {
   if (pathname.endsWith("/slug-suggestion"))
     return Response.json({ slug: "site" });
   api.workspaceReads += 1;
-  await api.held;
+  const { listed, held } = api;
+  await held;
   if (pathname === "/v1/workspaces")
-    return Response.json({ items: api.listed.map(workspace) });
+    return Response.json({ items: listed.map(workspace) });
   assert.ok(
     ["/v1/workspaces/by-slug/acme", "/v1/workspaces/" + ids.acme].includes(
       pathname,
@@ -100,6 +101,16 @@ async function openRoute(address: string, route: ReactNode) {
   );
 }
 
+/**
+ * Read the workspace as a route does, and wait for the answer. The client
+ * takes every read through the same steps, so each read that started earlier,
+ * and that nothing holds, has arrived and settled by then.
+ */
+async function readAfterTheOthers() {
+  const { getWorkspaceBySlug } = await import("../../../data/workspaces");
+  await act(async () => void (await getWorkspaceBySlug("acme")));
+}
+
 /** Say whether the tab is visible, as the browser does on each change. */
 function show(state: DocumentVisibilityState) {
   Object.defineProperty(document, "visibilityState", {
@@ -122,8 +133,13 @@ const createDisabled = () =>
  * Open a member's CLI form at `origin`, name a repository and choose Private
  * on Free. Then move the workspace to Team, run `comeBack`, and expect the
  * same form with its answers, first while the new read runs and then on Team.
+ * `leave` runs first, and starts no read.
  */
-async function upgradeOutside(origin: string, comeBack: () => void) {
+async function upgradeOutside(
+  origin: string,
+  leave: () => void,
+  comeBack: () => void,
+) {
   const { CliProjectRoute } =
     await import("../../../screens/app/cli-project-route");
   await openRoute(
@@ -142,11 +158,15 @@ async function upgradeOutside(origin: string, comeBack: () => void) {
     assert.equal(privateChosen(), "true");
   };
 
+  leave();
+  await readAfterTheOthers();
+  assert.equal(api.workspaceReads, 2, "the form's first read and the test's");
+
   const answer = Promise.withResolvers<void>();
   api.held = answer.promise;
   api.plan = "team";
   comeBack();
-  await waitFor(() => assert.equal(api.workspaceReads, 2));
+  await waitFor(() => assert.equal(api.workspaceReads, 3));
   kept();
   screen.getByText(askAnOwner);
   assert.equal(createDisabled(), true);
@@ -155,23 +175,27 @@ async function upgradeOutside(origin: string, comeBack: () => void) {
   await waitFor(() => assert.equal(createDisabled(), false));
   kept();
   assert.equal(screen.queryAllByText(askAnOwner).length, 0);
-  assert.equal(api.workspaceReads, 2);
+  assert.equal(api.workspaceReads, 3);
 }
 
 test("a form follows an outside upgrade when its tab becomes visible, with no read while it is hidden", () =>
-  upgradeOutside("https://app.example.test", () => {
-    show("hidden");
-    show("visible");
-  }));
+  upgradeOutside(
+    "https://app.example.test",
+    () => show("hidden"),
+    () => show("visible"),
+  ));
 
 test("a form in the desktop app follows an outside upgrade when the window gets focus", () => {
   window.moklyDesktopAuth = shellAuth();
-  return upgradeOutside("mokly-app://desktop", () =>
-    act(() => void window.dispatchEvent(new Event("focus"))),
+  return upgradeOutside(
+    "mokly-app://desktop",
+    () => undefined,
+    () => act(() => void window.dispatchEvent(new Event("focus"))),
   );
 });
 
-test("a route that names no workspace keeps the one it opened when the list's order changes", async () => {
+/** The bare Install address, with a page that says what the route opened. */
+async function openInstall() {
   const { WorkspaceRoute } =
     await import("../../../screens/app/workspace-route");
   await openRoute(
@@ -182,8 +206,31 @@ test("a route that names no workspace keeps the one it opened when the list's or
       children: ({ workspace: { slug, plan } }) => `${slug} on ${plan}`,
     }),
   );
+}
+
+test("a route that names no workspace keeps the one it opened when the list's order changes", async () => {
+  await openInstall();
   await screen.findByText("acme on free");
   api.listed = ["globex", "acme"];
+  api.plan = "team";
+  show("visible");
+  await screen.findByText(/ on team$/);
+  screen.getByText("acme on team");
+});
+
+test("a route that names no workspace keeps the one it opened when an older read answers late", async () => {
+  const older = Promise.withResolvers<void>();
+  api.held = older.promise;
+  api.listed = ["globex", "acme"];
+  await openInstall();
+  await waitFor(() => assert.equal(api.workspaceReads, 1));
+  api.held = Promise.resolve();
+  api.listed = ["acme", "globex"];
+  show("visible");
+  await screen.findByText("acme on free");
+
+  older.resolve();
+  await readAfterTheOthers();
   api.plan = "team";
   show("visible");
   await screen.findByText(/ on team$/);

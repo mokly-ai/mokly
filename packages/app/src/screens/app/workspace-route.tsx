@@ -91,19 +91,19 @@ function Resolved({
   const search = useAddressSearch();
   // An address that names no workspace opens the reader's first one, and each
   // later read is of that one, also when the list's order changed meanwhile.
-  const first = useRef<string | undefined>(undefined);
+  const opened = useRef<string | undefined>(undefined);
   const workspace = useResource(
-    async () => {
-      if (workspaceSlug || workspaceId)
-        return loadWorkspace(workspaceSlug, workspaceId);
-      const opened = await loadWorkspace(undefined, first.current);
-      first.current = opened?.id;
-      return opened;
-    },
+    () => loadWorkspace(workspaceSlug, workspaceId ?? opened.current),
     `workspace:${workspaceSlug ?? ""}:${workspaceId ?? ""}`,
     true,
     (value) => (value ? [workspaceResourceScope(value.id)] : []),
   );
+  const named = Boolean(workspaceSlug || workspaceId);
+  useEffect(() => {
+    if (named) opened.current = undefined;
+    else if (workspace.state.status === "ready")
+      opened.current = workspace.state.value?.id;
+  }, [named, workspace.state]);
   useReloadOnReturn(workspace.reload);
   const missing =
     workspace.state.status === "error" &&
