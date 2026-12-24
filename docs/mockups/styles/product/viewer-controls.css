@@ -229,3 +229,20 @@
 [data-color-scheme] .fo-canvas-account-off .fo-canvas-avatar {
   opacity: 0.55;
 }
+
+/* The offer of the branch's newest commit, beside the pill on the full bar
+   and inside the compact bar's note: the muted words on one line, the short
+   SHA first in mono, and View latest after them. */
+[data-color-scheme] .fo-latest-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mk-space-2);
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-latest-words .mono-value {
+  color: var(--mk-color-text);
+}

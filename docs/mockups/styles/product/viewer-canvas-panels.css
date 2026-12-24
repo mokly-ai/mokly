@@ -249,6 +249,31 @@
   line-height: var(--mk-type-ui-small-line);
   font-weight: var(--mk-font-semibold);
 }
+/* A row's one status, such as Build failed, in the danger ink, on one line.
+   As a link of its own it stands over the row's link, whose press area
+   fills the row, so a press on it opens its own place. */
+[data-color-scheme] .fo-canvas-row-flag {
+  position: relative;
+  z-index: 1;
+  color: var(--mk-color-danger);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
+  white-space: nowrap;
+}
+[data-color-scheme] a.fo-canvas-row-flag {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 2px;
+}
+[data-color-scheme] a.fo-canvas-row-flag:hover {
+  text-decoration-color: currentColor;
+}
+[data-color-scheme] a.fo-canvas-row-flag:focus-visible {
+  border-radius: var(--mk-radius-small);
+  outline: 2px solid var(--mk-color-focus);
+  outline-offset: 2px;
+}
 
 /* Share: the link and Copy link in one row, Copy link level with the field,
    and on a phone the link above a full-width Copy link. A refused copy puts
@@ -277,6 +302,13 @@
   }
   [data-color-scheme] .fo-canvas-row-end {
     min-width: 3rem;
+  }
+  /* A list with a flag keeps one end column as wide as the flag, in each of
+     its groups, so its SHAs still line up. */
+  [data-color-scheme]
+    :is(.fo-canvas-rows, .fo-panel-stack):has(.fo-canvas-row-flag)
+    .fo-canvas-row-end {
+    min-width: 5.25rem;
   }
   [data-color-scheme] .fo-canvas-share-link {
     grid-template-columns: minmax(0, 1fr);

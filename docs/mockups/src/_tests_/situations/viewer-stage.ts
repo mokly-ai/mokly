@@ -101,12 +101,71 @@ export const viewerStageSituations = [
     name: "notice",
     states: ["default"],
   },
+  // The newest commit, ready, getting ready with and without a machine, and
+  // after it could not get ready.
   {
     path: "app/viewer/branch/latest",
     family: "viewer",
     screen: "branch",
     name: "latest",
     states: ["default"],
+  },
+  {
+    path: "app/viewer/branch/latest/waiting",
+    family: "viewer",
+    screen: "branch",
+    name: "waiting",
+    states: ["default"],
+    parent: "app/viewer/branch/latest",
+  },
+  {
+    path: "app/viewer/branch/latest/starting",
+    family: "viewer",
+    screen: "branch",
+    name: "starting",
+    states: ["default"],
+    parent: "app/viewer/branch/latest",
+  },
+  {
+    path: "app/viewer/branch/latest/failed",
+    family: "viewer",
+    screen: "branch",
+    name: "failed",
+    states: ["default"],
+    parent: "app/viewer/branch/latest",
+  },
+  // A prop edit on the stored screens, which starts their live screens, and
+  // its live, failed and refused outcomes.
+  {
+    path: "app/viewer/branch/props",
+    family: "viewer",
+    screen: "branch",
+    name: "props",
+    states: ["default"],
+  },
+  {
+    path: "app/viewer/branch/props/live",
+    family: "viewer",
+    screen: "branch",
+    name: "live",
+    states: ["default"],
+    parent: "app/viewer/branch/props",
+  },
+  {
+    path: "app/viewer/branch/props/failed",
+    family: "viewer",
+    screen: "branch",
+    name: "failed",
+    states: ["default"],
+    parent: "app/viewer/branch/props",
+  },
+  {
+    path: "app/viewer/branch/props/no-minutes",
+    family: "viewer",
+    screen: "branch",
+    name: "no-minutes",
+    states: ["default"],
+    parent: "app/viewer/branch/props",
   },
   {
     path: "app/viewer/branch/plan",

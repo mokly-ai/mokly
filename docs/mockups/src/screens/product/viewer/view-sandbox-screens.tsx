@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
-import { referenceHistory } from "../../../fixtures/build-history";
 import type { CloudState } from "../../../fixtures/cloud-machine";
+import { commits, newestCommit } from "../../../fixtures/commit-history";
 import { members } from "../../../fixtures/product";
 import { viewBranch, viewPullRequest } from "../../../fixtures/view-sandbox";
 
@@ -105,15 +105,15 @@ export function ViewSandboxReaderScreen({ viewport }: { viewport: Viewport }) {
   );
 }
 
-/** The commit of the failed publication that History lists. */
-const failedCommit = referenceHistory.find(
-  (entry) => entry.kind === "publication" && entry.state === "failed",
+/** An earlier commit with no stored render, which History lists. */
+const liveCommit = commits.find(
+  (commit) => !commit.stored && !commit.buildFailed && commit !== newestCommit,
 );
 
 /**
- * The branch at one commit with no ready publication, as History's row of a
- * failed publication opens it: the view sandbox pins that commit, follows no
- * push, and the pill names its short SHA.
+ * The branch at one commit with no stored render, as its History row opens
+ * it: the view sandbox pins that commit, follows no push, and the pill names
+ * its short SHA.
  */
 export function ViewSandboxCommitScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -122,7 +122,7 @@ export function ViewSandboxCommitScreen({ viewport }: { viewport: Viewport }) {
       screen={branchPath + "/commit"}
       cloud="running"
       checkedOut
-      sha={failedCommit?.sha ?? viewBranch.sha}
+      sha={liveCommit?.sha ?? viewBranch.sha}
     />
   );
 }

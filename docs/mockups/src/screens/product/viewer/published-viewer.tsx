@@ -20,6 +20,7 @@ import { CommentGlyph } from "../comment-icons";
 import { defaultReader, signedOut } from "./account-trigger";
 import type { DrawnAccount } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
+import { LatestNote } from "./latest-offer";
 import type { BarPresence } from "./presence-person";
 import {
   catalogueFilter,
@@ -37,6 +38,7 @@ import type {
   AgentAccess,
   AgentTab,
   CommentsView,
+  InspectTab,
 } from "./published-viewer-types";
 import { PublishedWorkspace, shownTab } from "./published-workspace";
 
@@ -107,6 +109,10 @@ const ids = {
  * shows what the tab's branch gives it. A reader who is not signed in has
  * neither the + nor these two tabs.
  *
+ * `inspect` opens the panel on Inspect with a part selected, its sheet on a
+ * phone, whose dock then names Inspect. The newest commit of `subject`
+ * draws its note over the canvas for the compact bar.
+ *
  * `commentsTab` gives a member the Comments tab before Agent; by default a
  * reader with the Agent tab has it. `comments` opens the panel on that tab
  * and draws its pins, its view, its frames and the pick's prompt. The bar
@@ -123,6 +129,7 @@ export function PublishedViewer({
   presence,
   access = account === signedOut ? "none" : "start",
   agent,
+  inspect,
   comments,
   commentsTab = access !== "none",
 }: {
@@ -139,6 +146,8 @@ export function PublishedViewer({
   access?: AgentAccess;
   /** The open agents panel on its tab, and the stage under it. */
   agent?: AgentTab;
+  /** The right panel on Inspect, and the stage under it. */
+  inspect?: InspectTab;
   /** The Comments tab, its pins, the canvas's view and the pick. */
   comments?: CommentsView;
   /** Whether the reader has the Comments tab: a reader with member access. */
@@ -146,6 +155,8 @@ export function PublishedViewer({
 }) {
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "browse";
+  /** The panel that the drawing opens on a tab with its own stage. */
+  const opened = agent ?? inspect;
   const hostTab =
     agent !== undefined
       ? agentDockTab
@@ -164,7 +175,7 @@ export function PublishedViewer({
             onCatalogue={staticNoop}
             onFit={staticNoop}
             onTab={staticNoop}
-            tab={hostTab ?? shownTab(tab)}
+            tab={hostTab ?? (inspect === undefined ? shownTab(tab) : "inspect")}
           />
         }
         drawerOpen={false}
@@ -176,6 +187,12 @@ export function PublishedViewer({
               viewport={viewport}
               colorScheme={colorScheme}
               overlay={agent?.cover}
+              previewNote={
+                inspect?.status ??
+                (subject.latest === undefined ? undefined : (
+                  <LatestNote latest={subject.latest} viewport={viewport} />
+                ))
+              }
               tab={tab}
               {...(subject.check
                 ? { changesStart: <ChangesCheck pull={subject.check} /> }
@@ -189,12 +206,12 @@ export function PublishedViewer({
                     view: comments.view,
                     frames: comments.frames,
                   })}
-              {...(agent === undefined
+              {...(opened === undefined
                 ? {}
                 : {
-                    hostPanel: agent.panel,
-                    edited: agent.edited ?? false,
-                    selected: agent.selected,
+                    hostPanel: opened.panel,
+                    edited: opened.edited ?? false,
+                    selected: opened.selected,
                   })}
             />
           </MainRegion>
@@ -241,7 +258,9 @@ export function PublishedViewer({
               viewport={viewport}
               account={account}
               cloud={subject.cloud}
-              layered={layered || hostTab !== undefined}
+              layered={
+                layered || hostTab !== undefined || inspect !== undefined
+              }
               {...(presence === undefined ? {} : { presence })}
               picking={comments?.pickCancelTo !== undefined}
             />

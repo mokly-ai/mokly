@@ -30,6 +30,18 @@ export interface AgentTab {
 }
 
 /**
+ * The right panel open on Inspect with a part of the first frame selected,
+ * and what the stage shows under it: `edited` frames, and `status` over the
+ * preview, such as the status of a prop edit's render.
+ */
+export interface InspectTab {
+  panel: ReactNode;
+  edited?: boolean;
+  selected?: SampleSelection;
+  status?: ReactNode;
+}
+
+/**
  * What a comments drawing adds to the ready viewer: the right panel on the
  * cloud's Comments tab, the pins in the `markers` slot, which show while
  * the tab is current, also with a phone's sheet closed, the canvas's view,

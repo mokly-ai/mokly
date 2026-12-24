@@ -1,0 +1,142 @@
+import { builds, shortSha } from "./builds";
+import { members } from "./product";
+import { publication } from "./publications";
+
+/** The day groups of History, newest first, as the palette labels them. */
+export const historyDays = ["Today", "Yesterday", "13 Sep"] as const;
+
+export type HistoryDay = (typeof historyDays)[number];
+
+/**
+ * One commit of the branch that Cal reads, as History lists it: the first
+ * line of its message, its author and its time. `stored` says whether a
+ * stored render of the commit exists, which opens at once; a commit without
+ * one opens its live screens. `buildFailed` marks the commit whose build
+ * failed, which a member sees.
+ */
+export interface CommitRecord {
+  sha: string;
+  title: string;
+  author: string;
+  day: HistoryDay;
+  time: string;
+  stored: boolean;
+  buildFailed?: boolean;
+  current?: boolean;
+}
+
+const [cal, alex] = members;
+
+/**
+ * The newest commit: the push whose build runs, which the bar names while it
+ * gets ready, and then offers.
+ */
+export const newestCommit: CommitRecord = {
+  sha: shortSha(builds.running),
+  title: "Tighten the hero spacing",
+  author: cal.name,
+  day: "Today",
+  time: "16:30",
+  stored: false,
+};
+
+/**
+ * The branch's commits, newest first. The current one is the commit that the
+ * stage shows, and the commit whose build failed is the failed build's head,
+ * so a SHA reads the same in History, the bar and the build details.
+ */
+export const commits: readonly CommitRecord[] = [
+  newestCommit,
+  {
+    sha: publication.sha,
+    title: "Add the pricing table",
+    author: cal.name,
+    day: "Today",
+    time: "14:20",
+    stored: true,
+    current: true,
+  },
+  {
+    sha: shortSha(builds.failed),
+    title: "Move checkout to the new form",
+    author: alex.name,
+    day: "Today",
+    time: "11:47",
+    stored: false,
+    buildFailed: true,
+  },
+  {
+    sha: "5a1f9c3",
+    title: "Rename Plans to Pricing",
+    author: cal.name,
+    day: "Today",
+    time: "09:12",
+    stored: true,
+  },
+  {
+    sha: "c90d5e4",
+    title: "Fix the account menu on phones",
+    author: alex.name,
+    day: "Yesterday",
+    time: "18:52",
+    stored: false,
+  },
+  {
+    sha: "e0c4d78",
+    title: "Use the shared footer",
+    author: alex.name,
+    day: "Yesterday",
+    time: "18:40",
+    stored: false,
+  },
+  {
+    sha: "b62a015",
+    title: "Start the storefront screens",
+    author: cal.name,
+    day: "Yesterday",
+    time: "11:05",
+    stored: true,
+  },
+  {
+    sha: "a4c81f2",
+    title: "Draw the first screens",
+    author: cal.name,
+    day: "13 Sep",
+    time: "17:40",
+    stored: true,
+  },
+];
+
+/**
+ * The commit that an old link opened, older than every commit of History's
+ * page, so History pins it first. Its day is not a group of the page, so its
+ * row names its date.
+ */
+export const olderCommit = {
+  sha: "41b7e09",
+  title: "Set up the sydney screens",
+  author: cal.name,
+  date: "2 Mar, 10:05",
+} as const;
+
+/**
+ * One upload of a project with no GitHub link, which has no commits to read:
+ * its time and its commit's SHA. `failed` marks an upload that did not
+ * become a stored render.
+ */
+export interface UploadRecord {
+  sha: string;
+  day: HistoryDay;
+  time: string;
+  failed?: boolean;
+  current?: boolean;
+}
+
+/** The uploads of that project's branch, newest first. */
+export const uploads: readonly UploadRecord[] = [
+  { sha: "3e8a1c4", day: "Today", time: "16:05", failed: true },
+  { sha: publication.sha, day: "Today", time: "14:20", current: true },
+  { sha: "5a1f9c3", day: "Today", time: "09:12" },
+  { sha: "e0c4d78", day: "Yesterday", time: "18:40" },
+  { sha: "b62a015", day: "Yesterday", time: "11:05" },
+];

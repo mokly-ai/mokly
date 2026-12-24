@@ -9,13 +9,6 @@ export const viewerPanelSituations = [
     states: ["default"],
   },
   {
-    path: "app/viewer/menus/history/older",
-    family: "viewer",
-    screen: "menus/history",
-    name: "older",
-    states: ["default"],
-  },
-  {
     path: "app/viewer/menus/share/catalogue",
     family: "viewer",
     screen: "menus/share",
@@ -43,6 +36,25 @@ export const viewerPanelSituations = [
     screen: "menus/command-palette",
     name: "history",
     states: ["default", "empty", "loading", "error"],
+    sibling: true,
+  },
+  // History for a commit older than its page, and the uploads of a project
+  // with no GitHub link beside it.
+  {
+    path: "app/viewer/menus/command-palette/history/older",
+    family: "viewer",
+    screen: "menus/command-palette",
+    name: "older",
+    states: ["default"],
+    parent: "app/viewer/menus/command-palette/history",
+  },
+  {
+    path: "app/viewer/menus/command-palette/history/uploads",
+    family: "viewer",
+    screen: "menus/command-palette",
+    name: "uploads",
+    states: ["default"],
+    parent: "app/viewer/menus/command-palette/history",
     sibling: true,
   },
   {

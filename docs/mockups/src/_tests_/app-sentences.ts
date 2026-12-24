@@ -192,10 +192,6 @@ export const sentences: Partial<
     "Published screens",
     "Send Claude a message to start it again.",
   ],
-  // History for a publication older than its page draws only rows, and no
-  // control: the pinned row's line, which names the publication the stage
-  // shows, is the page's subject.
-  "app/viewer/menus/history/older": ["Current publication"],
   // The key sheet over the viewer draws only the package's controls, so the
   // labels of the cloud's keys for the Branches and History tabs are its
   // subject. They match the labels that the app gives the viewer.

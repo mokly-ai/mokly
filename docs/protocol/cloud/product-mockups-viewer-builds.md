@@ -77,11 +77,43 @@ screens on Changes. Its `starting` variant is the same start's setup steps.
 Two screens stand beside `app/viewer/branch/live`.
 `app/viewer/branch/live/reader` is Sam, a reviewer without member
 access, on the same live screens, because every project reader gets them.
-`app/viewer/branch/live/commit` is the branch at the commit of a
-failed publication, as History opens it: its view sandbox pins that commit.
+`app/viewer/branch/live/commit` is the branch at a commit with no stored
+screens, as its History row opens it: its view sandbox pins that commit.
 In a deployment without branch sandboxes, a reference with nothing ready reads
 Nothing to show yet, which `app/viewer/branch/empty` and
 `app/viewer/pull-request/empty` draw.
+
+## Commits
+
+History lists the branch's commits, newest first, by day. Each row names the
+commit's title, its author and time, and its short SHA. The commit on the
+stage is marked Current. A commit whose build failed ends with Build failed,
+which opens the build's details. Every other part of the row opens the
+commit: its stored screens, `app/viewer/branch`, or, for a commit without
+them, its view sandbox, `app/viewer/branch/live/commit`. The `older` variant
+of `app/viewer/menus/command-palette/history` is a phone in dark mode on an
+older commit, which stands in its own list under the newest commits.
+`app/viewer/menus/command-palette/history/uploads` is a project without a
+repository, whose History lists its uploads. A failed upload ends with Upload
+failed and opens nothing.
+
+`app/viewer/branch/latest` draws the offer of the branch's newer commit, as a
+screen beside `app/viewer/branch`. The full bar names the newer commit's short
+SHA beside the pill while it gets ready, and then View latest. The compact bar
+has no room, so a small note stands above the dock of a phone and above the
+canvas controls of a narrow window. The `waiting` variant gets ready on a build
+alone, and the `starting` variant also starts the commit's live screens,
+whose machine the bar's cloud names. The `failed` variant could not get
+ready, and its View latest opens the commit, whose stage says why.
+
+`app/viewer/branch/props` is a prop edit on the stored screens. The first
+edit starts the live screens of the same commit. The stored screens stay
+clear until the live screens are ready, Updating preview… stands where the
+package puts the status of a waiting render, and the bar's cloud starts. Its
+`live` variant shows the edit on the live screens. Its `failed` variant
+could not start them: the form keeps the edit with Try again, and the bar
+has no cloud. Its `no-minutes` variant is a workspace with no session
+minutes left: Props shows the saved props, read-only.
 
 ## Reference Cards
 
@@ -104,12 +136,9 @@ Every build drawing's output box is the labelled, focusable Output region of
 target Cancel hands focus to. The build fixtures take each cause's sentence
 from the cause table of [Viewer builds](./viewer-builds.md#build-card).
 
-`app/viewer/menus/history` lists a publishing build and a
-failed build among the branch's publications. Each build opens its own
-details, and each publication opens the branch at its commit: a ready one
-`app/viewer/branch`, and the failed one
-`app/viewer/branch/live/commit`. No row opens a publication address.
-`app/viewer/menus/switcher` rows name no state: each row opens its reference's
+History's Build failed opens the failed build's details,
+`app/viewer/branch/build/failed`, as [Commits](#commits) lists. No row opens a
+publication address. `app/viewer/menus/switcher` rows name no state: each row opens its reference's
 alias. The branch Cal reads opens its ready publication while a newer build
 runs. The pull request, Alex's `alex/bun-migration` and the other branches
 with nothing ready open the view sandbox's start,
@@ -156,7 +185,8 @@ The switcher draws the rows of the
 `calummoore/protocol-docs`, whose newest attempt is a failed publication,
 opens the view sandbox's start, and a branch whose newest attempt failed over
 an earlier ready publication opens that publication, `app/viewer/branch`.
-Neither row shows the failure. History opens a failure's details.
+Neither row shows the failure. History's Build failed opens a failure's
+details.
 
 The new drawings have the owners of the cards they repeat:
 `viewer/stage.tsx` with `components/checkout-upgrade.tsx` for the owner's Team

@@ -15,6 +15,7 @@ import type {
   AgentAccess,
   AgentTab,
   CommentsView,
+  InspectTab,
 } from "./published-viewer-types";
 
 /**
@@ -57,6 +58,8 @@ type ViewerScreenProps = {
       access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
+      /** The right panel on Inspect, with a part selected. */
+      inspect?: InspectTab;
       /** The right panel on the Comments tab, with its pins. */
       comments?: CommentsView;
       /** Whether the reader has the Comments tab, a reader with member access. */
@@ -76,6 +79,7 @@ type ViewerScreenProps = {
       presence?: never;
       access?: never;
       agent?: never;
+      inspect?: never;
       comments?: never;
       commentsTab?: never;
     } & (
@@ -109,6 +113,7 @@ export function ViewerScreen({
   presence,
   access,
   agent,
+  inspect,
   comments,
   commentsTab,
   publication,
@@ -141,6 +146,7 @@ export function ViewerScreen({
           {...(presence === undefined ? {} : { presence })}
           {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
+          {...(inspect === undefined ? {} : { inspect })}
           {...(comments === undefined ? {} : { comments })}
           {...(commentsTab === undefined ? {} : { commentsTab })}
         />

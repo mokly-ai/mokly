@@ -19,6 +19,7 @@ import type {
   AgentAccess,
   AgentTab,
   CommentsView,
+  InspectTab,
 } from "./published-viewer-types";
 import { StageCard } from "./stage-card";
 
@@ -49,6 +50,8 @@ type ViewerChromeProps = {
       access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
+      /** The right panel on Inspect, with a part selected. */
+      inspect?: InspectTab;
       /** The right panel on the Comments tab, with its pins. */
       comments?: CommentsView;
       /** Whether the reader has the Comments tab, a reader with member access. */
@@ -63,6 +66,7 @@ type ViewerChromeProps = {
       presence?: never;
       access?: never;
       agent?: never;
+      inspect?: never;
       comments?: never;
       commentsTab?: never;
       publication: ReactNode;
@@ -105,6 +109,7 @@ export function ViewerChrome({
   presence,
   access,
   agent,
+  inspect,
   comments,
   commentsTab,
 }: ViewerChromeProps) {
@@ -149,6 +154,7 @@ export function ViewerChrome({
           {...(presence === undefined ? {} : { presence })}
           {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
+          {...(inspect === undefined ? {} : { inspect })}
           {...(comments === undefined ? {} : { comments })}
           {...(commentsTab === undefined ? {} : { commentsTab })}
         />

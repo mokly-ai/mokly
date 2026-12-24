@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { referenceHistory } from "../fixtures/build-history";
 import {
   footerThread,
   guessedThread,
@@ -12,6 +11,7 @@ import {
   openThreads,
   resolvedThreads,
 } from "../fixtures/comments";
+import { commits } from "../fixtures/commit-history";
 import { manyPeople } from "../fixtures/presence";
 import { sample } from "../fixtures/product";
 import {
@@ -176,7 +176,7 @@ const interpolated = [
   viewPullRequest.sha,
   viewBranch.sha,
   viewBranch.name,
-  ...referenceHistory.map((entry) => entry.sha),
+  ...commits.map((commit) => commit.sha),
   ...presenceValues,
   ...commentValues,
   ...onboarding.configPaths,

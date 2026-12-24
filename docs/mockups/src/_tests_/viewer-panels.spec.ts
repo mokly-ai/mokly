@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 
 import { attachedFiles, attachmentCopy } from "../fixtures/agent-attachments";
-import { referenceHistory } from "../fixtures/build-history";
+import { commits, historyDays } from "../fixtures/commit-history";
 import { sample } from "../fixtures/product";
 import { publicationLink } from "../fixtures/publication-screens";
 
@@ -91,34 +91,36 @@ for (const viewport of ["desktop", "mobile"] as const)
       });
 
     test(
-      "history keeps the current publication in place: " + label,
+      "history lists the commits by day, each opening its commit: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("menus/history"));
+        await page.goto(url("menus/command-palette/history"));
         const rows = page.locator(".content-list-row");
-        await expect(rows).toHaveCount(referenceHistory.length);
+        await expect(rows).toHaveCount(commits.length);
         await expect(
-          rows.filter({ hasText: "Current publication" }).getByRole("link"),
-        ).toHaveCount(1);
-        // Builds sit among the publications and open their own details. A
-        // failed publication opens the branch at its commit.
-        const details = async (text: string) =>
+          page.locator(".fo-palette-results .fo-group-label"),
+        ).toHaveText([...historyDays]);
+        const targets = async (text: string) =>
           rows
             .filter({ hasText: text })
             .getByRole("link")
             .evaluateAll((links) =>
               links.map((link) => link.getAttribute("data-mokly-link")),
             );
-        expect(await details("Publishing now")).toEqual([
-          "app/viewer/branch/build",
-        ]);
-        expect((await details("Unable to publish")).sort()).toEqual([
-          "app/viewer/branch/build/failed",
-          "app/viewer/branch/live/commit",
-        ]);
-        await expect(
-          rows.filter({ hasText: referenceHistory[3].time }).getByRole("link"),
-        ).toHaveCount(1);
+        // A stored commit opens at once, also the current one, and a commit
+        // with no stored render opens its live screens. Build failed is a
+        // link of its own, beside the row's link, never inside it.
+        for (const commit of commits)
+          expect(await targets(commit.title), commit.title).toEqual([
+            commit.stored
+              ? "app/viewer/branch"
+              : "app/viewer/branch/live/commit",
+            ...(commit.buildFailed ? ["app/viewer/branch/build/failed"] : []),
+          ]);
+        await expect(rows.filter({ hasText: "Current" })).toHaveCount(1);
+        const failed = rows.filter({ hasText: "Build failed" });
+        await expect(failed).toHaveCount(1);
+        await expect(failed.locator("a a")).toHaveCount(0);
       },
     );
 

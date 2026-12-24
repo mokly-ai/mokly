@@ -5,7 +5,7 @@ import { ViewSandboxCommitScreen } from "../../../../../screens/product/viewer/v
 export default defineScreen({
   title: "Branch · Live · At a commit",
   description:
-    "Standalone — the branch at the commit of a failed publication, as History opens it: no ready publication shows that commit, so its view sandbox checks out the commit, follows no push, and the pill names the commit's short SHA.",
+    "Standalone — the branch at a commit with no stored render, as its History row opens it: its view sandbox checks out the commit, follows no push, and the pill names the commit's short SHA.",
   tags: ["product", "canvas", "viewer", "live", "default"],
   render: (_props, { viewport }) => (
     <ViewSandboxCommitScreen viewport={viewport} />

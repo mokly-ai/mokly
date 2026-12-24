@@ -50,7 +50,9 @@ export function shownTab(tab: DrawnPanelTab): DrawnPanelTab {
  * draws the dock over the canvas's bottom, as the app's does, so the
  * workspace draws none. `overlay` covers the preview pane under the right
  * panel and the dock, such as the note over the start branch's dimmed
- * screens while an agent branch's sandbox starts.
+ * screens while an agent branch's sandbox starts. `previewNote` stands over the
+ * preview without covering it, such as the status of a prop edit's render
+ * or the compact bar's note of a newer commit.
  *
  * `hostPanel` is the right panel on one of the cloud's host tabs, the
  * Comments tab or the Agent tab, which takes the panel's place while that
@@ -69,6 +71,7 @@ export function PublishedWorkspace({
   viewport,
   colorScheme,
   overlay,
+  previewNote,
   tab = "browse",
   changesStart,
   edited = false,
@@ -83,6 +86,7 @@ export function PublishedWorkspace({
   /** The scheme that the reader asked for, the document's own. */
   colorScheme: ColorScheme;
   overlay?: ReactNode;
+  previewNote?: ReactNode;
   tab?: DrawnPanelTab;
   /** What the Changes tab's body draws first, such as the cloud's check. */
   changesStart?: ReactNode;
@@ -152,10 +156,18 @@ export function PublishedWorkspace({
         />
       }
       previewStatus={
-        overlay === undefined ? undefined : (
-          <div className="fo-stage-overlay-static" data-mkc-stage-overlay="">
-            {overlay}
-          </div>
+        overlay === undefined && previewNote === undefined ? undefined : (
+          <>
+            {overlay !== undefined && (
+              <div
+                className="fo-stage-overlay-static"
+                data-mkc-stage-overlay=""
+              >
+                {overlay}
+              </div>
+            )}
+            {previewNote}
+          </>
         )
       }
     />
