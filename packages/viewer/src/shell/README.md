@@ -1252,16 +1252,18 @@ reader and to the hover outline. Both readers share the reading type
 each `geometry` event, coalesces the requests, and rejects stale session
 results.
 The registry has one geometry scheduler for each boundary kind. Workspace masks
-and labels, public instance inspection, and instance markers share the scheduler
-of instance targets. Host element markers and element highlights share the
-scheduler of element targets in `frame_element_geometry.ts`, which leaves a
-frame whose last list failed until its next `layers` event. Each new element
-state of a frame, except the start of a list, refreshes that scheduler, so a
-list that fails makes the frame's element markers `unavailable` at once. A
-read that the frame answers with `missing-instance`, because its page removed
-a listed element, is no error: the read waits for the frame's next list, whose
-refresh reads again. Another failed read hides an element highlight on its
-frame until the next good read, as it hides an instance highlight.
+and labels, public instance inspection, and instance markers share the
+scheduler of instance targets. Host element markers and element highlights
+share the scheduler of element targets in `frame_element_geometry.ts`, which
+leaves a frame whose last list failed until its next `layers` event. Each new
+element state of a frame refreshes that scheduler, and a list that fails also
+drops the boxes and the running read of its frame, so its element markers
+become `unavailable` at once. A read that waits for a running list sends no
+request, because the list's new state starts the next read. A read that the
+frame answers with `missing-instance`, because its page removed a listed
+element, is no error: the read waits for the frame's next list, whose refresh
+reads again. Another failed read hides an element highlight on its frame until
+the next good read, as it hides an instance highlight.
 A host keeps an element by a description, under the
 [element references contract](../../../../docs/protocol/mokly-element-references.md).
 `element_description.ts` gives the parts of a description that a list of the

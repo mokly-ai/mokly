@@ -106,7 +106,7 @@ test("a list that fails makes an element marker unavailable without a geometry e
   ]);
   assert.equal(host.rendered.queryByText("pin"), null);
 
-  // The list runs for some frames, so a read of its start would show here.
+  // The list runs for some frames, so a read at its start would show here.
   host.emit({ type: "layers" });
   await settleGeometry();
   relisted.resolve(fixtureLayers);
@@ -115,4 +115,82 @@ test("a list that fails makes an element marker unavailable without a geometry e
   assert.deepEqual(host.markerStates.at(-1), visible);
   assert.deepEqual(measured, [[1]]);
   assert.deepEqual(host.errors, []);
+});
+
+test("a list that fails while a read runs makes an element marker unavailable before the read answers, and a list queued behind it measures the marker once", async (t) => {
+  const measured: number[][] = [];
+  let answer = Promise.resolve();
+  const failing = deferred<ElementLayers>();
+  const queued = deferred<ElementLayers>();
+  const lists = [
+    async () => fixtureLayers,
+    () => failing.promise,
+    () => queued.promise,
+  ];
+  let list = 0;
+  const mounted = elementMount(() => lists[list++]!());
+  mounted.listElementBoundaries = async (elements) => {
+    measured.push([...elements]);
+    await answer;
+    return elements.map((element) => ({ element, boxes: [visibleBox] }));
+  };
+  const host = await elementHost(t, { mounted });
+  host.update([
+    { id: "pin", element: host.element, content: <span>pin</span> },
+  ]);
+  await settleGeometry();
+  const held = deferred<void>();
+  answer = held.promise;
+  host.emit({ type: "geometry" });
+  await settleGeometry();
+  host.emit({ type: "layers" });
+  // The page changes again while the list runs.
+  host.emit({ type: "layers" });
+  measured.length = 0;
+
+  failing.reject(new FrameError("invalid-message"));
+  await settleGeometry();
+  await settleGeometry();
+  const failed = host.markerStates.at(-1);
+  held.resolve();
+  queued.resolve(fixtureLayers);
+  await settleGeometry();
+  await settleGeometry();
+  assert.deepEqual(failed, [
+    { id: "pin", status: "unavailable", cause: "pending" },
+  ]);
+  assert.deepEqual(host.markerStates.at(-1), [
+    { id: "pin", status: "visible", match: "exact" },
+  ]);
+  assert.equal(list, 3);
+  assert.deepEqual(measured, [[1]]);
+  assert.deepEqual(host.errors, []);
+});
+
+test("a read that starts while a list runs waits for it, and measures the marked element once", async (t) => {
+  const measured: number[][] = [];
+  const relisted = deferred<ElementLayers>();
+  const lists = [async () => fixtureLayers, () => relisted.promise];
+  let list = 0;
+  const mounted = elementMount(() => lists[list++]!());
+  mounted.listElementBoundaries = async (elements) => {
+    measured.push([...elements]);
+    return elements.map((element) => ({ element, boxes: [visibleBox] }));
+  };
+  const host = await elementHost(t, { mounted });
+  host.update([
+    { id: "pin", element: host.element, content: <span>pin</span> },
+  ]);
+  await settleGeometry();
+  host.emit({ type: "layers" });
+  host.emit({ type: "geometry" });
+  await settleGeometry();
+  measured.length = 0;
+  relisted.resolve(grown);
+  await settleGeometry();
+  await settleGeometry();
+  assert.deepEqual(measured, [[1]]);
+  assert.deepEqual(host.markerStates.at(-1), [
+    { id: "pin", status: "visible", match: "exact" },
+  ]);
 });

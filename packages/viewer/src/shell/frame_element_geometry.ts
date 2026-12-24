@@ -51,10 +51,13 @@ export class ShellFrameElementGeometry extends FrameGeometryController<ElementBo
   ): Promise<readonly ElementBoundary[] | undefined> {
     const registry = this.ownerRegistry;
     const { elements } = registry;
-    // A failed list waits for the frame's next `layers` event.
-    if (listFailed(elements.getState(session))) return;
+    const known = elements.getState(session);
+    // A failed list waits for the frame's next `layers` event, and a list that
+    // runs refreshes the frame once it settles.
+    if (listFailed(known) || known.kind === "pending") return;
     const state = await elements.prepare(session);
-    if (!current() || state.kind !== "ready") return;
+    // So does a list that settled during the wait.
+    if (!current() || state !== known || state.kind !== "ready") return;
     const listed = new Set<number>();
     for (const demand of this.targets.values())
       for (const element of demand().get(session) ?? [])

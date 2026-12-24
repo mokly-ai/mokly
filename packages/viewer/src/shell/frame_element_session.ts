@@ -87,8 +87,6 @@ export class FrameElementSession {
     readonly session: ShellFrameSession,
     private readonly changed: () => void,
     private readonly captureFailedList: () => (() => void) | undefined,
-    /** Hears each new state, except the start of a list. */
-    private readonly settled: () => void = () => {},
   ) {
     this.usageRevision = session.usageRevision;
     this.errored = session.status === "error";
@@ -217,8 +215,6 @@ export class FrameElementSession {
     if (this.state !== state) {
       this.state = state;
       this.changed();
-      // A read at the start of a list would wait for it, and then read twice.
-      if (state.kind !== "pending") this.settled();
     }
     return state;
   }

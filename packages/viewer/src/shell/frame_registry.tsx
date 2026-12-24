@@ -23,6 +23,7 @@ import type { CatalogueUsage } from "@mokly/model";
 
 import { ShellFrameElementController } from "./frame_element_controller.js";
 import { ShellFrameElementGeometry } from "./frame_element_geometry.js";
+import { listFailed } from "./frame_element_session.js";
 import { ShellFrameGeometryController } from "./frame_geometry_controller.js";
 import { ShellFrameInspectState } from "./frame_inspect_state.js";
 import { ShellInspectionController } from "./frame_inspection_controller.js";
@@ -118,12 +119,15 @@ export class ShellFrameRegistry {
       () => this.values(),
       () => this.elements.inspectShown(),
     );
-    // A new list can hold an element that a marker or a highlight names, and
-    // a failed one ends the boxes that they show.
+    // A new list can hold an element that a marker or a highlight names. A
+    // failed one ends the boxes that they show, also while a read runs.
     this.elements = new ShellFrameElementController(
       () => this.inspectState.changed(),
-      (session) =>
-        void this.elementGeometry.refresh([session]).catch(() => undefined),
+      (session) => {
+        if (listFailed(this.elements.getState(session)))
+          this.elementGeometry.supersede([session]);
+        void this.elementGeometry.refresh([session]).catch(() => undefined);
+      },
     );
   }
 
