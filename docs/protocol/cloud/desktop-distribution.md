@@ -115,12 +115,11 @@ existing asset name or an upload collision fails the job, unless the draft
 already holds the complete fixed set of its platform, and the GitHub digest
 and size of each file match one record of an earlier attempt. In that case the
 job uploads nothing. A partial set, an extra file, a mismatch or no matching
-record still fails. A first upload starts only when the build is exactly the
-fixed set of its platform and the release is a draft with that tag. Each job
-requires that draft again at its end. A skipped upload, or a file without its
-size and `uploaded` state, fails the job. A rerun that replaces draft assets
-was rejected, because it reverses the never-delete rule, and so was the draft
-as the only record, because it drops the recorded sizes.
+record still fails. A first upload requires exactly the fixed set and a draft
+with that tag. Each job requires that draft again at its end. A skipped upload,
+or a file without its size and `uploaded` state, fails the job. A rerun that
+replaces draft assets was rejected, because it reverses the never-delete rule,
+and so was the draft as the only record, because it drops the recorded sizes.
 
 A final promotion runs only after both platform jobs pass. It requires exactly
 the assets that [Latest Release](#latest-release) lists, each with the size

@@ -164,6 +164,12 @@ const rejections: [
     [],
   ],
   [
+    "a repeated name in a manifest blocks promotion",
+    ({ manifests }) => manifests[1].assets.push(manifests[1].assets[0]),
+    /The linux manifest has the wrong asset names/,
+    [],
+  ],
+  [
     "a GitHub release with the wrong tag blocks promotion",
     ({ release }) => {
       release.tag_name = "v1.2.4";

@@ -175,14 +175,37 @@ test("a published release or a draft with an unprefixed tag gets no upload", asy
   }
 });
 
-test("a build without its update file gets no upload", async () => {
-  const { calls, publisher, github } = fixture();
-  await assert.rejects(
-    publishRelease(artifacts.slice(0, 2), publisher, github, identity),
+const wrongBuilds: [string, typeof artifacts, RegExp][] = [
+  [
+    "without its update file",
+    artifacts.slice(0, 2),
     /linux build is not the fixed release set, so nothing was uploaded\. Missing release files are latest-linux\.yml\./,
-  );
-  assert.deepEqual(calls, ["assets 7"]);
-});
+  ],
+  [
+    "with an extra installer",
+    [
+      ...artifacts,
+      {
+        name: "Mokly-linux-arm64.deb",
+        file: "/build/Mokly-linux-arm64.deb",
+        size: 78,
+        sha256: "d".repeat(64),
+      },
+    ],
+    /linux build is not the fixed release set, so nothing was uploaded\. Extra release files are Mokly-linux-arm64\.deb\./,
+  ],
+];
+
+for (const [scenario, build, reason] of wrongBuilds) {
+  test(`a build ${scenario} gets no upload`, async () => {
+    const { calls, publisher, github } = fixture();
+    await assert.rejects(
+      publishRelease(build, publisher, github, identity),
+      reason,
+    );
+    assert.deepEqual(calls, ["assets 7"]);
+  });
+}
 
 test("a skipped publisher fails even if matching assets appear remotely", async () => {
   const { publisher, github } = fixture({ skipped: [artifacts[1].name] });
