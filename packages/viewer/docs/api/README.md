@@ -237,8 +237,10 @@ the update and the restart picks nothing. See the
 
 Newer catalogue data from your app does not restart a pick. You supply it by
 replacing `index`, and a new `index` object, URL value, origin of `baseUrl`,
-`detail` function, or `frameAdapter` remounts the viewer. The remount ends an
-active pick of either target once with `onPickEnd({ reason: "source-change" })`.
+`detail` function, or `frameAdapter` changes the source. The viewer keeps its
+shell and its state, and shows the old source until the new index and the
+details of the shown entry load. The change ends an active pick of either
+target once with `onPickEnd({ reason: "source-change" })`.
 See the
 [source change rule](../../../../docs/protocol/mokly-viewer-shell-state.md#shell-tree-and-state).
 
