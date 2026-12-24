@@ -6,7 +6,8 @@ The slots are those of the workspace `@mokly/viewer` of
 Theme choice are in
 [Viewer chrome: account menu](./viewer-chrome-account.md), with the bar of a
 [signed-out reader](./viewer-chrome-account.md#signed-out-readers), the check in the
-Changes tab in [Viewer chrome: check slot](./viewer-chrome-check.md), and
+Changes tab in [Viewer chrome: check slot](./viewer-chrome-check.md), the cloud
+before History in [Viewer chrome: cloud machine](./viewer-chrome-cloud.md), and
 the + beside the branch selector, the New branch dialog and the Agent tab of
 the right panel in [Viewer chrome: agents panel](./viewer-chrome-agent.md).
 
@@ -66,8 +67,8 @@ screens. `statusEnd`, `railStart`, `railEnd`, `sidePanel` and `emptyState` stay
 empty, because the stage's [tag row](./viewer-chrome-live-stage.md#tag-row) adds
 nothing. Failed private comparisons show the package's [failure
 state](./viewer.md#private-artifact-limit). Each panel trigger opens a cloud
-overlay. The + opens the New branch dialog. The account, **More** and people
-controls open menus. One overlay and one menu can open at a time. Opening a menu
+overlay. The + opens the New branch dialog. The account, **More**, cloud and
+people controls open menus. One overlay and one menu can open at a time. Opening a menu
 closes the previous menu and takes its focus. Opening an overlay closes the
 menu.
 
@@ -94,6 +95,7 @@ keyboard activation and never causes the host to render the fallback again.
 | `project`     | Workspace and project                                              | The workspaces the user can access, their projects, Create project, Create workspace, and Workspace settings for administrators |
 | `publication` | The publication pill: the branch or pull request and its short SHA | The palette's Branches: the default first, then pull requests, each with its short SHA, a pull request's author and no state    |
 | `newBranch`   | The + joined to the publication pill                               | The New branch dialog                                                                                                           |
+| `cloud`       | The cloud of the open reference's machine, only on the full bar    | The [status of the machine](./viewer-chrome-cloud.md#the-status)                                                                |
 | `history`     | History                                                            | The palette's History: this branch's publications and, for members, its builds, each an immutable link, in History's order      |
 | `share`       | Share                                                              | The link of the project, reference or one commit that the address names, its screen/view projection and Copy link               |
 | `account`     | The reader's avatar                                                | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |

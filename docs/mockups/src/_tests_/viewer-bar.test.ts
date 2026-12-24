@@ -246,6 +246,7 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
     assert.ok(glyph && glyph.parentNode && "tagName" in glyph.parentNode);
     assert.equal(attribute(glyph.parentNode, "title"), name);
   }
+  // The cloud is named by its machine's state, and opens that state's status.
   // Each pill is one link, named by the branch and the short SHA of the head
   // that the view sandbox checked out. For a reader who can start a branch,
   // New branch's + follows each pill and opens the dialog's drawing, because
@@ -263,13 +264,27 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
       plus,
       [pill, "app/viewer/menus/switcher"],
       plus,
+      ["Cloud machine, Starting", "app/viewer/menus/cloud-machine/starting"],
       ["History", "app/viewer/menus/history"],
       ["History", "app/viewer/menus/history"],
       ["Share", "app/viewer/menus/share"],
       [sample.viewer.name, menuPath],
-      ["More", menuPath],
+      ["More", "app/viewer/menus/cloud-machine/starting"],
     ],
   );
+  // More starts with the machine's status, so it opens the status where the
+  // reference has a machine, and the account menu where it has none.
+  for (const [id, path] of [
+    [liveStarting, "app/viewer/menus/cloud-machine/starting"],
+    ["app/viewer/branch/empty", menuPath],
+  ] as const)
+    for (const viewport of ["desktop", "mobile"] as const) {
+      const more = linksIn(one(page(id, viewport), "fo-top-bar")).find(
+        (link) => label(link) === "More",
+      );
+      assert.ok(more, id + " " + viewport);
+      assert.equal(destination(more), path, id + " " + viewport);
+    }
   for (const id of ["app/viewer/branch", liveStarting])
     for (const viewport of ["desktop", "mobile"] as const)
       assert.equal(

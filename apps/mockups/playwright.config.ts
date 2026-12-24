@@ -24,6 +24,7 @@ export default defineConfig({
     "**/viewer-ready-stage.spec.ts",
     "**/viewer-recovery.spec.ts",
     "**/viewer-builds.spec.ts",
+    "**/viewer-cloud.spec.ts",
     "**/viewer-panels.spec.ts",
     "**/viewer-presence.spec.ts",
     "**/notice.spec.ts",

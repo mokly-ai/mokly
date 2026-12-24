@@ -10,7 +10,19 @@ const feedback = {
   files: ["viewer/panels/feedback-copy.ts", "viewer/panel.tsx"],
 } as const;
 
+/**
+ * The status of the cloud machine, with the words of the setup steps in the
+ * stage's copy file. It holds no control, so its pages declare its sentences.
+ */
+const cloudMachine = {
+  region: "cloud",
+  files: ["viewer/cloud-copy.ts", "viewer/view-sandbox-copy.ts"],
+} as const;
+
 export const viewerPanelOwners = {
+  "app/viewer/menus/cloud-machine": cloudMachine,
+  "app/viewer/menus/cloud-machine/starting": cloudMachine,
+  "app/viewer/menus/cloud-machine/paused": cloudMachine,
   // The command palette draws each tab in its own file. The tabs, the
   // placeholders and the states of a search that matches nothing are
   // `palette-tabs.ts`'s, and every failed read's Try again is the shared
