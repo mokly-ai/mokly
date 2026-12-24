@@ -74,7 +74,8 @@ tall on desktop and 60px on mobile.
   rule on the band's foot.
 - **Get started →** is a filled button, 36px tall with a 44px target.
 - Steps: below 1400px the file title centres between the brand and the end
-  group, and below 830px it leaves. The navigation and Get started stay in the
+  group, below 890px its branch chip leaves, and below 830px the rest of it
+  leaves. The navigation and Get started stay in the
   row down to the mobile composition.
 - Mobile: the brand, **Get started →** at 44px and the menu control, a 44px
   square with the menu glyph, in one row. Get started and the menu control

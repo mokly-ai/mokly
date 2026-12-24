@@ -1,0 +1,20 @@
+---
+/**
+ * The gallery hero: the kicker, the two-tone heading and the lead. As on
+ * pricing, the heading spans the first two of the page's three tracks and
+ * the lead sits in the third, on the heading's last baseline. The copy is
+ * in `hero-copy.ts`, so that the page description repeats the lead.
+ */
+import Kicker from "../Kicker.astro";
+
+import { GALLERY_HERO } from "./hero-copy.js";
+---
+
+<section aria-labelledby="gallery-title" class="site-gallery-hero">
+  <Kicker>{GALLERY_HERO.kicker}</Kicker>
+  <h1 class="site-gallery-title" id="gallery-title">
+    {GALLERY_HERO.heading} <br />
+    <span>{GALLERY_HERO.headingSecondLine}</span>
+  </h1>
+  <p class="site-gallery-lead">{GALLERY_HERO.lead}</p>
+</section>

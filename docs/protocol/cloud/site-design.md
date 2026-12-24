@@ -126,8 +126,8 @@ loses the chosen green.
   `textMuted` where the copy splits it. The hero heading is one line on
   desktop and on mobile. It grows with the reader's text size until the
   window cannot hold its line, and stops there.
-- On desktop widths below 1440px, the home, changelog, pricing and docs
-  headings and leads scale down with the window, in the steps that their
+- On desktop widths below 1440px, the home, changelog, gallery, pricing and
+  docs headings and leads scale down with the window, in the steps that their
   mockups draw. No text passes its desktop size.
 - Body text sits on a 1.7 line height, 1.68 on mobile, and stays within
   `65ch`. Leads use `textSecondary`.

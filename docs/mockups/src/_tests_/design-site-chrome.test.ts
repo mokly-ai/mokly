@@ -18,6 +18,7 @@ const pageNames: Record<SiteScreenPath, string> = {
   "marketing-site/home": "Home",
   "marketing-site/docs": "Docs",
   "marketing-site/changelog": "Changelog",
+  "marketing-site/gallery": "Gallery",
   "marketing-site/pricing": "Pricing",
   "marketing-site/download": "Download",
   "marketing-site/terms": "Terms",
@@ -36,6 +37,7 @@ const outsideFooter: readonly SiteScreenPath[] = ["marketing-site/download"];
 const currentNav: Partial<Record<SiteScreenPath, string>> = {
   "marketing-site/docs": "Docs",
   "marketing-site/changelog": "Changelog",
+  "marketing-site/gallery": "Gallery",
   "marketing-site/pricing": "Pricing",
 };
 
@@ -102,7 +104,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
     }
   });
 
-  test(`${viewport}: the footer frame groups all eight destinations`, () => {
+  test(`${viewport}: the footer frame groups all nine destinations`, () => {
     for (const id of siteScreens) {
       const { document } = siteDocument(id, viewport);
       const footer = byClass(document, "site-footer")[0];
@@ -122,7 +124,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
         "Legal",
       ]);
       const links = byClass(footer, "site-footer-link");
-      assert.equal(links.length, 8);
+      assert.equal(links.length, 9);
       assert.deepEqual(
         links
           .filter((node) => attribute(node, "aria-current") === "page")
