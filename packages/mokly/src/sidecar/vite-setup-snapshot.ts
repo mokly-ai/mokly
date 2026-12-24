@@ -4,6 +4,7 @@ import path from "node:path";
 
 import type { ModulePaths } from "./module-paths.js";
 import { logical } from "./path-scope.js";
+import { pnpFileNames } from "./pnp-files.js";
 import {
   directoryFiles,
   directorySnapshots,
@@ -28,6 +29,17 @@ export interface SetupFiles {
 
 /** A changed list fails the compile, so a new socket or FIFO stays out of it. */
 const setupFile = (entry: Dirent) => entry.isFile() || entry.isSymbolicLink();
+
+/**
+ * The fixed names that the config load can read in the configuration directory.
+ * Probes cover the Vite config files and the local imports of a config.
+ */
+const setupNames = new Set([
+  "package.json",
+  "tsconfig.json",
+  "jsconfig.json",
+  ...pnpFileNames,
+]);
 
 /** Snapshot setup bytes and config lookup membership before reusing a server. */
 export async function setupSnapshot(
@@ -60,7 +72,11 @@ export async function setupSnapshot(
     await files.env.snapshot(files.envFiles),
     await files.postcss.snapshot(),
     await rebuildInputs(files.rebuild, paths),
-    await directoryFiles(directory, undefined, setupFile),
+    await directoryFiles(
+      directory,
+      undefined,
+      (entry) => setupNames.has(entry.name) && setupFile(entry),
+    ),
     lookupDirectories,
   );
 }

@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createRequire, isBuiltin, Module } from "node:module";
+import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { build } from "esbuild";
@@ -14,6 +15,9 @@ import { externalType } from "./vite-external.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
 
+/** The names that esbuild can select for a relative import, in its default order. */
+const importSuffixes = ["", ".tsx", ".ts", ".jsx", ".js", ".css", ".json"];
+
 class ConfigModule extends Module {
   declare _compile: (code: string, file: string) => void;
 }
@@ -26,6 +30,7 @@ export async function bundleViteConfig(
   record: (file: string, digest: string) => void,
   options: {
     optional?: boolean;
+    probe?: (file: string) => Promise<boolean>;
     rewriteEntry?: (source: string) => string;
   } = {},
 ) {
@@ -99,6 +104,11 @@ export async function bundleViteConfig(
                 return;
               if (isBuiltin(args.path))
                 return { path: args.path, external: true };
+              if (/^\.\.?(?:\/|$)/.test(args.path))
+                for (const suffix of importSuffixes)
+                  await options.probe?.(
+                    path.resolve(args.resolveDir, args.path) + suffix,
+                  );
               const native =
                 format === "cjs" &&
                 args.kind !== "dynamic-import" &&
