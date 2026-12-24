@@ -46,8 +46,7 @@ line `Open any project.`, and the lead `Real projects whose screens live in
 Git. Each one opens in Mokly, with no account.` The page's description repeats
 the lead.
 
-**Cards**: one card for each entry of the list, in the list's order. The first
-card is the selected frame.
+**Cards**: one card for each entry of the list, in the list's order.
 
 - The whole card is one link, because it opens one place. The link opens the
   relative path `/{workspace}/{project}` of the app, where a reader with no
