@@ -1,4 +1,4 @@
-import nodeModule, { createRequire } from "node:module";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -7,23 +7,15 @@ import type { CompiledGeneration } from "../generated/sidecar/CompiledGeneration
 
 import {
   esModule,
+  evaluateBeside,
   generationUrl,
   installGenerationHooks,
+  withModuleCache,
 } from "./generation-module-hooks.js";
+import type { CompiledModule, ModuleTable } from "./generation-module-hooks.js";
 import { moduleRootsSync } from "./module-roots.js";
 import type { ModuleRoots } from "./module-roots.js";
 import { inside, repositoryOwned } from "./path-scope.js";
-
-/** Node's loader calls `_compile` with the module format that it selected. */
-interface CompiledModule extends NodeJS.Module {
-  _compile(contents: string, file: string, format?: string): unknown;
-  load(file: string): void;
-}
-
-const Module = nodeModule as unknown as new (
-  file: string,
-  parent?: NodeJS.Module,
-) => CompiledModule;
 
 let created = 0;
 
@@ -33,59 +25,82 @@ let created = 0;
  * generation evaluates its own copy of the current file. Every other file keeps
  * the shared cache.
  */
-export class GenerationModules {
+export class GenerationModules implements ModuleTable {
   readonly token = String(++created);
-  readonly wrappers = new Set<string>();
-  private readonly modules = new Map<string, CompiledModule>();
+  readonly wrappers = new Map<string, string>();
+  private readonly modules: NodeJS.Dict<NodeJS.Module> = {};
+  private readonly shared: NodeJS.Dict<NodeJS.Module>;
+  private readonly cache: NodeJS.Dict<NodeJS.Module>;
 
   constructor(
     private readonly native: NodeJS.Require,
     readonly owns: (file: string) => boolean,
-  ) {}
+  ) {
+    this.shared = native.cache;
+    this.cache = this.cacheView();
+  }
 
-  load(file: string, parent?: NodeJS.Module): unknown {
-    if (!path.isAbsolute(file) || !this.owns(file)) return this.native(file);
-    const loaded = this.modules.get(file);
-    if (loaded) return loaded.exports;
+  /**
+   * A shared module keeps the module that loaded it first. So `native` loads
+   * only the shared modules, and a released generation stays free.
+   */
+  load(file: string, load?: NodeJS.Require): unknown {
+    if (!path.isAbsolute(file) || !this.owns(file))
+      return withModuleCache(this.shared, () => this.native(file) as unknown);
+    const local = load ?? createRequire(file);
+    return withModuleCache(this.cache, () => local(file) as unknown);
+  }
 
-    const module = new Module(file, parent);
-    const local = createRequire(file);
+  /** The `require.cache` of this generation, which Node's own loader fills. */
+  private cacheView(): NodeJS.Dict<NodeJS.Module> {
+    const select = (file: string | symbol) =>
+      typeof file === "string" && path.isAbsolute(file) && this.owns(file)
+        ? this.modules
+        : this.shared;
+    return new Proxy<NodeJS.Dict<NodeJS.Module>>(
+      {},
+      {
+        get: (_, file) => Reflect.get(select(file), file) as unknown,
+        has: (_, file) => Reflect.has(select(file), file),
+        set: (_, file, module: CompiledModule) => {
+          const modules = select(file);
+          if (modules === this.modules) this.adopt(module);
+          return Reflect.set(modules, file, module);
+        },
+        deleteProperty: (_, file) => Reflect.deleteProperty(select(file), file),
+        ownKeys: () => [
+          ...Object.keys(this.shared).filter((file) => !this.owns(file)),
+          ...Object.keys(this.modules),
+        ],
+        getOwnPropertyDescriptor: (_, file) =>
+          Reflect.getOwnPropertyDescriptor(select(file), file),
+      },
+    );
+  }
+
+  /** Keep the later loads of a module in this generation. */
+  private adopt(module: CompiledModule): void {
+    const local = createRequire(module.id);
+    const load = module.require.bind(module) as NodeJS.Require;
     module.require = ((name: string) =>
-      this.load(local.resolve(name), module)) as NodeJS.Require;
+      this.load(local.resolve(name), load)) as NodeJS.Require;
     const compile = module._compile.bind(module);
     module._compile = (contents, name, format) => {
-      if (esModule(contents, format)) this.loadEsModule(file, module);
+      if (esModule(contents, format)) this.loadEsModule(module);
       else compile(contents, name, format);
     };
-    this.modules.set(file, module);
-    try {
-      module.load(file);
-    } catch (error) {
-      this.modules.delete(file);
-      throw error;
-    }
-    return module.exports;
   }
 
   /** Follow the interop rules of Node's `require` of an ES module. */
-  private loadEsModule(file: string, module: CompiledModule): void {
+  private loadEsModule(module: CompiledModule): void {
     installGenerationHooks(this);
+    const file = module.id;
     const source = JSON.stringify(
-      generationUrl(this.token, pathToFileURL(file).href),
+      generationUrl(this, pathToFileURL(file).href),
     );
-    const evaluate = (name: string, contents: string): unknown => {
-      const wrapper = new Module(
-        path.join(
-          path.dirname(file),
-          `.mokly-${this.token}-${name}-${path.basename(file)}.mjs`,
-        ),
-        module,
-      );
-      wrapper._compile(contents, wrapper.id, "module");
-      return wrapper.exports;
-    };
-    const { namespace } = evaluate(
-      "namespace",
+    const { namespace } = evaluateBeside(
+      file,
+      `${this.token}-namespace`,
       `export * as namespace from ${source};`,
     ) as { namespace: Record<string, unknown> };
     if ("module.exports" in namespace)
@@ -93,8 +108,9 @@ export class GenerationModules {
     else if (!("default" in namespace) || "__esModule" in namespace)
       module.exports = namespace;
     else
-      module.exports = evaluate(
-        "default",
+      module.exports = evaluateBeside(
+        file,
+        `${this.token}-default`,
         `export * from ${source};
          export { default } from ${source};
          export const __esModule = true;`,

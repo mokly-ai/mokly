@@ -78,6 +78,21 @@ const scenarios: Scenario[] = [
     },
   },
   {
+    title:
+      "a relative envDir link that leaves another link before the checkout",
+    async envDirectory(working, parent) {
+      await fs.mkdir(path.join(parent, "actual/nested"), { recursive: true });
+      await link(path.join(parent, "actual/nested"), path.join(parent, "nest"));
+      await link(working, path.join(parent, "actual/checkout"));
+      await fs.symlink(
+        "nest/../checkout/env",
+        path.join(parent, "shared-env"),
+        "dir",
+      );
+      return path.join(parent, "shared-env");
+    },
+  },
+  {
     title: "an outside envDir link to a directory that only the base links",
     async envDirectory(working, parent) {
       await link(

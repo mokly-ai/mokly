@@ -89,7 +89,10 @@ for (const [scenario, manifest, files] of [
       "packages/local/common.cjs",
       `const json = require("./data.json");
        exports.data = json.value;
-       exports.same = require("./data.json") === json;`,
+       const { createRequire } = require("node:module");
+       exports.same = require("./data.json") === json &&
+         createRequire(__filename)("./data.json") === json &&
+         require.cache[__filename] === module;`,
     );
     await link(
       path.join(page.root, "packages/local"),
@@ -152,9 +155,16 @@ test("an ES module of each generation gets its own imports with their authored n
   const page = await runtimePage(context);
   await page.write(
     "common.cjs",
-    `const globalThis = { scope: "own scope" };
+    `const globalThis = { scope: "own" };
+     const arguments = { scope: "scope" };
      module.exports = require("./leaf.cjs");
-     module.exports.scope = globalThis.scope;`,
+     module.exports.scope = globalThis.scope + " " + arguments.scope;`,
+  );
+  await packageAt(
+    path.join(page.root, "node_modules/installed"),
+    "installed",
+    'exports.names = Object.keys(require("../../leaf.cjs")).join();',
+    "index.cjs",
   );
   await page.write("query.js", "export const loaded = {};");
   const edit = async (value: string) => {
@@ -167,14 +177,15 @@ test("an ES module of each generation gets its own imports with their authored n
        export const text = [${value}, common.scope, space === plus].join();`,
     );
   };
-  const text = 'require(["./index", "mjs"].join(".")).text';
+  const text = `require(["install", "ed"].join("")).names + "," +
+    require(["./index", "mjs"].join(".")).text`;
 
   await edit("before");
   const first = await page.compile(text);
-  assert.equal(await first(), "before,own scope,false");
+  assert.equal(await first(), "before,before,own scope,false");
   await edit("after");
   const second = await page.compile(`"" + ${text}`);
-  assert.equal(await second(), "after,own scope,false");
+  assert.equal(await second(), "before,after,own scope,false");
   await page.sidecar.call("shutdown");
 });
 
