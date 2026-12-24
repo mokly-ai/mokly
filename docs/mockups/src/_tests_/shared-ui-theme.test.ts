@@ -209,7 +209,7 @@ test("primary action themes keep the resting fill on hover in both families and 
 test("a quiet Button on the muted surface hovers on the ink at 5% and presses on it at 7%", () => {
   // The Canvas ink over `surfaceMuted`, mixed by hand in sRGB.
   const washes = {
-    light: { soft: "#ebedea", bg2: "#e7e8e5" },
+    light: { soft: "#eeeeef", bg2: "#eaeaea" },
     dark: { soft: "#212123", bg2: "#262627" },
   } as const;
   for (const scheme of ["light", "dark"] as const) {

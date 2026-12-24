@@ -61,11 +61,13 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
         ("entry.ts".into(), vec!["covered.module.css".into()]),
         ("covered.module.css".into(), vec![]),
         ("orphan.module.css".into(), vec![]),
+        ("value.module.css".into(), vec![]),
     ]);
+    let values = BTreeMap::from([("entry.ts".into(), ["value.module.css".into()].into())]);
     assert_eq!(
         super::prepare(
             &compiler,
-            &modules,
+            super::ModuleGraph::new(&modules, &values),
             &[],
             &params(vec!["entry.ts".into()]),
             &RendererRoots::default(),
@@ -133,7 +135,7 @@ fn an_uncovered_module_takes_the_postcss_module_of_its_owner_part() {
         };
         super::prepare(
             &compiler,
-            &BTreeMap::from([(path.into(), vec![])]),
+            super::ModuleGraph::new(&BTreeMap::from([(path.into(), vec![])]), &BTreeMap::new()),
             &[],
             &params(Vec::new()),
             &RendererRoots::default(),

@@ -3,7 +3,7 @@ import path from "node:path";
 import { jsxRuntimeMode } from "./jsx-module-source.js";
 import { inside } from "./path-scope.js";
 import { authoringModulePath } from "./virtual-modules.js";
-import { viteStylesheet } from "./vite-css-paths.js";
+import { viteStylesheet, viteStylesheetValue } from "./vite-css-paths.js";
 import { viteExternal, viteExternalFile } from "./vite-external.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { viteReactImport } from "./vite-react-peers.js";
@@ -89,7 +89,11 @@ export async function resolveViteModule(
     confined,
   );
   if (viteStylesheet(confined))
-    return { ...resolved, external: false, id: viteCss(confined) };
+    return {
+      ...resolved,
+      external: false,
+      id: viteStylesheetValue(resolved.id) ? resolved.id : viteCss(confined),
+    };
   const external =
     !lookup.mockFiles.has(confined) &&
     !paths.repositoryOwned(confined) &&

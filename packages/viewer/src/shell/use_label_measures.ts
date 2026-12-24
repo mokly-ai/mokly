@@ -1,21 +1,22 @@
 /**
  * The drawn sizes that a highlight reads and no frame reports: the width and
  * the height of each highlight label, the place of the canvas selection's
- * name tag, and the areas of the selection's marks, which every highlight's
- * scrim leaves clear. A label's size is the size at which it last drew, else
- * the guess of the label rule. The drawn selection is read at each render,
- * so it follows each pan and zoom with the highlight. After each commit the
- * drawn labels give their sizes and the drawn selection its marks; a size
- * or a mark that differs from the render's asks for one more render, which
- * comes before the page paints. A layer that does not render with the canvas
- * selection, such as a host's highlight, also reads the selection again
- * after a change of the shell's page while it watches.
+ * name tag, and the areas of the marks of the selection and of the hover
+ * outline, which every highlight's scrim leaves clear. A label's size is the
+ * size at which it last drew, else the guess of the label rule. The drawn
+ * marks are read at each render, so they follow each pan and zoom with the
+ * highlight. After each commit the drawn labels give their sizes and the
+ * canvas its marks; a size or a mark that differs from the render's asks for
+ * one more render, which comes before the page paints. A layer that does not
+ * render with the canvas selection, such as a host's highlight, also reads
+ * the marks again after a change of the shell's page while it watches.
  */
 
 import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import type { RefObject } from "react";
 
 import {
+  canvasHoverMarkAreas,
   canvasSelectionMarkAreas,
   canvasSelectionNameTag,
 } from "@mokly/ui/canvas-selection";
@@ -64,25 +65,32 @@ function sameSize(a: LabelSize, b: LabelSize): boolean {
   );
 }
 
-/** The drawn canvas selection as a highlight reads it. */
-export interface DrawnSelection {
-  /** The name tag in the drawn pixels of the layer, if it shows. */
+/** The marks that the canvas draws over its frames, as a highlight reads them. */
+export interface DrawnMarks {
+  /** The selection's name tag in the drawn pixels of the layer, if it shows. */
   nameTag: Area | undefined;
-  /** The areas of the selection's marks, in CSS pixels from the viewport. */
+  /**
+   * The areas of the marks of the selection and of the hover outline, in CSS
+   * pixels from the viewport.
+   */
   marks: readonly Area[];
 }
 
-function readSelection(
+function readMarks(
   selection: Element | null | undefined,
+  hover: Element | null | undefined,
   layer: Element | null | undefined,
-): DrawnSelection {
+): DrawnMarks {
   return {
     nameTag: nameTagArea(selection, layer),
-    marks: selection ? canvasSelectionMarkAreas(selection) : [],
+    marks: [
+      ...(selection ? canvasSelectionMarkAreas(selection) : []),
+      ...(hover ? canvasHoverMarkAreas(hover) : []),
+    ],
   };
 }
 
-function sameSelection(a: DrawnSelection, b: DrawnSelection): boolean {
+function sameMarks(a: DrawnMarks, b: DrawnMarks): boolean {
   return (
     sameArea(a.nameTag, b.nameTag) &&
     a.marks.length === b.marks.length &&
@@ -91,12 +99,12 @@ function sameSelection(a: DrawnSelection, b: DrawnSelection): boolean {
 }
 
 /**
- * Read the drawn canvas selection at each render, and again after each
- * commit and, while `watch`, after each change of the shell's page, where
- * `changed` also tells whether the page differs from the render. A reading
- * that differs asks for one more render.
+ * Read the drawn canvas selection and the shell's hover outline at each
+ * render, and again after each commit and, while `watch`, after each change
+ * of the shell's page, where `changed` also tells whether the page differs
+ * from the render. A reading that differs asks for one more render.
  */
-function useDrawnSelection({
+function useDrawnMarks({
   changed,
   layer,
   selection,
@@ -108,15 +116,21 @@ function useDrawnSelection({
   /** The drawn canvas selection. */
   selection: RefObject<Element | null> | undefined;
   watch: boolean;
-}): DrawnSelection {
+}): DrawnMarks {
   const [, update] = useReducer((count: number) => count + 1, 0);
-  const root = useShellRoot()?.elements.root;
-  const drawn = readSelection(selection?.current, layer.current);
+  const elements = useShellRoot()?.elements;
+  const root = elements?.root;
+  const read = () =>
+    readMarks(
+      selection?.current,
+      elements?.hoverOutline.current,
+      layer.current,
+    );
+  const drawn = read();
   const used = useRef(drawn);
   used.current = drawn;
   const differs = () => {
-    const now = readSelection(selection?.current, layer.current);
-    const moved = !sameSelection(now, used.current);
+    const moved = !sameMarks(read(), used.current);
     return changed() || moved;
   };
   const latest = useRef(differs);
@@ -151,7 +165,7 @@ function useDrawnSelection({
   return drawn;
 }
 
-export interface LabelMeasures extends DrawnSelection {
+export interface LabelMeasures extends DrawnMarks {
   /** The drawn size of a label with the text. */
   size(text: string): LabelSize;
   /** Record the labels that the render draws, each by its label key. */
@@ -187,14 +201,14 @@ export function useLabelMeasures({
     }
     return differs;
   };
-  const selected = useDrawnSelection({
+  const marks = useDrawnMarks({
     changed: measured,
     layer,
     selection,
     watch,
   });
   return {
-    ...selected,
+    ...marks,
     size: (text) => sizes.current.get(text) ?? LABEL_GUESS,
     record: (labels) => {
       drawn.current = new Map(labels.map(({ id, text }) => [id, text]));

@@ -11,7 +11,7 @@ surfaces and ink.
 
 | Role                       | Light preview | Dark preview                        |
 | -------------------------- | ------------- | ----------------------------------- |
-| `--mbk-screen-bg`          | `#ffffff`     | `--mbk-dark-screen-bg` `#121514`    |
+| `--mbk-screen-bg`          | `#ffffff`     | `--mbk-dark-screen-bg` `#111113`    |
 | `--mbk-screen-ink`         | `#1a1d1c`     | `--mbk-dark-screen-ink` `#eef1ef`   |
 | `--mbk-screen-ink-2`       | `#4a4f4d`     | 78% ink mixed into the dark surface |
 | `--mbk-screen-muted`       | `#7d8480`     | 62% ink mixed into the dark surface |
@@ -23,6 +23,8 @@ surfaces and ink.
 | `--mbk-screen-danger-ink`  | `#8a3423`     | `#8a3423`                           |
 
 These values are the authored fragment's own colors, not the viewer interface.
+The dark background and the highlight scrim below carry no hue, so an empty dark
+frame reads as the neutral graphite of the dark Canvas.
 Each preview also sets its own CSS `color-scheme`, so native controls and
 scrollbars inside it follow the preview rather than the interface.
 
@@ -32,7 +34,7 @@ interface, so its two roles keep their values in both appearances:
 
 | Role                    | Both appearances            |
 | ----------------------- | --------------------------- |
-| `--mbk-highlight-scrim` | `rgba(244, 246, 244, 0.72)` |
+| `--mbk-highlight-scrim` | `rgba(245, 245, 245, 0.72)` |
 | `--mbk-highlight-edge`  | `#336249`                   |
 
 A comparison in Difference mode paints an opaque base behind the compared
