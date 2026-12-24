@@ -8,6 +8,8 @@
  * links and the Markdown copy in the same edit.
  */
 
+import { SITE_PATHS } from "./navigation.js";
+
 /** The approved home hero: its heading and lead. */
 export const HOME_HERO = {
   heading: "Design",
@@ -21,8 +23,15 @@ export const HOME_FEATURES = {
   lead: "Every branch becomes a catalogue your whole team can open.",
 } as const;
 
-/** The copy of one feature module: its kicker, heading and body. */
+/** A link that a home section draws as a button. */
+export interface HomeAction {
+  readonly href: string;
+  readonly label: string;
+}
+
+/** The copy of one feature module: its kicker, heading, body and action. */
 export interface HomeModuleCopy {
+  readonly action?: HomeAction;
   readonly body: string;
   readonly index: string;
   readonly kicker: string;
@@ -32,6 +41,7 @@ export interface HomeModuleCopy {
 /** The three feature modules, in the order the page draws them. */
 export const HOME_MODULES = {
   browse: {
+    action: { href: SITE_PATHS.gallery, label: "See real projects" },
     body: "Each branch and pull request publishes a catalogue built from your real components. Changes shows what moved, and the check on the pull request counts it.",
     index: "01",
     kicker: "Browse",

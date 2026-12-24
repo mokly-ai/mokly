@@ -33,7 +33,7 @@ browser tests (`apps/app-browser-tests/README.md`), give their commands.
   catalogue under `docs/mockups` with the workspace Mokly CLI and generates the
   email templates.
 - `site` (`@mokly-cloud/site`) is the static Astro site: marketing,
-  documentation, pricing, changelog and legal routes.
+  documentation, changelog, gallery, pricing and legal routes.
 - `packages/tokens` (`@mokly-cloud/tokens`) is the one source of the token
   tables, palettes, token CSS and the Firna theme that the other surfaces
   import.

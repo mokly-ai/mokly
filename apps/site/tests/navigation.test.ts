@@ -15,6 +15,7 @@ test("every site route is published with a trailing slash", () => {
     "/",
     "/docs/",
     "/changelog/",
+    "/gallery/",
     "/pricing/",
     "/terms/",
     "/privacy/",

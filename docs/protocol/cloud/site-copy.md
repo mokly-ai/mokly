@@ -55,6 +55,9 @@ in step with the pull request review.`
 mockup source in a live branch session. Click an element to bring it into the
 conversation, then publish back to the branch.`
 
+Under its body, Browse has the secondary action **See real projects →**,
+which opens the [gallery](./site-gallery.md).
+
 The Browse frame shows the demo pull request's Mokly check, which leads into
 the depicted viewer. The viewer lists the product's five
 [compare modes](../mokly-comparison-panes.md) in their order and shows Swipe,
@@ -89,7 +92,7 @@ docs.
 The home has a Markdown copy at `/index.md` for coding agents and chat
 assistants. It states the approved copy above in page order: `# Mokly`, the
 hero heading and lead with the targets of its two actions, the features with
-each module as `<kicker>: <heading>`, and the open foundation with its links,
+each module as `<kicker>: <heading>` and Browse's See real projects, and the open foundation with its links,
 its four facts and the three steps. A two-line heading is one heading line.
 The copy leaves out the demo app and the canvas, because they are drawings and
 not facts about Mokly. The home page links it with

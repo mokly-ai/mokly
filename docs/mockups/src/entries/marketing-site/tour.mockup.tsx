@@ -4,6 +4,7 @@ const screens = [
   "marketing-site/home",
   "marketing-site/docs",
   "marketing-site/changelog",
+  "marketing-site/gallery",
   "marketing-site/pricing",
   "marketing-site/download",
   "marketing-site/terms",
@@ -14,7 +15,7 @@ const screens = [
 
 export default defineUseCase({
   description:
-    "Home to the documentation, changelog, pricing, download page and legal documents.",
+    "Home to the documentation, changelog, gallery, pricing, download page and legal documents.",
 
   steps: screens.map((screenPath) => ({ screenPath })),
   tags: ["site", "canvas"],

@@ -1,0 +1,52 @@
+/* The gallery mobile composition: everything stacks in reading order. The
+   hero sets the lead under the heading, the project frames run in one
+   column, and the closing sets its line under its heading. */
+
+[data-site-viewport="mobile"] .site-gallery {
+  padding: 0 20px;
+}
+
+[data-site-viewport="mobile"] .site-gallery-hero {
+  display: block;
+  padding-top: 48px;
+}
+
+[data-site-viewport="mobile"] .site-gallery-hero .site-gallery-title {
+  font-size: 2.625rem;
+  line-height: 1;
+}
+
+[data-site-viewport="mobile"] .site-gallery-lead {
+  font-size: 1.09375rem;
+  line-height: 1.5;
+  margin-top: 44px;
+}
+
+[data-site-viewport="mobile"] .site-gallery-grid {
+  gap: 64px;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 88px;
+}
+
+[data-site-viewport="mobile"] .site-gallery-card-row {
+  gap: 10px 14px;
+  padding: 18px 18px 22px;
+}
+
+[data-site-viewport="mobile"] .site-gallery-card .site-gallery-name {
+  font-size: 1.25rem;
+}
+
+[data-site-viewport="mobile"] .site-gallery-summary {
+  font-size: 0.9375rem;
+}
+
+[data-site-viewport="mobile"] .site-gallery-add {
+  display: block;
+  margin-top: 80px;
+}
+
+[data-site-viewport="mobile"] .site-gallery-add .site-gallery-add-title {
+  font-size: 1.625rem;
+  margin-bottom: 12px;
+}

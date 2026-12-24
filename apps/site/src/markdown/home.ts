@@ -11,6 +11,7 @@ import {
   HOME_HERO,
   HOME_MODULES,
   HOME_STEPS,
+  type HomeModuleCopy,
 } from "../home.js";
 import { EXTERNAL_LINKS, GET_STARTED_PATH, SITE_PATHS } from "../navigation.js";
 
@@ -23,10 +24,15 @@ function sectionHeading(first: string, second: string): string {
 
 /** The home's Markdown copy, with every link absolute on `origin`. */
 export function homeMarkdown(origin: string): string {
-  const modules = Object.values(HOME_MODULES).flatMap((module) => [
-    "### " + markdownText(`${module.kicker}: ${module.title}`, "heading"),
-    markdownText(module.body, "paragraph"),
-  ]);
+  const modules = Object.values(HOME_MODULES).flatMap(
+    (module: HomeModuleCopy) => [
+      "### " + markdownText(`${module.kicker}: ${module.title}`, "heading"),
+      markdownText(module.body, "paragraph"),
+      ...(module.action === undefined
+        ? []
+        : [markdownLink(module.action.label, module.action.href, origin)]),
+    ],
+  );
   return markdownDocument([
     "# Mokly",
     "## " + markdownText(HOME_HERO.heading, "heading"),

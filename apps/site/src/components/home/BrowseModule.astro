@@ -1,7 +1,8 @@
 ---
 /**
- * Frame 01 Browse of the home: the module's copy beside the GitHub check
- * card on the desktop composition, then the labelled frame with the
+ * Frame 01 Browse of the home: the module's copy, with See real projects
+ * under it, which opens the gallery, beside the GitHub check card on the
+ * desktop composition, then the labelled frame with the
  * depicted Mokly viewer on the branch, and the prototype connector that
  * runs from View changes into the viewer's Changes filter. Below 1100px the
  * card stacks under the copy, and a phone stacks the copy, the card and the
@@ -19,6 +20,8 @@
  * viewer's in the `home-viewer-*.css` sheets.
  */
 import { HOME_MODULES } from "../../home.js";
+import Button from "../Button.astro";
+
 import CheckCard from "./CheckCard.astro";
 import FitConnector from "./FitConnector.astro";
 import ModuleFrame from "./ModuleFrame.astro";
@@ -41,6 +44,14 @@ import "../../styles/home-browse-demo.css";
     title={HOME_MODULES.browse.title}
   >
     {HOME_MODULES.browse.body}
+    <Button
+      arrow
+      href={HOME_MODULES.browse.action.href}
+      kind="secondary"
+      slot="action"
+    >
+      {HOME_MODULES.browse.action.label}
+    </Button>
   </ModuleText>
   <CheckCard />
   <ModuleFrame demo="browse" name="01 Browse">

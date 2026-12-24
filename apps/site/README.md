@@ -1,16 +1,17 @@
 # Mokly Site
 
-`@mokly-cloud/site` builds Mokly's public marketing, documentation, changelog
-and legal website as static Astro output. Work here for public-site pages,
+`@mokly-cloud/site` builds Mokly's public marketing, documentation, changelog,
+gallery and legal website as static Astro output. Work here for public-site pages,
 chrome and delivery. Product and account routes remain in `packages/app`.
 
 ## Responsibilities
 
-- Build `/`, `/docs/…`, `/changelog/`, `/pricing/`, `/terms/`, `/privacy/`,
-  `/complaints/`, `/security/`, the 404 page, feeds, sitemap, robots file,
-  favicon, public logo assets, per-page social cards, the Markdown copy of
-  each docs page with `/docs/llms.txt` and `/docs/llms-full.txt`, and the
-  Markdown copies of the home and the pricing page.
+- Build `/`, `/docs/…`, `/changelog/`, `/gallery/`, `/pricing/`, `/terms/`,
+  `/privacy/`, `/complaints/`, `/security/`, the 404 page, feeds, sitemap,
+  robots file, favicon, public logo assets, per-page social cards, the
+  Markdown copy of each docs page with `/docs/llms.txt` and
+  `/docs/llms-full.txt`, and the Markdown copies of the home and the
+  pricing page.
 - Draw every page in the Canvas look that
   [Site design](../../docs/protocol/cloud/site-design.md) defines, from the
   `@mokly-cloud/tokens` roles and self-hosted faces.
@@ -20,6 +21,10 @@ chrome and delivery. Product and account routes remain in `packages/app`.
 - Render Mokly Cloud and Review documentation from this repository's Markdown.
 - Draw the home page's spread and demos of a fictional demo app as static
   components at build time.
+- Build the gallery from the one list `gallery/projects.json` and the
+  committed pictures beside it. Each card links the relative app path
+  `/{workspace}/{project}` of its project, as
+  [Site gallery](../../docs/protocol/cloud/site-gallery.md) says.
 - Link every page's shared header to the public Mokly GitHub repository.
   Link Get started in the header, the menu and the home hero, and the
   Pricing page's cloud plan actions, to the app's `/sign-up`.
@@ -130,8 +135,9 @@ environment and are read once:
 The origin must be an absolute HTTP(S) origin without credentials, path, query or
 fragment. Explicit empty values fail the build. Get started in the header,
 the menu and the home hero uses the app's relative path `/sign-up`, as do the
-Pricing page's Create an account and Start a 7-day trial. The link check
-accepts that app path. Docs in the home's open foundation and the Pricing
+Pricing page's Create an account and Start a 7-day trial. Each gallery card
+uses the app's relative path `/{workspace}/{project}` of its project. The link
+check accepts these app paths. Docs in the home's open foundation and the Pricing
 page's Open source plan uses the relative path `/docs/`, as the header's Docs
 does.
 [Marketing site](../../docs/protocol/cloud/marketing-site.md) names every link
@@ -201,7 +207,8 @@ secret references to stay in step environments.
 
 [Site content boundaries](./docs/content.md) gives the rules for the
 documentation sections and the package guides, the fiction and the ahead
-marks of the home and the pricing page, and the legal documents.
+marks of the home and the pricing page, the gallery list, and the legal
+documents.
 
 ### Deployment
 
