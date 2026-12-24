@@ -53,18 +53,24 @@ fn canonical_file_records_reject_an_introduced_source_directory_link() {
 }
 
 #[test]
-fn a_dangling_link_stops_matching_when_a_file_or_its_target_appears() {
+fn a_skipped_link_record_matches_until_the_link_reaches_a_file() {
     let directory = tempfile::tempdir().unwrap();
     let root = dunce::canonicalize(directory.path()).unwrap();
     let candidate = root.join("value.ts");
-    let dangling = || SystemPhysicalInputs.dangling(&candidate).unwrap();
-    link_directory(&root.join("missing/nested"), &candidate);
-    assert!(dangling());
-    fs::create_dir_all(root.join("missing/nested")).unwrap();
-    assert!(!dangling());
+    let record = PhysicalInput::Link {
+        target: candidate.to_str().unwrap().into(),
+    };
+    let skipped = || SystemPhysicalInputs.matches(&candidate, &record).unwrap();
+    link_directory(&root.join("first"), &candidate);
+    assert!(skipped());
+    fs::create_dir(root.join("first")).unwrap();
+    assert!(skipped());
+    unlink_directory(&candidate);
+    link_directory(&root.join("second"), &candidate);
+    assert!(skipped());
     unlink_directory(&candidate);
     fs::write(&candidate, "export {};").unwrap();
-    assert!(!dangling());
+    assert!(!skipped());
 }
 
 #[test]

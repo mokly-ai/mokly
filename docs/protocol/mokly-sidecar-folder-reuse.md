@@ -49,14 +49,12 @@ and each PnP state file that esbuild checks. Each entry records a canonical
 regular-file path (`filePath`), a file digest, an absent file, or a link with
 its target.
 
-esbuild skips a candidate link whose target is a folder or is absent. The
-evidence also records each such link that comes before the selected module. A
-link to a folder records that folder. A link without a target records its
-absent final target, and the evidence records the absence of that target too.
-Such a link matches while it stays a link that reaches nothing. So the reuse
-ends when the link becomes a file, or when it reaches a file or a folder.
-This meaning of a link beside its absent target applies to marked evidence
-only. Captured evidence never matches a link without a target.
+When esbuild looks for a file, it skips a link that reaches a folder or
+nothing. The evidence also records each such link that comes before the
+selected module, as a link whose target is its own path. The entry matches
+while the path stays a link that reaches a folder or nothing. So a new target
+that esbuild also skips keeps the reuse, and a link that becomes or reaches a
+file ends it.
 Decision of the performance orchestrator on 2026-11-20: record the link, so
 that the reuse continues while esbuild skips it. Withholding the marker for
 such a link was rejected, because it removes working edit reuse.

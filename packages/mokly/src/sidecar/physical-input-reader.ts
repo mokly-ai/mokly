@@ -209,16 +209,6 @@ export class PhysicalInputReader {
     return { kind: "directory", entries };
   }
 
-  /** esbuild skips a link without a final target, wherever the link points. */
-  private dangling(file: string): boolean {
-    try {
-      this.realPath(file);
-      return false;
-    } catch (error) {
-      return missingFile(error);
-    }
-  }
-
   /** A check allocates at most its recorded directory bytes and bounded metadata. */
   current(evidence: ReuseEvidence): boolean {
     return evidence.complete && this.entriesCurrent(evidence);
@@ -250,12 +240,10 @@ export class PhysicalInputReader {
             return actual.kind === "file" && actual.digest === expected.digest;
           }
           case "link":
+            if (expected.target === file) return skippedLink(file);
             return (
               fs.lstatSync(file).isSymbolicLink() &&
-              (evidence.uncaptured === "serveEdit" &&
-              evidence.inputs[expected.target]?.kind === "absent"
-                ? this.dangling(file)
-                : this.realPath(file) === expected.target)
+              this.realPath(file) === expected.target
             );
           case "directory": {
             const actual = this.readDirectory(
@@ -282,6 +270,17 @@ export class PhysicalInputReader {
     } catch {
       return false;
     }
+  }
+}
+
+/** A link that esbuild does not select as a file, because it reaches a folder or nothing. */
+export function skippedLink(file: string): boolean {
+  if (!fs.lstatSync(file).isSymbolicLink()) return false;
+  try {
+    return fs.statSync(file).isDirectory();
+  } catch (error) {
+    if (!missingFile(error)) throw error;
+    return true;
   }
 }
 

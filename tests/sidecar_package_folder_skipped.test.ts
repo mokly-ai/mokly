@@ -73,15 +73,23 @@ for (const row of cases)
     );
   });
 
-test("marked folder reuse ends when a skipped folder link becomes a file", async (context) => {
+test("marked folder reuse survives another folder behind a skipped link and ends at a file", async (context) => {
   const fixture = await folderPackage(context, { name: "folder link" });
   const folder = path.join(fixture.root, "other");
+  const next = path.join(fixture.root, "next");
   await write(path.join(folder, "unrelated.js"), "export {};");
+  await write(path.join(next, "another.js"), "export {};");
   await link(folder, fixture.preferred);
   const compile = () =>
     bundle(fixture.params, build, undefined, undefined, "serveEdit");
   const first = await compile();
   assert.match(first.result.compiled.code, /original-index/);
+  assert.equal(
+    (await reuse([first.generation], fixture.params, "serveEdit"))?.runtimeKey,
+    first.result.compiled.runtimeKey,
+  );
+  await fs.unlink(fixture.preferred);
+  await link(next, fixture.preferred);
   assert.equal(
     (await reuse([first.generation], fixture.params, "serveEdit"))?.runtimeKey,
     first.result.compiled.runtimeKey,
@@ -94,6 +102,49 @@ test("marked folder reuse ends when a skipped folder link becomes a file", async
     undefined,
   );
 });
+
+const links = [
+  {
+    name: "to nothing in another case",
+    file: "lib/VALUE.ts",
+    target: "../gone.ts",
+  },
+  {
+    name: "to the module in another case",
+    file: "lib/VALUE.ts",
+    target: "./value/index.js",
+  },
+  // Windows removes the absent folder before it follows the link.
+  ...(process.platform === "win32"
+    ? []
+    : [
+        {
+          name: "to nothing through an absent folder",
+          file: "lib/value.ts",
+          target: "../absent/../live.ts",
+        },
+      ]),
+];
+
+for (const row of links)
+  test(`marked folder reuse survives an earlier link ${row.name}`, async (context) => {
+    const fixture = await folderPackage(context, { name: row.name });
+    await write(path.join(fixture.pkg, "live.ts"), "export {};");
+    await fs.symlink(row.target, path.join(fixture.pkg, row.file), "file");
+    const first = await bundle(
+      fixture.params,
+      build,
+      undefined,
+      undefined,
+      "serveEdit",
+    );
+    assert.match(first.result.compiled.code, /original-index/);
+    assert.equal(
+      (await reuse([first.generation], fixture.params, "serveEdit"))
+        ?.runtimeKey,
+      first.result.compiled.runtimeKey,
+    );
+  });
 
 test("a relative dangling link starts at the real folder of its linked parent", async (context) => {
   const fixture = await folderPackage(context, {

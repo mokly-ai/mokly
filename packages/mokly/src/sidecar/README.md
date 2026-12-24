@@ -688,7 +688,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `folderRowBytes`, the marked table's staging charge, within the same
   `EVIDENCE_LIMIT`, and it releases every path at overflow. For the `full`
   audit, it keeps no path and reserves nothing. Its `present` flag tells
-  whether a candidate exists. `collectFolderCandidates` adds the candidates
+  whether a candidate exists. Its `targets` gives each package target and
+  whether it is exact. `collectFolderCandidates` adds the candidates
   of one mapped folder, and at overflow it throws for a placed or unknown
   selection, so each caller fails closed.
   [`src/sidecar/package-folder-lookups.ts`](./package-folder-lookups.ts) holds
@@ -713,11 +714,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ServeEditImports` gives to the folder recorder. `accept` calls its `place`
   for each target of a selection, and withholds the marker when neither a
   target nor an `exact` target outside the folder checks reaches the module.
-  `place` returns the candidates before the module. `accept` pins each of them
-  that is a link to a folder or a dangling link, and names it with `skip`.
-  After `resolutionInputs`, `bundleRecipe` calls `ServeEditImports.ordered`,
-  whose `FolderOrder.matches` finds any other earlier candidate in the listings
-  of the recipe. The marker then stays off.
+  For a workspace source, `place` reads the built file from the `remapped` map
+  of `WorkspaceSources`, so it records no new lookup.
+  After `resolutionInputs`, `bundleRecipe` calls `ServeEditImports.ordered`.
+  Its `FolderOrder.skippedLinks` reads the recorded listings under the paths
+  that `resolutionInputs` gave to `listed`. `ordered` adds a link entry with
+  its own path as target for each earlier candidate that is a skipped link. For
+  any other earlier candidate it withholds the marker.
   [`src/sidecar/folder-candidate-order.ts`](./folder-candidate-order.ts) gives
   the candidate order and the name folding of esbuild 0.28.2.
 - [`src/sidecar/pnp-locations.ts`](./pnp-locations.ts) holds `PnpLocations`,

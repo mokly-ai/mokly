@@ -15,8 +15,6 @@ use crate::plan_directory;
 pub trait PhysicalInputs: Send + Sync {
     /// Compare one observation. Read errors must reject reuse, including recorded absence.
     fn matches(&self, path: &Path, expected: &PhysicalInput) -> Result<bool>;
-    /// Whether a link still reaches no file or folder, so esbuild skips it.
-    fn dangling(&self, path: &Path) -> Result<bool>;
     /// Compare a plan directory using proved names. Other readers retain full checks.
     fn matches_candidates(
         &self,
@@ -35,10 +33,6 @@ pub struct SystemPhysicalInputs;
 impl PhysicalInputs for SystemPhysicalInputs {
     fn matches(&self, path: &Path, expected: &PhysicalInput) -> Result<bool> {
         checked_result(path, self.read(path, expected))
-    }
-
-    fn dangling(&self, path: &Path) -> Result<bool> {
-        checked_result(path, dangling_link(path))
     }
 
     fn matches_candidates(
@@ -117,6 +111,7 @@ impl SystemPhysicalInputs {
                 actual.sort_by(|a, b| a.name.cmp(&b.name));
                 Ok(&actual == entries && Path::new(&real_path(path)?) == path)
             }
+            PhysicalInput::Link { target } if Path::new(target) == path => skipped_link(path),
             PhysicalInput::Link { target } => {
                 Ok(fs::symlink_metadata(path)?.file_type().is_symlink()
                     && real_path(path)? == *target)
@@ -137,12 +132,14 @@ pub(crate) fn checked_result<T>(path: &Path, result: io::Result<T>) -> Result<T>
     }
 }
 
-fn dangling_link(path: &Path) -> io::Result<bool> {
+/// A link whose target is its own path records that esbuild skips the link, because the link
+/// reaches a folder or nothing.
+fn skipped_link(path: &Path) -> io::Result<bool> {
     if !fs::symlink_metadata(path)?.file_type().is_symlink() {
         return Ok(false);
     }
-    match fs::canonicalize(path) {
-        Ok(_) => Ok(false),
+    match fs::metadata(path) {
+        Ok(reached) => Ok(reached.is_dir()),
         Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
             Ok(true)
         }
@@ -167,25 +164,11 @@ pub(crate) fn marked_current(evidence: &ReuseEvidence, reader: &dyn PhysicalInpu
     evidence.serve_edit() && entries_current(evidence, reader)
 }
 
-/// A marked link beside the absence of its own target records a dangling link.
-fn dangling_record(evidence: &ReuseEvidence, expected: &PhysicalInput) -> bool {
-    let PhysicalInput::Link { target } = expected else {
-        return false;
-    };
-    evidence.uncaptured.is_some()
-        && matches!(evidence.inputs.get(target), Some(PhysicalInput::Absent))
-}
-
 fn entries_current(evidence: &ReuseEvidence, reader: &dyn PhysicalInputs) -> bool {
-    evidence.inputs.iter().all(|(path, expected)| {
-        let path = Path::new(path);
-        let current = if dangling_record(evidence, expected) {
-            reader.dangling(path)
-        } else {
-            reader.matches(path, expected)
-        };
-        current.unwrap_or(false)
-    })
+    evidence
+        .inputs
+        .iter()
+        .all(|(path, expected)| reader.matches(Path::new(path), expected).unwrap_or(false))
 }
 
 #[cfg(test)]

@@ -130,7 +130,7 @@ export class PackageFolderMaps {
         if (folder || forced) {
           result.placed = collectFolderCandidates(
             (result.candidates ??= location.describe()),
-            base,
+            { base, exact: !folder },
             location,
             this.inputs,
             this.paths,

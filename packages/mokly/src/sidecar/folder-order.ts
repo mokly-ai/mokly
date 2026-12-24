@@ -1,27 +1,22 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import type { ImportKind } from "esbuild";
 
+import { missingFile } from "./file-digests.js";
 import {
   extensionOrders,
   foldedName,
   folderCandidateOrder,
 } from "./folder-candidate-order.js";
+import type { CandidateTarget } from "./folder-candidate-order.js";
+import type { FolderTarget } from "./folder-candidates.js";
 import type { ModulePaths } from "./module-paths.js";
 import type { PackageJson } from "./package-json.js";
-import { metadataPath } from "./resolution-inputs.js";
+import { skippedLink } from "./physical-input-reader.js";
 
-/** One selected module, as one import edge of the compile names it. */
-export interface FolderImport {
-  name: string;
-  kind: ImportKind;
+interface PlacedTarget extends CandidateTarget {
   selected: string;
-}
-
-interface PlacedTarget {
-  base: string;
-  manifest: PackageJson | undefined;
-  required: boolean;
   /** The number of paths that esbuild tries before the selected module. */
   earlier: number;
 }
@@ -29,7 +24,6 @@ interface PlacedTarget {
 /** Certify that the recorded listings still give each selected folder module. */
 export class FolderOrder {
   private readonly targets = new Map<string, PlacedTarget>();
-  private readonly skipped = new Set<string>();
   private readonly orders;
 
   constructor(private readonly paths: ModulePaths) {
@@ -38,82 +32,102 @@ export class FolderOrder {
 
   /** Place the module in a target, or report that the target cannot reach it. */
   place(
-    base: string,
+    { base, exact }: FolderTarget,
     manifest: PackageJson | undefined,
-    { selected, kind, name }: FolderImport,
+    kind: ImportKind,
+    selected: string,
     canonical: (file: string) => string | undefined,
-  ): string[] | undefined {
-    const required = kind === "require-call";
-    const earlier: string[] = [];
+  ): boolean {
+    const target = { base, exact, manifest, kind };
+    let position = 0;
     let first: { file: string; earlier: number } | undefined;
-    const target = { base, manifest, required };
     for (const file of this.candidates(target)) {
       const real = file === selected ? selected : canonical(file);
-      if (real === selected) return this.placed(target, earlier, selected);
-      if (real !== undefined) first ??= { file: real, earlier: earlier.length };
-      earlier.push(file);
+      if (real === selected) return this.placed(target, selected, position);
+      if (real !== undefined) first ??= { file: real, earlier: position };
+      position++;
     }
-    if (first && this.paths.workspaceSource(first.file, name) === selected)
-      return this.placed(target, earlier.slice(0, first.earlier), selected);
-    return undefined;
+    return (
+      first !== undefined &&
+      this.paths.workspace.remapped.get(first.file) === selected &&
+      this.placed(target, selected, first.earlier)
+    );
   }
 
-  /** esbuild skips this name, because its pinned link reaches no file. */
-  skip(file: string): void {
-    this.skipped.add(file);
-  }
-
-  /** No listing may hold a file that esbuild tries before a selected module. */
-  async matches(
-    listings: Readonly<Record<string, readonly string[]>>,
-  ): Promise<boolean> {
-    const folders = new Map<string, Map<string, number> | undefined>();
+  /**
+   * Find the links that esbuild skips before the selected modules. Any other
+   * earlier name in the recorded listings gives no result, because esbuild can
+   * now select it.
+   */
+  skippedLinks(
+    listing: (directory: string) => readonly string[] | undefined,
+  ): Set<string> | undefined {
+    const links = new Set<string>();
+    const folders = new Map<string, Map<string, string[]> | undefined>();
     for (const target of this.targets.values()) {
       let position = 0;
       for (const file of this.candidates(target)) {
         if (position++ === target.earlier) break;
         const directory = path.dirname(file);
         if (!folders.has(directory)) {
-          const names = listings[await metadataPath(this.paths, directory)];
-          folders.set(directory, names && foldedCounts(names));
+          const names = listing(directory);
+          folders.set(directory, names && foldedNames(names));
         }
-        const names = folders.get(directory);
-        if (!names) return false;
-        const listed = names.get(foldedName(path.basename(file))) ?? 0;
-        if (listed > (this.skipped.has(file) ? 1 : 0)) return false;
+        const folder = folders.get(directory);
+        if (!folder) return undefined;
+        const listed = (folder.get(foldedName(path.basename(file))) ?? []).map(
+          (name) => path.join(directory, name),
+        );
+        if (listed.some((entry) => reaches(entry, target.selected))) break;
+        if (listed.length && target.exact) return undefined;
+        for (const entry of listed) {
+          if (!skippedLink(entry)) return undefined;
+          links.add(entry);
+        }
       }
     }
-    return true;
+    return links;
   }
 
-  private candidates(target: Omit<PlacedTarget, "earlier">) {
+  private candidates(target: CandidateTarget) {
     return folderCandidateOrder(
-      target.base,
-      target.manifest,
+      target,
       this.paths.settings.mainFields,
       this.orders,
-      target.required,
     );
   }
 
   private placed(
-    target: Omit<PlacedTarget, "earlier">,
-    earlier: string[],
+    target: CandidateTarget,
     selected: string,
-  ): string[] {
-    this.targets.set(JSON.stringify([target.base, target.required, selected]), {
+    earlier: number,
+  ): true {
+    const { base, exact, kind } = target;
+    this.targets.set(JSON.stringify([base, exact, kind, selected]), {
       ...target,
-      earlier: earlier.length,
+      selected,
+      earlier,
     });
-    return earlier;
+    return true;
   }
 }
 
-function foldedCounts(names: readonly string[]): Map<string, number> {
-  const counts = new Map<string, number>();
+function foldedNames(names: readonly string[]): Map<string, string[]> {
+  const folder = new Map<string, string[]>();
   for (const name of names) {
     const folded = foldedName(name);
-    counts.set(folded, (counts.get(folded) ?? 0) + 1);
+    const same = folder.get(folded);
+    if (same) same.push(name);
+    else folder.set(folded, [name]);
   }
-  return counts;
+  return folder;
+}
+
+function reaches(file: string, selected: string): boolean {
+  try {
+    return fs.realpathSync.native(file) === selected;
+  } catch (error) {
+    if (!missingFile(error)) throw error;
+    return false;
+  }
 }

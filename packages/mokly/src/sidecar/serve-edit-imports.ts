@@ -9,6 +9,7 @@ import { ConfigInputs } from "./config-inputs.js";
 import { FolderOrder } from "./folder-order.js";
 import type { ModulePaths } from "./module-paths.js";
 import { absoluteSpecifierPattern, substitution } from "./path-pattern.js";
+import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { resolutionRequest } from "./resolution-request.js";
 import { serveEditLookups } from "./serve-edit-lookups.js";
@@ -16,6 +17,8 @@ import { serveEditLookups } from "./serve-edit-lookups.js";
 /** Classify authored absolute imports without capturing mapped candidates on Serve edits. */
 export class ServeEditImports {
   reusable = true;
+  /** The recorded path of each lookup directory. */
+  readonly listed = new Map<string, string>();
   private order: FolderOrder | undefined;
   readonly plugin: Plugin;
 
@@ -71,10 +74,29 @@ export class ServeEditImports {
     );
   }
 
-  /** The recorded listings must still give each module that a folder selects. */
-  async ordered(
+  /**
+   * The recorded listings must still give each module that a folder selects.
+   * A link target equal to its own path records a link that esbuild skips.
+   */
+  ordered(
+    evidence: ReuseEvidence,
     listings: Readonly<Record<string, readonly string[]>>,
-  ): Promise<boolean> {
-    return (await this.order?.matches(listings)) ?? false;
+  ): ReuseEvidence | undefined {
+    try {
+      const skipped = this.order?.skippedLinks(
+        (directory) => listings[this.listed.get(directory) ?? directory],
+      );
+      if (!skipped) return undefined;
+      if (!skipped.size) return evidence;
+      const inputs = { ...evidence.inputs };
+      for (const file of skipped)
+        inputs[file] ??= { kind: "link", target: file };
+      const ordered = { ...evidence, inputs };
+      return Buffer.byteLength(JSON.stringify(ordered)) <= EVIDENCE_LIMIT
+        ? ordered
+        : undefined;
+    } catch {
+      return undefined;
+    }
   }
 }

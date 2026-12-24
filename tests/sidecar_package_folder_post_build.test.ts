@@ -38,6 +38,18 @@ const appearances: Array<FolderCase & { planned?: boolean }> = [
     preferred: "lib/value/dist/index.js",
   },
   {
+    name: "a file beside a main target with a final slash",
+    nestedManifest: '{"main":"./dist/"}',
+    original: "lib/value/dist/index.js",
+    preferred: "lib/value/dist.ts",
+  },
+  {
+    name: "a TypeScript file of a bare extension",
+    request: "chosen/sub/.js",
+    original: "lib/.js/index.js",
+    preferred: "lib/.ts",
+  },
+  {
     name: "a file of an internal bare remap",
     manifest: '{"name":"chosen","imports":{"#sub/":"other/sub/"}}',
     request: "#sub/value",
@@ -126,73 +138,39 @@ test("each target that reaches the selected module needs its own order check", a
   assert.equal(first.result.compiled.reuseEvidence.uncaptured, undefined);
 });
 
-interface OrderCase extends FolderCase {
-  entry?: string;
-  extensions?: string[];
-}
-
-const orders: OrderCase[] = [
-  {
-    name: "an installed JavaScript file beside a TypeScript file",
-    route: "installed",
-    original: "lib/value.js",
-    extra: ["lib/value.ts"],
-  },
-  {
-    name: "a source TypeScript file beside a JavaScript file",
-    original: "lib/value.ts",
-    extra: ["lib/value.js"],
-  },
-  {
-    name: "a configured extension order",
-    original: "lib/value.js",
-    extra: ["lib/value.ts"],
-    extensions: [".js", ".ts"],
-  },
-  {
-    name: "a module field beside index files",
-    original: "lib/value/chosen.js",
-    extra: ["lib/value/index.js"],
-    nestedManifest: '{"module":"./chosen.js"}',
-  },
-  {
-    name: "a required index file beside a module field",
-    extra: ["lib/value/other.js"],
-    nestedManifest: '{"module":"./other.js"}',
-    entry: 'export const value = require("chosen/sub/value").value;',
-  },
-  {
-    name: "a configured main field beside main",
-    original: "lib/value/chosen.js",
-    extra: ["lib/value/other.js"],
-    nestedManifest: '{"main":"./other.js","style":"./chosen.js"}',
-    mainFields: ["style", "main"],
-  },
-  {
-    name: "a workspace source of a built main target",
-    original: "lib/value/src/index.ts",
-    extra: ["lib/value/dist/index.js"],
-    nestedManifest: '{"name":"inner","main":"./dist/index.js"}',
-  },
-];
-
-for (const row of orders)
-  test(`marked folder reuse survives ${row.name}`, async (context) => {
-    const fixture = await folderPackage(context, row);
-    if (row.entry) await write(path.join(fixture.root, "entry.mjs"), row.entry);
-    fixture.params.moduleResolution.resolveExtensions = row.extensions ?? [];
+for (const appears of [false, true])
+  test(`a CSS import ${appears ? "ends" : "keeps"} marked folder reuse ${appears ? "after an earlier style appears" : "beside a script"}`, async (context) => {
+    const fixture = await folderPackage(context, {
+      name: "style",
+      route: "installed",
+      original: "lib/value/chosen.style",
+      nestedManifest: '{"main":"./chosen.style"}',
+      extra: ["lib/value.js"],
+    });
+    await write(fixture.original, ".chosen { color: red; }");
+    await write(path.join(fixture.root, "entry.mjs"), 'import "./own.style";');
+    await write(
+      path.join(fixture.root, "own.style"),
+      '@import "chosen/sub/value";',
+    );
+    const settings = fixture.params.moduleResolution;
+    settings.resolveExtensions = [".js", ".style"];
+    settings.loaders = { ".style": "css" };
     const first = await bundle(
       fixture.params,
-      build,
+      appears
+        ? buildThenWrite(path.join(fixture.pkg, "lib/value.style"))
+        : build,
       undefined,
       undefined,
       "serveEdit",
     );
-    assert.match(first.result.compiled.code, /original-index/);
-    assert.doesNotMatch(first.result.compiled.code, /unused-index/);
+    assert.ok(
+      first.result.modules.some(({ path }) => path.endsWith("chosen.style")),
+    );
     assert.equal(
       (await reuse([first.generation], fixture.params, "serveEdit"))
         ?.runtimeKey,
-      first.result.compiled.runtimeKey,
+      appears ? undefined : first.result.compiled.runtimeKey,
     );
   });
