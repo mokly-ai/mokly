@@ -156,6 +156,43 @@ test(
   },
 );
 
+test.describe("on a phone", { tag: "@mobile" }, () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { height: 390, width: 844 },
+  });
+
+  test("a zoom kept in landscape shows the step that fits the next page in portrait", async ({
+    page,
+  }) => {
+    await page.goto(SITE_PATHS.terms);
+    await zoomIn(page, [110, 125, 150, 175, 200]);
+    await page.setViewportSize({ height: 844, width: 390 });
+    await page.goto(SITE_PATHS.privacy);
+    await expect(level(page)).toHaveText("110%");
+    await expect(page.locator("html")).toHaveCSS("zoom", "1.1");
+  });
+});
+
+test(
+  "a zoomed page prints as it does at 100%",
+  { tag: "@desktop" },
+  async ({ page }) => {
+    /** The number of pages in the page's printout. */
+    const printed = async (): Promise<number> => {
+      const pdf = (await page.pdf({ format: "A4" })).toString("latin1");
+      return pdf.match(/\/Type\s*\/Page\b/g)?.length ?? 0;
+    };
+    await page.goto(SITE_PATHS.terms);
+    const pages = await printed();
+    expect(pages).toBeGreaterThan(1);
+    await zoomIn(page, [110, 125, 150, 175, 200]);
+    expect(await printed()).toBe(pages);
+    await expect(page.locator("html")).toHaveCSS("zoom", "2");
+  },
+);
+
 test.describe("without script", { tag: "@desktop" }, () => {
   test.use({ javaScriptEnabled: false });
 

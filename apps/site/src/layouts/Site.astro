@@ -10,8 +10,9 @@
  * The scheme island leads the head as a classic, blocking script, before
  * any stylesheet, so the reader's scheme applies before the first paint.
  * The zoom island follows it in that same script, so the reader's zoom
- * applies before the first paint too. On the home the signed-in island comes
- * first.
+ * applies before the first paint too. The viewport's width comes before that
+ * script, because the zoom depends on it. On the home the signed-in island
+ * comes first.
  * The layout emits its source, and the build moves it into a content-hashed
  * file under /_astro/, as it does every inline script.
  */
@@ -83,8 +84,8 @@ const headScript = [
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <script is:inline set:html={headScript}></script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline set:html={headScript}></script>
     <meta name="color-scheme" content="light dark" />
     <style is:global set:html={SITE_TOKEN_CSS}></style>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

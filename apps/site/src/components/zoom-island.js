@@ -108,9 +108,14 @@
     );
   };
 
+  /** Whether the page prints, which it does without the zoom. */
+  let prints = false;
+
   /** The largest step up to the chosen one that fits the window. */
-  const fitting = () =>
-    STEPS.findLast((step) => step <= chosen && fits(step)) ?? FULL;
+  const fitting = () => {
+    if (prints) return FULL;
+    return STEPS.findLast((step) => step <= chosen && fits(step)) ?? FULL;
+  };
 
   /** The sheets whose rules the island has read. */
   const read = new WeakSet();
@@ -208,14 +213,21 @@
     return true;
   };
 
+  /** Tell the other islands to measure the page again. */
+  const announce = () => window.dispatchEvent(new window.Event("resize"));
+
   apply();
 
   // While the page loads, each sheet takes the zoom as it arrives, and the
-  // control shows the step as the parser inserts it. The load event of a
-  // linked sheet does not bubble, so the document captures it.
+  // control shows the step as the parser inserts it. A phone can give the
+  // head another width than the page's, so the step is fitted again too. The
+  // load event of a linked sheet does not bubble, so the document captures
+  // it.
   const arrive = () => {
+    const changed = apply();
     readSheets();
     draw();
+    if (changed) announce();
   };
   const observer = new window.MutationObserver(arrive);
   observer.observe(root, { childList: true, subtree: true });
@@ -241,7 +253,7 @@
     const before = control.getBoundingClientRect().bottom;
     if (!apply()) return;
     draw();
-    window.dispatchEvent(new window.Event("resize"));
+    announce();
     // The page's height changes above the control, so the page scrolls to
     // keep the control in its place in the window.
     window.scrollBy({
@@ -264,7 +276,17 @@
     chosen = kept() ?? chosen;
     if (!apply()) return;
     draw();
-    window.dispatchEvent(new window.Event("resize"));
+    announce();
+  });
+
+  // The browser's own zoom does not change a printout, so neither does this.
+  window.addEventListener("beforeprint", () => {
+    prints = true;
+    apply();
+  });
+  window.addEventListener("afterprint", () => {
+    prints = false;
+    apply();
   });
 
   root.setAttribute(RUNS, "");
