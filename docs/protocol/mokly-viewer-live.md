@@ -1,6 +1,6 @@
 # Embeddable Viewer Live Sources
 
-Status: `liveStart` does not exist yet. Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud` adds it, and Milestone 5 of that plan (`plans/commit-keyed-viewer.md#milestone-5-one-viewer-across-a-change-of-source`) keeps the store across the change of source.
+Status: `liveStart` does not exist yet. Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud` adds it.
 
 `serveLiveSource({ origin })` makes a `ViewerLiveSource` for a Serve. Supply
 an HTTP(S) origin as a string or `URL`. The call throws `TypeError` for a

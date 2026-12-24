@@ -1,6 +1,6 @@
 # Viewer Shell Tree And State
 
-Status: A change of source or adapter still remounts the shell tree and drops its state, until Milestone 5 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-5-one-viewer-across-a-change-of-source`) in `mokly-ai/mokly-cloud`. The live start of an embedded viewer comes with Milestone 7 of that plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`).
+Status: The live start of an embedded viewer comes with Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
 
 This continues the [viewer selection contract](./mokly-viewer-selection.md)
 with the one shell tree and the state that a mounted viewer keeps.
