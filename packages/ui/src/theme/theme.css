@@ -15,16 +15,16 @@
 .mbk,
 .mbk-document {
   color-scheme: light;
-  --cv-background: #f1f2ee;
-  --cv-dot: #c9cec5;
+  --cv-background: #f4f4f5;
+  --cv-dot: #cfcfd4;
   --cv-surface: #ffffff;
   --cv-surface-raised: #ffffff;
-  --cv-surface-muted: #f7f8f5;
-  --cv-text: #0d1410;
-  --cv-text-secondary: #434c46;
-  --cv-text-muted: #626a64;
-  --cv-border: #e1e4de;
-  --cv-border-strong: #626a64;
+  --cv-surface-muted: #fafafa;
+  --cv-text: #121214;
+  --cv-text-secondary: #3f3f46;
+  --cv-text-muted: #63636b;
+  --cv-border: #e4e4e7;
+  --cv-border-strong: #63636b;
   --cv-signal: #12b76a;
   --cv-on-signal: #04130b;
   --cv-signal-soft: #e3f6ec;
@@ -50,32 +50,32 @@
   --cv-sans:
     "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --cv-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --chrome-bg: #f1f2ee;
+  --chrome-bg: #f4f4f5;
   --chrome-surface: #ffffff;
   --chrome-raised: #ffffff;
   --chrome-hover: #f3f3f3;
-  --chrome-ink: #0d1410;
-  --chrome-ink-2: #434c46;
-  --chrome-muted: #626a64;
-  --chrome-border: #e1e4de;
-  --chrome-border-strong: #cdcfcd;
-  --chrome-control-edge: #626a64;
+  --chrome-ink: #121214;
+  --chrome-ink-2: #3f3f46;
+  --chrome-muted: #63636b;
+  --chrome-border: #e4e4e7;
+  --chrome-border-strong: #cdcdd0;
+  --chrome-control-edge: #63636b;
   --chrome-accent: #067a45;
-  --chrome-count-bg: rgba(13, 20, 16, 0.08);
-  --chrome-scrim: rgba(13, 20, 16, 0.4);
-  --chrome-disabled-bg: #e6ebe7;
-  --chrome-disabled-edge: #d7dfd9;
-  --chrome-disabled-ink: #5d6f63;
+  --chrome-count-bg: rgba(18, 18, 20, 0.08);
+  --chrome-scrim: rgba(18, 18, 20, 0.4);
+  --chrome-disabled-bg: #e9e9ec;
+  --chrome-disabled-edge: #d9d9de;
+  --chrome-disabled-ink: #66666e;
   --chrome-shadow:
-    0 1px 1px rgba(13, 20, 16, 0.05), 0 10px 20px -6px rgba(13, 20, 16, 0.08),
-    0 40px 80px -28px rgba(13, 20, 16, 0.26);
+    0 1px 1px rgba(18, 18, 20, 0.05), 0 10px 20px -6px rgba(18, 18, 20, 0.08),
+    0 40px 80px -28px rgba(18, 18, 20, 0.26);
   --chrome-shadow-soft:
-    0 1px 0 rgba(13, 20, 16, 0.03), 0 1px 2px rgba(13, 20, 16, 0.06);
-  --chrome-shadow-press: inset 0 1px 2px rgba(20, 28, 22, 0.14);
+    0 1px 0 rgba(18, 18, 20, 0.03), 0 1px 2px rgba(18, 18, 20, 0.06);
+  --chrome-shadow-press: inset 0 1px 2px rgba(18, 18, 20, 0.14);
   --chrome-shadow-drawer:
-    0 1px 1px rgba(13, 20, 16, 0.05), 0 10px 20px -6px rgba(13, 20, 16, 0.08),
-    0 40px 80px -28px rgba(13, 20, 16, 0.26);
-  --chrome-shadow-sheet: 0 -18px 40px -18px rgba(13, 20, 16, 0.28);
+    0 1px 1px rgba(18, 18, 20, 0.05), 0 10px 20px -6px rgba(18, 18, 20, 0.08),
+    0 40px 80px -28px rgba(18, 18, 20, 0.26);
+  --chrome-shadow-sheet: 0 -18px 40px -18px rgba(18, 18, 20, 0.28);
   --sans:
     "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -87,8 +87,8 @@
   --mbk-accent-deep: #067a45;
   --mbk-accent-surface: #e3f6ec;
   --mbk-accent-edge: rgba(18, 183, 106, 0.45);
-  --mbk-guide: #e1e4de;
-  --mbk-dot: #c9cec5;
+  --mbk-guide: #e4e4e7;
+  --mbk-dot: #cfcfd4;
   --mbk-status-changed-bg: #fff7e6;
   --mbk-status-changed-edge: #ead6ac;
   --mbk-status-changed-ink: #805d1d;
