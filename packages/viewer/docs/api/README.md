@@ -55,9 +55,10 @@ opens on the tab, when the tab becomes current in it, and at each change of the
 value, and the reader's drag holds between these. Without it, the sheet opens
 at its compact height. Pass `panelTab` with
 `onPanelTabChange` to choose the shown tab, such as from a control of your
-own. A value that names no tab of the panel shows Inspect. The viewer can
-mount `content` again, for example after a screen change, so keep the tab's
-state, such as a draft or the scroll position of a list, in your own app.
+own. A value that names no tab of the panel shows Inspect, or Browse for an
+entry without Inspect. The viewer can mount `content` again, for example after
+a screen change, so keep the tab's state, such as a draft or the scroll
+position of a list, in your own app.
 `statusEnd` follows the shown entry's change status in the head that names
 the entry: the section's head on a wide canvas, and the entry bar of the
 compact layout.
