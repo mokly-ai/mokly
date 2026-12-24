@@ -4,7 +4,7 @@ use std::env;
 use std::error::Error;
 use std::path::Path;
 
-use mokly_cli::build::BuildError;
+use mokly_cli::build::{self, BuildError};
 use mokly_cli::cause_lines::cause_lines;
 use mokly_cli::publication;
 use mokly_cli::redaction::{Chain, Message, Redactor, SafeText};
@@ -13,6 +13,7 @@ use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::{MessagePart, MessageText};
 use mokly_static::error;
+use mokly_static::error_text;
 
 use crate::terminal::Terminal;
 
@@ -63,20 +64,21 @@ fn combined(error: &(dyn Error + 'static), whole: &str) -> Option<Chain> {
                 base_ref, source, ..
             } => Some(
                 Chain::new()
-                    .cut(tag(fixed!("[mokly-cli/build] ")).input("comparison against "))
+                    .cut(tag(build::TAG).input(build::COMPARISON))
                     .heading(fixed!("Comparison against base "))
                     .lines([Message::new()
                         .fixed(fixed!("\""))
                         .escaped_input(base_ref, Escape::Debug)
-                        .fixed(fixed!("\" failed"))])
-                    .cut(MessageText::new().input(": "))
+                        .fixed(fixed!("\""))
+                        .fixed(build::COMPARISON_FAILED)])
+                    .cut(MessageText::new().input(build::COMPARISON_CAUSE))
                     .append(chain(source.as_ref(), whole)),
             ),
             BuildError::Shutdown { primary, shutdown } => Some(
                 context(fixed!("Render shutdown failed").into())
-                    .cut(tag(fixed!("[mokly-cli/build] ")))
+                    .cut(tag(build::TAG))
                     .append(chain(primary.as_ref(), whole))
-                    .cut(MessageText::new().input("; render shutdown failed: "))
+                    .cut(MessageText::new().input(build::SHUTDOWN_FAILED))
                     .append(chain(shutdown.as_ref(), whole)),
             ),
             BuildError::Cleanup {
@@ -89,9 +91,9 @@ fn combined(error: &(dyn Error + 'static), whole: &str) -> Option<Chain> {
                         .fixed(fixed!("Output cleanup failed; retained recovery path "))
                         .input(path.to_string_lossy()),
                 )
-                .cut(tag(fixed!("[mokly-cli/build] ")))
+                .cut(tag(build::TAG))
                 .append(chain(primary.as_ref(), whole))
-                .cut(MessageText::new().input("; output cleanup failed: "))
+                .cut(MessageText::new().input(build::CLEANUP_FAILED))
                 .append(chain(cleanup.as_ref(), whole)),
             ),
             _ => None,
@@ -110,15 +112,15 @@ fn combined(error: &(dyn Error + 'static), whole: &str) -> Option<Chain> {
                 path,
                 whole,
             ))
-            .cut(tag(fixed!("[mokly-static] ")))
+            .cut(tag(error_text::TAG))
             .append(chain(primary.as_ref(), whole))
-            .cut(MessageText::new().input("\nRecovery failed: "))
+            .cut(MessageText::new().input(error_text::RECOVERY_FAILED))
             .append(chain(cleanup.as_ref(), whole))
             .cut(
                 MessageText::new()
-                    .input("\nInspect retained recovery path ")
+                    .input(error_text::RETAINED_PATH)
                     .input(path.display())
-                    .input("."),
+                    .input(error_text::PATH_END),
             ),
         ),
         error::Error::Installed { source, path } => Some(
@@ -128,15 +130,13 @@ fn combined(error: &(dyn Error + 'static), whole: &str) -> Option<Chain> {
                 path,
                 whole,
             ))
-            .cut(
-                tag(fixed!("[mokly-static] ")).input("The new site is installed. Cleanup failed: "),
-            )
+            .cut(tag(error_text::TAG).input(error_text::INSTALLED))
             .append(chain(source.as_ref(), whole))
             .cut(
                 MessageText::new()
-                    .input("\nInspect remaining recovery path ")
+                    .input(error_text::REMAINING_PATH)
                     .input(path.display())
-                    .input("."),
+                    .input(error_text::PATH_END),
             ),
         ),
         _ => None,
@@ -161,7 +161,7 @@ fn retained(context: Fixed, failure: &error::Error, path: &Path, whole: &str) ->
     let text = failure.to_string();
     let (start, end) = whole.split_once(text.as_str()).unwrap_or_default();
     let own = text
-        .strip_suffix(&format!("{}.", path.display()))
+        .strip_suffix(&format!("{}{}", path.display(), error_text::PATH_END))
         .unwrap_or_default();
     Message::new()
         .fixed(context)
