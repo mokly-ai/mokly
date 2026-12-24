@@ -87,7 +87,8 @@ a part is absent, the generation neither reads nor offers that document. A
 base combines the marked key of its own render cache entry instead, so its
 stored documents stay apart from those of the head, and the writer reads the
 entry of the side that made the offer. A base read first loads the indexed
-document of the plain head key, and then its own document.
+document of the plain head key. It loads its own document only when that read
+gives no document.
 `DocumentStore::contains` probes the prepared index without IO, restoration, or
 access-order changes. Early-render miss discovery uses that probe after the
 render cache probe. An unprepared, contended, or disabled index gives no hit.

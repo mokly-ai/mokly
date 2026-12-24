@@ -17,17 +17,19 @@ pub(crate) struct StoredKeys {
 }
 
 impl StoredKeys {
+    /// The keys that this side may read, in read order.
+    fn eligible(&self) -> impl Iterator<Item = &StoreKey> {
+        self.head.iter().chain([&self.own])
+    }
+
     fn contained(&self, store: &dyn DocumentStore) -> bool {
-        store.contains(&self.own) || self.head.as_ref().is_some_and(|key| store.contains(key))
+        self.eligible().any(|key| store.contains(key))
     }
 
     /// Only an indexed head document costs a base another counted lookup.
     pub(crate) fn load(&self, store: &dyn DocumentStore) -> Option<Arc<Artifact>> {
-        self.head
-            .as_ref()
-            .filter(|key| store.contains(key))
-            .into_iter()
-            .chain([&self.own])
+        self.eligible()
+            .filter(|key| *key == &self.own || store.contains(key))
             .find_map(|key| match store.load(key) {
                 ReadOutcome::Hit(artifact) | ReadOutcome::HitWithStoreFault(artifact) => {
                     Some(artifact)

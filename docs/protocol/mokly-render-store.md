@@ -182,10 +182,11 @@ document.
 ## Faults
 
 Every rejected entry is a miss, and Serve then renders the document as it
-would without the store. No store fault fails a render, a publication, or a
-command. The fault classes and their output are those of the
-[bundle cache](./mokly-base-cache.md#bundle-entries). Each store event other
-than a hit or a stored write falls into one class:
+would without the store. A base that rejects the entry of a head document
+reads its own stored document before it renders. No store fault fails a render,
+a publication, or a command. The fault classes and their output are those of
+the [bundle cache](./mokly-base-cache.md#bundle-entries). Each store event
+other than a hit or a stored write falls into one class:
 
 | Class        | Cases                                                                                                                                                                                                                          | Output                         | Store afterwards                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ------------------------------- |
