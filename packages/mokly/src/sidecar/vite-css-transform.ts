@@ -6,10 +6,12 @@ import { fileDigest, metadataDigest } from "./file-digests.js";
 import { metadataPath } from "./resolution-inputs.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
+import { invalidateViteModule } from "./vite-invalidation.js";
 import { viteMetadata } from "./vite-metadata.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
 import type { ViteSetup } from "./vite-setup.js";
+import { ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import { viteFile } from "./vite-urls.js";
 
 export interface ViteStylesheetSnapshot {
@@ -24,6 +26,8 @@ class InlineStylesheet {
   readonly id: string;
   readonly urls: ViteCssUrls;
   readonly imports = new Map<string, string>();
+  /** The stylesheets that Vite reports without a lookup, such as a public file. */
+  readonly reported = new Set<string>();
   bindings: Pick<ViteCssResult, "classMap" | "namedExports"> = {
     classMap: {},
     namedExports: {},
@@ -52,6 +56,62 @@ class InlineStylesheet {
 /** Only the current inline request can use the native stylesheet hooks. */
 export class ViteCssTransform {
   active: InlineStylesheet | undefined;
+  readonly values = new ViteStylesheetValues();
+  /** The stylesheet whose native transform runs now, for its lookups. */
+  current: InlineStylesheet | undefined;
+  private turn: Promise<unknown> = Promise.resolve();
+
+  /**
+   * Run one native transform at a time, because the callbacks of the
+   * lightningcss transformer keep no async context that names their stylesheet.
+   */
+  exclusive<T>(
+    stylesheet: InlineStylesheet | undefined,
+    transform: () => Promise<T>,
+  ): Promise<T> {
+    const turn = this.turn.then(async () => {
+      this.current = stylesheet;
+      try {
+        return await transform();
+      } finally {
+        this.current = undefined;
+      }
+    });
+    this.turn = turn.catch(() => undefined);
+    return turn;
+  }
+
+  /** Run Vite's transform of a stylesheet that a module imports for its text. */
+  async runValue<T>(
+    id: string,
+    config: ResolvedConfig,
+    input: ViteInputs,
+    transform: (stylesheet: InlineStylesheet) => Promise<T>,
+  ): Promise<T> {
+    const file = await input.paths.resolve(viteFile(id)!);
+    const stylesheet = new InlineStylesheet(
+      file,
+      config,
+      input,
+      input.paths.name(file),
+    );
+    const result = await this.exclusive(stylesheet, () =>
+      transform(stylesheet),
+    );
+    const reads = new Set<string>();
+    for (const read of stylesheet.imports.keys())
+      reads.add(await input.paths.resolve(read));
+    for (const read of stylesheet.reported) {
+      // The plugin reports own the diagnostic of a file outside the roots.
+      const confined = await input.paths.resolve(read).catch(() => undefined);
+      if (confined !== undefined) reads.add(confined);
+    }
+    reads.delete(file);
+    for (const read of reads)
+      if (!input.files.has(read)) await recordViteInput(input, read);
+    this.values.record(id, reads, input.files);
+    return result;
+  }
 
   forId(id: string): InlineStylesheet | undefined {
     const active = this.active;
@@ -163,6 +223,10 @@ export class ViteCssTransform {
       };
     } finally {
       this.active = undefined;
+      const graph = server.environments.ssr!.moduleGraph;
+      const delivered = graph.getModuleById(active.id);
+      // A module can import the same id with `?inline`, for Vite's own text.
+      if (delivered) invalidateViteModule(graph, delivered);
     }
   }
 }
