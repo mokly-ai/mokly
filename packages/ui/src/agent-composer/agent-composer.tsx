@@ -9,9 +9,12 @@
  * `agent-composer-attachments.tsx` draws the attachments and the drop zone.
  */
 
+import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import { AgentGlyph, filled } from "../agent-shared/agent-shared.js";
+
+import { ComposerClip } from "./agent-composer-attachments.js";
 
 export {
   AgentComposerAttachments,
@@ -58,13 +61,16 @@ export function AgentComposer({
   /** The host's model menu. */
   model?: ReactNode;
 }) {
+  const clip = useRef<HTMLSpanElement>(null);
   const content = (
-    <>
+    <ComposerClip value={clip}>
       {attachments}
       {field}
       <div className="mbk-agent-composer-foot mbk-reset">
         {filled(attach) && (
-          <span className="mbk-agent-attach mbk-reset">{attach}</span>
+          <span className="mbk-agent-attach mbk-reset" ref={clip}>
+            {attach}
+          </span>
         )}
         {model}
         {filled(end) && (
@@ -74,7 +80,7 @@ export function AgentComposer({
       {filled(drop) && (
         <div className="mbk-agent-composer-drop mbk-reset">{drop}</div>
       )}
-    </>
+    </ComposerClip>
   );
   if (frame === "plain")
     return <div className="mbk-agent-composer-plain mbk-reset">{content}</div>;

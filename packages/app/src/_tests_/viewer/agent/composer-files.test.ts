@@ -163,11 +163,13 @@ test("a failed upload holds Send until Try again uploads it, and a file above 64
   const uploads = heldUploads(t);
   await drawOwnSession();
   write("Look");
+  await pick(text("a.log"));
+  await act(async () => uploads[0]?.answer(503, {}));
+  assert.equal(sendWaits(), true, "the failed upload alone holds the send");
   const film = text("film.mov");
   Object.defineProperty(film, "size", { value: 64_000_001 });
-  await pick(text("a.log"), film);
+  await pick(film);
   assert.equal(uploads.length, 1);
-  await act(async () => uploads[0]?.answer(503, {}));
   assert.deepEqual(chips(), [
     ["a.log", "Upload failed", "Upload a.log again", "Remove a.log"],
     ["film.mov", "Larger than 64 MB", "Remove film.mov"],
@@ -207,6 +209,18 @@ test("a long pasted text and a pasted picture become numbered files, and a short
   assert.equal(await paste(lines(39) + "\n"), true, "39 lines and their end");
   assert.equal(await paste("words", shot()), true, "a picture of the text");
   assert.deepEqual(names(), []);
+
+  const plan = new File(["x"], "image.pdf", { type: "application/pdf" });
+  assert.equal(
+    await paste("a label", plan),
+    false,
+    "a file that is no picture",
+  );
+  assert.deepEqual(names(), ["image.pdf"]);
+  await press("Remove image.pdf");
+  assert.equal(await paste("image.png", shot()), false, "a file and its name");
+  assert.deepEqual(names(), ["Pasted image.png"]);
+  await press("Remove Pasted image.png");
 
   assert.equal(await paste("x".repeat(2_000)), false);
   assert.equal(await paste(lines(40)), false);

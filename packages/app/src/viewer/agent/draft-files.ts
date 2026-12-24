@@ -98,13 +98,18 @@ function numbered(stem: string, taken: readonly string[]): string {
   return name;
 }
 
-/** The name that browsers give a picture that has no file, such as a screenshot. */
-const unnamedPicture = /^image(\.\w+)$/;
+/** The ending of a picture that browsers named, because it has no file. */
+function unnamedEnding({ name, type }: File): string | undefined {
+  return type.startsWith("image/")
+    ? /^image(\.\w+)$/.exec(name)?.[1]
+    : undefined;
+}
 
 /**
  * The files that a paste attaches, or none when it goes into the field. A
  * copy from a document can carry a picture of its text beside the text, so an
- * unnamed picture counts only without a text.
+ * unnamed picture counts only without a text of its own. A copy of a file can
+ * carry the file's name as its text.
  */
 export function pastedDraftFiles(
   clipboard: DataTransfer | null,
@@ -114,9 +119,12 @@ export function pastedDraftFiles(
   const text = clipboard.getData("text/plain");
   const taken = [...names];
   const files = [...clipboard.files]
-    .filter((file) => text === "" || !unnamedPicture.test(file.name))
+    .filter(
+      (file) =>
+        text === "" || text === file.name || unnamedEnding(file) === undefined,
+    )
     .map((file) => {
-      const ending = unnamedPicture.exec(file.name)?.[1];
+      const ending = unnamedEnding(file);
       const name =
         ending === undefined
           ? file.name

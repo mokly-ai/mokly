@@ -43,6 +43,16 @@
   margin-inline-start: auto;
 }
 
+/* Many chips scroll in their own area, so that the field and the foot stay in
+   reach. Its padding keeps the focus ring of a control at its edge. */
+.mbk-agent-composer-attachments {
+  max-height: 30vh;
+  margin: -3px;
+  padding: 3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /* The clip keeps its own width beside the model menu. */
 .mbk-agent-attach {
   display: inline-flex;
