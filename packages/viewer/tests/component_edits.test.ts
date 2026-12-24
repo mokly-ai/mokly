@@ -170,6 +170,24 @@ test("a prop that had no value has none again after its edit", () => {
   });
 });
 
+test("the saved props stay known while only the edit or only its preview remains", () => {
+  const edited = rendered(
+    withField(noEdits("home"), "a", action, "hint", text("Soon")),
+  );
+  const shown = encodeProps({ label: "Continue", hint: "Soon" });
+  const expired = rendered(withoutPreviews(edited));
+  assert.deepEqual(decodeProps(propsBefore(expired, "a", shown)), {
+    label: "Continue",
+  });
+  // The invalid label keeps the last preview, which shows the undone hint.
+  let edits = withField(edited, "a", action, "label", text("Much too long"));
+  edits = withoutField(edits, "a", action, "hint");
+  edits = rendered(withField(edits, "t", toolbar, "label", text("Quick")));
+  assert.deepEqual(decodeProps(propsBefore(edits, "a", shown)), {
+    label: "Continue",
+  });
+});
+
 test("a prop with an inherited name follows its component again after its undo", () => {
   const named = (value: string): ControlTarget => ({
     ...action,
