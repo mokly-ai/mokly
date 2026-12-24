@@ -106,11 +106,22 @@ function unnamedEnding({ name, type }: File): string | undefined {
 }
 
 /**
- * The files that a paste attaches, or none when it goes into the field. A
- * copy from a document can carry a picture of its text beside the text, so an
- * unnamed picture counts only without a text of its own. A copy of a file can
- * carry the file's name as its text.
+ * Whether the files of a paste are only a picture of the text beside them, as
+ * a copy from a document gives it. A copy of files can carry their names as
+ * its text, so more than one file, or the file's own name, is no such text.
  */
+function pictureOfText(files: readonly File[], text: string): boolean {
+  const [file] = files;
+  return (
+    files.length === 1 &&
+    file !== undefined &&
+    unnamedEnding(file) !== undefined &&
+    text !== "" &&
+    text !== file.name
+  );
+}
+
+/** The files that a paste attaches, or none when it goes into the field. */
 export function pastedDraftFiles(
   clipboard: DataTransfer | null,
   names: readonly string[],
@@ -118,22 +129,18 @@ export function pastedDraftFiles(
   if (clipboard === null) return [];
   const text = clipboard.getData("text/plain");
   const taken = [...names];
-  const files = [...clipboard.files]
-    .filter(
-      (file) =>
-        text === "" || text === file.name || unnamedEnding(file) === undefined,
-    )
-    .map((file) => {
-      const ending = unnamedEnding(file);
-      const name =
-        ending === undefined
-          ? file.name
-          : numbered("Pasted image", taken) + ending;
-      taken.push(name);
-      return ending === undefined
-        ? file
-        : new File([file], name, { type: file.type });
-    });
+  const pasted = [...clipboard.files];
+  const files = (pictureOfText(pasted, text) ? [] : pasted).map((file) => {
+    const ending = unnamedEnding(file);
+    const name =
+      ending === undefined
+        ? file.name
+        : numbered("Pasted image", taken) + ending;
+    taken.push(name);
+    return ending === undefined
+      ? file
+      : new File([file], name, { type: file.type });
+  });
   if (files.length > 0 || !isLong(text)) return files;
   const name = numbered("Pasted text", taken) + ".txt";
   return [new File([text], name, { type: "text/plain" })];

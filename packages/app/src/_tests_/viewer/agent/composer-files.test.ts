@@ -221,6 +221,11 @@ test("a long pasted text and a pasted picture become numbered files, and a short
   assert.equal(await paste("image.png", shot()), false, "a file and its name");
   assert.deepEqual(names(), ["Pasted image.png"]);
   await press("Remove Pasted image.png");
+  const copied = [shot(), text("notes.txt")];
+  assert.equal(await paste("image.png\nnotes.txt", ...copied), false);
+  assert.deepEqual(names(), ["Pasted image.png", "notes.txt"]);
+  await press("Remove Pasted image.png");
+  await press("Remove notes.txt");
 
   assert.equal(await paste("x".repeat(2_000)), false);
   assert.equal(await paste(lines(40)), false);
