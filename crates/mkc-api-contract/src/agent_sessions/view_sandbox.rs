@@ -6,10 +6,11 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::error::{ApiError, Result};
+use crate::input::full_commit_sha;
 
 use super::views::AgentBranchSandboxView;
 
-/// The branch or pull request that a view sandbox shows.
+/// A reference to a branch or pull request of the project.
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
 #[derive(Clone, Debug, Deserialize, Serialize, ToSchema)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
@@ -20,7 +21,7 @@ pub enum ViewSandboxReference {
         #[schema(min_length = 1, max_length = 255)]
         name: String,
     },
-    /// An open pull request from the project's repository.
+    /// A pull request from the project's repository.
     PullRequest {
         #[schema(minimum = 1)]
         number: i64,
@@ -59,13 +60,11 @@ impl StartViewSandbox {
     /// Refuse an invalid reference, and a commit that is no full lowercase hexadecimal SHA.
     pub fn validate(&self) -> Result<()> {
         self.reference.validate()?;
-        let sha = |commit: &str| {
-            matches!(commit.len(), 40 | 64)
-                && commit
-                    .bytes()
-                    .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
-        };
-        if self.commit.as_deref().is_some_and(|commit| !sha(commit)) {
+        if self
+            .commit
+            .as_deref()
+            .is_some_and(|commit| !full_commit_sha(commit))
+        {
             return Err(ApiError::ValidationFailed);
         }
         Ok(())

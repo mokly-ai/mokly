@@ -1,7 +1,5 @@
 # Route Scopes
 
-Status: `listThreads` still reads `GET /v1/projects/{projectId}/publications/{publicationId}/threads`, until Milestone 3 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-3-comment-and-presence-contracts-and-stores`) in `mokly-ai/mokly-cloud`.
-
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the
 operation names. A credential-only route takes its own credential and names

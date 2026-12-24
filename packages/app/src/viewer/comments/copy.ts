@@ -60,7 +60,6 @@ export const commentCopy = {
   guessLine: "This part may have moved.",
   away: "Not in this publication",
   viewOriginal: "View original",
-  expired: "The original publication has expired.",
   /** A thread whose view the stage hides. */
   hiddenView: "This view is hidden.",
   showView: "Show it",

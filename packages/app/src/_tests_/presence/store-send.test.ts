@@ -128,7 +128,7 @@ test("a tab that shows again sends its place again, once it knows one and while 
     { type: "location", location: place("specs/home") },
   ]);
 
-  live.presence.place({ publication: undefined, location: null });
+  live.presence.place(null);
   live.hide();
   live.show();
   assert.deepEqual(kinds(live.sent, "location").slice(2), [

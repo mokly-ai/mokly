@@ -1,6 +1,6 @@
 # Screen Comments: Viewer
 
-Status: The tab shows only on ready publications, keeps the scope of the shown publication, and View original opens the origin publication, until Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud`.
+Status: The tab shows only on stored screens and takes its scope from the stored render, until Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud`.
 
 This is the app sub-contract of [Screen comments](./screen-comments.md): what
 the [viewer](./viewer.md) of the app shows of comments. The

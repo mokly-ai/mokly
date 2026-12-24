@@ -1,6 +1,6 @@
 # Live Presence
 
-Status: A place and a frame anchor still name a publication, until Milestone 3 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-3-comment-and-presence-contracts-and-stores`) in `mokly-ai/mokly-cloud`. The app still sends and compares publications, and Go to still opens a publication address, until Milestone 4 of that plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`).
+Status: The app does not yet report a place or draw remote presence on live screens. Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud` adds live-screen presence.
 
 Presence shows a reader the other people who have the same project open: the
 place of each person, which is the branch or the pull request, the commit and

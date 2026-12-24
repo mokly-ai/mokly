@@ -43,7 +43,7 @@ test("a pick closes the sheet, and its end opens it with the instance chosen", a
   const { result } = renderHook(() =>
     useCommentPick({
       handle: () => viewer,
-      publicationId: "publication",
+      commit: "a".repeat(40),
       detail: async () => family,
       titles: new Map([["box", "Box"]]),
       scope: "publication app/home",
@@ -74,7 +74,7 @@ test("the late answer of an earlier pick changes nothing of the newer one", asyn
   const { result } = renderHook(() =>
     useCommentPick({
       handle: () => viewer,
-      publicationId: "publication",
+      commit: "a".repeat(40),
       detail: () => new Promise((done) => answers.push(done)),
       titles: new Map([["box", "Box"]]),
       scope: "late answer",
@@ -103,7 +103,7 @@ test("a choice of the reader ends the wait for the picked instance and stays", a
   const { result } = renderHook(() =>
     useCommentPick({
       handle: () => viewer,
-      publicationId: "publication",
+      commit: "a".repeat(40),
       detail: () => new Promise((done) => (answer = done)),
       titles: new Map([["box", "Box"]]),
       scope: "early choice",
@@ -126,7 +126,7 @@ test("Cancel ends the pick, which opens the sheet with no part", async () => {
   const { result } = renderHook(() =>
     useCommentPick({
       handle: () => viewer,
-      publicationId: "publication",
+      commit: "a".repeat(40),
       detail: undefined,
       titles: new Map(),
       scope: "publication app/home",

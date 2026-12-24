@@ -10,14 +10,16 @@ import type {
 } from "../../api/types";
 import type { PublicationRef } from "../../data/publications";
 import { useCompact } from "../../layout/viewport";
-import { publicationPath } from "../../navigation/paths";
+import { referencePath } from "../../navigation/paths";
+import { viewerPage } from "../../navigation/viewer-path";
 import type { Person } from "../../presence/people";
 import {
   placeLabel,
   readerLocation,
+  sameScreens,
   shownReference,
 } from "../../presence/place";
-import type { ProjectPresence, ReaderPlace } from "../../presence/store";
+import type { ProjectPresence } from "../../presence/store";
 import {
   usePresenceBar,
   usePresencePage,
@@ -77,11 +79,13 @@ function catalogueTitles(catalogue?: HostedCatalogue): Map<string, string> {
 }
 
 /**
- * Where the reader's page is: undefined while it resolves, the publication
- * and the selection on it, or no place while it shows no publication. An
- * agent branch keeps its own name even when it shows another publication.
+ * Where the reader's page is: undefined while it resolves, the shown
+ * commit and selection, or no place while it shows no publication. An
+ * agent branch keeps its own name when it shows a stored catalogue.
  */
-function useReaderPlace(input: ViewerPresenceInput): ReaderPlace | undefined {
+function useReaderPlace(
+  input: ViewerPresenceInput,
+): PresenceLocation | null | undefined {
   const { entry, publication, publicationRef, pullRequest } = input;
   const { kind } = entry;
   const agentBranch = kind === "agent-branch" ? entry.branch.name : undefined;
@@ -92,29 +96,44 @@ function useReaderPlace(input: ViewerPresenceInput): ReaderPlace | undefined {
       : { branch: agentBranch ?? null, pullRequest: null };
   return useMemo(() => {
     if (kind === "loading" || kind === "redirect") return undefined;
-    if (!publication) return { publication: undefined, location: null };
-    return {
-      publication: publication.id,
-      location: readerLocation({
-        publication: publication.id,
-        branch,
-        pullRequest: number,
-        selection: { screen, viewport, scheme },
-      }),
-    };
+    if (!publication) return null;
+    return readerLocation({
+      commit: publication.headSha,
+      branch,
+      pullRequest: number,
+      selection: { screen, viewport, scheme },
+    });
   }, [kind, publication, branch, number, screen, viewport, scheme]);
 }
 
 /**
- * Open a person's place: on this publication, its screen, viewport and
- * scheme, as the viewer's own navigation writes them; on another, that
- * publication's address with them. The reader's own view, search and tags
- * stay on the same publication.
+ * Open the person's reference at their commit, with their screen, viewport
+ * and scheme. The reader's view, search and tags stay on the same screens.
  */
-function placeOpener(input: ViewerPresenceInput, publication?: string) {
+function placeOpener(
+  input: ViewerPresenceInput,
+  reader: PresenceLocation | null | undefined,
+) {
   return (location: PresenceLocation) => {
-    const { state, defaults, panel } = input.address;
-    const same = location.publication === publication;
+    const { state, defaults, panel, pathname, search } = input.address;
+    const { workspaceSlug, slug } = input.project;
+    const ref: PublicationRef =
+      location.pullRequest === null
+        ? { kind: "branch", name: location.branch }
+        : { kind: "pull-request", number: location.pullRequest };
+    const [path, query] = referencePath(
+      workspaceSlug,
+      slug,
+      ref,
+      location.commit,
+    ).split("?");
+    const here = viewerPage(pathname, search);
+    const named = new URLSearchParams(here.query);
+    const inPlace =
+      here.path === path &&
+      named.get("branch") === new URLSearchParams(query).get("branch") &&
+      named.get("commit") === location.commit;
+    const same = reader && sameScreens(reader, location);
     const selection: ViewerSelection = {
       view: same ? state.selection.view : "all",
       screen: location.screenPath ?? undefined,
@@ -123,10 +142,8 @@ function placeOpener(input: ViewerPresenceInput, publication?: string) {
       search: same ? state.selection.search : "",
       tags: same ? state.selection.tags : [],
     };
-    if (same) return input.go({ selection, panel }, false);
-    const { workspaceSlug, slug } = input.project;
-    const path = publicationPath(workspaceSlug, slug, location.publication);
-    input.open(viewerHref(path, { selection }, defaults));
+    if (inPlace) return input.go({ selection, panel }, false);
+    input.open(viewerHref(path, { selection }, defaults, query));
   };
 }
 
@@ -162,11 +179,10 @@ export function useViewerPresence(input: ViewerPresenceInput): {
     memberAccess(session, project),
   );
   const place = useReaderPlace(input);
-  const publication = place?.publication;
-  usePresencePage(store, place, placeOpener(input, publication));
+  usePresencePage(store, place, placeOpener(input, place));
   const bar = usePresenceBar(store);
   const titles = useMemo(() => catalogueTitles(catalogue), [catalogue]);
-  const reader = place?.location ?? null;
+  const reader = place ?? null;
   const people = useMemo(
     () => bar.people.map((person) => barPerson(person, reader, titles)),
     [bar.people, reader, titles],

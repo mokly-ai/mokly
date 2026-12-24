@@ -14,9 +14,11 @@ import type { PresenceClock } from "../../presence/outbox";
 import { ProjectPresence } from "../../presence/store";
 import type { PresenceOptions } from "../../presence/store";
 
-/** The reader of every presence test, and the publication their page shows. */
+/** The reader of each presence test, and the commit their page shows. */
 export const reader = "reader";
-export const publication = "publication-a";
+export const commit = "a".repeat(40);
+export const otherCommit = "b".repeat(40);
+const branch = "feature/checkout";
 
 /**
  * A tab's time that only a test moves: `tick` runs every timer that is due,
@@ -59,28 +61,30 @@ export class TestClock implements PresenceClock {
   }
 }
 
-/** A frame of a publication, as presence names it. */
+/** A frame of a commit or branch in presence. */
 export function frame(
   screenPath = "specs/home",
-  from = publication,
+  from: string | null = commit,
+  on = branch,
 ): PresenceFrame {
   return {
-    publication: from,
+    branch: on,
+    commit: from,
     screenPath,
     viewport: "desktop",
     colorScheme: "light",
   };
 }
 
-/** A place of a publication's screen. */
+/** A place on one screen. */
 export function place(
   screenPath: string | null = "specs/home",
-  from = publication,
+  from: string | null = commit,
   extra: Partial<PresenceLocation> = {},
 ): PresenceLocation {
   return {
-    publication: from,
-    branch: "feature/checkout",
+    branch,
+    commit: from,
     pullRequest: null,
     screenPath,
     viewport: "both",
@@ -89,11 +93,11 @@ export function place(
   };
 }
 
-/** A view of a screen of a publication at a zoom. */
+/** A view of one screen at a zoom. */
 export function view(
   zoom: number,
   screenPath = "specs/home",
-  from = publication,
+  from: string | null = commit,
 ): PresenceView {
   return { zoom, frame: frame(screenPath, from), x: 100, y: 80 };
 }
@@ -235,9 +239,13 @@ export function presenceFixture() {
     detach,
     hide: () => turn(false),
     show: () => turn(true),
-    /** The reader's page shows a screen of the publication. */
-    at(screenPath: string | null = "specs/home", from = publication) {
-      presence.place({ publication: from, location: place(screenPath, from) });
+    /** The reader's page shows a screen of a commit or branch. */
+    at(
+      screenPath: string | null = "specs/home",
+      from: string | null = commit,
+      extra?: Partial<PresenceLocation>,
+    ) {
+      presence.place(place(screenPath, from, extra));
     },
     /** The reader's stage shows a section, as after an entry opens. */
     shows(zoom = 1, screenPath = "specs/home") {

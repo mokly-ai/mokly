@@ -5,11 +5,15 @@ import type { StageView } from "@mokly/viewer";
 
 import { personColor } from "../../presence/colors";
 
-import { place, presenceFixture, tab, view } from "./fixture";
+import {
+  otherCommit as elsewhere,
+  place,
+  presenceFixture,
+  tab,
+  view,
+} from "./fixture";
 
-const elsewhere = "publication-b";
-
-/** How the reader's stage takes a view of a screen: no publication. */
+/** How the reader's stage takes a view of a screen without a branch or commit. */
 function staged(zoom: number, screenPath = "specs/home"): StageView {
   const frame = {
     screenPath,
@@ -278,7 +282,7 @@ test("a page that attaches opens the place that Follow kept for it only while Fo
   assert.deepEqual(opened, [place("specs/pricing")]);
 });
 
-test("a person whose page shows no publication offers no Go to and no Follow", () => {
+test("a person whose page shows no screens offers no Go to and no Follow", () => {
   const live = presenceFixture();
   live.at();
   live.open(tab("sam-1", "sam"));

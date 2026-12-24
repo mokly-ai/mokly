@@ -37,7 +37,7 @@ import { PickPrompt, useCommentPick } from "./pick";
 import { commentMarkers } from "./pins";
 import { originalHref, placeNote } from "./place-note";
 import { useCommentStage } from "./use-comment-stage";
-import { useCommentsReads, useReadOnlyState } from "./use-comments-reads";
+import { useCommentPullState, useCommentsReads } from "./use-comments-reads";
 
 /** The Comments tab's name in the right panel's strip. */
 export const commentsTabId = "comments";
@@ -98,7 +98,7 @@ export function useViewerComments(input: {
   const { screen } = selection;
   const entry = screen === undefined ? undefined : entries.get(screen);
   const current = panel.tab === commentsTabId;
-  const { shown, address, watch, thread } = useCommentsReads({
+  const { shown, address, watch, thread, reference } = useCommentsReads({
     ...input,
     screen,
     current,
@@ -114,6 +114,7 @@ export function useViewerComments(input: {
   }, [shown, address.thread, request]);
 
   const scope = [session?.user.id, publication?.id, screen].join("\n");
+  const commit = publication?.headSha ?? undefined;
   const drafts = useDrafts(scope);
   const commands = useCommands(scope);
   const titles = useMemo(
@@ -122,7 +123,7 @@ export function useViewerComments(input: {
   );
   const pick = useCommentPick({
     handle: panel.handle,
-    publicationId: publication?.id,
+    commit,
     detail: input.detail,
     titles,
     scope,
@@ -154,12 +155,14 @@ export function useViewerComments(input: {
     }),
     [input.pathname, input.search, address.open],
   );
-  const readOnly = useReadOnlyState({
+  const pullState = useCommentPullState({
     project,
-    publication,
+    reference,
     pullRequest: input.pullRequest,
     shown,
   });
+  const readOnly =
+    pullState === "merged" || pullState === "closed" ? pullState : null;
   const reader = session && commentPerson(session.user.id, session.user.name);
 
   const markers =
@@ -179,61 +182,65 @@ export function useViewerComments(input: {
         })
       : [];
 
-  const hostTab: ViewerHostTab | undefined = shown
-    ? {
-        id: commentsTabId,
-        label: commentCopy.title,
-        icon: <CommentGlyph name="comment" size={16} />,
-        content: (
-          <MountSignal onMounted={mounted}>
-            <CommentsContent
-              projectId={project.id}
-              list={watch.state ?? { status: "loading" }}
-              watch={watch}
-              filter={filter}
-              onFilter={setFilter}
-              open={
-                thread === undefined
-                  ? undefined
-                  : {
-                      thread,
-                      onBack: address.toList,
-                      note: placeNote({
+  const hostTab: ViewerHostTab | undefined =
+    shown && reference !== undefined && commit !== undefined
+      ? {
+          id: commentsTabId,
+          label: commentCopy.title,
+          icon: <CommentGlyph name="comment" size={16} />,
+          content: (
+            <MountSignal onMounted={mounted}>
+              <CommentsContent
+                projectId={project.id}
+                reference={reference}
+                list={watch.state ?? { status: "loading" }}
+                watch={watch}
+                filter={filter}
+                onFilter={setFilter}
+                open={
+                  thread === undefined
+                    ? undefined
+                    : {
                         thread,
-                        place: stage.place(thread),
-                        onViewOriginal: () =>
-                          input.guard.follow(originalHref(project, thread)),
-                        onShowView: () => stage.showView(thread),
-                      }),
-                    }
-              }
-              places={stage.place}
-              row={row}
-              retry={watch.refresh}
-              now={now}
-              drafts={drafts}
-              commands={commands}
-              readOnly={readOnly}
-              canComment={publication?.canComment === true}
-              newThread={newThreadParts({
-                pick,
-                pickable: entry?.pickable === true,
-                screenTitle: entry?.title ?? screen ?? "",
-                screenAnchor: () =>
-                  screenAnchor(
-                    publication?.id ?? "",
-                    screen ?? "",
-                    shownView(selection, stage.view(), entry),
-                    entry?.views ?? [],
-                  ),
-              })}
-              calls={apiCalls}
-              asked={question.asked}
-            />
-          </MountSignal>
-        ),
-      }
-    : undefined;
+                        onBack: address.toList,
+                        note: placeNote({
+                          place: stage.place(thread),
+                          onViewOriginal: () =>
+                            input.guard.follow(originalHref(project, thread)),
+                          onShowView: () => stage.showView(thread),
+                        }),
+                      }
+                }
+                places={stage.place}
+                row={row}
+                retry={watch.refresh}
+                now={now}
+                drafts={drafts}
+                commands={commands}
+                readOnly={readOnly}
+                canComment={
+                  project.canComment &&
+                  (reference.kind === "branch" || pullState === "open")
+                }
+                newThread={newThreadParts({
+                  pick,
+                  pickable: entry?.pickable === true,
+                  screenTitle: entry?.title ?? screen ?? "",
+                  screenAnchor: () =>
+                    screenAnchor(
+                      commit,
+                      screen ?? "",
+                      shownView(selection, stage.view(), entry),
+                      entry?.views ?? [],
+                    ),
+                })}
+                calls={apiCalls}
+                asked={question.asked}
+              />
+            </MountSignal>
+          ),
+        }
+      : undefined;
 
   return {
     hostTab,

@@ -25,11 +25,12 @@ the viewer shows no people to them.
   after 10 seconds. So an address that passes through another route, such as
   a permalink or the settings index, keeps the same socket and the people,
   and the others see no leave and join.
-- The viewer page reports its place: the publication and the selection that
-  it shows, nothing while its address resolves, and no place while it shows
-  no publication, such as a build or an unpublished branch. An agent branch
-  reports the publication it shows and the branch name in the bar. The
-  project's settings on a compact surface and its setup step report no place.
+- The viewer page reports its place: the bar's reference, the commit of the
+  stored screens and the selection. The page sends nothing while its address
+  resolves, and no place while it shows a build, an unpublished branch or
+  live screens. An agent branch with stored screens sends the name of the
+  agent branch. The project's settings on a compact surface and its setup
+  step report no place.
 - The tab sends its place on each change, its view and its pointer at most
   once for each animation frame and at most 30 times a second, and its
   selection at once. When a socket opens, it sends its place, view and
@@ -88,7 +89,7 @@ the viewer shows no people to them.
   `idle` ends Follow when no page of the project holds the presence.
 - `src/presence/roster.ts` applies the list, joins, leaves and events, and
   `people.ts` gives each other person once with their most recently active
-  tab, and the pointers, selections and readers of the reader's publication.
+  tab, and the pointers, selections and readers on the same screens.
   `arrivals.ts` keeps the bar's order of the people through a short absence.
 - `src/presence/follow.ts` — the follow state machine. `follow-session.ts`
   runs it: its wait for an absent person, the move that it keeps for the

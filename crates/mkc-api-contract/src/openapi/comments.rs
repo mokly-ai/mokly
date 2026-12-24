@@ -10,6 +10,7 @@ use utoipa::openapi::{self, RefOr, Schema};
 use utoipa::{Modify, OpenApi, ToSchema};
 
 use crate::agent_sessions::context::ContextSelection;
+use crate::agent_sessions::view_sandbox::ViewSandboxReference;
 use crate::comments::anchor::{AnchorPart, ElementOwner};
 use crate::comments::input::{CreateThread, DeleteComment, Reply, ResolveThread, UpdateComment};
 use crate::comments::query::ThreadQuery;
@@ -45,6 +46,7 @@ impl Modify for ClosedTaggedVariants {
             AnchorPart::name(),
             ElementOwner::name(),
             ContextSelection::name(),
+            ViewSandboxReference::name(),
         ] {
             if let Some(RefOr::T(Schema::OneOf(union))) = components.schemas.get_mut(name.as_ref())
             {
@@ -61,14 +63,13 @@ impl Modify for ClosedTaggedVariants {
 
 #[utoipa::path(
     get,
-    path = "/v1/projects/{projectId}/publications/{publicationId}/threads",
+    path = "/v1/projects/{projectId}/threads",
     operation_id = "listThreads",
     tag = "Review",
-    summary = "List the threads in the scope of a publication.",
-    description = "Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.",
+    summary = "List the threads in the scope of a branch or pull request.",
+    description = "Supply exactly one of `branch` and `pullRequest`. Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.",
     params(
         ("projectId" = String, Path, format = "uuid"),
-        ("publicationId" = String, Path, format = "uuid"),
         ThreadQuery,
     ),
     responses(

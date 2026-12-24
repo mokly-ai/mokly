@@ -1,6 +1,6 @@
 # Screen Comments: Notices
 
-Status: The thread read still takes `originExpired` from its origin publication, and the app still compares only the branch and reads the list of a publication, until Milestones 3 and 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-3-comment-and-presence-contracts-and-stores`, `plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud`.
+Status: The app still takes the list scope from the stored render, not the address, until Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud`.
 
 This is the notices sub-contract of [Screen comments](./screen-comments.md):
 the live notices of threads and comments, and the reads of the app that

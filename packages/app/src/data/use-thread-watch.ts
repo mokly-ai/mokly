@@ -11,7 +11,7 @@ import type { Resource } from "./use-resource";
 /** The screen whose threads the watch follows. */
 export type ThreadWatchScope = Pick<
   ThreadWatchInput,
-  "projectId" | "publicationId" | "branch" | "entry"
+  "projectId" | "reference" | "branch" | "entry"
 >;
 
 /** What the viewer reads of the watch of one screen's threads. */

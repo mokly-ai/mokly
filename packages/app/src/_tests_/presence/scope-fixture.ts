@@ -4,7 +4,6 @@ import { createElement } from "react";
 import type { ReactNode } from "react";
 
 import type { PresenceLocation, Project, Session } from "../../api/types";
-import type { ReaderPlace } from "../../presence/store";
 import type { AgentBranchEntry } from "../../viewer/entry";
 import type { ViewerUrlState } from "../../viewer/selection";
 import { agentBranch } from "../data/agent-fixtures";
@@ -12,7 +11,7 @@ import { session } from "../session/fixture";
 import { publication as makePublication } from "../viewer/fixtures";
 import { registerViewerModules } from "../viewer/viewer-modules";
 
-import { place, publication } from "./fixture";
+import { place } from "./fixture";
 
 // The scope and the hooks read the document's presence from `./document`. It
 // resolves to the double, whose presence runs on the test's clock.
@@ -45,6 +44,7 @@ export const project: Project = {
   visibility: "private",
   requireApproval: false,
   canAdmin: false,
+  canComment: true,
   publishingAllowed: true,
   automaticBuilds: false,
   buildsAvailable: false,
@@ -54,7 +54,7 @@ export const project: Project = {
   version: 1,
 };
 
-const onHome: ReaderPlace = { publication, location: place("specs/home") };
+const onHome = place("specs/home");
 export const agentProject = { ...project, id: "agent-project" };
 export const startPublication = makePublication({
   id: "start-publication",

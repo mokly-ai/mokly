@@ -1,7 +1,5 @@
 # Viewer Read Model
 
-Status: Reference rows carry no `headSha`, and `Publication` still carries `canComment`, until Milestone 3 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-3-comment-and-presence-contracts-and-stores`) in `mokly-ai/mokly-cloud`.
-
 The six GET operations in [OpenAPI](../../api/openapi.json) supply the
 cloud chrome in [Viewer](./viewer.md). They read retained database observations
 and accepted publication artifacts; they never call GitHub during a request,

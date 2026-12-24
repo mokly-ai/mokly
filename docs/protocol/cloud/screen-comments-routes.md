@@ -1,7 +1,5 @@
 # Screen Comments: Routes
 
-Status: The routes still name a publication, in the path of `listThreads` and in `Anchor.publicationId`, with `originExpired` and `Publication.canComment`, until Milestone 3 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-3-comment-and-presence-contracts-and-stores`) in `mokly-ai/mokly-cloud`.
-
 This is the API sub-contract of [Screen comments](./screen-comments.md): the
 operations, their shapes and their refusals.
 [Screen comments: notices](./screen-comments-notices.md) gives the live

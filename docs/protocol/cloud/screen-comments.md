@@ -1,6 +1,6 @@
 # Screen Comments
 
-Status: A thread still names its origin publication, its list still belongs to a publication, and threads go with that publication, until Milestone 3 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-3-comment-and-presence-contracts-and-stores`) in `mokly-ai/mokly-cloud`. The app shows comments on the live screens of a view sandbox, and View original opens a commit, from Milestone 4 of that plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`).
+Status: The app takes the comment scope from the stored render and does not show comments on live screens, until Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud`.
 
 Members of a project comment on the screens of its branches and pull
 requests: the stored screens of a commit, and the live screens of a
