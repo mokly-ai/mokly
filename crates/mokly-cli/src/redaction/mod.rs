@@ -8,7 +8,7 @@
 //! the control characters of input. It returns [`SafeText`], which keeps the
 //! fixed copy and the computed values unchanged.
 
-mod block;
+mod chain;
 mod computed;
 mod message;
 mod message_text;
@@ -16,7 +16,7 @@ mod redactor;
 mod safe_text;
 mod searched;
 
-pub use block::Block;
+pub use chain::Chain;
 pub use computed::Computed;
 pub use message::{LineFeeds, Message};
 pub use redactor::Redactor;

@@ -139,8 +139,8 @@ picture of itself. The bar draws no menu, also in a static mockup, because the
 dock opens the catalogue's sheet; its `drawerOpen`, `navigationId`, and
 `onDrawer` props stay for earlier hosts and change nothing. It gives
 `CatalogueNavigation` a `filterHref`, which draws each filter that has an
-address as a link, and sets `operable={false}`, which draws Collapse all and
-the other filters as text and the separator as a picture of its grip. The
+address as a link, and sets `operable={false}`, which draws the other filters
+as text, and Collapse all and the separator as pictures of themselves. The
 `toggleHref` and `closeHref` of its `search` draw the search's toggle and Close
 search as links, and without an address each is a picture of itself. The link
 or the text of the shown filter is marked as the current page. A tree row
@@ -996,6 +996,8 @@ override the desktop layout rules.
   — `CatalogueNavigation`: the column, the All and Changes filter, the status
   line, the foot of the comparison base, and the resize separator with its
   drag and keys
+- [`src/catalogue-navigation/navigation-collapse.tsx`](./src/catalogue-navigation/navigation-collapse.tsx)
+  — Collapse all, the icon control of the column's head, with its tooltip
 - [`src/catalogue-navigation/navigation-search.tsx`](./src/catalogue-navigation/navigation-search.tsx)
   — the search of the catalogue: its toggle, the row of its field with the tag
   picker and Close search, and their focus
