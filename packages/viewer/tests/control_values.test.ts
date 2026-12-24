@@ -100,6 +100,23 @@ test("the draft starts from the saved props", () => {
   });
 });
 
+test("an unset prop with an inherited name starts unset", () => {
+  assert.deepEqual(
+    controlDraft({
+      ...target,
+      propSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: { toString: { type: "string" } },
+      } as unknown as PropSchema,
+      props: encodeProps({}),
+      controls: { toString: { kind: "text" as const } },
+      controlOrder: ["toString"],
+    }),
+    { toString: { supplied: false, value: "" } },
+  );
+});
+
 test("a valid draft yields only the changed overrides", () => {
   assert.deepEqual(validateControlDraft(target, controlDraft(target)), {
     edited: new Set(),

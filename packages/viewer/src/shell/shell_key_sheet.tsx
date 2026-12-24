@@ -20,7 +20,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import type { KeyPlatform } from "@mokly/ui/key-cap";
+import { useKeyPlatform, type KeyPlatform } from "@mokly/ui/key-cap";
 import { KeySheet } from "@mokly/ui/key-sheet";
 import type { KeyHints } from "@mokly/ui/key-tooltip";
 
@@ -31,7 +31,6 @@ import {
   type HostKeyCommand,
 } from "./host_keys.js";
 import { useShellRoot } from "./root_context.js";
-import { useKeyPlatform } from "./search_shortcut.js";
 import {
   DEFAULT_SHELL_FRAME_KEYS,
   shellFrameKeys,

@@ -41,6 +41,45 @@ test("Vite watches composition files and renders again when their contents chang
   });
 });
 
+test("Vite updates the stylesheet text that a query imports, and the stylesheet that the same module applies", async (context) => {
+  const root = await consumer(context, {
+    "mokly.config.json": stylesheetConfig([]),
+    "src/card.mockup.tsx": component(
+      'import "./plain.css"; import raw from "./plain.css?raw"; import inline from "./card.module.css?inline";',
+      "<pre>{raw + '|' + inline}</pre>",
+    ),
+    "src/plain.css": ".plain { color: teal }",
+    "src/card.module.css":
+      '.card { composes: extra from "./composed.css"; display: block }',
+    "src/composed.css": ".extra { color: teal }",
+  });
+  await watch(root, context.signal, async ({ render, publish, stylesheet }) => {
+    const applied = () => stylesheet("src/card.mockup.tsx.css");
+    assert.match(
+      await render(),
+      /<pre>\.plain \{ color: teal \}\|[^<]*_extra \{ color: teal \}/,
+    );
+    await publish(() =>
+      write(root, "src/plain.css", ".plain { color: maroon }"),
+    );
+    assert.match(await render(), /<pre>\.plain \{ color: maroon \}\|/);
+    assert.match(await applied(), /\.plain\s*\{[^}]*color:\s*maroon/);
+    assert.doesNotMatch(await applied(), /_extra|_card/);
+    await publish(() =>
+      write(root, "src/composed.css", ".extra { color: maroon }"),
+    );
+    assert.match(await render(), /_extra \{ color: maroon \}/);
+    await publish(() =>
+      write(
+        root,
+        "src/card.module.css",
+        '.card { composes: extra from "./composed.css"; display: grid }',
+      ),
+    );
+    assert.match(await render(), /_card \{ display: grid \}/);
+  });
+});
+
 test("a Vite input reported by configured CSS rerenders JavaScript without a CSS change", async (context) => {
   const root = await consumer(context, {
     "mokly.config.json": stylesheetConfig(["styles/site.css"]),

@@ -68,7 +68,7 @@ test("a reference resolution preserves untouched query bytes and order", () => {
       defaults,
       false,
     ),
-    "/acme/site/pull-requests/4/screens/notice/draft?commit=76d15b689ce73bad1e39aa6323368134c7785b1e&" +
+    "/acme/site/pull-requests/4/~/notice/draft?commit=76d15b689ce73bad1e39aa6323368134c7785b1e&" +
       carried.replace("&catalogueScreen=notice%2Fdraft", ""),
   );
 });
@@ -88,7 +88,7 @@ test("a start carries the viewer's keys to the new branch's address and leaves t
         "&scheme=dark&search=notice&tag=a&tag=b&panel=history" +
         "&settings=account&from=review&screen=reserved",
     ),
-    "/acme/site/branches/cal/new/screens/notice/draft?view=changes&viewport=mobile" +
+    "/acme/site/branches/cal/new/~/notice/draft?view=changes&viewport=mobile" +
       "&scheme=dark&search=notice&tag=a&tag=b",
   );
   assert.equal(

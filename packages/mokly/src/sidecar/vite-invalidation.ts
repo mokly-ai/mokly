@@ -157,7 +157,7 @@ function fileEvent(
 }
 
 /** Recipes evaluate a fresh graph, so unchanged importers need no new transform. */
-function invalidate(
+export function invalidateViteModule(
   graph: EnvironmentModuleGraph,
   module: EnvironmentModuleNode,
 ) {
@@ -188,9 +188,21 @@ export function invalidateViteModules(
         id.startsWith("\0") ||
         (file && (events.has(file) || !snapshot.files.has(file)))
       )
-        invalidate(graph, module);
+        invalidateViteModule(graph, module);
     }
   }
+}
+
+/** Transform the given modules again, and keep every other cached transform. */
+export function invalidateViteImporters(
+  server: ViteDevServer,
+  importers: readonly string[],
+): void {
+  for (const { moduleGraph } of Object.values(server.environments))
+    for (const id of importers) {
+      const module = moduleGraph.getModuleById(id);
+      if (module) invalidateViteModule(moduleGraph, module);
+    }
 }
 
 async function membership(directory: string): Promise<string[]> {

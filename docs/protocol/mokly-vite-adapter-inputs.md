@@ -133,10 +133,13 @@ installation, under the [dependency tiers](./mokly-comparison.md#sides). The
 imports of installed packages in the setup and every bare import of a base
 module resolve the same way.
 
-An env candidate keeps its own logical path. Each `.env` file that
+An env candidate keeps its own logical path. An absolute path that enters the
+working checkout, such as an absolute `envDir`, gives the candidate at the
+repository path where it enters. A link outside the checkout and the link of a
+workspace package in `node_modules` can lead there. Each `.env` file that
 Storybook's env loader can read is an env candidate too. The base resolves
-committed symbolic links at any component of that path, including `envDir`. Both sides
-can read a target outside the repository. The base applies the following
+committed symbolic links at any component of that path, including `envDir`.
+Both sides can read a target outside the repository. The base applies the following
 precedence rules to the final target.
 
 - A file that the base commit holds comes from the base commit.

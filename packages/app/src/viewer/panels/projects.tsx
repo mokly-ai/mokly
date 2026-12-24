@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 
 import type { Workspace, Project } from "../../api/types";
@@ -6,44 +7,12 @@ import { Pending, StateMessage } from "../../components/page-parts";
 import { TextBar } from "../../components/placeholders";
 import { PaneResource } from "../../components/resource-state";
 import { appAddress } from "../../config";
-import { listInstallations } from "../../data/installations";
-import { listProjects } from "../../data/projects";
-import { useResource } from "../../data/use-resource";
-import { listWorkspaces } from "../../data/workspaces";
 import { projectPath } from "../../navigation/paths";
 import { MenuTriggerPlaceholder } from "../../settings/panes/row-placeholders";
 
 import { PanelList } from "./panel-rows";
-
-/** One workspace the reader can open, with the projects inside it. */
-interface WorkspaceProjects {
-  workspace: Workspace;
-  projects: readonly Project[];
-  /** The GitHub accounts the workspace connects, joined for one line. */
-  accounts: string;
-}
-
-/**
- * The workspaces, their projects, and the GitHub accounts each connects. The
- * accounts are one read across every workspace and only name the group, so a
- * list that could not be read leaves the names out rather than the panel.
- */
-async function readWorkspaceProjects(): Promise<WorkspaceProjects[]> {
-  const [workspaces, installations] = await Promise.all([
-    listWorkspaces(),
-    listInstallations().catch(() => []),
-  ]);
-  return Promise.all(
-    workspaces.map(async (workspace) => ({
-      workspace,
-      projects: await listProjects(workspace.id),
-      accounts: installations
-        .filter((installation) => installation.workspaceId === workspace.id)
-        .map((installation) => installation.account)
-        .join(", "),
-    })),
-  );
-}
+import { useProjectList } from "./project-list";
+import type { WorkspaceProjects } from "./project-list";
 
 function administers(workspace: Workspace): boolean {
   return workspace.role === "owner" || workspace.role === "admin";
@@ -179,7 +148,8 @@ function WaitingWorkspace() {
  * The workspaces the reader can reach and the projects inside each one. The
  * product has no workspace page, so this panel is where a workspace is
  * administered from and where the next project and the next workspace are
- * created.
+ * created. The project's pages keep the list current, as `project-list.tsx`
+ * says, so the panel opens with it and waits only while the first read runs.
  */
 export function ProjectsPanel({
   workspaceId,
@@ -196,7 +166,8 @@ export function ProjectsPanel({
   onCreateProject: (workspaceId: string) => void;
   onCreateWorkspace: () => void;
 }) {
-  const groups = useResource(readWorkspaceProjects, "viewer-projects");
+  const { state, refresh, reload } = useProjectList();
+  useEffect(() => refresh(), [refresh]);
   // A failed read removes the footer, so the footer is in the read's region:
   // the wait draws it with both actions disabled, and the loaded panel draws
   // it live.
@@ -224,7 +195,7 @@ export function ProjectsPanel({
   return (
     <div className="fo-panel-stack">
       <PaneResource
-        resource={groups.state}
+        resource={state}
         waiting={
           // The workspaces are a list too, so one group stands for them. No
           // text place here is the read's, so it is named for screen readers.
@@ -234,7 +205,7 @@ export function ProjectsPanel({
           </Pending>
         }
         failure="Projects couldn’t load"
-        onRetry={groups.reload}
+        onRetry={reload}
       >
         {(items) => (
           <>

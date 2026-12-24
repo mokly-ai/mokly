@@ -88,7 +88,7 @@ desktop so the open-source CLI is reachable from every public page.
 Account entry carries two outbound links in its footer — **Terms** and
 **Privacy** — plus the wordmark, which links to the site's home from the
 logged-out screens. It carries no Docs or Changelog link: those belong to the
-site's own header, and a sign-in page whose only job is one field cannot afford
+site's own chrome, and a sign-in page whose only job is one field cannot afford
 the chrome (see [Folio chrome: account entry](./folio-chrome-account.md)). The one
 exception across the nine primary account/onboarding screens is Project
 created, which offers **Publish from CI**, the CI setup guide at

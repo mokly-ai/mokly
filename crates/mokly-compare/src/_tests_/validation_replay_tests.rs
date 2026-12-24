@@ -9,8 +9,8 @@ use mokly_graph::types::RenderGenerationMock;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::reuse_budget::Resident;
-use crate::validation_arena::Replay;
 use crate::validation_inputs::arena_bytes;
+use crate::validation_reads::{Inputs, Kept};
 use crate::validation_recording::Recording;
 
 #[derive(Debug, Eq, PartialEq)]
@@ -90,16 +90,17 @@ fn fact_proof_observes_each_target_before_reading_and_stops_before_unproved_chil
                     )
                 })),
         ));
-        let result = resident.with_optional([Some(previous.id), Some(current.id)], |arenas| {
-            let replay = Replay {
-                current: arenas[1],
-                resident: &resident,
-                generation: &boundary,
-            };
-            arenas[0]
-                .unwrap()
-                .reuse(&replay, "home/index.html", [2; 32], &boundary, None)
-        });
+        let inputs = Inputs {
+            resident: &resident,
+            generation: &boundary,
+            current: Some(current.id),
+        };
+        let kept = Kept {
+            arena: previous.id,
+            route: "home/index.html",
+            key: [2; 32],
+        };
+        let result = inputs.reuse(kept, &boundary, None);
         let mut expected = vec![
             Event::Read(ValidationRead::Policy, "".into()),
             Event::Read(ValidationRead::Document, "home/index.html".into()),

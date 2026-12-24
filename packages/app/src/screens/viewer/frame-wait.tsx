@@ -14,6 +14,7 @@ import {
   ProjectTriggerWait,
   PublicationSlotWait,
 } from "../../viewer/chrome-wait";
+import { HistoryControl } from "../../viewer/history-control";
 import type { ViewerSlots } from "../../viewer/host";
 import { ViewerStage } from "../../viewer/placeholder";
 import { StageCard } from "../../viewer/stage-card";
@@ -26,7 +27,7 @@ import { accountLabel } from "./slots";
 /**
  * The cloud controls while the route reads the project, each in its waiting
  * form: the triggers the project names wait as placeholders in their own
- * frames, History, Share and More keep their labels and draw themselves
+ * frames, History, Share and More keep their names and draw themselves
  * disabled, and the account names the reader once the session read has said
  * who that is, or offers Sign in in its waiting form where nobody is signed
  * in. `newBranch` says whether the reads still to come decide New
@@ -39,9 +40,7 @@ function waitingSlots(
   return {
     project: <ProjectTriggerWait />,
     publication: <PublicationSlotWait newBranch={newBranch} />,
-    history: (
-      <BarAction label="History" icon="history" slot="history" waiting />
-    ),
+    history: <HistoryControl waiting />,
     share: <BarAction label="Share" tone="secondary" slot="share" waiting />,
     account:
       identity.kind === "signed-in" ? (
@@ -84,7 +83,7 @@ export function ViewerFrameWait({
       data-mkc-screen="viewer"
     >
       {bar.probe}
-      <CompactBarProvider compact={bar.compact} labels={bar.labels}>
+      <CompactBarProvider compact={bar.compact}>
         <ViewerMain beneath={false}>
           <Pending label={wait} labelMode="screen-reader-only">
             {(name) => (

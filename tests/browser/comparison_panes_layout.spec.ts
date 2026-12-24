@@ -9,7 +9,7 @@ for (const [viewport, size] of [
 ] as const) {
   for (const [scheme, surface] of [
     ["light", "rgb(255, 255, 255)"],
-    ["dark", "rgb(18, 21, 20)"],
+    ["dark", "rgb(17, 17, 19)"],
   ] as const) {
     test(`${viewport} ${scheme}: stacked versions share one viewport and keep their own surface`, async ({
       page,

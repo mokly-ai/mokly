@@ -27,7 +27,7 @@ for (const width of [1440, 390]) {
       await expect(labels).toHaveText(expectedLabels);
       await expect(frame.locator(".mbk-highlight-scrim")).toHaveCSS(
         "fill",
-        "rgba(244, 246, 244, 0.72)",
+        "rgba(245, 245, 245, 0.72)",
       );
       const facts = await frame.evaluate((node) => {
         const cutouts = [

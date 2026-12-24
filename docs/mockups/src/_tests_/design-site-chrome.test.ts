@@ -36,7 +36,6 @@ const outsideFooter: readonly SiteScreenPath[] = ["marketing-site/download"];
 /** The navigation link that each screen marks as the current page. */
 const currentNav: Partial<Record<SiteScreenPath, string>> = {
   "marketing-site/docs": "Docs",
-  "marketing-site/changelog": "Changelog",
   "marketing-site/gallery": "Gallery",
   "marketing-site/pricing": "Pricing",
 };

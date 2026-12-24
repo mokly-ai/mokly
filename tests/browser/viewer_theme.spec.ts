@@ -123,7 +123,7 @@ test("embedded Auto follows the host system without moving its preview", async (
   await expect(frame).toHaveCSS("color-scheme", "light");
 
   await page.emulateMedia({ colorScheme: "light" });
-  await expect(root).toHaveCSS("background-color", "rgb(241, 242, 238)");
+  await expect(root).toHaveCSS("background-color", "rgb(244, 244, 245)");
   await expect(frame).toHaveCSS("color-scheme", "light");
 });
 
@@ -179,7 +179,7 @@ test.describe("the default fixture", () => {
     );
     await expect(page.locator("#two .mokly-viewer")).toHaveCSS(
       "background-color",
-      "rgb(241, 242, 238)",
+      "rgb(244, 244, 245)",
     );
   });
 

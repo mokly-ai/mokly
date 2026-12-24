@@ -93,12 +93,22 @@ struct Stat {
 }
 
 fn read_stat(pid: i32) -> io::Result<Stat> {
-    let path = format!("/proc/{pid}/stat");
-    let text = fs::read_to_string(path)?;
-    let Some((_, fields)) = text.rsplit_once(')') else {
+    parse_stat(pid, &fs::read(format!("/proc/{pid}/stat"))?)
+}
+
+/// Parse the bytes of `/proc/{pid}/stat`. The process name in brackets can hold any
+/// byte except zero, a `)` included, so only the fields after the last `)` are text.
+fn parse_stat(pid: i32, stat: &[u8]) -> io::Result<Stat> {
+    let Some(name_end) = stat.iter().rposition(|byte| *byte == b')') else {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "Linux process stat has no closing name delimiter",
+        ));
+    };
+    let Ok(fields) = str::from_utf8(&stat[name_end + 1..]) else {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Linux process stat has fields that are not text",
         ));
     };
     let fields = fields.split_whitespace().collect::<Vec<_>>();
@@ -196,3 +206,7 @@ fn pidfd_signal(fd: &OwnedFd, signal: i32) -> io::Result<()> {
 fn gone(error: &io::Error) -> bool {
     matches!(error.raw_os_error(), Some(libc::ESRCH | libc::ENOENT))
 }
+
+#[cfg(test)]
+#[path = "_tests_/linux_tests.rs"]
+mod linux_tests;

@@ -21,8 +21,10 @@ import { elementLabels } from "./inspection_labels.js";
 
 /**
  * Present element measurements with the existing masks and labels. The masks
- * leave the canvas selection's marks clear of their scrim, and a label gives
- * way where the selection's name tag covers it.
+ * leave the marks of the canvas selection and of the hover outline clear of
+ * their scrim, and a label gives way where the selection's name tag covers
+ * it. A frame whose measurement failed draws nothing until its next good
+ * one, and each cycle of failed measurements reports one error.
  */
 export function ViewerElementHighlight({
   frames,
@@ -55,7 +57,8 @@ export function ViewerElementHighlight({
     watch: true,
   });
   const owner = useRef({});
-  const [, setCycle] = useState(0);
+  const reported = useRef(new Set<number>());
+  const [, setTick] = useState(0);
   const geometry = registry.elementGeometry;
   const subscribeRegistry = useCallback(
     (listener: () => void) => registry.subscribe(listener),
@@ -93,7 +96,8 @@ export function ViewerElementHighlight({
       root,
       () => latestDemand.current,
     );
-    const unsubscribe = geometry.subscribe(setCycle);
+    // Frames of one cycle settle apart, so each notice renders, not each cycle.
+    const unsubscribe = geometry.subscribe(() => setTick((tick) => tick + 1));
     return () => {
       unsubscribe();
       release();
@@ -123,34 +127,36 @@ export function ViewerElementHighlight({
       return;
     }
     for (const { session } of frames) {
-      const { result, pending } = geometry.snapshot(session);
-      if (pending) continue;
-      if (result?.kind === "error") {
-        onError(result.error);
-        return;
-      }
+      const { cycle, pending, result } = geometry.snapshot(session);
+      if (pending || result?.kind !== "error" || reported.current.has(cycle))
+        continue;
+      reported.current.add(cycle);
+      onError(result.error);
     }
   });
 
   const origin = mounted && !lost ? layer?.getBoundingClientRect() : undefined;
   // Each frame draws the scheduler's boxes once they hold every element of
-  // the highlight, and the highlight's own boxes until then.
+  // the highlight, and the highlight's own boxes until then, unless the last
+  // measurement failed.
   const measured = origin
-    ? frames.map(({ session, layers, elements, boundaries }) => {
+    ? frames.flatMap(({ session, layers, elements, boundaries }) => {
         const result = geometry.snapshot(session).result;
-        return {
-          boundaries:
-            result?.kind === "ready" &&
-            [...elements].every((element) =>
-              result.boundaries.some(
-                (boundary) => boundary.element === element,
-              ),
-            )
+        if (result?.kind === "error") return [];
+        const complete =
+          result?.kind === "ready" &&
+          [...elements].every((element) =>
+            result.boundaries.some((boundary) => boundary.element === element),
+          );
+        return [
+          {
+            boundaries: complete
               ? result.boundaries.filter(({ element }) => elements.has(element))
               : boundaries,
-          layers,
-          session,
-        };
+            layers,
+            session,
+          },
+        ];
       })
     : [];
   const masks = measured.flatMap(({ boundaries, session }) => {

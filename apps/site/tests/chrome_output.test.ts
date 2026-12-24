@@ -7,7 +7,6 @@ import { anchors, builtPage, byId } from "./helpers/site-output.js";
 
 const MAIN_LINKS = [
   ["Docs", "/docs/"],
-  ["Changelog", "/changelog/"],
   ["Gallery", "/gallery/"],
   ["Pricing", "/pricing/"],
   ["GitHub", "https://github.com/mokly-ai/mokly"],

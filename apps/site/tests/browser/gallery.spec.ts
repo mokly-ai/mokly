@@ -98,8 +98,7 @@ test("each frame is one link named for its project, and its depictions stay hidd
   page,
 }) => {
   await page.goto(SITE_PATHS.gallery);
-  // The frame label and the selection are depictions; the drawn Open is
-  // text in the link.
+  // The frame label is a depiction; the drawn Open is text in the link.
   const items = GALLERY_PROJECTS.map(
     (project) => `
       - listitem:

@@ -1,5 +1,4 @@
 import nodeFs from "node:fs";
-import fs from "node:fs/promises";
 import path from "node:path";
 
 import type { Loader, OnResolveArgs, Plugin } from "esbuild";
@@ -19,10 +18,10 @@ import type { Resolution } from "./native-resolution.js";
 import type { ConsumerRequire } from "./paths.js";
 import { transformEsbuildStoryBodies } from "./story-body-transform.js";
 import { styleAdaptersPlugin } from "./style-adapters-plugin.js";
+import { generatedNamespace, stylesheetLoader } from "./stylesheet-loader.js";
 import {
   authoringModulePath,
   authoringModuleSource,
-  cssModuleSource,
   runtimeImportAllowed,
 } from "./virtual-modules.js";
 
@@ -51,7 +50,11 @@ export function consumerPlugins(
     {
       name: "mokly-consumer",
       setup(build) {
+        const stylesheet = stylesheetLoader(params, inputs, paths, reads);
         build.onLoad({ filter: /.*/, namespace: "file" }, async (args) => {
+          // An alias, a package export, or an extensionless name can reach a
+          // stylesheet in every resolution mode, so the file decides here.
+          if (args.path.endsWith(".css")) return stylesheet(args.path);
           const type = args.with.type ?? "";
           const attribute = Object.hasOwn(attributeLoaders, type)
             ? attributeLoaders[type]
@@ -127,14 +130,14 @@ export function consumerPlugins(
           }),
         );
         build.onResolve({ filter: /^mokly:runtime$/ }, (args) => {
-          if (!runtimeImportAllowed(args.path, args.namespace))
+          if (!runtimeImportAllowed(args.path, generatedNamespace(args)))
             return {
               errors: [{ text: "Mokly's generation runtime is reserved" }],
             };
           return { path: runtimeKey, external: true };
         });
         build.onResolve({ filter: /^mokly:css-map:/ }, (args) => {
-          if (!runtimeImportAllowed(args.path, args.namespace))
+          if (!runtimeImportAllowed(args.path, generatedNamespace(args)))
             return {
               errors: [{ text: "Mokly's generation runtime is reserved" }],
             };
@@ -186,7 +189,7 @@ export function consumerPlugins(
               args.resolveDir,
               file,
             );
-            return { path: file, namespace: "mokly-css" };
+            return { path: file };
           } catch (error) {
             return { errors: [{ text: detail(error) }] };
           }
@@ -249,27 +252,6 @@ export function consumerPlugins(
         };
         for (const filter of resolveFilters)
           build.onResolve({ filter }, resolve);
-        build.onLoad({ filter: /.*/, namespace: "mokly-css" }, async (args) => {
-          const file = paths.name(args.path);
-          let contents = reads.get(args.path);
-          if (contents === undefined) {
-            contents = await fs.readFile(args.path);
-            reads.set(args.path, contents);
-          }
-          inputs.files.set(args.path, contents);
-          const module = args.path.endsWith(".module.css");
-          const loaders = params.moduleResolution.loaders;
-          const empty =
-            loaders[".css"] === "empty" ||
-            (module && loaders[".module.css"] === "empty");
-          if (empty || !module)
-            return { contents: "export default {};", loader: "js" };
-          inputs.cssModules.add(file);
-          return {
-            contents: cssModuleSource(file),
-            loader: "js",
-          };
-        });
       },
     },
   ];

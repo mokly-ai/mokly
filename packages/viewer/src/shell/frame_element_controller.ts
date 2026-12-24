@@ -32,8 +32,8 @@ export class ShellFrameElementController {
   constructor(
     /** Hears each change of whether the right panel shows Inspect. */
     private readonly onInspectShown?: () => void,
-    /** Hears each list of a frame's layers that settles with layers. */
-    private readonly onListed?: (session: ShellFrameSession) => void,
+    /** Hears each new element state of a frame. */
+    private readonly onState?: (session: ShellFrameSession) => void,
   ) {}
 
   add(session: ShellFrameSession): void {
@@ -206,9 +206,11 @@ export class ShellFrameElementController {
   private frame(session: ShellFrameSession): FrameElementSession {
     return new FrameElementSession(
       session,
-      this.publish,
+      () => {
+        this.publish();
+        this.onState?.(session);
+      },
       () => this.captureFailedList(session),
-      () => this.onListed?.(session),
     );
   }
 

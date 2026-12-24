@@ -64,7 +64,7 @@ export class MetadataInputs {
     try {
       const manifest = parsePackageJson(
         value.bytes.toString("utf8"),
-        [],
+        undefined,
         allowNonObject,
       );
       entry[key] = manifest;

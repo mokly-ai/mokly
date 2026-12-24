@@ -12,7 +12,7 @@ import { moduleRoots, moduleRootsSync } from "./module-roots.js";
 import type { ModuleRoots } from "./module-roots.js";
 import { rendererFiles, type PartSettings } from "./part-renderers.js";
 import { inside, logical, repositoryOwned } from "./path-scope.js";
-import type { CanonicalCandidate } from "./resolution-inputs.js";
+import type { ModulePathOptions } from "./resolution-inputs.js";
 import type { SourceDependencyRoot } from "./source-dependencies.js";
 import {
   INSTALLED_INPUT_PREFIX,
@@ -24,11 +24,6 @@ import {
 import { bareSpecifier } from "./specifier.js";
 import { WorkspaceLookups } from "./workspace-lookups.js";
 import { WorkspaceSources } from "./workspace-sources.js";
-
-type ModulePathOptions = {
-  mappedTargetHint: true;
-  selected?: CanonicalCandidate;
-};
 
 export interface ModuleSources extends PartSettings {
   sourceRoot: string;
@@ -187,15 +182,21 @@ export class ModulePaths {
     return this.configured.has(file);
   }
 
-  workspaceSource(file: string, specifier?: string): string | undefined {
+  workspaceSource(
+    file: string,
+    specifier?: string,
+    observe?: ModulePathOptions["workspaceTarget"],
+  ): string | undefined {
     if (
-      specifier &&
-      bareSpecifier(specifier) &&
-      !path.isAbsolute(specifier) &&
-      this.repositoryOwned(file) &&
-      !this.configuredFile(file)
+      !specifier ||
+      !bareSpecifier(specifier) ||
+      path.isAbsolute(specifier) ||
+      !this.repositoryOwned(file)
     )
-      return this.workspace.source(file);
+      return;
+    const configured = this.configuredFile(file);
+    observe?.(file, configured);
+    if (!configured) return this.workspace.source(file);
   }
 
   private checkedMappedFile(real: string, regular: boolean): string {
@@ -230,6 +231,7 @@ export class ModulePaths {
     const source = this.workspaceSource(
       packageTarget ?? target.file,
       specifier,
+      options?.workspaceTarget,
     );
     const candidate =
       source === undefined ? target : { ...target, file: source };

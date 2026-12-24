@@ -6,9 +6,10 @@ use std::path::PathBuf;
 use super::default_override;
 
 #[test]
-fn only_an_empty_tmpdir_overrides_the_tempfile_default() {
+fn a_tmpdir_that_is_not_absolute_overrides_the_tempfile_default() {
     for (tmpdir, expected) in [
         (Some(""), Some(PathBuf::from("/unset-root"))),
+        (Some("tmp"), Some(PathBuf::from("/unset-root"))),
         (None, None),
         (Some("/custom-temp"), None),
     ] {

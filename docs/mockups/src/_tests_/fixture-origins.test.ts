@@ -54,7 +54,7 @@ test("account entry and Share links use the shared site origin", () => {
   const catalogueLink = publicationLink({});
   assert.ok(screenLink.startsWith(siteOrigin + "/mokly-team/mokly-cloud/"));
   assert.ok(catalogueLink.startsWith(siteOrigin + "/mokly-team/mokly-cloud/"));
-  assert.ok(screenLink.includes("/screens/home"));
+  assert.ok(screenLink.includes("/~/home"));
   assert.ok(!screenLink.includes("/app/"));
 });
 
