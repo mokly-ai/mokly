@@ -123,11 +123,12 @@ function storybookModuleSource(
     );
     body = `
       import original from ${original};
-      import { refreshNextEnv } from ${adapters};
+      import { nextDirectory, refreshNextEnv } from ${adapters};
       import { withNextFonts } from ${fonts};
       export default function nextPlugin(options) {
-        refreshNextEnv(${JSON.stringify(url)}, options?.dir);
-        return withNextFonts(original(options), options?.dir);
+        const dir = nextDirectory(options?.dir);
+        refreshNextEnv(${JSON.stringify(url)}, dir);
+        return withNextFonts(original({ ...options, dir }), dir);
       }
     `;
   } else {

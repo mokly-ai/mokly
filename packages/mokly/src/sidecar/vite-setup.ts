@@ -180,6 +180,7 @@ async function loadSetup(
       ...env.storybookInputs,
     ],
     env,
+    root: folders.root,
     rebuild,
     postcss,
   };

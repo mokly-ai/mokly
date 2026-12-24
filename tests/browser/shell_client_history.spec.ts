@@ -158,6 +158,9 @@ for (const direction of ["Back", "Forward"] as const)
     });
     await navLink(page, DETAILS).click();
     await expect(page.getByText("Loading preview…")).toBeVisible();
+    // The route handler never sees a read that the shell gives up too early,
+    // and it would then count the next read as the first.
+    await expect.poll(() => reads).toBe(1);
     const aborted = page.waitForEvent(
       "requestfailed",
       (failed) => new URL(failed.url()).pathname === detail,

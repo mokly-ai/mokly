@@ -115,14 +115,14 @@ address `https://pr-N.preview.D/sign-in`.
 
 ## Shared Header And Footer
 
-[Site chrome](./site-chrome.md) defines the header, the menu, the footer and
-the scheme control that every page shares.
+[Site chrome](./site-chrome.md) defines the header, the menu, the footer, the
+scheme control and the zoom control that every page shares.
 
 ## Accessibility
 
 - A depiction is a drawing of the design file or of a product that the reader
   looks at but does not use, such as the file title, the avatars, the cursors,
-  the status bar, the demo app and the depicted Mokly screens. Every depiction
+  the file and the people in the status bar, the demo app and the depicted Mokly screens. Every depiction
   is hidden from assistive technology and holds nothing that takes focus.
 - Every animation honours reduced motion and then shows its finished state.
 

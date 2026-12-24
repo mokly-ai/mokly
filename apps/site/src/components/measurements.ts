@@ -7,8 +7,8 @@
  *
  * A part makes an element measured with the attributes of `measureSize`,
  * `measureType` or `measureGap`: the kind of value it shows and the ids of
- * the elements it reads. Every value is in CSS pixels, rounded to the
- * nearest whole pixel. A size reads `W × H`. A type badge's value goes into
+ * the elements it reads. Every value is in CSS pixels, before the page's
+ * zoom, rounded to the nearest whole pixel. A size reads `W × H`. A type badge's value goes into
  * its `b`, after the face and the weight. A vertical gap is the top of `to`
  * minus the bottom of `from`, and a horizontal gap the left of `to` minus
  * the right of `from`.
@@ -73,7 +73,7 @@ export function measureGap(
   };
 }
 
-/** A box as `getBoundingClientRect()` gives it, in CSS pixels. */
+/** A box as `getBoundingClientRect()` gives it, in the window's pixels. */
 export interface Box {
   readonly bottom: number;
   readonly height: number;
@@ -130,10 +130,10 @@ function pixels(length: number): string | undefined {
   return Number.isFinite(length) ? String(Math.round(length)) : undefined;
 }
 
-/** The size of a box, such as `1033 × 156`. */
-function size(box: Box): string | undefined {
-  const width = pixels(box.width);
-  const height = pixels(box.height);
+/** The size of a box at a zoom, such as `1033 × 156`. */
+function size(box: Box, zoom: number): string | undefined {
+  const width = pixels(box.width / zoom);
+  const height = pixels(box.height / zoom);
   return width === undefined || height === undefined
     ? undefined
     : `${width} × ${height}`;
@@ -144,6 +144,7 @@ function reading<Target extends MeasureTarget>(
   element: MeasuredElement,
   document: MeasurePage<Target>,
   window: MeasureWindow<Target>,
+  zoom: () => number,
 ): Reading<Target> | undefined {
   const byId = (attribute: string): Target | undefined => {
     const id = element.getAttribute(attribute);
@@ -153,7 +154,7 @@ function reading<Target extends MeasureTarget>(
     case "size": {
       const target = byId(TARGET);
       if (target === undefined) return undefined;
-      const read = () => size(target.getBoundingClientRect());
+      const read = () => size(target.getBoundingClientRect(), zoom());
       return { element, into: element, read, targets: [target] };
     }
     case "type": {
@@ -173,7 +174,8 @@ function reading<Target extends MeasureTarget>(
         const start = from.getBoundingClientRect();
         const end = to.getBoundingClientRect();
         return pixels(
-          horizontal ? end.left - start.right : end.top - start.bottom,
+          (horizontal ? end.left - start.right : end.top - start.bottom) /
+            zoom(),
         );
       };
       return { element, into: element, read, targets: [from, to] };
@@ -186,15 +188,16 @@ function reading<Target extends MeasureTarget>(
 /**
  * Show the measured values of the page and keep them in step with its
  * layout: the island's one entry, which `measurements-island.ts` calls with
- * the page's `document` and `window`.
+ * the page's `document`, its `window` and the zoom of the page.
  */
 export function startMeasurements<Target extends MeasureTarget>(
   document: MeasurePage<Target>,
   window: MeasureWindow<Target>,
+  zoom: () => number = () => 1,
 ): void {
   const readings: Reading<Target>[] = [];
   for (const element of document.querySelectorAll(`[${KIND}]`)) {
-    const found = reading(element, document, window);
+    const found = reading(element, document, window, zoom);
     if (found !== undefined) readings.push(found);
   }
   if (readings.length === 0) return;

@@ -108,7 +108,12 @@ current page's link is `signalDeep`. On mobile the frame
 stacks the brand column above the two groups, 96px below the content.
 
 The design file's status bar runs on the canvas under the frame: the file
-title, the people in the file and a zoom pill. It is a depiction.
+title, the people in the file and the zoom control. The file and the people
+are a depiction. The zoom control is a `surface` pill with a `border` ring and
+an 8px radius: Zoom out, the zoom level and Zoom in, in 12.5px `mono`
+`textSecondary`. Each button is drawn 26px tall with a 44px target, and hover
+fills it with `text` at 10% and turns it `text`. A disabled step is drawn at
+40%.
 
 The scheme control is a segmented control of two native radios, Light with a
 sun and Dark with a moon. Its track is `background` with a `border` ring. The

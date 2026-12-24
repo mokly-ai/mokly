@@ -175,7 +175,7 @@ served-test exception, the cache and limits.
   [verification](../../docs/protocol/cloud/mockup-verification.md) and
   [baselines](../../docs/protocol/cloud/mockup-baselines.md).
 - [Shared controls](../../docs/protocol/cloud/shared-controls.md), which pins
-  `@firna/ui` 4.0.0 and its peers, and
+  `@firna/ui` 5.5.0 and its peers, and
   [shared control rendering](../../docs/protocol/cloud/shared-control-rendering.md)
   for the module resolution the loader, the resolve hook and both tsconfigs
   mirror.
