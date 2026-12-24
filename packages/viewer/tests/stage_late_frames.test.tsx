@@ -1,0 +1,186 @@
+/**
+ * Late frames on the routed stage: a frame whose page is not ready one
+ * second after its load starts shows the late note, over its earlier page
+ * or alone, until its page is ready. While a shown frame is late, the stage
+ * holds one status; a frame that the canvas hides does not count.
+ */
+import assert from "node:assert/strict";
+import { test, type TestContext } from "node:test";
+
+import { act, fireEvent } from "@testing-library/react";
+
+import type { FrameAdapter, MountedFrame } from "@mokly/frame";
+
+import { LATE_FRAME_DELAY_MS } from "../src/shell/frame_late.js";
+import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
+
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
+import { FakeDataSource, flush } from "./data_fakes.js";
+import { HOME, HOME_URL } from "./refresh_publication_fixtures.js";
+import {
+  registerShellDocument,
+  renderPublicationShell,
+} from "./refresh_shell_fixture.js";
+
+/** A mount that waits for the test, on its frame element. */
+interface HeldMount {
+  frame: HTMLIFrameElement;
+  resolve(): void;
+}
+
+/** An adapter whose mounts wait for the test, with or without `updateUsage`. */
+function heldAdapter(updatesUsage: boolean) {
+  const mounts: HeldMount[] = [];
+  const mounted = (): MountedFrame => ({
+    dispose: () => undefined,
+    highlight: async () => undefined,
+    listInstanceBoundaries: async () => [],
+    scrollTo: async () => undefined,
+    subscribe: () => () => undefined,
+    ...(updatesUsage ? { updateUsage: async () => undefined } : {}),
+  });
+  const adapter: FrameAdapter = {
+    mount: (frame) =>
+      new Promise((resolve) => {
+        mounts.push({ frame, resolve: () => resolve(mounted()) });
+      }),
+  };
+  return { adapter, mounts };
+}
+
+/** The home screen on the canvas, on fake timers, with held mounts. */
+async function lateHome(
+  t: TestContext,
+  { compact = false, updatesUsage = true } = {},
+) {
+  registerShellDocument(t, HOME_URL);
+  if (compact)
+    t.mock.method(window, "matchMedia", (query: string) => ({
+      matches: query === NARROW_SHELL,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const source = new FakeDataSource(false, true);
+  const { adapter, mounts } = heldAdapter(updatesUsage);
+  const { view } = await renderPublicationShell(
+    indexFixture(),
+    [],
+    [],
+    source,
+    adapter,
+  );
+  const stage =
+    view.container.querySelector<HTMLElement>("[data-mokly-stage]")!;
+  const figures = () => [...stage.querySelectorAll("figure")];
+  return {
+    figures,
+    /** Each frame's late state, in the canvas's order. */
+    late: () => figures().map((figure) => figure.dataset.late ?? null),
+    mounts,
+    resolve: (mount: HeldMount) =>
+      act(async () => {
+        mount.resolve();
+        await flush();
+      }),
+    resolveDetail: () =>
+      act(async () => {
+        source.detail(HOME).resolve(detailFileFixture({ path: HOME }));
+        await flush();
+      }),
+    /** The texts of the stage's statuses that are not empty. */
+    statuses: () =>
+      [...stage.querySelectorAll('[role="status"]')]
+        .map((status) => status.textContent)
+        .filter(Boolean),
+    tick: (ms: number) =>
+      act(async () => {
+        t.mock.timers.tick(ms);
+        await flush();
+      }),
+  };
+}
+
+test("a frame with no page is late one second after its load starts, with the note alone and one status, until its page is ready", async (t) => {
+  const home = await lateHome(t);
+  assert.equal(home.mounts.length, 2);
+  await home.tick(LATE_FRAME_DELAY_MS - 1);
+  assert.deepEqual(home.late(), [null, null]);
+  assert.deepEqual(home.statuses(), []);
+
+  await home.tick(1);
+  assert.deepEqual(home.late(), ["empty", "empty"]);
+  for (const figure of home.figures()) {
+    const note = figure.querySelector(".mbk-canvas-frame-late")!;
+    assert.equal(note.textContent, "Loading…");
+    assert.equal(note.closest('[aria-hidden="true"]') !== null, true);
+  }
+  assert.deepEqual(home.statuses(), ["Loading preview…"]);
+
+  await home.resolve(home.mounts[0]!);
+  assert.deepEqual(home.late(), [null, "empty"]);
+  assert.deepEqual(home.statuses(), ["Loading preview…"]);
+  await home.resolve(home.mounts[1]!);
+  assert.deepEqual(home.late(), [null, null]);
+  assert.deepEqual(home.statuses(), []);
+});
+
+test("a frame that loads again in place is late over its earlier page", async (t) => {
+  const home = await lateHome(t, { updatesUsage: false });
+  for (const mount of [...home.mounts]) await home.resolve(mount);
+  const frames = home.mounts.map(({ frame }) => frame);
+  // Without `updateUsage`, the arrived usage loads each frame again.
+  await home.resolveDetail();
+  assert.equal(home.mounts.length, 4);
+  assert.deepEqual(
+    home.mounts.slice(2).map(({ frame }, at) => frame === frames[at]),
+    [true, true],
+  );
+  await home.tick(LATE_FRAME_DELAY_MS - 1);
+  assert.deepEqual(home.late(), [null, null]);
+  await home.tick(1);
+  assert.deepEqual(home.late(), ["kept", "kept"]);
+  assert.deepEqual(home.statuses(), ["Loading preview…"]);
+});
+
+test("in the compact layout the shown frame is late, and a hidden late frame makes no status", async (t) => {
+  const home = await lateHome(t, { compact: true });
+  await home.tick(LATE_FRAME_DELAY_MS);
+  assert.deepEqual(home.late(), ["empty", "empty"]);
+  assert.deepEqual(home.statuses(), ["Loading preview…"]);
+
+  const shown = home.mounts.find(
+    ({ frame }) => frame.closest("[hidden]") === null,
+  )!;
+  await home.resolve(shown);
+  assert.equal(home.late().filter((late) => late === "empty").length, 1);
+  assert.deepEqual(home.statuses(), []);
+});
+
+test("a frame that waits for a deployment check is late after one second", async (t) => {
+  registerShellDocument(t, `${HOME_URL}?viewport=desktop`);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const source = new FakeDataSource(false, true);
+  const { view } = await renderPublicationShell(indexFixture(), [], [], source);
+  await act(async () => {
+    source.detail(HOME).resolve(detailFileFixture({ path: HOME }));
+    await flush();
+  });
+  await act(async () => {
+    fireEvent.click(view.getByRole("link", { name: "Empty" }));
+    await flush();
+  });
+  const stage = view.container.querySelector("[data-mokly-stage]")!;
+  const shown = () =>
+    stage.querySelector<HTMLElement>(".mbk-canvas-cell:not([hidden]) figure")!;
+  assert.equal(stage.querySelector("iframe") === null, true);
+  await act(async () => {
+    t.mock.timers.tick(LATE_FRAME_DELAY_MS);
+    await flush();
+  });
+  assert.equal(shown().dataset.late, "empty");
+  assert.equal(
+    stage.querySelector('[role="status"]')?.textContent,
+    "Loading preview…",
+  );
+});

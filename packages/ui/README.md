@@ -569,7 +569,11 @@ made. A click with no press, such as one that a script sends, also counts. While
 such as a highlight's labels and the selection's tags, and the marks that they
 name stay. `canvasTagsShown` gives the same rule for a frame's scale. A host's
 `overlay` draws over the section in the stage's box, under the zoom pill, and
-takes no press, such as the pointers of other readers.
+takes no press, such as the pointers of other readers. While the host's
+`loading` is true, because a shown frame of the section is late, the canvas
+holds one status for assistive technology, `Loading preview…`, out of sight.
+The status stays in the page with no text while nothing is late, so that each
+change of its text is announced.
 
 The parts of presence draw the other readers that a host passes, each with a
 name, a kind, `person` or `agent`, and the index of one of the eight people
@@ -713,8 +717,8 @@ it loads and reads the frame's document; no component reads it. With
 reader reaches the document, and the pointer's input over the frame reaches
 what lies under it.
 
-`StageLoading`, `StageFailure`, and `PreviewNotCaptured` draw the states of a
-preview that has not arrived. `EmptyState` draws the quiet state of a
+`StageFailure` and `PreviewNotCaptured` draw the states of a preview that has
+not arrived. `EmptyState` draws the quiet state of a
 stage, and `HomeState`, `MissingRouteState`, `RemovedState`, and
 `RemovedVariantState` the shell's own. `ComparisonPanes` draws the grid of a
 comparison's panes, and `ComparisonFailure` the failure of a comparison that
@@ -725,7 +729,7 @@ through refs. The host supplies the wording of its copy modules, such as the
 unavailable previous version and the comparison's state labels.
 
 A state that a host focuses after Try again takes a ref: `focusRef` on
-`StageLoading`, `EmptyState`, `PropsStatus`, `UsageStatus`, `UsageList`,
+`EmptyState`, `PropsStatus`, `UsageStatus`, `UsageList`,
 `InspectHead`, and the loading `RootState`, and `contentRef` on `InspectHead`.
 Each element then takes `tabindex="-1"`, so that a script can focus it and Tab
 skips it.
@@ -1237,13 +1241,19 @@ override the desktop layout rules.
   as the canvas selection, unclipped over the frame. `dimmed` lays a veil of
   the canvas colour over the document, under the overlay and the marks, and
   keeps the label and the description clear; the veil takes no input.
-  `wheelPans` marks a frame whose wheel pans the canvas, which the canvas's
+  `late` draws a late frame: `kept` dims the earlier page that the frame
+  still shows under the same veil, also while the frame is active, and
+  `empty` draws no veil, also while another frame is active; both show a
+  small `Loading…` note in the style of the error note, which assistive
+  technology does not read. The host decides when a frame is late.
+  `loading` marks a frame whose document is on its way, which then shows no
+  unavailable note without a document. `wheelPans` marks a frame whose wheel pans the canvas, which the canvas's
   wheel shield reads. Its rules
   are in
   [`src/canvas-frame-dimmed/canvas-frame-dimmed.css`](./src/canvas-frame-dimmed/canvas-frame-dimmed.css)
 - [`src/canvas-frame/frame-box.tsx`](./src/canvas-frame/frame-box.tsx) — the
-  frame's box: its document, the veil, the overlay, and the line of a missing
-  or failed document
+  frame's box: its document, the veil, the overlay, and the line of a missing,
+  failed, or late document
 - [`src/canvas-frame/frame-label.tsx`](./src/canvas-frame/frame-label.tsx) —
   the frame's label: its glyph, the Before or Current tag of a frame of Side
   by side, a step's number, its name or the link that it is, `Light only`,

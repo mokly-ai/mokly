@@ -45,6 +45,9 @@ for (const { name, reply, document, replacements } of [
     const { view } = await renderPublicationShell(index, [], [], source);
     const request = { path: HOME };
     const preview = () => view.container.querySelector("iframe");
+    // The frames of the section, which show with or without a page.
+    const frames = () =>
+      view.container.querySelectorAll("[data-mokly-stage] figure").length;
     await act(async () => {
       source.detail(HOME).resolve(detailFileFixture(request));
       await flush();
@@ -57,9 +60,14 @@ for (const { name, reply, document, replacements } of [
       fireEvent.click(variant);
       await flush();
     });
+    // The section shows at once, and its frames wait for the check.
     assert.deepEqual(
-      { checks: source.deployments.length, preview: preview() !== null },
-      { checks: 1, preview: false },
+      {
+        checks: source.deployments.length,
+        frames: frames(),
+        preview: preview() !== null,
+      },
+      { checks: 1, frames: 2, preview: false },
     );
 
     await act(async () => {
@@ -68,7 +76,9 @@ for (const { name, reply, document, replacements } of [
       else pending.resolve(reply);
       await flush();
     });
+    // A replaced catalogue keeps the section, and its frames still wait.
     assert.equal(preview()?.src ?? null, document);
+    assert.equal(frames(), 2);
     assert.equal(source.deploymentChanges, replacements);
     assert.deepEqual(
       source.details.map(({ input }) => input),

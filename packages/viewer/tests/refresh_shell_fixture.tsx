@@ -81,17 +81,22 @@ function recordingAdapter(boundaries: readonly InstanceBoundary[]) {
   return { adapter, mounts };
 }
 
+/**
+ * Render the standalone shell on the document's route. Its frames mount
+ * through a recording adapter, or through `frameAdapter` when one is given.
+ */
 export async function renderPublicationShell(
   index: CatalogueReadModel,
   details: readonly DetailPair[],
   boundaries: readonly InstanceBoundary[] = [],
   source = new FakeDataSource(true),
+  frameAdapter?: FrameAdapter,
 ) {
   const { adapter, mounts } = recordingAdapter(boundaries);
   const view = render(
     <ShellStoreProvider
       context={{ embedded: false }}
-      frameAdapter={adapter}
+      frameAdapter={frameAdapter ?? adapter}
       frameBaseUrl={ORIGIN}
       index={index}
       initialDetails={details}

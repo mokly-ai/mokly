@@ -10,7 +10,8 @@
  * or until its mount applies the Inspect state, the document takes no input
  * and the frame's box moves nothing alone. What lies over the frame, such as the canvas selection,
  * comes from the workspace, and a variant set's frame names itself in a
- * button that selects it.
+ * button that selects it. A frame whose page is not ready in time is late,
+ * under `frame_late.ts`.
  */
 
 import { useContext, type ReactNode } from "react";
@@ -26,6 +27,7 @@ import {
 } from "./canvas_frame_size.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import { useHeldFrameRetry } from "./frame_inspect_state.js";
+import { useFrameLate } from "./frame_late.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import type { FrameReadyListener } from "./frame_mount_hook.js";
 import { useShellRoot } from "./root_context.js";
@@ -113,6 +115,7 @@ export function CanvasLiveFrame({
     viewport,
   });
   const retry = useHeldFrameRetry(frame);
+  const late = useFrameLate(frame, away === undefined);
   // The shell root keeps the selected frame's label for the sheet pan.
   const selectedLabel = useShellRoot()?.elements.selectedFrameLabel;
   return (
@@ -124,6 +127,8 @@ export function CanvasLiveFrame({
       height={size.height}
       held={frame.held}
       kind={plan.kind}
+      late={late}
+      loading={frame.waiting}
       label={plan.label}
       labelRef={plan.selected ? selectedLabel : undefined}
       onSelect={onSelect}

@@ -148,7 +148,11 @@ frame does, under the
 exact current views and reject missing or unavailable instances without
 navigation or replacement guessing; null and empty arguments clear.
 `startPick` starts only on an inspectable Current view, emits `onPickStart`
-after activation, and reuses the inspection visuals. The first accepted
+after activation, and reuses the inspection visuals. A frame mounts while the
+detail of its entry loads, and its usage is pending until the detail arrives.
+A pick that starts in that time waits until each shown frame that did not fail
+has its usage. The first usage of a frame is not an evidence change, so it
+ends no pick. The first accepted
 instance click emits `onInstanceClick`, ends pick, then emits
 `onPickEnd({ reason: "selected", instance })`. Cancel, Escape, navigation,
 source replacement, evidence invalidation, another inspection owner and errors

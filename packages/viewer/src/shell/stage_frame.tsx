@@ -17,6 +17,8 @@ import type {
 import type { GeneratedComponentView } from "../components/views.js";
 
 import type { CanvasInputListener } from "./canvas_input.js";
+import { useRouteDelivery } from "./data_context.js";
+import { framesWait } from "./data_requests.js";
 import type { FrameAway } from "./frame_layout_context.js";
 import {
   useMountedShellFrame,
@@ -30,6 +32,7 @@ import {
   useFrameGeneration,
   useFrameOpening,
   useFrameSource,
+  useLoadSource,
 } from "./frame_source_hook.js";
 import { useRetryContent } from "./retry_focus.js";
 import {
@@ -78,16 +81,22 @@ export interface ViewFrameInput {
 /**
  * Mount the frame of one view through its adapter: its source, its identity
  * in the shell's registry, and its document's state. A temporary render of
- * a live edit mounts through the temporary preview adapter.
+ * a live edit mounts through the temporary preview adapter. The source needs
+ * only the entry's path, the view's viewport and scheme, and the fragment,
+ * so the frame mounts while the entry's detail loads, and the detail then
+ * adds its usage to the mounted frame. While the route's delivery holds the
+ * frames, the frame starts no new load, and a frame with no page yet is
+ * `waiting`, with no `source`.
  */
 export function useViewFrame(input: ViewFrameInput) {
   const store = useShellStore();
   const registry = useOptionalShellFrameRegistry();
   const { entry, fragment, preview, stepIndex, variantPath, view, viewport } =
     input;
-  const source = preview
+  const wanted = preview
     ? generatedFrameSource(preview, fragment, stepIndex)
     : frameSource(entry, view, fragment, stepIndex);
+  const source = useLoadSource(wanted, framesWait(useRouteDelivery()));
   const temporary = temporaryView(preview);
   const localPreviewAdapter = useMemo(temporaryPreviewAdapter, []);
   const previewAdapter = registry?.previewAdapter ?? localPreviewAdapter;
@@ -136,12 +145,15 @@ export function useViewFrame(input: ViewFrameInput) {
   // so it claims the stage's recovery and takes focus once its page takes
   // input.
   useRetryContent(mounted.frameRef, mounted.held);
+  const waiting = source !== wanted;
   return {
     ...mounted,
     generation,
     initialSource: opening?.src ?? initialSource,
     sandbox: opening?.sandbox,
     source,
+    status: waiting && !source ? ("loading" as const) : mounted.status,
+    waiting,
   };
 }
 

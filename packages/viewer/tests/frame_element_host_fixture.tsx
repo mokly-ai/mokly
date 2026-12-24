@@ -107,6 +107,7 @@ export async function elementHost(
     tab = "Changes",
     viewport = "desktop",
     onStageViewChange,
+    detailGate,
   }: {
     page?: { usage: MountedUsage; list: ElementLayers };
     mounted?: MountedFrame;
@@ -114,6 +115,8 @@ export async function elementHost(
     tab?: "Changes" | "Inspect";
     viewport?: "desktop" | "both";
     onStageViewChange?: (event: StageViewEvent) => void;
+    /** Holds each detail until it settles. */
+    detailGate?: Promise<void>;
   } = {},
 ) {
   let unmount = () => {};
@@ -152,7 +155,8 @@ export async function elementHost(
   const picks: ("start" | PickEnd)[] = [];
   const markerStates: (readonly MarkerState[])[] = [];
   const ref = createRef<MoklyViewerHandle>();
-  const detail = (path: string) => details.get(path)!;
+  const detail = (path: string) =>
+    detailGate ? detailGate.then(() => details.get(path)!) : details.get(path)!;
   const viewer = (markers?: readonly ViewerMarker[], listens = false) => (
     <MoklyViewer
       baseUrl={ORIGIN}

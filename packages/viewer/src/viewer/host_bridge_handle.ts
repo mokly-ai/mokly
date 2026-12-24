@@ -29,7 +29,7 @@ import { StagePresenceContext } from "../shell/stage_presence.js";
 import type { useShellStore } from "../shell/store_context.js";
 
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
-import { activateViewerPick } from "./host_bridge_pick.js";
+import { activateViewerPick, viewerPickUsage } from "./host_bridge_pick.js";
 import type { ViewerPickClaim } from "./host_bridge_pick_claim.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
@@ -133,6 +133,7 @@ export function useViewerHostHandle({
             pickClaim.watch(controller, claim, () => {
               if (current()) picking.end({ reason: "cancelled" });
             });
+          await viewerPickUsage(registry, visibleCurrentSessions, current);
           if (target === "instance") {
             return activateViewerPick({
               current,

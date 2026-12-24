@@ -1,7 +1,7 @@
 /**
  * The box of a canvas frame: the frame's document, the veil that a dimmed
- * frame lays over it, what lies over the document at the frame's size, and
- * the line of a missing or failed document.
+ * or late frame lays over it, what lies over the document at the frame's
+ * size, and the line of a missing, failed, or late document.
  */
 
 import type { ReactNode } from "react";
@@ -15,12 +15,16 @@ import {
 
 /**
  * The frame's box, which clips what it holds to the frame's size. The veil
- * lies over the document and under the overlay and the line.
+ * lies over the document and under the overlay and the line. A late frame's
+ * note is a picture of the stage's one status, so assistive technology does
+ * not read it.
  */
 export function FrameBox({
   children,
   error,
   held,
+  late,
+  loading,
   outdated,
   overlay,
   retry,
@@ -28,11 +32,13 @@ export function FrameBox({
   children: ReactNode;
   error: boolean;
   held: boolean;
+  late: boolean;
+  loading: boolean;
   outdated: boolean;
   overlay: ReactNode;
   retry: FrameRetry | undefined;
 }) {
-  const unavailable = children === undefined || children === null;
+  const unavailable = !loading && (children === undefined || children === null);
   return (
     <div
       className="mbk-canvas-frame-clip mbk-reset"
@@ -49,6 +55,11 @@ export function FrameBox({
           {unavailable ? <FrameUnavailable /> : null}
           {error ? <FrameFailure retry={retry} /> : null}
           {outdated ? <FrameOutdated /> : null}
+        </div>
+      ) : null}
+      {late ? (
+        <div aria-hidden="true" className="mbk-canvas-frame-note mbk-reset">
+          <p className="mbk-canvas-frame-late mbk-reset">Loading…</p>
         </div>
       ) : null}
     </div>

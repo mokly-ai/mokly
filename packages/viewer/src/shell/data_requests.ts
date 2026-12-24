@@ -14,14 +14,28 @@ import type { ShellRoute } from "./routes.js";
 
 /**
  * How one route's detail is delivered to the workspace and the stage.
+ * `loading`: the details load, and the stage's frames load beside them.
+ * `checking`: a static catalogue checks its deployment before a screen uses
+ * a family file that arrived with another entry; the frames wait for it.
  * `replaced`: another deployment replaced the catalogue before the details
- * arrived; a full page load or the host's new index brings the new data.
+ * arrived; a full page load or the host's new index brings the new data,
+ * and the frames wait for it.
  */
 export type DetailDelivery =
+  | { status: "checking" }
   | { status: "loading" }
   | { status: "ready" }
   | { status: "failed"; retry(): void }
   | { status: "replaced" };
+
+/**
+ * Whether the stage's frames start no new load: during a deployment check,
+ * and after another deployment replaced the catalogue. A frame that already
+ * loads or shows a page keeps it.
+ */
+export function framesWait(delivery: DetailDelivery | undefined): boolean {
+  return delivery?.status === "checking" || delivery?.status === "replaced";
+}
 
 /** Request the routed file and the distinct step-screen families of a use case. */
 export function routeDetailRequests(
@@ -127,7 +141,7 @@ export function routeDetailDelivery(
   const { requests } = input;
   if (!requests.length) return undefined;
   if (input.awaitsDeployment)
-    return { status: input.replaced ? "replaced" : "loading" };
+    return { status: input.replaced ? "replaced" : "checking" };
   const ready = routeReady(input.details, requests);
   if (input.replaced)
     return ready ? { status: "ready" } : { status: "replaced" };

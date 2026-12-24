@@ -126,6 +126,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
         event.type === "error" &&
         isFrameFailure(event.code, session.status === "loading")
       ) {
+        session.failed = true;
         session.status = "error";
         setStatus("error");
         registry.changed();
@@ -186,7 +187,11 @@ export function useMountedShellFrame(input: MountedFrameInput): {
         await finishMountedUsage(registry, session, replace, () => {
           session.initializing = false;
           readiness.resolve(mounted);
-          if (!controller.signal.aborted && active.current === session) {
+          if (
+            !controller.signal.aborted &&
+            active.current === session &&
+            !session.failed
+          ) {
             session.status = "ready";
             setStatus("ready");
             registry.changed();

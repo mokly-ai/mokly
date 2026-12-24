@@ -15,7 +15,8 @@
  * frame, the one frame whose document takes the plain wheel, through
  * `CanvasActiveFrameContext`. In the compact layout the section takes its
  * compact form. In an embedded viewer, the other readers' pointers stand
- * over the stage.
+ * over the stage. While a shown frame is late, the canvas holds one status
+ * for screen readers, from `frame_late.ts`.
  */
 
 import {
@@ -53,6 +54,7 @@ import { useCanvasLayout } from "./canvas_layout.js";
 import type { StageFrame } from "./canvas_stage_geometry.js";
 import { useCanvasStageKeys } from "./canvas_stage_keys.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
+import { LateFramesContext, useStageLateFrames } from "./frame_late.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import {
   useOptionalShellFrameRegistry,
@@ -236,49 +238,53 @@ export function CanvasEntryStage({
   const openKeys = useOpenKeySheet();
   const active = useCanvasActiveFrame(compact || fixed, path, onEscape);
   const end = active.end;
+  const late = useStageLateFrames();
   const emptyClick = useCallback(() => {
     end();
     onEmptyClick?.();
   }, [end, onEmptyClick]);
   return (
     <FrameStageContext value={stage}>
-      <CanvasControlContext value={control}>
-        <CanvasActiveFrameContext value={active.context}>
-          <DocumentScrollContext value={documentScroll}>
-            <CanvasStage
-              canvasRef={canvas}
-              fitFilter={fitFilter}
-              fitKey={fitKey}
-              fixed={fixed}
-              keptView={keptView}
-              keyHints={keyHints}
-              onEmptyClick={emptyClick}
-              onKeys={openKeys}
-              onScroll={(deltaY) => documentScroll.current?.(deltaY)}
-              onViewChange={viewChange}
-              onViewCommit={reportView}
-              overlay={
-                presence ? <RemoteCursorLayer feed={cursors} /> : undefined
-              }
-              ref={handle}
-              routed
-              stageRef={stage}
-              section={{
-                compact,
-                frames,
-                kind,
-                onCopyPath: (value) =>
-                  store.copy(value, `Copied path ${value}`),
-                path,
-                quietLabel,
-                ...statusEnd,
-                status: status ? <ChangeStatus status={status} /> : undefined,
-                title,
-              }}
-            />
-          </DocumentScrollContext>
-        </CanvasActiveFrameContext>
-      </CanvasControlContext>
+      <LateFramesContext value={late.frames}>
+        <CanvasControlContext value={control}>
+          <CanvasActiveFrameContext value={active.context}>
+            <DocumentScrollContext value={documentScroll}>
+              <CanvasStage
+                canvasRef={canvas}
+                fitFilter={fitFilter}
+                fitKey={fitKey}
+                fixed={fixed}
+                keptView={keptView}
+                keyHints={keyHints}
+                loading={late.loading}
+                onEmptyClick={emptyClick}
+                onKeys={openKeys}
+                onScroll={(deltaY) => documentScroll.current?.(deltaY)}
+                onViewChange={viewChange}
+                onViewCommit={reportView}
+                overlay={
+                  presence ? <RemoteCursorLayer feed={cursors} /> : undefined
+                }
+                ref={handle}
+                routed
+                stageRef={stage}
+                section={{
+                  compact,
+                  frames,
+                  kind,
+                  onCopyPath: (value) =>
+                    store.copy(value, `Copied path ${value}`),
+                  path,
+                  quietLabel,
+                  ...statusEnd,
+                  status: status ? <ChangeStatus status={status} /> : undefined,
+                  title,
+                }}
+              />
+            </DocumentScrollContext>
+          </CanvasActiveFrameContext>
+        </CanvasControlContext>
+      </LateFramesContext>
     </FrameStageContext>
   );
 }

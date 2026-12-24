@@ -86,7 +86,11 @@ export function useFrameSource(
   const initial = useRef<{ generation: number; source: string | undefined }>(
     undefined,
   );
-  if (initial.current?.generation !== generation)
+  // A frame without a source has no element, so its first source opens it.
+  if (
+    initial.current?.generation !== generation ||
+    initial.current.source === undefined
+  )
     initial.current = {
       generation,
       source: resolvedFrameSource(source, baseUrl),
@@ -107,4 +111,19 @@ export function useFrameSource(
     if (currentUrl !== nextUrl) frame.setAttribute("src", resolved);
   }, [adapterOwned, baseUrl, frameRef, source, generation]);
   return initial.current.source;
+}
+
+/**
+ * The source that a frame may load. While `waits`, such as during a
+ * deployment check, the frame starts no new load: it keeps the source that
+ * it loads or shows, or it has none yet. Once the wait ends, it loads
+ * `source`.
+ */
+export function useLoadSource(
+  source: string | undefined,
+  waits: boolean,
+): string | undefined {
+  const allowed = useRef(waits ? undefined : source);
+  if (!waits) allowed.current = source;
+  return allowed.current;
 }

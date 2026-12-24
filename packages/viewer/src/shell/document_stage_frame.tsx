@@ -14,6 +14,8 @@ import type { ViewerSelection } from "../host/types.js";
 import { documentRoute } from "../navigation/routes.js";
 
 import type { CanvasInputListener } from "./canvas_input.js";
+import { useRouteDelivery } from "./data_context.js";
+import { framesWait } from "./data_requests.js";
 import { useMountedShellFrame } from "./frame_mount_hook.js";
 import {
   useOptionalShellFrameRegistry,
@@ -23,6 +25,7 @@ import {
   useFrameGeneration,
   useFrameOpening,
   useFrameSource,
+  useLoadSource,
 } from "./frame_source_hook.js";
 import { useRetryContent } from "./retry_focus.js";
 import { schemeValue } from "./scheme_fallback.js";
@@ -56,7 +59,8 @@ export function documentScheme(
  * Mount a document's frame through its adapter, with the same logical
  * navigation as a view's frame. A reading frame on the canvas passes
  * `onCanvasInput`, which receives its document's canvas input, and
- * `forwardScroll` while it is not the canvas's active frame.
+ * `forwardScroll` while it is not the canvas's active frame. While the
+ * route's delivery holds the frames, the frame starts no new load.
  */
 export function useDocumentFrame(
   entry: DocumentEntry,
@@ -68,10 +72,11 @@ export function useDocumentFrame(
 ) {
   const store = useShellStore();
   const registry = useOptionalShellFrameRegistry();
-  const source = framePath(
+  const wanted = framePath(
     currentDocumentPath(documentRoute(entry.path, scheme)),
     fragment,
   );
+  const source = useLoadSource(wanted, framesWait(useRouteDelivery()));
   const identity = useMemo<ShellFrameIdentity>(
     () => ({ entryPath: entry.path, colorScheme: scheme }),
     [entry.path, scheme],
@@ -110,12 +115,15 @@ export function useDocumentFrame(
     generation,
   );
   useRetryContent(mounted.frameRef, mounted.held);
+  const waiting = source !== wanted;
   return {
     ...mounted,
     generation,
     initialSource: opening?.src ?? initialSource,
     sandbox: opening?.sandbox,
     source,
+    status: waiting && !source ? ("loading" as const) : mounted.status,
+    waiting,
   };
 }
 

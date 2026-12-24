@@ -461,10 +461,33 @@ rebinds the route and the disclosures to it;
 exposes the routed delivery, the route-detail reload action, and the live render
 capability. A failed live removed-preview renewal
 uses that action to discard the held detail and request it under the same
-fences. The catalogue keeps its index lookups while the detail loads. The stage renders
-the frames once the routed details arrive; until then `stage_delivery.tsx`
-shows the loading state, or the unavailable state with retry, which
-`@mokly/ui/preview-state` draws. The Browse tab's head of `inspect_head.tsx` shows
+fences. The catalogue keeps its index lookups while the detail loads. The
+stage of `stages.tsx` draws the section from the index at once, under the
+[section rules](../../../../docs/protocol/mokly-shell-canvas-stage.md#section),
+and its frames mount beside the routed details, because a frame's address
+needs only the entry's path, viewport and scheme. A frame mounts with
+pending usage, and the detail then adds its usage to the mounted frame
+through the adapter's `updateUsage`, without a reload of the `<iframe>`. Only
+a failed detail replaces the section: `stage_delivery.tsx` shows the
+unavailable state with retry, which `@mokly/ui/preview-state` draws. The
+`checking` delivery of `data_requests.ts` holds the frames while a static
+catalogue checks its deployment before a screen uses a family file that
+arrived with another entry, and the `replaced` delivery holds them too.
+`framesWait` names both: `useLoadSource` of `frame_source_hook.ts` then starts
+no new load, a frame keeps the page that it loads or shows, and a frame with
+no page yet has no `<iframe>` until the wait ends. A detail that only loads
+holds no frame. `frame_late.ts` decides when a canvas frame is late, under
+the [late frame rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames):
+`useFrameLate` starts a timer of `LATE_FRAME_DELAY_MS` when the frame's page
+stops being ready or the frame starts to wait, and ends the late state at
+once when the page is ready, fails, or the frame unmounts. A frame that
+showed a ready page in the same `<iframe>` is late over that page; other
+frames show the note alone. Each shown late frame counts in the
+`LateFrames` of its `canvas_stage.tsx`, which gives the canvas its one
+status. The live, step and reading frames are late frames. A removed
+entry's frames and the compared frames of Changes stand on the canvas only
+after their documents arrived, under their own loading states, so they have
+no late state. The Browse tab's head of `inspect_head.tsx` shows
 the title and the Details rows of the index at once, and it reads the routed
 delivery with `useRouteDelivery()`: until every route detail arrives, its
 description's place holds `Loading description…`, or after a failure
@@ -472,17 +495,19 @@ description's place holds `Loading description…`, or after a failure
 such as a removed entry without a comparison generation, shows no such line. A use case
 shows the unavailable state, also after a failed publication refresh, only
 after each of its details has arrived, failed, or been replaced, because a
-detail that still loads can show another deployment. Until then the stage
-keeps loading, while an embedded host still hears of each failure at once. A
+detail that still loads can show another deployment. Until then the section
+stays, while an embedded host still hears of each failure at once. A
 detail of
 another deployment is not a failed load: the controller stops every load,
 ends the live connection as a disconnect does, and ignores later failures,
 the source reports the change once, and a route that
-still waits has the `replaced` delivery. Its stage keeps the loading state
-until the new data arrives, from the standalone shell's full page load or from
-the `index` that an embedded host supplies. The element generation of `frame_source_hook.ts` advances
-only when a frame's `documentKey` changes at the same source, so a publication
-reloads only the frames whose document changed. Saved component view records
+still waits has the `replaced` delivery. Its stage keeps the frames that it
+shows, and its other frames wait, until the new data arrives, from the
+standalone shell's full page load or from the `index` that an embedded host
+supplies. The element generation of `frame_source_hook.ts` advances
+only when a frame's `documentKey` changes from one key to another at the same
+source, so a publication reloads only the frames whose document changed, and
+the first key, which the detail brings to a mounted frame, reloads nothing. Saved component view records
 supplied by prop controls keep the `documentKey` that the entry detail holds
 for their view. Only a temporary render URL bypasses that key.
 `useFrameOpening` of the same module gives each new element the `src` and the
@@ -1111,7 +1136,8 @@ resource stays visible without a status change. An adopted reload ends nothing,
 and an inaccessible cross-origin document starts no recovery. `frame_session_usage.ts`
 adopts changed usage. A mount reports ready in the same
 step as its last usage-revision check, so usage adopted during mounting always
-reaches the frame. Public-handle inspection and
+reaches the frame. A failure that a frame event reports stays until a new
+mount: usage that reaches the frame later does not make it ready. Public-handle inspection and
 `workspace_inspection.tsx` coordinate through the registry's inspection owner.
 The owner's highlight modes of `frame_highlight_modes.ts` give the frames of
 the highlight that shows their frame mode, under the
@@ -1191,9 +1217,12 @@ Inspect. While Inspect shows, each mount with the optional `inspect` gets
 `inspect(true)`, and while another tab shows, `inspect(false)`; a new mount
 starts with the state off. The mount hook's `held` keeps a frame's page from
 input while Inspect shows, until the frame's mount is ready and the newest
-`inspect` call of that mount has applied the state. A call that a newer call
+`inspect` call of that mount has applied the state. The hold also waits until
+the mount has applied the frame's newest usage and that usage is not
+pending, so a frame whose entry's detail still loads takes no Inspect click
+that would find no instance. A call that a newer call
 replaced, or that rejected, releases nothing, and a mount without `inspect`
-takes input once it is ready. A frame without a ready mount stays held: a
+takes input once it is ready and has its usage. A frame without a ready mount stays held: a
 loading or a failed frame, and a frame whose mount a later load ended, until
 a fresh mount applies the state. In every tab, `held` also keeps the page
 of a frame with `onCanvasInput` from input while its status is `loading`:

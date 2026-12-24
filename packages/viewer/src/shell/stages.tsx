@@ -1,6 +1,7 @@
 // The route stage renderer of the served Mokly shell: the routed entry's
-// stage, which waits for the entry's detail. A screen, a component, a page,
-// a Markdown document and a use case stand on the canvas in both layouts.
+// section, which the index places while the entry's detail loads. Only a
+// failed detail replaces it. A screen, a component, a page, a Markdown
+// document and a use case stand on the canvas in both layouts.
 // All embedded consumer documents are sandboxed without script permission.
 
 import { CanvasReadingStage } from "./canvas_reading.js";
@@ -32,7 +33,7 @@ export function TargetStage(props: {
   const delivery = useRouteDelivery();
   const focus = useRetryFocus();
   const entry = props.target.entry;
-  if (delivery && delivery.status !== "ready")
+  if (delivery?.status === "failed")
     return (
       <StageDelivery delivery={delivery} focus={focus} kind={entry.kind} />
     );

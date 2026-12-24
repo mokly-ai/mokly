@@ -9,8 +9,10 @@
  * While Inspect shows, a frame's page takes no input, the hold, until the
  * frame's mount is ready and the newest `inspect` call of that mount has
  * applied the state. A mount without the optional `inspect` takes input when
- * it is ready. The hold starts again with each new mount, such as after a
- * replacement, and holds a frame that has no mount, such as one whose mount
+ * it is ready. The hold also keeps a ready frame until it has its usage: while
+ * the entry's detail loads, its usage is pending, and an Inspect click would
+ * find no instance. The hold starts again with each new mount, such as after
+ * a replacement, and holds a frame that has no mount, such as one whose mount
  * a later load ended.
  */
 
@@ -48,14 +50,15 @@ export class ShellFrameInspectState {
 
   /**
    * Whether the page of the frame whose current session is `session` takes
-   * no input: while Inspect shows, until the session is ready and the newest
-   * call of its mount has applied the state. A frame without a session, such
-   * as one whose mount a later load ended, is held.
+   * no input: while Inspect shows, until the session is ready, its mount
+   * has applied its newest usage, which is not pending, and the newest call
+   * of its mount has applied the state. A frame without a session, such as
+   * one whose mount a later load ended, is held.
    */
   holds(session: ShellFrameSession | undefined): boolean {
     if (!this.shown()) return false;
     const mounted = session?.status === "ready" ? session.mounted : undefined;
-    if (!mounted) return true;
+    if (!session || !mounted || !usageApplied(session)) return true;
     if (!mounted.inspect) return false;
     const state = this.mounts.get(mounted);
     return !(state?.on === true && state.applied);
@@ -113,6 +116,15 @@ export class ShellFrameInspectState {
   private publish(): void {
     for (const listener of this.listeners) listener();
   }
+}
+
+/** Whether a session's mount has its usage: applied, and not pending. */
+export function usageApplied(session: ShellFrameSession): boolean {
+  return (
+    session.usage.status !== "pending" &&
+    (session.appliedUsageRevision ?? session.usageRevision) >=
+      session.usageRevision
+  );
 }
 
 /** The subscription of a frame outside a live shell, whose hold never changes. */
