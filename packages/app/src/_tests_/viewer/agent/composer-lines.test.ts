@@ -19,6 +19,8 @@ import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
 import { agentBranch, agentSession } from "../../data/agent-fixtures";
 import { project } from "../stage-view-fixtures";
 
+import { noContext } from "./context-fixture";
+
 /*
  * The lines over the reader's own composer, in a DOM: the line of a skipped
  * login, the reader's own with Replace, which opens the reader's Agents
@@ -70,6 +72,7 @@ function tabState(selected: string): AgentTabState {
     sendFrom: nothing,
     sendAgain: nothing,
     again: undefined,
+    context: noContext,
     refusal: undefined,
     sentKey: undefined,
   };

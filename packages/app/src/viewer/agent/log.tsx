@@ -18,11 +18,13 @@ import type {
   AgentSessionEvent,
 } from "../../data/agent-sessions";
 
+import { SentContext } from "./context";
 import { agentCopy, agentName, sandboxLines, stopLines } from "./copy";
 import { TurnFiles } from "./file-diff";
 import type { DiffRead } from "./file-diff";
 import { logEntries, turnTime, waitingSince } from "./log-model";
 import type { LogEntry, TurnView } from "./log-model";
+import type { SentMessage } from "./message-context";
 import { replyBlocks } from "./reply-blocks";
 import { offersRetry } from "./turn-retry";
 import { TurnWork } from "./work";
@@ -159,15 +161,20 @@ function Entry({
   readDiff,
 }: {
   entry: LogEntry;
-  onRetry: ((messages: readonly string[]) => void) | undefined;
+  onRetry: ((messages: readonly SentMessage[]) => void) | undefined;
   readDiff: TurnDiffRead | undefined;
 }) {
   switch (entry.kind) {
     case "prompt":
       return (
-        <AgentPrompt who={entry.who === "you" ? agentCopy.you : entry.who.name}>
-          {entry.body}
-        </AgentPrompt>
+        <>
+          <AgentPrompt
+            who={entry.who === "you" ? agentCopy.you : entry.who.name}
+          >
+            {entry.body}
+          </AgentPrompt>
+          <SentContext context={entry.context} />
+        </>
       );
     case "sandbox":
       return <AgentNote>{sandboxLines[entry.event.cause]}</AgentNote>;
@@ -206,7 +213,7 @@ export function SessionLog({
 }: {
   events: readonly AgentSessionEvent[];
   readerId: string;
-  onRetry: ((messages: readonly string[]) => void) | undefined;
+  onRetry: ((messages: readonly SentMessage[]) => void) | undefined;
   readDiff?: TurnDiffRead;
   /** Whether the session's activity says that a message waits or a turn runs. */
   waits?: boolean;
