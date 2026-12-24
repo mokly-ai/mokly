@@ -7,13 +7,27 @@ mod process_tree;
 mod unix {
     //! Unix ownership checks for live descendants and exited, unreaped roots.
 
+    #[cfg(target_os = "linux")]
+    use std::ffi::OsStr;
+    #[cfg(target_os = "linux")]
+    use std::io::{BufRead, BufReader};
     use std::mem::MaybeUninit;
+    #[cfg(target_os = "linux")]
+    use std::os::unix::ffi::OsStrExt;
+    #[cfg(target_os = "linux")]
+    use std::os::unix::fs::symlink;
+    #[cfg(target_os = "linux")]
+    use std::os::unix::process::CommandExt;
     use std::os::unix::process::ExitStatusExt;
     use std::process::Command;
+    #[cfg(target_os = "linux")]
+    use std::process::Stdio;
 
     use mokly_platform::processes::{ProcessGroup, ProcessGroups, SystemProcessGroups};
 
     use crate::process_tree::fixture::Tree;
+    #[cfg(target_os = "linux")]
+    use crate::process_tree::fixture::attach;
     use crate::process_tree::unix_helpers::run_helper;
     #[cfg(target_os = "linux")]
     use crate::process_tree::unix_status::parent;
@@ -87,6 +101,30 @@ mod unix {
         SystemProcessGroups.configure(&mut command).unwrap();
         let child = command.spawn().unwrap();
         let tree = SystemProcessGroups.attach(child).unwrap();
+        tree.kill().unwrap();
+        assert_eq!(tree.wait().unwrap().signal(), Some(libc::SIGKILL));
+    }
+
+    /// Linux names a process after its program file, whose name can hold any bytes.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_child_whose_name_is_not_utf8_attaches_and_stops() {
+        let directory = tempfile::tempdir().unwrap();
+        let program = directory.path().join(OsStr::from_bytes(b"shell-\xff"));
+        symlink("/bin/sh", &program).unwrap();
+        let mut command = Command::new(program);
+        command
+            .arg0("sh")
+            .args(["-c", "echo ready; read release"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped());
+        SystemProcessGroups.configure(&mut command).unwrap();
+        let mut child = command.spawn().unwrap();
+        let mut ready = String::new();
+        let read = BufReader::new(child.stdout.take().unwrap()).read_line(&mut ready);
+        let tree = attach(child);
+        assert!(read.is_ok(), "readiness failed: {read:?}");
+        assert_eq!(ready, "ready\n");
         tree.kill().unwrap();
         assert_eq!(tree.wait().unwrap().signal(), Some(libc::SIGKILL));
     }

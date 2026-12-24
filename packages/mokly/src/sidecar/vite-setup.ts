@@ -76,6 +76,7 @@ export async function viteSetup(
         ],
         lookup,
         css,
+        current,
         postcss,
         env,
         rebuild,
@@ -94,6 +95,7 @@ export async function viteSetup(
       ...setup,
       state,
       pluginReports,
+      stylesheetValues: css.values,
       watchEvents,
       ownedRebuildFiles: new Set<string>(),
     };
@@ -111,6 +113,7 @@ async function loadSetup(
   plugins: Plugin[],
   lookup: ViteLookup,
   css: ViteCssTransform,
+  current: () => ViteInputs,
   postcss: VitePostcssLookup,
   env: ViteEnv,
   rebuild: string[],
@@ -160,7 +163,7 @@ async function loadSetup(
         postcss.configure(vite, config);
         configureViteCss(config, lookup, css);
       },
-      (plugins) => hookViteCss(plugins, css),
+      (plugins) => hookViteCss(plugins, css, current),
     );
     return vite.createServer(resolved);
   });
@@ -177,6 +180,7 @@ async function loadSetup(
       ...env.storybookInputs,
     ],
     env,
+    root: folders.root,
     rebuild,
     postcss,
   };

@@ -123,8 +123,7 @@ islands that make the parts below move.
   the hero, and 88px below it under 1100px and on mobile. A third project
   starts a second row. Mobile has one column. Each card is a `surface` frame
   with a 2px radius, a `border` ring and `shadow.medium`, labelled with its
-  address in `mono`. The first card is the selected frame, with corner
-  handles. Hovering a card draws a `signal` ring, sets its label in
+  address in `mono`. Hovering a card draws a `signal` ring, sets its label in
   `signalDeep` and moves the arrow 3px. A focused card draws the focus glow
   outside its ring.
 - Picture: the top of the card, at the 16:10 ratio of the captured window,

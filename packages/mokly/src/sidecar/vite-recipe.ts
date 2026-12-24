@@ -61,6 +61,7 @@ export function viteRecipe(
           folder: plan.setup.key,
           roots: plan.roots,
           renderers: compile.renderers,
+          rootModules: compile.rootModules,
           fetches: compile.recipe.modules,
           declaredExports: compile.declaredExports,
           importResolutions: compile.importResolutions,
@@ -101,6 +102,7 @@ export function viteRecipe(
           metadataInputs,
           storybookSetups,
           ...Object.entries(previews),
+          graphs.map(({ compile }) => compile.rootModules),
           storybook?.peers,
           toolchain,
           runtimeKey,
@@ -127,6 +129,10 @@ export function viteRecipe(
     peers: { ...require.snapshot(), ...input.peers },
     ...(storybook && { storybookReact: storybook.peers }),
     ...(Object.keys(previews).length && { storybookPreviews: previews }),
+    ...(!folderGraphs &&
+      Object.keys(first.compile.rootModules).length && {
+        rootModules: first.compile.rootModules,
+      }),
     unmappedDependencyDirectories: [
       ...new Set([
         ...graphs.flatMap(({ compile }) => [...compile.unmapped]),
@@ -149,12 +155,17 @@ function graphInventory(graphs: CompiledViteGraph[]): Module[] {
       const previous = modules.get(module.path);
       if (previous && previous.digest !== module.digest)
         throw new Error(`${module.path} changed during Vite compilation`);
+      const values = new Set([
+        ...(previous?.valueImports ?? []),
+        ...(module.valueImports ?? []),
+      ]);
       modules.set(
         module.path,
         previous
           ? {
               ...previous,
               imports: [...new Set([...previous.imports, ...module.imports])],
+              ...(values.size > 0 && { valueImports: [...values] }),
               ...((previous.importedAsset || module.importedAsset) && {
                 importedAsset: true,
               }),

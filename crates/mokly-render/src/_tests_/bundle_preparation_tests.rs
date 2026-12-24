@@ -75,6 +75,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                             reply.generation = if *count == 1 { "old" } else { "new" }.into();
                             reply.modules = vec![Module {
                                 package_import: None,
+                                value_imports: None,
                                 path: "renderer.ts".into(),
                                 imports: vec!["theme.module.css".into()],
                                 digest: None,
@@ -152,6 +153,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
         let previous = result(None, evidence());
         let state = Arc::new(BundleState {
             plugin_sources: Vec::new(),
+            value_imports: Default::default(),
             package_imports: Default::default(),
             persistence_identity: None,
             repository: config.repo_root.clone(),
@@ -173,6 +175,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
             }),
             definitions: definitions(),
             modules: BTreeMap::from([("renderer.ts".into(), vec!["theme.module.css".into()])]),
+            root_modules: BTreeMap::from([("renderer.ts".into(), "renderer.ts".into())]),
             folder_graphs: Default::default(),
             module_digests: BTreeMap::new(),
             imported_assets: Default::default(),

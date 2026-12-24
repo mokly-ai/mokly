@@ -4,13 +4,12 @@
    element that carries `data-color-scheme`. */
 
 /* The open cloud is the anchor of its status, whose end edge stands on the
-   cloud's end edge, wherever History's label moves it. */
+   cloud's end edge. */
 [data-color-scheme] .fo-cloud-open {
   anchor-name: --fo-cloud-open;
 }
-/* A browser without anchor positioning keeps the offset of the cloud on a bar
-   where History draws its clock alone: History's clock, Share and the avatar
-   follow it. */
+/* A browser without anchor positioning keeps the offset of the cloud
+   from the bar's end: History, Share and the avatar follow it. */
 [data-color-scheme] .fo-cloud-layer.fo-full-bar-only {
   inset-inline-end: calc(var(--fo-canvas-bar-end) + 8.8125rem);
 }

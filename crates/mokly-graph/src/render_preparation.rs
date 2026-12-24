@@ -36,11 +36,9 @@ pub(crate) struct Prepared<'a> {
     /// The Storybook folder of each story module, from the part of its file.
     stories: BTreeMap<&'a str, Option<&'a str>>,
     previews: BTreeMap<&'a str, Preview>,
-    /// The renderer of the part of each entry module.
-    renderers: &'a BTreeMap<String, String>,
-    /// The renderers that the graph names, and those that it does not name.
-    named_renderers: BTreeSet<&'a str>,
-    unnamed_renderers: BTreeSet<&'a str>,
+    /// The renderer of the part of each entry module, by the name that the graph gives
+    /// it, or none when the graph does not name it.
+    renderers: BTreeMap<&'a str, Option<&'a str>>,
 }
 
 impl<'a> Prepared<'a> {
@@ -77,6 +75,7 @@ impl<'a> Prepared<'a> {
             .collect();
         let mut records = module_records(
             graph,
+            &generation.value_imports,
             &generation.module_digests,
             &generation.class_map_digests,
             &generation.preview_stylesheet_digests,
@@ -105,11 +104,18 @@ impl<'a> Prepared<'a> {
         } else {
             to_vec(&(shared, shared_stories))?
         });
-        let (named_renderers, unnamed_renderers) = inputs
+        let renderers = inputs
             .renderers
-            .values()
-            .map(String::as_str)
-            .partition(|renderer| graph.contains_key(*renderer));
+            .iter()
+            .map(|(module, renderer)| {
+                let named = generation
+                    .root_modules
+                    .get(renderer)
+                    .map(String::as_str)
+                    .filter(|name| graph.contains_key(*name));
+                (module.as_str(), named)
+            })
+            .collect();
         let mut exporters = BTreeSet::new();
         for (handle, binding) in inputs.bindings {
             let exporter = handle_module(graph, handle);
@@ -137,15 +143,13 @@ impl<'a> Prepared<'a> {
             exporters,
             stories,
             previews,
-            renderers: inputs.renderers,
-            named_renderers,
-            unnamed_renderers,
+            renderers,
         })
     }
 
     /// Each renderer closure is calculated once, even for the modules of several parts.
-    pub(crate) fn named_renderers(&self) -> impl Iterator<Item = &'a str> + '_ {
-        self.named_renderers.iter().copied()
+    pub(crate) fn named_renderers(&self) -> BTreeSet<&'a str> {
+        self.renderers.values().copied().flatten().collect()
     }
 
     /// Each named preview closure is calculated once, even for several stories.
@@ -165,9 +169,9 @@ impl<'a> Prepared<'a> {
                     Some(Preview::Named(path)) => Common::Preview(Some(path)),
                     Some(Preview::Unnamed) => return None,
                 },
-                None => match self.renderers.get(module).map(String::as_str) {
-                    Some(renderer) if self.unnamed_renderers.contains(renderer) => return None,
-                    renderer => Common::Renderer(renderer),
+                None => match self.renderers.get(module) {
+                    Some(None) => return None,
+                    renderer => Common::Renderer(renderer.copied().flatten()),
                 },
             };
             Some((module, common))
@@ -256,6 +260,7 @@ pub(crate) fn folder_story_registrations(
         }
         let records = module_records(
             &graph.modules,
+            &graph.value_imports,
             &graph.module_digests,
             &graph.class_map_digests,
             &graph.preview_stylesheet_digests,

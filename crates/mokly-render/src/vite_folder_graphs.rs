@@ -8,7 +8,7 @@ use mokly_catalogue::render_sources::{
 use mokly_sidecar::results;
 use mokly_sidecar::vite_folder_graph::ViteRendererState;
 
-use crate::bundle_attempt::selected_previews;
+use crate::bundle_attempt::{selected_previews, value_imports};
 use crate::bundle_styles::BundleStyles;
 use crate::definition_handle;
 use crate::render_environment::{class_digests, resolution};
@@ -38,11 +38,13 @@ pub(crate) fn graphs(result: &results::Bundle) -> Vec<JavaScriptFolderGraph> {
                     (module.clone(), state)
                 })
                 .collect(),
+            root_modules: graph.root_modules.clone(),
             modules: graph
                 .module_graph
                 .iter()
                 .map(|module| (module.path.clone(), module.imports.clone()))
                 .collect(),
+            value_imports: value_imports(&graph.module_graph),
             module_digests: graph
                 .module_graph
                 .iter()

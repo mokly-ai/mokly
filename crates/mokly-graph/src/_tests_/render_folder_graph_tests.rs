@@ -15,9 +15,11 @@ const STORY_HANDLE: &str = "badge.stories.tsx#default";
 
 fn folder(folder: &str, root: &str, target: &str, css: &str) -> JavaScriptFolderGraph {
     JavaScriptFolderGraph {
+        value_imports: BTreeMap::new(),
         folder: folder.into(),
         roots: [root.to_owned()].into(),
         renderers: BTreeMap::new(),
+        root_modules: BTreeMap::new(),
         modules: [
             (root.into(), vec!["shared.ts".into()]),
             (

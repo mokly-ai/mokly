@@ -3,6 +3,7 @@ import path from "node:path";
 
 import type { ViteImportResolution } from "../generated/sidecar/ViteImportResolution.js";
 
+import { rootModules } from "./bundle-entry.js";
 import type { entryModule } from "./bundle-entry.js";
 import { namePreviews } from "./storybook-folders.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
@@ -32,24 +33,26 @@ export async function compileViteGraph(
 ) {
   const { paths } = input;
   for (const file of entry.previews.values()) paths.addConfigured(file);
+  const imports = new Map<string, ViteImports>();
   const importers = input.lookup.configuredTargets.takeChanged(paths);
   invalidateViteImporters(setup.server, importers);
   for (const importer of importers) input.resolutions.delete(importer);
   const { recipe, children, mocks, renderers } = await withViteConfigResolution(
     input.lookup,
     async () => {
+      await setup.stylesheetValues.refresh(setup.server.environments.ssr!);
       const mocks = await prepareStorybookMocks(
         setup.server.environments.ssr!,
         input,
         entry.previewProbe,
       );
-      const imports = new Map<string, ViteImports>();
       const fetch = createViteFetch(
         setup.server,
         input,
         imports,
         version,
         setup.pluginReports,
+        setup.stylesheetValues,
         setup.snapshot?.files,
         entry.deferred,
       );
@@ -76,6 +79,7 @@ export async function compileViteGraph(
     paths,
     input.files,
     input.entryImports,
+    (id) => imports.get(id)?.reads ?? [],
     mocks?.codeSources,
   );
   await verifyViteInputs(input);
@@ -114,6 +118,7 @@ export async function compileViteGraph(
     setupDigest,
     pluginSources,
     previews: namePreviews(paths.sourceRoot, entry.previewProbe, entryModules),
+    rootModules: rootModules(paths.sourceRoot, entry.inputPaths, entryModules),
     sources: Object.fromEntries(
       [...entry.inputPaths].map(([name, file]) => [
         name,

@@ -1,6 +1,6 @@
 //! Independent paired-view inputs without resource memo or parsed CSS access.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -32,6 +32,8 @@ pub(crate) struct PreparedView {
     pub(crate) resources: Resources,
     /// Base and head root matching arenas.
     pub(crate) trees: [Option<Arc<MatchTree>>; 2],
+    /// Ignore regions that hide their content on both sides.
+    pub(crate) ignored: BTreeSet<String>,
     /// Independent material for a paired view whose entry did not move.
     pub(crate) material: Option<MaterialComparison>,
     /// Exact bytes and retained metadata are equal, with no path projection changes.

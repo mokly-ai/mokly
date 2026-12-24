@@ -53,6 +53,14 @@ test("each listed project is one link to its address in the application, in the 
       1,
     ]),
   );
+  assert.deepEqual(
+    cards.map((card) => [
+      byClass(card, "site-frame-name--selected").length,
+      byClass(card, "site-sel").length,
+    ]),
+    GALLERY_PROJECTS.map(() => [0, 0]),
+    "no frame is selected at rest",
+  );
   assert.deepEqual(namedLinks(one(main, "site-gallery-add")), [
     ["hello@mokly.ai", "mailto:hello@mokly.ai"],
   ]);

@@ -92,7 +92,7 @@ async function saveAttempt(
   await writeBuildRecord(artifact, record);
 }
 
-test("a complete uploaded set writes its matching earlier manifest without another upload", async (context) => {
+test("a complete uploaded set writes its matching earlier manifest without another upload, also when the rebuild is incomplete", async (context) => {
   const directory = await historyDirectory(context);
   await saveAttempt(directory, 1, { ...previousBuild, assets: rebuilt });
   await saveAttempt(directory, 2, previousBuild);
@@ -104,7 +104,7 @@ test("a complete uploaded set writes its matching earlier manifest without anoth
   const log = context.mock.method(console, "log", () => {});
   await writeReleaseManifest(
     directory,
-    await publishRelease(rebuilt, publisher, github, identity, () =>
+    await publishRelease(rebuilt.slice(0, 2), publisher, github, identity, () =>
       readEarlierBuildRecords(directory, identity.platform, "3"),
     ),
   );
@@ -165,7 +165,7 @@ const rejectedAssets: [string, (assets: GitHubAsset[]) => void, RegExp][] = [
         size: 12,
         state: "uploaded",
       }),
-    /without a complete linux inventory/,
+    /outside the fixed release files: Mokly-linux-extra\.deb\./,
   ],
 ];
 

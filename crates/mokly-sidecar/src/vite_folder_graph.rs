@@ -22,6 +22,9 @@ pub struct ViteFolderGraph {
     /// repository-relative renderer module that the parts name. A renderer that
     /// the graph does not defer has no state.
     pub renderers: BTreeMap<String, ViteRendererState>,
+    /// Graph name of each root and of each ready renderer, by its repository-relative
+    /// path.
+    pub root_modules: BTreeMap<String, String>,
     /// Each fetch indexed by the requested URL and importer.
     pub fetches: Vec<ViteModuleFetch>,
     /// Local export declarations, indexed by transformed module id.

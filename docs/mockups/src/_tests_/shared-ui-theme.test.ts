@@ -174,6 +174,18 @@ test("dark presets, type roles, static focus and header radius survive theme der
   assert.notDeepEqual(sharedUiThemes.dark.charts, sharedUiThemes.light.charts);
 });
 
+test("every overlay lays the Overlay scrim, with no hue in dark, in both families", () => {
+  const scrims = {
+    light: "rgba(18, 18, 20, 0.24)",
+    dark: "rgba(17, 17, 19, 0.6)",
+  } as const;
+  for (const scheme of ["light", "dark"] as const)
+    for (const palette of paletteRoles) {
+      assert.equal(paletteUiTheme(scheme, palette).scrim, scrims[scheme]);
+      assert.equal(staticUiTheme(scheme, palette).scrim, scrims[scheme]);
+    }
+});
+
 test("each retained palette derives its surfaces and control geometry", () => {
   const expected = {
     default: { md: 8, lg: 10 },
@@ -209,7 +221,7 @@ test("primary action themes keep the resting fill on hover in both families and 
 test("a quiet Button on the muted surface hovers on the ink at 5% and presses on it at 7%", () => {
   // The Canvas ink over `surfaceMuted`, mixed by hand in sRGB.
   const washes = {
-    light: { soft: "#ebedea", bg2: "#e7e8e5" },
+    light: { soft: "#eeeeef", bg2: "#eaeaea" },
     dark: { soft: "#212123", bg2: "#262627" },
   } as const;
   for (const scheme of ["light", "dark"] as const) {

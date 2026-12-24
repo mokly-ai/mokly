@@ -37,6 +37,7 @@ fn fixture() -> (State, Slot) {
         "g".into(),
         vec![Module {
             package_import: None,
+            value_imports: None,
             digest: Some("digest".into()),
             imported_asset: None,
             path: "entry.ts".into(),
@@ -66,6 +67,7 @@ fn fixture() -> (State, Slot) {
             peers: BTreeMap::new(),
             storybook_react: Default::default(),
             storybook_previews: Default::default(),
+            root_modules: Default::default(),
             inputs: BTreeMap::new(),
             metadata_inputs: BTreeMap::new(),
             input_directories: BTreeMap::new(),

@@ -63,14 +63,15 @@ impl RenderedMoves<'_> {
                     .document
                     .as_ref()
                     .expect("the graph composes a document for every current page plan");
+                let ignored = material::paired_ignores([Some(&before.tree), Some(&after.tree)]);
                 let (left, right) = view_material::projections(
                     before,
                     after,
-                    before_route,
-                    after_route,
+                    [before_route, after_route],
                     paths,
                     &BTreeMap::new(),
                     &self.transparent,
+                    &ignored,
                 );
                 Ok(Some(MoveLines {
                     before: move_text::page(&material::canonical(&before.tree, &left)),

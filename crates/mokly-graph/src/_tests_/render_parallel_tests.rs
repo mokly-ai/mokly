@@ -43,6 +43,7 @@ impl Fixture {
         ];
         let mut generation = JavaScriptGeneration {
             environment: "environment".into(),
+            root_modules: BTreeMap::from([(RENDERER.into(), RENDERER.into())]),
             storybook_previews: BTreeMap::from([(
                 ".storybook".into(),
                 Some(".storybook/preview.js".into()),

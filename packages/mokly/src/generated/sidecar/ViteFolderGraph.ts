@@ -24,6 +24,11 @@ roots: Array<string>,
  */
 renderers: { [key in string]: ViteRendererState },
 /**
+ * Graph name of each root and of each ready renderer, by its repository-relative
+ * path.
+ */
+rootModules: { [key in string]: string },
+/**
  * Each fetch indexed by the requested URL and importer.
  */
 fetches: Array<ViteModuleFetch>,

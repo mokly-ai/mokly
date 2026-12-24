@@ -26,7 +26,7 @@ calls the matching and attribution functions for Changes.
 `Compiler` implements `dyn StylesheetBundler`. It receives `dyn SourceTree`,
 `dyn ImportResolver`, and `dyn CssProcessor`. `IdentityProcessor` handles a
 catalogue without consumer plugins. A sidecar adapter implements the same
-processor boundary for PostCSS. It receives the renderer exclusion set and
+processor boundary for PostCSS. It receives the stylesheets that earlier roots delivered and
 returns plugin provenance and directory watch recipes beside the transformed
 text. The graph protects those inputs and reports plugin-specific recovery
 actions. Selected dependency roots keep their logical `node_modules` names.
@@ -156,7 +156,8 @@ a lookup. Its eviction changes work only.
 
 Opaque assets use `Bundle.assets` records with logical paths, confined source
 identities, SHA-256 digests, and input aliases. `Bundle.inputs` retains parsed
-CSS only. The graph checks asset streams against these digests at delivery.
+CSS only, under each link name and physical name of a file. `Bundle.delivered`
+holds the one path under which the CSS holds each stylesheet. The graph checks asset streams against these digests at delivery.
 CSS `url()` accepts only the stylesheet asset types. JavaScript imports also
 accept additional types for images, media, and documents.
 Stylesheet delivery and document asset tokens share the portable path rule.
@@ -214,6 +215,10 @@ also fails when that exception no longer differs.
 - [`src/vite.rs`](./src/vite.rs) defines `Transform`, the boundary that
   supplies Vite's result for one stylesheet, and `bundle`, which validates and
   delivers the transformed stylesheets of one root.
+- [`src/delivery_record.rs`](./src/delivery_record.rs) defines
+  `DeliveryRecord`, the stylesheets that earlier roots delivered and that a
+  `StylesheetRoot` excludes. It holds a plain stylesheet by its physical file
+  and a CSS Module by the path of its class map.
 - [`src/types.rs`](./src/types.rs) defines the `StylesheetBundler` and
   `CssProcessor` boundaries and the `StylesheetRoot` and `Bundle` records.
   `StylesheetRoot::postcss` names the PostCSS module of the owner part of a

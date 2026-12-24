@@ -172,19 +172,22 @@ impl MoveEvidence for RenderedMoves<'_> {
             resources.aliases = aliases(&resources.before, &resources.after, self.memo.as_ref())?;
             let before_source = namespace::generated(&left_plan.route);
             let after_source = namespace::generated(&right_plan.route);
+            let ignored =
+                material::paired_ignores([Some(&left_document.tree), Some(&right_document.tree)]);
             let comparison = view_material::compare(
                 left_document,
                 right_document,
-                &before_source,
-                &after_source,
+                [&before_source, &after_source],
                 paths,
                 &resources.aliases,
                 &self.transparent,
+                &ignored,
             );
             let owned = owned_styles::compare_move(
                 [&left_document.tree, &right_document.tree],
                 [&before_source, &after_source],
                 &style_paths,
+                &ignored,
                 self.memo.as_ref(),
             )?;
             let owner = matches!(after.content, EntryContent::Component { .. }).then_some(

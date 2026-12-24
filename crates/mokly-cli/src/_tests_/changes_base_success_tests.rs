@@ -117,6 +117,7 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
                     peers: BTreeMap::new(),
                     storybook_react: Default::default(),
                     storybook_previews: Default::default(),
+                    root_modules: Default::default(),
                     inputs: BTreeMap::new(),
                     metadata_inputs: BTreeMap::new(),
                     input_directories: BTreeMap::new(),
@@ -126,6 +127,7 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
                 generation: "base-bundle".into(),
                 modules: vec![Module {
                     package_import: None,
+                    value_imports: None,
                     path: "specs/card.mockup.ts".into(),
                     imports: Vec::new(),
                     digest: Some("source".into()),

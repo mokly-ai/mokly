@@ -35,17 +35,22 @@ pub(crate) enum SourceOrigin {
 }
 
 impl SideTree {
-    fn mapped(&self, path: &Path) -> Option<(PathBuf, PathBuf, PathBuf)> {
+    /// The folder that holds the installations of importer directories by their
+    /// repository-relative paths.
+    pub(crate) fn installation(&self) -> &Path {
+        self._base
+            .as_ref()
+            .and_then(|base| base.dependencies.node_modules.parent())
+            .unwrap_or(&self.root)
+    }
+
+    pub(crate) fn mapped(&self, path: &Path) -> Option<(PathBuf, PathBuf, PathBuf)> {
         let relative = path.strip_prefix(&self.root).ok()?;
         let text = relative.to_string_lossy().replace('\\', "/");
         let text = text.strip_prefix(INSTALLED_INPUT_PREFIX).unwrap_or(&text);
         if !text.starts_with("node_modules/") && text != "node_modules" {
             let directory = dependency_directory(text)?;
-            let root = self
-                ._base
-                .as_ref()
-                .and_then(|base| base.dependencies.node_modules.parent())
-                .unwrap_or(&self.root);
+            let root = self.installation();
             return Some((root.join(directory), root.join(text), relative.to_owned()));
         }
         let rest = if text == "node_modules" {
@@ -66,7 +71,7 @@ impl SideTree {
         Some((root.clone(), root.join(rest), relative.to_owned()))
     }
 
-    fn source(&self, path: &Path) -> Result<Option<(PathBuf, Node)>> {
+    pub(crate) fn source(&self, path: &Path) -> Result<Option<(PathBuf, Node)>> {
         if let Some(source) = source_paths::repository_input(&self.root, path) {
             return Ok(self.sources.project(&source)?.map(|node| (source, node)));
         }
@@ -84,7 +89,7 @@ impl SideTree {
         )
     }
 
-    fn source_alias(&self, identity: &Path) -> Option<PathBuf> {
+    pub(crate) fn source_alias(&self, identity: &Path) -> Option<PathBuf> {
         if self
             .dependency_roots
             .iter()
@@ -246,7 +251,9 @@ impl SourceTree for SideTree {
         node.identity = self.root.join(relative);
         Ok(Some(node))
     }
-
+    fn physical(&self, path: &Path) -> Result<Option<PathBuf>> {
+        self.physical_file(path)
+    }
     fn children(&self, path: &Path) -> Result<Vec<Child>> {
         let (tree, physical, _) = self.selected(path)?;
         tree.children(&physical)

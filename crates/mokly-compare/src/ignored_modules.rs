@@ -172,14 +172,20 @@ fn repository_path(path: &str) -> Option<RepoPath> {
 
 fn loaded_paths<'a>(imports: &ModuleImports<'a>) -> BTreeMap<&'a str, ImportKind> {
     let javascript = imports.javascript.into_iter().flat_map(|generation| {
-        generation.modules.values().flatten().map(|path| {
-            let kind = if generation.package_imports.contains(path) {
-                ImportKind::Package
-            } else {
-                ImportKind::File
-            };
-            (path, kind)
-        })
+        let values = generation.value_imports.values().flatten();
+        generation
+            .modules
+            .values()
+            .flatten()
+            .chain(values)
+            .map(|path| {
+                let kind = if generation.package_imports.contains(path) {
+                    ImportKind::Package
+                } else {
+                    ImportKind::File
+                };
+                (path, kind)
+            })
     });
     let stylesheets = imports
         .stylesheet_inputs

@@ -18,6 +18,7 @@ pub(crate) struct InputStamp {
     pub(crate) files: BTreeMap<PathBuf, Option<String>>,
     pub(crate) unretained: BTreeMap<PathBuf, Option<String>>,
     pub(crate) projections: BTreeMap<PathBuf, Option<Option<Node>>>,
+    pub(crate) physical: BTreeMap<PathBuf, Option<Option<PathBuf>>>,
     pub(crate) assets: BTreeMap<PathBuf, Option<(Node, String)>>,
     pub(crate) identities: BTreeMap<PathBuf, Option<(Node, String)>>,
     pub(crate) directories: BTreeMap<(PathBuf, String), Option<Vec<PathBuf>>>,
@@ -109,7 +110,15 @@ impl InputStamp {
                     + file.as_ref().map_or(0, PathBuf::capacity)
             })
             .sum();
-        (files + directories + memberships + assets + projections + vite_env + previews)
+        let physical: usize = self
+            .physical
+            .iter()
+            .map(|(path, file)| {
+                let file_bytes = file.iter().flatten().map(PathBuf::capacity).sum::<usize>();
+                size_of_val(path) + path.capacity() + size_of_val(file) + file_bytes
+            })
+            .sum();
+        (files + directories + memberships + assets + projections + physical + vite_env + previews)
             .saturating_mul(2)
     }
 
@@ -154,6 +163,7 @@ impl InputStamp {
             files,
             unretained,
             projections,
+            physical,
             assets,
             identities,
             directories,
@@ -176,6 +186,9 @@ impl InputStamp {
             && projections
                 .iter()
                 .all(|(path, node)| tree.project(path).ok() == *node)
+            && physical
+                .iter()
+                .all(|(path, file)| tree.physical(path).ok() == *file)
             && memberships
                 .iter()
                 .all(|(path, names)| membership(tree, path) == *names)

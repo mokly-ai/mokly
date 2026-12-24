@@ -97,22 +97,23 @@ export type Palette = {
 
 /**
  * Canvas, the look of a design file: a dot-grid canvas, white frames with
- * hairlines, near-black ink, one signal green, and Geist with Geist Mono. The
- * dark scheme uses neutral graphite with a lighter signal green. Filled
- * buttons keep the same green fill and white label in both schemes.
+ * hairlines, near-black ink, one signal green, and Geist with Geist Mono. Both
+ * schemes take their surfaces, text and lines from one family of neutral
+ * greys, and the dark scheme takes a lighter signal green. Filled buttons keep
+ * the same green fill and white label in both schemes.
  */
 const canvas: Palette = {
   light: {
-    background: "#f1f2ee",
-    dot: "#c9cec5",
+    background: "#f4f4f5",
+    dot: "#cfcfd4",
     surface: "#ffffff",
     surfaceRaised: "#ffffff",
-    surfaceMuted: "#f7f8f5",
-    text: "#0d1410",
-    textSecondary: "#434c46",
-    textMuted: "#626a64",
-    border: "#e1e4de",
-    borderStrong: "#626a64",
+    surfaceMuted: "#fafafa",
+    text: "#121214",
+    textSecondary: "#3f3f46",
+    textMuted: "#63636b",
+    border: "#e4e4e7",
+    borderStrong: "#63636b",
     signal: "#12b76a",
     onSignal: "#04130b",
     signalSoft: "#e3f6ec",

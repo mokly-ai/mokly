@@ -6,13 +6,9 @@ use std::sync::Arc;
 use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
 use mokly_catalogue::definition_provider::DefinitionProvider;
 use mokly_model::material::digest;
-use mokly_sidecar::compiled::{
-    CompiledGeneration, PhysicalInput, ReuseEvidence, UncapturedEvidence,
-};
-use mokly_sidecar::definitions::Definitions;
+use mokly_sidecar::compiled::{PhysicalInput, ReuseEvidence, UncapturedEvidence};
 use mokly_sidecar::methods::{BundleCapture, Call};
 use mokly_sidecar::pool::PoolMock;
-use mokly_sidecar::results;
 use mokly_sidecar::wire::MethodResult;
 use mokly_source_interface::tree::{Child, FileKind, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
@@ -24,51 +20,7 @@ use crate::physical_inputs::PhysicalInputsMock;
 use crate::runtime::Runtime;
 use crate::{bundle_inputs, render_environment};
 
-pub(super) fn definitions() -> Definitions {
-    Definitions {
-        screens: vec![],
-        pages: vec![],
-        use_cases: vec![],
-        folders: vec![],
-        components: vec![],
-        stories: vec![],
-        story_registrations: None,
-        diagnostics: vec![],
-    }
-}
-
-fn fresh() -> results::Bundle {
-    results::Bundle {
-        plan: None,
-        generation: "fresh".into(),
-        epoch: 9,
-        already_described: false,
-        cache: None,
-        compile_count: 1,
-        modules: Default::default(),
-        unmapped_dependency_directories: None,
-        compiled: Arc::new(CompiledGeneration {
-            toolchain: "fixture".into(),
-            metadata_identity: None,
-            reuse_evidence: Arc::new(evidence("captured")),
-            identity: "fresh".into(),
-            code: String::new(),
-            vite: None,
-            runtime_key: "fresh".into(),
-            dependency_roots: vec![],
-            css_modules: vec![],
-            sources: BTreeMap::new(),
-            peers: BTreeMap::new(),
-            storybook_react: Default::default(),
-            storybook_previews: Default::default(),
-            inputs: BTreeMap::new(),
-            metadata_inputs: BTreeMap::new(),
-            input_directories: BTreeMap::new(),
-            metadata_directories: BTreeMap::new(),
-            unmapped_dependency_directories: None,
-        }),
-    }
-}
+use super::bundle_reuse_support::{definitions, fresh};
 
 fn evidence(kind: &str) -> ReuseEvidence {
     ReuseEvidence {
@@ -94,7 +46,9 @@ pub(super) fn pool(capture: BundleCapture, expected: &str) -> Unimock {
                 .each_call(matching!(_))
                 .answers(&|_, call| {
                     Ok(match call {
-                        Call::Bundle(_) => MethodResult::Bundle(Box::new(fresh())),
+                        Call::Bundle(_) => {
+                            MethodResult::Bundle(Box::new(fresh(evidence("captured"))))
+                        }
                         Call::Describe(_) => MethodResult::Definitions(definitions()),
                         Call::CssModules(_) => MethodResult::Empty,
                         _ => panic!("unexpected request"),
@@ -254,7 +208,9 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
                 definitions: definitions(),
                 modules: BTreeMap::from([("entry.ts".into(), vec![])]),
                 plugin_sources: Vec::new(),
+                value_imports: Default::default(),
                 package_imports: Default::default(),
+                root_modules: BTreeMap::new(),
                 folder_graphs: Default::default(),
                 module_digests: BTreeMap::new(),
                 imported_assets: Default::default(),

@@ -108,6 +108,7 @@ fn a_short_reply_keeps_the_shared_disk_recipe_graph_and_pool_metadata() {
             params(),
             vec![Module {
                 package_import: None,
+                value_imports: None,
                 path: "entry.ts".into(),
                 digest: Some("entry-digest".into()),
                 imports: vec!["shared.ts".into()],

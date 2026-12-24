@@ -1,4 +1,4 @@
-//! The process default for temporary files when `TMPDIR` is set but empty.
+//! The process default for temporary files when `TMPDIR` is set but not absolute.
 
 use std::env;
 use std::ffi::OsStr;
@@ -6,12 +6,12 @@ use std::ffi::OsStr;
 use std::ffi::OsString;
 #[cfg(target_os = "macos")]
 use std::os::unix::ffi::OsStringExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Keep the scratch files of every command out of the working directory.
 ///
-/// Rust reads an empty `TMPDIR` as an empty path, which `tempfile` resolves in the
-/// working directory. In that case, set the `tempfile` default to the directory that
+/// Rust returns an empty or relative `TMPDIR` unchanged, and `tempfile` resolves it in
+/// the working directory. In that case, set the `tempfile` default to the directory that
 /// Rust uses when `TMPDIR` is not set. Only the first call in a process has an effect.
 pub fn configure() {
     if let Some(root) = default_override(env::var_os("TMPDIR").as_deref(), unset_root) {
@@ -20,7 +20,9 @@ pub fn configure() {
 }
 
 fn default_override(tmpdir: Option<&OsStr>, unset_root: fn() -> PathBuf) -> Option<PathBuf> {
-    tmpdir.is_some_and(OsStr::is_empty).then(unset_root)
+    tmpdir
+        .is_some_and(|value| !Path::new(value).is_absolute())
+        .then(unset_root)
 }
 
 #[cfg(not(target_os = "macos"))]

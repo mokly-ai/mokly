@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -17,6 +18,8 @@ export interface BrowserHost {
 
 export interface ServeBrowserHost extends BrowserHost {
   readonly binaryPid: number;
+  /** Wait until the process chain exits by itself; the signal bounds the wait. */
+  exited(signal: AbortSignal): Promise<void>;
 }
 
 /** Use the same browser tests with Serve or a plain, already-built site. */
@@ -69,6 +72,11 @@ export async function serveHost(
         );
         assert.equal(binaries.length, 1);
         return binaries[0]!.pid;
+      },
+      async exited(signal) {
+        const { child } = server;
+        if (child.exitCode === null && child.signalCode === null)
+          await once(child, "exit", { signal });
       },
     };
   } catch (error) {

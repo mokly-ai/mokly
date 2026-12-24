@@ -18,7 +18,8 @@ use crate::physical_inputs::PhysicalInputsMock;
 use crate::runtime::Runtime;
 use crate::{bundle_inputs, render_environment};
 
-use super::bundle_reuse_tests::{definitions, pool};
+use super::bundle_reuse_support::definitions;
+use super::bundle_reuse_tests::pool;
 
 #[test]
 fn folder_file_changes_reject_a_retained_marked_generation() {
@@ -71,6 +72,7 @@ fn folder_file_changes_reject_a_retained_marked_generation() {
                 .unwrap();
         let retained = Arc::new(BundleState {
             plugin_sources: Vec::new(),
+            value_imports: Default::default(),
             package_imports: Default::default(),
             persistence_identity: None,
             repository: "/repo".into(),
@@ -86,6 +88,7 @@ fn folder_file_changes_reject_a_retained_marked_generation() {
             }),
             definitions: definitions(),
             modules: BTreeMap::from([("entry.ts".into(), vec![])]),
+            root_modules: BTreeMap::new(),
             folder_graphs: Default::default(),
             module_digests: BTreeMap::new(),
             imported_assets: Default::default(),

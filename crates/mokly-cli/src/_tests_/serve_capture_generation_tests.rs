@@ -211,6 +211,7 @@ impl StylesheetWorker for Threads {
             inputs: Default::default(),
             imported_by: Default::default(),
             repository_aliases: Default::default(),
+            delivered: Default::default(),
             dependency_digests: Default::default(),
             plugin_inputs: Default::default(),
             directories: Vec::new(),

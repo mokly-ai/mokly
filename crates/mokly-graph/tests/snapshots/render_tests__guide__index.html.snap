@@ -28,10 +28,10 @@ expression: "String::from_utf8(artifact.bytes.clone()).unwrap()"
    in the inlined stylesheet, reads them. A dark document states its colour
    scheme in the style of its root. */
 html {
-  --document-bg: #f1f2ee;
+  --document-bg: #f4f4f5;
   --document-surface: #ffffff;
-  --document-ink: #0d1410;
-  --document-border: #e1e4de;
+  --document-ink: #121214;
+  --document-border: #e4e4e7;
   --document-accent: #067a45;
   --document-sans:
     "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

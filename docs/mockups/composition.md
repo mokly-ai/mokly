@@ -30,8 +30,8 @@ settings rail and the stage, `viewer.css` the stage cards and what a panel
 holds, `viewer-bar.css`, which `viewer.css` imports, the viewer root as the
 bar's container with the window insets that it gives the package bar, both
 compositions of the top bar with the centre's caps and the pill's label widths,
-its one switch width, the label rule of History and the application's
-probes, `viewer-controls.css`, which `viewer.css` imports too, the
+its one switch width and the application's
+probe, `viewer-controls.css`, which `viewer.css` imports too, the
 bar's publication pill, the reader's avatar and the account control,
 `viewer-depiction.css`, which only the drawing's module imports, its sample
 screen and the screenshot of its hero that a message attaches, `overlays.css` the registered panel frame and
@@ -271,7 +271,7 @@ its illustration styles; the preserved Folio screens use their own layout rules.
 
 ## Shared Control Adoption
 
-The catalogue uses `@firna/ui` 4.0.0 and the verified peers, with
+The catalogue uses `@firna/ui` 5.5.0 and the verified peers, with
 `@mokly-cloud/tokens/shared-ui-theme` as the sole control theme mapping, shared
 with the application. Button, input, and badge retain their saved variants.
 Button adds a danger tone and the optional `block`, `size`, `icon` and
