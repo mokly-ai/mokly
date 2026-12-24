@@ -204,9 +204,13 @@ test("the shown tab's × works busy, refuses a second press, holds the session h
   ]);
 });
 
-/** One session of the history's list. */
-function historyEntry(session: AgentSession) {
-  return screen.getByRole("menuitem", {
+/**
+ * Open the session history and wait for one session of its list. The menu
+ * measures its anchor first, so its entries come some turns after the press.
+ */
+async function openHistoryEntry(session: AgentSession) {
+  fireEvent.click(screen.getByRole("button", { name: "Session history" }));
+  return screen.findByRole("menuitem", {
     name: new RegExp(session.title ?? ""),
   });
 }
@@ -214,11 +218,7 @@ function historyEntry(session: AgentSession) {
 test("a refused show from the session history stands above the row", async (t) => {
   const held = heldApi(t);
   await drawPanel();
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Session history" }));
-    await setImmediate();
-  });
-  fireEvent.click(historyEntry(hidden));
+  fireEvent.click(await openHistoryEntry(hidden));
   assert.equal(held.requests.length, 1);
   await held.refuse();
   assert.deepEqual(refusalAroundRow(), [
@@ -231,11 +231,7 @@ test("a refused show from the session history stands above the row", async (t) =
 test("while a show from the session history runs, the × waits disabled and a screen reader hears only the show", async (t) => {
   const held = heldApi(t);
   await drawPanel();
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Session history" }));
-    await setImmediate();
-  });
-  fireEvent.click(historyEntry(hidden));
+  fireEvent.click(await openHistoryEntry(hidden));
   assert.equal(held.requests.length, 1);
   const close = screen.getByRole("button", { name: "Close Hero" });
   assert.deepEqual(
