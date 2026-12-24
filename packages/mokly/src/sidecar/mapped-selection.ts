@@ -11,6 +11,14 @@ const rewrittenExtensions: Readonly<Record<string, readonly string[]>> = {
   ".cjs": [".cts"],
 };
 
+/** The TypeScript files that esbuild tries for a JavaScript name, also for a bare `.js`. */
+export function rewrittenFiles(base: string): string[] {
+  const stem = base.slice(0, base.lastIndexOf("."));
+  return (rewrittenExtensions[base.slice(stem.length)] ?? []).map(
+    (extension) => stem + extension,
+  );
+}
+
 export function resolutionExtensions(
   configured: readonly string[],
 ): readonly string[] {
@@ -23,13 +31,10 @@ export function mappedFiles(
   base: string,
   configured: readonly string[],
 ): string[] {
-  const extension = path.extname(base);
   return [
     base,
     ...resolutionExtensions(configured).map((extension) => base + extension),
-    ...(rewrittenExtensions[extension] ?? []).map(
-      (replacement) => base.slice(0, -extension.length) + replacement,
-    ),
+    ...rewrittenFiles(base),
   ];
 }
 
