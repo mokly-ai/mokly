@@ -90,7 +90,7 @@ after(() => api.eject(answering));
 function input(
   tab: PaletteTab,
   onClose: () => void,
-  currentId = "p1",
+  shownCommit = historyEntry().sha,
 ): PaletteInput {
   const nothing = () => undefined;
   return {
@@ -105,7 +105,7 @@ function input(
       onFollow: nothing,
     },
     history: {
-      currentId,
+      shownCommit,
       refLabel: "main",
       publicationRef: { kind: "branch", name: "main" },
     },
@@ -148,12 +148,12 @@ function provided(children: ReactNode) {
 async function palette(
   tab: PaletteTab,
   onClose: () => void = () => undefined,
-  currentId?: string,
+  shownCommit?: string,
 ) {
   const { CommandPalette } =
     await import("../../../viewer/panels/command-palette");
   return createElement(CommandPalette, {
-    input: input(tab, onClose, currentId),
+    input: input(tab, onClose, shownCommit),
   });
 }
 
@@ -186,7 +186,7 @@ async function projectPages() {
   const tabs = {
     switcher: await palette("switcher"),
     history: await palette("history"),
-    historyOfNext: await palette("history", undefined, "p2"),
+    historyOfNext: await palette("history", undefined, "a".repeat(40)),
   };
   return (open?: keyof typeof tabs) => {
     routed.page = open ? tabs[open] : null;

@@ -3,21 +3,13 @@ import type { PublicationRef } from "../data/publications";
 
 import type { ViewerStatus } from "./host";
 
-/** How a reference or a history row reads: what its newest attempt did. */
+/** How a reference reads: what its newest attempt did. */
 export type PublicationState = "ready" | "publishing" | "failed" | "none";
-
-/** The status tone each publication state takes in a row's decorative dot. */
-export const publicationTones = {
-  ready: "success",
-  publishing: "warning",
-  failed: "danger",
-  none: "neutral",
-} as const;
 
 /**
  * What one publication's lifecycle state means to a reader. A reference row's
  * newest attempt carries the same lifecycle field as the publication itself, so
- * one reading serves the chrome, history and the switcher alike.
+ * one reading serves the chrome and the switcher alike.
  */
 export function publicationState(publication: {
   state: Publication["state"];
@@ -59,12 +51,12 @@ const momentFormat = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
-/** The day a publication was admitted, for a switcher row's one line. */
+/** The day of a time, as a History day group names an older day. */
 export function publishedDay(at: string): string {
   return dayFormat.format(new Date(at));
 }
 
-/** The minute a publication was admitted, for one history row. */
+/** The minute of a time, as History's pinned row names it. */
 export function publishedMoment(at: string): string {
   return momentFormat.format(new Date(at));
 }

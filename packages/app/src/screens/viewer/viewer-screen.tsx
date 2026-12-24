@@ -14,6 +14,7 @@ import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
 import { memberAccess, provesAccess } from "../../viewer/member-access";
 import { shareTarget } from "../../viewer/share-target";
+import { stageCommit } from "../../viewer/stage-commit";
 import { stageView } from "../../viewer/stage-view";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import type { ProjectRead } from "../app/project-route";
@@ -262,10 +263,9 @@ export function ViewerScreen({
           publicationId={publication?.id ?? build.publicationId}
           shareTarget={share}
           live={catalogue.hosted?.kind === "live"}
-          buildId={build.buildId}
+          shownCommit={stageCommit(entry, build.read)}
           publicationRef={publicationRef ?? subject.ref}
           commit={commit}
-          agentStage={entry.kind === "agent-branch"}
           addressRef={ownReference(named, publicationRef)}
           refLabel={subject.label}
           selection={state.selection}

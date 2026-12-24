@@ -4,36 +4,39 @@ import { test } from "node:test";
 import type { Middleware } from "openapi-fetch";
 
 import { api } from "../../api/client";
-import { readHistory } from "../../data/builds";
-import type { ShownEntry } from "../../data/builds";
-import { build } from "../viewer/build-fixtures";
-import { publication } from "../viewer/fixtures";
+import type { HistoryEntry } from "../../api/types";
+import { readHistory } from "../../data/history";
+import type { ShownCommit } from "../../data/history";
+import type { PublicationRef } from "../../data/publications";
 import { historyEntry } from "../viewer/history-fixtures";
 
 const ref = { kind: "branch", name: "main" } as const;
 
-/** A page of newer commits: two with stored screens and one with a failed build. */
+const newer = "1111111111111111111111111111111111111111";
+const older = "2222222222222222222222222222222222222222";
+
+/** A page of newer commits, which has more pages behind it. */
 const page = [
-  historyEntry({ failedBuildId: "b-new" }),
-  historyEntry({ publicationId: "p-new" }),
-  historyEntry({ publicationId: "p-mid" }),
+  historyEntry({ sha: newer, title: "Tighten the hero spacing" }),
+  historyEntry({ title: "Add the pricing table", publicationId: "p-new" }),
 ];
 
-/** The open publication, older than every entry of the page. */
-const older = publication({ id: "p-old", publishedAt: "2025-03-02T10:05:00Z" });
+/** The commit on the stage, older than every commit of the page. */
+const olderRow = historyEntry({ sha: older, title: "Set up the screens" });
 
 /**
- * Reads History while the API answers the history page, one publication and
- * one build, and records each path it was asked for. `failing` names a path
- * the API answers with a server error.
+ * Reads History while the API answers `pages` for the page and `commits` for
+ * a read through the commit filter, and records the query of each read.
+ * `failing` makes the commit read fail.
  */
 async function read(
-  shown: ShownEntry,
-  failing?: string,
-): Promise<{
-  result: Awaited<ReturnType<typeof readHistory>>;
-  asked: string[];
-}> {
+  shown: ShownCommit,
+  options: {
+    commits?: HistoryEntry[];
+    failing?: boolean;
+    reference?: PublicationRef;
+  } = {},
+) {
   const asked: string[] = [];
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
@@ -42,66 +45,72 @@ async function read(
     });
   const interceptor: Middleware = {
     onRequest({ request }) {
-      const path = new URL(request.url).pathname;
-      asked.push(path);
-      if (path === failing)
+      const url = new URL(request.url);
+      asked.push(url.pathname + url.search);
+      if (!url.pathname.endsWith("/history"))
+        return json({ error: { reason: "not-found", message: "" } }, 404);
+      if (!url.searchParams.has("commit"))
+        return json({ items: page, nextCursor: "c2" });
+      if (options.failing)
         return json({ error: { reason: "internal", message: "down" } }, 500);
-      if (path.endsWith("/history"))
-        return json({ items: page, nextCursor: "c" });
-      if (path.endsWith("/publications/p-old")) return json(older);
-      if (path.endsWith("/builds/b-old"))
-        return json(build({ id: "b-old", state: "failed" }));
-      if (path.endsWith("/builds/b-done"))
-        return json(build({ id: "b-done", state: "published" }));
-      return json({ error: { reason: "not-found", message: "" } }, 404);
+      return json({ items: options.commits ?? [olderRow], nextCursor: null });
     },
   };
   api.use(interceptor);
   try {
-    return { result: await readHistory("proj", ref, shown), asked };
+    const result = await readHistory("proj", options.reference ?? ref, shown);
+    return { result, asked };
   } finally {
     api.eject(interceptor);
   }
 }
 
-test("a page that holds the open publication is History's whole read", async () => {
-  const { result, asked } = await read({ publicationId: "p-mid" });
+test("a page that holds the commit on the stage is History's one read", async () => {
+  const { result, asked } = await read({ commit: newer });
   assert.deepEqual(result, { items: page });
-  assert.deepEqual(asked, ["/v1/projects/proj/history"]);
+  // History reads one page and follows no cursor.
+  assert.deepEqual(asked, ["/v1/projects/proj/history?branch=main"]);
 });
 
-test("an open publication older than the page is read and pinned", async () => {
-  const { result, asked } = await read({ publicationId: "p-old" });
-  assert.deepEqual(result, {
-    items: page,
-    pinned: { kind: "publication", publication: older },
-  });
+test("a commit older than the page is read through the commit filter and pinned", async () => {
+  const { result, asked } = await read({ commit: older });
+  assert.deepEqual(result, { items: page, pinned: olderRow });
   assert.deepEqual(asked, [
-    "/v1/projects/proj/history",
-    "/v1/projects/proj/publications/p-old",
+    "/v1/projects/proj/history?branch=main",
+    "/v1/projects/proj/history?branch=main&commit=" + older,
+  ]);
+  const pull = await read(
+    { commit: older },
+    { reference: { kind: "pull-request", number: 7 } },
+  );
+  assert.deepEqual(pull.asked, [
+    "/v1/projects/proj/history?pullRequest=7",
+    "/v1/projects/proj/history?pullRequest=7&commit=" + older,
   ]);
 });
 
-test("an open build missing from the page is pinned, unless it has published", async () => {
-  const failed = await read({ buildId: "b-old" });
-  assert.equal(failed.result.pinned?.kind, "build");
-  // A published build is listed as its publication, so it has no row.
-  const published = await read({ buildId: "b-done" });
-  assert.deepEqual(published.result, { items: page });
-  // A build on the page is History's whole read.
-  const held = await read({ buildId: "b-new" });
-  assert.deepEqual(held.asked, ["/v1/projects/proj/history"]);
-});
-
-test("a published build's page pins its publication, not the build", async () => {
-  const { result } = await read({ publicationId: "p-old", buildId: "b-new" });
-  assert.deepEqual(result.pinned, { kind: "publication", publication: older });
-});
-
-test("History still shows its page when the open entry's own read fails", async () => {
-  const { result } = await read(
-    { publicationId: "p-old" },
-    "/v1/projects/proj/publications/p-old",
+test("the pinned upload is the one on the stage when its commit has several", async () => {
+  const first = historyEntry({ sha: older, publicationId: "p-b" });
+  const shown = historyEntry({ sha: older, publicationId: "p-a" });
+  const named = await read(
+    { commit: older, publicationId: "p-a" },
+    { commits: [first, shown] },
   );
+  assert.deepEqual(named.result.pinned, shown);
+  const unnamed = await read({ commit: older }, { commits: [first, shown] });
+  assert.deepEqual(unnamed.result.pinned, first);
+});
+
+test("History shows its page alone when the commit's read fails or the list lost the commit", async () => {
+  const failed = await read({ commit: older }, { failing: true });
+  assert.deepEqual(failed.result, { items: page });
+  // A force push between the two reads can take the commit out of the list.
+  const gone = await read({ commit: older }, { commits: [] });
+  assert.deepEqual(gone.result, { items: page });
+});
+
+test("a stage with no commit reads the page alone", async () => {
+  const { result, asked } = await read({});
   assert.deepEqual(result, { items: page });
+  assert.equal(asked.length, 1);
 });

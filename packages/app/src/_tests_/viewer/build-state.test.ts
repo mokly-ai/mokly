@@ -5,7 +5,6 @@ import { buildSteps } from "../../viewer/build-copy";
 import {
   buildReference,
   buildReferenceLabel,
-  buildSlot,
   failedAfter,
   referenceRowState,
   stepProgress,
@@ -89,30 +88,6 @@ test("a build names its branch, or its pull request with number and title", () =
   const pull = build({ pullRequest: buildPullRequest });
   assert.deepEqual(buildReference(pull), { kind: "pull-request", number: 14 });
   assert.equal(buildReferenceLabel(pull), "#14 Host the catalogue");
-});
-
-test("the slot says the build's state as the pill says a publication's", () => {
-  assert.deepEqual(buildSlot(build({ state: "queued" })), {
-    state: "publishing",
-    detail: "Publishing now",
-  });
-  assert.equal(buildSlot(build({ state: "running" })).detail, "Publishing now");
-  assert.deepEqual(buildSlot(build({ state: "timed-out" })), {
-    state: "failed",
-    detail: "Unable to publish",
-  });
-  assert.deepEqual(buildSlot(build({ state: "superseded" })), {
-    state: "none",
-    detail: "Not published",
-  });
-  assert.equal(
-    buildSlot(build({ state: "cancelled" })).detail,
-    "Not published",
-  );
-  const published = buildSlot(
-    build({ state: "published", finishedAt: "2026-09-15T14:20:00Z" }),
-  );
-  assert.deepEqual(published, { state: "ready", detail: "Ready" });
 });
 
 test("a failed build is newer than the newest attempt only when it began later", () => {

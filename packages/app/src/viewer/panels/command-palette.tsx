@@ -9,6 +9,7 @@ import type { ShareLinkInput } from "../share-link";
 
 import { HistoryPanel } from "./history";
 import { useHistoryRead } from "./history-read";
+import type { HistoryInput } from "./history-read";
 import { ActionsTab, paletteActions } from "./palette-actions";
 import type { PaletteActionInput } from "./palette-actions";
 import { AllTab } from "./palette-all";
@@ -37,16 +38,11 @@ export interface PaletteInput {
   projectId: string;
   /** Where the reference rows lead, and the reference the reader is on. */
   place: RefPlace;
-  /** The entry the stage shows, and the reference whose history it lists. */
-  history: {
-    currentId?: string;
-    currentBuildId?: string;
-    refLabel?: string;
-    publicationRef?: RefPlace["current"];
-    /** The one commit that the address names. */
-    commit?: string;
-    agentStage?: boolean;
-  };
+  /** The commit the stage shows, and the reference whose history it lists. */
+  history: Omit<
+    HistoryInput,
+    "projectId" | "workspaceSlug" | "projectSlug" | "onFollow"
+  >;
   screens: PaletteScreens;
   /** The selected entry of the catalogue, whose row says Current. */
   selected: string | undefined;

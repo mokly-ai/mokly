@@ -1,191 +1,211 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { createElement } from "react";
-
-import type { Build, HistoryEntry } from "../../api/types";
-import type { HistoryPin } from "../../data/builds";
-import { answers } from "../resource-doubles";
-import { draw } from "../server-render";
-
-import { build } from "./build-fixtures";
-import { publication } from "./fixtures";
+import {
+  at,
+  commits,
+  drawHistory,
+  groups,
+  longTitle,
+  sha,
+} from "./history-draw";
 import { historyEntry } from "./history-fixtures";
 
-/** A page of entries that does not hold the build the stage shows. */
-const page: HistoryEntry[] = [
-  historyEntry({ publicationId: "p-new" }),
-  historyEntry({ failedBuildId: "b-failed" }),
-  historyEntry({ sha: "93737ad6309488031789b8503735f7a594a20df0" }),
-];
-
-/**
- * History over the build route of `shown`, which the page does not hold, as
- * static markup: the rows' state lines, in order, and the markup.
- */
-async function history(shown: Build, items: HistoryEntry[] | null = page) {
-  const pinned: HistoryPin = { kind: "build", build: shown };
-  return drawHistory(items && { items, pinned }, { currentBuildId: shown.id });
-}
-
-/**
- * History of `main` over `read`, as static markup. With no `read`, it has no
- * answer yet and History waits.
- */
-async function drawHistory(
-  read: { items: HistoryEntry[]; pinned?: HistoryPin } | null,
-  shown: {
-    currentId?: string;
-    currentBuildId?: string;
-    commit?: string;
-    agentStage?: boolean;
-  },
-) {
-  const { HistoryPanel } = await import("../../viewer/panels/history");
-  const { useHistoryRead } = await import("../../viewer/panels/history-read");
-  answers.clear();
-  if (read) answers.set("viewer-history:", read);
-  // The palette reads the history and hands its read to the tab.
-  function Palette() {
-    const history = useHistoryRead({
-      projectId: "proj",
-      workspaceSlug: "w",
-      projectSlug: "p",
-      ...shown,
-      refLabel: "main",
-      publicationRef: { kind: "branch", name: "main" },
-      onFollow: () => undefined,
-    });
-    return createElement(HistoryPanel, {
-      refLabel: "main",
-      query: "",
-      onQuery: () => undefined,
-      field: { label: "Search" },
-      history,
-      onChoose: () => undefined,
-    });
-  }
-  const { html } = draw({}, createElement(Palette));
-  return html;
-}
-
-/** The address of each row that leads somewhere, in order. */
-function hrefs(html: string): string[] {
-  return [...html.matchAll(/href="([^"]*)"/g)].map((match) =>
-    match[1].replaceAll("&amp;", "&"),
-  );
-}
-
-/** The state line of each row, in order. */
-function lines(html: string): string[] {
-  return [...html.matchAll(/<li[\s\S]*?<\/li>/g)].map((row) =>
+test("commits stand by day in the reader's time zone, each with its title, author, time and short SHA", async () => {
+  const { html } = await drawHistory({ items: commits }, {});
+  assert.deepEqual(
+    groups(html).map((group) => [group.label, group.rows.map((r) => r.words)]),
     [
-      "Publishing now",
-      "Unable to publish",
-      "Not published",
-      "Ready",
-      "No longer kept",
-      "Current publication",
-      "Upload failed",
-    ]
-      .filter((line) => row[0].includes(">" + line + "<"))
-      .join(),
+      [
+        "Today",
+        [
+          ["Tighten the hero spacing", "Cal Moore · 09:30 AM", "aaaaaaa"],
+          ["Add the pricing table", "Cal Moore · 08:00 AM", "bbbbbbb"],
+        ],
+      ],
+      [
+        "Yesterday",
+        [
+          [
+            "Rename Plans to Pricing",
+            "Alex Kim · 10:30 PM",
+            "ccccccc",
+            "Build failed",
+          ],
+          [longTitle, "Alex Kim · 10:00 AM", "ddddddd"],
+        ],
+      ],
+      // A row with no title names its time.
+      ["Dec 13", [["04:40 PM", "eeeeeee"]]],
+    ],
   );
-}
-
-test("a pinned build reads what the pill says of it, first, above the page", async () => {
-  // The pill names a cancelled or superseded build Not published, so its
-  // pinned row does too, never Unable to publish. A commit without a render
-  // or a failed build has no state.
-  for (const state of ["cancelled", "superseded"] as const) {
-    const html = await history(build({ id: "b-" + state, state }));
-    assert.deepEqual(
-      lines(html),
-      ["Not published", "Ready", "Unable to publish", ""],
-      state,
-    );
-    assert.match(html, /fo-canvas-row-current fo-canvas-row-pinned/, state);
-  }
-  // A build that still runs is pinned as Publishing now.
-  const running = await history(build({ id: "b-running", state: "running" }));
-  assert.equal(lines(running)[0], "Publishing now");
+  assert.match(html, /fo-canvas-row-title">04:40 PM</);
+  assert.equal(
+    /Ready|Publishing|Unable to publish|Opens live/.test(html),
+    false,
+  );
 });
 
-test("a pinned build that is History's only entry is its one row", async () => {
-  const html = await history(build({ id: "b-alone", state: "cancelled" }), []);
-  assert.deepEqual(lines(html), ["Not published"]);
-  assert.doesNotMatch(html, /No earlier publications/);
+test("every row opens its commit, and Build failed is a link of its own to the build", async () => {
+  const { html } = await drawHistory({ items: commits }, {});
+  assert.deepEqual(
+    groups(html).flatMap((group) => group.rows.map((row) => row.links)),
+    [
+      [at("a")],
+      [at("b")],
+      // The commit whose build failed still opens, and its end opens the build.
+      [at("c"), "/w/p/builds/b-c"],
+      [at("d")],
+      [at("e")],
+    ],
+  );
 });
 
-test("History's placeholder list takes the loaded list's name", async () => {
-  // A screen reader hears one name for the list, while it waits and after.
-  const waiting = await history(build({ id: "b-wait" }), null);
-  assert.match(waiting, /Loading history/);
-  assert.match(waiting, /aria-label="Publications of main"/);
-  assert.doesNotMatch(waiting, /aria-label="main"/);
-  const loaded = await history(build({ id: "b-loaded" }));
-  assert.match(loaded, /aria-label="Publications of main"/);
+test("the commit on the stage says Current, and its row stops being a link once the address names it", async () => {
+  const atBranch = await drawHistory(
+    { items: commits },
+    { shownCommit: sha("c") },
+  );
+  const rows = groups(atBranch.html).flatMap((group) => group.rows);
+  assert.deepEqual(rows[2], {
+    words: [
+      "Rename Plans to Pricing",
+      "Alex Kim · 10:30 PM",
+      "ccccccc",
+      "Current",
+    ],
+    links: [at("c")],
+  });
+  assert.equal(atBranch.html.match(/>Current</g)?.length, 1);
+  const atCommit = await drawHistory(
+    { items: commits },
+    { shownCommit: sha("c"), commit: sha("c") },
+  );
+  assert.deepEqual(groups(atCommit.html).flatMap((g) => g.rows)[2].links, []);
 });
 
-test("a commit opens its reference, a failed build opens its details, and a failed upload does not open", async () => {
-  const sha = "72d6047e8b1c5a93f0d24e6b7a1c8f35e09d4b21";
-  const html = await history(build({ id: "b-shown", state: "running" }), [
-    ...page,
-    historyEntry({ uploadFailed: true, sha }),
-  ]);
-  assert.deepEqual(hrefs(html), [
-    "/w/p/branches/main?commit=76d15b689ce73bad1e39aa6323368134c7785b1e",
-    "/w/p/builds/b-failed",
-    "/w/p/branches/main?commit=93737ad6309488031789b8503735f7a594a20df0",
-  ]);
-  assert.equal(lines(html).at(-1), "Upload failed");
-  assert.doesNotMatch(html, /publications\//);
-});
-
-test("the current publication's row opens its commit on the reader's branch, until the address names that commit", async () => {
-  const shown = publication({
-    id: "p-shown",
-    pullRequest: {
-      number: 4,
-      title: "Topic",
-      author: "sam",
-      url: "https://github.com/acme/web/pull/4",
+test("a commit older than the page stands first, pinned, with its date", async () => {
+  const pinned = historyEntry({
+    sha: sha("f"),
+    title: "Set up the screens",
+    author: "Cal Moore",
+    time: "2026-03-02T15:05:00Z",
+  });
+  const { html } = await drawHistory(
+    { items: commits, pinned },
+    { shownCommit: sha("f"), commit: sha("f") },
+  );
+  const [first, ...rest] = groups(html);
+  assert.deepEqual(first, {
+    label: "Open commit",
+    rows: [
+      {
+        words: [
+          "Set up the screens",
+          "Cal Moore · Mar 2, 10:05 AM",
+          "fffffff",
+          "Current",
+        ],
+        links: [],
+      },
+    ],
+  });
+  assert.match(html, /fo-canvas-row-current fo-canvas-row-pinned/);
+  assert.deepEqual(
+    rest.map((group) => group.label),
+    ["Today", "Yesterday", "Dec 13"],
+  );
+  // A pinned commit with no title names its date and time.
+  const untitled = await drawHistory(
+    {
+      items: commits,
+      pinned: historyEntry({ sha: sha("f"), time: pinned.time }),
     },
-  });
-  const read: { items: HistoryEntry[] } = {
-    items: [historyEntry({ publicationId: shown.id })],
-  };
-  const atBranch = await drawHistory(read, { currentId: shown.id });
-  assert.deepEqual(lines(atBranch), ["Current publication"]);
-  assert.deepEqual(hrefs(atBranch), [
-    "/w/p/branches/main?commit=" + shown.headSha,
+    { shownCommit: sha("f") },
+  );
+  assert.deepEqual(groups(untitled.html)[0].rows[0].words, [
+    "Mar 2, 10:05 AM",
+    "fffffff",
+    "Current",
   ]);
-  const commit = shown.headSha ?? undefined;
-  const pinned = await drawHistory(read, { currentId: shown.id, commit });
-  assert.deepEqual(lines(pinned), ["Current publication"]);
-  assert.deepEqual(hrefs(pinned), []);
-  // An agent branch can show its start branch's publication, whose commit is
-  // on the start branch.
-  const start = publication({
-    id: "p-start",
-    branch: "release/2",
-    pullRequest: shown.pullRequest,
-  });
-  const pinnedStart: { items: HistoryEntry[]; pinned: HistoryPin } = {
-    items: [],
-    pinned: { kind: "publication", publication: start },
-  };
-  const ofStart = await drawHistory(pinnedStart, {
-    currentId: start.id,
-    agentStage: true,
-  });
-  assert.deepEqual(hrefs(ofStart), [
-    "/w/p/branches/release/2?commit=" + start.headSha,
+});
+
+test("a project with no GitHub link lists its uploads, whose only status is Upload failed", async () => {
+  const shared = sha("9");
+  const uploads = [
+    historyEntry({
+      sha: sha("3"),
+      time: "2026-12-24T14:05:00Z",
+      uploadFailed: true,
+    }),
+    historyEntry({
+      sha: shared,
+      time: "2026-12-24T13:20:00Z",
+      publicationId: "p-2",
+    }),
+    historyEntry({
+      sha: shared,
+      time: "2026-12-24T12:12:00Z",
+      publicationId: "p-1",
+    }),
+  ];
+  const { html } = await drawHistory(
+    { items: uploads },
+    { shownCommit: shared, publicationId: "p-1" },
+  );
+  assert.deepEqual(groups(html), [
+    {
+      label: "Today",
+      rows: [
+        { words: ["09:05 AM", "3333333", "Upload failed"], links: [] },
+        {
+          words: ["08:20 AM", "9999999"],
+          links: ["/w/p/branches/main?commit=" + shared],
+        },
+        // Only the upload on the stage says Current.
+        {
+          words: ["07:12 AM", "9999999", "Current"],
+          links: ["/w/p/branches/main?commit=" + shared],
+        },
+      ],
+    },
   ]);
-  // Any other branch keeps the reader on it when another branch uploaded the
-  // publication of its head commit.
-  const shared = await drawHistory(pinnedStart, { currentId: start.id });
-  assert.deepEqual(hrefs(shared), [
-    "/w/p/branches/main?commit=" + start.headSha,
-  ]);
+});
+
+test("the search matches a row's words and Build failed, and says when nothing matches", async () => {
+  const failed = await drawHistory(
+    { items: commits },
+    {},
+    { query: "build failed" },
+  );
+  assert.deepEqual(
+    groups(failed.html).map((group) => group.label),
+    ["Yesterday"],
+  );
+  const none = await drawHistory({ items: commits }, {}, { query: "zzz" });
+  assert.match(none.html, /No commit matches/);
+});
+
+test("a reference with no earlier commit offers Choose another branch", async () => {
+  const { html, buttons } = await drawHistory({ items: [] }, {});
+  assert.match(html, /No earlier commits/);
+  assert.deepEqual(
+    buttons.map((button) => [button.label, button.testID]),
+    [["Choose another branch", "history-choose-branch"]],
+  );
+});
+
+test("History waits under its list's name, and a failed read offers Try again", async () => {
+  // A screen reader hears one name for the list, while it waits and after.
+  const waiting = await drawHistory(null, {});
+  assert.match(waiting.html, /Loading history/);
+  assert.match(waiting.html, /aria-label="History of main"/);
+  const loaded = await drawHistory({ items: commits }, {});
+  assert.match(loaded.html, /aria-label="History of main"/);
+  const failed = await drawHistory(null, {}, { failed: true });
+  assert.match(failed.html, /History couldn’t load/);
+  assert.deepEqual(
+    failed.buttons.map((button) => button.label),
+    ["Try again"],
+  );
 });

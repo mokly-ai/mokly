@@ -4,7 +4,7 @@ This is the cloud builds guide for the [App package](./README.md).
 
 `/:workspace/:project/builds/:buildId` shows one build's card in the viewer
 stage, as [Viewer builds](../../docs/protocol/cloud/viewer-builds.md) defines.
-`src/data/builds.ts` holds the five build operations. `useBuildWatch` follows
+`src/data/builds.ts` holds the four build operations. `useBuildWatch` follows
 the build through `build-follow.ts`. After the first read, the card reads the
 build and its log while the build works or its log is incomplete. A card for
 a reader with member access subscribes to the [live channel](../../docs/protocol/cloud/live-channel.md#shutdown-and-reconnect).
@@ -154,7 +154,7 @@ published catalogue. The spec routes no build operation.
 
 ### Key Code
 
-- `src/data/builds.ts` — the five build operations: `listHistory`, `getBuild`, `listBuildLog`, `requestBuild` and `cancelBuild`. `readHistory` is History's read: the page of `listHistory`, and the publication or build that the stage shows, read on its own with `getPublication` or `getBuild` when the page does not hold it. `src/_tests_/data/history.test.ts` tests it, and `src/_tests_/viewer/history-rows.test.ts` renders History's rows, which take a build's words from `buildSlot` in `src/viewer/build-state.ts`.
+- `src/data/builds.ts` — the four build operations: `getBuild`, `listBuildLog`, `requestBuild` and `cancelBuild`. `src/data/history.ts` holds `readHistory`, History's read: one page of `listHistory`, and the row of the commit on the stage, read through the `commit` filter when the page does not hold it. `src/viewer/stage-commit.ts` names that commit. `src/_tests_/data/history.test.ts` tests the read, and `src/_tests_/viewer/history-rows.test.ts` renders History's rows.
 - `src/data/live-client.ts` shares one socket per project with active subscribers. It delivers notices, connection state and resync. It uses `src/data/live-reconnect.ts` to track when the socket can reopen. A subscriber can set `background: true` to keep the connection in a hidden tab.
 - `src/data/project-reads.ts` reports successful project reads from the shared API client. The live client uses these reads to resume retries after a refusal.
 - `src/viewer/build-log.ts` keeps the log windows. `src/viewer/build-follow.ts` orders reads and writes. `src/viewer/build-watch.ts` attaches the card to the project live client. `src/viewer/build-poll.ts` owns the poll intervals and schedules reads from timers, tab visibility, notices and resync.
