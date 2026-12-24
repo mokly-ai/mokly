@@ -65,25 +65,26 @@ document keeps its position and scrolls with the wheel.
 
 ### Panel
 
-| Keys          | Command                                 | Where                                |
-| ------------- | --------------------------------------- | ------------------------------------ |
-| `b`, `i`, `c` | Open the Browse tab, Inspect or Changes | While the right panel offers the tab |
+| Keys     | Command                        | Where                                |
+| -------- | ------------------------------ | ------------------------------------ |
+| `b`, `i` | Open the Browse tab or Inspect | While the right panel offers the tab |
 
 ### Catalogue
 
 | Keys         | Command                                         | Where                              |
 | ------------ | ----------------------------------------------- | ---------------------------------- |
-| `n`, Shift+N | Open the next or the previous entry of the tree | Every tab except Changes           |
-| Shift+C      | Switch the tree between All and Changes         | While the catalogue offers Changes |
+| `n`, Shift+N | Open the next or the previous entry of the tree | Every tab                          |
+| `c`          | Switch the tree between All and Changes         | While the catalogue offers Changes |
 
 ### Changes
 
-| Keys         | Command                                                    | Where                                         |
-| ------------ | ---------------------------------------------------------- | --------------------------------------------- |
-| `1` to `5`   | Choose Current, Side by side, Overlay, Difference or Swipe | The Changes tab                               |
-| `n`, Shift+N | Open the next or the previous change                       | The Changes tab                               |
-| `s`          | Turn Scroll together on or off                             | The Changes tab, in a mode other than Current |
-| `r`          | Refresh the comparison                                     | The Changes tab, while Refresh shows          |
+| Keys       | Command                                                    | Where                                        |
+| ---------- | ---------------------------------------------------------- | -------------------------------------------- |
+| `1` to `5` | Choose Current, Side by side, Overlay, Difference or Swipe | While the Browse tab shows the compare modes |
+| `s`        | Turn Scroll together on or off                             | While the Browse tab shows the switch        |
+| `r`        | Refresh the comparison                                     | While the Browse tab shows Refresh           |
+
+Previous change and Next change on the canvas have no key.
 
 ### Project
 
@@ -133,7 +134,7 @@ example with speech input, turn off Single-key shortcuts in the key sheet.
 
 - The switch turns off shortcuts that type a character, with or without
   Shift. These include the letters, digits, `/`, `?`, `+`, `=` and `-`.
-  The sheet dims these keys, and the compare mode tiles dim their digits.
+  The sheet dims these keys.
 - Escape, Enter, Space, F6, Shift+F6, ⌘K or Ctrl+K, and Ctrl+Shift+? keep
   working. So Ctrl+Shift+? still opens the sheet, where you can turn the
   switch on again.
@@ -153,17 +154,15 @@ that embeds the viewer decides where it keeps your choice.
 Point at a control with a mouse, a trackpad or a pen, or move to it with Tab,
 to see a tooltip with its name and its key. These controls have one:
 
-- the Browse, Inspect and Changes tabs,
+- the Browse and Inspect tabs,
 - Zoom out, the zoom level, Zoom in and Fit, and the Keyboard shortcuts
   button,
 - the Mobile and Desktop toggles and Highlight components in Frames,
 - the Search toggle and the All and Changes filter of the catalogue,
-- Scroll together, Refresh, Previous change and Next change in the Changes
-  tab,
+- the compare modes, Scroll together and Refresh in the Changes section,
 - in Mokly Cloud, the Agent tab.
 
 You can move the pointer onto a tooltip to read it. Press Escape to hide it.
 
 The zoom level is a button too: click it to zoom to 100%. In a wide window,
-the search field shows ⌘K or Ctrl K when those keys focus it. The compare
-mode tiles show their digits.
+the search field shows ⌘K or Ctrl K when those keys focus it.

@@ -190,7 +190,10 @@ only kinds that the [move contract](./mokly-moves.md) pairs by similarity. A
 change to a referenced resource marks the document changed, including a linked
 attachment such as a PDF. The base side reads the document and its resources
 from Git blobs, and a removed preview keeps the attachments the base document
-links.
+links. Once Changes is ready, the heading shows the document's change status,
+as a page's does. A document has no [Changes
+section](./mokly-changes-controls.md#changes-section), because its evidence
+only repeats that status.
 
 ## Navigation
 

@@ -15,8 +15,8 @@ defines, and the [viewer API](./mokly-viewer-api.md) gives the types. Decision:
 the host features come with the selection, because a host could otherwise add
 them only with a later release and a new build of each catalogue.
 
-The host features keep their rules in the Browse tab, in Inspect, and in
-Changes, except a host's instance highlight in the Browse tab. In the Browse
+The host features keep their rules in the Browse tab and in Inspect, except a
+host's instance highlight in the Browse tab. In the Browse
 tab, every highlight only draws its masks and its labels: a host's instance
 highlight, an element highlight, and Highlight components. The frames then
 stay in [mode `off`](./mokly-frame-adapter.md#public-interface), so links

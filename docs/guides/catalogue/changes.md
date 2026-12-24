@@ -23,8 +23,8 @@ reviewable metadata identical does not add the screen or comparison evidence,
 with or without registered components. A source move that keeps the entry path fixed adds no output change. A changed
 entry path appears as Moved. A folder title change changes no entry.
 Review-ignore can omit changes inside a marked region. Changed styles that
-reach nothing on a view are examined and excluded. The Changes tab of the
-right panel holds this evidence.
+reach nothing on a view are examined and excluded. The comparison details of
+the Browse tab hold this evidence.
 
 ## How stylesheet changes are listed
 
@@ -64,8 +64,8 @@ opens that screen's comparison in Side by side when the linked view has a base
 side, also when Changes lists the screen for another reason, such as a move.
 An Added consumer opens Current because its view has no base side. A saved
 variant that uses the changed component has its own link. An embedded viewer
-opens the screen in Current, where its Changes tab offers the same comparison
-when the destination view is eligible.
+opens the screen in Current, where its Changes section offers the same
+comparison when the destination view is eligible.
 
 For example, a configured button rule can change the button component and
 leave a screen affected-only. A component's declared stylesheet can instead
@@ -137,16 +137,15 @@ the screen at its new place, labelled Removed.
 
 ## Compare a screen
 
-A changed screen or component has a Changes tab in the right panel, from All
-as well as from Changes. The tab holds Change N of M with Previous change and
-Next change, then Compared, which names the versions: the branch point on your
-base, such as `origin/main`, and This branch. The compare modes and the
-comparison details follow. The modes are Current (1), Side by side (2),
-Overlay (3), Difference (4) and Swipe (5), and while the tab is selected a
-mode's number key chooses it. On the tab, `n` and Shift+N open the next and
-the previous change, `s` turns Scroll together on or off, and `r` refreshes
+A changed screen or component has a Changes section in the right panel's
+Browse tab, from All as well as from Changes. The section stands directly below
+the entry's details. It holds the compare modes as one row of icons: Current
+(1), Side by side (2), Overlay (3), Difference (4) and Swipe (5). Point at an
+icon to see its name and its key. While the Browse tab is selected, a mode's
+number key chooses it, `s` turns Scroll together on or off, and `r` refreshes
 the comparison. [Keyboard shortcuts](/docs/catalogue/keyboard-shortcuts/)
-lists every key.
+lists every key. Below the modes, open **Comparison details** to read what
+changed. It counts the changed files, such as `1 file`.
 
 A screen offers all five modes when a shown view can compare. You can compare
 a Changed view. An unchanged view reads Unmodified. You can compare it when
@@ -154,19 +153,23 @@ it uses a changed component named in its entry's details. A screen's
 comparison then reads "Components this screen uses changed".
 
 You can compare that view from All, even for an entry outside Changes. A
-screen that only changed components affect stays out of Changes, so its tab
-has no Change N of M. A flow or a page has no compare mode. Compare a flow's
-steps on their screens.
+screen that only changed components affect stays out of Changes, but it still
+has the Changes section.
+
+A flow or a page has no compare mode. The Changes section of a flow links each
+changed step, so that you can compare the step on its screen. A page has the
+section when it lists changed files. A Markdown document has no Changes
+section. Its status beside the title says that it changed.
 
 A component's variant set shows a row for its own example and one for each
 saved variant. Each row is its own entry. Its shown views and entry details
-decide whether it can compare. The set offers the Changes tab and all five
+decide whether it can compare. The set offers the Changes section and all five
 modes when any shown row can compare, whichever entry you open. A row that
 cannot compare keeps its current frames in the chosen mode. A removed
 component or component variant compares its own shown frames alone.
 
-The canvas shows the chosen mode only while the Changes tab is selected. The
-Browse tab and Inspect show the current frames. Return to Changes to see the
+The canvas shows the chosen mode only while the Browse tab is selected.
+Inspect always shows the current frames. Return to the Browse tab to see the
 chosen mode again without a new load. Current is the default mode. When you
 move between entries in one variant set, you keep the chosen mode and every
 row's comparison. When you open another screen or component, you return to
@@ -190,9 +193,9 @@ Its divider stays at the same position in every compared frame. Drag any
 grip to move every divider. You can also focus a grip and use the arrow keys,
 Home and End.
 
-In Side by side, the Changes tab has a chip for each shown frame of a compared
-row. Choose a chip to see that frame's two versions next to each other, tagged
-Before and Current. Pages and scrolling panels move
+In Side by side, the Changes section has a chip for each shown frame of a
+compared row. Choose a chip to see that frame's two versions next to each
+other, tagged Before and Current. Pages and scrolling panels move
 together by default. Each version keeps the size of its frame, so full-height
 sections, fixed bars, and sticky headers look just as they do in Current; a
 component's frame takes the larger width and height of its two versions. The
@@ -201,7 +204,7 @@ version. Both versions then scroll, and the page of every other frame dims. The 
 use the panel you are working in before moving the whole page.
 
 Every mode other than Current adds **Scroll together** and Refresh to the
-Changes tab. Refresh loads the comparison again, and Scroll together unlinks
+Changes section. Refresh loads the comparison again, and Scroll together unlinks
 or relinks the versions. Turning it off leaves every page and panel where it
 is. In Side by side, each version then scrolls independently. Overlay,
 Difference and Swipe still have one page scrollbar in each frame because their
@@ -215,9 +218,18 @@ is shorter, it stops at its own end while the other can continue; Mokly never
 stretches or moves content inside the screen to hide that difference.
 
 Links and forms inside a comparison do nothing, and a click on a frame selects
-nothing while the Changes tab is selected. An anchor reveals its target in that
-pane, and the other version follows while Scroll together is on. Compare a
-linked screen through the catalogue, where it has its own comparison.
+nothing. Highlight components is unavailable until you choose Current or
+another tab. An anchor reveals its target in that pane, and the other version
+follows while Scroll together is on. Compare a linked screen through the
+catalogue, where it has its own comparison.
+
+## Step through the changes
+
+For each entry that Changes lists, a control on the canvas, left of the zoom
+pill, reads Change N of M. Use Previous change and Next change to open the
+entry before or after it. The control shows in every tab, also for added and
+removed entries, and stays in place while an entry loads, so you can press it
+again at once. On a narrow screen, it stands above the dock.
 
 ## Variants and views
 
@@ -242,12 +254,10 @@ changes in hidden frames.
 
 ## Added and removed
 
-An added entry shows its current frames and an Added status. If no other
-shown row can compare, its Changes tab offers Current alone because the entry
-has no earlier version. In this case, Compared names This branch alone.
-You can choose all five modes on an added variant while another shown row in
-its set can compare. Compared then names both versions, the branch point and
-This branch, and the added variant's own frames show its current version.
+An added entry shows its current frames and an Added status. It has no Changes
+section, because it has no earlier version. You can choose all five modes on an
+added variant while another shown row in its set can compare. The added
+variant's own frames then show its current version.
 
 A removed entry appears only in Changes. All shows the catalogue as it is now,
 so it lists no Removed row.
@@ -259,7 +269,7 @@ Light above Dark, and a page or document as one reading frame. A viewport that
 was never captured shows a note where its frame would stand. That version is
 read only: you can scroll it, select text and follow anchors inside it, but
 its links and forms do nothing, so an old link can never take you to current
-content. It offers no compare mode, and the Browse tab keeps its record from
+content. It has no Changes section, and the Browse tab keeps its record from
 the branch point. While it is being retrieved the canvas says so, and if it
 cannot be shown you get "Previous version unavailable" with Try again, while
 the rest of the catalogue stays usable. An entry that Changes paired as moved

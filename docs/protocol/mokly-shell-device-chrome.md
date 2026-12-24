@@ -115,8 +115,8 @@ frame at a time:
   [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 - The dock floats at the bottom centre of the canvas: a group named
   `Canvas controls` with 44px targets. It holds Catalogue, which opens the
-  catalogue sheet; the right panel's selected tab, Browse, Inspect, Changes,
-  or a [host tab](./mokly-viewer-api.md#host-tab), which names what a tap on
+  catalogue sheet; the right panel's selected tab, Browse, Inspect, or a [host
+  tab](./mokly-viewer-api.md#host-tab), which names what a tap on
   the frame does and opens the panel sheet; Fit; and, on a device with a fine
   pointer, the
   [Keyboard shortcuts](./mokly-shell-key-sheet.md#keyboard-shortcuts-button) button. The dock's Browse control
@@ -139,7 +139,9 @@ frame at a time:
 - While an instance or an element is selected, a pill above the dock names
   the selection and opens the panel sheet. The pill shows in Inspect only, and
   in each [host tab](./mokly-viewer-api.md#host-tab) that follows Inspect's
-  rules, and it hides while a sheet is open.
+  rules, and it hides while a sheet is open. The [change
+  stepper](./mokly-changes-controls.md#change-stepper) stands in that place
+  while no pill shows.
 - In the Browse tab and in Inspect, when the reader selects in the open panel
   sheet, or opens the panel sheet over a selection, the canvas pans so that
   the selection's box, its tags, and the
