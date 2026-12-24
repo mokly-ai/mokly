@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
+import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
 import type { PageResult } from "../packages/mokly/src/generated/sidecar/PageResult.js";
@@ -143,4 +146,73 @@ test("an installed package shares the React of a workspace package with the bund
   );
   assert.equal(await render(), "true");
   await page.sidecar.call("shutdown");
+});
+
+test("an ES module of each generation gets its own imports with their authored names and URLs", async (context) => {
+  const page = await runtimePage(context);
+  await page.write(
+    "common.cjs",
+    `const globalThis = { scope: "own scope" };
+     module.exports = require("./leaf.cjs");
+     module.exports.scope = globalThis.scope;`,
+  );
+  await page.write("query.js", "export const loaded = {};");
+  const edit = async (value: string) => {
+    await page.write("leaf.cjs", `exports.${value} = "${value}";`);
+    await page.write(
+      "index.mjs",
+      `import common, { ${value} } from "./common.cjs";
+       import { loaded as space } from "./query.js?text=a%20b";
+       import { loaded as plus } from "./query.js?text=a+b";
+       export const text = [${value}, common.scope, space === plus].join();`,
+    );
+  };
+  const text = 'require(["./index", "mjs"].join(".")).text';
+
+  await edit("before");
+  const first = await page.compile(text);
+  assert.equal(await first(), "before,own scope,false");
+  await edit("after");
+  const second = await page.compile(`"" + ${text}`);
+  assert.equal(await second(), "after,own scope,false");
+  await page.sidecar.call("shutdown");
+});
+
+test("a released generation frees its CommonJS modules, and a resolved URL imports the same module", async (context) => {
+  const root = await nativeRoot(context);
+  await write(path.join(root, "common.cjs"), "exports.value = {};");
+  await write(
+    path.join(root, "index.mjs"),
+    `export const url = import.meta.resolve("./common.cjs");
+     export const load = () => import(url);
+     export const own = () => import("./common.cjs");`,
+  );
+  const modules = path.resolve(
+    "packages/mokly/dist/sidecar/generation-modules.js",
+  );
+  await write(
+    path.join(root, "run.mjs"),
+    `import { createRequire } from "node:module";
+     import { setImmediate } from "node:timers/promises";
+     import { GenerationModules } from ${JSON.stringify(pathToFileURL(modules).href)};
+     const file = (name) => import.meta.dirname + "/" + name;
+     const generation = () =>
+       new GenerationModules(createRequire(import.meta.url), () => true);
+     const { load, own } = generation().load(file("index.mjs"));
+     await setImmediate();
+     const same = (await load()).default === (await own()).default;
+     const released = (() => {
+       const modules = generation();
+       modules.load(file("index.mjs"));
+       return new WeakRef(modules.load(file("common.cjs")));
+     })();
+     await setImmediate();
+     gc();
+     console.log(same, released.deref() === undefined);`,
+  );
+  const { stdout } = await promisify(execFile)(process.execPath, [
+    "--expose-gc",
+    path.join(root, "run.mjs"),
+  ]);
+  assert.equal(stdout, "true true\n");
 });

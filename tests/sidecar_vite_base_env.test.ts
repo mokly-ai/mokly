@@ -7,10 +7,18 @@ import type { TestContext } from "node:test";
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import { link, write } from "./helpers/native_resolution.js";
 
-/** The base reads `envDir` through an absolute path that ends in the working checkout. */
+interface Scenario {
+  title: string;
+  /** Create the absolute `envDir`, which enters the working checkout. */
+  envDirectory(working: string, parent: string): Promise<string>;
+  /** The repository directory that `envDir` names, and the links of the base. */
+  name?: string;
+  links?: Record<string, string>;
+}
+
 async function absoluteEnvDirectory(
   context: TestContext,
-  envDirectory: (working: string, parent: string) => Promise<string>,
+  { envDirectory, links = {} }: Scenario,
 ) {
   const fixture = await reviewFixture(context, "base");
   const [repository] = fixture.params.repositoryRoots;
@@ -27,7 +35,7 @@ async function absoluteEnvDirectory(
       workingRoot: repository,
       pinned: ["env/.env"],
       indexed: ["env/.env", "env/.env.development"],
-      links: {},
+      links,
     },
   };
   const envDir = await envDirectory(working, fixture.parent);
@@ -57,38 +65,65 @@ async function absoluteEnvDirectory(
   return { html, inputs, root: await fs.realpath(fixture.root), env };
 }
 
-for (const [scenario, envDirectory] of [
-  [
-    "an absolute envDir in the checkout",
-    async (working: string) => path.join(working, "env"),
-  ],
-  [
-    "an envDir link from outside into the checkout",
-    async (working: string, parent: string) => {
-      const directory = path.join(parent, "shared-env");
+const scenarios: Scenario[] = [
+  {
+    title: "an absolute envDir in the checkout",
+    envDirectory: async (working) => path.join(working, "env"),
+  },
+  {
+    title: "an envDir link from outside into the checkout",
+    async envDirectory(working, parent) {
+      await link(path.join(working, "env"), path.join(parent, "shared-env"));
+      return path.join(parent, "shared-env");
+    },
+  },
+  {
+    title: "an outside envDir link to a directory that only the base links",
+    async envDirectory(working, parent) {
+      await link(
+        path.join(working, "settings"),
+        path.join(parent, "shared-env"),
+      );
+      return path.join(parent, "shared-env");
+    },
+    name: "settings",
+    links: { settings: "env" },
+  },
+  {
+    title: "an envDir link of a workspace package in node_modules",
+    async envDirectory(working) {
+      await fs.unlink(path.join(working, "node_modules"));
+      const directory = path.join(working, "node_modules/env-package");
       await link(path.join(working, "env"), directory);
       return directory;
     },
-  ],
-] as const) {
-  test(`Vite base applies the base env rules to ${scenario}`, async (context) => {
+  },
+];
+
+for (const scenario of scenarios) {
+  test(`Vite base applies the base env rules to ${scenario.title}`, async (context) => {
     const { html, inputs, root, env } = await absoluteEnvDirectory(
       context,
-      envDirectory,
+      scenario,
     );
+    const { name = "env" } = scenario;
     assert.equal(
       html,
       "<html><head></head><body>base,absent,ignored|base,absent,ignored</body></html>",
     );
     assert.deepEqual(inputs, [
-      { name: "env/.env", file: path.join(root, "env/.env"), working: false },
-      { name: "env/.env.development", file: null, working: false },
       {
-        name: "env/.env.development.local",
+        name: `${name}/.env`,
+        file: path.join(root, "env/.env"),
+        working: false,
+      },
+      { name: `${name}/.env.development`, file: null, working: false },
+      {
+        name: `${name}/.env.development.local`,
         file: env(".env.development.local"),
         working: true,
       },
-      { name: "env/.env.local", file: env(".env.local"), working: true },
+      { name: `${name}/.env.local`, file: env(".env.local"), working: true },
     ]);
   });
 }

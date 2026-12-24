@@ -5,6 +5,9 @@ import type { ViteBaseEnv as BaseEnvInputs } from "../generated/sidecar/ViteBase
 
 import { inside, logical } from "./path-scope.js";
 
+/** The operating systems stop at a similar count. */
+const LINK_LIMIT = 40;
+
 export interface EnvSelection {
   file: string | null;
   working: boolean;
@@ -28,23 +31,34 @@ export class ViteBaseEnv {
   }
 
   /**
-   * The repository path of a candidate outside the extraction whose path enters
-   * the working checkout, also through a link from outside.
+   * The repository path of a candidate outside the extraction that enters the
+   * working checkout. Links outside the checkout and links of installed
+   * packages come from the working filesystem. The walk stops at the root of the
+   * checkout, so that the base's own links apply to the rest of the path.
    */
   workingName(candidate: string): string | undefined {
-    const { root } = path.parse(candidate);
-    const rest = path.normalize(candidate).slice(root.length).split(path.sep);
-    let location = root;
-    for (let step = rest.shift(); step !== undefined; step = rest.shift()) {
-      location = path.join(location, step);
-      let real: string;
+    const steps = (file: string) =>
+      file.split(path.sep === "\\" ? /[\\/]/ : "/").filter(Boolean);
+    let { root: location } = path.parse(path.normalize(candidate));
+    let pending = steps(path.normalize(candidate).slice(location.length));
+    for (let links = 0; links < LINK_LIMIT;) {
+      if (location === this.workingRoot && !pending.includes("node_modules"))
+        return pending.join("/");
+      const step = pending.shift();
+      if (step === undefined) return;
+      const next = path.join(location, step);
       try {
-        real = fs.realpathSync.native(location);
+        if (!fs.lstatSync(next).isSymbolicLink()) {
+          location = fs.realpathSync.native(next);
+          continue;
+        }
+        const target = path.resolve(location, fs.readlinkSync(next));
+        location = path.parse(target).root;
+        pending = [...steps(target.slice(location.length)), ...pending];
+        links += 1;
       } catch {
         return;
       }
-      if (inside(this.workingRoot, real))
-        return logical(this.workingRoot, path.join(real, ...rest));
     }
   }
 

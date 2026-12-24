@@ -35,6 +35,7 @@ let created = 0;
  */
 export class GenerationModules {
   readonly token = String(++created);
+  readonly wrappers = new Set<string>();
   private readonly modules = new Map<string, CompiledModule>();
 
   constructor(
@@ -68,12 +69,9 @@ export class GenerationModules {
 
   /** Follow the interop rules of Node's `require` of an ES module. */
   private loadEsModule(file: string, module: CompiledModule): void {
-    if (!installGenerationHooks(this)) {
-      module.exports = this.native(file);
-      return;
-    }
+    installGenerationHooks(this);
     const source = JSON.stringify(
-      generationUrl(this.token, pathToFileURL(file)),
+      generationUrl(this.token, pathToFileURL(file).href),
     );
     const evaluate = (name: string, contents: string): unknown => {
       const wrapper = new Module(

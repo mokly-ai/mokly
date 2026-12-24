@@ -6,28 +6,38 @@ import { compileFunction } from "node:vm";
 
 interface ModuleTable {
   token: string;
+  /** The wrapper URLs that Node loads or that its ES module cache holds. */
+  wrappers: Set<string>;
   owns(file: string): boolean;
   load(file: string): unknown;
 }
 
 const paths = nodeModule as unknown as { _pathCache: Record<string, string> };
-const query = "mokly-generation";
-const loadKey = Symbol.for("mokly.generationModule");
-/** Node keeps ES modules for the life of the process, and each can import later. */
-const tables = new Map<string, ModuleTable>();
+const marker = /[?&]mokly-generation=(\d+)(?=#|$)/;
+const wrapperName = /(?<=^file:.*\/)\.mokly-\d+-commonjs-([^/]+)\.cjs$/;
+const loadKey = "mokly.generationModule";
+/**
+ * Node keeps ES modules for the life of the process, and each can import later.
+ * Their generation still owns its table, so a released table can go.
+ */
+const tables = new Map<string, WeakRef<ModuleTable>>();
 let installed = false;
 
-/** Give Node's ES module cache one entry of a file for each generation. */
-export function generationUrl(token: string, url: URL): string {
-  const versioned = new URL(url);
-  versioned.searchParams.set(query, token);
-  return versioned.href;
+/**
+ * Give Node's ES module cache one entry of a URL for each generation. The
+ * authored text of the URL stays, because Node tells modules apart by it.
+ */
+export function generationUrl(token: string, url: string): string {
+  if (marker.test(url)) return url;
+  const end = url.includes("#") ? url.indexOf("#") : url.length;
+  const address = url.slice(0, end);
+  const separator = address.includes("?") ? "&" : "?";
+  return `${address}${separator}mokly-generation=${token}${url.slice(end)}`;
 }
 
 function generation(url: string | undefined): ModuleTable | undefined {
-  if (!url?.startsWith("file:")) return;
-  const token = new URL(url).searchParams.get(query);
-  return token === null ? undefined : tables.get(token);
+  const token = url?.startsWith("file:") && marker.exec(url)?.[1];
+  return token ? tables.get(token)?.deref() : undefined;
 }
 
 /** Read the format that Node leaves open when a package has no `type`. */
@@ -54,37 +64,34 @@ export function esModule(contents: string, format?: string | null): boolean {
  * stays for the life of the process. A lasting `load` hook would break some
  * CommonJS imports on Node 22.
  */
-export function installGenerationHooks(table: ModuleTable): boolean {
-  if (typeof nodeModule.registerHooks !== "function") return false;
-  tables.set(table.token, table);
-  if (installed) return true;
+export function installGenerationHooks(table: ModuleTable): void {
+  if (!tables.has(table.token)) tables.set(table.token, new WeakRef(table));
+  if (installed) return;
   installed = true;
-  Object.defineProperty(globalThis, loadKey, {
-    value: (token: string, file: string) => tables.get(token)!.load(file),
-  });
+  Object.defineProperty(nodeModule, loadKey, { value: loadWrapped });
   nodeModule.registerHooks({
     resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
+      // `import.meta.resolve` gives authored code the URL of a wrapper. Node
+      // itself resolves the plain path of a wrapper before it evaluates it.
+      const authored = specifier.replace(wrapperName, "$1");
+      const result = nextResolve(authored, context);
       const table = generation(context.parentURL);
       if (!table || !result.url.startsWith("file:")) return result;
-      const url = new URL(result.url);
-      const file = fileURLToPath(url);
+      const file = fileURLToPath(result.url);
       if (!table.owns(file)) return result;
       return result.format === "json" ||
         esModule(fs.readFileSync(file, "utf8"), result.format)
-        ? { ...result, url: generationUrl(table.token, url) }
+        ? { ...result, url: generationUrl(table.token, result.url) }
         : { ...result, format: "commonjs", url: commonJsUrl(table, file) };
     },
   });
-  return true;
 }
 
 /**
  * Give an imported CommonJS file a wrapper path of its generation, because
  * Node's shared cache holds CommonJS modules by path without the query. The
- * wrapper returns the copy of the module table. Node reads the export names
- * from the source after the return. The hook serves one load, which follows the
- * resolution at once.
+ * hook serves the one load that follows the resolution. It ends without a load
+ * when `import.meta.resolve` asked for the URL.
  */
 function commonJsUrl(table: ModuleTable, file: string): string {
   const wrapper = path.join(
@@ -92,24 +99,67 @@ function commonJsUrl(table: ModuleTable, file: string): string {
     `.mokly-${table.token}-commonjs-${path.basename(file)}.cjs`,
   );
   const wrapperUrl = pathToFileURL(wrapper).href;
-  if (paths._pathCache[`${wrapper}\0`]) return wrapperUrl;
+  if (table.wrappers.has(wrapperUrl)) return wrapperUrl;
+  table.wrappers.add(wrapperUrl);
   // Node resolves the path again before it evaluates the wrapper.
   paths._pathCache[`${wrapper}\0`] = wrapper;
-  const contents = fs.readFileSync(file, "utf8");
-  const code = /\.c?ts$/.test(file) ? javascript(contents) : contents;
-  const load = `globalThis[Symbol.for(${JSON.stringify(loadKey.description)})]`;
   const hooks = nodeModule.registerHooks({
     load(url, context, nextLoad) {
       if (url !== wrapperUrl) return nextLoad(url, context);
+      clearImmediate(unused);
       hooks.deregister();
+      dropParsedModules(table);
       return {
         format: "commonjs",
-        source: `module.exports = ${load}(${JSON.stringify(table.token)}, ${JSON.stringify(file)}); return;\n${withoutHashbang(code)}`,
+        source: wrapperSource(table.token, file),
         shortCircuit: true,
       };
     },
   });
+  const unused = setImmediate(() => {
+    hooks.deregister();
+    table.wrappers.delete(wrapperUrl);
+  });
   return wrapperUrl;
+}
+
+/**
+ * Return the copy of the module table. Node reads the export names from the
+ * authored source after the return, where its re-exports must stay at the top
+ * level. The authored declarations share the scope of the return, so it names
+ * only `arguments`: the CommonJS `module` is at index 2.
+ */
+function wrapperSource(token: string, file: string): string {
+  const contents = fs.readFileSync(file, "utf8");
+  const code = /\.c?ts$/.test(file) ? javascript(contents) : contents;
+  const load = `arguments[2].constructor[${JSON.stringify(loadKey)}]`;
+  return `arguments[2].exports = ${load}(${JSON.stringify(token)}, ${JSON.stringify(file)}); return;
+${withoutHashbang(code)}`;
+}
+
+function loadWrapped(token: string, file: string): unknown {
+  const table = tables.get(token)?.deref();
+  if (!table) return nodeModule.createRequire(file)(file);
+  dropParsedModules(table);
+  return table.load(file);
+}
+
+/**
+ * To find re-exported names, Node puts an entry of each re-exported file in the
+ * shared CommonJS cache and does not load it. The entry would keep the names of
+ * that version for the later generations.
+ */
+function dropParsedModules(table: ModuleTable): void {
+  const { cache } = nodeModule.createRequire(import.meta.url);
+  for (const [file, module] of Object.entries(cache))
+    if (
+      module &&
+      !module.loaded &&
+      !module.parent &&
+      !path.basename(file).startsWith(".mokly-") &&
+      table.owns(file)
+    )
+      delete cache[file];
 }
 
 function javascript(typescript: string): string {

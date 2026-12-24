@@ -111,8 +111,7 @@ export class ViteEnv {
   private repositoryPath(candidate: string): string | undefined {
     const root = this.paths.sourceRoot;
     if (inside(root, candidate)) return logical(root, candidate);
-    if (!this.paths.dependencyDirectory(candidate))
-      return this.base?.workingName(candidate);
+    return this.base?.workingName(candidate);
   }
 
   private select(candidate: string): EnvSelection {

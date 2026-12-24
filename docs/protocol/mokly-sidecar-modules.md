@@ -195,11 +195,17 @@ Replays never compile the current filesystem for an old generation.
 
 Code in the bundle can load a module at run time, for example with a computed
 `require`. Each generation evaluates its own copy of each repository file
-outside `node_modules` that such a load reaches, once, from the current file.
-The rule includes the files that the loaded file requires and, for an ES
-module, the files that it imports. An older generation keeps the copies that
-it loaded. All generations of a process share the installed packages, the
-resolved peers, and native addons, also when the repository holds the file.
+outside `node_modules` that such a load selects, once, from the current file.
+The rule includes the files that a copied CommonJS file requires with its
+`require` and the files that a copied ES module imports. An older generation
+keeps the copies that it loaded.
+
+All generations of a process share the installed packages, the resolved peers,
+native addons, and the Mokly package, also when the repository holds the file.
+The rule stops at a shared module: a repository file that a shared module
+loads is shared too. A load through another Node function, such as
+`createRequire` or an `import()` in a CommonJS file, can also give a shared
+module.
 
 Decision: a copy for each generation, because one shared copy shows the old
 content after an edit until the process ends. A resolved peer such as React
