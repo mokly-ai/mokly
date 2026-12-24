@@ -7,16 +7,16 @@ import { api } from "../../api/client";
 import type { paths } from "../../api/generated/schema";
 import type { Branch, Publication, PullRequest } from "../../api/types";
 import type { Page, PublicationRef } from "../../data/publications";
-import { readLatestPublication } from "../../viewer/latest";
+import { readNewestCommit } from "../../viewer/latest";
+import type { LatestReads } from "../../viewer/latest";
 
-import { attempt, branchRow, pullRow } from "./build-fixtures";
+import { attempt, branchRow, pullRow, summary } from "./build-fixtures";
 import { publication } from "./fixtures";
 
 /** API operations answered by the poll's read double. */
 const operations = {
   branch: "/v1/projects/{projectId}/branches",
   "pull-request": "/v1/projects/{projectId}/pull-requests",
-  history: "/v1/projects/{projectId}/publications",
 } as const satisfies Record<string, keyof paths>;
 
 function pageResponse<T>(page: Page<T>): Response {
@@ -25,56 +25,120 @@ function pageResponse<T>(page: Page<T>): Response {
   });
 }
 
-test("the poll keeps a ready target after failed attempts fill history", async () => {
-  const ref: PublicationRef = { kind: "branch", name: "main" };
-  const failed = publication({ id: "p3", state: "failed" });
-  let history: Page<Publication> = {
-    items: [failed, publication({ id: "p2" }), publication()],
-    nextCursor: null,
-  };
-  let row: Branch | undefined = branchRow("main", {
-    latestPublicationId: "p2",
-    newestPublication: attempt({ id: "p3", state: "failed" }),
-  });
-  const requested: string[] = [];
-  const interceptor: Middleware = {
-    onRequest({ schemaPath }) {
-      requested.push(schemaPath);
-      return schemaPath === operations.history
-        ? pageResponse(history)
-        : pageResponse({ items: row ? [row] : [], nextCursor: null });
+const shown = "76d15b689ce73bad1e39aa6323368134c7785b1e";
+const head = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+const main: PublicationRef = { kind: "branch", name: "main" };
+
+/** Reads that answer `row`, a ready publication of each commit in `ready`. */
+function reads(
+  row: Branch | PullRequest | undefined,
+  ready: readonly string[] = [],
+  stored: readonly Publication[] = [],
+): LatestReads {
+  return {
+    readReferenceRow: () => Promise.resolve(row),
+    readyPublicationAt: (_project, commit) =>
+      Promise.resolve(
+        ready.includes(commit)
+          ? publication({ id: "at-" + commit, headSha: commit })
+          : undefined,
+      ),
+    getPublication: (_project, id) => {
+      const found = stored.find((publication) => publication.id === id);
+      return found
+        ? Promise.resolve(found)
+        : Promise.reject(new Error("unread publication " + id));
     },
   };
-  api.use(interceptor);
-  try {
-    assert.equal(await readLatestPublication("project", ref, "p1"), "p2");
-    history = {
-      items: Array.from({ length: 50 }, (_unused, index) =>
-        publication({ id: `failed-${index}`, state: "failed" }),
-      ),
-      nextCursor: "older-attempts",
-    };
-    row = branchRow("main", {
-      latestPublicationId: "p2",
-      newestPublication: attempt({ id: "failed-0", state: "failed" }),
-    });
-    assert.equal(
-      await readLatestPublication("project", ref, "p1"),
-      "p2",
-      "the ready target remains offered after 50 newer failed attempts",
+}
+
+test("the newest commit is the observed head, and its publication, its build or its reference say how ready it is", async () => {
+  const at = (over: Partial<Branch>) =>
+    branchRow("main", { headSha: head, ...over });
+  const cases: [string, LatestReads, unknown][] = [
+    ["the shown head", reads(branchRow("main", { headSha: shown })), undefined],
+    [
+      "a published head",
+      reads(at({}), [head]),
+      { sha: head, readiness: "ready" },
+    ],
+    [
+      "a queued build of the head",
+      reads(at({ newestBuild: summary({ headSha: head, state: "queued" }) })),
+      { sha: head, readiness: "building" },
+    ],
+    [
+      "a failed build of the head",
+      reads(at({ newestBuild: summary({ headSha: head, state: "failed" }) })),
+      { sha: head, readiness: "failed" },
+    ],
+    [
+      "a running build of an older commit",
+      reads(at({ newestBuild: summary({ headSha: shown, state: "running" }) })),
+      { sha: head, readiness: "unstarted" },
+    ],
+    [
+      "a closed pull request",
+      reads(pullRow({ headSha: head, state: "closed" })),
+      { sha: head, readiness: "failed" },
+    ],
+    [
+      "a pull request from a fork",
+      reads(pullRow({ headSha: head, fork: true })),
+      { sha: head, readiness: "failed" },
+    ],
+    ["no row", reads(undefined), undefined],
+  ];
+  for (const [name, double, expected] of cases)
+    assert.deepEqual(
+      await readNewestCommit("project", main, shown, double),
+      expected,
+      name,
     );
-    assert.equal(await readLatestPublication("project", ref, "p2"), undefined);
-    row = branchRow("main", { latestPublicationId: null });
-    history = { items: [publication({ id: "p3" })], nextCursor: null };
-    assert.equal(await readLatestPublication("project", ref, "p1"), undefined);
-    row = branchRow("main", { latestPublicationId: "p3" });
-    assert.equal(await readLatestPublication("project", ref, "p1"), "p3");
-    row = undefined;
-    assert.equal(await readLatestPublication("project", ref, "p1"), undefined);
-    assert.deepEqual(requested, Array(6).fill(operations.branch));
-  } finally {
-    api.eject(interceptor);
-  }
+});
+
+test("without an observed head, the newest commit is the commit of the ready target", async () => {
+  const target = publication({ id: "p2", headSha: head });
+  const cases: [string, LatestReads, unknown][] = [
+    [
+      "a ready target that is the newest attempt",
+      reads(
+        branchRow("main", {
+          latestPublicationId: "p2",
+          newestPublication: attempt({ id: "p2", headSha: head }),
+        }),
+      ),
+      { sha: head, readiness: "ready" },
+    ],
+    [
+      "a ready target behind newer failed attempts",
+      reads(
+        branchRow("main", {
+          latestPublicationId: "p2",
+          newestPublication: attempt({ id: "p3", state: "failed" }),
+        }),
+        [],
+        [target],
+      ),
+      { sha: head, readiness: "ready" },
+    ],
+    [
+      "a ready target of the shown commit",
+      reads(
+        branchRow("main", { latestPublicationId: "p1" }),
+        [],
+        [publication({ id: "p1", headSha: shown })],
+      ),
+      undefined,
+    ],
+    ["no ready target", reads(branchRow("main")), undefined],
+  ];
+  for (const [name, double, expected] of cases)
+    assert.deepEqual(
+      await readNewestCommit("project", main, shown, double),
+      expected,
+      name,
+    );
 });
 
 test("the poll follows reference pages and stops at the matching row", async () => {
@@ -85,11 +149,8 @@ test("the poll follows reference pages and stops at the matching row", async () 
   for (const ref of refs) {
     const rows: (Branch | PullRequest)[] =
       ref.kind === "branch"
-        ? [
-            branchRow("other"),
-            branchRow("topic", { latestPublicationId: "p2" }),
-          ]
-        : [pullRow({ number: 9 }), pullRow({ latestPublicationId: "p2" })];
+        ? [branchRow("other"), branchRow("topic", { headSha: head })]
+        : [pullRow({ number: 9 }), pullRow({ headSha: head })];
     const requested: {
       operation: string;
       projectId: unknown;
@@ -99,6 +160,11 @@ test("the poll follows reference pages and stops at the matching row", async () 
     const interceptor: Middleware = {
       onRequest({ schemaPath, params }) {
         if (unavailable) throw new Error("offline");
+        if (schemaPath === "/v1/projects/{projectId}/publications")
+          return pageResponse({
+            items: [publication({ id: "p2", headSha: head })],
+            nextCursor: null,
+          });
         requested.push({
           operation: schemaPath,
           projectId: params.path?.projectId,
@@ -113,9 +179,9 @@ test("the poll follows reference pages and stops at the matching row", async () 
     };
     api.use(interceptor);
     try {
-      assert.equal(
-        await readLatestPublication("scoped-project", ref, "p1"),
-        "p2",
+      assert.deepEqual(
+        await readNewestCommit("scoped-project", ref, shown),
+        { sha: head, readiness: "ready" },
         ref.kind,
       );
       assert.deepEqual(requested, [
@@ -131,7 +197,7 @@ test("the poll follows reference pages and stops at the matching row", async () 
         },
       ]);
       unavailable = true;
-      await assert.rejects(readLatestPublication("scoped-project", ref, "p1"), {
+      await assert.rejects(readNewestCommit("scoped-project", ref, shown), {
         name: "ApiError",
         code: "unavailable",
         reason: "unavailable",

@@ -129,7 +129,7 @@ export function ViewerScreen({
   const screenGo = guard.screenGo(go, state.selection.screen);
   const pick = guard.screenSelect(selectScreen, state.selection.screen);
   const actions = { follow: guard.follow, reload: inPlace(reload) };
-  const seen = { ref: publicationRef, commit };
+  const seen = { ref: publicationRef, commit, ...sandboxes };
   const latest = useViewLatest(project, entry, seen, actions);
 
   const viewed = { session, project, entry, publication, publicationRef };
@@ -214,7 +214,7 @@ export function ViewerScreen({
     refs,
     onPanel: openPanel,
     account,
-    onLatest: onLatest ? inPlace(onLatest) : latest,
+    latest: onLatest ? { state: "ready", open: inPlace(onLatest) } : latest,
     presence: presence.slot,
     cloud: useCloudSlot(viewed, catalogue, agent, onCloudOpen),
   };

@@ -211,20 +211,3 @@ export function BarAction({
     </Slot>
   );
 }
-
-/**
- * The newest publication on this reference has arrived. The reader stays where
- * they are until they say otherwise, because moving a reader mid-read loses
- * their place.
- */
-export function ViewLatest({ onOpen }: { onOpen: () => void }) {
-  return (
-    <Action
-      label="View latest"
-      tone="secondary"
-      size="sm"
-      onPress={onOpen}
-      testID="view-latest"
-    />
-  );
-}
