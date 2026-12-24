@@ -280,13 +280,19 @@
   });
 
   // The browser's own zoom does not change a printout, so neither does this.
+  // The page at 100% can be shorter, so the reader's place returns after it.
+  let place = 0;
   window.addEventListener("beforeprint", () => {
+    place = window.scrollY;
     prints = true;
     apply();
+    draw();
   });
   window.addEventListener("afterprint", () => {
     prints = false;
-    apply();
+    if (!apply()) return;
+    draw();
+    window.scrollTo({ behavior: "instant", top: place });
   });
 
   root.setAttribute(RUNS, "");

@@ -82,7 +82,8 @@ browser's own zoom does.
 - Where the browser does not shrink small text with the page, as in Safari,
   Zoom out stops at 75%, because the text would overlap below it.
 - The control keeps its place in the window as the page zooms.
-- A printout is the same at every zoom.
+- A page prints at 100%, as with the browser's own zoom, and the reader keeps
+  the zoom and the place in the page.
 - The site keeps the zoom in `localStorage` on that device, and it applies
   before each page first paints.
 - The browser's own zoom and its keys stay as they are. A web page cannot read

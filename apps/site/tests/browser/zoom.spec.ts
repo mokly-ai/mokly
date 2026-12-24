@@ -176,7 +176,7 @@ test.describe("on a phone", { tag: "@mobile" }, () => {
 });
 
 test(
-  "a zoomed page prints as it does at 100%",
+  "a zoomed page prints as it does at 100% and keeps the reader's place",
   { tag: "@desktop" },
   async ({ page }) => {
     /** The number of pages in the page's printout. */
@@ -188,8 +188,11 @@ test(
     const pages = await printed();
     expect(pages).toBeGreaterThan(1);
     await zoomIn(page, [110, 125, 150, 175, 200]);
+    const place = await page.evaluate(() => window.scrollY);
     expect(await printed()).toBe(pages);
+    await expect(level(page)).toHaveText("200%");
     await expect(page.locator("html")).toHaveCSS("zoom", "2");
+    expect(await page.evaluate(() => window.scrollY)).toBe(place);
   },
 );
 
