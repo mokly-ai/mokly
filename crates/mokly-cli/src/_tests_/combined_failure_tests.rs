@@ -36,13 +36,30 @@ fn comparison(base_ref: &str, source: error::Error) -> BuildError {
 
 /// A failed fetch, whose text does not hold the text of its source.
 fn fetch(object: &str) -> error::Error {
+    fetch_after(object, mokly_git::error::Error::CheckoutTimeout)
+}
+
+fn fetch_after(object: &str, source: mokly_git::error::Error) -> error::Error {
     error::Error::Git {
         source: mokly_git::error::Error::FetchFailed {
             remote: "origin".into(),
             object: object.into(),
-            source: Box::new(mokly_git::error::Error::CheckoutTimeout),
+            source: Box::new(source),
         },
     }
+}
+
+/// A failure that prints a cause with a nested cause of its own beside its
+/// text, before the joining words.
+fn beside() -> BuildError {
+    let conversion = mokly_git::error::Error::Conversion {
+        path: "to".into(),
+        source: Box::new(mokly_git::error::Error::CheckoutTimeout),
+    };
+    shutdown(
+        comparison("main", fetch_after("one", conversion)),
+        BuildError::Cancelled,
+    )
 }
 
 fn unsupported(path: &str) -> error::Error {
@@ -110,6 +127,18 @@ fn a_secret_across_the_joining_words_of_a_combined_failure_is_hidden() {
             cleanup(comparison("main", fetch("to")), "/out"),
             "to` to",
             "  Output cleanup failed; retained recovery path /kept\n  Comparison against base \"main\" failed\n  Git fetch origin failed; run `git fetch origin [redacted] recover the base objects\n  checkout filter reached its time limit\n  Output is reserved at /out. Confirm no writer is active and inspect its backup before recovery.\n",
+        ),
+        (
+            "a secret across the cut text of a cause beside the text",
+            beside(),
+            "to: [mokly-git/checkout] checkout",
+            "  Render shutdown failed\n  Comparison against base \"main\" failed\n  Git fetch origin failed; run `git fetch origin one` to recover the base objects\n  [redacted] filter reached its time limit\n  build cancelled\n",
+        ),
+        (
+            "a secret across a cause beside the text that has cut text",
+            beside(),
+            "objects; render shutdown failed: [mokly-cli/build] build",
+            "  Render shutdown failed\n  Comparison against base \"main\" failed\n  Git fetch origin failed; run `git fetch origin one` to recover the base [redacted] cancelled\n",
         ),
         (
             "a secret across the retained path",
