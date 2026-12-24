@@ -43,7 +43,7 @@ owns what the stage shows of it.
   follows no push.
 - The server does not check that a pinned commit belongs to the reference.
   The address names both, and the sandbox shows the commit. A commit that
-  GitHub does not give ends the start with `start-failed`.
+  GitHub does not give ends the start with `clone-failed`.
 - A start for a commit with no ready publication also schedules one cloud
   build of that commit, under the `open` trigger of
   [Cloud builds](./cloud-builds.md#triggers), so that its next open needs no
