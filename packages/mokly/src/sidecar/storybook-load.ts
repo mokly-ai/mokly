@@ -115,7 +115,7 @@ function storybookModuleSource(
     body = `
       import { env as original } from ${original};
       import { replaceStorybookEnv } from ${adapters};
-      export function env(...args) { return replaceStorybookEnv(original.apply(this, args)); }
+      export function env(...args) { return replaceStorybookEnv(() => original.apply(this, args)); }
     `;
   } else if (filename.endsWith("/vite-plugin-storybook-nextjs/dist/index.js")) {
     const fonts = JSON.stringify(

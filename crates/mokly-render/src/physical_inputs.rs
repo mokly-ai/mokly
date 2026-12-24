@@ -111,6 +111,7 @@ impl SystemPhysicalInputs {
                 actual.sort_by(|a, b| a.name.cmp(&b.name));
                 Ok(&actual == entries && Path::new(&real_path(path)?) == path)
             }
+            PhysicalInput::Link { target } if Path::new(target) == path => skipped_link(path),
             PhysicalInput::Link { target } => {
                 Ok(fs::symlink_metadata(path)?.file_type().is_symlink()
                     && real_path(path)? == *target)
@@ -128,6 +129,21 @@ pub(crate) fn checked_result<T>(path: &Path, result: io::Result<T>) -> Result<T>
             path: path.into(),
             source,
         }),
+    }
+}
+
+/// A link whose target is its own path records that esbuild skips the link, because the link
+/// reaches a folder or nothing.
+fn skipped_link(path: &Path) -> io::Result<bool> {
+    if !fs::symlink_metadata(path)?.file_type().is_symlink() {
+        return Ok(false);
+    }
+    match fs::metadata(path) {
+        Ok(reached) => Ok(reached.is_dir()),
+        Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+            Ok(true)
+        }
+        Err(error) => Err(error),
     }
 }
 

@@ -2,6 +2,7 @@ import type { Metafile } from "esbuild";
 
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
+import type { FolderOrder } from "./folder-order.js";
 import { MetafileEdges } from "./metafile-edges.js";
 import type { MetafileCursor } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -13,6 +14,7 @@ export function serveEditLookups(
   metafile: Metafile,
   paths: ModulePaths,
   configuration: string,
+  order: FolderOrder,
 ): ReuseEvidence | undefined {
   const edges = new MetafileEdges(metafile, paths.sourceRoot);
   const aliases = Object.entries(paths.settings.aliases).sort(
@@ -21,8 +23,11 @@ export function serveEditLookups(
   const mapped = new ServeEditPaths(paths);
   let folders: PackageFolderLookups | undefined;
   const folder = () =>
-    (folders ??= new PackageFolderLookups(paths, configuration, (directory) =>
-      mapped.cachedScope(directory),
+    (folders ??= new PackageFolderLookups(
+      paths,
+      configuration,
+      (directory) => mapped.cachedScope(directory),
+      order,
     ));
   let folderValid = true;
   let deferred: MetafileCursor | undefined;
@@ -40,7 +45,7 @@ export function serveEditLookups(
         deferred = { input: event.input, edge: event.edge };
         continue;
       }
-      folderValid = folder().accept(event.request, selection);
+      folderValid = folder().accept(event.request, selection, event.kind);
     }
     if (!mapped.finish()) return undefined;
     if (!folderValid) return undefined;
@@ -49,7 +54,8 @@ export function serveEditLookups(
         if (!event.folder) continue;
         const selection = edges.selection(event.selected);
         if (selection.kind === "own") continue;
-        if (!folder().accept(event.request, selection)) return undefined;
+        if (!folder().accept(event.request, selection, event.kind))
+          return undefined;
       }
     return folders
       ? folders.finish()

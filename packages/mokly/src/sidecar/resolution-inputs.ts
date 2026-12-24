@@ -53,11 +53,14 @@ export async function resolutionInputs(
   consumed: Iterable<string>,
   inputs: Record<string, string | null>,
   metadataInputs: Record<string, string | null>,
+  recorded?: Map<string, string>,
 ) {
   const ancestors = new Set<string>();
   const directories = new Set<string>();
   for (const directory of paths.lookupDirectories) {
-    directories.add(await metadataPath(paths, directory));
+    const file = await metadataPath(paths, directory);
+    recorded?.set(directory, file);
+    directories.add(file);
     const pause = cooperativeYield();
     if (pause) await pause;
   }
