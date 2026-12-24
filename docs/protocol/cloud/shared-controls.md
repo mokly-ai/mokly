@@ -7,7 +7,7 @@ the same theme mapping. See [Design tokens](./design-tokens.md) and
 
 ## Dependencies
 
-The repository installs one `@firna/ui` release, `4.0.0`, through the one npm
+The repository installs one `@firna/ui` release, `5.5.0`, through the one npm
 workspace lockfile. Every npm workspace that declares it, the Mokly example
 catalogue included, pins that exact version. Decision: one `@firna/ui` version
 for the repository, so that the catalogue resolves the one installed copy. A

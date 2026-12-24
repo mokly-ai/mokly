@@ -176,7 +176,7 @@ test("dark presets, type roles, static focus and header radius survive theme der
 
 test("every overlay lays the Overlay scrim, with no hue in dark, in both families", () => {
   const scrims = {
-    light: "rgba(13, 20, 16, 0.24)",
+    light: "rgba(18, 18, 20, 0.24)",
     dark: "rgba(17, 17, 19, 0.6)",
   } as const;
   for (const scheme of ["light", "dark"] as const)

@@ -135,7 +135,7 @@ npm run typecheck --workspace @mokly-cloud/tokens
 ```
 
 The package ships TypeScript sources for consumers to bundle. It extends the
-exact-pinned `@firna/ui` 4.0.0 and imports the built workspace `@mokly/ui`
+exact-pinned `@firna/ui` 5.5.0 and imports the built workspace `@mokly/ui`
 palette. Run `npm run build` before a consumer bundles it. Keep the mapping
 table above aligned with the theme module. The catalogue policy test reads it.
 
