@@ -77,6 +77,23 @@ export function releaseFileNames(names) {
 }
 
 /**
+ * Name each missing and extra file of a platform's fixed release set.
+ * @param {string[]} names
+ * @param {ReleasePlatform} platform
+ */
+export function fixedSetProblem(names, platform) {
+  const fixed = releaseInventory[platform];
+  const missing = fixed.filter((name) => !names.includes(name));
+  const extra = names.filter((name) => !fixed.includes(name));
+  const problems = [];
+  if (missing.length > 0)
+    problems.push(`Missing release files are ${missing.sort().join(", ")}`);
+  if (extra.length > 0)
+    problems.push(`Extra release files are ${extra.sort().join(", ")}`);
+  return problems.join(". ");
+}
+
+/**
  * Inventory only this build's packages and updater files, excluding builder logs.
  * @param {string} directory
  * @param {{readdir: (directory: string) => Promise<string[]>, stat: (file: string) => Promise<{size: number, isFile: () => boolean}>}} io
@@ -117,8 +134,20 @@ function matchesEarlierBuild(record, { tag, platform }, existing) {
 }
 
 /**
- * Check the publisher's receipts and GitHub's final inventory. Record the
- * verified draft and uploaded assets for this platform.
+ * @param {{release: (id: number) => Promise<{id: number, draft: boolean, tag_name: string}>}} github
+ * @param {number} id
+ * @param {string} tag
+ */
+async function requireDraft(github, id, tag) {
+  const remote = await github.release(id);
+  if (remote.id !== id || remote.draft !== true || remote.tag_name !== tag)
+    throw releaseFailure(`Release ${id} is not a draft with tag ${tag}`);
+}
+
+/**
+ * Check the build and the draft before the first upload. Then check the
+ * publisher's receipts and GitHub's final inventory. Record the verified draft
+ * and uploaded assets for this platform.
  * @param {(BuildAsset & {file: string})[]} artifacts
  * @param {{_release: {value: Promise<{id: number} | null>}, uploaded: Set<string>, upload: (task: {file: string, arch: null}) => Promise<unknown>}} publisher
  * @param {{release: (id: number) => Promise<{id: number, draft: boolean, tag_name: string}>, assets: (id: number) => Promise<GitHubAsset[]>}} github
@@ -152,13 +181,17 @@ export async function publishRelease(
     const other = releaseInventory[platform === "macos" ? "linux" : "macos"];
     if (
       existingPlatformAssets.length !== fixed.length ||
-      byName.size !== fixed.length ||
-      existing.some(
-        ({ name }) => !fixed.includes(name) && !other.includes(name),
-      )
+      byName.size !== fixed.length
     )
       throw releaseFailure(
         `Assets already published without a complete ${platform} inventory`,
+      );
+    const foreign = existing
+      .map(({ name }) => name)
+      .filter((name) => !fixed.includes(name) && !other.includes(name));
+    if (foreign.length > 0)
+      throw releaseFailure(
+        `Assets already published outside the fixed release files: ${foreign.join(", ")}`,
       );
     earlier = (await readEarlierRecords()).find((record) =>
       matchesEarlierBuild(record, identity, byName),
@@ -168,26 +201,20 @@ export async function publishRelease(
         "Assets already published without a matching earlier build record",
       );
   } else {
-    const collisions = artifacts.filter((file) =>
-      existing.some((asset) => asset.name === file.name),
+    const problem = fixedSetProblem(
+      artifacts.map(({ name }) => name),
+      platform,
     );
-    if (collisions.length > 0)
+    if (problem)
       throw releaseFailure(
-        `Assets already published: ${collisions.map((file) => file.name).join(", ")}`,
+        `The ${platform} build is not the fixed release set, so nothing was uploaded. ${problem}`,
       );
+    await requireDraft(github, release.id, tag);
     for (const artifact of artifacts)
       await publisher.upload({ file: artifact.file, arch: null });
   }
 
-  const remote = await github.release(release.id);
-  if (
-    remote.id !== release.id ||
-    remote.draft !== true ||
-    remote.tag_name !== tag
-  )
-    throw releaseFailure(
-      `Release ${release.id} is not a draft with tag ${tag}`,
-    );
+  await requireDraft(github, release.id, tag);
   if (earlier) {
     console.log(`Reusing earlier upload for ${platform} ${tag}.`);
   } else {
@@ -211,7 +238,7 @@ export async function publishRelease(
     owner,
     repo,
     tag,
-    release: remote.id,
+    release: release.id,
     platform,
     assets:
       earlier?.assets ??

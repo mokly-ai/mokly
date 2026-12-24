@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
+  fixedSetProblem,
   isReleaseAsset,
   releaseInventory,
   releaseManifestFilename,
@@ -81,14 +82,14 @@ async function checkRelease(manifests, github, tag) {
   /** @type {Map<string, number>} */
   const expected = new Map();
   for (const manifest of [macos, linux]) {
-    const fixed = releaseInventory[manifest.platform];
-    const names = new Set(manifest.assets.map(({ name }) => name));
-    if (
-      manifest.assets.length !== fixed.length ||
-      fixed.some((name) => !names.has(name))
-    )
+    const { platform } = manifest;
+    const problem = fixedSetProblem(
+      manifest.assets.map(({ name }) => name),
+      platform,
+    );
+    if (problem || manifest.assets.length !== releaseInventory[platform].length)
       throw new Error(
-        `The ${manifest.platform} manifest has the wrong asset names.`,
+        `The ${platform} manifest has the wrong asset names. ${problem}`,
       );
     for (const { name, size } of manifest.assets) expected.set(name, size);
   }

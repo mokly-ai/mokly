@@ -24,6 +24,7 @@ export function Action({
   whole,
   lead,
   iconOnly,
+  largeIcon,
   hasPopup,
   expanded,
   pressed,
@@ -55,6 +56,8 @@ export function Action({
   busy?: string;
   icon?: ButtonIcon;
   iconOnly?: boolean;
+  /** Draw the icon-only form's glyph at the package's largest icon size. */
+  largeIcon?: boolean;
   chevron?: boolean;
   size?: "sm" | "md" | "lg";
   block?: boolean;
@@ -79,6 +82,7 @@ export function Action({
     ...(busy === undefined ? {} : { busy: true }),
     ...(icon === undefined ? {} : { icon }),
     ...(iconOnly === undefined ? {} : { iconOnly }),
+    ...(largeIcon === undefined ? {} : { largeIcon }),
     ...(pressed === undefined ? {} : { pressed }),
     ...(chevron === undefined ? {} : { chevron }),
     ...(size === undefined ? {} : { size }),

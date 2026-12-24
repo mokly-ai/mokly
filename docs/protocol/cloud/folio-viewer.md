@@ -47,14 +47,12 @@ publication pill in the middle of the bar, and the pull request's GitHub link an
 View latest beside it when each applies; then the package's end control, and
 `topBarEnd` with History, Share and the account's avatar. The package's search
 stands in the catalogue. The two outer columns are equal, so the pill stays in the
-middle. The project switcher gives up its width first; inside the centre's room the
-state's phrase gives way, then the reference, down to the pill's floor, and the
-controls keep their width. With the widest centre, a pull request's pill beside
+middle. The project switcher gives up its width first; inside the centre's room
+the pill's short SHA and its divider give way, then the reference, down to the
+pill's floor, and the controls keep their width. With the widest centre, a pull request's pill beside
 GitHub and View latest, the pill cuts a long reference near the switch width with
-the Mac window's buttons. As the full bar narrows, the pill drops its short SHA,
-then History becomes a square quiet Button that draws its clock alone and keeps its
-accessible name and tooltip, then the pill drops its phrase and divider and keeps
-its mark. A narrower bar, as on mobile, cannot fit those five cloud targets, so
+the Mac window's buttons. As the full bar narrows, the pill drops its short SHA
+together with the divider before it. A narrower bar, as on mobile, cannot fit those five cloud targets, so
 `topBarStart` stays empty, `topBarCenter` keeps only the pill, which starts right
 after the mark and takes the free room, and `topBarEnd` carries one quiet **More**
 trigger with a chevron. Its rows are the current project, History and Share, which
@@ -69,9 +67,15 @@ reads as one control strip. The project switcher is one Button labelled with the
 project, with the workspace as its muted `lead` before a slash, and the switcher's
 up-down chevron, on one line, so a press anywhere on `workspace / project` opens the
 projects. The workspace gives up its width before the project does, and the whole
-`workspace / project` is the Button's accessible name and tooltip. History carries
-the history glyph, a clock with a back arrow, as its Button's icon, and **More**
-carries the switcher's chevron. Share is the screen's one filled action on the ready
+`workspace / project` is the Button's accessible name and tooltip. History is a
+square quiet Button that draws the history glyph alone, a clock with a back arrow,
+18px in the bar's 30px box. Its accessible name is `History`. On hover and on
+keyboard focus it shows the [key tooltip](../mokly-shell-key-sheet.md#key-hints)
+below it, with its name and Shift+H, the [host key](./viewer-host.md#host-keys) that
+opens it. The cloud's own bar, where no host key acts, shows the name alone.
+Decision by Cal on 2026-12-24: the clock alone at every width, larger than the bar's
+other icons, not a label beside the clock. **More** carries the switcher's
+chevron. Share is the screen's one filled action on the ready
 viewer: the `primary` tone, which Canvas paints `signalFill` with `onSignalFill`
 text. Under a panel, a sheet or the dialog, and over a non-ready stage, Share keeps
 the `secondary` tone, because the layer or the stage card owns the screen's filled
