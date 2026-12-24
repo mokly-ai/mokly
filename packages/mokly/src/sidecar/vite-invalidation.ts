@@ -193,6 +193,18 @@ export function invalidateViteModules(
   }
 }
 
+/** Transform the given modules again, and keep every other cached transform. */
+export function invalidateViteImporters(
+  server: ViteDevServer,
+  importers: readonly string[],
+): void {
+  for (const { moduleGraph } of Object.values(server.environments))
+    for (const id of importers) {
+      const module = moduleGraph.getModuleById(id);
+      if (module) invalidate(moduleGraph, module);
+    }
+}
+
 async function membership(directory: string): Promise<string[]> {
   try {
     return (await fs.readdir(directory)).sort();

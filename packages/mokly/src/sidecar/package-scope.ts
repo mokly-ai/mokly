@@ -1,7 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { jsonObject, parseEsbuildConfig } from "./config-json.js";
 import type { MetadataFact } from "./metadata-proof.js";
+import { parsePackageJson } from "./package-json.js";
+
+const manifestFields = ["type", "sideEffects", "main", "module"] as const;
 
 /** The fields of the nearest package.json that esbuild applies to a file. */
 interface Manifest {
@@ -110,13 +114,14 @@ export class PackageScope {
   private async readManifest(directory: string): Promise<Manifest | undefined> {
     const file = path.join(directory, "package.json");
     if (await regularFile(file)) {
-      const json: unknown = JSON.parse(
-        (await fs.readFile(file, "utf8")).replace(/^\uFEFF/, ""),
+      const json = parsePackageJson(
+        await fs.readFile(file, "utf8"),
+        manifestFields,
+        true,
       );
-      const field = (name: string): unknown =>
-        json && typeof json === "object" && !Array.isArray(json)
-          ? Reflect.get(json, name)
-          : undefined;
+      // esbuild uses the first value of a repeated field.
+      const field = (name: (typeof manifestFields)[number]): unknown =>
+        json.values(name)[0];
       return {
         directory,
         type: field("type"),
@@ -197,22 +202,20 @@ const parseOptionNames = new Set([
 ]);
 
 /**
- * A configuration that plain JSON cannot read, or that extends another, may
- * set parse options, so it counts as setting them.
+ * A configuration that Mokly cannot read, or that extends another, may set
+ * parse options, so it counts as setting them.
  */
 function parseOptions(text: string): boolean {
-  let json: unknown;
+  let json: Record<string, unknown>;
   try {
-    json = JSON.parse(text.replace(/^\uFEFF/, ""));
+    json = parseEsbuildConfig(text);
   } catch {
     return true;
   }
-  if (!json || typeof json !== "object" || Array.isArray(json)) return true;
-  if (Reflect.has(json, "extends")) return true;
-  const options: unknown = Reflect.get(json, "compilerOptions");
+  if (json.extends !== undefined) return true;
+  const options = json.compilerOptions;
   return (
-    !!options &&
-    typeof options === "object" &&
+    jsonObject(options) &&
     Object.keys(options).some((name) => parseOptionNames.has(name))
   );
 }

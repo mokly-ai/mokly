@@ -2,7 +2,8 @@
  * Mask geometry from the same authenticated boundary snapshot as labels. Every
  * highlight's mask over a frame, Highlight components and a host's instance
  * or element highlight, takes its geometry here, and each leaves the areas of
- * the canvas selection's marks clear of its scrim, so they read as drawn.
+ * the marks of the canvas selection and of the hover outline clear of its
+ * scrim, so they read as drawn.
  */
 
 import type { Box, InstanceBoundary } from "@mokly/frame";
