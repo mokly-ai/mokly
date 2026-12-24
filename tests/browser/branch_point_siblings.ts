@@ -15,6 +15,7 @@ import {
   expectHead,
   expectRouted,
   expectSavedProps,
+  openChangesFilter,
   search,
   variantBar,
 } from "./branch_point_ui.js";
@@ -58,7 +59,7 @@ async function expectRemovedRow(
   parent: string,
   removed: string,
 ): Promise<void> {
-  const nav = await openChanges(page);
+  const nav = await openChangesFilter(page);
   await expect(nav.locator(`a[data-entry-id="${parent}"]`)).toHaveCount(1);
   await expect(nav.locator(`a[data-entry-id="${removed}"]`)).toHaveCount(0);
 }

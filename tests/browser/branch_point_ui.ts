@@ -144,7 +144,7 @@ export async function expectSavedProps(
  * Show the navigation under the Changes filter, opening the drawer at a
  * narrow width, and return it.
  */
-export async function openChanges(page: Page): Promise<Locator> {
+export async function openChangesFilter(page: Page): Promise<Locator> {
   const nav = page.locator("nav.mbk-nav");
   // Below the layout breakpoint the dock's Catalogue opens the catalogue's
   // sheet, once an open panel sheet has closed.
@@ -160,7 +160,7 @@ export async function openChanges(page: Page): Promise<Locator> {
 
 /** Activate one navigation row under the Changes filter. */
 export async function activateRow(page: Page, entryId: string): Promise<void> {
-  const nav = await openChanges(page);
+  const nav = await openChangesFilter(page);
   await nav.locator(`a[data-nav-row][data-entry-id="${entryId}"]`).click();
 }
 
@@ -169,7 +169,7 @@ export async function activateRow(page: Page, entryId: string): Promise<void> {
  * that the query matches.
  */
 export async function search(page: Page, query: string): Promise<void> {
-  await openChanges(page);
+  await openChangesFilter(page);
   await searchCatalogue(page, query);
 }
 
