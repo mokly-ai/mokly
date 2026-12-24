@@ -100,7 +100,8 @@ impl Runtime {
         self
     }
 
-    /// Enable physical stylesheet watch mapping for the working side of Serve.
+    /// Enable physical watch mapping of stylesheet and module inputs for the working side of
+    /// Serve.
     pub fn with_stylesheet_watching(mut self) -> Self {
         if self.base.is_none() {
             self.watch_stylesheets = true;

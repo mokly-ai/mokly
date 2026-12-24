@@ -19,7 +19,7 @@ use super::support::{Consumer, link_directory};
 const PREFIXED: &str = "p {\n  -webkit-user-select: none;\n  user-select: none;\n}\n";
 const UNPREFIXED: &str = "p {\n  user-select: none;\n}\n";
 
-fn runtime(consumer: &Consumer) -> Arc<Runtime> {
+pub(super) fn runtime(consumer: &Consumer) -> Arc<Runtime> {
     Arc::new(
         Runtime::new(
             consumer.runtime.tree.clone(),
@@ -36,7 +36,7 @@ fn runtime(consumer: &Consumer) -> Arc<Runtime> {
     )
 }
 
-fn catalogue() -> Consumer {
+pub(super) fn catalogue() -> Consumer {
     let consumer = Consumer::single();
     fs::remove_dir_all(consumer.root().join("specs")).unwrap();
     consumer.write(
@@ -55,7 +55,7 @@ fn catalogue() -> Consumer {
     consumer
 }
 
-fn css(generation: &Arc<dyn RenderGeneration>) -> String {
+pub(super) fn css(generation: &Arc<dyn RenderGeneration>) -> String {
     stylesheet_css(generation, "main.css")
 }
 

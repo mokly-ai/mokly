@@ -2,14 +2,13 @@
 
 use std::collections::BTreeSet;
 use std::future::Future;
-use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
 use crate::serve_watch_events;
 use crate::serve_watch_files::{self, NativeObservers, Observers};
-use crate::serve_watch_plan::{PlanInputs, PlanRecord};
+use crate::serve_watch_plan::{Coverage, PlanInputs, PlanRecord};
 use async_trait::async_trait;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_cli::serve::PreparedServe;
@@ -97,13 +96,13 @@ impl WatchedInputs {
         })
     }
 
-    /// Replay a change for each file among `paths` modified since the preparation began.
-    fn replay(&self, observer: &Arc<dyn Observer>, paths: &[PathBuf]) {
-        if paths.is_empty() {
+    /// Replay a change for each unobserved file modified since the preparation began.
+    fn replay(&self, observer: &Arc<dyn Observer>, coverage: &Coverage<'_>) {
+        if coverage.unobserved.is_empty() {
             return;
         }
         let started = self.state.lock().unwrap_or_else(|e| e.into_inner()).started;
-        let events = serve_watch_files::changed(paths, started, self.factory.as_ref());
+        let events = serve_watch_files::changed(coverage, started, self.factory.as_ref());
         if !events.is_empty() {
             observer.replay(events);
         }
@@ -127,7 +126,7 @@ impl WatchInputs for WatchedInputs {
         };
         let inputs = PlanInputs::of(prepared);
         if let Some(record) = recorded.filter(|record| record.matches(&inputs)) {
-            self.replay(&active, &record.unobserved(active.as_ref()));
+            self.replay(&active, &record.coverage(active.as_ref()));
             return Ok(record.candidate(active, false));
         }
         let record = Arc::new(PlanRecord::new(inputs)?);
@@ -139,26 +138,26 @@ impl WatchInputs for WatchedInputs {
                 current.plan.clone(),
             )
         };
-        let unobserved = record.unobserved(old.as_ref());
+        let coverage = record.coverage(old.as_ref());
         if changed {
             let observer = self.factory.attach(&record.plan)?;
             let recheck = !old.covers(&record.plan);
             if !recheck {
-                self.replay(&observer, &unobserved);
+                self.replay(&observer, &coverage);
             }
             return Ok(record.candidate(observer, recheck));
         }
         let mut attachment = record.plan.clone();
         attachment.extend_required(&previous);
         watch_result(old.replace(&attachment))?;
-        self.replay(&old, &unobserved);
+        self.replay(&old, &coverage);
         Ok(record.candidate(old, false))
     }
     fn recheck(&self, candidate: &mut CandidateWatch, prepared: &PreparedServe) -> Result<()> {
         let record = Arc::new(PlanRecord::new(PlanInputs::of(prepared))?);
-        let unobserved = record.unobserved(candidate.observer.as_ref());
+        let coverage = record.coverage(candidate.observer.as_ref());
         watch_result(candidate.observer.replace(&record.plan))?;
-        self.replay(&candidate.observer, &unobserved);
+        self.replay(&candidate.observer, &coverage);
         candidate.record = record;
         Ok(())
     }
