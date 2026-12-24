@@ -279,9 +279,10 @@
 
 /* The desktop steps: the tool bar sheds chrome as the window narrows, in
    the prototype's order. First the file title leaves the page centre and
-   centres between the brand and the end group, then it hides; the
-   navigation and Get started stay in the row down to the breakpoint. Each step sits where every page name
-   keeps a 12px clear gap between the items. */
+   centres between the brand and the end group, then its branch chip hides,
+   then the rest of it; the navigation and Get started stay in the row down
+   to the breakpoint. Each step sits where every page name keeps a 12px clear
+   gap between the items. */
 
 @media (min-width: 768px) and (max-width: 1399px) {
   .site-header {
@@ -290,6 +291,12 @@
 
   .site-header-title {
     justify-self: center;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 889px) {
+  .site-header-title .site-chip {
+    display: none;
   }
 }
 

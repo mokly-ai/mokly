@@ -17,7 +17,8 @@ Every page renders the same header and footer around one `main` landmark.
   `mokly.ai — <page>` with a `main` branch chip; **Docs**, **Changelog**,
   **Gallery**, **Pricing** and **GitHub**; and the filled **Get started →**.
   The header has no tool glyphs, no search and no scheme control. As the page
-  narrows, the file title leaves the row before any link does.
+  narrows, the branch chip leaves the row first, then the file title. Both
+  leave before any link does.
 - Mobile header (below 768px): the brand, **Get started →** and a control
   named "Menu". The control opens a modal dialog named "Menu": a sheet that
   drops below the bar over the dimmed page and lists **Docs**, **Changelog**,
