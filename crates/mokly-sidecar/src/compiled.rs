@@ -154,6 +154,12 @@ pub struct CompiledGeneration {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, PreviewSelection>>")]
     pub storybook_previews: BTreeMap<String, PreviewSelection>,
+    /// Graph name of each entry module, stories file, and renderer that the virtual entry
+    /// imports, by its repository-relative path. With several folder graphs, each graph
+    /// holds its own names instead.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, String>>")]
+    pub root_modules: BTreeMap<String, String>,
     /// Physical digest-only compilation and peer inputs, including absent preview candidates.
     pub inputs: BTreeMap<String, Option<String>>,
     /// Logical extra inputs for the Rust reuse check.
@@ -185,6 +191,7 @@ impl CompiledGeneration {
             && self.toolchain == other.toolchain
             && self.metadata_identity == other.metadata_identity
             && self.storybook_previews == other.storybook_previews
+            && self.root_modules == other.root_modules
             && self.reuse_evidence.complete == other.reuse_evidence.complete
             && self.reuse_evidence.uncaptured == other.reuse_evidence.uncaptured
             && self.reuse_evidence.inputs == other.reuse_evidence.inputs

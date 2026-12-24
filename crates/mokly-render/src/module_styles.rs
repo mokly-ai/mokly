@@ -10,6 +10,7 @@ use mokly_graph::delivery_inputs::RendererLinks;
 
 use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::error::Result;
+use crate::graph_names::GraphNames;
 use crate::postcss_owners::PostcssOwners;
 use crate::renderer_copies::{self, RendererRoots};
 use crate::stylesheet_class_maps::ClassMapCompiler;
@@ -55,20 +56,24 @@ pub(crate) fn prepare(
         &generation.modules,
         &config.storybook_folders(files),
     );
+    let names = GraphNames {
+        previews: &generation.storybook_previews,
+        roots: &generation.root_modules,
+        graphs: &generation.folder_graphs,
+    };
     let renderers = RendererRoots::new(
         config,
         files,
-        &generation.storybook_previews,
-        &generation.folder_graphs,
+        names,
         &renderer_copies::linked_parts(config, &catalogue.model.entries),
-    );
+    )?;
     let roots = prepare_roots(
         compiler,
         ModuleRoots {
             modules: &generation.modules,
             graphs: &generation.folder_graphs,
             renderers: &renderers,
-            postcss: &PostcssOwners::new(config, files, &generation.storybook_previews),
+            postcss: &PostcssOwners::new(config, files, names),
             entries: &modules,
             previews: &story_previews,
             loaders,
@@ -81,7 +86,7 @@ pub(crate) fn prepare(
             config,
             files,
             &vite_folder_graphs::react_entries(&catalogue.javascript.entries),
-            &generation.folder_graphs,
+            names,
         ),
         story_previews,
         entry_modules,

@@ -19,10 +19,12 @@ const FILES: [&str; 4] = [
     "/repo/src/app.ts",
     "/repo/src/view.ts",
 ];
-/// The files, then one membership, two assets, one identity, one directory scan, and one setup.
+/// The files, then one membership, two assets, one identity, one directory scan, one setup, and
+/// one link of an installed file.
 /// The new state of the first asset changes its target, and that of the second asset its bytes.
-const ENTRIES: usize = FILES.len() + 6;
+const ENTRIES: usize = FILES.len() + 7;
 const STORYBOOK_SETUP: &str = "/repo/.storybook";
+const LINK: &str = "/repo/node_modules/theme/theme.css";
 
 /// The state of one stamp entry in a tree. Each state gives the entry a different value.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -123,7 +125,7 @@ fn child(name: &str, kind: FileKind) -> Child {
 /// A tree with each stamp entry in its state. Entries share no path, so each state changes
 /// only its own entry.
 fn tree(states: [State; ENTRIES]) -> MemoryTree {
-    let [.., membership, logo, icon, identity, scan, setup] = states;
+    let [.., membership, logo, icon, identity, scan, setup, link] = states;
     let mut tree = MemoryTree::default();
     for (path, state) in FILES.into_iter().zip(states) {
         if let Some(digest) = value(state, "old", "new") {
@@ -175,6 +177,9 @@ fn tree(states: [State; ENTRIES]) -> MemoryTree {
             },
         );
     }
+    if let Some(target) = value(link, "/repo/store/1/theme.css", "/repo/store/2/theme.css") {
+        tree.nodes.insert(LINK.into(), node(target));
+    }
     tree
 }
 
@@ -187,6 +192,7 @@ fn stamp_of(tree: &MemoryTree) -> InputStamp {
         memberships: BTreeMap::from([("/repo/src".into(), None)]),
         unretained: BTreeMap::new(),
         projections: BTreeMap::new(),
+        physical: BTreeMap::from([(LINK.into(), None)]),
         files: FILES.into_iter().map(|path| (path.into(), None)).collect(),
         assets: BTreeMap::from([
             ("/repo/logo.svg".into(), None),
@@ -236,7 +242,7 @@ fn matches_and_the_full_comparison_hold_exactly_when_no_entry_changed() {
         );
         matching += usize::from(expected);
     }
-    assert_eq!((assignments.len(), matching), (2961, 201));
+    assert_eq!((assignments.len(), matching), (3609, 243));
 }
 
 #[test]

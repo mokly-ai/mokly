@@ -76,15 +76,18 @@ async fn killing_the_binary_also_ends_a_sidecar_blocked_in_a_render() {
     assert!(std::net::TcpListener::bind(&serve.host).is_ok());
 }
 
+/// The sidecar compiles its one stylesheet with Vite, so it is idle once the catalogue is
+/// ready. With PostCSS, Serve ends the context in the background after the preparation, and a
+/// stop during that request kills the busy sidecar without a `shutdown` request.
 #[tokio::test]
 async fn an_idle_sidecar_ignoring_shutdown_ends_before_the_listener_is_released() {
     let mut serve = Serve::configured("", &|root, package| {
         fs::remove_file(root.join("specs/home.mockup.tsx")).unwrap();
         fs::write(root.join("specs/home.screen.html"), "---\ntitle: Home\n---\n<h1>Home</h1>").unwrap();
         fs::write(root.join("theme.css"), "h1 {color:red}").unwrap();
-        fs::write(root.join("postcss.mjs"), "export default {};").unwrap();
-        fs::write(root.join("mokly.config.json"), r#"{"postcss":"postcss.mjs","stylesheets":[{"match":"**","stylesheets":["theme.css"]}]}"#).unwrap();
+        fs::write(root.join("mokly.config.json"), r#"{"compiler":"vite","stylesheets":[{"match":"**","stylesheets":["theme.css"]}]}"#).unwrap();
         fs::write(package.join("dist/sidecar.js"), r#"
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {createInterface} from 'node:readline';
 const version=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
@@ -92,7 +95,12 @@ process.stderr.write('fixture-worker:'+process.pid+'\n');
 for await (const line of createInterface({input:process.stdin})) {
   const request=JSON.parse(line);
   if(request.method==='shutdown') {process.stderr.write('fixture-ignore:'+process.pid+'\n');continue;}
-  const result=request.method==='hello'?{version}:request.method==='processCss'?{text:request.params.text,dependencies:[]}:null;
+  let result=null;
+  if(request.method==='hello') result={version};
+  if(request.method==='transformViteCss') {
+    const css=fs.readFileSync(request.params.file);
+    result={text:css.toString(),classMap:{},namedExports:{},sourceDigest:createHash('sha256').update(css).digest('hex'),dependencies:{},importedBy:{},metadataInputs:{}};
+  }
   process.stdout.write(JSON.stringify({id:request.id,result})+'\n');
 }
 "#).unwrap();

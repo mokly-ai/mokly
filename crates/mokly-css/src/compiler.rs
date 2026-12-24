@@ -9,6 +9,7 @@ use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::SourceTree;
 
+use crate::delivery_record::physical_path;
 use crate::error::{AssetFailure, CssError, Result, TransformFailure};
 use crate::resolution::Resolution;
 use crate::resolver::ImportResolver;
@@ -29,6 +30,11 @@ pub struct Compiler {
     pub processor: Arc<dyn CssProcessor>,
 }
 
+/// Whether Mokly's own compiler scopes the classes of a stylesheet.
+pub fn compiled_module(path: &str) -> bool {
+    path.ends_with(".module.css")
+}
+
 pub(crate) struct Preparation<'a> {
     pub(crate) compiler: &'a Compiler,
     root: &'a StylesheetRoot,
@@ -41,7 +47,7 @@ impl StylesheetBundler for Compiler {
     fn bundle(&self, root: &StylesheetRoot) -> Result<Bundle> {
         let mut preparation = self.prepare(root, if root.local_css { "" } else { ".css" })?;
         for stylesheet in &root.stylesheets {
-            if !root.excluded.contains(stylesheet) {
+            if !preparation.drops(stylesheet, compiled_module(stylesheet)) {
                 preparation.source(stylesheet, stylesheet)?;
             }
         }
@@ -83,6 +89,7 @@ impl Compiler {
                 assets: BTreeMap::new(),
                 css_modules: BTreeMap::new(),
                 css_module_named_exports: BTreeMap::new(),
+                delivered: Default::default(),
                 inputs: BTreeMap::new(),
                 imported_by: BTreeMap::new(),
                 repository_aliases: Default::default(),
@@ -100,7 +107,7 @@ impl Preparation<'_> {
         let synthetic = format!("{}.mokly-root.css", root.path);
         let mut imports = String::new();
         for stylesheet in &root.stylesheets {
-            if root.excluded.contains(stylesheet) {
+            if !self.sources.contains_key(stylesheet) {
                 continue;
             }
             imports.push_str(&format!("@import \"{}\";\n", stylesheet));
@@ -154,7 +161,7 @@ impl Preparation<'_> {
                 });
             }
             let target = self.compiler.resolver.resolve(path, &reference.value)?;
-            if self.root.excluded.contains(&target)
+            if self.drops(&target, compiled_module(&target))
                 && let Some((start, end)) = reference.rule
             {
                 edits.push((start, end, String::new()));
@@ -193,7 +200,7 @@ impl Preparation<'_> {
             }
             if reference.import {
                 let target = self.compiler.resolver.resolve(path, &reference.value)?;
-                if self.root.excluded.contains(&target) {
+                if self.drops(&target, compiled_module(&target)) {
                     if let Some((start, end)) = reference.rule {
                         edits.push((start, end, String::new()));
                     }
@@ -219,7 +226,7 @@ impl Preparation<'_> {
             }
         }
         let transformed = syntax::replace(path, &processed.text, edits)?;
-        let transformed = if path.ends_with(".module.css") {
+        let transformed = if compiled_module(path) {
             let (text, exports) = modules::scope(path, &transformed)?;
             self.result.css_modules.insert(path.into(), exports);
             text
@@ -242,8 +249,21 @@ impl Preparation<'_> {
             }
             transformed
         };
-        self.sources.insert(path.into(), transformed);
+        self.deliver(path, transformed);
         Ok(())
+    }
+
+    /// Whether an earlier root delivered the stylesheet that `path` reaches.
+    pub(crate) fn drops(&self, path: &str, module: bool) -> bool {
+        self.root.excluded.holds(path, module, |path| {
+            physical_path(self.compiler.tree.as_ref(), &self.compiler.repo_root, path)
+        })
+    }
+
+    /// Keep a transformed stylesheet for the bundle.
+    pub(crate) fn deliver(&mut self, path: &str, css: String) {
+        self.sources.insert(path.into(), css);
+        self.result.delivered.insert(path.into());
     }
 
     pub(crate) fn source_bytes(&mut self, path: &str, importer: &str) -> Result<Vec<u8>> {

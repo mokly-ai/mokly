@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_css::compiler::compiled_module;
 use mokly_css::types::StylesheetRoot;
 use mokly_css::vite;
 
@@ -172,7 +173,7 @@ pub(crate) fn scan_roots<'a>(
             (!files.is_empty()).then(|| StylesheetRoot {
                 path: path.into(),
                 stylesheets: files,
-                excluded: BTreeSet::new(),
+                excluded: Default::default(),
                 vite_folder: None,
                 local_css: false,
                 postcss: None,
@@ -260,7 +261,7 @@ pub(crate) fn css_module(path: &str, adapter: bool) -> bool {
     if adapter {
         vite::css_module(path)
     } else {
-        path.ends_with(".module.css")
+        compiled_module(path)
     }
 }
 

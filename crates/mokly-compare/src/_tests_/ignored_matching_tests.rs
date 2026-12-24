@@ -41,7 +41,7 @@ fn nodes() -> Vec<Node> {
 #[test]
 fn ignored_siblings_keep_positions_and_supply_no_match() {
     let nodes = nodes();
-    let tree = document(&nodes, &BTreeMap::new());
+    let tree = document(&nodes, &BTreeMap::new(), &["clock".into()].into());
     assert_eq!(
         DocumentIndex::build(&nodes, &BTreeMap::new())
             .elements

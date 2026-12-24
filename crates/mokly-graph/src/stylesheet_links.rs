@@ -45,7 +45,7 @@ pub(crate) fn links<'a>(
         inputs,
         resources,
     } = input;
-    let registered = matchers.routes(config, resources);
+    let registered = matchers.routes(inputs, resources);
     let mut links = Vec::new();
     let rule = matchers.rule(config, *part, path);
     let shared = rule.map_or(&[][..], |rule| rule.stylesheets.as_slice());

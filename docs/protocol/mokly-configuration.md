@@ -90,8 +90,9 @@ This order gives each field one meaning in the core, in the sidecar, and
 on both sides of a comparison.
 
 After validation, each use of `renderer` and `postcss` names the resolved
-repository-relative file, including in messages. Resolving symbolic links
-matches the paths of modules and their stylesheets in the sidecar graph.
+repository-relative file, including in messages. The module graph can give a
+renderer another name, under the
+[renderer name rule](./mokly-renderer-stylesheets.md#renderer-names).
 
 `roots[].files` globs are relative to their root. `watch.rules[].paths` are
 repository-relative POSIX globs. A stylesheet `match` applies to the catalogue

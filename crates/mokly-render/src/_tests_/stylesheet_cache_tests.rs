@@ -24,6 +24,7 @@ fn oversized_results_are_returned_but_recomputed_on_the_next_request() {
         inputs: BTreeMap::new(),
         imported_by: BTreeMap::new(),
         repository_aliases: BTreeSet::new(),
+        delivered: Default::default(),
         dependency_digests: BTreeMap::new(),
         plugin_inputs: BTreeMap::new(),
         directories: Vec::new(),
@@ -48,7 +49,7 @@ fn oversized_results_are_returned_but_recomputed_on_the_next_request() {
     let root = StylesheetRoot {
         path: "main.css".into(),
         stylesheets: vec!["main.css".into()],
-        excluded: BTreeSet::new(),
+        excluded: Default::default(),
         vite_folder: None,
         local_css: true,
         postcss: None,

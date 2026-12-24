@@ -86,6 +86,12 @@ pub trait SourceTree: Send + Sync {
     }
     /// Resolve a repository, root, or candidate identity once per pass.
     fn project(&self, path: &Path) -> Result<Option<Node>>;
+    /// Return the path of the physical file or directory below a path, the same for
+    /// every link that reaches it. An adapter whose projections keep logical identities
+    /// overrides it.
+    fn physical(&self, path: &Path) -> Result<Option<PathBuf>> {
+        Ok(self.project(path)?.map(|node| node.identity))
+    }
     /// List direct children of a projected directory identity without following links.
     /// Omit names the host cannot hold as one native path component and list
     /// affected regular files through [`Self::non_native_paths`].
