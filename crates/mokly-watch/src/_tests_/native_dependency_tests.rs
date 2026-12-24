@@ -75,8 +75,9 @@ fn plan() -> Plan {
         ),
         ("/shared/mokly/base/cache.css".into(), path("/shared/mokly")),
     ]);
-    plan.stylesheet_resolution(
+    plan.resolution(
         &files,
+        &BTreeMap::new(),
         &roots,
         Some(&path("/cache")),
         Some(&path("/shared/mokly")),
@@ -144,8 +145,9 @@ fn external_registrations_are_confined_per_input_and_refresh_changed_boundaries(
         "/deps/node_modules/theme/tokens.css".into(),
         "/deps/node_modules/theme/alias/child.css".into(),
     ]);
-    plan.stylesheet_resolution(
+    plan.resolution(
         &files,
+        &BTreeMap::new(),
         &BTreeMap::from([
             (
                 "/deps/node_modules/theme/tokens.css".into(),

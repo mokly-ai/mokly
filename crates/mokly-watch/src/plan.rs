@@ -10,7 +10,7 @@ use mokly_catalogue::discovery::SourceKind;
 
 use crate::event::{Action, Event, Kind};
 use crate::pattern;
-use crate::stylesheet_inputs;
+use crate::resolution_inputs::Admission;
 
 mod setup;
 
@@ -38,35 +38,34 @@ pub struct Plan {
 }
 
 impl Plan {
-    /// Resolution metadata and direct file membership extend exact observation only.
+    /// Resolution files and direct file membership of modules and stylesheets extend exact
+    /// observation only. Each input retains only its own admitting dependency folder.
     pub fn resolution(
         &mut self,
         files: &BTreeSet<String>,
         directories: &BTreeMap<String, BTreeSet<String>>,
-    ) {
-        for file in files {
-            self.required(self.repository.join(file), Action::Rebuild);
-        }
-        for (directory, names) in directories {
-            self.resolution_directories
-                .insert(self.repository.join(directory), names.clone());
-        }
-    }
-
-    /// Exact stylesheet candidates retain only their own admitting dependency folder.
-    pub fn stylesheet_resolution(
-        &mut self,
-        files: &BTreeSet<String>,
         roots: &BTreeMap<String, PathBuf>,
         cache: Option<&Path>,
         namespace: Option<&Path>,
     ) {
-        for (path, root) in
-            stylesheet_inputs::admitted(&self.repository, files, roots, cache, namespace)
-        {
-            self.required(path.clone(), Action::Rebuild);
-            if let Some(root) = root {
-                self.dependency_roots.insert(path, root);
+        let repository = self.repository.clone();
+        let admission = Admission {
+            repository: &repository,
+            roots,
+            cache,
+            namespace,
+        };
+        for file in files {
+            if let Some((path, root)) = admission.admit(file) {
+                self.required(path.clone(), Action::Rebuild);
+                self.dependency_roots.extend(root.map(|root| (path, root)));
+            }
+        }
+        for (directory, names) in directories {
+            if let Some((path, root)) = admission.admit(directory) {
+                self.resolution_directories
+                    .insert(path.clone(), names.clone());
+                self.dependency_roots.extend(root.map(|root| (path, root)));
             }
         }
     }

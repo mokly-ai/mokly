@@ -29,6 +29,8 @@ pub(super) trait Observers: Send + Sync {
     fn now(&self) -> SystemTime;
     /// The modification time of a regular file, or `None` for any other path.
     fn modified(&self, path: &Path) -> Option<SystemTime>;
+    /// The path with every symbolic link resolved, or `None` when it cannot resolve.
+    fn identity(&self, path: &Path) -> Option<PathBuf>;
 }
 
 pub(super) struct NativeObservers(pub(super) Arc<dyn SourceTree>);
@@ -49,13 +51,18 @@ impl Observers for NativeObservers {
         }
         metadata.modified().ok()
     }
+    fn identity(&self, path: &Path) -> Option<PathBuf> {
+        Some(self.0.project(path).ok()??.identity)
+    }
 }
 
 /// A change event for each regular file among `paths` modified after `started`, up to now.
+/// An alias of another exact file of `plan` gives none, because that file reports the change.
 pub(super) fn changed(
     paths: &[PathBuf],
     started: SystemTime,
     files: &dyn Observers,
+    plan: &Plan,
 ) -> Vec<mokly_watch::error::Result<Event>> {
     let now = files.now();
     paths
@@ -64,6 +71,11 @@ pub(super) fn changed(
             files
                 .modified(path)
                 .is_some_and(|time| earliest(started, time) <= time && time <= now)
+        })
+        .filter(|path| {
+            files
+                .identity(path)
+                .is_none_or(|file| file == **path || !plan.exact.contains_key(&file))
         })
         .map(|path| {
             Ok(Event {

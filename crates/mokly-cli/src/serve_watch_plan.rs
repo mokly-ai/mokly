@@ -16,10 +16,12 @@ use mokly_watch::plan::Plan;
 
 use crate::serve_watch::{CandidateWatch, watch_result};
 
-/// Module resolution files, and resolution directories with the file names they hold.
+/// Module resolution files, resolution directories with the file names they hold, and the
+/// dependency folder that admits each of them.
 type Resolution<'a> = (
     Cow<'a, BTreeSet<String>>,
     Cow<'a, BTreeMap<String, BTreeSet<String>>>,
+    Cow<'a, BTreeMap<String, PathBuf>>,
 );
 
 /// Every value that the watch plan of a prepared generation reads. A candidate borrows
@@ -54,6 +56,7 @@ impl<'a> PlanInputs<'a> {
                 (
                     Cow::Borrowed(&generation.resolution_files),
                     Cow::Borrowed(&generation.resolution_directories),
+                    Cow::Borrowed(&generation.resolution_roots),
                 )
             }),
         }
@@ -81,10 +84,11 @@ impl<'a> PlanInputs<'a> {
             stylesheet_resolution_roots,
             cache_root,
             cache_namespace,
-            resolution: resolution.map(|(files, directories)| {
+            resolution: resolution.map(|(files, directories, roots)| {
                 (
                     Cow::Owned(files.into_owned()),
                     Cow::Owned(directories.into_owned()),
+                    Cow::Owned(roots.into_owned()),
                 )
             }),
         }
@@ -108,14 +112,17 @@ impl PlanRecord {
             &inputs.directories,
             &inputs.resources,
         ))?;
-        if let Some((files, directories)) = &inputs.resolution {
-            plan.resolution(files, directories);
+        let cache = inputs.cache_root.as_deref();
+        let namespace = inputs.cache_namespace.as_deref();
+        if let Some((files, directories, roots)) = &inputs.resolution {
+            plan.resolution(files, directories, roots, cache, namespace);
         }
-        plan.stylesheet_resolution(
+        plan.resolution(
             &inputs.stylesheet_resolution,
+            &BTreeMap::new(),
             &inputs.stylesheet_resolution_roots,
-            inputs.cache_root.as_deref(),
-            inputs.cache_namespace.as_deref(),
+            cache,
+            namespace,
         );
         let targets = plan.targets();
         Ok(Self {
