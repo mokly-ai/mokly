@@ -1,7 +1,7 @@
 //! Adapt composed ownership annotations to the pure CSS document arena.
-//! Ignore-region content stays in the arena, marked, so that selectors see the rendered structure.
+//! Ignored content stays in the arena, marked, so that selectors see the rendered structure.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_css::containment::ContainmentPath;
 use mokly_css::match_tree::{Containment, MatchElement, MatchTree};
@@ -11,13 +11,19 @@ use mokly_model::usage::ComponentInputOwner;
 
 use crate::material::{instances, mapped};
 
-pub(crate) fn document(nodes: &[Node], paths: &BTreeMap<String, String>) -> MatchTree {
+/// Build the arena of a composed document. Only the ignore regions in `ignored` hide their content.
+pub(crate) fn document(
+    nodes: &[Node],
+    paths: &BTreeMap<String, String>,
+    ignored: &BTreeSet<String>,
+) -> MatchTree {
     let mut tree = MatchTree::default();
     let instances = instances(nodes, paths);
     let mut context = Context {
         tree: &mut tree,
         instances: &instances,
         paths,
+        ignored,
     };
     context.walk(
         nodes,
@@ -38,6 +44,7 @@ pub(crate) fn embedded(
         tree: &mut tree,
         instances: &BTreeMap::new(),
         paths: &BTreeMap::new(),
+        ignored: &BTreeSet::new(),
     }
     .walk(nodes, None, regions, owner);
     tree
@@ -47,6 +54,7 @@ struct Context<'a> {
     tree: &'a mut MatchTree,
     instances: &'a BTreeMap<String, String>,
     paths: &'a BTreeMap<String, String>,
+    ignored: &'a BTreeSet<String>,
 }
 
 impl Context<'_> {
@@ -92,7 +100,7 @@ impl Context<'_> {
                     let previous_inputs = inputs.clone();
                     let previous_roots = roots.clone();
                     let next_owner = match &region.kind {
-                        RegionKind::Ignore { .. } => {
+                        RegionKind::Ignore { id, .. } => {
                             pending.push(Step::Restore(
                                 previous_regions,
                                 previous_inputs,
@@ -100,7 +108,7 @@ impl Context<'_> {
                                 owner.clone(),
                                 ignored,
                             ));
-                            ignored = true;
+                            ignored |= self.ignored.contains(id);
                             pending
                                 .extend(children.iter().rev().map(|node| Step::Node(node, parent)));
                             continue;

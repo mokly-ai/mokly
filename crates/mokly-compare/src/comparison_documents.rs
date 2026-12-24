@@ -5,10 +5,12 @@ use std::sync::Arc;
 
 use mokly_graph::cache::Artifact;
 use mokly_html::composition::Composed;
+use mokly_html::tree::Node;
 
 use crate::comparison_preparation::PreparedView;
 use crate::comparison_resources::Resources;
 use crate::instance_policy::{self, Transparency};
+use crate::material::paired_ignores;
 use crate::{equal_material, matching_tree, view_material};
 
 pub(crate) fn prepare(
@@ -21,40 +23,47 @@ pub(crate) fn prepare(
     transparent: &Transparency,
 ) -> PreparedView {
     let [before, after] = documents(&artifacts);
-    let trees = if equal_document {
-        let tree = after
-            .map(|document| Arc::new(matching_tree::document(&document.tree, &BTreeMap::new())));
-        [tree.clone(), tree]
+    let nodes = [before, after].map(|document| document.map(|document| document.tree.as_slice()));
+    let ignored = paired_ignores(if equal_document {
+        [None, nodes[1]]
     } else {
-        [
-            before.map(|document| Arc::new(matching_tree::document(&document.tree, paths))),
-            after.map(|document| {
-                Arc::new(matching_tree::document(&document.tree, &BTreeMap::new()))
-            }),
-        ]
-    };
+        nodes
+    });
     let material = match (moved, before, after) {
         (false, Some(_), Some(document))
             if equal_document && instance_policy::same_for(document, transparent) =>
         {
-            Some(equal_material::compare(document))
+            Some(equal_material::compare(document, &ignored))
         }
         (false, Some(before), Some(after)) => Some(view_material::compare(
             before,
             after,
-            &format!("static/mokly-generated/{}", routes[0].unwrap_or("")),
-            &format!("static/mokly-generated/{}", routes[1].unwrap_or("")),
+            [
+                &format!("static/mokly-generated/{}", routes[0].unwrap_or("")),
+                &format!("static/mokly-generated/{}", routes[1].unwrap_or("")),
+            ],
             paths,
             &BTreeMap::new(),
             transparent,
+            &ignored,
         )),
         _ => None,
+    };
+    let tree = |nodes: &[Node], paths: &BTreeMap<_, _>| {
+        Arc::new(matching_tree::document(nodes, paths, &ignored))
+    };
+    let current = nodes[1].map(|nodes| tree(nodes, &BTreeMap::new()));
+    let trees = if equal_document {
+        [current.clone(), current]
+    } else {
+        [nodes[0].map(|nodes| tree(nodes, paths)), current]
     };
     PreparedView {
         recorder: None,
         artifacts,
         resources,
         trees,
+        ignored,
         material,
         equal_document,
     }

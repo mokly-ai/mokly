@@ -35,6 +35,7 @@ impl StylesheetWorker for InterruptingJob {
             inputs: BTreeMap::new(),
             imported_by: BTreeMap::new(),
             repository_aliases: BTreeSet::new(),
+            delivered: Default::default(),
             dependency_digests: BTreeMap::new(),
             plugin_inputs: BTreeMap::new(),
             directories: Vec::new(),
@@ -46,7 +47,7 @@ fn root(path: &str) -> StylesheetRoot {
     StylesheetRoot {
         path: path.into(),
         stylesheets: vec![path.into()],
-        excluded: BTreeSet::new(),
+        excluded: Default::default(),
         vite_folder: None,
         local_css: true,
         postcss: None,

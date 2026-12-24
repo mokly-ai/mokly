@@ -16,6 +16,7 @@ impl InputStamp {
             files,
             unretained,
             projections,
+            physical,
             assets,
             identities,
             directories,
@@ -70,6 +71,11 @@ impl InputStamp {
             result
                 .projections
                 .insert(path.clone(), tree.project(path).ok());
+        }
+        for path in physical.keys() {
+            result
+                .physical
+                .insert(path.clone(), tree.physical(path).ok());
         }
         for path in assets.keys() {
             result.asset(tree, path.clone());

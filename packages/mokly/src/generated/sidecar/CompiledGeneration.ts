@@ -63,6 +63,12 @@ storybookReact?: { [key in string]: string },
  */
 storybookPreviews?: { [key in string]: PreviewSelection },
 /**
+ * Graph name of each entry module, stories file, and renderer that the virtual entry
+ * imports, by its repository-relative path. With several folder graphs, each graph
+ * holds its own names instead.
+ */
+rootModules?: { [key in string]: string },
+/**
  * Physical digest-only compilation and peer inputs, including absent preview candidates.
  */
 inputs: { [key in string]: string | null },

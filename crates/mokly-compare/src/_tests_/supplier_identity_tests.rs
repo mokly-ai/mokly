@@ -1,6 +1,6 @@
 //! Exact instance identity distinguishes receiving copies from slot suppliers.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_css::attribution::{self, PageObservation};
 use mokly_css::document_readers::DocumentReaders;
@@ -65,8 +65,9 @@ fn repeated_component_paths_do_not_confuse_supplier_and_receiving_instances() {
             children: vec![tree::element("p", &[("class", "hit")], vec![])],
         }],
         &BTreeMap::new(),
+        &BTreeSet::new(),
     );
-    let nested = document(&nodes, &BTreeMap::new());
+    let nested = document(&nodes, &BTreeMap::new(), &BTreeSet::new());
     let changes = diff(
         &collect(b".hit{margin-left:1px}"),
         &collect(b".hit{margin-left:2px}"),

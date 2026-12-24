@@ -135,6 +135,14 @@ impl Fixture {
             .into_iter()
             .map(|module| (module.into(), renderer.into()))
             .collect();
+        self.name_renderer(renderer);
+    }
+
+    /// Let the module graph name a renderer by its repository-relative path.
+    pub(super) fn name_renderer(&mut self, renderer: &str) {
+        self.generation
+            .root_modules
+            .insert(renderer.into(), renderer.into());
     }
 
     pub(super) fn inputs(&self) -> RenderInputs<'_> {

@@ -134,8 +134,8 @@ retention disabled.
   `DeliveryInputs`, the supplied stylesheet and imported asset metadata of a
   generation and the stores that related generations share. Its
   `RendererLinks` gives the `RendererCopy` of the renderer stylesheet that the
-  documents of each part link, with the folder of its graph under several Vite
-  folder graphs, and the part of each React screen and component module. Its
+  documents of each part link, by its name in its module graph and with the
+  folder of that graph under several Vite folder graphs, and the part of each React screen and component module. Its
   `component_stylesheets` holds the `DeclaredStylesheets` of each component:
   repository paths and the part of the component. `ImportedAsset` holds
   metadata for one opaque asset import.

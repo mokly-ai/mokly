@@ -327,7 +327,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   configured file or selected preview file, so TypeScript `paths` never apply
   to it. Without a captured probe, `entryModule` runs `probePreviews` itself.
   It returns the probe. The recipe records its selections and their compiler
-  edge names as `storybookPreviews`. `restore` adds the selected files to
+  edge names as `storybookPreviews`. `rootModules` gives the edge name of each
+  entry module, stories file, and renderer, which the recipe, or each folder
+  graph, records in its own `rootModules`. `restore` adds the selected files to
   the configured files.
 - For a `serveEdit` call with a plan, `bundle` runs no native compile. It
   starts with a guarded planned compile, in which esbuild itself resolves the
