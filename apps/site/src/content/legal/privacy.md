@@ -350,11 +350,14 @@ directly.
 ## 9. Cookies and browser storage
 
 The public website sets no cookies, makes no runtime API calls and loads no
-third-party scripts. It does not run analytics. It keeps two items in your
-browser, and neither is sent to Mokly:
+third-party scripts. It does not run analytics. It keeps three items in your
+browser, and none is sent to Mokly:
 
 - your Light or Dark choice from the footer, in local storage under
   `mokly.site.scheme`, so that every page opens in that scheme. Clearing your
+  browser's data for this site removes it;
+- your zoom choice from the bottom of the page, in local storage under
+  `mokly.site.zoom`, so that every page opens at that size. Clearing your
   browser's data for this site removes it; and
 - the scroll position of the list of documentation pages, in tab-scoped
   session storage under `mokly.docs.tree.scrollTop`, so that the list keeps its

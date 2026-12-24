@@ -12,10 +12,11 @@
  */
 
 import { closeOnBackdrop } from "../dialog-backdrop.js";
+import { pageFrom } from "../page-zoom.js";
 
 import { revealCurrent } from "./tree-reveal.js";
 
-const PANEL = window.matchMedia("(min-width: 1024px)");
+const PANEL = pageFrom(1024);
 
 const sheet = document.querySelector<HTMLDialogElement>("dialog#docs-layers");
 const opener = document.querySelector<HTMLButtonElement>(
@@ -44,8 +45,8 @@ if (sheet && opener) {
   // `closeOnBackdrop` does where the browser does not implement it.
   closeOnBackdrop(sheet);
 
-  PANEL.addEventListener("change", (event) => {
-    if (event.matches) close();
+  PANEL.onChange((panel) => {
+    if (panel) close();
   });
   window.addEventListener("pagehide", close);
 }

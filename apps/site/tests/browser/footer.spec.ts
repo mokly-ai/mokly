@@ -13,9 +13,10 @@ import { narrow } from "./menu.js";
 
 /**
  * The footer as assistive technology reads it: the brand column with the
- * scheme control, then the two link groups. The frame label and the status
- * bar under the frame are depictions, so the footer holds nothing else. Each
- * option's label text follows its radio.
+ * scheme control, the two link groups, then the zoom control of the status
+ * bar. The frame label and the file and people of the status bar are
+ * depictions, so the footer holds nothing else. Each option's label text
+ * follows its radio.
  */
 const FOOTER = `
   - contentinfo:
@@ -38,6 +39,10 @@ const FOOTER = `
       - link "Privacy"
       - link "Complaints"
       - link "Security"
+    - group "Zoom":
+      - button "Zoom out"
+      - button "Zoom to 100%, now 100%"
+      - button "Zoom in"
 `;
 
 test(
@@ -59,8 +64,7 @@ test("the status bar under the footer frame depicts the page's file", async ({
   await expect(
     footer.getByText(/^mokly\.ai\s*—\s*Terms$/, { exact: true }),
   ).toBeVisible({ visible: !narrow(page) });
-  // The people's line also holds their avatars' initials, and the zoom pill
-  // its − and + signs.
+  // The people's line also holds their avatars' initials.
   await expect(footer.getByText("4 in this file")).toBeVisible();
   await expect(footer.getByText("100%")).toBeVisible();
 });

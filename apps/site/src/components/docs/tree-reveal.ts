@@ -1,3 +1,5 @@
+import { pageZoom } from "../page-zoom.js";
+
 /**
  * Reveals the current page's row inside a scrolling section tree with the
  * smallest scroll that brings the whole row into view. A row that is already
@@ -9,8 +11,8 @@ export function revealCurrent(tree: HTMLElement): void {
   const viewport = tree.getBoundingClientRect();
   const row = current.getBoundingClientRect();
   if (row.top < viewport.top) {
-    tree.scrollTop += row.top - viewport.top;
+    tree.scrollTop += (row.top - viewport.top) / pageZoom();
   } else if (row.bottom > viewport.bottom) {
-    tree.scrollTop += row.bottom - viewport.bottom;
+    tree.scrollTop += (row.bottom - viewport.bottom) / pageZoom();
   }
 }
