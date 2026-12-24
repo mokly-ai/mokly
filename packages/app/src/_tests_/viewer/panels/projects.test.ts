@@ -22,7 +22,9 @@ import { project } from "../../screens/app-route-fixture";
 /**
  * The search and the keys of the Projects panel, mounted in a DOM over the
  * application's own reads, whose `fetch` this file answers: two workspaces of
- * one name, the first with two projects, and a third with no project.
+ * one name, the first with two projects, and a third with no project. Each list
+ * comes in pages of one item, so the panel shows them only when it reads every
+ * page.
  */
 
 const workspace = (id: string, name: string): Workspace => ({
@@ -60,8 +62,12 @@ Object.defineProperty(document.documentElement, "clientWidth", { value: 1280 });
 
 globalThis.fetch = async (input: RequestInfo | URL) => {
   const request = input instanceof Request ? input : new Request(input);
-  const { pathname } = new URL(request.url);
-  const page = (items: unknown[]) => Response.json({ items, nextCursor: null });
+  const { pathname, searchParams } = new URL(request.url);
+  const page = (items: unknown[]) => {
+    const at = Number(searchParams.get("cursor") ?? 0);
+    const nextCursor = at + 1 < items.length ? String(at + 1) : null;
+    return Response.json({ items: items.slice(at, at + 1), nextCursor });
+  };
   if (pathname === "/v1/workspaces") return page(workspaces);
   const id = /^\/v1\/workspaces\/([^/]+)\/projects$/.exec(pathname)?.[1];
   return page(id ? projects[id].map((name) => named(id, name)) : []);
@@ -146,7 +152,8 @@ test("a search keeps the matching projects and their workspaces, and one that ma
   );
   assert.equal(screen.queryAllByText("Fresh").length, 0);
   assert.match(active(search) ?? "", /^Website/);
-  find("billing");
+  // Only the workspace and the address of the projects hold this text.
+  find("acme");
   screen.getByText("No project matches");
   assert.equal(screen.queryAllByRole("option").length, 0);
   press("Enter");
