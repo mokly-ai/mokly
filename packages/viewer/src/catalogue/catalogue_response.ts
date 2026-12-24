@@ -80,17 +80,17 @@ async function readResponse<T>(
   try {
     return await consume(response);
   } finally {
-    releaseResponseBody(response);
+    void cancelResponseBody(response);
   }
 }
 
-/**
- * Start the cancel of an unread body and ignore its outcome. A host's stream
- * can hold its cancel forever, and a locked body rejects it, so neither may
- * change the consumer's result or error.
- */
-function releaseResponseBody(response: Response): void {
-  void response.body?.cancel().catch(() => undefined);
+/** Cancel an unread body. A host's stream can hold this forever, so no read waits for it. */
+async function cancelResponseBody(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel();
+  } catch {
+    // Preserve the consumer's result or error when the body is already locked.
+  }
 }
 
 /** Check the final URL, with path alternatives only for snapshot HTML. */
