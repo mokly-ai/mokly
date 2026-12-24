@@ -4,9 +4,14 @@ import test from "node:test";
 
 import { build } from "esbuild";
 
+import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
 import { PackageScope } from "../packages/mokly/src/sidecar/package-scope.js";
 
-import { nativeRoot, write } from "./helpers/native_resolution.js";
+import {
+  nativeParams,
+  nativeRoot,
+  write,
+} from "./helpers/native_resolution.js";
 
 const manifests: Record<string, unknown> = {
   "pkg-false": { sideEffects: false },
@@ -18,6 +23,7 @@ const manifests: Record<string, unknown> = {
   "pkg-glob": { sideEffects: ["./src/**/effects/*.js", "./lib/?.js"] },
   "pkg-invalid": { sideEffects: [1, "./ok.js"] },
   "pkg-string": { sideEffects: "yes" },
+  "pkg-array": [],
   "pkg-nested": { sideEffects: false },
   "pkg-nested/inner": { sideEffects: true },
 };
@@ -40,6 +46,7 @@ const files = [
   "pkg-invalid/ok.js",
   "pkg-invalid/other.js",
   "pkg-string/index.js",
+  "pkg-array/index.js",
   "pkg-nested/index.js",
   "pkg-nested/inner/x.js",
 ];
@@ -88,6 +95,27 @@ test("side-effect flags match esbuild's own resolver for each manifest shape", a
   assert.ok([...expected.values()].includes(false));
   assert.ok([...expected.values()].includes(true));
 });
+
+for (const [manifest, kept] of [
+  ['{"sideEffects":true,"sideEffects":false}', true],
+  ['{"sideEffects":false,"sideEffects":true}', false],
+] as const)
+  test(`a compile uses the first repeated side-effect flag: ${manifest}`, async (context) => {
+    const root = await nativeRoot(context);
+    await write(path.join(root, "package.json"), manifest);
+    // A parse option makes Mokly give esbuild the flag of the import.
+    await write(
+      path.join(root, "tsconfig.json"),
+      '{"compilerOptions":{"strict":true}}',
+    );
+    await write(path.join(root, "entry.mjs"), 'import "./effect.js";');
+    await write(path.join(root, "effect.js"), "globalThis.effectRan = 1;");
+    const { generation } = await bundle(nativeParams(root), build);
+    assert.equal(
+      /globalThis\.effectRan = 1;/.test(generation.compiled.code),
+      kept,
+    );
+  });
 
 test("parse settings follow the package type and tsconfig scopes", async (context) => {
   const root = await nativeRoot(context);
@@ -147,7 +175,11 @@ for (const [config, expected] of [
   ['{"compilerOptions":{"jsxImportSource":"preact"}}', true],
   ['{"compilerOptions":{"experimentalDecorators":true}}', true],
   ['{"extends":"./base.json"}', true],
-  ['{"compilerOptions":{}, // comment\n}', true],
+  ['{"compilerOptions":{"strict":true},"compilerOptions":{}}', true],
+  ['{"compilerOptions":{},"compilerOptions":{"strict":true}}', false],
+  ['{"compilerOptions":{}, // comment\n}', false],
+  ['{"compilerOptions":{"strict":true,}, // comment\n}', true],
+  ['{"compilerOptions":{}', true],
 ] as const)
   test(`a tsconfig counts its parse options: ${config}`, async (context) => {
     const root = await nativeRoot(context);

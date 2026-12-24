@@ -232,6 +232,8 @@ function pathSettings(
         )
       )
         throw new Error("unsupported paths targets");
+      // esbuild has no entry for a pattern without targets.
+      if (!values.length) continue;
       Object.defineProperty(targets, pattern, {
         value: values,
         enumerable: true,
