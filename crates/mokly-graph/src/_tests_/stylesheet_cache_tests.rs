@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use mokly_css::types::{Bundle, StylesheetBundler, StylesheetBundlerMock, StylesheetRoot};
+use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{Artifact, MemoryCache, RenderCache};
@@ -191,6 +192,19 @@ fn prepare_stylesheet(side: &str, css: &'static str, cache: RenderCacheHandle) -
     let mut config = config();
     config.repo_root.push(side);
     config.file = config.repo_root.join("mokly.config.json");
+    let source = config.repo_root.join("a.css");
+    let tree = Arc::new(Unimock::new(
+        SourceTreeMock::project
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                assert_eq!(path, source);
+                Ok(Some(Node {
+                    identity: path.to_path_buf(),
+                    lexical_kind: FileKind::File,
+                    kind: FileKind::File,
+                }))
+            })),
+    ));
     let unused = Arc::new(Unimock::new(()));
     let graph = Graph {
         inputs: DeliveryInputs {
@@ -204,7 +218,7 @@ fn prepare_stylesheet(side: &str, css: &'static str, cache: RenderCacheHandle) -
             }],
             ..Default::default()
         },
-        tree: unused.clone(),
+        tree,
         composer: unused.clone(),
         stylesheets: Arc::new(Unimock::new(
             StylesheetBundlerMock::bundle

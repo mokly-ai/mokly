@@ -40,6 +40,7 @@ pub(crate) fn finish(
             css_context: lease.side.context.clone(),
             modules: bundle.modules.clone(),
             folder_graphs: bundle.folder_graphs.clone(),
+            plugin_sources: bundle.plugin_sources.clone(),
             package_imports: bundle.package_imports.clone(),
             module_digests: bundle.module_digests.clone(),
             imported_assets: bundle.imported_assets.clone(),

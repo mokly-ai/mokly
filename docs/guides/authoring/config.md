@@ -220,9 +220,11 @@ Mokly tries layouts in order for each file.
 The first layout that finds a source file wins. If Mokly reaches `false`, it
 uses the original package target and ends the search.
 
-Import the source stylesheet by a relative path when a PostCSS plugin such
-as Tailwind inlines it through its own package lookup, which bypasses
-automatic detection and `sourcePackages`.
+Mokly maps each workspace package `@import` of a stylesheet before a PostCSS
+plugin such as Tailwind runs. The plugin resolves every other package name
+itself, such as an import in a file that it inlines, or a name in
+`@reference`, `@config`, or `@plugin`. Those names bypass automatic detection
+and `sourcePackages`, so name the source file there by a relative path.
 
 An invalid entry causes a `config-invalid` error. An entry that names one
 build folder twice, such as `esm` and `./esm`, is invalid. The

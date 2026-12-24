@@ -105,6 +105,11 @@ retention disabled.
   again. `FrozenResources` in `mokly-server` forwards it.
 - [`src/graph.rs`](./src/graph.rs) defines `Graph`, which prepares one
   immutable render generation from the injected services.
+- [`src/policy.rs`](./src/policy.rs) defines `FilePolicy`, which decides which
+  authored files are public. `FilePolicy::new` also protects the target of each
+  listed source that is a link. A caller that has the model entries calls
+  `with_document_resources`, so that a Markdown resource stays public when only
+  the link of a stylesheet input names it.
 - [`src/session_build.rs`](./src/session_build.rs) provides
   `Graph::prepare_session` for callers that drive validation one view at a time.
 - [`src/workers.rs`](./src/workers.rs) defines `ComparisonWorker::input` for

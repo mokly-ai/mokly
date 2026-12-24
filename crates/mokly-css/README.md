@@ -236,6 +236,11 @@ also fails when that exception no longer differs.
   folder of an app setup with one empty segment, becomes `x~`.
 - [`src/resolver.rs`](./src/resolver.rs) defines `ImportResolver` and
   `SourceResolver`, which resolve imports through the injected source tree.
+  `ImportResolver::workspace_source` names the source that replaces a built
+  file of a workspace package.
+- [`src/import_names.rs`](./src/import_names.rs) defines `ImportNames`, which
+  renames selected imports before a stylesheet processor runs and restores the
+  authored names after it.
 - [`src/resolution.rs`](./src/resolution.rs) defines `Resolution`, the
   settings that CSS shares with the sidecar's module graph, with the
   `sourcePackages` entries in layout order.
