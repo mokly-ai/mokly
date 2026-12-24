@@ -4,7 +4,6 @@
 //! prints it. Mokly's scanners reach the search cap. Every pipeline that calls
 //! lightningcss stops at a limit that depends on the nesting form.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use mokly_css::compiler::Compiler;
@@ -87,7 +86,7 @@ fn bundle(path: &str, text: String) -> String {
     let root = StylesheetRoot {
         path: path.into(),
         stylesheets: vec![path.into()],
-        excluded: BTreeSet::new(),
+        excluded: Default::default(),
         vite_folder: None,
         local_css: true,
         postcss: None,

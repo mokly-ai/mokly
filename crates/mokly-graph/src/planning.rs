@@ -131,7 +131,7 @@ pub(crate) fn documents(
                 |viewport| routes::view(&entry.metadata.path, viewport, scheme),
             );
             let links = if viewport.is_some() {
-                let module_links = matchers.routes(config, resources).module_links(
+                let module_links = matchers.routes(delivery, resources).module_links(
                     delivery,
                     &ModuleDocument {
                         route: &route,

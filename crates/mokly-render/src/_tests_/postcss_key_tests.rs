@@ -2,7 +2,6 @@
 //! and a repeat under one module reuses the result of that module. A context that its
 //! lease retires keeps no result after the next purge, and another context keeps its own.
 
-use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 
 use mokly_model::fixed;
@@ -54,7 +53,7 @@ fn one_file_under_two_modules_keeps_a_result_for_each_module() {
         |module: &str| shared.for_root(module, shared.tree.clone(), Arc::new(Unimock::new(())));
     let [first, second] = [root("postcss.mjs"), root("ui/postcss.mjs")];
     let texts = [&first, &second, &first].map(|root| {
-        root.process("tokens.css", ".a {}", &BTreeSet::new())
+        root.process("tokens.css", ".a {}", &Default::default())
             .unwrap()
             .text
     });
@@ -107,7 +106,7 @@ fn retiring_a_context_purges_its_results_and_keeps_those_of_another_context() {
                 postcss.tree.clone(),
                 Arc::new(Unimock::new(())),
             )
-            .process("tokens.css", ".a {}", &BTreeSet::new())
+            .process("tokens.css", ".a {}", &Default::default())
             .unwrap();
         postcss
     };

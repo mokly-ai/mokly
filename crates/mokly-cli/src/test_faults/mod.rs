@@ -162,6 +162,9 @@ impl SourceTree for InjectedTree {
         self.inner.digest(path)
     }
 
+    fn physical(&self, path: &Path) -> mokly_source_interface::error::Result<Option<PathBuf>> {
+        self.inner.physical(path)
+    }
     fn project(&self, path: &Path) -> mokly_source_interface::error::Result<Option<Node>> {
         self.inner.project(path)
     }

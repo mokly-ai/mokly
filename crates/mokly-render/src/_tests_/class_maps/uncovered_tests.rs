@@ -10,10 +10,18 @@ use mokly_css::types::{Bundle, StylesheetBundlerMock};
 use mokly_sidecar::methods;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::graph_names::GraphNames;
 use crate::postcss_owners::PostcssOwners;
 use crate::render_environment::ClassMaps;
 use crate::renderer_copies::RendererRoots;
 use crate::stylesheet_class_maps::ClassMapsMock;
+
+/// The names of a generation that selects no preview and has no root module.
+const NAMES: GraphNames<'static> = GraphNames {
+    previews: &BTreeMap::new(),
+    roots: &BTreeMap::new(),
+    graphs: &[],
+};
 
 #[test]
 fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root() {
@@ -45,7 +53,7 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
                 assert_eq!(root.path, "orphan.module.css");
                 assert_eq!(root.stylesheets, ["orphan.module.css"]);
                 assert!(root.local_css);
-                assert!(root.excluded.is_empty());
+                assert_eq!(root.excluded, Default::default());
                 Ok(bundle(uncovered.clone()))
             })),
     ));
@@ -72,7 +80,7 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
             &params(vec!["entry.ts".into()]),
             &RendererRoots::default(),
             &BTreeMap::new(),
-            &PostcssOwners::new(&config, &[], &BTreeMap::new()),
+            &PostcssOwners::new(&config, &[], NAMES),
         )
         .unwrap()
         .maps,
@@ -140,7 +148,7 @@ fn an_uncovered_module_takes_the_postcss_module_of_its_owner_part() {
             &params(Vec::new()),
             &RendererRoots::default(),
             &BTreeMap::new(),
-            &PostcssOwners::new(&config, &[], &BTreeMap::new()),
+            &PostcssOwners::new(&config, &[], NAMES),
         )
         .unwrap();
         assert_eq!(
@@ -183,6 +191,7 @@ fn bundle(css_modules: ClassMaps) -> Bundle {
         inputs: Default::default(),
         imported_by: Default::default(),
         repository_aliases: Default::default(),
+        delivered: Default::default(),
         dependency_digests: Default::default(),
         plugin_inputs: Default::default(),
         directories: Vec::new(),

@@ -1,6 +1,6 @@
 //! Compiler boundaries use unimock; no unit test reads the filesystem.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -20,7 +20,7 @@ fn root() -> StylesheetRoot {
     StylesheetRoot {
         path: "css/base.css".into(),
         stylesheets: vec!["css/base.css".into()],
-        excluded: BTreeSet::new(),
+        excluded: Default::default(),
         vite_folder: None,
         local_css: true,
         postcss: None,
@@ -282,6 +282,6 @@ fn renderer_owned_imports_are_removed_before_postcss_is_called() {
         processor: mock,
     };
     let mut root = root();
-    root.excluded.insert("css/renderer.css".into());
+    root.excluded.files.insert("css/renderer.css".into());
     assert!(!compiler.bundle(&root).unwrap().css.contains("@import"));
 }

@@ -35,7 +35,7 @@ pub(crate) enum SourceOrigin {
 }
 
 impl SideTree {
-    fn mapped(&self, path: &Path) -> Option<(PathBuf, PathBuf, PathBuf)> {
+    pub(crate) fn mapped(&self, path: &Path) -> Option<(PathBuf, PathBuf, PathBuf)> {
         let relative = path.strip_prefix(&self.root).ok()?;
         let text = relative.to_string_lossy().replace('\\', "/");
         let text = text.strip_prefix(INSTALLED_INPUT_PREFIX).unwrap_or(&text);
@@ -66,7 +66,7 @@ impl SideTree {
         Some((root.clone(), root.join(rest), relative.to_owned()))
     }
 
-    fn source(&self, path: &Path) -> Result<Option<(PathBuf, Node)>> {
+    pub(crate) fn source(&self, path: &Path) -> Result<Option<(PathBuf, Node)>> {
         if let Some(source) = source_paths::repository_input(&self.root, path) {
             return Ok(self.sources.project(&source)?.map(|node| (source, node)));
         }
@@ -84,7 +84,7 @@ impl SideTree {
         )
     }
 
-    fn source_alias(&self, identity: &Path) -> Option<PathBuf> {
+    pub(crate) fn source_alias(&self, identity: &Path) -> Option<PathBuf> {
         if self
             .dependency_roots
             .iter()
@@ -246,7 +246,9 @@ impl SourceTree for SideTree {
         node.identity = self.root.join(relative);
         Ok(Some(node))
     }
-
+    fn physical(&self, path: &Path) -> Result<Option<PathBuf>> {
+        self.physical_file(path)
+    }
     fn children(&self, path: &Path) -> Result<Vec<Child>> {
         let (tree, physical, _) = self.selected(path)?;
         tree.children(&physical)

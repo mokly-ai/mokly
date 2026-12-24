@@ -90,6 +90,21 @@ impl SourceTree for RecordingTree {
         result
     }
 
+    fn physical(&self, path: &Path) -> Result<Option<PathBuf>> {
+        let result = self.inner.physical(path);
+        let mut captured = self
+            .captured
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let physical = result.as_ref().ok().cloned();
+        let previous = captured
+            .stamp
+            .physical
+            .insert(path.into(), physical.clone());
+        captured.consistent &= result.is_ok() && previous.is_none_or(|path| path == physical);
+        result
+    }
+
     fn read(&self, path: &Path) -> Result<Vec<u8>> {
         let result = self.inner.read(path);
         self.record_digest(
