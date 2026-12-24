@@ -11,7 +11,7 @@ import {
   modeButton,
 } from "./comparison_ui.js";
 import { responseFailure } from "./shell_error_allowances.js";
-import { chooseViewport, openPanelTab } from "./workspace_actions.js";
+import { chooseViewport, openChanges } from "./workspace_actions.js";
 
 async function open(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: 1000 });
@@ -23,7 +23,7 @@ test("Current shows no switch; every diff mode shows it on, after the modes", as
   page,
 }) => {
   await open(page, 1600);
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(modeButton(page, "Current")).toBeVisible();
   await expect(scrollTogether(page)).toBeHidden();
   await expect(

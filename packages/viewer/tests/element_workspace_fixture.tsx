@@ -113,13 +113,14 @@ function Workspace({
   });
   seen.picks = picks;
   const views = useWorkspaceSelection({
+    comparing: mode === "compare",
     data,
     frames: plans,
     chooseFrame: (frame) => picks.selectFrame(frame.key),
     picks,
     edited: NO_EDITS,
     previewViews: [],
-    tab: mode,
+    tab: mode === "compare" ? "browse" : mode,
     wide,
   });
   seen.views = views;

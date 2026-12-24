@@ -106,7 +106,7 @@ test("the right panel's tabs name their keys", (t) => {
   const show = commandView(t);
   show(
     <ShellKeysProvider embedded={false}>
-      <EntryRightPanel browse="Entry" changes="Review" inspect="Layers" />
+      <EntryRightPanel browse="Entry" inspect="Layers" />
     </ShellKeysProvider>,
   );
   assert.deepEqual(
@@ -116,7 +116,6 @@ test("the right panel's tabs name their keys", (t) => {
     [
       ["Browse", "b"],
       ["Inspect", "i"],
-      ["Changes", "c"],
     ],
   );
 });

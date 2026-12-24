@@ -1,5 +1,5 @@
 /**
- * A small two-commit catalogue for the Changes tab journeys whose expected
+ * A small two-commit catalogue for the Changes section journeys whose expected
  * values the comparison copy cannot pin: the change stepper's place and count,
  * and a listed use case with its `Changed step:` line. Every entry sits at the
  * root of its section, so the Changes filter's order is plain to hand-work:
@@ -18,7 +18,7 @@ import { git, write } from "./static_changes.js";
  * (4) in Specs, then Badge (5) in Components. Consumer screen and Welcome
  * screen stay unmodified, so the filter does not list them.
  */
-export const changesTabPaths = {
+export const changesSectionPaths = {
   /** A screen that the branch adds. */
   added: "added",
   /** A component whose stylesheet changes. */
@@ -35,8 +35,8 @@ export const changesTabPaths = {
   welcome: "welcome",
 } as const;
 
-/** The base that the catalogue compares with, as Compared names it. */
-export const changesTabBase = "fixture-base";
+/** The base that the catalogue compares with. */
+export const changesSectionBase = "fixture-base";
 
 /** Tour's steps, as its canvas and its `Changed step:` line name them. */
 export const tourSteps = ["Open the welcome", "Check the details"] as const;
@@ -47,7 +47,7 @@ const screen = (title: string, body: string, extra = "") =>
   `---\ntitle: ${title}\n${extra}---\n${body}`;
 
 /** The front matter of a step's screen, which lists the use case. */
-const tourStep = `useCasePaths: [${changesTabPaths.tour}]\n`;
+const tourStep = `useCasePaths: [${changesSectionPaths.tour}]\n`;
 
 const badge = `---
 title: Badge
@@ -59,9 +59,9 @@ props: {label: Badge}
 
 const tour = `title: Tour
 steps:
-  - screenPath: ${changesTabPaths.welcome}
+  - screenPath: ${changesSectionPaths.welcome}
     title: ${tourSteps[0]}
-  - screenPath: ${changesTabPaths.details}
+  - screenPath: ${changesSectionPaths.details}
     title: ${tourSteps[1]}
 `;
 
@@ -69,7 +69,7 @@ steps:
 async function writeSide(root: string, side: Side): Promise<void> {
   await write(
     root,
-    `specs/${changesTabPaths.details}.screen.html`,
+    `specs/${changesSectionPaths.details}.screen.html`,
     screen("Details screen", `<h1>Details ${side}</h1>`, tourStep),
   );
   // Only the badge's colour changes, so the change stays inside Badge's
@@ -82,26 +82,28 @@ async function writeSide(root: string, side: Side): Promise<void> {
 }
 
 /** Write exactly two commits in an isolated repository, with a base branch. */
-export async function createChangesTabCatalogue(root: string): Promise<void> {
+export async function createChangesSectionCatalogue(
+  root: string,
+): Promise<void> {
   await write(root, ".gitignore", ".context/\nmokly-static/\n");
   await write(
     root,
     "mokly.config.json",
     JSON.stringify({
       colorSchemes: ["light", "dark"],
-      review: { base: changesTabBase },
+      review: { base: changesSectionBase },
       stylesheets: [{ match: "**/*.html", stylesheets: ["badge.css"] }],
     }),
   );
   await writeSide(root, "Before");
   await write(
     root,
-    `specs/${changesTabPaths.welcome}.screen.html`,
+    `specs/${changesSectionPaths.welcome}.screen.html`,
     screen("Welcome screen", "<h1>Welcome</h1>", tourStep),
   );
   await write(
     root,
-    `specs/${changesTabPaths.consumer}.screen.html`,
+    `specs/${changesSectionPaths.consumer}.screen.html`,
     screen(
       "Consumer screen",
       '<h1>Consumer screen</h1>\n<ui-badge label="New"></ui-badge>',
@@ -109,27 +111,29 @@ export async function createChangesTabCatalogue(root: string): Promise<void> {
   );
   await write(
     root,
-    `specs/${changesTabPaths.retired}.screen.html`,
+    `specs/${changesSectionPaths.retired}.screen.html`,
     screen("Retired screen", "<h1>Retired screen</h1>"),
   );
-  await write(root, `specs/${changesTabPaths.badge}.component.html`, badge);
-  await write(root, `specs/${changesTabPaths.tour}.use-case.yaml`, tour);
+  await write(root, `specs/${changesSectionPaths.badge}.component.html`, badge);
+  await write(root, `specs/${changesSectionPaths.tour}.use-case.yaml`, tour);
   for (const args of [
     ["init", "-q"],
     ["config", "user.name", "Mokly Browser Fixture"],
     ["config", "user.email", "browser@example.test"],
     ["add", "-A"],
     ["commit", "-qm", "Base catalogue"],
-    ["branch", changesTabBase],
+    ["branch", changesSectionBase],
   ])
     await git(root, ...args);
   await writeSide(root, "After");
   await write(
     root,
-    `specs/${changesTabPaths.added}.screen.html`,
+    `specs/${changesSectionPaths.added}.screen.html`,
     screen("Added screen", "<h1>Added screen</h1>"),
   );
-  await fs.rm(path.join(root, `specs/${changesTabPaths.retired}.screen.html`));
+  await fs.rm(
+    path.join(root, `specs/${changesSectionPaths.retired}.screen.html`),
+  );
   await git(root, "add", "-A");
   await git(root, "commit", "-qm", "Changed catalogue");
 }

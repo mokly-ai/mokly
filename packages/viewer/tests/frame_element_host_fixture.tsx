@@ -104,14 +104,14 @@ export async function elementHost(
     page = { usage, list: fixtureLayers },
     mounted = hostMount(page.list),
     mobileMounted = hostMount(page.list),
-    tab = "Changes",
+    tab = "Browse",
     viewport = "desktop",
     onStageViewChange,
   }: {
     page?: { usage: MountedUsage; list: ElementLayers };
     mounted?: MountedFrame;
     mobileMounted?: MountedFrame;
-    tab?: "Changes" | "Inspect";
+    tab?: "Browse" | "Inspect";
     viewport?: "desktop" | "both";
     onStageViewChange?: (event: StageViewEvent) => void;
   } = {},
@@ -178,7 +178,6 @@ export async function elementHost(
   const rendered = render(viewer());
   unmount = rendered.unmount;
   await act(flush);
-  fireEvent.click(rendered.getByRole("tab", { name: "Changes" }));
   act(() => ref.current?.select({ viewport }));
   await act(flush);
   if (tab === "Inspect") {

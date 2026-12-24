@@ -54,7 +54,7 @@ function Fixture() {
         <TagChip tag="forms" selected={false} />
         <ChangeStatus status="Changed" />
       </div>
-      <CompareModes comparable mode="side" together loaded={false} />
+      <CompareModes mode="side" together loaded={false} />
     </div>
   );
 }

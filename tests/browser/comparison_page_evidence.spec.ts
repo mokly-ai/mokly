@@ -63,7 +63,7 @@ const HANDBOOK_FILES: EvidenceFile[] = [
 
 /**
  * Open the handbook, which Changes lists, and wait until the Details of its
- * Changes tab show every file.
+ * Changes section show every file.
  */
 async function openHandbook(page: Page): Promise<Locator> {
   await page.goto(`/view/${HANDBOOK}/`);

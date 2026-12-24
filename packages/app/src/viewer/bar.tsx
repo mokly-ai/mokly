@@ -160,7 +160,7 @@ function PackageSlotEnd({ slots }: { slots: ViewerSlots }) {
 /**
  * Compose the cloud actions into the package's three documented top-bar
  * slots, the Mokly check, when the publication has one, into the Changes
- * tab's `changesStart`, and the Comments tab and the Agent tab, for a reader
+ * section's `changesStart`, and the Comments tab and the Agent tab, for a reader
  * who has each, in that order, as the tabs of `hostTabs`. Without a check the
  * package gets no `changesStart`, so its slot takes no space.
  */

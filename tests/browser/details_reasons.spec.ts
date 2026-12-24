@@ -75,8 +75,6 @@ test("Current, a loaded comparison and Changes show the same facts once", async 
 }) => {
   const requests = comparisonRequests(page);
   await page.goto(`/view/${comparisonPaths.changed}/`);
-  // The Changes tab holds the details, whose Compared rail names the branch
-  // point in place of their sentence.
   const evidence = await openChangesEvidence(page);
   const sentences = [MATERIAL, FILES_LEAD, "Changed component: Card"];
   const files: EvidenceFile[] = [

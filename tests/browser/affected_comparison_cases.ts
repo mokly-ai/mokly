@@ -1,12 +1,13 @@
 /**
  * User decision 82 B on each host: a screen or component that only changed
  * components affect offers its comparison while it stays out of Changes and
- * shows Unmodified, an Affected screens link opens that comparison on the
- * Changes tab, and an ordinary unmodified entry still offers none. In the
+ * shows Unmodified, an Affected screens link opens that comparison in
+ * Browse, and an ordinary unmodified entry still offers none. In the
  * copied comparison output, Consumer screen and Toolbar use Card, whose
  * shared stylesheet changes; Stable screen and Plain use no changed
- * component. The compare modes and the comparison details stand in the right
- * panel's Changes tab, and the canvas compares while that tab is selected.
+ * component. The compare modes and the comparison details stand in the
+ * Changes section of the Browse tab, and the canvas compares while that tab is
+ * selected.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -19,9 +20,10 @@ import {
   comparisonFrames,
   modeButton,
   navRow,
+  outcomeLines,
 } from "./comparison_ui.js";
-import { openPanelTab, openUsage } from "./panel_actions.js";
-import { changesPanel, usageRow, usageSection } from "./panel_parts.js";
+import { openChanges, openPanelTab, openUsage } from "./panel_actions.js";
+import { changesSection, usageRow, usageSection } from "./panel_parts.js";
 import { awaitSelectedComparison } from "./serve_comparison_ui.js";
 
 /** Where the catalogue comes from: Serve, or a static build. */
@@ -72,44 +74,39 @@ async function awaitRoutedEntry(page: Page, path: string): Promise<void> {
   await expect(usageSection(page).locator('p[role="status"]')).toHaveCount(0);
 }
 
-/** The right panel's Changes tab. */
-function changesTab(page: Page): Locator {
-  return page.getByRole("tab", { name: "Changes", exact: true });
-}
-
-/** The tiles of the compare modes. */
+/** The compare modes. */
 function compareModes(page: Page): Locator {
   return page.getByRole("group", { name: "Comparison mode" });
 }
 
-/** An Unmodified entry whose Changes tab offers the compare modes. */
+/** An Unmodified entry whose Changes section offers the compare modes. */
 async function expectModesOffered(page: Page, path: string): Promise<void> {
   await awaitRoutedEntry(page, path);
   await expect(page.locator("[data-workspace-status]")).toHaveText(
     "Unmodified",
   );
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(compareModes(page)).toBeVisible();
 }
 
 /**
- * An Unmodified entry without a comparison: it has no Comparison mode group,
- * also in its Changes tab when it has one. A role locator skips the tab that
- * is not selected, so the Changes tab opens first.
+ * An Unmodified entry without a comparison: its Browse tab has no Changes
+ * section, and so no Comparison mode group.
  */
 async function expectNoModes(page: Page, path: string): Promise<void> {
   await awaitRoutedEntry(page, path);
   await expect(page.locator("[data-workspace-status]")).toHaveText(
     "Unmodified",
   );
-  // The routed detail has settled, so the panel's tabs are final.
-  if (await changesTab(page).count()) await openPanelTab(page, "Changes");
+  // The routed detail has settled, so the panel's sections are final.
+  await openPanelTab(page, "Browse");
+  await expect(changesSection(page)).toHaveCount(0);
   await expect(compareModes(page)).toHaveCount(0);
 }
 
 /**
- * Side by side: the outcome line of every compared frame in the Changes tab's
- * details, and the two versions of the one frame that it compares.
+ * Side by side: the outcome line of every compared frame in the
+ * comparison details, and the two versions of the one frame that it compares.
  */
 async function expectSideBySide(
   page: Page,
@@ -119,11 +116,7 @@ async function expectSideBySide(
     "aria-pressed",
     "true",
   );
-  await expect(
-    changesPanel(page)
-      .getByRole("list", { name: "Compared frames" })
-      .getByRole("listitem"),
-  ).toHaveText(lines);
+  await expect(outcomeLines(page)).toHaveText(lines);
   await expect(comparisonFrames(page)).toHaveCount(2);
 }
 
@@ -179,9 +172,11 @@ export function registerAffectedComparisons(
       new RegExp(`/view/${comparisonPaths.consumer}/\\?`, "u"),
     );
     // The shell honours the link's comparison intent: before any click on a
-    // tab, Changes is selected, Side by side is shown, and the canvas
+    // tab, Browse is selected, Side by side is shown, and the canvas
     // compares the two versions of one frame.
-    await expect(changesTab(page)).toHaveAttribute("aria-selected", "true");
+    await expect(
+      page.getByRole("tab", { name: "Browse", exact: true }),
+    ).toHaveAttribute("aria-selected", "true");
     await expect(modeButton(page, "Side by side")).toHaveAttribute(
       "aria-pressed",
       "true",

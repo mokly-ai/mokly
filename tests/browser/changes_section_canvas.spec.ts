@@ -1,15 +1,18 @@
 /**
- * What the canvas shows for the Changes tab's compare modes, on the copied
- * comparison output, whose changed screen shows four frames. Side by side
- * names each frame in a chip and compares the chosen chip's frame. The canvas
- * shows the chosen mode only while Changes is the selected tab: the Browse
- * tab shows the current frames, and a return to Changes shows the mode again
+ * What the canvas shows for the Changes section's compare modes, on the
+ * copied comparison output, whose changed screen shows four frames. Side by
+ * side names each frame in a chip and compares the chosen chip's frame. The
+ * canvas shows the chosen mode only while Browse is the selected tab: Inspect
+ * shows the current frames, and a return to Browse shows the mode again
  * without a new comparison request.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { comparisonDocumentRequests, frameFigure } from "./changes_tab_ui.js";
+import {
+  comparisonDocumentRequests,
+  frameFigure,
+} from "./changes_section_ui.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
   comparisonFrames,
@@ -17,8 +20,8 @@ import {
   modeButton,
   showMode,
 } from "./comparison_ui.js";
-import { openPanelTab } from "./panel_actions.js";
-import { changesPanel } from "./panel_parts.js";
+import { openChanges, openPanelTab } from "./panel_actions.js";
+import { changesSection } from "./panel_parts.js";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -31,9 +34,9 @@ test("Side by side names each shown frame in a chip, compares the first, and com
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.changed}/`);
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await modeButton(page, "Side by side").click();
-  const chips = changesPanel(page).getByRole("group", {
+  const chips = changesSection(page).getByRole("group", {
     name: "Compared frame",
   });
   await expect(chips).toMatchAriaSnapshot(`
@@ -57,7 +60,7 @@ test("Side by side names each shown frame in a chip, compares the first, and com
   await expect(versionFrame(page, "Current — mobile — dark")).toBeVisible();
 });
 
-test("the Browse tab shows the current frames while Overlay stays chosen, and a return to Changes shows Overlay without a new comparison request", async ({
+test("Inspect shows the current frames while Overlay stays chosen, and a return to Browse shows Overlay without a new comparison request", async ({
   page,
   request,
   baseURL,
@@ -65,12 +68,12 @@ test("the Browse tab shows the current frames while Overlay stays chosen, and a 
   const index = await comparisonIndex(request, baseURL);
   const documents = comparisonDocumentRequests(page, index.comparisonUrl);
   await page.goto(`/view/${comparisonPaths.changed}/`);
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   // Overlay shows both versions in each of the four frames.
   await showMode(page, "Overlay", 8);
   await expect.poll(documents).toBe(8);
 
-  await openPanelTab(page, "Browse");
+  await openPanelTab(page, "Inspect");
   await expect(comparisonFrames(page)).toHaveCount(0);
   for (const label of [
     "Desktop · Light",
@@ -85,7 +88,7 @@ test("the Browse tab shows the current frames while Overlay stays chosen, and a 
         .getByRole("heading", { name: "After screen" }),
     ).toBeVisible();
 
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(modeButton(page, "Overlay")).toHaveAttribute(
     "aria-pressed",
     "true",

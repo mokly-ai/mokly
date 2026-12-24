@@ -178,10 +178,10 @@ test("the standalone sheet lists every key in the order of the key table", () =>
         "Highlight components: h",
       ],
     ],
-    ["Panel", ["Browse: b", "Inspect: i", "Changes: c"]],
+    ["Panel", ["Browse: b", "Inspect: i"]],
     [
       "Catalogue",
-      ["Next entry: n", "Previous entry: Shift+n", "All or Changes: Shift+c"],
+      ["Next entry: n", "Previous entry: Shift+n", "All or Changes: c"],
     ],
     [
       "Changes",
@@ -191,8 +191,6 @@ test("the standalone sheet lists every key in the order of the key table", () =>
         "Overlay: 3",
         "Difference: 4",
         "Swipe: 5",
-        "Next change: n",
-        "Previous change: Shift+n",
         "Scroll together: s",
         "Refresh comparison: r",
       ],

@@ -108,7 +108,6 @@ async function embed(t: TestContext, transport: ViewerTransport) {
   const view = render(element(transport));
   cleanup.unmount = view.unmount;
   await act(flush);
-  fireEvent.click(view.getByRole("tab", { name: "Changes" }));
   const press = async (name: string) => {
     fireEvent.click(view.getByRole("button", { name }));
     await act(flush);

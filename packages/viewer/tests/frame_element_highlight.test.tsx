@@ -26,7 +26,7 @@ test("element highlight is atomic, replaces an instance highlight, and leaves po
   mounted.highlight = async (_keys, mode) => {
     calls.push(mode);
   };
-  const host = await elementHost(t, { mounted });
+  const host = await elementHost(t, { mounted, tab: "Inspect" });
   const label = (text: string) => {
     const layer = host.rendered.container.querySelector<HTMLElement>(
       "[data-mokly-label-layer]",

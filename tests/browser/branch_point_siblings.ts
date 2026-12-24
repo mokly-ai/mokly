@@ -15,12 +15,11 @@ import {
   expectHead,
   expectRouted,
   expectSavedProps,
-  openChanges,
   search,
   variantBar,
 } from "./branch_point_ui.js";
 import { modeButton } from "./comparison_ui.js";
-import { openPanelTab, revealInPanel } from "./workspace_actions.js";
+import { openChanges, revealInPanel } from "./workspace_actions.js";
 
 const PROPS = ['{"label": "Continue"}', '{"label": "Submit"}'] as const;
 
@@ -97,7 +96,7 @@ export async function removedSibling(
   await expectSavedProps(page, ...PROPS);
   await selectVariant(page, removed);
   await expectRouted(page, host, removed);
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(modeButton(page, "Side by side")).toHaveAttribute(
     "aria-pressed",
     "true",

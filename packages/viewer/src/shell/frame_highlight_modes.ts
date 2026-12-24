@@ -3,9 +3,10 @@
  * the selection contract. While the Browse tab shows, every highlight only
  * draws its masks and its labels: its frames stay in mode `off`, so the page
  * keeps its clicks and its links, and hover and click report any component.
- * In Inspect, Highlight components gives its frames mode `pick`, and a host's instance highlight mode `highlight`. A change of the
- * tab gives the frames of the highlight that shows their new mode. A host
- * pick keeps mode `pick` in every tab, so it never passes here.
+ * In Inspect, Highlight components gives its frames mode `pick`, and a
+ * host's instance highlight mode `highlight`. A change of the tab gives the
+ * frames of the highlight that shows their new mode. A host pick keeps mode
+ * `pick` in every tab, so it never passes here.
  */
 
 import type { MountedFrame } from "@mokly/frame";

@@ -76,7 +76,6 @@ test.describe("desktop stylesheet Details", () => {
     await expect(page.locator("[data-workspace-status]")).toHaveText(
       "Unmodified",
     );
-    // The Frames filter stands in the Browse tab; the details show in Changes.
     await openChangesEvidence(page);
     await expectEvidenceFiles(evidence, files);
     await expect(
@@ -120,8 +119,8 @@ test.describe("desktop stylesheet Details", () => {
     await expect(page.locator("[data-workspace-status]")).toHaveText(
       "Unmodified",
     );
-    // Its detail makes the comparison eligible, which adds the Changes tab
-    // that then holds the comparison details.
+    // Its detail makes the comparison eligible, which adds the Changes
+    // section that then holds the comparison details.
     await awaitRoutedDetail(page, comparisonPaths.consumer);
     const evidence = await openChangesEvidence(page);
     await openStylesheetCards(evidence, 1);

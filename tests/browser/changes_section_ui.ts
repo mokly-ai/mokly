@@ -1,13 +1,11 @@
 /**
- * The parts of the right panel's Changes tab in a browser spec, found the
- * way a reader finds them: the tab's body, the change stepper, Compared, the
- * canvas's frames, and the requests for the comparison documents.
+ * The change stepper, the canvas's frames, and the requests for the
+ * comparison documents in a browser spec, found the way a reader finds them.
  */
 
 import type { Locator, Page, Request } from "@playwright/test";
 
 import { isCurrentPaneFetch } from "./comparison_frames.js";
-import { changesPanel } from "./panel_parts.js";
 
 /**
  * A frame of the shown entry on the canvas: a figure that its label names,
@@ -17,9 +15,16 @@ export function frameFigure(page: Page, label: string): Locator {
   return page.getByRole("figure", { name: new RegExp(`^${label} `, "u") });
 }
 
+/** The change stepper on the canvas. */
+export function changeStepper(scope: Page | Locator): Locator {
+  return scope
+    .getByRole("main")
+    .getByRole("group", { name: "Changes", exact: true });
+}
+
 /** The change stepper's `Change N of M`. */
 export function changeCount(scope: Page | Locator): Locator {
-  return changesPanel(scope).getByText(/^Change \d+ of \d+$/u);
+  return changeStepper(scope).getByText(/^Change \d+ of \d+$/u);
 }
 
 /**
@@ -30,15 +35,10 @@ export function changeStep(
   scope: Page | Locator,
   name: "Previous change" | "Next change",
 ): Locator {
-  const panel = changesPanel(scope);
-  return panel
+  const stepper = changeStepper(scope);
+  return stepper
     .getByRole("link", { name, exact: true })
-    .or(panel.getByRole("button", { name, exact: true }));
-}
-
-/** Compared, the rail of the versions that the tab compares. */
-export function comparedRail(scope: Page | Locator): Locator {
-  return changesPanel(scope).getByRole("region", { name: "Compared" });
+    .or(stepper.getByRole("button", { name, exact: true }));
 }
 
 /**

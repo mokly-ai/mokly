@@ -39,7 +39,7 @@ test("without a sheet height and without showPanel, the panel's sheet stays clos
   assert.deepEqual(panel(viewer.container).selected, ["Agent"]);
 });
 
-test("the host tab's expanded height opens the sheet expanded on the host tab, and Inspect and Changes keep the sheet's height", async (t) => {
+test("the host tab's expanded height opens the sheet expanded on the host tab, and Inspect and Browse keep the sheet's height", async (t) => {
   const viewer = await renderHostedViewer(
     t,
     {
@@ -57,7 +57,7 @@ test("the host tab's expanded height opens the sheet expanded on the host tab, a
   // The reader can still make the sheet compact on the host tab.
   await press(grabber(viewer.container, "Make panel compact"));
   record();
-  await press(tab(viewer.container, "Changes"));
+  await press(tab(viewer.container, "Browse"));
   record();
   await press(tab(viewer.container, "Agent"));
   record();

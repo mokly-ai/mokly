@@ -61,9 +61,10 @@ export interface ShellState {
    */
   panelWidth: number | undefined;
   /**
-   * The right panel's selected tab: Browse, Inspect, or a host's tab. It survives in-shell navigation to an entry that has it. A route
-   * that names an instance selects Inspect, and an honoured comparison intent
-   * selects Browse.
+   * The right panel's selected tab: Browse, Inspect, or a host's tab. It
+   * survives in-shell navigation to an entry that has it. A route that names
+   * an instance selects Inspect, and an honoured comparison intent selects
+   * Browse.
    */
   panelTab: PanelStripTab;
   /**

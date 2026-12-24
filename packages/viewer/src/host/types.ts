@@ -106,7 +106,7 @@ export interface ViewerHostTab {
    * tab is current. The sheet takes it when it opens on the tab, when the
    * tab becomes current in it, and at each change of the value while the
    * tab shows. The reader can still drag the sheet. Without it the sheet
-   * keeps its own height, as for Inspect and Changes.
+   * keeps its own height, as for Browse and Inspect.
    */
   sheetHeight?: "compact" | "expanded";
 }
@@ -124,7 +124,7 @@ export interface ViewerSlots {
    * section, and in the entry bar of the compact layout.
    */
   statusEnd?: ReactNode;
-  /** The host's tabs of the right panel, after Browse, Inspect and Changes. */
+  /** The host's tabs of the right panel, after Browse and Inspect. */
   hostTabs?: readonly ViewerHostTab[];
   sidePanel?: { content: ReactNode; width: CSSProperties["width"] };
   stageOverlay?: { content: ReactNode; pointerEvents: "none" | "auto" };
