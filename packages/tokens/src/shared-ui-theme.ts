@@ -213,9 +213,10 @@ function hasNoticeFill(color: string | undefined): color is NoticeFill {
 /**
  * The theme of a quiet Button on the operator's notice bar. `inverse` is the
  * theme of the scheme that the page does not have, which the neutral bar's
- * inverted ink takes. On a colored bar the glyph and the focus ring take the
- * bar's ink, and the hover and press washes are that ink at 12% and at 18%
- * over the fill.
+ * inverted ink takes. On a colored bar the glyph takes the bar's ink, and the
+ * hover and press washes are that ink at 12% and at 18% over the fill. The
+ * focus is the browser's outline, because the library's translucent ring has
+ * less than 3:1 on the fills.
  */
 export function noticeUiTheme(
   inverse: SharedUiTheme,
@@ -227,10 +228,10 @@ export function noticeUiTheme(
     {
       colors: {
         ink,
-        primary: ink,
         soft: mixed(ink, 12, fill),
         bg2: mixed(ink, 18, fill),
       },
+      focusIndicator: "outline",
     },
     inverse,
   );

@@ -96,8 +96,9 @@ unchanged.
 `noticeUiTheme(inverse: SharedUiTheme, color?: string): SharedUiTheme` scopes
 the quiet Close of the operator's notice bar. A neutral or unknown color keeps
 `inverse`, the theme of the other scheme. For `blue`, `green`, `amber` and
-`red`, the glyph and the focus ring take the `ink` of `color.notice`, and the
-hover and press washes are that ink at 12% and at 18% over its `fill`.
+`red`, the glyph takes the `ink` of `color.notice`, the hover and press washes
+are that ink at 12% and at 18% over its `fill`, and `focusIndicator` is
+`"outline"`, because the translucent ring has less than 3:1 on the fills.
 
 Each theme sets `scrim`, the backdrop of every Firna dialog, panel and sheet,
 to the scrim of the Overlay role: `text` at 24% in light and `background` at

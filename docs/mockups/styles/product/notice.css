@@ -66,14 +66,21 @@
   overflow-wrap: anywhere;
 }
 /* Close is the quiet registered Button in the notice's theme, so its glyph
-   takes the bar's ink. A notice that a reader cannot close has none. On a desktop it stands 8px from
-   the end, so the button's hit area stays inside the window. */
+   takes the bar's ink. A notice that a reader cannot close has none. On a
+   desktop it stands 8px from the end, so the button's hit area stays inside
+   the window. */
 .fo-operator-notice-close {
   position: absolute;
   right: calc(var(--mk-space-2) + var(--fo-window-inset-end, 0px));
   top: 50%;
   display: flex;
   transform: translateY(-50%);
+}
+/* Forced colors replace the bar's fill, so Close leaves its fixed ink. */
+@media (forced-colors: active) {
+  .fo-operator-notice-close path {
+    stroke: ButtonText;
+  }
 }
 /* On a phone the text starts at the left and wraps. Close keeps its whole
    44px touch target in the bar's flow, so the bar is at least 44px high,
