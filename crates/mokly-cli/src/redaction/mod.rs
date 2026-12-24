@@ -9,12 +9,15 @@
 //! fixed copy and the computed values unchanged.
 
 mod block;
+mod computed;
 mod message;
 mod message_text;
 mod redactor;
 mod safe_text;
 mod searched;
 
-pub use message::{Computed, LineFeeds, Message};
+pub use block::Block;
+pub use computed::Computed;
+pub use message::{LineFeeds, Message};
 pub use redactor::Redactor;
 pub use safe_text::SafeText;

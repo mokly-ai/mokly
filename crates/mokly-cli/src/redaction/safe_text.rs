@@ -6,7 +6,7 @@ use std::ops::{Add, Deref};
 use mokly_model::fixed::Fixed;
 use unicode_width::UnicodeWidthChar;
 
-use super::message::Computed;
+use super::computed::Computed;
 
 /// Terminal text whose input parts the redactor made safe. Only the
 /// redactor, fixed text from the [`fixed!`](mokly_model::fixed!) macro, and

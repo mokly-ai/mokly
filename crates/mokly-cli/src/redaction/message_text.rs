@@ -47,7 +47,7 @@ impl Message {
 
 /// The part of a message for a part that does not print: fixed text stays
 /// fixed, and each other part is input.
-fn left_out(part: &MessagePart) -> Part {
+pub(super) fn left_out(part: &MessagePart) -> Part {
     match part {
         MessagePart::Fixed(words) => Part::Fixed(*words),
         MessagePart::LeftOut(part) => left_out(part),
