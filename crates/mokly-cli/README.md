@@ -850,9 +850,19 @@ changed.
   `Message::in_place_of` adds words that print in the place of a part of the text
   of a failure. In the error of a failed command,
   [`src/recovery_output.rs`](./src/recovery_output.rs) uses it for the joining
-  words of a combined failure and for the notice `build cancelled`, and
+  words of a combined failure and for the notice `build cancelled`,
   [`src/static_errors.rs`](./src/static_errors.rs) uses it for its own
-  sentences, entry lists, and viewer hint.
+  sentences, entry lists, and viewer hint, and
+  [`src/base_failures.rs`](./src/base_failures.rs) uses it for the words of a
+  failed comparison and of a failed Git read of the base ref.
+  [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs),
+  [`src/render_errors.rs`](./src/render_errors.rs), and
+  [`src/html_errors.rs`](./src/html_errors.rs) use it for the changed words of a
+  comparison or render diagnostic, such as its public code tag. Each text that
+  such a diagnostic leaves out, such as a crate tag, stays as text that does not
+  print, which [`src/unprinted.rs`](./src/unprinted.rs) adds. A `Recovery path:`
+  line holds the text of the failure around each place that names its path in
+  the same way.
   `Redactor::redact` hides each secret occurrence that reads input in one of
   two texts of the message, which
   [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the text
