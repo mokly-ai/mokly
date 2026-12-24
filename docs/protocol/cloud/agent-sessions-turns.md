@@ -1,6 +1,6 @@
 # Agent Sessions: Turns
 
-Status: The follow-up item Stop misses a turn after its token expired (`plans/follow-ups/stop-misses-turn-after-token-expiry.md`) adds the Stop of a turn whose turn token expired before Mokly ended it. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds the attachments of a turn and of a steering message in Milestone 11 (`plans/message-attachments.md#milestone-11-delivery-to-the-runner`), and the attachment IDs of Try again in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`).
+Status: The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds the attachments of a turn and of a steering message in Milestone 11 (`plans/message-attachments.md#milestone-11-delivery-to-the-runner`), and the attachment IDs of Try again in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`).
 
 This is the turns sub-contract of [Agent sessions](./agent-sessions.md). It
 owns how a message starts, steers or waits for a turn, and Stop. It also owns
