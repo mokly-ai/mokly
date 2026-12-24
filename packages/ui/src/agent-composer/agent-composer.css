@@ -43,32 +43,10 @@
   margin-inline-start: auto;
 }
 
-/* The clip anchors its popover: above the clip by a 6px gutter, its start
-   edge on the clip's, so it stays over the field. */
+/* The clip keeps its own width beside the model menu. */
 .mbk-agent-attach {
-  position: relative;
   display: inline-flex;
   flex: none;
-}
-
-.mbk-agent-attach-popover {
-  position: absolute;
-  bottom: 100%;
-  inset-inline-start: 0;
-  z-index: 2;
-  margin-bottom: 6px;
-}
-
-/* The popover's line: one line at the menu row's type, a 13px label on an
-   18px line. */
-.mbk-agent-popover-status {
-  margin: 0;
-  padding: 0 4px;
-  color: var(--cv-text);
-  font-family: var(--cv-sans);
-  font-size: 13px;
-  line-height: 18px;
-  white-space: nowrap;
 }
 
 /* The model menu's face: the model in ink, its effort in muted ink, and the

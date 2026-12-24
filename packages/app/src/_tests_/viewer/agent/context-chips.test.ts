@@ -18,7 +18,9 @@ import type { ReactNode } from "react";
 
 import type { MessageContext } from "../../../viewer/agent/message-context";
 
+import { noContext } from "./context-fixture";
 import { failedTurn, reader } from "./failed-turn-fixture";
+import { noFiles } from "./files-fixture";
 
 /*
  * The context chip in a DOM: first in the composer's row of chips with
@@ -76,13 +78,14 @@ function draw(children: ReactNode) {
 
 test("the composer's chip stands first in the Attachments list, names the element in its screen, and ends with Remove", async (t) => {
   t.after(cleanup);
-  const { ComposerContext } = await import("../../../viewer/agent/context");
+  const { composerChips } = await import("../../../viewer/agent/attachments");
   let removed = 0;
   draw(
-    createElement(ComposerContext, {
-      context: element,
-      onRemove: () => (removed += 1),
-    }),
+    composerChips(
+      { ...noContext, context: element, remove: () => (removed += 1) },
+      noFiles,
+      false,
+    ),
   );
   const list = screen.getByRole("list", { name: "Attachments" });
   const [chip] = within(list).getAllByRole("listitem");

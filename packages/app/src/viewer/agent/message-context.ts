@@ -12,10 +12,11 @@ import { contextCopy } from "./copy";
 export type MessageContext = components["schemas"]["AgentMessageContext"];
 type ContextElement = components["schemas"]["ContextElement"];
 
-/** A message as a send gives it: its text and its context, if any. */
+/** A message as a send gives it: its text, and its context and files, if any. */
 export interface SentMessage {
   body: string;
   context?: MessageContext | null | undefined;
+  attachments?: readonly { attachmentId: string }[];
 }
 
 /** The frame under the centre of the stage, with its entry's title. */
@@ -131,6 +132,13 @@ export function withContext(context: MessageContext | null | undefined): {
   context?: MessageContext;
 } {
   return context ? { context } : {};
+}
+
+/** The files of a message as a body gives them, or no field without a file. */
+export function withAttachments(ids: readonly string[]): {
+  attachments?: string[];
+} {
+  return ids.length > 0 ? { attachments: [...ids] } : {};
 }
 
 /** The element's label, as the canvas names it, such as `button.hero-action`. */

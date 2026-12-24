@@ -1,13 +1,11 @@
 import { ResponsiveMenu } from "@firna/ui/popover";
 import { useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import type { View } from "react-native";
 
-import { AgentModelFace, AgentPopoverStatus } from "@mokly/ui/agent-composer";
+import { AgentModelFace } from "@mokly/ui/agent-composer";
 
 import { Action } from "../../components/action";
 import { AgentIcon } from "../../components/agent-icons";
-import { PopoverSurface } from "../../components/popover-surface";
 
 import { composerCopy } from "./copy";
 import { modelMenuEntries, modelMenuLabel } from "./model";
@@ -15,7 +13,7 @@ import type { ModelChoice } from "./model";
 
 /**
  * The controls of a composer's foot that the Agent tab and the New branch
- * dialog share: the attach clip with its popover, and the model menu.
+ * dialog share: the attach clip and the model menu.
  */
 
 /**
@@ -72,28 +70,49 @@ export function ModelMenu({
 }
 
 /**
- * The attach clip and its popover, which says "Coming soon": a press opens or
- * closes the popover, and the clip attaches nothing. The composer's frame
- * places the clip in its foot and the popover above it.
+ * The attach clip, which opens the device's file picker for one or more
+ * files. `accept` limits the types that the picker offers.
  */
-export function useAttachClip(): { clip: ReactNode; popover: ReactNode } {
-  const [soon, setSoon] = useState(false);
-  return {
-    clip: (
+export function AttachClip({
+  label,
+  accept,
+  disabled,
+  onFiles,
+  testID,
+}: {
+  label: string;
+  accept?: string;
+  disabled: boolean;
+  onFiles: (files: readonly File[]) => void;
+  /** The start of the test IDs of the clip and of its file input. */
+  testID: string;
+}) {
+  const picker = useRef<HTMLInputElement>(null);
+  return (
+    <>
       <Action
-        label={composerCopy.attach}
+        label={label}
         icon="attach"
         iconOnly
         tone="quiet"
         size="sm"
-        expanded={soon}
-        onPress={() => setSoon((current) => !current)}
+        disabled={disabled}
+        onPress={() => picker.current?.click()}
+        testID={testID + "-attach"}
       />
-    ),
-    popover: soon && (
-      <PopoverSurface>
-        <AgentPopoverStatus>{composerCopy.attachSoon}</AgentPopoverStatus>
-      </PopoverSurface>
-    ),
-  };
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        hidden
+        accept={accept}
+        data-testid={testID + "-files"}
+        onChange={({ currentTarget }) => {
+          onFiles([...(currentTarget.files ?? [])]);
+          // The same file can be picked again after its removal.
+          currentTarget.value = "";
+        }}
+      />
+    </>
+  );
 }
