@@ -32,7 +32,7 @@ beside the branch selector and the New branch dialog.
   the sessions in view. From any other tab, and on every other row, the new
   viewer opens on its own first tab.
 - Decision: only the Agent tab carries over, rather than every tab, because
-  Browse, Inspect and Changes keep the viewer's own rule for a new viewer.
+  Browse and Inspect keep the viewer's own rule for a new viewer.
 - The branch selector reads the agent branches only where the
   [configuration answer](./rest-api-surface.md#configuration-answer) says
   `branchSandboxes: true`. Its rows wait for that answer, so no agent branch
@@ -49,7 +49,7 @@ beside the branch selector and the New branch dialog.
 
 - The agents panel is the Agent tab of the viewer's right panel, a
   [host tab](../mokly-viewer-api.md#host-tab) that the strip lists last, after
-  Browse, Inspect, Changes and [Comments](./screen-comments-viewer.md#the-comments-tab).
+  Browse, Inspect and [Comments](./screen-comments-viewer.md#the-comments-tab).
 - A reader with member access and a connected GitHub account has the tab, on a
   project whose `repositoryConnected` is true, as
   [Roles](./agent-sessions.md#roles) says.

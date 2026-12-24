@@ -40,9 +40,10 @@ Disabled are Action's variant entries, each its own catalogue entry and
 Changes row under the [variant contract](./mokly-variants.md). Known unchanged
 shown views show Unmodified beside the title, under the
 [screen controls](./mokly-changes-controls.md#screen-controls). An entry with
-such views has no Changes tab unless a shown row of its variant set compares
-under those controls, such as another changed row or a row whose shown view
-uses a changed component that its own entry detail names.
+such views has no [Changes
+section](./mokly-changes-controls.md#changes-section) unless a shown row of its
+variant set compares under those controls, such as another changed row or a row
+whose shown view uses a changed component that its own entry detail names.
 
 A depicted branch is the catalogue state that a group of artboards shares:
 which entries exist and which changed. A Variants row links to the artboard
@@ -105,10 +106,9 @@ control, while the historical frames stay Light because that is the only
 scheme captured for the views. The Browse tab keeps Farewell's record, and
 Highlight components is unavailable. A previous version has no Inspect, so
 Farewell's panel has no Inspect tab. The depicted catalogue's Action row
-returns to Compact on the same tab. Farewell's Changes tab,
-`app/viewer/components/removed/consumer-changes`, is the first of the
-branch's two changes and offers no compare mode, and its Next change opens
-Compact's comparison.
+returns to Compact on the same tab. Farewell is the first of the branch's two
+changes. It has no Changes section, and Next change of its [change
+stepper](./mokly-changes-controls.md#change-stepper) opens Compact.
 
 Because every variant is its own entry, the depicted Changes counts include
 each changed or removed variant. The parent row carries the aggregate
@@ -130,13 +130,13 @@ reuse validated-empty or unavailable-metadata copy.
 
 `app/viewer/components/affected` opens Welcome from the Action's Affected
 screens in Side by side, under All, where Welcome stays unmodified and outside
-Changes. Its Changes tab offers the comparison without a stepper. Its
-comparison details link Action and end with “Changed components that this
-screen uses affect its preview.” A component in Welcome's position ends with
-“Changed components that this variant uses affect its preview.”
-`app/viewer/evidence/unchanged/action` opens an unchanged Action from All,
-on a branch that changed only `styles/actions.css`. It has no Changes tab and
-no Changes row, and its Browse tab names no comparison. [Changes and
+Changes. Its Changes section offers the comparison, and the canvas shows no
+change stepper. Its comparison details link Action and end with “Changed
+components that this screen uses affect its preview.” A component in Welcome's
+position ends with “Changed components that this variant uses affect its
+preview.” `app/viewer/evidence/unchanged/action` opens an unchanged Action from
+All, on a branch that changed only `styles/actions.css`. It has no Changes row,
+and its Browse tab has no Changes section and names no comparison. [Changes and
 evidence](./mokly-component-inspector-design.md#changes-and-evidence) says where
 comparison evidence shows. The evidence shows
 the changes of the output and of the variant, the paired prop values, and the
@@ -177,8 +177,8 @@ say `None` in the Components row.
 Unavailable inspection never claims a zero count.
 
 Disabled highlight controls explain whether there are no registered components,
-inspection is unavailable, [a comparison shows](./mokly-changes-controls.md#changes-tab),
-or the screen was removed.
+inspection is unavailable, [a comparison
+shows](./mokly-changes-controls.md#changes-section), or the screen was removed.
 Highlight chips have a small gap above an intact rounded outline, shared by
 outer and nested regions.
 
@@ -207,24 +207,23 @@ changed.
 
 Around the document, the shell does not change. On
 `app/viewer/stories/failed`, which shows the Browse tab, Expanded keeps its
-Changed badge and its Changes tab. On its Inspect tab,
+Changed badge and its Changes section. On its Inspect tab,
 `app/viewer/stories/failed/inspect`, Selection names its Light frame. The error document renders no registered
 component, and neither does the Menu, so Highlight components is unavailable.
 The Layers tree lists the error document's elements under that frame.
 
-Changes shows a failed story as an ordinary changed variant. On Expanded's
-Changes tab, `app/viewer/stories/failed/changes`, Side by side shows
-Expanded's last render at the branch point, with the list open, as Before. It
-shows the error document as Current. The comparison details say that the
-rendered content changed, and they name the saved variant with its unchanged
-saved props.
+Changes shows a failed story as an ordinary changed variant. In
+`app/viewer/stories/failed/changes`, Side by side shows Expanded's last render
+at the branch point, with the list open, as Before. It shows the error document
+as Current. The comparison details say that the rendered content changed, and
+they name the saved variant with its unchanged saved props.
 
 Details of a stories entry name the story that the page renders in a Story
 row, directly below Source. On the Menu's own page,
 `app/viewer/stories/storybook`, the row reads `Collapsed`. That page is
-unmodified, but its set shows the changed Expanded row, so its panel has
-Changes. When the page has a
-[story URL](./mokly-storybook-links.md#story-urls), a Storybook row follows
+unmodified, but its set shows the changed Expanded row, so its Browse tab has
+the Changes section. When the page has a [story
+URL](./mokly-storybook-links.md#story-urls), a Storybook row follows
 the Story row. The configuration of the stories branch gives the URL of the
 published Storybook, so each story page there has a story URL. The row's
 link, `Open in Storybook`, opens the same story in the published Storybook, in

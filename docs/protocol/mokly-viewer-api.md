@@ -1,6 +1,6 @@
 # Embeddable Viewer API
 
-Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which the follow-up item for the Changes request (`plans/follow-ups/panel-tab-changes-request-shows-browse.md`) fixes. A press on a catalogue link that a host tab's content draws through a portal still opens the entry in the viewer, which the follow-up item for portal links (`plans/follow-ups/host-portal-links-open-entries.md`) fixes.
+Status: A press on a catalogue link that a host tab's content draws through a portal still opens the entry in the viewer, which the follow-up item for portal links (`plans/follow-ups/host-portal-links-open-entries.md`) fixes.
 
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md), with the rules of [host
@@ -82,7 +82,7 @@ interface ViewerRead {
 type ViewerTransport = (read: ViewerRead) => Promise<Response>;
 type ViewerError = import("@mokly/viewer").ViewerError;
 type ViewerTheme = "auto" | "light" | "dark";
-/** "browse", "inspect", "changes", or the `id` of a host tab. */
+/** "browse", "inspect", or the `id` of a host tab. */
 type ViewerPanelTab = string;
 interface ViewerHostTab {
   id: string;
@@ -182,11 +182,11 @@ define `transport`.
 `slots.hostTabs` adds the host's own tabs to the right panel, each a host tab.
 Without it, or with an empty list, the panel has no host tab.
 
-- The strip lists the host tabs after Browse, Inspect and Changes, in the
+- The strip lists the host tabs after Browse and Inspect, in the
   list's order, each with its `label`, and with the keys, the look and the
   overflow of the [inspector design](./mokly-component-inspector-design.md#right-panel)'s strip.
 - Each `id` names one tab, and the viewer refuses no list. A host tab whose
-  `id` is `browse`, `inspect`, `changes` or an earlier host tab's is left out,
+  `id` is `browse`, `inspect` or an earlier host tab's is left out,
   with one browser console warning for each such `id`, in every build:
   `Mokly viewer: the host tab "{id}" is left out, because an earlier tab of the right panel has this id.`
   Decision: left out with a warning, not refused, so a host's mistake never

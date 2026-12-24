@@ -152,8 +152,9 @@ A page appears once at its path with the page icon. The heading uses its title;
 breadcrumbs use the resolved titles of its folders; the path chip, the shared
 [search rule](./mokly-folders.md#titles), the tag picker, Details, and the home
 counts include pages. The inspector shows the authored description. Once Changes
-is ready, the heading shows the page status, and the Changes tab of a page that
-Changes lists holds the comparison details under the [evidence
+is ready, the heading shows the page status, and a page that Changes lists with
+a changed file shows the comparison details in its [Changes
+section](./mokly-changes-controls.md#changes-section) under the [evidence
 contract](./mokly-css-evidence-presentation.md#status-lines).
 
 The shell shows a page in the same frame as a Markdown document, inside the

@@ -11,7 +11,7 @@ width of the tree's rows.
 
 The tree is the top part of Inspect in the right panel. It stands above the
 Selection section, in its own scroll region. It shows while Inspect is
-selected. The Browse tab and Changes do not show it. The catalogue stays in
+selected. The Browse tab does not show it. The catalogue stays in
 view at the left. The tree takes the panel's full width: 312px, or 284px below
 1180px.
 

@@ -92,18 +92,20 @@ too.
   such as `b`, `Shift+N`, `Shift+0` and `Plus` for `+`. While the switch is
   off, it leaves out each single-character key, and a control without a key
   that acts names none.
-- These controls have key hints: the catalogue's Search toggle; the Browse, Inspect and Changes tabs; Zoom
-  out, the zoom level, Zoom in and Fit of the zoom pill; the Keyboard
-  shortcuts button; the Mobile and Desktop toggles and the Highlight
+- These controls have key hints: the catalogue's Search toggle; the Browse and
+  Inspect tabs; Zoom out, the zoom level, Zoom in and Fit of the zoom pill; the
+  Keyboard shortcuts button; the Mobile and Desktop toggles and the Highlight
   components switch of the Frames filter; the All and Changes filter of the
-  catalogue; Scroll together; Refresh; Previous change and Next change; and
+  catalogue; the compare modes; Scroll together; Refresh; and
   each host tab that a [host key](./mokly-viewer-api-host-keys.md) names in
   its `tab`.
-- The search field keeps its own
-  [key hint](./mokly-shell-design-search.md#search-keys), and the compare
-  mode tiles show their digits. Both name only their keys that act in
-  `aria-keyshortcuts`, so while the switch is off the search field names
-  ⌘K and Ctrl+K, and a tile names no key.
+- Previous change and Next change of the [change
+  stepper](./mokly-changes-controls.md#change-stepper) have no key, so their
+  tooltip shows their name alone.
+- The search field keeps its own [key
+  hint](./mokly-shell-design-search.md#search-keys). It names only its keys
+  that act in `aria-keyshortcuts`, so while the switch is off it names ⌘K and
+  Ctrl+K.
 
 ## Related Docs
 

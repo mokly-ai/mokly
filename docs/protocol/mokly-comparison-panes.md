@@ -151,8 +151,8 @@ one frame stay available.
 
 Side by side compares one frame at a time: the version before beside the
 current version, each in its own frame, whose tag, Before or Current, comes
-before its label. The frame chips of the
-[Changes tab](./mokly-changes-controls.md#changes-tab) choose the compared
+before its label. The frame chips of the [Changes
+section](./mokly-changes-controls.md#changes-section) choose the compared
 frame. It starts on the first shown frame of a compared row, or on the picked
 frame in the compact layout, whose frame picker picks another frame's pair. The
 canvas shows the pair at the largest zoom that fits both versions. Decision:

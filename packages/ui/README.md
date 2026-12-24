@@ -111,25 +111,33 @@ the select is uncontrolled, so `value` is only its first choice. A host that
 keeps the appearance in its state sets `controlled`, and the select then
 shows `value` at every render.
 
-`ChangesPanel` draws the body of the right panel's Changes tab, with its parts
-in a fixed order: the `ChangeStepper` row, which reads `Change N of M` with
-Previous change and Next change, disabled at the ends of the list; the host's
-`changesStart` slot; Compared, the `ComparedRail` of the version before at the
-branch point on the base and the current version on this branch, or of one
-version and the line of an added or a removed entry; Compare, the
-`CompareModes` tiles with their icons, names and keys, the frame chips of Side
-by side, Scroll together and Refresh; and the comparison details, whose
-evidence brings its own heading. An absent part draws nothing. The slot's
+`ChangesSection` draws the Changes section of the right panel's Browse tab,
+with its parts in a fixed order under its heading: the host's `changesStart`
+slot; the `CompareModes`, one row of icons whose tooltips give the names and
+the keys, then the frame chips of Side by side, Scroll together and Refresh;
+and the comparison details. The host puts the details of a screen, a component
+or a page in `ComparisonDetails`, a native disclosure that starts closed and
+counts the changed `files`, such as `1 file`, and it gives a use case's changed
+steps without that fold. An absent part draws nothing, and the host draws the
+section only for an entry that has something to compare or to say. The slot's
 container is the `changesStart` container of `HostSlot`, which carries no
-reset class, because its content stays the host's: the panel draws no
+reset class, because its content stays the host's: the section draws no
 container for an absent slot, hides a container that the host's component
 leaves empty, and gives the container to `slotRef`. The host holds the mode,
 the compared frame and the switch, and binds the mode keys.
 
-A static mockup draws each part of the Changes tab without a script: a step, a
-tile or a chip with an address is a link, and a step without one is a picture
-of itself. On `CompareModes`, `interactive={false}` draws a tile or a chip
-without an address as inert text and Refresh as a picture, and Scroll together
+`ChangeStepper` draws the change stepper on the canvas, a raised group named
+Changes that reads `Change N of M` with Previous change and Next change, which
+are disabled at the ends of the list. The host renders it in the main region,
+over the canvas. It stands left of the zoom pill, above that pill where the
+canvas between the floating panels is too narrow, and above the dock below the
+layout breakpoint. It takes no keys, and a tooltip names each step.
+
+A static mockup draws each part of the Changes section and the change stepper
+without a script: a step, a mode or a chip with an address is a link, and a
+step without one is a picture of itself. On `CompareModes`,
+`interactive={false}` draws a mode without an address and Refresh as pictures
+of themselves and a chip without an address as inert text, and Scroll together
 stays a native switch.
 
 `TopBar` and `CatalogueNavigation` draw controls that act through a script. A
@@ -220,12 +228,13 @@ edits in rows of the same form.
 `ControlsPanel` and `SavedPropsPanel` draw the edit form and the saved props,
 and `EditStatus` draws the status of a render
 of edited props over the preview. `PropsPanel` and `UsageList` draw the
-supplied props and the Used by lists from plain records,
-and `ComparisonEvidence` draws the comparison facts of an entry's Details in
-the designs' order, with the outcome line of each compared frame in a list
-named Compared frames directly after the heading. It draws each changed file
-and each examined and excluded stylesheet as a card, as the
-[CSS evidence in the shell](../../docs/protocol/mokly-css-evidence-shell.md#shell-presentation)
+supplied props and the Used by lists from plain records, and
+`ComparisonEvidence` draws the comparison facts of an entry's Changes section
+in the designs' order, starting with the outcome line of each compared frame in
+a list named Compared frames. It draws no heading, because the fold around it
+names it. It draws each changed file and each examined and excluded stylesheet
+as a card, as the [CSS evidence in the
+shell](../../docs/protocol/mokly-css-evidence-shell.md#shell-presentation)
 fixes. The card of a file with outcomes is a native disclosure, so it opens
 without a script. Its open state follows the contract's rule when it first
 renders, and again when the list changes between one stylesheet with outcomes
@@ -235,7 +244,7 @@ and the controls' wording, which the design catalogue shares.
 `TextButton` is the text button of these panels.
 
 `PanelTabs` draws the strip of the right panel's tabs as a tab list: Browse,
-Inspect, Changes, and the tabs that a host of the panel adds, each by an id
+Inspect, and the tabs that a host of the panel adds, each by an id
 of the host's, in the order of `tabs`. The ids are `PanelTab` by default. A
 host that adds tabs passes its own union, such as `PanelTab | "notes"`, to
 `PanelTabItem`, and `selected` and `tabs` give the strip that union, which
@@ -623,8 +632,8 @@ between its heights, so a host can place the canvas above it.
 also while the sheet is closed. `CanvasDock` draws the compact
 layout's dock, a group named `Canvas controls` with Catalogue, the right
 panel's current tab, and Fit, each from its callback, and gives Catalogue and
-the tab to the host's refs. The tab is Browse with an open eye, Inspect, or
-Changes, or a host's own tab, which the dock names by the host's `icon` and
+the tab to the host's refs. The tab is Browse with an open eye, Inspect, or a
+host's own tab, which the dock names by the host's `icon` and
 `label`. `EntryBar` draws the compact layout's entry bar: the title tag, the
 `Component` kind tag, the status slot, the host's `slot` in the `statusEnd`
 container of `HostSlot`, which it gives to `slotRef` and draws only for
@@ -755,7 +764,7 @@ and takes the host's `MarkerLayer` and label layer. The shown preview is a
 workspace's preview, or the routed canvas that holds a use case's section or
 a document's reading frame. `WorkspaceLayout` lays out
 a workspace's preview on the canvas with its `entryBar` and the right `panel`
-that holds its tabs, Browse, Inspect, and Changes, and a host's own tab.
+that holds its tabs, Browse, Inspect, and a host's own tabs.
 `RootState` takes a root's place while its catalogue loads, cannot be loaded, or needs a
 compatible viewer, or when the requested view is unavailable, as the
 `EmptyState` of the standalone root or of an embedded root, with the root class
@@ -1163,9 +1172,9 @@ override the desktop layout rules.
   — `DataAttribute`, the internal type of the data attribute through which a
   component marks an element
 - [`src/comparison-evidence/comparison-evidence.tsx`](./src/comparison-evidence/comparison-evidence.tsx)
-  — `ComparisonEvidence`: the comparison facts of Details in the designs'
-  order, with the outcome lines of the compared frames, a use case's changed
-  steps, the saved variant's rows, the heading, and the files of
+  — `ComparisonEvidence`: the comparison facts of the Changes section in the
+  designs' order, with the outcome lines of the compared frames, a use case's
+  changed steps, the saved variant's rows, and the files of
   `evidence-files.tsx`, which lists each file as a card and starts the card of
   a lone stylesheet open
 - [`src/comparison-evidence/file-card.tsx`](./src/comparison-evidence/file-card.tsx)
@@ -1178,20 +1187,19 @@ override the desktop layout rules.
 - [`src/comparison-evidence/evidence-list.tsx`](./src/comparison-evidence/evidence-list.tsx)
   — `EvidenceList`: the files list, the excluded list and each selector
   list, a list without markers that keeps its list role in every browser
-- [`src/changes-panel/changes-panel.tsx`](./src/changes-panel/changes-panel.tsx)
-  — `ChangesPanel`: the Changes tab's parts in their order, the `changesStart`
-  host slot, and the sections of Compared, Compare, and the comparison details
+- [`src/changes-section/changes-section.tsx`](./src/changes-section/changes-section.tsx)
+  — `ChangesSection`: the Changes section's parts in their order under its
+  heading, with the `changesStart` host slot, and `ComparisonDetails`: the
+  closed fold of the comparison details with its count of files
 - [`src/change-stepper/change-stepper.tsx`](./src/change-stepper/change-stepper.tsx)
-  — `ChangeStepper`: `Change N of M`, then Previous change and Next change as
-  links, disabled buttons at the ends, or pictures of a static depiction
-- [`src/compared-rail/compared-rail.tsx`](./src/compared-rail/compared-rail.tsx)
-  — `ComparedRail`: the version before and the current version on a rail, or
-  one version with the line of an added or a removed entry
+  — `ChangeStepper`: the pill on the canvas with `Change N of M`, then Previous
+  change and Next change as links, disabled buttons at the ends, or pictures of
+  a static depiction
 - [`src/compare-modes/compare-modes.tsx`](./src/compare-modes/compare-modes.tsx)
   — `CompareModes`, `CompareMode`, `COMPARE_MODES`, and `CompareFrame`: the
-  tiles of `mode-tile.tsx`, whose digits dim and name no shortcut while
-  single-key shortcuts are off, the frame chips of `frame-chips.tsx`, Scroll together and Refresh of
-  `compare-sync.tsx`, with the private glyphs of `compare-icons.tsx`
+  row of icons of `mode-button.tsx`, each with its key tooltip, the frame chips
+  of `frame-chips.tsx`, Scroll together and Refresh of `compare-sync.tsx`, with
+  the private glyphs of `compare-icons.tsx`
 - [`src/text-button/text-button.tsx`](./src/text-button/text-button.tsx) —
   `TextButton`, the text button of the right panel's sections
 - [`src/canvas-stage/canvas-stage.tsx`](./src/canvas-stage/canvas-stage.tsx)
@@ -1329,7 +1337,7 @@ override the desktop layout rules.
   — `EmbeddedLayout`, an embedded root with the host slots, whose top-bar
   containers it hands to the top bar, and the stage overlay of
   `host-slot.tsx`, and `MarkerLayer`, the host's markers. `HostSlot` of
-  `host-slot.tsx` names each slot's container, the Changes tab's
+  `host-slot.tsx` names each slot's container, the Changes section's
   `changesStart`, each host tab's `hostTab` and the entry head's `statusEnd`
   included, and `StatusEnd` draws the last for the entry bar and the section
 - [`src/workspace-layout/workspace-layout.tsx`](./src/workspace-layout/workspace-layout.tsx)
@@ -1371,10 +1379,10 @@ override the desktop layout rules.
   [Shell canvas frames](../../docs/protocol/mokly-shell-device-chrome.md), the
   Canvas stage, its frames, pan, zoom and Fit, and the compact layout
 - [Component inspector design](../../docs/protocol/mokly-component-inspector-design.md),
-  the right panel with Browse, Inspect, and Changes,
-  [Changes screen controls](../../docs/protocol/mokly-changes-controls.md#changes-tab),
-  the parts of the Changes tab,
-  [Canvas selection](../../docs/protocol/mokly-viewer-selection-canvas.md),
+  the right panel with Browse and Inspect, [Changes screen
+  controls](../../docs/protocol/mokly-changes-controls.md#changes-section), the
+  parts of the Changes section and the change stepper, [Canvas
+  selection](../../docs/protocol/mokly-viewer-selection-canvas.md),
   the selection on a frame and its box model, and
   [Comparison panes](../../docs/protocol/mokly-comparison-panes.md), the
   compare modes

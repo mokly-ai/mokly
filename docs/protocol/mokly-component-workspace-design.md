@@ -23,13 +23,13 @@ not render newly entered prop values. Highlighting uses the fixture's overlay
 geometry and never dims an ancestor of a highlighted component.
 
 Disable highlighting when no registered components exist, inspection is
-unavailable, a [comparison shows](./mokly-changes-controls.md#changes-tab), or
-the screen was removed and has no current preview. The tooltip and accessible description
-state that specific reason; zero usage must not be confused with missing data.
-Each artboard draws the toggle in the state that the shell shows for its view.
-Decision: the shell's state, not a disabled toggle where an artboard gives no
-state or a header without the toggle, because the mockups show what the shell
-draws.
+unavailable, a [comparison shows](./mokly-changes-controls.md#changes-section),
+or the screen was removed and has no current preview. The tooltip and
+accessible description state that specific reason; zero usage must not be
+confused with missing data. Each artboard draws the toggle in the state that
+the shell shows for its view. Decision: the shell's state, not a disabled
+toggle where an artboard gives no state or a header without the toggle, because
+the mockups show what the shell draws.
 
 Highlight labels are separate rounded chips with a small gap above an intact
 rounded outline. A label is 19px high. Its place is 22px above the top edge of
@@ -150,7 +150,7 @@ no compare modes, unless a changed component affects it or another shown row
 of its variant set compares under the
 [screen controls](./mokly-changes-controls.md#screen-controls). When only
 another row compares, the entry's own row keeps its current frames while a
-[comparison shows](./mokly-changes-controls.md#changes-tab). An Unmodified
+[comparison shows](./mokly-changes-controls.md#changes-section). An Unmodified
 entry uses control marks for
 changes elsewhere. Removed screens show their badge
 without modes over their previous version under
@@ -193,14 +193,13 @@ says where comparison evidence shows, and for which entries.
 Do not add a comparison disclosure below the canvas or a separate explanatory
 banner above it.
 `app/viewer/evidence/unchanged/action` depicts the unmodified Action on a
-branch that changed only an excluded stylesheet: it has no Changes tab, and its
-Browse tab names no comparison.
-`app/viewer/components/usage` depicts the changed Action with Welcome and
-Details under Affected screens. `app/viewer/components/affected` depicts
-the unmodified Welcome, which only the changed Action affects, in Side by
-side: its Changes tab offers the comparison, and its comparison details link
-the Action and end with the shared-component sentence in place of the
-no-changes line.
+branch that changed only an excluded stylesheet: its Browse tab has no Changes
+section and names no comparison. `app/viewer/components/usage` depicts the
+changed Action with Welcome and Details under Affected screens.
+`app/viewer/components/affected` depicts the unmodified Welcome, which only the
+changed Action affects, in Side by side: its Changes section offers the
+comparison, and its comparison details link the Action and end with the
+shared-component sentence in place of the no-changes line.
 
 Use structured evidence: entry/variant state, one sentence per direct reason,
 the component-level changed-file list and style outcomes, selected-variant
@@ -214,6 +213,10 @@ Do not invent explanations such as “corners and spacing changed”: the runtim
 can populate factual rows from validated comparison/usage records and paired
 inputs, but does not generate visual-analysis prose. Temporary control edits
 stay separate from saved comparison evidence.
+
+The comparison details stand in the closed fold of the [Changes
+section](./mokly-changes-controls.md#changes-section). A use case shows its
+`Changed step:` lines alone there, without a fold.
 
 The comparison details read the routed entry's direct reasons from its
 [entry detail](./mokly-entry-details.md#entries-and-views), so they show them as

@@ -17,7 +17,7 @@ in the tree. Open the variant from the Browse tab's **Variants** list. A
 folder hidden by its folder record stays out of the results. The
 [navigation reference](/docs/reference/navigation/) links to the complete rule.
 
-Outside Changes, `n` and Shift+N open the next and the previous entry that
+`n` and Shift+N open the next and the previous entry that
 the tree shows, as [Keyboard shortcuts](/docs/catalogue/keyboard-shortcuts/) explains.
 Slash follows the Single-key shortcuts switch.
 
@@ -37,7 +37,7 @@ same.
 
 Two filters sit above the tree. All is the whole catalogue. Changes is the
 entries that changed or moved since the branch point your configuration names.
-Shift+C switches between them.
+Press `c` to switch between them.
 
 Changes is calculated in the background. Until it is ready, the filter shows a
 spinner rather than a count, and selecting it shows a loading tree without
