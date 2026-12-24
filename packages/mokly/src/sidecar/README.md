@@ -584,7 +584,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   with comments and trailing commas. Its `parseEsbuildConfig` reads a
   repeated key as esbuild does: the first value, and the joined targets of
   a repeated `paths` pattern. The workspace layout reader keeps the last
-  value.
+  value. `ConfigInputs` leaves out a `paths` pattern without targets, as
+  esbuild does. Such a `paths` map still hides an inherited one, and its
+  `pathKeys` keep each written key for `ServeEditImports`.
+- [`src/sidecar/package-scope.ts`](./package-scope.ts) holds `PackageScope`,
+  which gives the package `type`, the side-effect flag, and the parse options
+  that esbuild applies to a file. It reads them with `parsePackageJson` and
+  `parseEsbuildConfig`, so the first value of a repeated key counts.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
   `resolveSync` add the `moduleResolution.sourcePackages` hint when lookup
