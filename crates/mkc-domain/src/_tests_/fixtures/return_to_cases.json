@@ -46,6 +46,18 @@
     },
     { "input": "/acme/website#token=x", "output": "/acme/website" },
     {
+      "input": "/acme/website/branches/a\u2028b%2312",
+      "output": "/acme/website/branches/a\u2028b%2312"
+    },
+    {
+      "input": "/acme/website/branches/fix%2312/~/home?view=changes#state",
+      "output": "/acme/website/branches/fix%2312/~/home?view=changes"
+    },
+    {
+      "input": "%2Facme%2Fwebsite%2Fbranches%2F100%2525",
+      "output": "/acme/website/branches/100%25"
+    },
+    {
       "input": "/acme/website?note=release%23one#browser-state",
       "output": "/acme/website?note=release%23one"
     }
@@ -63,6 +75,16 @@
     "/acme%2Fwebsite/branches",
     "/acme%3Fwebsite",
     "/acme%23website",
+    "/acme/website%23/branches/main",
+    "/acme/website/pull-requests/7%23",
+    "/acme/website/branches/a%2Fb",
+    "/acme/website/branches/a%3Fb",
+    "/acme/website/branches/%2e%2e/%2e%2e/auth",
+    "/acme/website/branches/%2",
+    "/acme/website/branches/%%25",
+    "/acme/website/branches/%0a%23",
+    "/auth/github/branches/a%23",
+    "//website/branches/a%23",
     "/acme/%252e/website",
     "/acme/%2E/website",
     "/acme/%2e%2e/website",

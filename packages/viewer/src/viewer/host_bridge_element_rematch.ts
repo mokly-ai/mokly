@@ -16,7 +16,7 @@ type ShownElements = Extract<
 
 interface ElementRematchInput {
   active: MutableRefObject<boolean>;
-  /** Clear the element highlight, unless a host call is about to replace it. */
+  /** Clear the element highlight, and leave a pending host call running. */
   clearElementHighlight(): void;
   inspection: ShellInspectionController | undefined;
   presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;

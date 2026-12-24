@@ -8,7 +8,7 @@ use crate::app_paths::{
     workspace, workspace_billing,
 };
 use crate::ids::{MemberId, OrganizationId, PublicationId};
-use crate::validation::return_to;
+use crate::validation::{self, return_to};
 use serde::Deserialize;
 use uuid::Uuid;
 
@@ -75,6 +75,7 @@ fn branch_and_screen_addresses_match_the_shared_cases() {
     let workspace = "acme".parse().unwrap();
     let project = "web".parse().unwrap();
     for case in cases {
+        assert!(validation::branch(&case.branch), "{}", case.branch);
         let address = branch(&workspace, &project, &case.branch);
         assert_eq!(address, case.address, "{}", case.branch);
         let screen = screen(&address, "app/Home_1");
@@ -85,10 +86,36 @@ fn branch_and_screen_addresses_match_the_shared_cases() {
 }
 
 #[test]
+fn a_name_that_no_path_can_hold_stays_in_the_query() {
+    let workspace = "acme".parse().unwrap();
+    let project = "web".parse().unwrap();
+    for (name, value) in [
+        ("design/~/draft", "design%2F%7E%2Fdraft"),
+        ("a//b", "a%2F%2Fb"),
+        ("a/", "a%2F"),
+        ("a/../b", "a%2F..%2Fb"),
+        ("a~b", "a%7Eb"),
+        ("a b", "a+b"),
+        ("what?", "what%3F"),
+        ("v1:next", "v1%3Anext"),
+        ("a\\b", "a%5Cb"),
+        ("a^*[b", "a%5E*%5Bb"),
+    ] {
+        let address = branch(&workspace, &project, name);
+        assert_eq!(address, format!("/acme/web/branches?branch={value}"));
+        assert_eq!(return_to(Some(&address)), address);
+        assert_eq!(
+            screen(&address, "app/home"),
+            format!("{address}&catalogueScreen=app%2Fhome")
+        );
+    }
+}
+
+#[test]
 fn a_screen_that_is_no_entry_path_stays_in_the_query() {
     assert_eq!(
         screen("/acme/web/pull-requests/4", "app/home"),
-        "/acme/web/pull-requests/4/screens/app/home"
+        "/acme/web/pull-requests/4/~/app/home"
     );
     assert_eq!(
         screen("/acme/web", "x&view=browse/#)"),

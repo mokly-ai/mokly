@@ -234,3 +234,28 @@ test("only an edited field offers its Undo", () => {
   assert.match(fields(target, {}, ["label"]), /aria-label="Undo label"/);
   assert.doesNotMatch(fields(target), /Undo/);
 });
+
+test("a field with an inherited name shows its help while it has no error", () => {
+  const markup = fields({
+    ...target,
+    propSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: { toString: { type: "string" } },
+    } as unknown as PropSchema,
+    props: encodeProps({ toString: "Go" }),
+    controls: {
+      toString: { kind: "text" as const, description: "The shown text." },
+    },
+    controlOrder: ["toString"],
+  });
+  assert.match(
+    markup,
+    /<small class="mbk-reset" id="[^"]*-help">The shown text\.<\/small>/,
+  );
+  assert.match(
+    markup,
+    /<small class="mbk-control-error mbk-reset" hidden="" id="[^"]*-error"><\/small>/,
+  );
+  assert.doesNotMatch(markup, /aria-invalid/);
+});

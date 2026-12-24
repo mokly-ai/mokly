@@ -2,7 +2,7 @@
 
 use std::env;
 use std::io::{BufRead, BufReader};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -27,17 +27,8 @@ impl Tree {
         SystemProcessGroups.configure(&mut command).unwrap();
         let mut child = command.spawn().unwrap();
         let reader = BufReader::new(child.stdout.take().unwrap());
-        let root = match SystemProcessGroups.attach(child) {
-            Ok(root) => root,
-            Err(failure) => {
-                let mut unattached = failure.stop(&SystemProcessGroups);
-                let _ = unattached.child.kill();
-                let _ = unattached.child.wait();
-                panic!("attach failed: {}", unattached.source);
-            }
-        };
         let mut tree = Self {
-            root,
+            root: attach(child),
             pids: Vec::new(),
         };
         let (sender, receiver) = mpsc::channel();
@@ -55,6 +46,19 @@ impl Drop for Tree {
         }
         let _ = self.root.kill();
         let _ = self.root.kill_root();
+    }
+}
+
+/// Attach a child. On a failure, stop and reap it before the test fails.
+pub(crate) fn attach(child: Child) -> ProcessTree {
+    match SystemProcessGroups.attach(child) {
+        Ok(root) => root,
+        Err(failure) => {
+            let mut unattached = failure.stop(&SystemProcessGroups);
+            let _ = unattached.child.kill();
+            let _ = unattached.child.wait();
+            panic!("attach failed: {}", unattached.source);
+        }
     }
 }
 
