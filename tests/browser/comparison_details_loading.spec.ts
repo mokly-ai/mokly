@@ -1,9 +1,9 @@
 /**
  * The Changes section while a destination's entry detail loads, on the copied
  * comparison output, under the shell delivery and CSS evidence contracts: the
- * heading, the compare modes and the comparison details come from the index,
- * so they show at once and stay. The changed component that affects the
- * screen comes from the detail, so it shows only after the detail arrives.
+ * heading and the compare modes come from the index, so they show at once and
+ * stay. The comparison details, such as the changed component that affects
+ * the screen, come from the detail, so their fold shows once it arrives.
  */
 
 import { expect, type Page, type Route } from "@playwright/test";
@@ -13,6 +13,7 @@ import {
   openChangesEvidence,
 } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
+import { modeButton } from "./comparison_ui.js";
 import { openNavRow } from "./nav_reveal.js";
 import { openChanges } from "./panel_actions.js";
 
@@ -75,14 +76,16 @@ test.describe("desktop copied navigation", () => {
     await openNavRow(page, comparisonPaths.changed);
     await expect(page).toHaveURL(new RegExp(`${DESTINATION}$`, "u"));
     await expect.poll(() => held.length).toBe(1);
-    // It stays while the destination's detail is held, with its fold open.
-    const section = await openChanges(page);
-    const fold = section.locator("details[data-changes-details]");
-    await expect(fold).toHaveAttribute("open");
-    await expect(fold).not.toContainText(LOADED);
+    // It stays while the destination's detail is held, and offers the modes
+    // without a fold that would open on nothing.
+    await openChanges(page);
+    await expect(modeButton(page, "Side by side")).toBeVisible();
+    const fold = page.locator("details[data-changes-details]");
+    await expect(fold).toBeHidden();
 
     await held[0]!.continue();
-    await expect(fold.getByText(LOADED, { exact: true })).toBeVisible();
+    const evidence = await openChangesEvidence(page);
+    await expect(evidence.getByText(LOADED, { exact: true })).toBeVisible();
     expect(reads).toBe(1);
     const recorded = await recordedSections(page);
     expect(recorded.length).toBeGreaterThan(0);

@@ -61,14 +61,21 @@ export function ChangesSection({
 export function ComparisonDetails({
   children,
   files = 0,
+  open,
 }: {
   /** The comparison details, such as a `ComparisonEvidence`. */
   children: ReactNode;
   /** How many changed files the details list. */
   files?: number | undefined;
+  /** Whether the fold starts open, as a drawing of its details shows it. */
+  open?: boolean | undefined;
 }) {
   return (
-    <details className="mbk-changes-fold mbk-reset" data-changes-details="">
+    <details
+      className="mbk-changes-fold mbk-reset"
+      data-changes-details=""
+      open={open}
+    >
       <summary className="mbk-changes-fold-head mbk-reset">
         <CanvasIcon name="chevron" size={13} />
         Comparison details

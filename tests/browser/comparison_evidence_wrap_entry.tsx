@@ -7,7 +7,7 @@ document.body.innerHTML = renderToStaticMarkup(
   <div style={{ width: 312 }}>
     <ChangesSection
       details={
-        <ComparisonDetails files={1}>
+        <ComparisonDetails files={1} open>
           <ComparisonEvidence
             files={{
               lead: "Changes to these files may affect this screen:",
@@ -50,6 +50,4 @@ document.body.innerHTML = renderToStaticMarkup(
     />
   </div>,
 );
-// The fold opens, so its content has a layout to measure.
-document.querySelector("details")!.open = true;
 document.body.dataset["rendered"] = "";

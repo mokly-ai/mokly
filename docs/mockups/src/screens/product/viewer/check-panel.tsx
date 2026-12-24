@@ -48,8 +48,9 @@ export const checkSummary =
  * directly under its heading: one card, which says the check succeeded, gives
  * its summary, and links the pull request's checks on GitHub, where the check
  * lives. The section already names Changes, so the card has no heading and no
- * View Changes link, and the bar already links the pull request itself. The application's card in `packages/app/src/viewer/check-card.tsx`
- * draws the same markup.
+ * View Changes link, and the bar already links the pull request itself. The
+ * application's card in `packages/app/src/viewer/check-card.tsx` draws the
+ * same markup.
  */
 export function ChangesCheck({ pull }: { pull: CheckedPullRequest }) {
   return (

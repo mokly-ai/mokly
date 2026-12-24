@@ -26,8 +26,9 @@ import { propText } from "./workspace_props.js";
  * sentence per reason; the changed and excluded stylesheets; the paired prop
  * values; then the changed components used here. An entry that only changed
  * components affect ends with their explanation in place of the no-changes
- * line. The fold counts the changed stylesheets, and an entry whose status is
- * not known yet has none.
+ * line. The fold counts the changed stylesheets. An entry whose status is not
+ * known yet has none, and the package hides a fold without a fact, such as
+ * while the entry's detail loads.
  */
 export function WorkspaceEvidence({
   compared = false,

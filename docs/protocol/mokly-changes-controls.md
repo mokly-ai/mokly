@@ -201,7 +201,9 @@ shows.
 
 The comparison details stand last, in a fold named `Comparison details` that
 starts closed. Its head counts the changed files that the details list, such as
-`1 file`, and gives no count when they list none. The fold holds the evidence
+`1 file`, and gives no count when they list none. The fold shows once the
+entry's detail gave a fact, so while the detail loads, and after it failed, the
+section holds the compare modes alone. The fold holds the evidence
 of the [comparison details
 design](./mokly-component-workspace-design.md#comparison-details). Decision by
 Cal on 2026-12-24: a closed fold under the compare modes. A summary line that

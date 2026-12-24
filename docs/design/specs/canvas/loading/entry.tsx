@@ -113,7 +113,7 @@ function EntryStage({
 export const canvasEntryLoadingScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "The canvas while the selected entry's detail loads: the catalogue and Browse stay, and the stage holds one status line in place of the frames, with no zoom controls until a section arrives. Browse's head shows Welcome's title, status, and Details rows from the index at once. It shows Loading description… while the description waits for the detail, and the Changes section waits for it too. The change stepper stays on the canvas, so the reader can step on. After another deployment answers, the stage keeps loading until the new catalogue arrives.",
+    "The canvas while the selected entry's detail loads: the catalogue and Browse stay, and the stage holds one status line in place of the frames, with no zoom controls until a section arrives. Browse's head shows Welcome's title, status, and Details rows from the index at once. It shows Loading description… while the description waits for the detail. The Changes section offers the compare modes, and its comparison details wait for the detail too. The change stepper stays on the canvas, so the reader can step on. After another deployment answers, the stage keeps loading until the new catalogue arrives.",
   ...artboardStates(
     {
       state: "loading",

@@ -1,4 +1,4 @@
-import { cloneElement, type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 
 import { ComparisonDetails } from "../../../../../packages/ui/src/changes-section/changes-section.js";
 import { ComparisonEvidence } from "../../../../../packages/ui/src/comparison-evidence/comparison-evidence.js";
@@ -10,15 +10,15 @@ import { ComparisonEvidence } from "../../../../../packages/ui/src/comparison-ev
  * details draws it open, as after a press on its head.
  */
 export function ComparisonFold({
-  open = false,
+  open,
   ...evidence
 }: ComponentProps<typeof ComparisonEvidence> & {
   /** Whether the artboard draws the fold open. */
   open?: boolean | undefined;
 }) {
-  const fold = ComparisonDetails({
-    children: <ComparisonEvidence {...evidence} />,
-    files: evidence.files?.stylesheets.length,
-  });
-  return open ? cloneElement(fold, { open: true }) : fold;
+  return (
+    <ComparisonDetails files={evidence.files?.stylesheets.length} open={open}>
+      <ComparisonEvidence {...evidence} />
+    </ComparisonDetails>
+  );
 }

@@ -1,12 +1,12 @@
 /**
  * The comparison facts of an entry's Changes section, in the designs' order:
  * the outcome line of each compared frame, the path of a moved entry's
- * earlier side, one sentence for each reason, a use case's changed steps, the saved variant and
- * whether its saved props stayed the same, the changed and excluded
- * stylesheets, the paired prop values, the changed components that the entry
- * uses, the ignored content, the shared-component sentence, the changed saved
- * props, and the line of an entry without changes. The host words every
- * sentence that it derives from the catalogue.
+ * earlier side, one sentence for each reason, a use case's changed steps, the
+ * saved variant and whether its saved props stayed the same, the changed and
+ * excluded stylesheets, the paired prop values, the changed components that
+ * the entry uses, the ignored content, the shared-component sentence, the
+ * changed saved props, and the line of an entry without changes. The host
+ * words every sentence that it derives from the catalogue.
  */
 
 import { Fragment } from "react";

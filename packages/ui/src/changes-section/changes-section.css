@@ -13,6 +13,12 @@
   display: none;
 }
 
+/* A fold without a fact, such as before the entry's detail arrives or after
+   it failed, does not show. */
+.mbk-changes-details:has(> .mbk-changes-fold > .mbk-comparison-evidence:empty) {
+  display: none;
+}
+
 /* The fold's head: the chevron, the name in the quiet ink, and the count of
    the changed files in a pill at the end. The whole head is the toggle. */
 .mbk-changes-fold-head {
