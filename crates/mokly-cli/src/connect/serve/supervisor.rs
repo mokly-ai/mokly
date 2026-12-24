@@ -1,9 +1,13 @@
 //! Publish the serve state and keep one live loopback address for requests.
 
+use std::future::{Future, pending};
 use std::net::SocketAddr;
+use std::path::Path;
+use std::pin::{Pin, pin};
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
+use futures_util::FutureExt;
 use mokly_link::wire::status::ServeState;
 use mokly_model::host_origin::HostOrigin;
 use tokio::time::Instant;
@@ -18,6 +22,14 @@ use super::launch::{LaunchError, ServeEvent, ServeLauncher};
 use super::select::{CliProbe, SelectedCli, select};
 
 const HEALTHY: Duration = Duration::from_secs(60);
+
+type Reselection<'a> = Pin<&'a mut (dyn Future<Output = SelectedCli> + Send)>;
+
+enum ServeEnd {
+    Exited(Option<Duration>),
+    Replace(SelectedCli),
+    Cancelled,
+}
 
 #[derive(Clone, Default)]
 pub(in crate::connect) struct ServeAddress(Arc<RwLock<Option<SocketAddr>>>);
@@ -50,50 +62,84 @@ impl Supervisor<'_> {
         let Some(directory) = self.checkout.config.parent() else {
             return;
         };
+        let mut refresh = pin!(
+            async {
+                self.probe.install_finished().await;
+                self.select(directory).await
+            }
+            .fuse()
+        );
         let mut backoff = Backoff::default();
-        loop {
-            (self.publish)(ServeState::Starting);
-            let selection = select(
-                self.probe,
-                self.bundled,
-                directory,
-                &self.checkout.root,
-                self.reporter.clone(),
-            );
-            let Some(cli) = stop.run_until_cancelled(selection).await else {
-                break;
+        let mut next = None;
+        while !stop.is_cancelled() {
+            let cli = match next.take() {
+                Some(cli) => cli,
+                None => {
+                    (self.publish)(ServeState::Starting);
+                    let Some(cli) = stop.run_until_cancelled(self.select(directory)).await else {
+                        break;
+                    };
+                    cli
+                }
             };
-            let ready_for = self.serve_once(&cli, stop).await;
+            let result = self.serve_once(&cli, refresh.as_mut(), stop).await;
             if stop.is_cancelled() {
                 break;
             }
-            if matches!(ready_for, Ok(Some(elapsed)) if elapsed >= HEALTHY) {
-                backoff.reset();
-            }
+            let error = match result {
+                Ok(ServeEnd::Cancelled) => break,
+                Ok(ServeEnd::Replace(cli)) => {
+                    backoff.reset();
+                    next = Some(cli);
+                    continue;
+                }
+                Ok(ServeEnd::Exited(ready_for)) => {
+                    if ready_for.is_some_and(|elapsed| elapsed >= HEALTHY) {
+                        backoff.reset();
+                    }
+                    None
+                }
+                Err(error) => Some(error),
+            };
             let wait = backoff.next();
             let retry_in_seconds = wait.as_secs();
-            if let Err(error) = ready_for {
+            if let Some(error) = error {
                 self.reporter.warning(ConnectWarning::ServeStartFailed {
                     reason: error.reason(),
                     retry_in_seconds,
                 });
             }
             (self.publish)(ServeState::Stopped { retry_in_seconds });
-            if stop
-                .run_until_cancelled(self.pause.wait(wait))
-                .await
-                .is_none()
-            {
-                break;
+            tokio::select! {
+                biased;
+                _ = stop.cancelled() => break,
+                cli = refresh.as_mut() => {
+                    (self.publish)(ServeState::Starting);
+                    backoff.reset();
+                    next = Some(cli);
+                }
+                _ = self.pause.wait(wait) => {}
             }
         }
+    }
+
+    async fn select(&self, directory: &Path) -> SelectedCli {
+        select(
+            self.probe,
+            self.bundled,
+            directory,
+            &self.checkout.root,
+            self.reporter.clone(),
+        )
+        .await
     }
 
     async fn serve_once(
         &self,
         cli: &SelectedCli,
+        mut refresh: Reselection<'_>,
         stop: &CancellationToken,
-    ) -> Result<Option<Duration>, LaunchError> {
+    ) -> Result<ServeEnd, LaunchError> {
         let mut process = self.launcher.start(
             cli,
             &self.checkout.config,
@@ -108,7 +154,20 @@ impl Supervisor<'_> {
                 _ = stop.cancelled() => {
                     self.address.set(None);
                     process.stop().await;
-                    return Ok(None);
+                    return Ok(ServeEnd::Cancelled);
+                }
+                selected = async {
+                    let selected = refresh.as_mut().await;
+                    if &selected == cli {
+                        pending().await
+                    } else {
+                        selected
+                    }
+                } => {
+                    self.address.set(None);
+                    (self.publish)(ServeState::Starting);
+                    process.stop().await;
+                    return Ok(ServeEnd::Replace(selected));
                 }
                 event = process.event() => match event {
                     ServeEvent::Ready(address) if address.ip().is_loopback() && ready.is_none() => {
@@ -122,7 +181,7 @@ impl Supervisor<'_> {
                     ServeEvent::Ready(_) => {}
                     ServeEvent::Exited => {
                         self.address.set(None);
-                        return Ok(ready.map(|since: Instant| since.elapsed()));
+                        return Ok(ServeEnd::Exited(ready.map(|since: Instant| since.elapsed())));
                     }
                 }
             }
@@ -133,3 +192,7 @@ impl Supervisor<'_> {
 #[cfg(test)]
 #[path = "_tests_/supervisor_tests.rs"]
 mod supervisor_tests;
+
+#[cfg(test)]
+#[path = "_tests_/supervisor_install_tests.rs"]
+mod supervisor_install_tests;
