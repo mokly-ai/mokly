@@ -19,7 +19,13 @@ import {
   frameFigure,
 } from "./changes_section_ui.js";
 import { comparisonIndex, modeButton, snapshotOf } from "./comparison_ui.js";
-import { openChanges, openPanelTab } from "./panel_actions.js";
+import {
+  closeOpenSheet,
+  openCatalogueSheet,
+  openChanges,
+  openPanelSheet,
+  openPanelTab,
+} from "./panel_actions.js";
 import { changesSection } from "./panel_parts.js";
 import { setFrames } from "./workspace_actions.js";
 
@@ -155,5 +161,18 @@ test.describe("in the compact layout", () => {
     expect(stepper.bottom).toBeLessThan(dock.y);
     expect(stepper.x).toBeGreaterThanOrEqual(0);
     expect(stepper.right).toBeLessThanOrEqual(390);
+  });
+
+  test("the stepper hides under an open sheet, so its steps take no focus", async ({
+    page,
+  }) => {
+    await page.goto(`/view/${changesSectionPaths.details}/`);
+    await expect(changeStepper(page)).toBeVisible();
+    await openPanelSheet(page);
+    await expect(changeStepper(page)).toBeHidden();
+    await closeOpenSheet(page);
+    await expect(changeStepper(page)).toBeVisible();
+    await openCatalogueSheet(page);
+    await expect(changeStepper(page)).toBeHidden();
   });
 });

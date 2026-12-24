@@ -181,12 +181,13 @@ head, selection, chip, source line, usage row, and tree row reads that record.
 
 Browse draws the Changes section directly below the entry's head and above
 Variants, on an entry that has something to compare: a screen or a component
-whose canvas offers the compare modes, a page that lists changed CSS files,
+whose canvas offers the compare modes, a page that lists changed files,
 and a use case whose steps changed. Its parts come in one order: a host's
 content, the compare modes, and the comparison details. A page has no compare
 modes. A use case has no compare modes and no fold: its `Changed step:` lines
-stand open. An added screen, a removed screen, a document, and an entry whose
-details still load have no section.
+stand open. An added screen, a removed screen, and a document have no section.
+The [Changes section contract](../../../protocol/mokly-changes-controls.md#changes-section)
+says what the section shows while an entry's details load.
 
 The comparison details are the shipped comparison evidence in the shipped
 fold, which starts closed. An artboard whose own subject is the details draws
@@ -202,8 +203,8 @@ another pair in place. A comparison cannot be highlighted.
 
 The change stepper stands on the canvas, left of the zoom pill, on every entry
 that the Changes filter lists, in every tab, also while the entry loads. On a
-phone it stands above the dock, an open sheet covers it, and the pill of a
-selection takes its place. `../canvas/parts/change_steps.tsx` counts the
+phone it stands above the dock and hides while a sheet is open, and the pill of
+a selection takes its place. `../canvas/parts/change_steps.tsx` counts the
 entry's place from the changes of the depicted branch.
 
 ## Palette scope

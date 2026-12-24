@@ -81,11 +81,6 @@
   color: var(--cv-text);
 }
 
-.mbk-change-stepper-steps > .mbk-change-stepper-step:focus-visible {
-  outline: none;
-  box-shadow: var(--mbk-focus-glow);
-}
-
 /* A disabled step dims to 42%, as every icon control without a fill or an
    edge at rest does, such as the workspace's disabled icon button. */
 .mbk-change-stepper-steps > .mbk-change-stepper-step:disabled {
@@ -111,9 +106,10 @@
 }
 
 /* In the compact layout it stands 10px above the dock, with the dock's 44px
-   targets. An open sheet covers it, and the selection pill takes its place
-   while a selection shows. */
+   targets. As the dock, it hides while a sheet is open, and the selection
+   pill takes its place while a selection shows. */
 @media (width < 56.25rem) {
+  .mbk-body:has(.mbk-float[data-sheet-open]) .mbk-change-stepper-place,
   .mbk-main:has(.mbk-selection-pill) .mbk-change-stepper-place {
     display: none;
   }

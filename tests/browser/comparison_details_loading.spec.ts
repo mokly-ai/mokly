@@ -22,33 +22,33 @@ const LOADED = "Changed component: Card";
 const DESTINATION = `/view/${comparisonPaths.changed}/`;
 
 /**
- * Record whether the Changes section and its comparison details are in the
- * page after every DOM change on the destination route, so a section that
- * leaves and returns is seen.
+ * Record whether the destination's compare modes show after every DOM change
+ * from the destination's own head on, so controls that leave and return are
+ * seen.
  */
-async function recordSections(page: Page): Promise<void> {
-  await page.evaluate((destination) => {
+async function recordShownModes(page: Page): Promise<void> {
+  await page.evaluate((title) => {
     const seen: boolean[] = [];
-    Object.assign(window, { changesSections: seen });
+    Object.assign(window, { shownModes: seen });
     new MutationObserver(() => {
-      if (location.pathname !== destination) return;
-      seen.push(
-        document.querySelector(
-          '[data-inspect-section="changes"] [data-workspace-evidence]',
-        ) !== null,
+      const head = document.querySelector('[data-inspect-section="details"]');
+      if (head?.querySelector("h2")?.textContent !== title) return;
+      const modes = document.querySelector(
+        '[data-inspect-section="changes"] [aria-label="Comparison mode"]',
       );
+      seen.push(modes?.checkVisibility({ visibilityProperty: true }) ?? false);
     }).observe(document, {
       attributes: true,
       characterData: true,
       childList: true,
       subtree: true,
     });
-  }, DESTINATION);
+  }, "Changed screen");
 }
 
-function recordedSections(page: Page): Promise<boolean[]> {
+function shownModes(page: Page): Promise<boolean[]> {
   return page.evaluate(
-    () => (window as unknown as { changesSections: boolean[] }).changesSections,
+    () => (window as unknown as { shownModes: boolean[] }).shownModes,
   );
 }
 
@@ -71,7 +71,7 @@ test.describe("desktop copied navigation", () => {
     await page.goto(`/view/${comparisonPaths.component}/`);
     // The section shows on the origin.
     await openChangesEvidence(page);
-    await recordSections(page);
+    await recordShownModes(page);
 
     await openNavRow(page, comparisonPaths.changed);
     await expect(page).toHaveURL(new RegExp(`${DESTINATION}$`, "u"));
@@ -87,7 +87,7 @@ test.describe("desktop copied navigation", () => {
     const evidence = await openChangesEvidence(page);
     await expect(evidence.getByText(LOADED, { exact: true })).toBeVisible();
     expect(reads).toBe(1);
-    const recorded = await recordedSections(page);
+    const recorded = await shownModes(page);
     expect(recorded.length).toBeGreaterThan(0);
     expect([...new Set(recorded)]).toEqual([true]);
   });

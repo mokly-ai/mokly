@@ -13,9 +13,9 @@
   display: none;
 }
 
-/* A fold without a fact, such as before the entry's detail arrives or after
-   it failed, does not show. */
-.mbk-changes-details:has(> .mbk-changes-fold > .mbk-comparison-evidence:empty) {
+/* A fold whose body is empty, such as before the entry's detail arrives or
+   after it failed, does not show. */
+.mbk-changes-details:has(> .mbk-changes-fold > summary + :empty) {
   display: none;
 }
 

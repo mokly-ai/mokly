@@ -58,9 +58,9 @@
   }
 
   /* The change stepper stands 10px above the dock, with the dock's 44px
-     targets, and an open sheet covers it. The package draws this form below
-     the shell's breakpoint of the window; a mobile render draws it at every
-     width. The pill of a selection takes its place. */
+     targets. The package draws this form below the shell's breakpoint of the
+     window; a mobile render draws it at every width. It hides while a sheet
+     is open, and the pill of a selection takes its place. */
   .mbk-change-stepper-place {
     bottom: 78px;
     display: var(--cv-picked-stepper, block);
@@ -69,6 +69,7 @@
     right: 0;
   }
 
+  .cv-work:has(> .cv-float[data-sheet]),
   .cv-work:has(> .cv-pill-place) {
     --cv-picked-stepper: none;
   }

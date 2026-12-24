@@ -228,8 +228,8 @@ so those controls are disabled.
 - Where the canvas between the floating panels is too narrow for both pills,
   the stepper stands above the zoom pill.
 - In the [compact layout](./mokly-shell-device-chrome.md#compact-layout), it
-  stands above the dock. An open sheet covers it, and it gives its place to
-  the pill that names the selection.
+  stands above the dock. As the dock, it hides while a sheet is open. It gives
+  its place to the pill that names the selection.
 - It has no keys. Decision: `n` and Shift+N always step the rows of the
   catalogue, while the stepper also reaches the changed variants, which those
   rows do not list.
