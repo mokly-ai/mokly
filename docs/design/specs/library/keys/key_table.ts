@@ -165,3 +165,10 @@ export function keyRow(id: string): KeyRow {
   if (row === undefined) throw new Error(`No key row ${id}`);
   return row;
 }
+
+/** The first chord of a command, which a control's key tooltip shows. */
+export function keyChordOf(id: string): KeyChord {
+  const chord = keyRow(id).chords[0];
+  if (chord === undefined) throw new Error(`No key for ${id}`);
+  return chord;
+}
