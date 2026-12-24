@@ -12,6 +12,7 @@ import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 import type { HarnessHostTab } from "../../packages/viewer/tests/browser_host_tab.js";
 
 import { test } from "./browser_test.js";
+import { awaitViewerWork } from "./viewer_work.js";
 
 import type {} from "./viewer_harness.js";
 
@@ -261,7 +262,9 @@ test("a pointer over a tab of a four-tab strip shows its key tooltip and moves n
       }),
     );
   await expect(strip.getByRole("tab")).toHaveCount(4);
-  await page.evaluate(() => document.fonts.ready);
+  await awaitViewerWork(page, () =>
+    window.holdViewerWork(document.fonts.ready.then(() => undefined)),
+  );
   const resting = await places();
   await strip.getByRole("tab", { name: "Inspect", exact: true }).hover();
   await expect(strip.locator(".mbk-key-tip")).toBeVisible();
