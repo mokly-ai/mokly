@@ -34,6 +34,10 @@ pub const COMPARISON: Fixed = fixed!("comparison against ");
 pub const COMPARISON_FAILED: Fixed = fixed!(" failed");
 /// The text before the cause of [`BuildError::Comparison`].
 pub const COMPARISON_CAUSE: Fixed = fixed!(": ");
+/// The words before the base ref of [`BuildError::Git`].
+pub const GIT_FAILED: Fixed = fixed!("Git information could not be read for ");
+/// The text before the cause of [`BuildError::Git`].
+pub const GIT_CAUSE: Fixed = fixed!(": ");
 /// The words between the two failures of [`BuildError::Shutdown`].
 pub const SHUTDOWN_FAILED: Fixed = fixed!("; render shutdown failed: ");
 /// The words between the two failures of [`BuildError::Cleanup`].
@@ -115,7 +119,7 @@ pub enum BuildError {
         source: mokly_static::error::Error,
     },
     /// Comparison history could not be resolved.
-    #[error("{}Git information could not be read for {base}: {source}", TAG)]
+    #[error("{}{}{base}{}{source}", TAG, GIT_FAILED, GIT_CAUSE)]
     Git {
         /// Selected reference.
         base: String,
