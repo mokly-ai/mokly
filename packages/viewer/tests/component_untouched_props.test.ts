@@ -117,7 +117,7 @@ test("an untouched prop with the name of an inherited member stays out of an edi
   assert.deepEqual([...editorState(edits, ENTRY_EDIT, page).edited], ["label"]);
 });
 
-test("a component's unset prop that a republished schema requires shows its error", () => {
+test("a component's unset prop that a republished schema requires does not render", () => {
   const props = { label: "Continue", hint: "Soon" };
   const unset = { supplied: false, value: "Soon" };
   const edits = withField(noEdits("home"), "a", supplied(props), "hint", unset);
@@ -126,9 +126,9 @@ test("a component's unset prop that a republished schema requires shows its erro
   });
   const required = supplied(props, ["hint"]);
   const checked = revalidated(edits, "a", required);
-  assert.deepEqual(editorState(checked, "a", required).errors, {
-    hint: "Enter an allowed value.",
-  });
+  const form = editorState(checked, "a", required);
+  assert.equal(form.notice, "invalid-together");
+  assert.deepEqual([...form.edited], ["hint"]);
   assert.equal(wantedOverrides(checked.targets).size, 0);
 });
 
@@ -145,4 +145,29 @@ test("an untouched saved value of the page keeps its error and offers no Undo", 
   assert.deepEqual(form.errors, { size: "Choose an available value." });
   assert.deepEqual([...form.edited], ["label"]);
   assert.equal(wantedOverrides(edits.targets).size, 0);
+});
+
+test("an untouched saved value of the page keeps its type", () => {
+  const story = supplied({ label: "Continue", hint: 3 });
+  const page = {
+    ...story,
+    propSchema: {
+      ...story.propSchema,
+      properties: {
+        ...story.propSchema.properties,
+        hint: { type: ["string", "number"] },
+      },
+    } as ControlTarget["propSchema"],
+  };
+  const edits = withField(
+    noEdits("home"),
+    ENTRY_EDIT,
+    page,
+    "label",
+    text("Go"),
+  );
+  assert.deepEqual(editorState(edits, ENTRY_EDIT, page).errors, {});
+  assert.deepEqual(requestOverrides(wantedOverrides(edits.targets)), {
+    overrides: { label: set("Go") },
+  });
 });

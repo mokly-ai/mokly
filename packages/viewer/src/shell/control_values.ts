@@ -151,9 +151,7 @@ export function validateControlDraft(
     const field = fields.get(key);
     if (!field) continue;
     if (!field.supplied) {
-      if (scope === "changed" && !optionalProperty(target.propSchema, key))
-        errors[key] = fieldError(target, key, control, field);
-      else if (saved.get(key) !== undefined) overrides[key] = { kind: "unset" };
+      if (saved.get(key) !== undefined) overrides[key] = { kind: "unset" };
       delete merged[key];
       continue;
     }
@@ -177,16 +175,16 @@ export function validateControlDraft(
       errors[key] = fieldError(target, key, control, field);
     }
   }
-  if (scope === "complete" && !Object.keys(errors).length)
-    try {
-      validatePropValues(target.propSchema, merged, target.path);
-    } catch {
-      return {
-        edited: new Set(Object.keys(overrides)),
-        errors: { [WHOLE_PROPS_ERROR]: CONTROLS_COPY.invalidTogether },
-      };
-    }
   const invalid = Object.keys(errors);
+  const together =
+    scope === "changed"
+      ? unsetsOptional(target, overrides)
+      : validTogether(target, merged);
+  if (!invalid.length && !together)
+    return {
+      edited: new Set(Object.keys(overrides)),
+      errors: { [WHOLE_PROPS_ERROR]: CONTROLS_COPY.invalidTogether },
+    };
   return {
     edited: new Set([
       ...Object.keys(overrides),
@@ -195,6 +193,30 @@ export function validateControlDraft(
     errors,
     ...(invalid.length ? {} : { overrides }),
   };
+}
+
+/** Whether each prop that `overrides` unset is optional, as Serve asks. */
+function unsetsOptional(
+  target: ControlTarget,
+  overrides: Readonly<Record<string, ComponentOverride>>,
+): boolean {
+  return Object.entries(overrides).every(
+    ([key, { kind }]) =>
+      kind === "set" || optionalProperty(target.propSchema, key),
+  );
+}
+
+/** Whether the complete props of an entry fit its schema. */
+function validTogether(
+  target: ControlTarget,
+  props: Readonly<Record<string, unknown>>,
+): boolean {
+  try {
+    validatePropValues(target.propSchema, props, target.path);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

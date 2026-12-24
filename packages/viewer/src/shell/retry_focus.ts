@@ -81,14 +81,15 @@ export class RetryFocus {
    * the step, so the other elements of the content take no focus.
    */
   claim(element: HTMLElement): void {
-    if (this.#waitsFor(element)) this.#step = { claimed: element };
+    if (shows(element) && this.#waitsFor(element))
+      this.#step = { claimed: element };
   }
 
   /**
    * Whether the step waits for `element`: the status has left, and no other
-   * element claimed the step. A claimed element that does not show keeps no
-   * claim, such as a frame that the Frames filter hides, or a frame's element
-   * that a new element replaced.
+   * element claimed the step. A claimed element that no longer shows keeps no
+   * claim, such as a frame that the compact layout now hides, or a frame's
+   * element that a new element replaced.
    */
   #waitsFor(element: HTMLElement): boolean {
     const step = this.#step;
