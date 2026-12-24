@@ -9,9 +9,9 @@ import {
 } from "../components/render_types.js";
 import type { GeneratedComponentView } from "../components/views.js";
 
+import type { EditingStatus } from "./component_live_start.js";
 import { WHOLE_PROPS_ERROR, type ControlTarget } from "./control_values.js";
 import type { LiveEditingStart, TemporaryPreviews } from "./data_context.js";
-import type { LiveEditingStatus } from "./data_descriptor.js";
 
 const NO_PREVIEWS: ReadonlyMap<string, ComponentRenderSuccess> = new Map();
 
@@ -67,13 +67,15 @@ export type ControlsNotice =
 
 /**
  * What the Props panel offers: fields to edit, fields that wait for or
- * failed to start editing in Serve, or the saved props without fields.
+ * failed to start editing in Serve, or the saved props without fields, also
+ * with the host's reason while its live start is unavailable.
  */
 export type ControlsMode =
   | "editable"
   | "preparing"
   | "preparing-failed"
   | "published"
+  | "unavailable"
   | "removed"
   | "read-only"
   | "no-props";
@@ -81,7 +83,7 @@ export type ControlsMode =
 /** The Props panel's mode for the shown entry in the current product context. */
 export function controlsMode(
   target: ControlTarget,
-  editing: LiveEditingStatus | undefined,
+  editing: EditingStatus | undefined,
 ): ControlsMode {
   if (target.removed) return "removed";
   if (!Object.keys(target.controls).length)
@@ -91,6 +93,7 @@ export function controlsMode(
       : "no-props";
   if (editing === "ready") return "editable";
   if (editing === "preparing") return "preparing";
+  if (editing === "unavailable") return "unavailable";
   return editing === "failed" ? "preparing-failed" : "published";
 }
 

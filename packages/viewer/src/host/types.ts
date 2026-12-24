@@ -6,7 +6,7 @@ import type { CatalogueReadModel } from "@mokly/model";
 import type { DetailSource, IndexSource } from "../catalogue/sources.js";
 
 import type { ViewerKeyProps } from "./keys.js";
-import type { ViewerLiveSource } from "./live_source.js";
+import type { ViewerLiveSource, ViewerLiveStart } from "./live_source.js";
 import type {
   CatalogueReader,
   FrameRef,
@@ -278,7 +278,11 @@ type ViewerCommonProps = SelectionProps &
   };
 
 export type MoklyViewerProps = SourceProps &
-  ViewerCommonProps & { transport?: ViewerTransport };
+  ViewerCommonProps & {
+    transport?: ViewerTransport;
+    /** The host's start of a Serve of this stored catalogue. */
+    liveStart?: ViewerLiveStart;
+  };
 
 export type MoklyLiveViewerProps = ViewerCommonProps & {
   index: Exclude<IndexSource, CatalogueReadModel>;
@@ -286,4 +290,5 @@ export type MoklyLiveViewerProps = ViewerCommonProps & {
   baseUrl?: never;
   detail?: never;
   transport?: ViewerLiveTransport;
+  liveStart?: never;
 };

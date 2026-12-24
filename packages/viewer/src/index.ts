@@ -43,6 +43,10 @@ export type { InstanceResolution } from "./components/resolve_instance.js";
 export { sameOriginAdapter, postMessageAdapter } from "@mokly/frame";
 export { MoklyViewer } from "./viewer/component.js";
 export type { ViewerHostKey } from "./host/keys.js";
-export { serveLiveSource, type ViewerLiveSource } from "./host/live_source.js";
+export {
+  serveLiveSource,
+  type ViewerLiveSource,
+  type ViewerLiveStart,
+} from "./host/live_source.js";
 export type * from "./host/types.js";
 export type * from "./host/presence.js";

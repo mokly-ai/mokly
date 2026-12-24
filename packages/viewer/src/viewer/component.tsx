@@ -23,6 +23,7 @@ import {
   useHostProps,
 } from "../shell/catalogue_boundary.js";
 import { memoryScrollTogether } from "../shell/comparison_scroll_preference.js";
+import { LiveStartContext } from "../shell/component_live_start.js";
 import { FrameChooser, FrameChooserContext } from "../shell/frame_chooser.js";
 import {
   HostContentProvider,
@@ -237,37 +238,39 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
           >
             <CatalogueReadersContext value={props.readers ?? NO_READERS}>
               <RetryContent value={focus}>
-                <FrameChooserContext value={frames}>
-                  <HostContentProvider
-                    handleRef={hosted.ref}
-                    markers={hosted.markers}
-                    slots={hosted.slots}
-                  >
-                    <ReadyViewer
-                      bridgeOwner={bridgeOwner.current}
-                      callbacks={hosted.callbacks}
-                      defaultSelection={defaultSelection.current}
-                      embeddedKeys={hosted.keys}
-                      identifierPrefix={identifierPrefix}
-                      hostTabs={hosted.tabs}
-                      onLiveDeploymentChanged={onLiveDeploymentChanged}
-                      onVersionError={onVersionError}
-                      panelTab={props.panelTab}
-                      replaced={replaced}
-                      routeRequests={routeRequests}
-                      scrollTogether={scrollTogether}
-                      selection={selection.current}
-                      shown={shown}
-                      slotLayout={slotLayout}
-                      sourceEvents={sourceEvents}
-                      theme={root.theme}
-                      hostListens={Boolean(
-                        props.onInstanceHover || props.onInstanceClick,
-                      )}
-                      hostSearches={props.onSearchKey !== undefined}
-                    />
-                  </HostContentProvider>
-                </FrameChooserContext>
+                <LiveStartContext value={props.liveStart}>
+                  <FrameChooserContext value={frames}>
+                    <HostContentProvider
+                      handleRef={hosted.ref}
+                      markers={hosted.markers}
+                      slots={hosted.slots}
+                    >
+                      <ReadyViewer
+                        bridgeOwner={bridgeOwner.current}
+                        callbacks={hosted.callbacks}
+                        defaultSelection={defaultSelection.current}
+                        embeddedKeys={hosted.keys}
+                        identifierPrefix={identifierPrefix}
+                        hostTabs={hosted.tabs}
+                        onLiveDeploymentChanged={onLiveDeploymentChanged}
+                        onVersionError={onVersionError}
+                        panelTab={props.panelTab}
+                        replaced={replaced}
+                        routeRequests={routeRequests}
+                        scrollTogether={scrollTogether}
+                        selection={selection.current}
+                        shown={shown}
+                        slotLayout={slotLayout}
+                        sourceEvents={sourceEvents}
+                        theme={root.theme}
+                        hostListens={Boolean(
+                          props.onInstanceHover || props.onInstanceClick,
+                        )}
+                        hostSearches={props.onSearchKey !== undefined}
+                      />
+                    </HostContentProvider>
+                  </FrameChooserContext>
+                </LiveStartContext>
               </RetryContent>
             </CatalogueReadersContext>
           </RemoteSelectionsContext>
