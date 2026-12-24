@@ -55,17 +55,16 @@ test("the projects panel names every GitHub account a workspace connects", () =>
 });
 
 test("the app joins a workspace's account names as the panel draws them", () => {
-  const source = appSource("viewer/panels/projects.tsx");
   const separator =
     /\.map\(\(installation\) => installation\.account\)\s*\.join\("([^"]*)"\)/.exec(
-      source,
+      appSource("viewer/panels/project-list.tsx"),
     )?.[1];
   assert.ok(separator !== undefined, "the app joins no account names");
   const [team] = groups(drawnPage(panel()));
   assert.deepEqual(team, [sample.workspace, [named.join(separator)]]);
   // Both draw the line only when the workspace connects an account.
   assert.match(
-    source,
+    appSource("viewer/panels/projects.tsx"),
     /\{accounts &&\s*\(?\s*<span className="fo-ref-detail">\s*\{accounts\}\s*<\/span>\s*\)?\s*\}/,
   );
 });

@@ -14,6 +14,7 @@ use mokly_model::usage::CatalogueUsage;
 use crate::reuse_optional::Arena;
 use crate::validation_facts::{Outputs, Read, warnings_bytes};
 use crate::validation_head::Head;
+use crate::validation_reads::Purpose;
 
 impl Arena {
     /// Borrow the kept outputs of a route whose document key and policy are unchanged.
@@ -55,29 +56,39 @@ impl Head {
         let Some(key) = self.key(route) else {
             return;
         };
+        if !self
+            .resident
+            .with_optional([self.current, None], |[arena, _]| {
+                arena.is_some_and(|arena| arena.fact(route, key).is_some())
+            })
+        {
+            return;
+        }
+        let mut targets: Vec<&str> = Vec::new();
+        for link in view.links.iter().filter(|link| link.fragment.is_some()) {
+            if targets.contains(&link.target.as_str()) {
+                continue;
+            }
+            if self
+                .inputs()
+                .read(ValidationRead::LinkTarget, &link.target, Purpose::Links)
+                .is_none()
+            {
+                return;
+            }
+            targets.push(&link.target);
+        }
         self.resident.with_optional([self.current, None], |arenas| {
             let Some(arena) = arenas[0] else {
                 return;
             };
-            if arena.fact(route, key).is_none() {
+            let Some(reads) = targets
+                .iter()
+                .map(|target| arena.known(ValidationRead::LinkTarget, target).flatten())
+                .collect::<Option<Vec<_>>>()
+            else {
                 return;
-            }
-            let mut reads: Vec<Arc<Read>> = Vec::new();
-            for link in view.links.iter().filter(|link| link.fragment.is_some()) {
-                if reads.iter().any(|read| *read.route == *link.target) {
-                    continue;
-                }
-                let Some(read) = arena.input(
-                    &self.resident,
-                    self.generation.as_ref(),
-                    ValidationRead::LinkTarget,
-                    &link.target,
-                    None,
-                ) else {
-                    return;
-                };
-                reads.push(read);
-            }
+            };
             let Some(bytes) = outputs_bytes(view, document, &reads) else {
                 return;
             };

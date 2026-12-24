@@ -136,7 +136,7 @@ export function useWorkspaceSelection({
   // A phone's canvas pans a selection that the panel sheet makes, or opens
   // over, above the sheet.
   const sheetPan = useSheetPan(drawn, reading?.box, picks.routeNamed);
-  const selectionRef = useShellRoot()?.elements.selection;
+  const elements = useShellRoot()?.elements;
   const record = selectedInstanceRecord(selected, frames, previewViews);
   // The selected instance's component, or the selected element's name.
   const name = record
@@ -194,10 +194,11 @@ export function useWorkspaceSelection({
         ? (frame, size) => {
             const own = selectionOverlay({
               hover,
+              hoverRef: elements?.hoverOutline,
               name,
               plan: frame,
               reading,
-              ref: selectionRef,
+              ref: elements?.selection,
               selected: drawn,
               size,
             });

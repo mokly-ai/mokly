@@ -612,6 +612,10 @@ dependencies, and no test uses the internet.
   classification inside the comparison bound. The bound clears every optional
   arena before it refuses a comparison charge, so facts and kept outputs never
   displace kept comparisons.
+  [`src/validation_reads.rs`](./src/validation_reads.rs) defines the private
+  `Inputs`, which reads each current identity between two borrows of the
+  arenas. No identity read and no observer call holds an arena lock, so a
+  comparison charge never waits for one.
 - [`src/base_render.rs`](./src/base_render.rs) defines `ChangesService`,
   `Changes`, `BaseProvider`, `PreparedBase`, and `BasePreparationError`, which
   pin the base, prepare its sources, report whether its tier-two install ran

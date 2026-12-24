@@ -91,6 +91,6 @@ export function publicationLink(
     "/" +
     project.slug +
     "/branches/calummoore/sydney-v1" +
-    (selection.screen ? "/screens/" + selection.screen : "");
+    (selection.screen ? "/~/" + selection.screen : "");
   return query.size > 0 ? `${address}?${query}` : address;
 }

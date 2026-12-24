@@ -122,9 +122,9 @@
 .mbk-document {
   --mbk-screen-bg: #ffffff;
   --mbk-screen-ink: #1a1d1c;
-  --mbk-dark-screen-bg: #121514;
+  --mbk-dark-screen-bg: #111113;
   --mbk-dark-screen-ink: #eef1ef;
-  --mbk-highlight-scrim: rgba(244, 246, 244, 0.72);
+  --mbk-highlight-scrim: rgba(245, 245, 245, 0.72);
   --mbk-highlight-edge: #336249;
 }
 

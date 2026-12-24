@@ -25,7 +25,7 @@ import { answers, project, provided, requests } from "./app-route-fixture";
  * query, sends that reader to sign in with the whole address to return to.
  */
 
-const address = "/acme/web/branches/main/screens/home?view=changes";
+const address = "/acme/web/branches/main/~/home?view=changes";
 const signIn = (from: string) =>
   "/sign-in?returnTo=" + encodeURIComponent(from);
 /** The answers that close a project to a signed-out reader. */

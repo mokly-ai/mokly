@@ -118,8 +118,8 @@ export function workspaceHighlightLabels(
  * geometry. Without `onSelect`, each label only draws, and the pointer passes
  * through it to the page. Each label carries its id, so its drawn size can
  * be measured. The layer carries the mark of the selection whose depth its
- * labels show, which the sheet pan reads. Each mask leaves the canvas
- * selection's marks clear of its scrim.
+ * labels show, which the sheet pan reads. Each mask leaves the marks of the
+ * canvas selection and of the hover outline clear of its scrim.
  */
 export function WorkspaceInspectionOverlay({
   clear,
@@ -129,7 +129,10 @@ export function WorkspaceInspectionOverlay({
   measured,
   onSelect,
 }: {
-  /** The areas of the selection's marks, in CSS pixels from the viewport. */
+  /**
+   * The areas of the marks of the selection and of the hover outline, in CSS
+   * pixels from the viewport.
+   */
   clear?: readonly Area[] | undefined;
   /** The mark of the selection whose depth the labels show, if any. */
   depth?: string | undefined;
