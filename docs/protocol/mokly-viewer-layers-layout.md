@@ -1,6 +1,6 @@
 # Layers Tree Layout
 
-Status: A new selection can miss its scroll of the details to Selection after a restored selection, which the follow-up item for a skipped reveal (`plans/follow-ups/inspect-reveal-skipped-after-restore.md`) fixes. A kept share can draw the split outside the separator's bounds after the split or the tree's head changes height, which the follow-up item for the split's bounds (`plans/follow-ups/inspect-split-draws-outside-its-bounds.md`) fixes.
+Status: A new selection can miss its scroll of the details to Selection after a restored selection, which the follow-up item for a skipped reveal (`plans/follow-ups/inspect-reveal-skipped-after-restore.md`) fixes. A kept share can draw the tree shorter than its head and three rows after the split or the tree's head changes height, which the follow-up item for the split's bounds (`plans/follow-ups/inspect-split-draws-outside-its-bounds.md`) fixes.
 
 This continues the [Layers tree](./mokly-viewer-layers.md). It defines the
 place and the size of the tree in Inspect, the separator that splits
@@ -26,7 +26,8 @@ tree, so a new selection scrolls them to the Selection section.
 - Once the reader moved the separator, the tree's region takes the reader's
   share of the split's height, whatever the number of its open rows, so the
   reader can move the separator below the last row.
-- The separator keeps the tree's head and three rows above it, and the
+- The separator keeps the tree's head and three rows above it, or the drawn
+  tree while it is shorter, and the
   [strip](./mokly-component-inspector-design.md#selection) of the Selection
   section, 36px high, below it.
 - Up and Down move the separator by 16px, Home and End move it to its bounds,
@@ -38,13 +39,13 @@ tree, so a new selection scrolls them to the Selection section.
   accent grip for every split separator.
 - The separator is named `Resize Layers`, and its value is the tree's share
   of the split in percent. Its range is its bounds, measured at each change
-  of the split's height or the head's height, in whole percent rounded
+  of the split's height, the tree's height, or the head's height, in whole percent rounded
   inward, and its value stays inside that range.
 - The shell keeps the reader's split as the
   [shell state](./mokly-viewer-shell-state.md#shell-tree-and-state) keeps
   each width and split, as it keeps the
   [catalogue's width](./mokly-shell-design-navigation.md#catalogue-panel).
-  It keeps the split as a share of the panel's body, so the split follows
+  It keeps the split as a share of the split's height, so the split follows
   the window's height.
 
 In the [compact layout](./mokly-shell-device-chrome.md#compact-layout), the

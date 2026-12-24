@@ -46,11 +46,11 @@ test("a Markdown document stays in its place, and the wheel scrolls it beside an
   await expect(page.getByRole("group", { name: "Zoom" })).toHaveCount(0);
   const placed = await box(section(page));
   // The section stands in line with the catalogue, which ends 8px above the
-  // canvas's bottom edge, where the right panel ends with its content.
-  const panel = await box(page.locator('[data-floating-panel="left"]'));
-  expect(Math.abs(placed.y - panel.y)).toBeLessThanOrEqual(1);
+  // canvas's bottom edge, while the right panel ends with its content.
+  const catalogue = await box(page.locator('[data-floating-panel="left"]'));
+  expect(Math.abs(placed.y - catalogue.y)).toBeLessThanOrEqual(1);
   expect(
-    Math.abs(placed.y + placed.height - (panel.y + panel.height)),
+    Math.abs(placed.y + placed.height - (catalogue.y + catalogue.height)),
   ).toBeLessThanOrEqual(1);
 
   const beside = await besideSection(page);
