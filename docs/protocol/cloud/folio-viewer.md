@@ -49,12 +49,12 @@ publication pill in the middle of the bar, and the pull request's GitHub link an
 View latest beside it when each applies; then the package's end control, and
 `topBarEnd` with History, Share and the account's avatar. The package's search
 stands in the catalogue. The two outer columns are equal, so the pill stays in the
-middle. The project switcher gives up its width first; inside the centre's room the
-state's phrase gives way, then the reference, down to the pill's floor, and the
+middle. The project switcher gives up its width first; inside the centre's room
+the reference gives way, down to the pill's floor, and the
 controls keep their width. With the widest centre, a pull request's pill beside
 GitHub and View latest, the pill cuts a long reference near the switch width with
-the Mac window's buttons. As the full bar narrows, the pill drops its short SHA,
-then its phrase and divider, and keeps its mark. A narrower bar, as on mobile, cannot fit those five cloud targets, so
+the Mac window's buttons. As the full bar narrows, the pill drops its short SHA
+together with the divider before it. A narrower bar, as on mobile, cannot fit those five cloud targets, so
 `topBarStart` stays empty, `topBarCenter` keeps only the pill, which starts right
 after the mark and takes the free room, and `topBarEnd` carries one quiet **More**
 trigger with a chevron. Its rows are the current project, History and Share, which

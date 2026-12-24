@@ -20,6 +20,11 @@ registerHooks({
   },
 });
 
+// happy-dom lays nothing out, so the app would draw its touch boxes. The bar
+// draws History only on a wide document.
+Object.defineProperty(document.documentElement, "clientWidth", { value: 1280 });
+window.dispatchEvent(new Event("resize"));
+
 /*
  * History in the bar, as `folio-viewer.md` gives it: the clock alone, its
  * name, and the key tooltip that names the key only while the key can act.
@@ -61,6 +66,10 @@ test("History draws its clock alone, and its hover names it and its key while th
     const { view, opened } = await drawHistory(singleKeys);
     const control = screen.getByRole("button", { name: "History" });
     assert.equal(control.textContent, "", at);
+    // The clock is 18px wide, in the bar's own 30px box.
+    assert.equal(control.querySelector("svg")?.getAttribute("width"), "18");
+    const { width, height } = getComputedStyle(control);
+    assert.deepEqual([width, height], ["30px", "30px"], at);
     assert.equal(control.getAttribute("aria-keyshortcuts"), shortcut, at);
     assert.equal(control.closest("[title]"), null, at);
     assert.equal(tooltip(), null, at);
