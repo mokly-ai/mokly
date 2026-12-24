@@ -78,7 +78,7 @@ export function controlDraft(target: ControlTarget): ControlDraft {
   const values = decodeProps(target.props);
   return Object.fromEntries(
     controlEntries(target).map(([key, control]) => {
-      const value = values[key];
+      const value = Object.hasOwn(values, key) ? values[key] : undefined;
       const field: ControlDraftField = {
         supplied: value !== undefined,
         value:

@@ -4,10 +4,9 @@
  * frame is one link that opens the project in the application, and is
  * labelled with the project's address. It shows a picture of one of the
  * project's own screens, the project's name, what it is and the drawn
- * Open. The first frame is selected, with its corner handles; hovering
- * another frame draws a signal ring, as on the pricing plans. The projects
- * and the names and size of their pictures come from the site's one gallery
- * module, `apps/site/src/gallery.ts`.
+ * Open. Hovering a frame draws a signal ring, as on the pricing plans. The
+ * projects and the names and size of their pictures come from the site's
+ * one gallery module, `apps/site/src/gallery.ts`.
  */
 
 import { MockLink } from "@mokly/mokly";
@@ -22,10 +21,8 @@ import {
 } from "../../../../../../../apps/site/src/gallery";
 import { useRepositoryFile } from "../../../../resource-root";
 
-import { classNames } from "./class-names.js";
 import { SiteFrameLabel } from "./frame-label.js";
 import { PUBLIC_PROJECT_SCREEN } from "./links.js";
-import { SiteSelection } from "./selection.js";
 
 /**
  * One picture of the project in one scheme. The picture repeats the name
@@ -60,29 +57,17 @@ function GalleryPicture({
  * One project frame: the whole frame is one link, named "Open" and the
  * project's name, and described by what the project is.
  */
-function GalleryCard({
-  project,
-  selected,
-}: {
-  project: GalleryProject;
-  selected: boolean;
-}) {
+function GalleryCard({ project }: { project: GalleryProject }) {
   const id = `gallery-${project.workspace}-${project.project}`;
   return (
     <li className="site-gallery-item">
       <MockLink
         aria-describedby={`${id}-summary`}
         aria-labelledby={`${id}-open ${id}-name`}
-        className={classNames(
-          "site-gallery-card",
-          selected && "site-gallery-card--selected",
-        )}
+        className="site-gallery-card"
         to={PUBLIC_PROJECT_SCREEN}
       >
-        <SiteFrameLabel
-          name={`${project.workspace}/${project.project}`}
-          selected={selected}
-        />
+        <SiteFrameLabel name={`${project.workspace}/${project.project}`} />
         <span className="site-gallery-picture">
           {GALLERY_SCHEMES.map((scheme) => (
             <GalleryPicture key={scheme} project={project} scheme={scheme} />
@@ -104,21 +89,19 @@ function GalleryCard({
             </span>
           </span>
         </div>
-        {selected ? <SiteSelection handles="corners" /> : null}
       </MockLink>
     </li>
   );
 }
 
-/** The project grid, with the first project selected. */
+/** The project grid. */
 export function GalleryCards() {
   return (
     <ul className="site-gallery-grid">
-      {GALLERY_PROJECTS.map((project, index) => (
+      {GALLERY_PROJECTS.map((project) => (
         <GalleryCard
           key={`${project.workspace}/${project.project}`}
           project={project}
-          selected={index === 0}
         />
       ))}
     </ul>

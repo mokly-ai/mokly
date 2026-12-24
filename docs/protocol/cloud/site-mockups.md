@@ -24,7 +24,7 @@ sources.
 | `marketing-site/docs/first-screen-desktop` | The docs `first-screen-desktop` state: the HTML sample fence on its Desktop view |
 | `marketing-site/docs/layers`               | The docs `layers` state: the mobile tree sheet open                              |
 | `marketing-site/changelog`                 | Changelog with Version history and the depicted releases                         |
-| `marketing-site/gallery`                   | Gallery with a frame for each listed project, the first selected                 |
+| `marketing-site/gallery`                   | Gallery with a frame for each listed project                                     |
 | `marketing-site/pricing`                   | Pricing with the plans, the comparison and the questions                         |
 | `marketing-site/download`                  | The desktop download page with the Mac and Linux installers                      |
 | `marketing-site/terms`                     | Terms of Service document                                                        |
