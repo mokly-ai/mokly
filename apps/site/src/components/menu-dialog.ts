@@ -9,8 +9,9 @@
  */
 
 import { closeOnBackdrop } from "./dialog-backdrop.js";
+import { pageFrom } from "./page-zoom.js";
 
-const DESKTOP = window.matchMedia("(min-width: 768px)");
+const DESKTOP = pageFrom(768);
 
 const menu = document.querySelector<HTMLDialogElement>("dialog#site-menu");
 const opener = document.querySelector<HTMLButtonElement>(
@@ -35,8 +36,8 @@ if (menu && opener) {
   // `closeOnBackdrop` does where the browser does not implement it.
   closeOnBackdrop(menu);
 
-  DESKTOP.addEventListener("change", (event) => {
-    if (event.matches) close();
+  DESKTOP.onChange((desktop) => {
+    if (desktop) close();
   });
   window.addEventListener("pagehide", close);
 }

@@ -98,8 +98,9 @@
   color: var(--mk-color-signal-deep);
 }
 
-/* The status bar: the file, the people in it and the zoom; a depiction.
-   The mobile composition leaves the file out. */
+/* The status bar: the depicted file and the people in it, and the zoom
+   control, whose three buttons zoom the page. The mobile composition leaves
+   the file out. */
 
 .site-statusbar {
   align-items: center;
@@ -138,9 +139,73 @@
   color: var(--mk-color-text-secondary);
   display: inline-flex;
   font-family: var(--mk-font-mono);
-  gap: 12px;
+  gap: 1px;
   margin-left: auto;
-  padding: 5px 10px;
+  padding: 2px 3px;
+}
+
+.site-zoom-step,
+.site-zoom-level {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  height: 26px;
+  line-height: 1;
+  min-height: 0;
+  padding: 0;
+  position: relative;
+  transition:
+    background var(--mk-motion-fast) var(--mk-motion-easing),
+    color var(--mk-motion-fast) var(--mk-motion-easing);
+  width: 26px;
+}
+
+.site-zoom-level {
+  font-variant-numeric: tabular-nums;
+  width: 44px;
+}
+
+/* A transparent band gives each button its 44px target. The two steps reach
+   out past the pill, away from the zoom level. */
+
+.site-zoom-step::before,
+.site-zoom-level::before {
+  content: "";
+  inset: -9px 0;
+  position: absolute;
+}
+
+.site-zoom-step:first-child::before {
+  left: -18px;
+}
+
+.site-zoom-step:last-child::before {
+  right: -18px;
+}
+
+.site-zoom-step:hover,
+.site-zoom-level:hover {
+  background: color-mix(in srgb, var(--mk-color-text) 10%, transparent);
+  color: var(--mk-color-text);
+}
+
+/* A step that has no further zoom keeps its place and its focus. */
+
+.site-zoom-step[aria-disabled="true"] {
+  background: none;
+  color: inherit;
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* Without script, or where the browser has no page zoom to set, the control
+   does not show. The zoom island marks the root before the first paint. */
+
+:root:not([data-zoom-island]) .site-statusbar-zoom {
+  display: none;
 }
 
 /* The desktop composition from the breakpoint up: the brand column beside
