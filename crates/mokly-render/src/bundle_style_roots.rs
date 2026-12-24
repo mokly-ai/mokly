@@ -3,8 +3,10 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use mokly_catalogue::render_sources::{FolderRenderer, JavaScriptFolderGraph};
+use mokly_catalogue::render_sources::JavaScriptFolderGraph;
+use mokly_css::delivery_record::DeliveryRecord;
 use mokly_css::types::{StylesheetRoot, ViteRouteSetup, ViteStylesheetFolder};
+use mokly_css::vite;
 use mokly_sidecar::vite_folder_graph::ViteFolderGraph;
 
 use crate::error::{RenderError, Result};
@@ -25,15 +27,15 @@ pub(crate) struct ModuleRoots<'a> {
     pub(crate) vite: bool,
 }
 
-/// The stylesheet closure of each renderer root, by its folder graph and module.
-type Closures = BTreeMap<(Option<String>, String), BTreeSet<String>>;
+/// The delivered stylesheets of each renderer root, by its folder graph and module.
+type Closures = BTreeMap<(Option<String>, String), DeliveryRecord>;
 
 pub(crate) fn prepare_roots(
     compiler: &dyn ClassMapCompiler,
     inputs: ModuleRoots<'_>,
 ) -> Result<Vec<StylesheetRoot>> {
     let previews: BTreeSet<_> = inputs.previews.values().map(String::as_str).collect();
-    let roots = scan(&inputs, &previews)?;
+    let roots = scan(&inputs, &previews);
     let mut renderer_closures = Closures::new();
     let mut preview_closures = Closures::new();
     let mut prepared = Vec::with_capacity(roots.len());
@@ -58,14 +60,16 @@ pub(crate) fn prepare_roots(
                 .previews
                 .get(&root.path)
                 .and_then(|preview| preview_closures.get(&(folder.clone(), preview.clone())));
+            let mut earlier = renderer_closure.into_owned();
+            if let Some(preview_closure) = preview_closure {
+                earlier.extend(preview_closure);
+            }
             root.stylesheets.retain(|path| {
-                !renderer_closure.contains(path)
-                    && !preview_closure.is_some_and(|closure| closure.contains(path))
+                let module = stylesheets::css_module(path, inputs.vite);
+                !earlier.holds(path, module, |path| compiler.physical_path(path))
             });
             if !inputs.vite {
-                root.excluded.extend(renderer_closure.iter().cloned());
-                root.excluded
-                    .extend(preview_closure.into_iter().flatten().cloned());
+                root.excluded = earlier;
             }
         }
         if root.stylesheets.is_empty() && !is_preview {
@@ -95,7 +99,7 @@ fn dropped_renderer_files<'a>(
     folder: &Option<String>,
     path: &str,
     preview: bool,
-) -> Cow<'a, BTreeSet<String>> {
+) -> Cow<'a, DeliveryRecord> {
     let closure = |renderer: &String| closures.get(&(folder.clone(), renderer.clone()));
     if !preview {
         return inputs
@@ -113,37 +117,45 @@ fn dropped_renderer_files<'a>(
         return Cow::default();
     };
     for renderer in renderers {
-        let other = closure(renderer);
-        files.retain(|file| other.is_some_and(|other| other.contains(file)));
+        match closure(renderer) {
+            Some(other) => files.intersect(other),
+            None => return Cow::default(),
+        }
     }
     Cow::Owned(files)
 }
 
+/// The stylesheets of an earlier root that later roots drop: those that its bundle
+/// delivered. Vite inlines nested imports, so each plain stylesheet that a transform
+/// reports also counts as delivered.
 fn stylesheet_closure(
     compiler: &dyn ClassMapCompiler,
     root: &StylesheetRoot,
     vite: bool,
-) -> Result<BTreeSet<String>> {
+) -> Result<DeliveryRecord> {
     let bundle = match compiler.closure_bundle(root) {
         Ok(bundle) => bundle,
         Err(source) => return Err(RenderError::Css { source }),
     };
-    let mut closure: BTreeSet<_> = bundle.inputs.into_keys().collect();
+    let mut delivered = DeliveryRecord::of(&bundle, |path| compiler.physical_path(path));
     if vite {
-        closure.extend(bundle.dependency_digests.into_keys());
+        let nested = bundle
+            .dependency_digests
+            .keys()
+            .filter(|path| vite::stylesheet(path) && !vite::css_module(path));
+        delivered
+            .files
+            .extend(nested.map(|path| compiler.physical_path(path)));
     }
-    closure.retain(|path| {
-        !stylesheets::css_module(path, vite) || bundle.css_modules.contains_key(path)
-    });
-    Ok(closure)
+    Ok(delivered)
 }
 
 /// Scan the renderer roots first, then the preview roots, then the entry roots. Under
 /// folder graphs, each graph scans its own roots, and the first graph that bundles a
 /// copy of a renderer module delivers it at the module route.
-fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Result<Vec<StylesheetRoot>> {
+fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Vec<StylesheetRoot> {
     if inputs.graphs.is_empty() {
-        return Ok(stylesheets::scan_roots(
+        return stylesheets::scan_roots(
             inputs.modules,
             inputs
                 .renderers
@@ -154,12 +166,12 @@ fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Result<Vec<Style
                 .chain(inputs.entries.iter().map(String::as_str)),
             inputs.loaders,
             inputs.vite,
-        ));
+        );
     }
     let mut roots = Vec::new();
     let mut earlier = BTreeSet::new();
     for graph in inputs.graphs {
-        let renderers = graph_renderers(inputs, graph)?;
+        let renderers = graph_renderers(inputs.renderers, graph);
         let previews: BTreeSet<_> = inputs
             .previews
             .iter()
@@ -193,7 +205,7 @@ fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Result<Vec<Style
         }
         earlier.extend(renderers);
     }
-    Ok(roots)
+    roots
 }
 
 /// The setup that a graph name gives the route of its later renderer copies: the app
@@ -205,28 +217,15 @@ fn route_setup(graph: &str) -> ViteRouteSetup {
     }
 }
 
-/// The renderer modules whose copies in a folder graph are roots. A selected copy
-/// that did not compile in its graph fails with the message of its compile.
+/// The renderer modules whose copies in a folder graph are roots.
 fn graph_renderers<'a>(
-    inputs: &ModuleRoots<'a>,
+    renderers: &'a RendererRoots,
     graph: &JavaScriptFolderGraph,
-) -> Result<BTreeSet<&'a str>> {
-    let mut renderers = BTreeSet::new();
-    for copy in &inputs.renderers.copies {
-        if copy.folder.as_deref() != Some(graph.folder.as_str()) {
-            continue;
-        }
-        match graph.renderers.get(&copy.module) {
-            Some(FolderRenderer::Ready) => {
-                renderers.insert(copy.module.as_str());
-            }
-            Some(FolderRenderer::Failed { message }) => {
-                return Err(RenderError::Renderer {
-                    message: message.clone(),
-                });
-            }
-            None => {}
-        }
-    }
-    Ok(renderers)
+) -> BTreeSet<&'a str> {
+    renderers
+        .copies
+        .iter()
+        .filter(|copy| copy.folder.as_deref() == Some(graph.folder.as_str()))
+        .map(|copy| copy.module.as_str())
+        .collect()
 }

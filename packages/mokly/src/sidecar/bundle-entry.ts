@@ -80,6 +80,25 @@ export async function entryModule(
 }
 
 /**
+ * The graph name of each module of `inputPaths` that the virtual entry imports,
+ * by its logical path. `entryModules` holds the compiler's own entry edges by
+ * the absolute path that the entry names, so a module without an edge has no
+ * name.
+ */
+export function rootModules(
+  root: string,
+  inputPaths: ReadonlyMap<string, string>,
+  entryModules: ReadonlyMap<string, string>,
+): Record<string, string> {
+  return Object.fromEntries(
+    [...inputPaths.keys()].flatMap((name) => {
+      const module = entryModules.get(path.resolve(root, name));
+      return module === undefined ? [] : [[name, module] as const];
+    }),
+  );
+}
+
+/**
  * The renderer exports of a virtual entry whose renderer imports start at
  * module `first`: `renderers` maps each part that names a renderer to its
  * module.

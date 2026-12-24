@@ -56,6 +56,7 @@ impl Fixture {
                 .map(|(path, _)| ((*path).to_owned(), Some(format!("{path}@1"))))
                 .collect(),
             environment: "environment@1".into(),
+            root_modules: BTreeMap::from([("renderer.tsx".into(), "renderer.tsx".into())]),
             storybook_previews: BTreeMap::from([(
                 ".storybook".into(),
                 Some(".storybook/preview.tsx".into()),

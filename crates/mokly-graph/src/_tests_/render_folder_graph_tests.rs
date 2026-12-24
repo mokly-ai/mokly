@@ -19,6 +19,7 @@ fn folder(folder: &str, root: &str, target: &str, css: &str) -> JavaScriptFolder
         folder: folder.into(),
         roots: [root.to_owned()].into(),
         renderers: BTreeMap::new(),
+        root_modules: BTreeMap::new(),
         modules: [
             (root.into(), vec!["shared.ts".into()]),
             (
