@@ -6,7 +6,7 @@ use mokly_model::fixed;
 use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 use mokly_static::error::Error;
 
-use crate::build::{BuildError, VIEWER_UNAVAILABLE};
+use crate::build::{BuildError, CLEANUP_FAILED, SHUTDOWN_FAILED, TAG, VIEWER_UNAVAILABLE};
 use crate::output::{Mode, Style, warning_line};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::static_errors::detail;
@@ -74,22 +74,56 @@ pub fn build(error: &BuildError, cwd: &Path, redactor: &Redactor) -> SafeText {
 /// a cause without fields are fixed. The text of another cause is input that
 /// keeps its line feeds, because a failed render attempt lists one failure on
 /// each line.
+///
+/// The cause holds the whole `Display` text of the failure. The tags and the
+/// words of that text that the cause leaves out, such as
+/// `; render shutdown failed: `, stay in place as text that does not print, so
+/// a secret that spans them matches.
 pub(crate) fn cause(error: &BuildError) -> Message {
-    match error {
+    let cause = match error {
         BuildError::Static { source } => detail(source, LineFeeds::Keep),
         BuildError::Interrupted { source } => cause(source),
         BuildError::Cleanup {
             primary, cleanup, ..
         } => cause(primary)
-            .fixed(fixed!("\nRecovery failed: "))
+            .in_place_of(&CLEANUP_FAILED.into(), fixed!("\nRecovery failed: "))
             .append(detail(cleanup, LineFeeds::Keep)),
-        BuildError::Shutdown { primary, shutdown } => cause(primary)
-            .fixed(fixed!("\nRender shutdown failed: "))
-            .append(cause(shutdown)),
+        BuildError::Shutdown { primary, shutdown } => {
+            return shutdown_failed(cause(primary), shutdown);
+        }
         BuildError::Cancelled => Message::from(BUILD_CANCELLED),
         BuildError::Viewer => Message::from(VIEWER_UNAVAILABLE),
-        _ => Message::new().text_with(&untagged(&error.to_string()), LineFeeds::Keep),
+        _ => return Message::new().text_with(&untagged(&error.to_string()), LineFeeds::Keep),
+    };
+    tagged(cause)
+}
+
+/// The cause of a failed build whose render shutdown also failed, after the
+/// message of its primary failure.
+pub(crate) fn shutdown_failed(primary: Message, shutdown: &BuildError) -> Message {
+    tagged(primary)
+        .in_place_of(
+            &SHUTDOWN_FAILED.into(),
+            fixed!("\nRender shutdown failed: "),
+        )
+        .append(cause(shutdown))
+}
+
+/// The cancelled notice in the place of the text of a cancelled failure. The
+/// text of a plain cancellation is the notice itself, after its tags.
+pub(crate) fn cancelled(error: &BuildError) -> Message {
+    match error {
+        BuildError::Cancelled
+        | BuildError::Static {
+            source: Error::Cancelled,
+        } => cause(error),
+        _ => Message::new().in_place_of(&untagged(&error.to_string()), BUILD_CANCELLED),
     }
+}
+
+/// The message after the tag of a build failure, which does not print.
+fn tagged(message: Message) -> Message {
+    Message::new().left_out_text(&TAG.into()).append(message)
 }
 
 fn collect_build<'a>(error: &'a BuildError, paths: &mut Vec<&'a Path>) {
