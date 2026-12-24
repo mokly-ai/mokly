@@ -5,14 +5,14 @@ use std::path::{Path, PathBuf};
 use mokly_compare::ancestor_roots;
 use mokly_source_interface::error::Result;
 
-use crate::source_paths;
+use crate::source_paths::{self, INSTALLED_INPUT_PREFIX};
 use crate::sources::SideTree;
 
 impl SideTree {
     /// The repository path of the file that a logical path reaches, or, inside a
     /// dependency root, the logical name of its real path. So a file has one physical
-    /// path under every link, and files of two dependency roots never share one. A
-    /// projection keeps the logical path instead.
+    /// path under every link. Files of two dependency roots, or a tracked file and an
+    /// installed copy of it, never share one. A projection keeps the logical path instead.
     pub(crate) fn physical_file(&self, path: &Path) -> Result<Option<PathBuf>> {
         if let Some((source, _)) = self.source(path)? {
             let logical = source
@@ -49,9 +49,20 @@ impl SideTree {
                 .chain([root])
                 .find_map(|root| node.identity.strip_prefix(root).ok());
             if let Some(below) = below {
-                return Ok(Some(logical.join(below)));
+                let logical = logical.join(below);
+                return Ok(Some(if self.source(&logical)?.is_some() {
+                    self.installed_name(&logical)
+                } else {
+                    logical
+                }));
             }
         }
         Ok(Some(path.into()))
+    }
+
+    /// The reserved name of an installed file whose logical name reads a tracked copy.
+    fn installed_name(&self, logical: &Path) -> PathBuf {
+        let name = logical.strip_prefix(&self.root).unwrap_or(logical);
+        self.root.join(INSTALLED_INPUT_PREFIX).join(name)
     }
 }

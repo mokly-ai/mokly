@@ -169,6 +169,33 @@ fn a_tracked_dependency_and_an_installed_one_have_two_physical_paths() {
     }
 }
 
+/// Git tracks the store file but not the links to it. So the store name reads the tracked
+/// copy, and both links read the installed copy at the same path.
+#[test]
+fn an_installed_copy_of_a_tracked_file_has_its_own_physical_path() {
+    const STORE: &str = "node_modules/.store/theme/skin.css";
+    let sources = Unimock::new(SourceTreeMock::project.each_call(matching!(_)).answers(
+        &|_, path| {
+            let tracked = path == Path::new("/repo/app").join(STORE);
+            Ok(tracked.then(|| node(path, FileKind::File)))
+        },
+    ));
+    let dependencies = Unimock::new(SourceTreeMock::project.each_call(matching!(_)).answers(
+        &|_, path| {
+            let link = path.starts_with("/deps/app/node_modules/theme")
+                || path.starts_with("/deps/app/node_modules/alias");
+            let real = Path::new("/deps/app").join(STORE);
+            Ok(Some(node(if link { &real } else { path }, FileKind::File)))
+        },
+    ));
+    let tree: &dyn SourceTree = &tree(sources, dependencies, Unimock::new(()));
+    let physical = |path: &str| tree.physical(&Path::new("/repo").join(path)).unwrap();
+    let installed = physical("node_modules/theme/skin.css");
+    assert_eq!(physical("node_modules/alias/skin.css"), installed);
+    assert_eq!(physical(STORE), Some(Path::new("/repo").join(STORE)));
+    assert_ne!(physical(STORE), installed);
+}
+
 #[test]
 fn postcss_source_paths_use_the_extracted_tracked_file() {
     let source = Unimock::new(

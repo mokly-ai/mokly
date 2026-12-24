@@ -96,12 +96,13 @@ a selected dependency root has its
 [logical name](./mokly-sidecar-modules.md#source-and-dependency-files) there.
 Its stylesheet route, the links to that route, and the
 [render input keys](./mokly-watch.md#invalidation-through-the-render-graph)
-of the entries of its part use the graph name. A stylesheet diagnostic names it
-too, as the
+of the entries of its part use the graph name. A diagnostic of a compiler or a
+stylesheet can also name the graph name, as the
 [collection rules](./mokly-imported-styles.md#roots-collection-and-deduplication)
-say. Every other message names the configured file. Decision: the compiler names
-each renderer. Rejected: the configured path as the graph name, because the
-graph then has no renderer with that name, and the documents lose its CSS.
+say for a stylesheet. A message about the configuration names the configured
+file. Decision: the compiler names each renderer. Rejected: the configured path
+as the graph name, because the graph then has no renderer with that name, and
+the documents lose its CSS.
 
 ## Related Docs
 
