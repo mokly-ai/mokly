@@ -1,4 +1,8 @@
-import type { CatalogueReadModel, DetailSource } from "@mokly/viewer";
+import type {
+  CatalogueReadModel,
+  DetailSource,
+  ViewerLiveStart,
+} from "@mokly/viewer";
 
 import type { Project, Publication } from "../../api/types";
 import { accessOpen, useCatalogueAccess } from "../../viewer/access";
@@ -26,6 +30,8 @@ export interface ViewerCatalogue {
   index?: CatalogueReadModel;
   /** The reader of the shown screens' entry details, beside `index`. */
   detail?: DetailSource;
+  /** The start of live screens, which the package gets over stored screens. */
+  liveStart?: ViewerLiveStart;
 }
 
 /** `screens` once the stage's own rule says that it shows them. */
@@ -89,14 +95,25 @@ function usePublishedCatalogue(
   };
 }
 
+/**
+ * The catalogue of the stage. Live screens over stored screens keep the
+ * stored catalogue on the stage until their access is granted; a refused or
+ * blocked access, or a version failure, keeps the stored screens and fails
+ * the live start, whose Try again exchanges a new grant and starts again.
+ */
 export function useViewerCatalogue(
   project: Project,
   entry: ViewerEntry,
   holdReady: boolean,
+  liveStart?: ViewerLiveStart,
 ): ViewerCatalogue {
   const stage = entry.kind === "agent-branch" ? entry.stage : entry;
   const publication =
-    stage.kind === "publication" ? stage.publication : undefined;
+    stage.kind === "publication"
+      ? stage.publication
+      : entry.kind === "view-sandbox"
+        ? entry.stored
+        : undefined;
   const sandbox =
     entry.kind === "agent-branch" && stage.kind === "live"
       ? { branchId: entry.branch.id }
@@ -111,14 +128,29 @@ export function useViewerCatalogue(
       ? state
       : undefined;
   const liveCatalogue = useLiveCatalogue(granted);
-  if (sandbox === undefined) {
+  const stored = entry.kind === "view-sandbox" ? entry.stored : undefined;
+  if (sandbox === undefined || (stored && !granted)) {
     const hosted = published.hosted;
+    const failed = state.status === "refused" || state.status === "blocked";
     return {
       ...published,
       publication,
       ...(hosted?.kind === "publication"
         ? { index: hosted.index, detail: hosted.detail }
         : {}),
+      ...(stored && (failed || failure)
+        ? {
+            liveStart: {
+              state: "failed",
+              start: () => {
+                retry();
+                liveStart?.start();
+              },
+            },
+          }
+        : liveStart
+          ? { liveStart }
+          : {}),
     };
   }
 

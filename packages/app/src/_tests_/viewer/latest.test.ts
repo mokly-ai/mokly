@@ -75,7 +75,7 @@ test("the newest commit is the observed head, and its publication, its build or 
     [
       "a running build of an older commit",
       reads(at({ newestBuild: summary({ headSha: shown, state: "running" }) })),
-      { sha: head, readiness: "unstarted" },
+      { sha: head, readiness: "live" },
     ],
     [
       "a closed pull request",

@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import type { ViewerLiveStart } from "@mokly/viewer";
 
 import type { PullRequest } from "../api/types";
 import { getAgentBranch } from "../data/agent-branches";
@@ -24,8 +26,15 @@ import { useSettled } from "../data/use-settled";
 
 import { resolveEntry } from "./entry";
 import type { EntryReads, ViewerAddress, ViewerEntry } from "./entry";
+import {
+  propEditLiveStart,
+  storedCommit,
+  storedCommitKey,
+} from "./prop-edit-start";
+import { usePublishedWhileStarting } from "./start-card-publication";
 import { useAgentStage } from "./use-agent-stage";
 import { useViewSandbox } from "./use-view-sandbox";
+import type { ViewSandboxStage } from "./view-sandbox";
 
 const apiReads: EntryReads = {
   getAgentBranch,
@@ -94,7 +103,10 @@ function decidedEntry(
  * it read one: the entry waits for that read rather than listing the same rows
  * again. A reference that shows its view sandbox starts and follows it here:
  * `repositoryConnected` says whether it can start, and `noticed` whether the
- * project's socket admits the reader.
+ * project's socket admits the reader. On the stored screens of a commit, a
+ * reader who `canStartLive` gets a live start, which starts the view sandbox
+ * pinned to that commit at the first prop edit; its live screens then show
+ * as a view sandbox over the stored screens, and the address stays.
  */
 export function useViewerEntry(
   address: ViewerAddress,
@@ -102,10 +114,14 @@ export function useViewerEntry(
   pullRequests: Resource<PagedItems<PullRequest>> | undefined,
   repositoryConnected: boolean,
   noticed: boolean,
+  canStartLive: boolean,
 ): {
   entry: ViewerEntry;
   reload: () => void;
   onLatest?: () => void;
+  liveStart?: ViewerLiveStart;
+  /** The prop edit's view sandbox while it starts behind the stored screens. */
+  behind?: ViewSandboxStage;
 } {
   const routePulls = useSettled(pullRequests);
   const { projectId } = address;
@@ -129,16 +145,28 @@ export function useViewerEntry(
     address.publishingAllowed,
     apiReads,
   );
+  const stored = canStartLive ? storedCommit(first, address.ref) : undefined;
+  const storedKey = stored ? storedCommitKey(stored) : undefined;
+  const [requested, setRequested] = useState<string>();
+  const asked = stored !== undefined && requested === storedKey;
+  const visit =
+    first.kind === "view-sandbox" ? first : asked ? stored : undefined;
   const view = useViewSandbox(
-    first.kind === "view-sandbox"
-      ? {
-          projectId,
-          reference: first.reference,
-          commit: first.commit,
-          repositoryConnected,
-          noticed,
-        }
-      : undefined,
+    visit && {
+      projectId,
+      reference: visit.reference,
+      commit: visit.commit,
+      repositoryConnected,
+      noticed,
+      stored: asked,
+    },
+  );
+  const startLive = useCallback(() => setRequested(storedKey), [storedKey]);
+  usePublishedWhileStarting(
+    projectId,
+    first.kind === "view-sandbox" ? view.stage : undefined,
+    first.kind === "view-sandbox" ? first.commit : null,
+    reloadEntry,
   );
   const invalidate = useInvalidateResources();
   const latest = useRef({ address, key, pullRequests });
@@ -184,6 +212,23 @@ export function useViewerEntry(
   const shown: ViewerEntry =
     first.kind === "view-sandbox"
       ? { ...first, sandbox: view.stage, onRetry: view.retry }
-      : (entry ?? first);
-  return { entry: shown, reload, onLatest };
+      : asked && stored && view.stage.kind === "live"
+        ? {
+            kind: "view-sandbox",
+            reference: stored.reference,
+            commit: stored.commit,
+            sandbox: view.stage,
+            onRetry: view.retry,
+            stored: stored.publication,
+          }
+        : (entry ?? first);
+  const liveStart =
+    stored &&
+    propEditLiveStart(asked ? view.stage : undefined, {
+      start: startLive,
+      retry: view.retry,
+    });
+  const behind =
+    asked && view.stage.kind === "starting" ? view.stage : undefined;
+  return { entry: shown, reload, onLatest, liveStart, behind };
 }

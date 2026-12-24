@@ -21,14 +21,26 @@ export type ViewSandboxStage =
   /** The workspace's session minutes are spent. */
   | { kind: "minutes"; spent: Spent };
 
-/** Whether serve is ready on the online link of a sandbox that starts or runs. */
+/**
+ * Whether the live screens can show: the sandbox runs, which a view sandbox
+ * does only after its install, and serve is ready on its online link. Serve
+ * can be ready before the install from the CLI of the template; Connect then
+ * selects the CLI of the checkout again and replaces serve once when it
+ * differs. No field of the read says that this selection ended, so the
+ * install's end is the latest fact that the read gives.
+ */
 function serveReady({ sandbox }: ViewSandbox): boolean {
   const { state, link } = sandbox;
-  return (
-    (state === "starting" || state === "running") &&
-    link?.online === true &&
-    link.serve === "ready"
-  );
+  return state === "running" && link?.online === true && link.serve === "ready";
+}
+
+/**
+ * Whether live screens that show stay: the sandbox still runs and serve has
+ * not stopped. Serve that starts again replaces itself after the CLI
+ * selection, and an offline link comes back within about 90 seconds.
+ */
+function staysLive({ sandbox }: ViewSandbox): boolean {
+  return sandbox.state === "running" && sandbox.link?.serve !== "stopped";
 }
 
 /**
@@ -36,16 +48,24 @@ function serveReady({ sandbox }: ViewSandbox): boolean {
  * serve is ready, and they stay while the link of a running sandbox is
  * offline, because it comes back within about 90 seconds. A paused sandbox
  * waits for its resume, which the start route gives, and a lost one shows the
- * failed card, whose Try again starts it again.
+ * failed card, whose Try again starts it again. Over stored screens, `stored`
+ * live screens whose serve stops or whose sandbox stops running fail, so the
+ * stage shows the stored screens again and Props offers Try again.
  */
 export function viewSandboxStage(
   answer: ViewSandbox,
   shown?: ViewSandboxStage,
+  stored = false,
 ): ViewSandboxStage {
   if (serveReady(answer)) return { kind: "live", sandbox: answer };
   const { state } = answer.sandbox;
-  if (shown?.kind === "live" && state === "running") {
-    return { kind: "live", sandbox: answer };
+  if (shown?.kind === "live") {
+    if (stored) {
+      return staysLive(answer)
+        ? { kind: "live", sandbox: answer }
+        : { kind: "failed" };
+    }
+    if (state === "running") return { kind: "live", sandbox: answer };
   }
   if (state === "lost") return { kind: "failed" };
   return { kind: "starting", sandbox: answer };

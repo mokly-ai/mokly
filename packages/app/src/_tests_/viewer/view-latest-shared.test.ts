@@ -45,6 +45,7 @@ test("View latest follows the address's branch when another branch uploaded the 
       { kind: "publication", publication: shown },
       { ref: { kind: "branch", name: "main" }, viewSandbox: false },
       { follow: () => undefined, reload: () => undefined },
+      false,
     ),
   );
   t.after(unmount);
@@ -54,7 +55,7 @@ test("View latest follows the address's branch when another branch uploaded the 
       await new Promise((resolve) => setImmediate(resolve));
     });
 
-  const offer = () => result.current;
+  const offer = () => result.current.offer;
   await poll();
   assert.equal(offer(), undefined);
 

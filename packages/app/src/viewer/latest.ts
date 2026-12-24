@@ -11,8 +11,12 @@ import { referencePath } from "../navigation/paths";
 
 import { buildActive, buildFailed } from "./build-state";
 import type { ViewerAddress, ViewerEntry } from "./entry";
+import { useHeadSandbox } from "./latest-head";
+import type { HeadSandbox } from "./latest-head";
+import { readerCanStartLive } from "./live-eligibility";
 import type { ReferenceRow } from "./reference-stage";
 import { closedState, fromFork, refOf } from "./resolution";
+import { stageCommit } from "./stage-commit";
 
 /**
  * How often the viewer asks whether this reference has a newer commit. One
@@ -31,13 +35,12 @@ function visible(): boolean {
 /**
  * The newest commit of a reference, which the stage does not show, and how
  * far it is from showing: its publication is ready, its build is queued or
- * runs, its build failed or its reference can have no view sandbox, or
- * nothing gets it ready yet. Getting such a commit ready behind the stage,
- * with its view sandbox, is Milestone 7 of the commit-keyed viewer plan.
+ * runs, its build failed or its reference can have no view sandbox, or only
+ * its view sandbox, which `latest-head.ts` starts, gets it ready.
  */
 export interface NewestCommit {
   sha: string;
-  readiness: "ready" | "building" | "failed" | "unstarted";
+  readiness: "ready" | "building" | "failed" | "live";
 }
 
 /** The reads of the newest commit, which a test replaces. */
@@ -99,7 +102,7 @@ export async function readNewestCommit(
   if (build && buildActive(build.state)) return { sha, readiness: "building" };
   if (build && buildFailed(build.state)) return { sha, readiness: "failed" };
   if (closedState(row) || fromFork(row)) return { sha, readiness: "failed" };
-  return { sha, readiness: "unstarted" };
+  return { sha, readiness: "live" };
 }
 
 /**
@@ -167,28 +170,41 @@ export interface LatestOffer {
   open?: () => void;
 }
 
-/** The commit of the stored screens, or of the view sandbox of one commit. */
-function stageCommit(entry: ViewerEntry): string | undefined {
-  if (entry.kind === "publication")
-    return entry.publication.state === "ready"
-      ? (entry.publication.headSha ?? undefined)
-      : undefined;
-  if (entry.kind === "view-sandbox") return entry.commit ?? undefined;
-  return undefined;
+/**
+ * The commit that the offer compares with the head: that of the screens on
+ * the stage, stored or of a pinned view sandbox. A view sandbox of the head
+ * follows each push itself, and a stage with no screens offers nothing.
+ */
+function comparedCommit(entry: ViewerEntry): string | undefined {
+  if (entry.kind === "view-sandbox" && entry.commit === null) return undefined;
+  if (entry.kind === "publication" && entry.publication.state !== "ready")
+    return undefined;
+  if (entry.kind !== "publication" && entry.kind !== "view-sandbox")
+    return undefined;
+  return stageCommit(entry, undefined);
+}
+
+/** The offer of the newest commit and the view sandbox that gets it ready. */
+export interface ViewLatest {
+  offer?: LatestOffer;
+  /** The head's view sandbox behind the stage, once it started. */
+  head?: HeadSandbox;
 }
 
 /**
  * The offer of the reference's newest commit, as `viewer-chrome-live-stage.md`
  * gives it under "The newest commit". `address` holds the reference that the
  * viewer shows, which a project address does not name itself, and the commit
- * that the address names. A ready commit opens in place at the project's or
- * the reference's own address, which resolves it again and keeps the
- * selection, and an address at one commit opens the reference's own address.
- * A commit that could not get ready opens at its own commit address, whose
- * stage says why. A reader whom the deployment, the repository or the plan
- * gives no view sandbox finds that it could not get ready. Until the viewer gets the head ready behind the stage, a head that
- * nothing gets ready is offered as ready, and opens at its own commit
- * address, whose stage starts its live screens.
+ * that the address names. A ready publication opens in place at the
+ * project's or the reference's own address, which resolves it again and
+ * keeps the selection, and an address at one commit opens the reference's
+ * own address. A head that only its view sandbox gets ready starts that
+ * sandbox behind the stage, pinned to the head, and is getting ready until
+ * its live screens are ready. Its View latest, and that of a commit that
+ * could not get ready, opens the commit's own address, whose stage shows its
+ * running view sandbox or says why. A reader whom the deployment, the
+ * repository or the plan gives no view sandbox finds that it could not get
+ * ready. `noticed` says whether the project's socket admits the reader.
  */
 export function useViewLatest(
   project: Pick<
@@ -202,43 +218,67 @@ export function useViewLatest(
   entry: ViewerEntry,
   address: Pick<ViewerAddress, "ref" | "commit" | "viewSandbox">,
   actions: { follow: (href: string) => void; reload: () => void },
-): LatestOffer | undefined {
+  noticed: boolean,
+): ViewLatest {
   const { ref: shownRef, commit } = address;
-  const startable =
-    address.viewSandbox !== false &&
-    project.repositoryConnected &&
-    project.publishingAllowed;
+  const startable = readerCanStartLive(address.viewSandbox, project);
   const publication =
     entry.kind === "publication" ? entry.publication : undefined;
   const ref = shownRef ?? (publication ? refOf(publication) : undefined);
   const newest = useNewestCommit({
     projectId: project.id,
-    shown: stageCommit(entry),
+    shown: comparedCommit(entry),
     branch: ref?.kind === "branch" ? ref.name : undefined,
     pullRequest: ref?.kind === "pull-request" ? ref.number : undefined,
   });
-  if (!newest || !ref) return undefined;
+  const head = useHeadSandbox({
+    projectId: project.id,
+    reference: ref,
+    sha: newest?.readiness === "live" && startable ? newest.sha : undefined,
+    noticed,
+  });
+  if (!newest || !ref) return {};
   const { workspaceSlug, slug } = project;
   const sha = newest.sha.slice(0, 7);
   const openCommit = () =>
     actions.follow(referencePath(workspaceSlug, slug, ref, newest.sha));
   switch (newest.readiness) {
     case "building":
-      return { sha, state: "waiting" };
+      return { offer: { sha, state: "waiting" } };
     case "failed":
-      return { sha, state: "failed", open: openCommit };
-    case "unstarted":
-      return startable
-        ? { sha, state: "ready", open: openCommit }
-        : { sha, state: "failed", open: openCommit };
+      return { offer: { sha, state: "failed", open: openCommit } };
+    case "live":
+      return {
+        offer: { sha, ...headOffer(startable, head), open: openCommit },
+        ...(head ? { head } : {}),
+      };
     case "ready":
       return {
-        sha,
-        state: "ready",
-        open:
-          shownRef && commit === undefined
-            ? actions.reload
-            : () => actions.follow(referencePath(workspaceSlug, slug, ref)),
+        offer: {
+          sha,
+          state: "ready",
+          open:
+            shownRef && commit === undefined
+              ? actions.reload
+              : () => actions.follow(referencePath(workspaceSlug, slug, ref)),
+        },
       };
   }
+}
+
+/**
+ * How far the head's view sandbox got it ready: getting ready until its live
+ * screens are ready once, and could not get ready after a failed or refused
+ * start, or for a reader who can have no view sandbox.
+ */
+function headOffer(
+  startable: boolean,
+  head: HeadSandbox | undefined,
+): Pick<LatestOffer, "state"> {
+  if (!startable) return { state: "failed" };
+  if (head?.ready) return { state: "ready" };
+  const kind = head?.stage.kind ?? "starting";
+  return {
+    state: kind === "starting" || kind === "live" ? "waiting" : "failed",
+  };
 }

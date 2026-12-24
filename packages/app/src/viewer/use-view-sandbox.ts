@@ -30,6 +30,17 @@ export interface ViewSandboxVisit {
    * follows the sandbox by its reads alone.
    */
   noticed: boolean;
+  /**
+   * Whether the reader's stored screens of the commit stay under the live
+   * screens, so that a serve that stops shows them again.
+   */
+  stored?: boolean;
+  /**
+   * Whether the sandbox gets a commit ready behind the stage: the start
+   * route is called once, a paused sandbox is not resumed, and no reader is
+   * reported, because the stage does not show it.
+   */
+  behind?: boolean;
 }
 
 const starting: ViewSandboxStage = { kind: "starting" };
@@ -57,10 +68,12 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
   const commit = visit?.commit ?? null;
   const connected = visit?.repositoryConnected ?? true;
   const noticed = visit?.noticed ?? false;
+  const stored = visit?.stored ?? false;
+  const behind = visit?.behind ?? false;
   const key =
     ref === undefined
       ? ""
-      : `${projectId}|${ref.kind === "branch" ? ref.name : ref.number}|${commit}|${attempt}`;
+      : `${projectId}|${ref.kind === "branch" ? ref.name : ref.number}|${commit}|${attempt}|${stored}|${behind}`;
   const reference = useRef(ref);
   reference.current = ref;
 
@@ -103,13 +116,13 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
         const answer = await load();
         if (stopped) return;
         id = answer.id;
-        show(viewSandboxStage(answer, shown));
+        show(viewSandboxStage(answer, shown, stored));
       } catch (caught) {
         if (stopped) return;
         if (id === undefined) show(refusedStage(caught));
       } finally {
         reading = false;
-        if (!stopped && !started && needsResume(shown)) void start();
+        if (!stopped && !started && !behind && needsResume(shown)) void start();
         else schedule();
       }
     }
@@ -155,14 +168,15 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       document.removeEventListener("visibilitychange", visibilityChanged);
       leave?.();
     };
-  }, [key, projectId, connected, noticed, commit]);
+  }, [key, projectId, connected, noticed, commit, stored, behind]);
 
   const stage: ViewSandboxStage = !connected
     ? { kind: "repository" }
     : held?.key === key
       ? held.stage
       : starting;
-  const liveId = stage.kind === "live" ? stage.sandbox.id : undefined;
+  const liveId =
+    stage.kind === "live" && !behind ? stage.sandbox.id : undefined;
   useEffect(() => {
     if (projectId === undefined || liveId === undefined) return;
     return watchAgentBranchReader({
