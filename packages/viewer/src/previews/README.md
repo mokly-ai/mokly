@@ -14,7 +14,8 @@ entry's detail, `entries/{path}.json`, for a screen, and
 route's held detail after the shell accepts its fence. It never fetches that
 detail again. Pages and documents use `readCatalogueResponse` to fetch their
 metadata. The response consumer runs the checks and reads the body. The
-helper cancels an unread body after the consumer returns or throws.
+helper cancels an unread body after the consumer returns or throws, and it
+does not wait for the cancel.
 `fetchJson` checks the response inside the metadata consumer.
 Pages use the light
 `snapshotDocumentPath`, and Markdown documents use each historical scheme.

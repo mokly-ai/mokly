@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 
+import { usageRow } from "./panel_parts.js";
 import { staticRequests } from "./static_delivery_assertions.js";
 import { test } from "./static_test.js";
 import {
@@ -10,7 +11,6 @@ import {
   expectFrameSource,
   NARROW_WINDOW,
   openUsage,
-  usageRow,
   openPanelTab,
   openPropsTab,
 } from "./workspace_actions.js";

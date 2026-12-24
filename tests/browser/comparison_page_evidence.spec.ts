@@ -40,10 +40,10 @@ import {
   navRow,
 } from "./comparison_ui.js";
 import { inspectHead, inspectStatus, inspectTitle } from "./inspect_head.js";
+import { framesToggle, usageTitles } from "./panel_parts.js";
 import {
   DOCUMENT_FRAME,
   openUsage,
-  usageTitles,
   openPanelTab,
 } from "./workspace_actions.js";
 
@@ -100,7 +100,7 @@ test.describe("desktop whole-page evidence", () => {
     await awaitRoutedDetail(page, HANDBOOK);
     // A page has no compare, no comparison band and no Frames filter.
     await expect(compareStage(page)).toHaveCount(0);
-    await expect(page.locator("[data-frames-toggle]")).toHaveCount(0);
+    await expect(framesToggle(page)).toHaveCount(0);
     await expectNoComparison(page);
     await expect(evidence.locator("h3")).toHaveText(["Comparison details"]);
     await expect(

@@ -6,10 +6,13 @@ use std::path::Path;
 use tempfile::TempDir;
 
 mod changes_support;
+#[path = "changes_support/file_links.rs"]
+mod file_links;
 #[path = "changes_support/links.rs"]
 mod links;
 
 use changes_support::{base, run, run_configured, run_with_environment, write};
+use file_links::link_file;
 use links::link_directory;
 
 const THEME_CONFIG: &str = r#"{"review":{"base":"fixture-base"},"postcss":"postcss.mjs","stylesheets":[{"match":"**","stylesheets":["style.css"]}],"moduleResolution":{"sourcePackages":{"fixture-theme":{"esm":"source"}}}}"#;
@@ -72,12 +75,10 @@ fn postcss_computed_require_warns_for_an_ignored_link_to_a_tracked_file() {
     );
     let path = root.path();
     fs::create_dir(path.join("generated")).unwrap();
-    let target = path.join("tracked/real.cjs");
-    let link = path.join("generated/link.cjs");
-    #[cfg(unix)]
-    std::os::unix::fs::symlink(target, link).unwrap();
-    #[cfg(windows)]
-    std::os::windows::fs::symlink_file(target, link).unwrap();
+    link_file(
+        &path.join("tracked/real.cjs"),
+        &path.join("generated/link.cjs"),
+    );
     write(
         path,
         "postcss.mjs",

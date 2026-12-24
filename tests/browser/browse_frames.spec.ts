@@ -9,6 +9,7 @@ import {
 } from "./browse_assertions.js";
 import { test } from "./browser_test.js";
 import { searchCatalogue } from "./catalogue_search.js";
+import { framesToggle } from "./panel_parts.js";
 import {
   useCaseStep,
   useCaseStepFrame,
@@ -32,10 +33,8 @@ test("the Frames filter's viewport toggles keep one column of canvas frames", as
   // full page load.
   const filter = page.getByRole("group", { name: "Frames" });
   await expect(filter).toBeVisible();
-  for (const name of ["mobile", "desktop"])
-    await expect(
-      filter.locator(`[data-frames-toggle="${name}"]`),
-    ).toBeChecked();
+  for (const name of ["mobile", "desktop"] as const)
+    await expect(framesToggle(filter, name)).toBeChecked();
   const frames = (viewport: "desktop" | "mobile") => [
     page.locator(canvasFrame(viewport, "light")),
     page.locator(canvasFrame(viewport, "dark")),

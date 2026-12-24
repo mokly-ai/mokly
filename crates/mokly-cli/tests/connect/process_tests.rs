@@ -6,6 +6,8 @@ use std::ffi::OsStr;
 #[cfg(target_os = "linux")]
 use std::fs;
 #[cfg(target_os = "linux")]
+use std::io::ErrorKind;
+#[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
 #[cfg(target_os = "linux")]
 use std::path::Path;
@@ -77,6 +79,8 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             lines.push(line);
         }
         #[cfg(target_os = "linux")]
+        check_private_memory(child.id());
+        #[cfg(target_os = "linux")]
         check_serve_child(
             checkout.path(),
             child.id(),
@@ -144,6 +148,22 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
         assert!(matching_processes(checkout.path()).is_empty());
     })
     .await;
+}
+
+/// Connect holds its code in its start environment and the link token in its memory.
+/// This process runs as the same user and is an ancestor, so Yama does not refuse it.
+#[cfg(target_os = "linux")]
+fn check_private_memory(connect: u32) {
+    let opened = ["environ", "mem"].map(|name| {
+        fs::File::open(format!("/proc/{connect}/{name}"))
+            .map(|_| name)
+            .map_err(|error| error.kind())
+    });
+    assert_eq!(
+        opened,
+        [Err(ErrorKind::PermissionDenied); 2],
+        "another process of the user must not open the environment or the memory of Connect"
+    );
 }
 
 #[cfg(target_os = "linux")]

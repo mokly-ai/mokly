@@ -26,6 +26,10 @@ fn arena_sink_preserves_html5_moves_namespaces_and_template_contents() {
             "<svg><foreignObject><p>HTML</p></foreignObject></svg>",
         ),
         (
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xml:lang=\"en\" :xmlns=\"literal\"></svg>",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xml:lang=\"en\" :xmlns=\"literal\"></svg>",
+        ),
+        (
             "<math><annotation-xml encoding=\"text/html\"><div>HTML</div></annotation-xml></math>",
             "<math><annotation-xml encoding=\"text/html\"><div>HTML</div></annotation-xml></math>",
         ),

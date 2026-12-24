@@ -12,6 +12,7 @@ pub mod exchange;
 pub mod hints;
 pub mod http;
 pub mod identity;
+pub mod jumps;
 pub mod plan;
 pub mod redaction;
 mod retry;

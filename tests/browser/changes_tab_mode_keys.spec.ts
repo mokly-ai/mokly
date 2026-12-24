@@ -10,11 +10,11 @@
 import { expect, type Page } from "@playwright/test";
 
 import { openSearch } from "./catalogue_search.js";
-import { changesPanel } from "./changes_tab_ui.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import { comparisonFrames, type modeButton } from "./comparison_ui.js";
 import { passRenderingUpdates } from "./page_settling.js";
 import { openPanelTab } from "./panel_actions.js";
+import { changesPanel } from "./panel_parts.js";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 

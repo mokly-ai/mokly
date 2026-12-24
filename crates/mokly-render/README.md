@@ -623,7 +623,8 @@ view after the edit and counts real process starts and hello calls.
   result and of its failure memo from the context and a digest of the whole
   sidecar request, so the module of the root keys the result. A module that
   fails to load names the `postcss` setting of the first part with that
-  module.
+  module. [`src/postcss_imports.rs`](./src/postcss_imports.rs) gives the
+  plugins the source path of each import that the workspace source rule maps.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a
   generation. A CSS Module that no root reaches takes the owner part rule with

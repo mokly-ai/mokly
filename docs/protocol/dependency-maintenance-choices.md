@@ -39,12 +39,10 @@ needed and how to write it.
   it breaks these parents.
 
 - Hoisted `plist` 3.1.0 serves `app-builder-lib`, `@electron/osx-sign`,
-  `@electron/universal`, and Expo's `simple-plist`. GHSA-rwwr-mcmf-whxp names
-  the binary property-list parser, and `plist` 3.1.0 has no binary parser.
-  One private-app exception covers this location. An override to `plist` 5
+  `@electron/universal`, and Expo's `simple-plist`. No current advisory affects
+  `plist` 3.1.0, so this location needs no exception. An override to `plist` 5
   was rejected because `plist` 5 is ESM only and every parent requires
-  `plist` 3. Remove the record when every parent accepts a fixed release or
-  the install disappears.
+  `plist` 3.
 
 - Hoisted `minimatch` 10.2.6 serves Expo fingerprinting, the Expo `glob` 13
   copies, `app-builder-lib`, and `eslint-plugin-import-x` 4.17.1. None of them

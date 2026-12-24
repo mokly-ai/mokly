@@ -102,7 +102,6 @@ export async function importPostcssModule(
     path.dirname(file),
   ).packageImports();
   for (const input of modules) {
-    if (input === file && entry.kind === "configured") continue;
     const byPackage =
       packages.has(input) ||
       (input === file &&

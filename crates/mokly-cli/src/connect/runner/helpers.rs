@@ -1,9 +1,9 @@
 //! Share the argument lists used to start and dispatch the runner helpers.
 
 use std::ffi::{OsStr, OsString};
-use std::path::{Path, PathBuf};
 #[cfg(target_os = "linux")]
-use std::process;
+use std::os::unix::fs::symlink;
+use std::path::{Path, PathBuf};
 
 use runner_core::HelperCommands;
 
@@ -11,12 +11,21 @@ use runner_core::HelperCommands;
 /// arguments follow them.
 pub(super) const GH_ARGS: [&str; 3] = ["connect", "--runner-helper", "gh"];
 
-/// Find one executable path for the MCP file and the runner helpers.
-pub(super) fn launch_path(executable: &Path) -> PathBuf {
+/// Prepare the one executable path of a run for the MCP file and the runner helpers.
+///
+/// The MCP file holds only Unicode paths. On Linux, a link in `run_folder` stands for
+/// any other path. A path under `/proc/{pid}` cannot, because Connect is not dumpable,
+/// so no other process can follow its `exe` link.
+pub(super) fn launch_path(executable: &Path, run_folder: &Path) -> PathBuf {
     #[cfg(target_os = "linux")]
     if executable.to_str().is_none() {
-        return PathBuf::from(format!("/proc/{}/exe", process::id()));
+        let link = run_folder.join("mokly");
+        if symlink(executable, &link).is_ok() {
+            return link;
+        }
     }
+    #[cfg(not(target_os = "linux"))]
+    let _ = run_folder;
     executable.to_owned()
 }
 

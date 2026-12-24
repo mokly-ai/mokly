@@ -20,6 +20,8 @@ import {
   CHANGED_REASONS,
   CHANGED_SECTION,
   changesSection,
+  mountTwoPages,
+  NEXT_PAGE,
   published,
   publishedDetails,
   publishedIndex,
@@ -28,6 +30,7 @@ import {
   status,
 } from "./page_evidence_fixture.js";
 import { movedEntry } from "./published_entries_fixture.js";
+import { registerShellDocument } from "./refresh_shell_fixture.js";
 import { standaloneMarkup, storeMarkup } from "./shell_markup.js";
 
 const { model: fixture } = componentWorkspaceFixture();
@@ -162,4 +165,16 @@ test("the standalone shell renders the page evidence of the held detail in the C
   assert.deepEqual(status(html), ["Changed", "Changed", "Changed"]);
   assert.equal(html.split(CHANGED_SECTION).length, 2);
   assert.equal(changesSection(html), CHANGED_SECTION);
+});
+
+test("each page starts the card of a stylesheet that both pages list by the open rule", async (t) => {
+  registerShellDocument(t);
+  const pages = await mountTwoPages();
+  assert.equal(pages.card().open, true);
+  pages.card().open = false;
+  // The same page renders again, and keeps the reader's choice.
+  await pages.open("guide");
+  assert.equal(pages.card().open, false);
+  await pages.open(NEXT_PAGE);
+  assert.equal(pages.card().open, true);
 });

@@ -20,7 +20,9 @@ pub enum FileKind {
     Directory,
     /// Symbolic link, never traversed below a root.
     Symlink,
-    /// Socket, device, or another non-source node.
+    /// Another repository's commit in a Git tree. A checkout holds it as a folder.
+    Submodule,
+    /// FIFO, socket, device, or another non-source node.
     Other,
 }
 

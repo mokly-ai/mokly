@@ -25,6 +25,7 @@ use crate::key::{NodeKind, key};
 use crate::policy::{FilePolicy, PublicPolicy};
 use crate::route_inventory::RouteInventory;
 use crate::session::{Session, SessionInput};
+use crate::source_aliases;
 use crate::stylesheet_text::StylesheetTexts;
 use crate::types::{RenderGeneration, RenderGraph, ResourcePlan};
 use crate::workers::{RenderWorkers, check_cancelled};
@@ -99,6 +100,7 @@ impl Graph {
         let mut names = RouteInventory::default();
         let mut module_names = ModuleNames::default();
         let mut resources: BTreeMap<String, ResourcePlan> = BTreeMap::new();
+        let mut stylesheet_sources = Vec::new();
         let mut imported_by = BTreeMap::new();
         let mut plugin_inputs = BTreeMap::new();
         let mut directories = BTreeSet::new();
@@ -173,7 +175,7 @@ impl Graph {
                     }),
             );
             stylesheet_jobs::register_assets(&root, bundle.assets, &mut names, &mut resources)?;
-            catalogue.model.sources.extend(
+            stylesheet_sources.extend(
                 bundle
                     .inputs
                     .into_keys()
@@ -212,11 +214,11 @@ impl Graph {
             &mut resources,
             &mut imported_by,
         )?;
-        catalogue
-            .model
-            .sources
-            .sort_by(|left, right| compare_utf16(left, right));
-        catalogue.model.sources.dedup();
+        let sources = &mut catalogue.model.sources;
+        source_aliases::list(self.tree.as_ref(), &config.repo_root, sources);
+        sources.extend(stylesheet_sources);
+        sources.sort_by(|left, right| compare_utf16(left, right));
+        sources.dedup();
         let (rebuild, reload) =
             watch_rules::inputs(&config, self.tree.as_ref(), &catalogue.model.sources)?;
         let config_key = if rebuild.is_empty() {
@@ -245,7 +247,8 @@ impl Graph {
             &catalogue.model.sources,
             imported_by,
             output,
-        )?;
+        )?
+        .with_document_resources(&catalogue.model.entries);
         policy.plugin_inputs = plugin_inputs;
         for path in local_roots {
             if let Err(reason) = policy.stylesheet_input(&path, !private_before.contains(&path)) {
