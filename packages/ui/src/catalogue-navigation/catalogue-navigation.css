@@ -30,26 +30,16 @@
   letter-spacing: -0.005em;
 }
 
-.mbk-nav-collapse {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--chrome-muted);
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0;
-  cursor: pointer;
-}
-
-/* The head's controls. The search's toggle ends them, and its box reaches
-   into the head's padding, so its glyph ends where the filter does. */
+/* The head's icon controls. The box of the last one reaches into the head's
+   padding, so its glyph ends where the filter does. */
 .mbk-nav-tools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
+  margin-right: -7px;
 }
 
+.mbk-nav-collapse,
 .mbk-search-toggle {
   display: inline-flex;
   align-items: center;
@@ -57,7 +47,6 @@
   flex: none;
   width: 28px;
   height: 28px;
-  margin-right: -7px;
   padding: 0;
   border: 0;
   border-radius: 7px;
@@ -75,11 +64,13 @@
 
 /* The pointer and the hover fill mark a link or a button. The picture of a
    static depiction acts on nothing, so it keeps the resting look. */
+.mbk-nav-collapse:is(a, button),
 .mbk-search-toggle:is(a, button),
 .mbk-search-close:is(a, button) {
   cursor: pointer;
 }
 
+.mbk-nav-collapse:is(a, button):hover,
 .mbk-search-toggle:is(a, button):not(.open):hover {
   background-color: var(--chrome-hover);
 }
@@ -196,13 +187,17 @@
 }
 
 /* Below the breakpoint the column stands in a sheet for a finger, so the
-   search's controls are larger. The toggle's fill keeps its 28px, and the
-   6px of padding around it takes the finger. */
+   head's and the search's controls are larger. The fill of a head control
+   keeps its 28px, and the 6px of padding around it takes the finger. */
 @media (width < 56.25rem) {
+  .mbk-nav-tools {
+    margin-right: -6px;
+  }
+
+  .mbk-nav-collapse,
   .mbk-search-toggle {
     width: 40px;
     height: 40px;
-    margin-right: -6px;
     padding: 6px;
     border-radius: 13px;
     background-clip: content-box;
@@ -262,15 +257,12 @@
   box-shadow: var(--mbk-focus-glow-inset), var(--chrome-shadow-soft);
 }
 
-/* A static depiction draws Collapse all as text and a filter as a link or
-   text. Each takes the line box that a button has by default, and text acts
-   on nothing. */
-span.mbk-nav-collapse,
+/* A static depiction draws a filter as a link or text. Each takes the line
+   box that a button has by default, and text acts on nothing. */
 .mbk-nav-filter > :is(a, span) {
   line-height: normal;
 }
 
-span.mbk-nav-collapse,
 span.mbk-nav-filter-opt {
   cursor: default;
 }

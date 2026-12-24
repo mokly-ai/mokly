@@ -18,6 +18,7 @@ import {
 import { CanvasIcon } from "../icons/canvas-icons.js";
 import type { KeyHints } from "../key-tooltip/key-tooltip.js";
 
+import { CollapseAll } from "./navigation-collapse.js";
 import { FilterGroup, StatusLine } from "./navigation-filter.js";
 import type {
   NavigationFilter,
@@ -144,7 +145,7 @@ export function CatalogueNavigation({
    * Whether Collapse all, the search's toggle and Close search, the filters
    * without an address, and the separator are controls, as they are by
    * default. A static depiction that runs no script sets `false`, which draws
-   * Collapse all and such a filter as text, and the separator and each search
+   * such a filter as text, and Collapse all, the separator and each search
    * control without an address as a picture of itself.
    */
   operable?: boolean;
@@ -187,21 +188,11 @@ export function CatalogueNavigation({
       <div className="mbk-nav-head mbk-reset">
         Catalogue
         <div className="mbk-nav-tools mbk-reset">
-          {operable ? (
-            <button
-              className="mbk-nav-collapse mbk-reset"
-              data-mokly-collapse=""
-              onClick={() => onCollapseAll?.()}
-              ref={collapseAllRef}
-              type="button"
-            >
-              Collapse all
-            </button>
-          ) : (
-            <span className="mbk-nav-collapse mbk-reset" data-mokly-collapse="">
-              Collapse all
-            </span>
-          )}
+          <CollapseAll
+            onCollapseAll={onCollapseAll}
+            operable={operable}
+            ref={collapseAllRef}
+          />
           {search ? (
             <SearchToggle
               onToggle={onToggle}

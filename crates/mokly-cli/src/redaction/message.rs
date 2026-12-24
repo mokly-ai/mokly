@@ -60,19 +60,22 @@ pub(super) enum Part {
     /// matches a secret that spans it, as the kind of the part in it.
     LeftOut(Box<Part>),
     /// Mokly's layout between the lines of one input: the indent of a later
-    /// line of a block. Only the [`fixed!`](mokly_model::fixed!) macro
+    /// line of a cause. Only the [`fixed!`](mokly_model::fixed!) macro
     /// builds it. It prints and hides as fixed text does, and a match reads
     /// it or leaves it out, so a secret that it splits matches.
     Layout(Fixed),
-    /// Input between a cause and its nested cause that the cause chain cuts,
-    /// such as `: `. It does not print, and [`Part::Break`] prints in its
-    /// place.
+    /// Input between two lines of the cause chain that the chain cuts, such
+    /// as `: `. It does not print. The text from the next [`Part::BreakStart`]
+    /// to its [`Part::BreakEnd`] prints in its place.
     Cut(String),
-    /// Mokly's layout between a cause and its nested cause, after each
-    /// [`Part::Cut`] of the same place. It prints and hides as fixed text
-    /// does. A match reads the break or the cut text before it, never both.
-    /// Without cut text, a match reads the break or leaves it out.
-    Break(Fixed),
+    /// The start of a break: all that prints between two lines of the text of
+    /// a failure. It prints and hides as fixed text does. A match reads the
+    /// break or the cut text before it, never both. Without cut text, a match
+    /// reads the break or leaves it out. A break can hold other breaks.
+    BreakStart(Fixed),
+    /// The end of the last break that started. It prints and hides as fixed
+    /// text does.
+    BreakEnd(Fixed),
 }
 
 impl Message {
@@ -145,26 +148,10 @@ impl Message {
         self
     }
 
-    /// Add Mokly's layout between the lines of one input: a string literal
-    /// that prints unchanged, as fixed text does. The redactor matches a
-    /// secret through it, and also across it as if it were not there. Only
-    /// [`Message::blocks`] adds it, before each later line of a block.
-    pub(super) fn layout(mut self, text: Fixed) -> Self {
-        self.parts.push(Part::Layout(text));
-        self
-    }
-
-    /// Add input between a cause and its nested cause that the cause chain
-    /// cuts. Only [`Message::blocks`] adds it, before a break.
-    pub(super) fn cut(mut self, text: String) -> Self {
-        self.parts.push(Part::Cut(text));
-        self
-    }
-
-    /// Add Mokly's layout between a cause and its nested cause. Only
-    /// [`Message::blocks`] adds it.
-    pub(super) fn layout_break(mut self, text: Fixed) -> Self {
-        self.parts.push(Part::Break(text));
+    /// Add a part of the layout of a cause chain. Only [`Message::chain`]
+    /// adds layout, cut text, and breaks.
+    pub(super) fn part(mut self, part: Part) -> Self {
+        self.parts.push(part);
         self
     }
 
@@ -214,7 +201,8 @@ impl Part {
     /// Return the text of the part.
     pub(super) fn text(&self) -> &str {
         match self {
-            Self::Fixed(text) | Self::Layout(text) | Self::Break(text) => text.as_str(),
+            Self::Fixed(text) | Self::Layout(text) => text.as_str(),
+            Self::BreakStart(text) | Self::BreakEnd(text) => text.as_str(),
             Self::Computed(text)
             | Self::Input(text)
             | Self::InputLines(text)
@@ -240,7 +228,8 @@ impl Part {
             | Self::Computed(_)
             | Self::EscapedLineFeed
             | Self::Layout(_)
-            | Self::Break(_) => false,
+            | Self::BreakStart(_)
+            | Self::BreakEnd(_) => false,
         }
     }
 
@@ -251,7 +240,11 @@ impl Part {
     /// and text that does not print writes nothing.
     pub(super) fn write(&self, character: char, output: &mut String) {
         match self {
-            Self::Fixed(_) | Self::Computed(_) | Self::Layout(_) | Self::Break(_) => {
+            Self::Fixed(_)
+            | Self::Computed(_)
+            | Self::Layout(_)
+            | Self::BreakStart(_)
+            | Self::BreakEnd(_) => {
                 output.push(character);
             }
             Self::InputLines(_) if character == '\n' => output.push(character),
@@ -285,7 +278,8 @@ impl fmt::Debug for Part {
             Self::LeftOut(part) => formatter.debug_tuple("LeftOut").field(part).finish(),
             Self::Layout(text) => formatter.debug_tuple("Layout").field(text).finish(),
             Self::Cut(_) => formatter.write_str("Cut(..)"),
-            Self::Break(text) => formatter.debug_tuple("Break").field(text).finish(),
+            Self::BreakStart(text) => formatter.debug_tuple("BreakStart").field(text).finish(),
+            Self::BreakEnd(text) => formatter.debug_tuple("BreakEnd").field(text).finish(),
         }
     }
 }
