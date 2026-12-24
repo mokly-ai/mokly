@@ -19,6 +19,7 @@ import {
   expectNoCompareModes,
   navRow,
 } from "./comparison_ui.js";
+import { framesToggle } from "./panel_parts.js";
 import { test } from "./serve_comparison_test.js";
 import {
   canvasFrame,
@@ -48,9 +49,9 @@ async function shownMarks(
 
 /** The Dark toggle names the wording of its scheme mark as its description. */
 async function expectDarkMarked(page: Page): Promise<void> {
-  await expect(
-    page.locator('[data-frames-toggle="dark"]'),
-  ).toHaveAccessibleDescription("Other theme changed");
+  await expect(framesToggle(page, "dark")).toHaveAccessibleDescription(
+    "Other theme changed",
+  );
 }
 
 /** The shown status and whether the Changes tab's band offers modes. */

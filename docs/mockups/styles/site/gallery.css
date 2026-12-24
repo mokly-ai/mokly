@@ -1,0 +1,266 @@
+/* The gallery page: its column, the hero, the project frames and the
+   closing. The page is one 1240px column, the footer frame's width, as
+   pricing is. The hero stands on pricing's three tracks: the heading spans
+   the first two and the lead sits in the third. The project frames run in
+   two columns 40px apart, so a third project starts a second row. The
+   mobile composition lives in gallery-responsive.css. */
+
+.site-gallery {
+  margin: 0 auto;
+  max-width: calc(1240px + 156px);
+  padding: 0 78px;
+  width: 100%;
+}
+
+/* The hero: the heading's second line is muted, and the lead sits on the
+   heading's last baseline */
+
+.site-gallery-hero {
+  align-items: last baseline;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) 64px minmax(0, 1fr) 24px
+    minmax(0, 1fr);
+  padding-top: 64px;
+}
+
+.site-gallery-hero > .site-kicker {
+  grid-column: 1 / 4;
+  grid-row: 1;
+}
+
+/* A heading word that is wider than the column, at 200% text on a 320px
+   window, breaks rather than passing the window */
+
+.site-gallery-hero .site-gallery-title {
+  font-size: 4.75rem;
+  grid-column: 1 / 4;
+  grid-row: 2;
+  letter-spacing: -0.054em;
+  line-height: 0.98;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+
+.site-gallery-title span {
+  color: var(--mk-color-text-muted);
+}
+
+.site-gallery-lead {
+  color: var(--mk-color-text-secondary);
+  font-size: 1.125rem;
+  grid-column: 5;
+  grid-row: 2;
+  letter-spacing: -0.012em;
+  line-height: 1.55;
+}
+
+/* The project frames. Each frame is one link: the label above it, the
+   picture, then the name and what the project is beside the drawn Open. */
+
+.site-gallery-grid {
+  display: grid;
+  gap: 64px 40px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  list-style: none;
+  padding: 104px 0 0;
+}
+
+.site-gallery-item {
+  display: flex;
+  min-width: 0;
+}
+
+.site-gallery-card {
+  background: var(--mk-color-surface);
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px var(--mk-color-border),
+    var(--mk-shadow-medium);
+  color: var(--mk-color-text);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+  text-decoration: none;
+  transition: box-shadow var(--mk-motion-standard) var(--mk-motion-easing);
+}
+
+.site-gallery-card:hover {
+  box-shadow:
+    0 0 0 1.5px var(--mk-color-signal),
+    var(--mk-shadow-medium);
+}
+
+.site-gallery-card:hover .site-frame-name {
+  color: var(--mk-color-signal-deep);
+}
+
+.site-gallery-card:hover .site-button-arrow {
+  transform: translateX(3px);
+}
+
+/* Focus draws the glow over the frame's own ring and shadow, after the
+   hover rule, so a focused frame keeps its glow under the pointer */
+
+.site-gallery-card:focus-visible {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--mk-color-signal-deep) 75%, transparent),
+    0 0 0 1px var(--mk-color-border),
+    var(--mk-shadow-medium);
+}
+
+/* The picture keeps the 16:10 window of the captured screen. Only the
+   picture of the page's scheme shows, and the hidden picture is not
+   announced. */
+
+.site-gallery-picture {
+  aspect-ratio: 16 / 10;
+  border-bottom: 1px solid var(--mk-color-border);
+  display: block;
+  overflow: hidden;
+}
+
+.site-gallery-image {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+.site-gallery-image--dark,
+[data-color-scheme="dark"] .site-gallery-image--light {
+  display: none;
+}
+
+[data-color-scheme="dark"] .site-gallery-image--dark {
+  display: block;
+}
+
+/* The name and what the project is, beside the drawn Open. Where the row
+   cannot hold both at the reader's text size, Open moves under them. */
+
+.site-gallery-card-row {
+  align-items: flex-start;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 24px 26px 28px;
+}
+
+.site-gallery-card-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.site-gallery-card .site-gallery-name {
+  font-size: 1.5rem;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.site-gallery-summary {
+  color: var(--mk-color-text-secondary);
+  display: block;
+  font-size: 1rem;
+  line-height: 1.5;
+  margin-top: 6px;
+  max-width: 38ch;
+}
+
+.site-gallery-open {
+  color: var(--mk-color-signal-deep);
+  flex: none;
+  font-size: 0.9375rem;
+  font-weight: var(--mk-font-semibold);
+  padding-top: 7px;
+  white-space: nowrap;
+}
+
+/* The closing: the heading beside the line with the address */
+
+.site-gallery-add {
+  align-items: baseline;
+  border-top: 1px solid var(--mk-color-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: space-between;
+  margin-top: 120px;
+  padding-top: 44px;
+}
+
+.site-gallery-add .site-gallery-add-title {
+  font-size: 2rem;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.site-gallery-add-text {
+  color: var(--mk-color-text-secondary);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* The address takes a body link's look and a 6px radius, which draws
+   nothing at rest, so its focus glow is rounded */
+
+.site-gallery-mail {
+  border-radius: 6px;
+  color: var(--mk-color-signal-deep);
+  font-weight: var(--mk-font-medium);
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--mk-color-signal-deep) 45%,
+    transparent
+  );
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.site-gallery-mail:hover {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+}
+
+/* Narrower desktops. From 1439px down, the column's gutter and the hero
+   follow the viewport, as on pricing, and each meets its 1440px size at
+   the top of the range. Below 1100px the lead moves under the heading.
+   The frames keep two columns down to the mobile composition. */
+
+@media (max-width: 1439px) {
+  [data-site-viewport="desktop"] .site-gallery {
+    max-width: calc(1240px + 10.8vw);
+    padding: 0 5.4vw;
+  }
+
+  [data-site-viewport="desktop"] .site-gallery-hero {
+    padding-top: clamp(3rem, 4.4vw, 4rem);
+  }
+
+  [data-site-viewport="desktop"] .site-gallery-hero .site-gallery-title {
+    font-size: clamp(2.625rem, 5.3vw, 4.75rem);
+  }
+}
+
+@media (max-width: 1099px) {
+  [data-site-viewport="desktop"] .site-gallery-hero {
+    display: block;
+  }
+
+  [data-site-viewport="desktop"] .site-gallery-lead {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    margin-top: 36px;
+    max-width: 60ch;
+  }
+
+  [data-site-viewport="desktop"] .site-gallery-grid {
+    padding-top: 88px;
+  }
+}

@@ -267,3 +267,6 @@ mod render_reference;
 #[cfg(test)]
 #[path = "_tests_/render_reuse_tests.rs"]
 mod render_reuse_tests;
+#[cfg(test)]
+#[path = "_tests_/render_value_imports_tests.rs"]
+mod render_value_imports_tests;

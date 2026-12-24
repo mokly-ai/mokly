@@ -14,8 +14,9 @@ const TEMPLATES = [
   SITE_PATHS.home,
   // pages/docs/index.astro also represents layouts/Docs.astro and its panels.
   SITE_PATHS.docs,
-  // pages/changelog.astro and pages/pricing.astro.
+  // pages/changelog.astro, pages/gallery.astro and pages/pricing.astro.
   SITE_PATHS.changelog,
+  SITE_PATHS.gallery,
   SITE_PATHS.pricing,
   // pages/terms.astro, privacy.astro, complaints.astro and security.astro.
   SITE_PATHS.terms,

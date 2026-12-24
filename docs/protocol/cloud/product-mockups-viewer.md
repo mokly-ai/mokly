@@ -56,7 +56,7 @@ because the cloud's bar has no theme toggle. The search's toggle stands in the
 head of the catalogue, with the search closed. The cloud controls take the looks of [Viewer
 compositions](./folio-viewer.md#compositions), in the ready drawing and in the
 cloud's own bar alike: the project switcher led by its workspace in muted ink,
-the publication pill, History with its history glyph, Share, the avatar, and
+the publication pill, History as its history glyph alone, Share, the avatar, and
 More with its chevron. For a reader who can start a branch, the ready
 drawing's bar and the cloud's own bar both join New branch's + to the right
 of the pill, as
@@ -226,7 +226,7 @@ The drawing and the app use the same version-failure card.
 
 ## Keyboard Shortcuts
 
-`app/viewer/branch/keys` draws the [key sheet](../mokly-shell-key-sheet.md) that `?` opens over the ready viewer, as a screen beside `app/viewer/branch`. The sheet lists every key of the embedded viewer by group, with the Single-key shortcuts switch on, as by default. The cloud's [host keys](../mokly-viewer-api-host-keys.md) end the sheet in the Project group: Agent (`a`), Switch branch (Shift+B) and History (Shift+H). Shift+B and Shift+H open the Branches and History tabs of the [command palette](./viewer-chrome-palette.md#opening). The account menu sets the theme, so the sheet omits the Appearance row. A phone draws the sheet as a bottom sheet with one column.
+`app/viewer/branch/keys` draws the [key sheet](../mokly-shell-key-sheet.md) that `?` opens over the ready viewer, as a screen beside `app/viewer/branch`. The sheet lists every key of the embedded viewer by group, with the Single-key shortcuts switch on, as by default. The cloud's [host keys](../mokly-viewer-api-host-keys.md) end the sheet in the Project group: Agent (`a`), Switch branch (Shift+B) and History (Shift+H). Shift+B and Shift+H open the Branches and History tabs of the [command palette](./viewer-chrome-palette.md#opening). The account menu sets the theme, so the sheet omits the Appearance row. A phone draws the sheet as a bottom sheet with one column. `app/viewer/branch/history-hint`, another screen beside `app/viewer/branch`, draws the pointer on History, whose key tooltip names History and Shift+H. A phone has no hover, so its drawing is the bar at rest.
 
 ## Builds
 

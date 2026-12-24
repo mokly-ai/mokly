@@ -65,3 +65,34 @@ fn output_through_a_repository_alias_stays_private() {
         PublicDenial::Private
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn the_target_of_a_source_listed_only_as_a_link_stays_private() {
+    let temporary = TempDir::new().unwrap();
+    let root = temporary.path();
+    fs::create_dir_all(root.join("specs")).unwrap();
+    fs::create_dir(root.join("data")).unwrap();
+    fs::write(root.join("mokly.config.json"), "{}").unwrap();
+    fs::write(root.join("data/tokens.json"), "{}").unwrap();
+    fs::write(root.join("data/public.json"), "{}").unwrap();
+    std::os::unix::fs::symlink(root.join("data/tokens.json"), root.join("tokens.json")).unwrap();
+    let tree: Arc<dyn SourceTree> = Arc::new(WorkingTree);
+    let config = Loader { tree: tree.clone() }.load(root, None).unwrap();
+    let policy = FilePolicy::new(
+        tree,
+        &config,
+        &["tokens.json".into()],
+        BTreeMap::new(),
+        None,
+    )
+    .unwrap();
+    for path in ["tokens.json", "data/tokens.json"] {
+        assert_eq!(policy.check(path).unwrap_err(), PublicDenial::Listed);
+        assert_eq!(policy.recheck(path).unwrap_err(), PublicDenial::Listed);
+    }
+    assert_eq!(
+        policy.check("data/public.json").unwrap().path,
+        "data/public.json"
+    );
+}

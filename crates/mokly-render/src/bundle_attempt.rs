@@ -1,6 +1,6 @@
 //! Bundle requests retain every epoch while source stamps track equivalent compilations.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
@@ -114,6 +114,26 @@ pub(crate) fn modules(result: &results::Bundle) -> BTreeMap<String, Vec<String>>
         .collect()
 }
 
+/// The stylesheets that each module imports for a value.
+pub(crate) fn value_imports(modules: &[results::Module]) -> BTreeMap<String, BTreeSet<String>> {
+    modules
+        .iter()
+        .filter_map(|module| {
+            let values = module.value_imports.as_ref()?;
+            Some((module.path.clone(), values.iter().cloned().collect()))
+        })
+        .collect()
+}
+
+/// The files that plugins of the Vite setups read into modules.
+pub(crate) fn plugin_sources(result: &results::Bundle) -> Vec<String> {
+    result
+        .compiled
+        .vite
+        .as_ref()
+        .map_or_else(Vec::new, |vite| vite.plugin_sources.clone())
+}
+
 pub(crate) fn selected_previews(result: &results::Bundle) -> BTreeMap<String, Option<String>> {
     result
         .compiled
@@ -142,7 +162,8 @@ pub(crate) fn story_previews(
         .collect()
 }
 
-/// Capture every compiler digest and direct directory membership.
+/// Capture every compiler digest and direct directory membership. A stylesheet that no
+/// module imports for a value has its own record.
 pub(crate) fn stamp(result: &results::Bundle, repository: &Path) -> InputStamp {
     let mut stamp = InputStamp::default();
     let compiled = &result.compiled;
@@ -184,10 +205,15 @@ pub(crate) fn stamp(result: &results::Bundle, repository: &Path) -> InputStamp {
             .iter()
             .map(|(path, hash)| (repository.join(path), hash.clone())),
     );
+    let values: BTreeSet<_> = result
+        .modules
+        .iter()
+        .flat_map(|module| module.value_imports.iter().flatten())
+        .collect();
     for module in result
         .modules
         .iter()
-        .filter(|module| !module.path.ends_with(".css"))
+        .filter(|module| !module.path.ends_with(".css") || values.contains(&module.path))
     {
         stamp
             .files

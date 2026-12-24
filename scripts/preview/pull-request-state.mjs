@@ -12,8 +12,9 @@ const STATES = ["open", "closed"];
 /**
  * Read the pull request, and set the step output `current` to whether it is
  * in `EXPECTED_STATE` at the commit `HEAD_SHA`. Write a notice when it is
- * not. Resolve to the value of `current`. Reject when an input is not set or
- * GitHub does not return the pull request.
+ * not. When it is, also set `branch` to `pr-<number>`, the only Cloudflare
+ * branch that the change may touch. Resolve to the value of `current`. Reject
+ * when an input is not set or GitHub does not return the pull request.
  */
 export async function checkPullRequestState({ github, context, core, env }) {
   const number = env.PULL_REQUEST ?? "";
@@ -38,5 +39,6 @@ export async function checkPullRequestState({ github, context, core, env }) {
       `Pull request #${number} is ${pull.state} at ${pull.head?.sha}. This step needs it ${expected} at ${head}, so it changes nothing.`,
     );
   core.setOutput("current", String(current));
+  if (current) core.setOutput("branch", `pr-${number}`);
   return current;
 }

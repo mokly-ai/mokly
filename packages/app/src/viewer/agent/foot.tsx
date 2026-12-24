@@ -149,6 +149,7 @@ function OwnComposer({
               choice={tab.model}
               onChoose={tab.setModel}
               field={field}
+              context={tab.context}
             />,
           )}
         </div>

@@ -14,11 +14,11 @@ defines.
 ## Routes And Entry
 
 UUIDs are identity; slugs are lookup keys and never grant access. Encode each
-path segment with `encodeURIComponent`. Branch names remain query values
-because they can contain slashes. The app is the default workload on the shared
-origin. The site owns `/`, its declared first segments and built root files;
-those values, app static first segments and policy names are reserved against
-workspace slugs. See [Marketing site](./marketing-site.md).
+path segment with `encodeURIComponent`, except a
+[branch name](./viewer-paths.md#branch-names). The app is the default workload
+on the shared origin. The site owns `/`, its declared first segments and built
+root files; those values, app static first segments and policy names are
+reserved against workspace slugs. See [Marketing site](./marketing-site.md).
 
 | Route                                                     | Purpose / next action                                                                 |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -42,7 +42,7 @@ workspace slugs. See [Marketing site](./marketing-site.md).
 | `/:workspace/:project/branches/<branch>`                  | A branch: its latest ready publication, which follows the branch as it moves          |
 | `/:workspace/:project/pull-requests/:number`              | A PR: its latest ready publication, which follows the PR as it moves                  |
 | `…/branches/<branch>?commit=...`, `…/:number?commit=...`  | A branch or PR at one commit: its ready publication, or a view sandbox of the commit  |
-| The three forms above with `/screens/<entry path>`        | One catalogue entry on that page, as [Viewer paths](./viewer-paths.md) defines        |
+| The three forms above with `/~/<entry path>`              | One catalogue entry on that page, as [Viewer paths](./viewer-paths.md) defines        |
 | `/:workspace/:project/publications/:publicationId`        | Outside links only: replace with the publication's reference at its commit            |
 | `/:workspace/:project/builds/:buildId`                    | One build's details in the viewer stage                                               |
 | `?settings=<pane>` and the settings route forms           | Settings dialog panes; see [Settings dialog](./settings-dialog.md)                    |
@@ -108,6 +108,7 @@ A literal `#` ends and is removed from the destination; an escaped `%23` in
 the query is data and stays escaped. Split the remaining value at its first
 literal `?`. Strictly percent-decode the path into a validation-only copy, but
 return the original path and query after the optional compatibility decode.
+In a [branch name](./viewer-paths.md#branch-names), `%23` and `%25` are data.
 Reject malformed escapes, invalid UTF-8, literal or escaped controls, a scheme,
 host, double slash, backslash, colon, residual escape or dot segment in the
 decoded path. Also reject `/`, every site-owned first segment, and the

@@ -60,7 +60,10 @@ export async function loadStorybookVite(
   const workingDirectory = path.dirname(folder);
   const previousEnv = { ...process.env };
   const setup = {
+    workingDirectory,
     env: {},
+    readsWorkingDirectory: workingDirectory === lookup.paths.sourceRoot,
+    dotenv: new Map<string, string | undefined>(),
     repairPostcss: (config: InlineConfig) =>
       repairNextPostcss(vite, config, lookup, reads),
   };

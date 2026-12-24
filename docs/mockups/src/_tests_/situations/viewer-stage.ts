@@ -77,6 +77,14 @@ export const viewerStageSituations = [
     name: "settings",
     states: ["default"],
   },
+  // History under the pointer, with its key tooltip.
+  {
+    path: "app/viewer/branch/history-hint",
+    family: "viewer",
+    screen: "branch",
+    name: "history-hint",
+    states: ["default"],
+  },
   // The key sheet that `?` opens over the viewer, with the cloud's own keys
   // in their own group.
   {

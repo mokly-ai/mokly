@@ -35,6 +35,8 @@ pub mod serve_errors;
 pub mod serve_output;
 pub mod serve_settings;
 mod skills_options;
+#[cfg(unix)]
+pub mod temporary_files;
 mod value_choices;
 pub mod version;
 pub mod warnings;

@@ -58,7 +58,7 @@ the keys naming a reference. A reader who opens a
 shared link with the account dialog named gets the dialog.
 
 The catalogue screen is in the path, as [Viewer paths](./viewer-paths.md)
-defines. Where a path cannot hold it, its key is `catalogueScreen`. The key `screen` was
+defines. On a page whose path names no entry, its key is `catalogueScreen`. The key `screen` was
 rejected because React Navigation reserves it for navigating into a nested
 navigator, and a key the router claims is not a key this contract can own. The
 application neither reads nor writes `screen`, and the one navigation that
@@ -208,8 +208,8 @@ ships in this scope; the web route is what a native header drives.
 
 ## Outbound Links
 
-The public site — Home, Docs, Pricing, Changelog, Terms, Privacy, Complaints,
-Security and the CI setup guide — lives in this repository's static `apps/site`
+The public site — Home, Docs, Pricing, Changelog, Gallery, Terms, Privacy,
+Complaints, Security and the CI setup guide — lives in this repository's static `apps/site`
 npm workspace on the app's public origin. The app reads the API origin from
 `EXPO_PUBLIC_MKC_API_ORIGIN`, with a local default. The addresses the product
 shows use the public app origin from `EXPO_PUBLIC_MKC_APP_ORIGIN`, else the

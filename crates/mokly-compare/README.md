@@ -455,7 +455,8 @@ complete entry announces nothing.
 the pin, and before the kept-base lookup, `Changes` adds the `ignored-module`
 warnings of the head to that list, so the caller keeps them also when the
 base fails. The private `ignored_modules` module reads the files that the
-head loaded through `RenderGeneration::module_imports`. Then
+head loaded through `RenderGeneration::module_imports`, and adds
+each configured renderer and the configured PostCSS modules among them. Then
 `Repository::working_path_statuses` checks each path and supplies the cause
 for ignored files, nested checkouts, and submodules. When Git cannot give the
 statuses, the check records a debug event and classification continues without
@@ -611,6 +612,10 @@ dependencies, and no test uses the internet.
   classification inside the comparison bound. The bound clears every optional
   arena before it refuses a comparison charge, so facts and kept outputs never
   displace kept comparisons.
+  [`src/validation_reads.rs`](./src/validation_reads.rs) defines the private
+  `Inputs`, which reads each current identity between two borrows of the
+  arenas. No identity read and no observer call holds an arena lock, so a
+  comparison charge never waits for one.
 - [`src/base_render.rs`](./src/base_render.rs) defines `ChangesService`,
   `Changes`, `BaseProvider`, `PreparedBase`, and `BasePreparationError`, which
   pin the base, prepare its sources, report whether its tier-two install ran

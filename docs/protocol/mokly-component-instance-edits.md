@@ -86,6 +86,9 @@ these rules:
 - A `set` value fits the control and the prop's schema.
 - `unset` names an optional prop.
 
+The viewer checks only the props of an instance that the reader changed. The
+page gives the other props, so their values add no error and no override.
+
 The render capability of the
 [live descriptor](./mokly-shell-delivery.md#live-descriptor) carries
 `instances: true`. An embedded viewer can be newer than the Serve that it

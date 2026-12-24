@@ -11,6 +11,7 @@ import {
 } from "@playwright/test";
 
 import { navRowSelector } from "./nav_reveal.js";
+import { usageSection, variantsSection } from "./panel_parts.js";
 import { openPanelTab } from "./workspace_actions.js";
 
 /** The index fields the comparison UI specs compare with the shell. */
@@ -106,9 +107,7 @@ export function navRow(page: Page, entryPath: string): Locator {
 
 /** One row of the Variants list, by its variant's path. */
 export function inspectVariant(page: Page, path: string): Locator {
-  return page
-    .getByRole("region", { name: "Variants" })
-    .locator(`[data-inspect-variant="${path}"]`);
+  return variantsSection(page).locator(`[data-inspect-variant="${path}"]`);
 }
 
 /** The trailing changed dot the stylesheet draws, or `none` when unmarked. */
@@ -292,7 +291,5 @@ export async function awaitRoutedDetail(
   ).toHaveCount(0);
   // A rejected detail leaves a failure in place of the routed stage.
   await expect(scope.locator("[data-mokly-stage]")).not.toHaveCount(0);
-  await expect(
-    scope.locator('[data-inspect-section="usage"] p[role="status"]'),
-  ).toHaveCount(0);
+  await expect(usageSection(scope).locator('p[role="status"]')).toHaveCount(0);
 }

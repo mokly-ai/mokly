@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 use mokly_sidecar::compiled::PhysicalInput;
 use mokly_sidecar::methods::BundleCapture;
 use mokly_sidecar::resolution_plan::DirectoryCandidates;
+use mokly_sidecar::results::Module;
 use mokly_sidecar::storybook::{PreviewModule, PreviewSelection};
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
@@ -131,4 +132,31 @@ fn serve_edit_bundle_stamp_rejects_added_previews_and_retargeted_links() {
         *scenario.lock().unwrap() = (added, target);
         assert_eq!(stamp.matches(&tree), expected, "{added} {target}");
     }
+}
+
+#[test]
+fn bundle_stamp_covers_only_the_stylesheets_that_a_module_imports_for_a_value() {
+    let module = |path: &str, value_imports: Option<Vec<String>>| Module {
+        digest: Some(format!("{path} bytes")),
+        imported_asset: None,
+        path: path.into(),
+        imports: vec!["src/applied.css".into()],
+        value_imports,
+        package_import: None,
+    };
+    let mut reply = marked();
+    reply.modules = vec![
+        module("src/card.tsx", Some(vec!["src/text.css".into()])),
+        module("src/applied.css", None),
+        module("src/text.css", None),
+    ]
+    .into();
+    let stamp = stamp(&reply, Path::new("/repo"));
+    assert_eq!(
+        stamp.files,
+        BTreeMap::from(
+            ["src/card.tsx", "src/text.css"]
+                .map(|path| { (Path::new("/repo").join(path), Some(format!("{path} bytes")),) })
+        )
+    );
 }

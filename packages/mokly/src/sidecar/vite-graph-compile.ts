@@ -14,7 +14,10 @@ import { createViteFetch } from "./vite-fetch.js";
 import type { ViteImports } from "./vite-fetch.js";
 import { viteGraph, walkVite } from "./vite-graph.js";
 import { verifyViteInputs } from "./vite-inputs.js";
-import { snapshotViteInputs } from "./vite-invalidation.js";
+import {
+  invalidateViteImporters,
+  snapshotViteInputs,
+} from "./vite-invalidation.js";
 import { viteMetadata } from "./vite-metadata.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { verifySetup } from "./vite-setup-snapshot.js";
@@ -29,21 +32,26 @@ export async function compileViteGraph(
 ) {
   const { paths } = input;
   for (const file of entry.previews.values()) paths.addConfigured(file);
+  const imports = new Map<string, ViteImports>();
+  const importers = input.lookup.configuredTargets.takeChanged(paths);
+  invalidateViteImporters(setup.server, importers);
+  for (const importer of importers) input.resolutions.delete(importer);
   const { recipe, children, mocks, renderers } = await withViteConfigResolution(
     input.lookup,
     async () => {
+      await setup.stylesheetValues.refresh(setup.server.environments.ssr!);
       const mocks = await prepareStorybookMocks(
         setup.server.environments.ssr!,
         input,
         entry.previewProbe,
       );
-      const imports = new Map<string, ViteImports>();
       const fetch = createViteFetch(
         setup.server,
         input,
         imports,
         version,
         setup.pluginReports,
+        setup.stylesheetValues,
         setup.snapshot?.files,
         entry.deferred,
       );
@@ -70,11 +78,15 @@ export async function compileViteGraph(
     paths,
     input.files,
     input.entryImports,
+    (id) => imports.get(id)?.reads ?? [],
     mocks?.codeSources,
   );
   await verifyViteInputs(input);
   await verifySetup(setup, directory, paths);
-  excludeRebuildFiles(setup, new Set(physical.keys()));
+  const pluginSources = [...input.pluginInputs].flatMap(([file, digest]) =>
+    digest === null ? [] : [paths.name(file)],
+  );
+  excludeRebuildFiles(setup, new Set([...physical.keys(), ...pluginSources]));
   const graphFiles = new Set(physical.values());
   const metadata = await viteMetadata(
     input,
@@ -103,6 +115,7 @@ export async function compileViteGraph(
     importResolutions: resolutions(input, graphFiles),
     setup: setup.state,
     setupDigest,
+    pluginSources,
     previews: namePreviews(paths.sourceRoot, entry.previewProbe, entryModules),
     sources: Object.fromEntries(
       [...entry.inputPaths].map(([name, file]) => [

@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use mokly_catalogue::config_types::{Config, ResolvedConfig};
+use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
+use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_css::dependencies::ImportKind;
 use mokly_git::identity::RepoPath;
 use mokly_git::repository::{RepositoryMock, WorkingPathStatus};
@@ -101,6 +102,54 @@ fn module_warnings_keep_each_value_raw_and_print_its_controls_escaped() {
             ),
         ]
         .map(|(raw, printed)| (raw.to_owned(), printed.to_owned()))
+    );
+}
+
+#[test]
+fn an_ignored_renderer_that_no_module_graph_holds_gets_a_warning() {
+    let javascript: &'static JavaScriptGeneration = Box::leak(Box::default());
+    let inputs: &'static BTreeMap<String, ImportKind> = Box::leak(Box::default());
+    let tree: &'static dyn SourceTree = Box::leak(Box::new(Unimock::new(())));
+    let head = Unimock::new(
+        RenderGenerationMock::module_imports
+            .each_call(matching!())
+            .answers_arc(Arc::new(move |_| {
+                Some(ModuleImports {
+                    javascript: Some(javascript),
+                    stylesheet_inputs: inputs,
+                    tree,
+                })
+            })),
+    );
+    let repository = Unimock::new(
+        RepositoryMock::working_path_statuses
+            .each_call(matching!(_))
+            .answers(&|_, paths| Ok(paths.iter().map(status).collect())),
+    );
+    let config = ResolvedConfig {
+        input: Config {
+            renderer: Some("generated/renderer.mjs".into()),
+            ..Config::default()
+        },
+        repo_root: "/repo".into(),
+        file: "/repo/mokly.config.json".into(),
+        roots: Vec::new(),
+        modules: ResolvedModules {
+            renderers: vec![Some("generated/renderer.mjs".into())],
+            ..ResolvedModules::default()
+        },
+        authored_inputs: Vec::new(),
+    };
+
+    let texts: Vec<String> = warnings(&repository, &config, &head)
+        .unwrap()
+        .iter()
+        .map(|warning| warning.message.joined())
+        .collect();
+
+    assert_eq!(
+        texts,
+        ["module generated/renderer.mjs is ignored by Git, so a later base cannot load it"]
     );
 }
 

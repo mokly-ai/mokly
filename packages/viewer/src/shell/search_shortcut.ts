@@ -1,37 +1,21 @@
-import { useSyncExternalStore } from "react";
-
 import type { SearchShortcut } from "@mokly/ui/catalogue-navigation";
-import type { KeyPlatform } from "@mokly/ui/key-cap";
+import {
+  keyPlatform,
+  useKeyPlatform,
+  type KeyPlatform,
+} from "@mokly/ui/key-cap";
 
-/** A user agent of Apple's platforms, an iPad's desktop agent included. */
-const APPLE_AGENT = /Mac|iPhone|iPad|iPod/u;
+/** The search's shortcut on a platform: ⌘K on Apple's, else Ctrl K. */
+function platformShortcut(platform: KeyPlatform): SearchShortcut {
+  return platform === "apple" ? "command" : "control";
+}
 
 /** The shortcut that the key hint names for a browser's user agent. */
 export function searchShortcut(userAgent: string): SearchShortcut {
-  return APPLE_AGENT.test(userAgent) ? "command" : "control";
-}
-
-/** The platform never changes while the shell runs. */
-function subscribe(): () => void {
-  return () => undefined;
+  return platformShortcut(keyPlatform(userAgent));
 }
 
 /** A render without a browser shows the Command key hint. */
 export function useSearchShortcut(): SearchShortcut {
-  return useSyncExternalStore(
-    subscribe,
-    () =>
-      searchShortcut(
-        typeof navigator === "undefined" ? "" : navigator.userAgent,
-      ),
-    () => "command",
-  );
-}
-
-/**
- * The platform whose modifiers the key caps draw: Apple's, whose search key
- * is ⌘K, or the other platforms'.
- */
-export function useKeyPlatform(): KeyPlatform {
-  return useSearchShortcut() === "command" ? "apple" : "other";
+  return platformShortcut(useKeyPlatform());
 }

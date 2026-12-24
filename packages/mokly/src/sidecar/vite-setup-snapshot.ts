@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
+import type { Dirent } from "node:fs";
 import path from "node:path";
 
 import type { ModulePaths } from "./module-paths.js";
 import { logical } from "./path-scope.js";
+import { pnpFileNames } from "./pnp-files.js";
 import {
   directoryFiles,
   directorySnapshots,
@@ -21,8 +23,46 @@ export interface SetupFiles {
   lookupDirectories: ReadonlySet<string>;
   envFiles: string[];
   env: ViteEnv;
+  /** The folder where the setup looks for its Vite or Next.js config. */
+  root: string;
   rebuild: string[];
   postcss: VitePostcssLookup;
+}
+
+/** A changed list fails the compile, so a new socket or FIFO stays out of it. */
+const setupFile = (entry: Dirent) => entry.isFile() || entry.isSymbolicLink();
+
+/**
+ * The fixed names that the config load can read in the configuration directory
+ * and in the root of the setup: package and compiler settings, the markers of
+ * Vite's workspace root, and the Next.js config. Probes cover the Vite config
+ * files and the relative imports of a config.
+ */
+const setupNames = new Set([
+  "package.json",
+  "tsconfig.json",
+  "jsconfig.json",
+  ...pnpFileNames,
+  "pnpm-workspace.yaml",
+  "lerna.json",
+  "deno.json",
+  "deno.jsonc",
+  "next.config.js",
+  "next.config.mjs",
+  "next.config.ts",
+  "next.config.mts",
+]);
+
+async function setupEntries(directories: string[]) {
+  const entries: string[] = [];
+  for (const directory of new Set(directories))
+    for (const name of await directoryFiles(
+      directory,
+      undefined,
+      (entry) => setupNames.has(entry.name) && setupFile(entry),
+    ))
+      entries.push(path.join(directory, name));
+  return entries;
 }
 
 /** Snapshot setup bytes and config lookup membership before reusing a server. */
@@ -48,6 +88,7 @@ export async function setupSnapshot(
         [...files.lookupDirectories].map((file) => metadataPath(paths, file)),
       ),
     ),
+    setupFile,
   );
   return setupEvidence(
     configuration,
@@ -55,7 +96,7 @@ export async function setupSnapshot(
     await files.env.snapshot(files.envFiles),
     await files.postcss.snapshot(),
     await rebuildInputs(files.rebuild, paths),
-    await directoryFiles(directory),
+    await setupEntries([directory, files.root]),
     lookupDirectories,
   );
 }
@@ -204,10 +245,5 @@ export async function verifySetup(
   const changed =
     prior.entries.find((entry) => !current.entries.includes(entry)) ??
     current.entries.find((entry) => !prior.entries.includes(entry));
-  setupChanged(
-    logical(
-      paths.sourceRoot,
-      changed ? path.join(directory, changed) : directory,
-    ),
-  );
+  setupChanged(logical(paths.sourceRoot, changed ?? directory));
 }

@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.12.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.11.0...desktop-v0.12.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **viewer:** the frame probe speaks wire version 10, whose canvas-key event carries the keydown fields. @mokly/ui/canvas-stage no longer exports canvasKeyCommand or CanvasKeyEvent, and CanvasStageHandle requires zoomToBox, holdHand and releaseHand. The upgrade guide has the steps.
+* **viewer:** LayersTree of @mokly/ui takes count in place of frame, LayersTreeHead gives usage as waiting or unavailable, LayersUsageLine is removed, and a selected frame of InspectSelection gives its entry and its frame label. The upgrade guide has the steps.
+
+### Features
+
+* **agent-sessions:** add the removal causes of a paused branch sandbox ([#125](https://github.com/mokly-ai/mokly/issues/125)) ([990a156](https://github.com/mokly-ai/mokly/commit/990a156bda82c42be31622e8bce8a2edfa7d88a1))
+* **app:** discuss screens in a Comments tab of the viewer ([#116](https://github.com/mokly-ai/mokly/issues/116)) ([314cca5](https://github.com/mokly-ai/mokly/commit/314cca5133c4572047ff30f65c58615484bb5765))
+* **app:** name the branch and the screen in the viewer's path ([#129](https://github.com/mokly-ai/mokly/issues/129)) ([297c0f4](https://github.com/mokly-ai/mokly/commit/297c0f4aaa13d39e74e66b55a606dfb3470450cc))
+* **app:** send feedback from the command palette ([#118](https://github.com/mokly-ai/mokly/issues/118)) ([64f8133](https://github.com/mokly-ai/mokly/commit/64f8133bb7d83feef83c0c2d702ca90cfdaa7f79))
+* **app:** show the branch's cloud machine in the viewer's bar ([#142](https://github.com/mokly-ai/mokly/issues/142)) ([62559e9](https://github.com/mokly-ai/mokly/commit/62559e94f25761400f24efb7b7ed91b6c2053855))
+* **app:** show the context chip of a message and give the context with each send ([#133](https://github.com/mokly-ai/mokly/issues/133)) ([64e1949](https://github.com/mokly-ai/mokly/commit/64e194986b00dd04405a7272a78249034db56878))
+* **cloud:** show the operator notice and the two off states ([#106](https://github.com/mokly-ai/mokly/issues/106)) ([1ea9871](https://github.com/mokly-ai/mokly/commit/1ea9871970ae362ae02a827bc2e61e3db8c5a8a0))
+* **site:** add the gallery of public projects ([#152](https://github.com/mokly-ai/mokly/issues/152)) ([3e335c0](https://github.com/mokly-ai/mokly/commit/3e335c02624fae66a57c9995d8e05921f0a6c76a))
+* **ui:** draw Collapse all as an icon ([#160](https://github.com/mokly-ai/mokly/issues/160)) ([4c4d28c](https://github.com/mokly-ai/mokly/commit/4c4d28cb62a21b85d16feafc2225f1a857e4d144))
+* **viewer:** keyboard shortcuts for the Browse shell ([#69](https://github.com/mokly-ai/mokly/issues/69)) ([5629379](https://github.com/mokly-ai/mokly/commit/56293791ad137053ed8f63c85cb75b851ad0ea26))
+* **viewer:** list visible frames in Layers and edit props in place ([#115](https://github.com/mokly-ai/mokly/issues/115)) ([b398e46](https://github.com/mokly-ai/mokly/commit/b398e469820d10126d1b73c057272b5c94ca1920))
+
+
+### Bug Fixes
+
+* **app:** close the bar's open menu on a press in a preview ([62559e9](https://github.com/mokly-ai/mokly/commit/62559e94f25761400f24efb7b7ed91b6c2053855))
+* **app:** keep the steps of a live screens start in order ([62559e9](https://github.com/mokly-ai/mokly/commit/62559e94f25761400f24efb7b7ed91b6c2053855))
+* **ui:** keep the panel tabs in place while a tab is hovered ([#156](https://github.com/mokly-ai/mokly/issues/156)) ([5b1bccf](https://github.com/mokly-ai/mokly/commit/5b1bccf9f6716069d69bb7bdc052bec8f7a43170))
+* **viewer:** end a catalogue read without its body cancel ([#148](https://github.com/mokly-ai/mokly/issues/148)) ([207019e](https://github.com/mokly-ai/mokly/commit/207019e14fa1104a726f33510bc4ba1091e05d98))
+* **viewer:** fix untouched props, retry focus, and evidence cards ([#147](https://github.com/mokly-ai/mokly/issues/147)) ([c1b92a9](https://github.com/mokly-ai/mokly/commit/c1b92a91af6ca3c6ac6b6c5beeef8b1cfa023bab))
+* **viewer:** remove comparison details from the Browse tab ([#123](https://github.com/mokly-ai/mokly/issues/123)) ([71b2de6](https://github.com/mokly-ai/mokly/commit/71b2de67ca5311bee628abdb62263d01d41fc7e0))
+
 ## [0.11.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.10.0...desktop-v0.11.0) (2026-12-23)
 
 

@@ -106,6 +106,9 @@ watch a skipped path. A `watch.rules` entry with the `rebuild` action can
 rebuild after edits below a reported directory. Each file that the setup
 reports for a stylesheet is also a protected input under the
 [stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-transforms).
+Each file that a plugin loads or reports while Vite transforms a module is a
+bundler file input of the
+[source inventory](./mokly-source-protection.md#complete-source-inventory).
 
 Each file that a `composes` of a CSS Module reads is an input of that CSS
 Module, also when no plugin reports the file. A change to the file has the
@@ -130,10 +133,13 @@ installation, under the [dependency tiers](./mokly-comparison.md#sides). The
 imports of installed packages in the setup and every bare import of a base
 module resolve the same way.
 
-An env candidate keeps its own logical path. Each `.env` file that
+An env candidate keeps its own logical path. An absolute path that enters the
+working checkout, such as an absolute `envDir`, gives the candidate at the
+repository path where it enters. A link outside the checkout and the link of a
+workspace package in `node_modules` can lead there. Each `.env` file that
 Storybook's env loader can read is an env candidate too. The base resolves
-committed symbolic links at any component of that path, including `envDir`. Both sides
-can read a target outside the repository. The base applies the following
+committed symbolic links at any component of that path, including `envDir`.
+Both sides can read a target outside the repository. The base applies the following
 precedence rules to the final target.
 
 - A file that the base commit holds comes from the base commit.

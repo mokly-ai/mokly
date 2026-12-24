@@ -8,13 +8,13 @@ import { screenFile } from "./catalogue-paths";
 
 /**
  * What the drawings' full bar gives up as it narrows, in both schemes: the
- * pill's short SHA with its divider, then History's label, and then the
- * compact bar with More. The pill names no state at any width.
+ * pill's short SHA with its divider, and then the compact bar with More.
+ * History draws its clock alone and the pill names no state at any width.
  */
 
 const size = { width: 1440, height: 900 } as const;
 
-test("with people the full bar drops the SHA before History's label", async ({
+test("with people the full bar drops the SHA on a wider bar", async ({
   page,
 }) => {
   await page.setViewportSize(size);
@@ -27,13 +27,9 @@ test("with people the full bar drops the SHA before History's label", async ({
     ".fo-package-slot-center:not(.fo-package-slot-compact) .fo-canvas-pill .mono-value",
   );
   await expect(sha).toBeVisible();
-  // At 1378px, the bar is between the SHA and History label thresholds.
   await page.setViewportSize({ width: 1378, height: size.height });
   await expect(sha).toBeHidden();
-  await expect(history).toHaveText("History");
-  await page.setViewportSize({ width: 1280, height: size.height });
-  await expect(sha).toBeHidden();
-  await expect(history).toHaveText("");
+  await expect(history).toBeVisible();
 });
 
 for (const scheme of ["light", "dark"] as const) {
@@ -48,7 +44,7 @@ for (const scheme of ["light", "dark"] as const) {
   const label = `desktop ${scheme}` as const;
 
   test(
-    "the full bar with New branch's + keeps History's label and the SHA at 1210px, then drops the SHA with its divider and the label: " +
+    "the full bar with New branch's + keeps the SHA at 1210px, then drops it with its divider, and draws History's clock alone: " +
       label,
     async ({ page }) => {
       await page.goto(url("branch"));
@@ -66,13 +62,13 @@ for (const scheme of ["light", "dark"] as const) {
       // Each width sits between two of the bar's rules, widest first. The
       // drawing's reader can start a branch, so each rule counts the +.
       for (const [width, shown] of [
-        [1210, { label: "History", sha: true }],
-        [1204, { label: "History", sha: false }],
-        [1100, { label: "", sha: false }],
+        [1210, { sha: true }],
+        [1204, { sha: false }],
+        [1100, { sha: false }],
       ] as const) {
         await page.setViewportSize({ width, height: size.height });
         const at = ` at ${width}px`;
-        await expect(history, "History" + at).toHaveText(shown.label);
+        await expect(history, "History" + at).toHaveText("");
         await expect(pill.locator(".mono-value"), "SHA" + at).toBeVisible({
           visible: shown.sha,
         });

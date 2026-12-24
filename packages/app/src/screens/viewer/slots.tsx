@@ -16,6 +16,7 @@ import {
 import { PillMetaWait, ReferenceTriggerWait } from "../../viewer/chrome-wait";
 import { CloudControl } from "../../viewer/cloud-status";
 import type { CloudStatusInput } from "../../viewer/cloud-status";
+import { HistoryControl } from "../../viewer/history-control";
 import type { ViewerSlots } from "../../viewer/host";
 import type { LatestOffer } from "../../viewer/latest";
 import { LatestInBar, LatestNote } from "../../viewer/latest-commit";
@@ -214,13 +215,10 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
       />
     ),
     history: (
-      <BarAction
-        label="History"
+      <HistoryControl
         testID="viewer-history"
-        icon="history"
         open={input.panel === "history"}
         onPress={() => input.onPanel("history")}
-        slot="history"
         slotRef={input.refs.history}
       />
     ),

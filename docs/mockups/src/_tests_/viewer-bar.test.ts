@@ -205,7 +205,8 @@ test("the project switcher is one control that leads with the workspace, and His
     // History's clock and More's chevron are the registered Button's own.
     for (const name of ["History", "More"]) {
       const [button, ...others] = buttonsIn(drawn).filter(
-        (candidate) => label(candidate) === name,
+        (candidate) =>
+          (attribute(candidate, "aria-label") ?? label(candidate)) === name,
       );
       assert.ok(button, id + " " + name);
       assert.equal(others.length, 0, id + " " + name);
@@ -236,7 +237,7 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
   const [project] = linksIn(bar);
   assert.ok(project);
   assert.equal(attribute(project, "aria-label"), named);
-  // History draws its label, or its glyph alone named by it, each a link,
+  // History draws its glyph alone, named by its label, as a link,
   // and the glyph's holder around the link gives the name as its tooltip,
   // as it does for New branch's +.
   for (const name of ["History", "New branch"]) {
@@ -265,7 +266,6 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
       [pill, "app/viewer/menus/switcher"],
       plus,
       ["Cloud machine, Starting", "app/viewer/menus/cloud-machine/starting"],
-      ["History", "app/viewer/menus/command-palette/history"],
       ["History", "app/viewer/menus/command-palette/history"],
       ["Share", "app/viewer/menus/share"],
       [sample.viewer.name, menuPath],

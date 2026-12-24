@@ -6,7 +6,7 @@ import { NARROW_WIDTH, openLargeText } from "./large-text.js";
 import { narrow, openMenu } from "./menu.js";
 
 /** What the navigation lists above the breakpoint and the menu below it. */
-const DESTINATIONS = ["Docs", "Changelog", "Pricing", "GitHub"];
+const DESTINATIONS = ["Docs", "Gallery", "Pricing", "GitHub"];
 
 /**
  * The banner of a documentation page as assistive technology reads it in
@@ -27,7 +27,7 @@ const BANNER = {
       - link "Mokly home"
       - navigation "Main":
         - link "Docs"
-        - link "Changelog"
+        - link "Gallery"
         - link "Pricing"
         - link "GitHub"
       - link "Get started"
@@ -78,6 +78,38 @@ test("the header composition follows the viewport", async ({ page }) => {
     ).toBeVisible();
   }
 });
+
+test(
+  "a narrow desktop bar keeps the file title clear of the brand and the links",
+  { tag: "@desktop" },
+  async ({ page }) => {
+    const header = page.getByRole("banner");
+    const title = header.locator(".site-header-title");
+    for (const route of Object.values(SITE_PATHS)) {
+      await page.goto(route);
+      await page.evaluate(() => document.fonts.ready);
+      // Each width is the narrowest of a step that shows the title.
+      for (const [width, chip] of [
+        [830, false],
+        [890, true],
+      ] as const) {
+        await page.setViewportSize({ height: 900, width });
+        await expect(title.getByText("main", { exact: true })).toBeVisible({
+          visible: chip,
+        });
+        const [brand, file, links] = await Promise.all([
+          header.getByRole("link", { name: "Mokly home" }).boundingBox(),
+          title.boundingBox(),
+          header.locator(".site-nav").boundingBox(),
+        ]);
+        if (!brand || !file || !links) throw new Error("a part has no box");
+        const place = `${route} at ${width}px`;
+        expect(file.x, place).toBeGreaterThanOrEqual(brand.x + brand.width);
+        expect(file.x + file.width, place).toBeLessThanOrEqual(links.x);
+      }
+    }
+  },
+);
 
 test(
   "at 200% text in a 320px window the bar keeps the mark alone and its three controls apart",

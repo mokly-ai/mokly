@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { once } from "node:events";
+import fs from "node:fs/promises";
 import { createServer } from "node:http";
 import type { ServerResponse } from "node:http";
 import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
+import { testViteVersions } from "./fixtures/vite/support.js";
+import type { ViteTestPackage } from "./fixtures/vite/support.js";
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import type { ReviewFixture } from "./fixtures/vite_review.js";
 
@@ -175,3 +179,116 @@ test("Vite checks the bytes Node read before a native config helper edit", async
     fixture.write(file, 'module.exports = "after";'),
   );
 });
+
+async function editDuringTransform(
+  context: TestContext,
+  vite: ViteTestPackage,
+  edit: (fixture: ReviewFixture) => Promise<void>,
+) {
+  const fixture = await reviewFixture(context, "head", vite);
+  const gate = await setupGate(context);
+  await fixture.write("src/review.mockup.ts", reviewPage('"entry"'));
+  await fixture.write(
+    "vite.config.mjs",
+    `let waited = false;
+export default { plugins: [{ name: 'gate', async transform(_code, id) {
+  if (waited || !id.includes('review.mockup')) return;
+  waited = true;
+  ${gate.wait};
+} }] };`,
+  );
+  const bundle = fixture.compile();
+  const response = await Promise.race([gate.arrival, bundle]);
+  assert.ok("end" in response, "the transform must reach the gate");
+  try {
+    await edit(fixture);
+  } finally {
+    response.end();
+  }
+  return { fixture, bundle };
+}
+
+test(
+  "a FIFO that appears beside the Vite config keeps the compile",
+  { skip: process.platform === "win32" && "Windows folders hold no FIFO" },
+  async (context) => {
+    const { fixture, bundle } = await editDuringTransform(
+      context,
+      "vite",
+      async ({ root }) => {
+        execFileSync("mkfifo", [path.join(root, "jsconfig.json")]);
+      },
+    );
+    assert.ok(
+      (await bundle).modules.some(
+        ({ path }) => path === "src/review.mockup.ts",
+      ),
+    );
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+testViteVersions(
+  "an unrelated file that appears beside the Vite config keeps the compile and the setup",
+  async (context, vite) => {
+    const { fixture, bundle } = await editDuringTransform(
+      context,
+      vite,
+      ({ write }) => write(".vite.config.mjs.swp", "swap"),
+    );
+    await bundle;
+    await fixture.write("vite.config.mjs~", "backup");
+    await fixture.compile();
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+testViteVersions(
+  "a tsconfig.json that appears beside the Vite config fails the compile",
+  async (context, vite) => {
+    const { bundle } = await editDuringTransform(context, vite, ({ write }) =>
+      write("tsconfig.json", "{}"),
+    );
+    await assert.rejects(
+      bundle,
+      /Vite setup changed during compilation at tsconfig\.json/,
+    );
+  },
+);
+
+testViteVersions(
+  "a new file that the config load can read replaces the setup",
+  async (context, vite) => {
+    const fixture = await reviewFixture(context, "head", vite);
+    await fixture.write("src/review.mockup.ts", reviewPage("__COPY__"));
+    await fixture.write("copy/index.ts", 'export default "copy";');
+    await fixture.write("copy/other.ts", 'export default "other";');
+    await fixture.write(
+      "vite.config.mjs",
+      `import copy from './copy';
+import other from './copy/other';
+export default { define: { __COPY__: JSON.stringify(copy + other) } };`,
+    );
+    await fixture.compile();
+    for (const file of [
+      "vite.config.js",
+      "jsconfig.json",
+      ".pnp.data.json",
+      "pnpm-workspace.yaml",
+      "copy/other.tsx",
+      "copy.ts",
+    ]) {
+      await fixture.write(file, "{}");
+      await assert.rejects(
+        fixture.compile(),
+        { code: "fresh-worker-required" },
+        file,
+      );
+      await fs.rm(path.join(fixture.root, file));
+      await fixture.compile();
+    }
+    await fixture.write("copy/other.js", "{}");
+    await fixture.compile();
+    await fixture.sidecar.call("shutdown");
+  },
+);

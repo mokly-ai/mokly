@@ -9,13 +9,20 @@ import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.j
 import { SidecarError } from "./errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { viteAssetFile } from "./vite-assets.js";
+import { viteStylesheetValue } from "./vite-css-paths.js";
 import type { DeferredRenderer, ViteFetch, ViteImports } from "./vite-fetch.js";
 import { fetchKey, viteFile, viteImporter } from "./vite-urls.js";
+
+/** An import of a walked module. A static import evaluates before a dynamic one. */
+interface ViteEdge {
+  id: string;
+  dynamic: boolean;
+}
 
 function recordsAndEdges() {
   return {
     records: new Map<string, ViteModuleFetch>(),
-    children: new Map<string, string[]>(),
+    children: new Map<string, ViteEdge[]>(),
   };
 }
 
@@ -79,12 +86,21 @@ export async function walkVite(
     staged.records.set(key, { url, importer: importer ?? null, result });
     const id = keyOf(result);
     if (graph.children.has(id) || staged.children.has(id)) return id;
-    const edges: string[] = [];
+    const edges: ViteEdge[] = [];
     staged.children.set(id, edges);
     if ("code" in result) {
       const parent = viteImporter(result);
-      for (const dependency of imports.get(id)?.deps ?? [])
-        edges.push(await walk(dependency, parent, staged));
+      const { deps = [], dynamicDeps = [] } = imports.get(id) ?? {};
+      for (const dependency of deps)
+        edges.push({
+          id: await walk(dependency, parent, staged),
+          dynamic: false,
+        });
+      for (const dependency of dynamicDeps)
+        edges.push({
+          id: await walk(dependency, parent, staged),
+          dynamic: true,
+        });
     }
     return id;
   };
@@ -100,7 +116,7 @@ export async function walkVite(
       graph.records.set(key, record);
     for (const [module, edges] of walked.branch.children)
       graph.children.set(module, edges);
-    graph.children.get(root)!.push(walked.id);
+    graph.children.get(root)!.push({ id: walked.id, dynamic: true });
     renderers[deferred.name] = { status: "ready" };
   }
   return {
@@ -110,60 +126,100 @@ export async function walkVite(
   };
 }
 
-/** Query variants share one physical source; virtual imports retain their file edges. */
+/**
+ * Query variants share one physical source; virtual imports retain their file edges.
+ * Each module lists the files that a record imports statically before the others,
+ * and lists the stylesheets whose query gives a value, with the files that
+ * `valueReads` gives for them, apart from its imports. The files that the code of
+ * a value imports are imports of the module, as for a virtual module.
+ */
 export function viteGraph(
   recipe: Pick<ViteRecipe, "modules">,
-  children: ReadonlyMap<string, string[]>,
+  children: ReadonlyMap<string, readonly ViteEdge[]>,
   paths: ModulePaths,
   files: ReadonlyMap<string, Uint8Array>,
   entryImports: ReadonlyMap<string, string>,
+  valueReads: (id: string) => string[],
   codeSources?: ReadonlyMap<string, string>,
 ) {
   const modules = new Map<string, Module>();
   const physical = new Map<string, string>();
   const root = recipe.modules[0]?.result;
-  const rootEdges = new Set(root && "id" in root ? children.get(root.id) : []);
+  const rootEdges = new Set(
+    root && "id" in root ? children.get(root.id)?.map(({ id }) => id) : [],
+  );
   const entryNames = new Map<string, string>();
   const fileOf = (id: string) => {
     const file = viteFile(id);
     return file && files.has(file) ? file : undefined;
   };
-  const flatten = (id: string, seen = new Set<string>()): string[] => {
-    const file = fileOf(id);
-    if (file) return [paths.name(file)];
+  const flatten = (
+    id: string,
+    staticOnly: boolean,
+    seen = new Set<string>(),
+  ): { name: string; value: boolean }[] => {
     if (seen.has(id)) return [];
     seen.add(id);
-    return (children.get(id) ?? []).flatMap((child) => flatten(child, seen));
+    return (children.get(id) ?? []).flatMap((child) => {
+      if (staticOnly && child.dynamic) return [];
+      const file = fileOf(child.id);
+      if (file && !viteStylesheetValue(child.id))
+        return [{ name: paths.name(file), value: false }];
+      return [
+        ...(file ? [file, ...valueReads(child.id)] : []).map((file) => ({
+          name: paths.name(file),
+          value: true,
+        })),
+        ...flatten(child.id, staticOnly, seen),
+      ];
+    });
   };
+  const digest = (file: string) =>
+    createHash("sha256").update(files.get(file)!).digest("hex");
+  /** Add a file that Vite read into another module. */
+  const addSource = (file: string) => {
+    const name = paths.name(file);
+    physical.set(name, file);
+    if (!modules.has(name))
+      modules.set(name, { path: name, digest: digest(file), imports: [] });
+    return name;
+  };
+  const importsOf = new Map<
+    string,
+    { static: Set<string>; all: Set<string>; values: Set<string> }
+  >();
   for (const { result } of recipe.modules) {
     const id = "id" in result ? result.id : result.externalize;
     const file = fileOf(id);
     if (!file) continue;
     const name = paths.name(file);
     if (rootEdges.has(id)) entryNames.set(id, name);
-    const edges = (children.get(id) ?? []).flatMap((child) => flatten(child));
-    const replacement = "code" in result ? codeSources?.get(file) : undefined;
-    const bytes =
-      replacement === undefined ? undefined : files.get(replacement);
-    if (replacement && bytes && replacement !== file) {
-      const source = paths.name(replacement);
-      edges.push(source);
-      physical.set(source, replacement);
-      if (!modules.has(source))
-        modules.set(source, {
-          path: source,
-          digest: createHash("sha256").update(bytes).digest("hex"),
-          imports: [],
-        });
+    const imports = importsOf.get(name) ?? {
+      static: new Set(),
+      all: new Set(),
+      values: new Set(),
+    };
+    importsOf.set(name, imports);
+    if (viteStylesheetValue(id))
+      for (const read of valueReads(id)) addSource(read);
+    else {
+      for (const { name, value } of flatten(id, true))
+        if (!value) imports.static.add(name);
+      for (const { name, value } of flatten(id, false))
+        (value ? imports.values : imports.all).add(name);
     }
+    const replacement = "code" in result ? codeSources?.get(file) : undefined;
+    if (replacement && files.has(replacement) && replacement !== file)
+      imports.all.add(addSource(replacement));
     const prior = modules.get(name);
     const importedAsset =
       prior?.importedAsset || ("code" in result && viteAssetFile(id) === file);
     physical.set(name, file);
     modules.set(name, {
       path: name,
-      digest: createHash("sha256").update(files.get(file)!).digest("hex"),
-      imports: [...new Set([...(prior?.imports ?? []), ...edges])],
+      digest: digest(file),
+      imports: [...new Set([...imports.static, ...imports.all])],
+      ...(imports.values.size > 0 && { valueImports: [...imports.values] }),
       ...(importedAsset && { importedAsset: true }),
     });
   }

@@ -26,7 +26,13 @@ pub(crate) fn warnings(
     let Some(imports) = head.module_imports() else {
         return Ok(Vec::new());
     };
-    let loaded = loaded_paths(&imports);
+    let configured = configured_modules(config, &imports);
+    let mut loaded = loaded_paths(&imports);
+    loaded.extend(
+        configured
+            .iter()
+            .map(|path| (path.as_str(), ImportKind::Configured)),
+    );
     let resolution = working_layout(config);
     let root = &config.repo_root;
     let packages: BTreeMap<_, _> = loaded
@@ -166,14 +172,20 @@ fn repository_path(path: &str) -> Option<RepoPath> {
 
 fn loaded_paths<'a>(imports: &ModuleImports<'a>) -> BTreeMap<&'a str, ImportKind> {
     let javascript = imports.javascript.into_iter().flat_map(|generation| {
-        generation.modules.values().flatten().map(|path| {
-            let kind = if generation.package_imports.contains(path) {
-                ImportKind::Package
-            } else {
-                ImportKind::File
-            };
-            (path, kind)
-        })
+        let values = generation.value_imports.values().flatten();
+        generation
+            .modules
+            .values()
+            .flatten()
+            .chain(values)
+            .map(|path| {
+                let kind = if generation.package_imports.contains(path) {
+                    ImportKind::Package
+                } else {
+                    ImportKind::File
+                };
+                (path, kind)
+            })
     });
     let stylesheets = imports
         .stylesheet_inputs
@@ -186,6 +198,30 @@ fn loaded_paths<'a>(imports: &ModuleImports<'a>) -> BTreeMap<&'a str, ImportKind
                 .entry(path.as_str())
                 .and_modify(|current| *current = (*current).max(kind))
                 .or_insert(kind);
+        }
+    }
+    paths
+}
+
+/// The renderers and PostCSS modules that the head loaded, under their configured
+/// paths and their link targets. The head compiles every configured renderer, and
+/// a folder graph leaves out the modules of a renderer that does not compile.
+fn configured_modules(config: &ResolvedConfig, imports: &ModuleImports<'_>) -> BTreeSet<String> {
+    let mut paths = BTreeSet::new();
+    for (index, part) in config.parts().iter().enumerate() {
+        let renderer = part
+            .renderer
+            .as_ref()
+            .zip(config.part_renderer(index))
+            .filter(|_| imports.javascript.is_some());
+        let postcss = part
+            .postcss
+            .as_ref()
+            .zip(config.part_postcss(index))
+            .filter(|(_, target)| imports.stylesheet_inputs.contains_key(*target));
+        for (setting, target) in renderer.into_iter().chain(postcss) {
+            paths.extend(config.part_repository_path(index, setting));
+            paths.insert(target.to_owned());
         }
     }
     paths

@@ -120,10 +120,11 @@ publication the address does not have says so in its own body — history
 offers the switcher — rather than opening over an empty one. Share always has
 a link, because every viewer address names a reference, one commit of it, or
 the project. A panel whose read fails, except
-in the Share case below, replaces the body of that read with the failed
-operation and one Try again, which is what a settings pane already does; the
-panel and the chrome stay where they are. A panel that makes more than one read
-answers for each separately and keeps the sections that succeeded.
+in the Share case below and for a [project list](./viewer-chrome-projects.md)
+that was read before, replaces the body of that read with the failed operation
+and one Try again, which is what a settings pane already does; the panel and the
+chrome stay where they are. A panel that makes more than one read answers for
+each separately and keeps the sections that succeeded.
 
 Share waits while the route resolves the address. When the address names a
 screen of a publication with a comparison, Share also waits for the screen

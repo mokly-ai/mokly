@@ -130,6 +130,7 @@ fn build_folders(
                 shared.environment, graph.folder, graph.setup_digest
             ),
             modules: graph.modules.clone(),
+            value_imports: graph.value_imports.clone(),
             module_digests: graph.module_digests.clone(),
             resolution_digests: graph.resolution_digests.clone(),
             class_map_digests: graph.class_map_digests.clone(),
@@ -147,6 +148,7 @@ fn build_folders(
             resolution_directories: BTreeMap::new(),
             imported_assets: BTreeSet::new(),
             folder_graphs: [].into(),
+            plugin_sources: Vec::new(),
             package_imports: BTreeSet::new(),
         };
         let renderers: BTreeMap<_, _> = inputs

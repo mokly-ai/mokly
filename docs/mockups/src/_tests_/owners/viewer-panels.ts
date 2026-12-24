@@ -193,6 +193,15 @@ export const viewerPanelOwners = {
       "screens/viewer/more-menu.tsx",
     ],
   },
+  // The bar with the pointer on History.
+  "app/viewer/branch/history-hint": {
+    region: "bar",
+    files: [
+      "viewer/chrome.tsx",
+      "screens/viewer/slots.tsx",
+      "screens/viewer/more-menu.tsx",
+    ],
+  },
   "app/viewer/pull-request": {
     region: "stage",
     files: [

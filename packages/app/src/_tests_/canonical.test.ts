@@ -11,11 +11,11 @@ import {
 } from "../navigation/canonical";
 
 test("each screen of the viewer opens without an account, as its page does", () => {
-  const screens = "/screens/app/home";
+  const screens = "/~/app/home";
   for (const project of ["/acme/web", "/projects/p1"]) {
     for (const page of ["", "/branches/release/1.2", "/pull-requests/4"]) {
       assert.equal(opensViewerOnly(project + page, ""), true);
-      assert.equal(opensViewerOnly(project + page + "/screens", ""), true);
+      assert.equal(opensViewerOnly(project + page + "/~", ""), true);
       assert.equal(opensViewerOnly(project + page + screens, ""), true);
     }
     for (const tail of ["/setup", "/settings", "/settings/access"])

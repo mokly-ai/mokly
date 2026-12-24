@@ -201,11 +201,8 @@ function EndSlot({
               <CloudTrigger cloud={cloud} />
             </span>
           )}
-          <span className="fo-top-slot fo-top-fixed fo-bar-label-only">
+          <span className="fo-top-slot fo-top-fixed">
             <HistoryTrigger />
-          </span>
-          <span className="fo-top-slot fo-top-fixed fo-bar-glyph-only">
-            <HistoryTrigger iconOnly />
           </span>
           <span className="fo-top-slot fo-top-fixed">
             <ShareTrigger tone={layered ? "secondary" : "primary"} />
@@ -221,8 +218,7 @@ function EndSlot({
 
 /**
  * The `topBarEnd` slot: History, Share and the account's avatar, or Sign in
- * for a reader who is not signed in, on the full bar, with History's label or
- * its glyph alone as the bar's width holds, and one More menu on the compact
+ * for a reader who is not signed in, on the full bar, and one More menu on the compact
  * bar, which leaves its room to the prompt while a pick of a part runs. The
  * people of `presence` come first, and then the cloud of `cloud`, on the full
  * bar.

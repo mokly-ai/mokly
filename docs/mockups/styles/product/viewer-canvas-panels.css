@@ -18,7 +18,8 @@
 
 /* The drawing's scrim and frame. The application's frame is the package
    modal: its public surface style takes the same radius and deep shadow, its
-   sheet draws its own grab handle, and its backdrop is the package's. */
+   sheet draws its own grab handle, and its backdrop is the same scrim, which
+   the shared control theme gives the package. */
 
 /* The scrim: the ink at about a quarter in light and near-black at about a
    half in dark, with no blur, so the canvas still reads beneath it. */

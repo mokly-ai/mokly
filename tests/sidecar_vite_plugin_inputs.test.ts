@@ -53,6 +53,9 @@ for (const {
       before.compiled.metadataInputs["src/plugin-input.ts"],
       createHash("sha256").update(pluginInput).digest("hex"),
     );
+    assert.deepEqual(before.compiled.vite?.pluginSources, [
+      "src/plugin-input.ts",
+    ]);
     assert.equal(
       before.modules.filter((module) => module.path === "src/plugin-input.ts")
         .length,

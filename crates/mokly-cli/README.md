@@ -839,16 +839,18 @@ changed.
   `MessageText` of a diagnostic or an error that another Mokly crate writes:
   each fixed part as fixed copy, with `Message::line_feed` for each of its
   line feeds, each input part as input, and each part that does not print as
-  a part that the match reads and the writer leaves out. `Message::block`
-  in [`src/redaction/block.rs`](./src/redaction/block.rs) adds the lines of
-  one input, such as the lines of one cause, each after an indent: fixed
-  copy before the first line, and layout before each later line. Layout
-  prints as fixed copy does. `Redactor::redact` hides each secret occurrence
-  that overlaps an input part in one of three texts of the message, each
-  with the layout and without it, which
-  [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the
-  text that every part holds, the text that does not print included, the
-  text of the parts that print, and that text with each escaped value in its
+  a part that a match reads or leaves out and the writer leaves out.
+  `Message::chain` in [`src/redaction/chain.rs`](./src/redaction/chain.rs)
+  adds a `Chain`: the lines of the cause chain, each line after an indent, with
+  the text that the chain cuts between them. The indent before a later line of
+  one cause is layout, which prints as fixed copy does, and a match reads it or
+  leaves it out. Between two other lines of the text of a failure, a match reads
+  the cut text, such as `: `, or all that prints in its place, such as the line
+  break and a line that is not part of the text. Each other break is fixed copy.
+  `Redactor::redact` hides each secret occurrence that reads input in one of
+  two texts of the message, which
+  [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the text
+  that every part holds, and that text with each escaped value in its
   printed form. It escapes the control characters of input and each line
   feed that `Message::line_feed` adds to a line of the one-line layout,
   writes each escaped value of another Mokly crate in its own form after the
@@ -877,10 +879,14 @@ changed.
   text, as a part that does not print, so each value keeps its bytes.
 - [`src/cause_lines.rs`](./src/cause_lines.rs) splits the text of one cause
   of the `MOKLY_DIAGNOSTIC=1` cause chain into its detail lines, without
-  tags. Each line keeps the tag text that it holds as text that does not
-  print, and a last line that prints nothing joins the line before it as
-  such text. The chain adds the lines of each cause with `Message::block`,
-  so a secret that crosses a line break of a cause matches.
+  tags, and the text that the chain cuts before the nested cause. Each line
+  keeps the tag text that it holds as text that does not print.
+  [`src/command_diagnostics.rs`](./src/command_diagnostics.rs) adds both to a
+  `Chain`, so a secret that crosses a line break of a cause, or the cut text
+  before a nested cause, matches. For a failure that joins its errors, such as
+  a render failure with a failed shutdown, it prints a line of other words and
+  adds the joining words of the failure's text, such as
+  `; render shutdown failed: `, as cut text.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents
@@ -1012,7 +1018,11 @@ changed.
   `gh_helper::run`, when `Helper::parse` matches the arguments before any
   other parsing.
   `Helper::parse` reads the arguments as the operating system gives them, so
-  the `gh` helper passes each argument of the call unchanged. It
+  the `gh` helper passes each argument of the call unchanged. On Unix, before
+  `entry.rs` dispatches a command, it calls `configure` of
+  [`src/temporary_files.rs`](./src/temporary_files.rs), which counts an empty or
+  relative `TMPDIR` as not set for the default folder of the `tempfile` crate. On
+  Linux it makes the `connect` process not dumpable. It
   starts `connect` before `options::validate`, so `Settings::new` checks the
   connect values. Its `prepare_connect_environment` runs before any thread
   starts. It removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from the process
@@ -1137,6 +1147,8 @@ changed.
   `files.context_folder` to `false`.
   `RunnerInputs::wrap_gh` writes the `gh` wrapper into the run folder through a
   `GhWrapper`, and it keeps the environment file for `AgentSettings.env_file`.
+  `RunnerInputs::new` also prepares the path that the agent processes use to start
+  the Mokly binary. The `gh` wrapper, the MCP file and the helper commands use it.
   `RunnerInputs::delete` removes the run folder and its contents. It returns
   an error if removal fails.
   [`gh_wrapper.rs`](./src/connect/runner/gh_wrapper.rs) defines `GhWrapper`

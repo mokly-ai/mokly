@@ -22,6 +22,7 @@ import {
 } from "../../data/agent-fixtures";
 import { project } from "../stage-view-fixtures";
 
+import { noContext } from "./context-fixture";
 import { failedTurn, reader } from "./failed-turn-fixture";
 
 /*
@@ -145,6 +146,7 @@ export async function drawOwnSession(
       apply: nothing,
       onStarted: nothing,
       onSpent: nothing,
+      context: noContext,
     });
     return createElement(AgentPanel, {
       project,

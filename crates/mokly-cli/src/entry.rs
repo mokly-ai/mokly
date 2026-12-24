@@ -19,9 +19,13 @@ use mokly_cli::parsing::{ParseError, parse};
 #[cfg(unix)]
 use mokly_cli::redaction::Message;
 use mokly_cli::redaction::{Computed, Redactor, SafeText};
+#[cfg(unix)]
+use mokly_cli::temporary_files;
 use mokly_cli::version::MoklyVersion;
 use mokly_model::fixed;
 use mokly_publish::redaction::Secret;
+#[cfg(target_os = "linux")]
+use rustix::process::{DumpableBehavior, set_dumpable_behavior};
 use terminal_size::{Width, terminal_size};
 
 #[cfg(unix)]
@@ -98,7 +102,14 @@ pub(super) fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    #[cfg(unix)]
+    temporary_files::configure();
     if let Some(Verb::Connect(options)) = &cli.command {
+        // The children of Connect run checkout code as the same user. This flag closes
+        // the start environment and the memory of this process to them. A child that
+        // starts a program is dumpable again.
+        #[cfg(target_os = "linux")]
+        let _ = set_dumpable_behavior(DumpableBehavior::NotDumpable);
         return entry_connect::run(
             options,
             connect_code.as_ref().map(Secret::expose),

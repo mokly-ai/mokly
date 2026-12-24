@@ -1,0 +1,176 @@
+/* The project frames of the gallery page, which Projects.astro and
+   Project.astro draw. Each frame is one link: the label above it, the
+   picture, then the name and what the project is beside the drawn Open.
+   The frames run in one column on mobile and in two columns 40px apart on
+   the desktop, so a third project starts a second row.
+
+   The class names and the rules match the frame rules of
+   docs/mockups/styles/site/gallery.css and gallery-responsive.css. Each
+   base rule is the mobile composition, and the desktop values follow under
+   the 768px query, as in gallery.css. */
+
+.site-gallery-grid {
+  display: grid;
+  gap: 64px;
+  grid-template-columns: minmax(0, 1fr);
+  list-style: none;
+  padding: 88px 0 0;
+}
+
+.site-gallery-item {
+  display: flex;
+  min-width: 0;
+}
+
+.site-gallery-card {
+  background: var(--mk-color-surface);
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px var(--mk-color-border),
+    var(--mk-shadow-medium);
+  color: var(--mk-color-text);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+  text-decoration: none;
+  transition: box-shadow var(--mk-motion-standard) var(--mk-motion-easing);
+}
+
+.site-gallery-card:hover {
+  box-shadow:
+    0 0 0 1.5px var(--mk-color-signal),
+    var(--mk-shadow-medium);
+}
+
+.site-gallery-card:hover .site-frame-name {
+  color: var(--mk-color-signal-deep);
+}
+
+.site-gallery-card:hover .site-button-arrow {
+  transform: translateX(3px);
+}
+
+/* Focus draws the glow over the frame's own ring and shadow, after the
+   hover rule, so a focused frame keeps its glow under the pointer */
+
+.site-gallery-card:focus-visible {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--mk-color-signal-deep) 75%, transparent),
+    0 0 0 1px var(--mk-color-border),
+    var(--mk-shadow-medium);
+}
+
+/* The picture keeps the 16:10 window of the captured screen */
+
+.site-gallery-picture {
+  aspect-ratio: 16 / 10;
+  border-bottom: 1px solid var(--mk-color-border);
+  display: block;
+  overflow: hidden;
+}
+
+.site-gallery-image {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+/* Only the picture of the page's scheme shows. The page is dark through
+   the reader's choice or, with no choice, through the system scheme, as
+   canvas.css says. A hidden picture loads lazily, so it never loads. */
+
+.site-gallery-image--dark {
+  display: none;
+}
+
+:root[data-color-scheme="dark"] .site-gallery-image--light {
+  display: none;
+}
+
+:root[data-color-scheme="dark"] .site-gallery-image--dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme="light"]) .site-gallery-image--light {
+    display: none;
+  }
+
+  :root:not([data-color-scheme="light"]) .site-gallery-image--dark {
+    display: block;
+  }
+}
+
+/* The name and what the project is, beside the drawn Open. Where the row
+   cannot hold both at the reader's text size, Open moves under them. */
+
+.site-gallery-card-row {
+  align-items: flex-start;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 18px 18px 22px;
+}
+
+.site-gallery-card-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.site-gallery-card .site-gallery-name {
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.site-gallery-summary {
+  color: var(--mk-color-text-secondary);
+  display: block;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  margin-top: 6px;
+  max-width: 38ch;
+}
+
+.site-gallery-open {
+  color: var(--mk-color-signal-deep);
+  flex: none;
+  font-size: 0.9375rem;
+  font-weight: var(--mk-font-semibold);
+  padding-top: 7px;
+  white-space: nowrap;
+}
+
+/* The desktop composition from the breakpoint up. Below 1100px the frames
+   keep two columns, and the grid closes up under the stacked hero. */
+
+@media (min-width: 768px) {
+  .site-gallery-grid {
+    gap: 64px 40px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-top: 104px;
+  }
+
+  .site-gallery-card-row {
+    gap: 12px 24px;
+    padding: 24px 26px 28px;
+  }
+
+  .site-gallery-card .site-gallery-name {
+    font-size: 1.5rem;
+  }
+
+  .site-gallery-summary {
+    font-size: 1rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .site-gallery-grid {
+    padding-top: 88px;
+  }
+}

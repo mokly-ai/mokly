@@ -97,7 +97,7 @@ The address maps losslessly to the package selection:
 
 | Package field | URL representation                                     |
 | ------------- | ------------------------------------------------------ |
-| `screenPath`  | `/screens/<entry path>`; absent maps to package `null` |
+| `screenPath`  | `/~/<entry path>`; absent maps to package `null`       |
 | `snapshotId`  | `catalogueSnapshot`, only beside an entry path         |
 | `view`        | `view=changes`; All is omitted                         |
 | `viewport`    | `viewport=desktop` or `mobile`; Both is omitted        |
@@ -161,7 +161,7 @@ replacement selection; the address therefore remains the host's requested value
 while the visible filter hides it. Cloud does not guess package membership,
 deep-import its normalizer or rewrite that address.
 
-Where a [path cannot name the entry](./viewer-paths.md#names-that-stay-in-the-query),
+On a page whose [path names no entry](./viewer-paths.md#grammar),
 `catalogueScreen` holds it. React Navigation reserves `screen`, so Cloud neither
 reads nor writes that key, and alias resolution drops it.
 `catalogueSnapshot` takes the same prefix rather than the package's own

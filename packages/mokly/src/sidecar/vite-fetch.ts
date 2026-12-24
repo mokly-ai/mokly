@@ -20,6 +20,7 @@ import {
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { ViteLookup } from "./vite-resolution.js";
+import type { ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import {
   viteEntry,
   viteFile,
@@ -40,8 +41,12 @@ export interface DeferredRenderer {
   importer: string;
 }
 
+/** The imports of one module, static imports and re-exports apart from dynamic. */
 export interface ViteImports {
   deps: string[];
+  dynamicDeps: string[];
+  /** The files that Vite read into a stylesheet value, apart from its own file. */
+  reads?: string[];
   renderers?: DeferredRenderer[];
 }
 
@@ -65,10 +70,17 @@ export function createViteFetch(
   imports: Map<string, ViteImports>,
   version: string,
   reports: VitePluginReports,
+  values: ViteStylesheetValues,
   retainedFiles: ReadonlyMap<string, Uint8Array> = new Map(),
   deferredRenderers: ReadonlyMap<string, string> = new Map(),
 ): ViteFetch {
   const environment = server.environments.ssr!;
+  const retain = (file: string) => {
+    if (input.files.has(file)) return;
+    const bytes = retainedFiles.get(file);
+    if (!bytes) throw new Error("Vite transform has no consumed source bytes");
+    input.files.set(file, bytes);
+  };
   return async (url, importer) => {
     try {
       const id = viteId(url);
@@ -140,12 +152,7 @@ export function createViteFetch(
       if ("code" in result) {
         const physical = viteFile(result.id);
         const file = physical && (await input.paths.resolve(physical));
-        if (file && !input.files.has(file)) {
-          const bytes = retainedFiles.get(file);
-          if (!bytes)
-            throw new Error("Vite transform has no consumed source bytes");
-          input.files.set(file, bytes);
-        }
+        if (file) retain(file);
         const graph = environment.moduleGraph;
         const { deps = [], dynamicDeps = [] } =
           graph.getModuleById(result.id)?.transformResult ?? {};
@@ -159,8 +166,11 @@ export function createViteFetch(
               )
             : [];
         const deferred = new Set(renderers.map(({ url }) => url));
+        const reads = values.files(result.id);
         imports.set(result.id, {
-          deps: [...deps, ...dynamicDeps.filter((url) => !deferred.has(url))],
+          deps,
+          reads,
+          dynamicDeps: dynamicDeps.filter((url) => !deferred.has(url)),
           ...(renderers.length > 0 && {
             renderers: renderers.map((renderer) => ({
               ...renderer,
@@ -168,8 +178,9 @@ export function createViteFetch(
             })),
           }),
         });
+        for (const read of reads) retain(read);
         for (const [file, digest] of reports.forModule(environment, result.id))
-          if (!input.pluginInputs.has(file))
+          if (!reads.includes(file) && !input.pluginInputs.has(file))
             input.pluginInputs.set(file, digest);
         if (
           file &&

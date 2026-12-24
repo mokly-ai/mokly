@@ -1,0 +1,95 @@
+---
+/**
+ * One project of the gallery: a frame on the canvas, labelled with the
+ * project's address. The whole frame is one link to the project in the
+ * application, named "Open" and the project's name, and described by what
+ * the project is. The drawn Open is not a second link.
+ *
+ * The frame holds a light and a dark picture of one of the project's own
+ * screens. The pictures repeat the name beside them, so they are
+ * decorative. The stylesheet shows only the picture of the page's scheme.
+ * Each picture loads lazily, so the browser never fetches the hidden one,
+ * which takes no space.
+ *
+ * - `priority`: the pictures take a high fetch priority, so that the shown
+ *   one loads early, as the first frame's do.
+ */
+import {
+  pictureName,
+  projectAddress,
+  type GalleryProject,
+  GALLERY_SCHEMES,
+  type GalleryScheme,
+} from "../../gallery.js";
+import FrameLabel from "../FrameLabel.astro";
+
+interface Props {
+  readonly priority?: boolean;
+  readonly project: GalleryProject;
+}
+
+const { priority = false, project } = Astro.props;
+
+/** The pictures under `gallery/`, as hashed assets of the build. */
+const PICTURES = import.meta.glob<ImageMetadata>("../../../gallery/*.webp", {
+  eager: true,
+  import: "default",
+});
+
+/** One picture of the project, or a build error that names the missing file. */
+function picture(scheme: GalleryScheme): ImageMetadata {
+  const name = pictureName(project, scheme);
+  const image = PICTURES[`../../../gallery/${name}`];
+  if (image === undefined)
+    throw new Error(
+      `gallery/${name} is missing: run node scripts/gallery-pictures.mjs`,
+    );
+  return image;
+}
+
+const id = `gallery-${project.workspace}-${project.project}`;
+---
+
+<li class="site-gallery-item">
+  <a
+    aria-describedby={`${id}-summary`}
+    aria-labelledby={`${id}-open ${id}-name`}
+    class="site-gallery-card"
+    href={projectAddress(project)}
+  >
+    <FrameLabel name={`${project.workspace}/${project.project}`} />
+    <span class="site-gallery-picture">
+      {GALLERY_SCHEMES.map((scheme) => {
+        const image = picture(scheme);
+        return (
+          <img
+            alt=""
+            class={`site-gallery-image site-gallery-image--${scheme}`}
+            decoding="async"
+            fetchpriority={priority ? "high" : undefined}
+            height={image.height}
+            loading="lazy"
+            src={image.src}
+            width={image.width}
+          />
+        );
+      })}
+    </span>
+    <div class="site-gallery-card-row">
+      <div class="site-gallery-card-text">
+        <h2 class="site-gallery-name" id={`${id}-name`}>
+          {project.name}
+        </h2>
+        <span class="site-gallery-summary" id={`${id}-summary`}>
+          {project.summary}
+        </span>
+      </div>
+      <span class="site-gallery-open">
+        <span id={`${id}-open`}>Open</span>{" "}
+        <span aria-hidden="true" class="site-button-arrow">
+          &#8594;
+        </span>
+      </span>
+    </div>
+  </a>
+</li>

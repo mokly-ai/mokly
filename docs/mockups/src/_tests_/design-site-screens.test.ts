@@ -39,7 +39,7 @@ test("every site screen owns its folder, viewports and schemes", () => {
   }
 });
 
-test("the Site folder holds the nine canonical screens, the open menu and their tour in order", () => {
+test("the Site folder holds the ten canonical screens, the open menu and their tour in order", () => {
   assert.deepEqual(
     catalogueEntries()
       .filter((entry) => entry.path.startsWith("marketing-site/"))
@@ -132,7 +132,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
     ).slice(1);
     assert.deepEqual(headerLinks.map(label), [
       "Docs",
-      "Changelog",
+      "Gallery",
       "Pricing",
       "GitHub",
       "Get started →",
@@ -141,7 +141,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
       headerLinks.map((node) => attribute(node, "data-mokly-link")),
       [
         "marketing-site/docs",
-        "marketing-site/changelog",
+        "marketing-site/gallery",
         "marketing-site/pricing",
         undefined,
         "app/account/sign-up",
@@ -155,6 +155,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
       "Home",
       "Docs",
       "Changelog",
+      "Gallery",
       "Pricing",
       "Terms",
       "Privacy",
@@ -167,6 +168,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
         "marketing-site/home",
         "marketing-site/docs",
         "marketing-site/changelog",
+        "marketing-site/gallery",
         "marketing-site/pricing",
         "marketing-site/terms",
         "marketing-site/privacy",
@@ -182,6 +184,7 @@ const areaModules: Record<SiteScreenPath, string> = {
   "marketing-site/home": "home",
   "marketing-site/docs": "docs",
   "marketing-site/changelog": "changelog",
+  "marketing-site/gallery": "gallery",
   "marketing-site/pricing": "pricing",
   "marketing-site/download": "download",
   "marketing-site/terms": "legal",

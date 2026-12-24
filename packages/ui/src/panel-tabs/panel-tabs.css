@@ -138,8 +138,9 @@ span.mbk-panel-tab {
    five tabs takes tighter space round each label, and a smaller label in a
    narrowed panel, so all five fit with no scroll. In a sheet, the space and
    the label shrink with the screen from 390px to 320px, by almost as much as
-   the strip loses there. */
-.mbk-panel-tabs:has(> .mbk-panel-tab:nth-child(5)) {
+   the strip loses there. The count is by element type, because a hovered tab
+   button adds its key tooltip, a span, to the strip, and no tab may shift. */
+.mbk-panel-tabs:has(> .mbk-panel-tab:nth-of-type(5)) {
   --mbk-panel-tab-space: 5px;
 }
 
@@ -152,11 +153,11 @@ span.mbk-panel-tab {
     font-size: 12.5px;
   }
 
-  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-child(5)) {
+  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-of-type(5)) {
     --mbk-panel-tab-space: 4px;
   }
 
-  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-child(5)) > .mbk-panel-tab {
+  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-of-type(5)) > .mbk-panel-tab {
     font-size: 12px;
   }
 }
@@ -170,11 +171,11 @@ span.mbk-panel-tab {
     font-size: 14px;
   }
 
-  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-child(5)) {
+  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-of-type(5)) {
     --mbk-panel-tab-space: clamp(3px, 6px - (390px - 100vw) * 3 / 70, 6px);
   }
 
-  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-child(5)) > .mbk-panel-tab {
+  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-of-type(5)) > .mbk-panel-tab {
     font-size: clamp(12px, 14px - (390px - 100vw) / 35, 14px);
   }
 }

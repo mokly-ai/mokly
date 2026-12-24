@@ -2,10 +2,9 @@ import type { ReactNode, Ref, RefObject } from "react";
 import type { View } from "react-native";
 
 import { Action } from "../components/action";
-import type { ActionIcon } from "../components/action";
 import { SiteLink } from "../components/page-parts";
 
-import { useBarLabels, useCompactBar } from "./bar-width";
+import { useCompactBar } from "./bar-width";
 import type { ViewerSlotName } from "./host";
 import { useViewerSlotSource } from "./slot-source";
 
@@ -155,9 +154,6 @@ export type BarPress =
  * and it is the screen's one filled action where the package's slots hold it,
  * because the package draws only a ready publication. The cloud's own bar
  * stands over a stage card, which owns that action, so there it keeps `tone`.
- * An action with a glyph draws its glyph alone where the bar has no room for
- * its label, and keeps its name and tooltip; it stays one control, so it
- * keeps its focus when the drawing changes.
  */
 export function BarAction({
   label,
@@ -165,7 +161,6 @@ export function BarAction({
   onPress,
   open,
   chevron,
-  icon,
   disabled,
   slotRef,
   tone = "quiet",
@@ -177,8 +172,6 @@ export function BarAction({
 }: BarPress & {
   label: string;
   chevron?: boolean;
-  /** The glyph before the label, or instead of it, such as History's clock. */
-  icon?: ActionIcon;
   tone?: "secondary" | "quiet";
   filled?: boolean;
   popup?: "dialog" | "menu";
@@ -187,7 +180,6 @@ export function BarAction({
   buttonRef?: Ref<View>;
 }) {
   const ready = useViewerSlotSource() === "package";
-  const labels = useBarLabels();
   return (
     <Slot name={slot} slotRef={slotRef} title={label} className="fo-top-fixed">
       <span>
@@ -197,8 +189,6 @@ export function BarAction({
           tone={filled && ready ? "primary" : tone}
           size="sm"
           chevron={chevron}
-          icon={icon}
-          iconOnly={icon === undefined ? undefined : !labels}
           singleLine
           expanded={open}
           hasPopup={popup}

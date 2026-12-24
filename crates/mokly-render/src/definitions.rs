@@ -8,6 +8,7 @@ use mokly_catalogue::discovery::{SourceFile, SourceKind};
 use mokly_catalogue::render_sources::{DefinitionIssue, ResolvedDefinition, StoryRegistration};
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::FolderRecord;
+use mokly_source_interface::tree::FileKind;
 
 use crate::error::Result;
 use crate::runtime::Runtime;
@@ -36,10 +37,19 @@ pub(crate) fn describe(
         .collect();
     registrations.sort_by(|left, right| left.handle.cmp(&right.handle));
     generation.story_registrations = registrations.into();
+    // A generated file that the tree of this side lacks cannot become public.
+    let plugin_sources = generation.plugin_sources.iter().filter(|path| {
+        matches!(
+            runtime.tree.project(&config.repo_root.join(path)),
+            Ok(Some(node)) if node.kind == FileKind::File
+                && node.identity.starts_with(&config.repo_root)
+        )
+    });
     let mut result = Definitions {
         sources: generation
             .modules
             .keys()
+            .chain(plugin_sources)
             .filter(|path| !path.split('/').any(|part| part == "node_modules"))
             .cloned()
             .collect(),

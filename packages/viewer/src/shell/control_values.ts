@@ -14,7 +14,11 @@ import {
   validateProfileValue,
 } from "../components/profile_value.js";
 import type { PropPrimitive } from "../components/prop_types.js";
-import { propertySchema, validatePropValues } from "../components/props.js";
+import {
+  optionalProperty,
+  propertySchema,
+  validatePropValues,
+} from "../components/props.js";
 import type { ComponentOverride } from "../components/render_types.js";
 
 import { CONTROLS_COPY } from "./component_controls_copy.js";
@@ -42,9 +46,19 @@ export type ControlDraft = Readonly<Record<string, ControlDraftField>>;
 /** The error key of props whose values are not valid together. */
 export const WHOLE_PROPS_ERROR = "";
 
+/**
+ * What a draft's check covers: the `complete` props of an entry, or only the
+ * fields of an instance that the reader `changed`. The view gives an instance
+ * its other props, so Serve checks only the changed ones too.
+ */
+export type ControlDraftScope = "changed" | "complete";
+
 /** Validated overrides and field-specific product errors. */
 export interface ValidatedControlDraft {
-  /** The props whose value differs from the saved one, or is not valid. */
+  /**
+   * The props that the reader changed whose value differs from the saved one,
+   * or is not valid.
+   */
   edited: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
   overrides?: Readonly<Record<string, ComponentOverride>>;
@@ -64,7 +78,7 @@ export function controlDraft(target: ControlTarget): ControlDraft {
   const values = decodeProps(target.props);
   return Object.fromEntries(
     controlEntries(target).map(([key, control]) => {
-      const value = values[key];
+      const value = Object.hasOwn(values, key) ? values[key] : undefined;
       const field: ControlDraftField = {
         supplied: value !== undefined,
         value:
@@ -88,24 +102,57 @@ export function controlDraft(target: ControlTarget): ControlDraft {
 }
 
 /**
- * Validate the complete draft with the profile validator and the controls'
- * own bounds, including the zero-based step, without generating code. The
- * draft is merged into a fresh copy of the decoded saved props, so the props
- * without a control get the same whole-set validation.
+ * The fields of `draft` that do not show the saved props of `target`, by prop
+ * name. A map holds them, because a prop can have the name of a member that
+ * every object inherits, such as `toString`.
+ */
+export function changedFields(
+  target: ControlTarget,
+  draft: ControlDraft,
+): ReadonlyMap<string, ControlDraftField> {
+  const before = new Map(Object.entries(controlDraft(target)));
+  return new Map(
+    Object.entries(draft).filter(([name, field]) => {
+      const old = before.get(name);
+      return (
+        old !== undefined &&
+        (old.supplied !== field.supplied ||
+          (field.supplied && old.value !== field.value))
+      );
+    }),
+  );
+}
+
+/**
+ * Validate a draft with the profile validator and the controls' own bounds,
+ * including the zero-based step, without generating code. A field that the
+ * draft lacks shows its saved value. Only a changed field gives an override or
+ * an edited mark. In the `complete` scope, the changed fields are merged into
+ * a fresh copy of the decoded saved props, so every field and the props
+ * without a control get the whole-set validation too. In the `changed` scope,
+ * no other prop can add an error, and only an optional prop can be unset.
  */
 export function validateControlDraft(
   target: ControlTarget,
   draft: ControlDraft,
+  scope: ControlDraftScope = "complete",
 ): ValidatedControlDraft {
-  const saved = decodeProps(target.props);
-  const merged: Record<string, unknown> = { ...saved };
+  const props = decodeProps(target.props);
+  const saved = new Map(Object.entries(props));
+  const merged: Record<string, unknown> = { ...props };
   const overrides: Record<string, ComponentOverride> = {};
   const errors: Record<string, string> = {};
+  const changed = changedFields(target, draft);
+  const fields =
+    scope === "changed"
+      ? changed
+      : new Map([...Object.entries(controlDraft(target)), ...changed]);
   for (const [key, control] of controlEntries(target)) {
-    const field = draft[key]!;
+    const field = fields.get(key);
+    if (!field) continue;
     if (!field.supplied) {
+      if (saved.get(key) !== undefined) overrides[key] = { kind: "unset" };
       delete merged[key];
-      if (saved[key] !== undefined) overrides[key] = { kind: "unset" };
       continue;
     }
     try {
@@ -120,27 +167,56 @@ export function validateControlDraft(
         !isMultipleOf(value as number, control.step)
       )
         throw new Error("off step");
+      if (!changed.has(key)) continue;
       merged[key] = value;
-      if (!Object.is(value, saved[key]))
+      if (!Object.is(value, saved.get(key)))
         overrides[key] = { kind: "set", value };
     } catch {
       errors[key] = fieldError(target, key, control, field);
     }
   }
-  if (!Object.keys(errors).length)
-    try {
-      validatePropValues(target.propSchema, merged, target.path);
-    } catch {
-      return {
-        edited: new Set(Object.keys(overrides)),
-        errors: { [WHOLE_PROPS_ERROR]: CONTROLS_COPY.invalidTogether },
-      };
-    }
+  const invalid = Object.keys(errors);
+  const together =
+    scope === "changed"
+      ? unsetsOptional(target, overrides)
+      : validTogether(target, merged);
+  if (!invalid.length && !together)
+    return {
+      edited: new Set(Object.keys(overrides)),
+      errors: { [WHOLE_PROPS_ERROR]: CONTROLS_COPY.invalidTogether },
+    };
   return {
-    edited: new Set([...Object.keys(overrides), ...Object.keys(errors)]),
+    edited: new Set([
+      ...Object.keys(overrides),
+      ...invalid.filter((key) => changed.has(key)),
+    ]),
     errors,
-    ...(Object.keys(errors).length ? {} : { overrides }),
+    ...(invalid.length ? {} : { overrides }),
   };
+}
+
+/** Whether each prop that `overrides` unset is optional, as Serve asks. */
+function unsetsOptional(
+  target: ControlTarget,
+  overrides: Readonly<Record<string, ComponentOverride>>,
+): boolean {
+  return Object.entries(overrides).every(
+    ([key, { kind }]) =>
+      kind === "set" || optionalProperty(target.propSchema, key),
+  );
+}
+
+/** Whether the complete props of an entry fit its schema. */
+function validTogether(
+  target: ControlTarget,
+  props: Readonly<Record<string, unknown>>,
+): boolean {
+  try {
+    validatePropValues(target.propSchema, props, target.path);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

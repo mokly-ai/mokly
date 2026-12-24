@@ -52,6 +52,9 @@ export function viteRecipe(
         null;
   }
   const modules = graphInventory(graphs);
+  const pluginSources = [
+    ...new Set(graphs.flatMap(({ compile }) => compile.pluginSources)),
+  ].sort();
   const folderGraphs: ViteFolderGraph[] | undefined =
     graphs.length > 1
       ? graphs.map(({ plan, compile }) => ({
@@ -80,6 +83,7 @@ export function viteRecipe(
           }),
       envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
       storybookSetups,
+      ...(pluginSources.length && { pluginSources }),
       builtins: [
         ...new Set(
           builtinModules.flatMap((name) => [
@@ -145,12 +149,17 @@ function graphInventory(graphs: CompiledViteGraph[]): Module[] {
       const previous = modules.get(module.path);
       if (previous && previous.digest !== module.digest)
         throw new Error(`${module.path} changed during Vite compilation`);
+      const values = new Set([
+        ...(previous?.valueImports ?? []),
+        ...(module.valueImports ?? []),
+      ]);
       modules.set(
         module.path,
         previous
           ? {
               ...previous,
               imports: [...new Set([...previous.imports, ...module.imports])],
+              ...(values.size > 0 && { valueImports: [...values] }),
               ...((previous.importedAsset || module.importedAsset) && {
                 importedAsset: true,
               }),

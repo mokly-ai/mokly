@@ -230,8 +230,8 @@ test("every status token value is covered by a painted pair", () => {
 });
 
 test("the palette carries the three Light role values of the contract", () => {
-  assert.equal(LIGHT.get("--chrome-muted"), "#626a64");
-  assert.equal(LIGHT.get("--chrome-control-edge"), "#626a64");
+  assert.equal(LIGHT.get("--chrome-muted"), "#63636b");
+  assert.equal(LIGHT.get("--chrome-control-edge"), "#63636b");
   assert.equal(LIGHT.get("--mbk-danger-ink"), "#964334");
 });
 

@@ -104,15 +104,8 @@ export function ViewerBar({
             <CloudTrigger cloud={{ state: cloud }} to={statusPath} />
           </span>
         )}
-        <span className="fo-top-fixed fo-full-bar-only fo-bar-label-only">
+        <span className="fo-top-fixed fo-full-bar-only">
           <HistoryTrigger to={paletteTabPaths.history} disabled={waiting} />
-        </span>
-        <span className="fo-top-fixed fo-full-bar-only fo-bar-glyph-only">
-          <HistoryTrigger
-            to={paletteTabPaths.history}
-            disabled={waiting}
-            iconOnly
-          />
         </span>
         <span className="fo-top-fixed fo-full-bar-only">
           <ShareTrigger

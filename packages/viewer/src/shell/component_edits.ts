@@ -15,6 +15,7 @@ import {
   type ControlsNotice,
 } from "./component_controls_state.js";
 import {
+  changedFields,
   controlDraft,
   validateControlDraft,
   type ControlDraft,
@@ -31,7 +32,7 @@ import {
 interface TargetEdit extends TargetOverrides {
   /** The fields that the reader changed, as entered. */
   draft: ControlDraft;
-  /** The props whose value differs from the saved one, or is not valid. */
+  /** The changed props whose value differs from the saved one, or is not valid. */
   edited: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
 }
@@ -191,21 +192,12 @@ function withDraft(
   target: ControlTarget,
   draft: ControlDraft,
 ): ComponentEdits {
-  const before = controlDraft(target);
-  const entered = Object.fromEntries(
-    Object.entries(draft).filter(([name, field]) => {
-      const old = before[name];
-      return (
-        old !== undefined &&
-        (old.supplied !== field.supplied ||
-          (field.supplied && old.value !== field.value))
-      );
-    }),
+  const entered = Object.fromEntries(changedFields(target, draft));
+  const { edited, errors, overrides } = validateControlDraft(
+    target,
+    entered,
+    key === ENTRY_EDIT ? "complete" : "changed",
   );
-  const { edited, errors, overrides } = validateControlDraft(target, {
-    ...before,
-    ...entered,
-  });
   const targets = new Map(edits.targets);
   if (Object.keys(entered).length)
     targets.set(key, {
@@ -240,7 +232,8 @@ function captured(
   const added = names.filter((name) => !known?.has(name));
   if (!added.length) return saved;
   const values = new Map(known);
-  for (const name of added) values.set(name, target.props[name]);
+  const props = new Map(Object.entries(target.props));
+  for (const name of added) values.set(name, props.get(name));
   return new Map(saved).set(key, values);
 }
 
@@ -286,8 +279,8 @@ function keptValues(
     [...saved].flatMap(([key, values]) => {
       const kept = [...values].filter(
         ([name]) =>
-          targets.get(key)?.draft[name] !== undefined ||
-          rendered.get(key)?.overrides[name] !== undefined,
+          Object.hasOwn(targets.get(key)?.draft ?? {}, name) ||
+          Object.hasOwn(rendered.get(key)?.overrides ?? {}, name),
       );
       return kept.length ? [[key, new Map(kept)] as const] : [];
     }),

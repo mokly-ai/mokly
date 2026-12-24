@@ -3,11 +3,12 @@
 //! binary, which only the [`fixed!`](mokly_model::fixed!) macro builds.
 
 use std::fmt::{self, Display};
-use std::net::SocketAddr;
 
 use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
+
+use super::computed::Computed;
 
 /// The text of one terminal message: Mokly's fixed copy, the values that
 /// Mokly computes, and input from outside Mokly.
@@ -59,11 +60,22 @@ pub(super) enum Part {
     /// matches a secret that spans it, as the kind of the part in it.
     LeftOut(Box<Part>),
     /// Mokly's layout between the lines of one input: the indent of a later
-    /// line of a block. Only the [`fixed!`](mokly_model::fixed!) macro
-    /// builds it. It prints and hides as fixed text does, and the redactor
-    /// also searches each text without it, so a secret that it splits
-    /// matches.
+    /// line of a cause. Only the [`fixed!`](mokly_model::fixed!) macro
+    /// builds it. It prints and hides as fixed text does, and a match reads
+    /// it or leaves it out, so a secret that it splits matches.
     Layout(Fixed),
+    /// Input between two lines of the cause chain that the chain cuts, such
+    /// as `: `. It does not print. The text from the next [`Part::BreakStart`]
+    /// to its [`Part::BreakEnd`] prints in its place.
+    Cut(String),
+    /// The start of a break: all that prints between two lines of the text of
+    /// a failure. It prints and hides as fixed text does. A match reads the
+    /// break or the cut text before it, never both. Without cut text, a match
+    /// reads the break or leaves it out. A break can hold other breaks.
+    BreakStart(Fixed),
+    /// The end of the last break that started. It prints and hides as fixed
+    /// text does.
+    BreakEnd(Fixed),
 }
 
 impl Message {
@@ -136,12 +148,10 @@ impl Message {
         self
     }
 
-    /// Add Mokly's layout between the lines of one input: a string literal
-    /// that prints unchanged, as fixed text does. The redactor matches a
-    /// secret through it, and also across it as if it were not there. Only
-    /// [`Message::block`] adds it, before each later line of a block.
-    pub(super) fn layout(mut self, text: Fixed) -> Self {
-        self.parts.push(Part::Layout(text));
+    /// Add a part of the layout of a cause chain. Only [`Message::chain`]
+    /// adds layout, cut text, and breaks.
+    pub(super) fn part(mut self, part: Part) -> Self {
+        self.parts.push(part);
         self
     }
 
@@ -192,10 +202,12 @@ impl Part {
     pub(super) fn text(&self) -> &str {
         match self {
             Self::Fixed(text) | Self::Layout(text) => text.as_str(),
+            Self::BreakStart(text) | Self::BreakEnd(text) => text.as_str(),
             Self::Computed(text)
             | Self::Input(text)
             | Self::InputLines(text)
-            | Self::Escaped(text, _) => text,
+            | Self::Escaped(text, _)
+            | Self::Cut(text) => text,
             Self::EscapedLineFeed => "\n",
             Self::LeftOut(part) => part.text(),
         }
@@ -203,16 +215,21 @@ impl Part {
 
     /// Return true when the part prints its text.
     pub(super) fn prints(&self) -> bool {
-        !matches!(self, Self::LeftOut(_))
+        !matches!(self, Self::LeftOut(_) | Self::Cut(_))
     }
 
     /// Return true when the redactor hides each secret that reaches into the
     /// part.
     pub(super) fn is_input(&self) -> bool {
         match self {
-            Self::Input(_) | Self::InputLines(_) | Self::Escaped(..) => true,
+            Self::Input(_) | Self::InputLines(_) | Self::Escaped(..) | Self::Cut(_) => true,
             Self::LeftOut(part) => part.is_input(),
-            Self::Fixed(_) | Self::Computed(_) | Self::EscapedLineFeed | Self::Layout(_) => false,
+            Self::Fixed(_)
+            | Self::Computed(_)
+            | Self::EscapedLineFeed
+            | Self::Layout(_)
+            | Self::BreakStart(_)
+            | Self::BreakEnd(_) => false,
         }
     }
 
@@ -223,13 +240,19 @@ impl Part {
     /// and text that does not print writes nothing.
     pub(super) fn write(&self, character: char, output: &mut String) {
         match self {
-            Self::Fixed(_) | Self::Computed(_) | Self::Layout(_) => output.push(character),
+            Self::Fixed(_)
+            | Self::Computed(_)
+            | Self::Layout(_)
+            | Self::BreakStart(_)
+            | Self::BreakEnd(_) => {
+                output.push(character);
+            }
             Self::InputLines(_) if character == '\n' => output.push(character),
             Self::Input(_) | Self::InputLines(_) | Self::EscapedLineFeed => {
                 Escape::Controls.write(character, output);
             }
             Self::Escaped(_, escape) => escape.write_for_terminal(character, output),
-            Self::LeftOut(_) => {}
+            Self::LeftOut(_) | Self::Cut(_) => {}
         }
     }
 }
@@ -254,6 +277,9 @@ impl fmt::Debug for Part {
             Self::Escaped(..) => formatter.write_str("Escaped(..)"),
             Self::LeftOut(part) => formatter.debug_tuple("LeftOut").field(part).finish(),
             Self::Layout(text) => formatter.debug_tuple("Layout").field(text).finish(),
+            Self::Cut(_) => formatter.write_str("Cut(..)"),
+            Self::BreakStart(text) => formatter.debug_tuple("BreakStart").field(text).finish(),
+            Self::BreakEnd(text) => formatter.debug_tuple("BreakEnd").field(text).finish(),
         }
     }
 }
@@ -264,27 +290,3 @@ impl From<Fixed> for Message {
         Self::new().fixed(text)
     }
 }
-
-/// A value that Mokly computes, such as a count, a duration, or an address.
-/// Its text holds no text from outside Mokly, so the redactor never
-/// changes it.
-pub trait Computed: Display {}
-
-/// Implements [`Computed`] for the integer primitives. The text of an integer
-/// is a sign and digits that Mokly formats, so it cannot carry the text of a
-/// secret, whatever the source of the number.
-macro_rules! computed_integers {
-    ($($integer:ty),*) => {
-        $(impl Computed for $integer {})*
-    };
-}
-
-computed_integers!(
-    u8, u16, u32, u64, u128, usize, i8, i16, i32, i64, i128, isize
-);
-
-/// The text of a socket address is an IP address and a port that the
-/// standard library writes from numbers: decimal and hex digits, dots,
-/// colons, brackets, and a numeric IPv6 scope. It holds no text from outside
-/// Mokly.
-impl Computed for SocketAddr {}

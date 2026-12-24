@@ -62,7 +62,7 @@ test("the open menu lists the destinations over the mobile home", () => {
   const links = elements(menu, (node) => node.tagName === "a");
   assert.deepEqual(links.map(label), [
     "Docs",
-    "Changelog",
+    "Gallery",
     "Pricing",
     "GitHub",
     "Get started →",
@@ -71,7 +71,7 @@ test("the open menu lists the destinations over the mobile home", () => {
     links.map((node) => attribute(node, "data-mokly-link")),
     [
       "marketing-site/docs",
-      "marketing-site/changelog",
+      "marketing-site/gallery",
       "marketing-site/pricing",
       undefined,
       "app/account/sign-up",
@@ -102,7 +102,7 @@ test("the desktop view of the open menu keeps the destinations in the row", () =
       byClass(document, "site-nav")[0]!,
       (node) => node.tagName === "a",
     ).map(label),
-    ["Docs", "Changelog", "Pricing", "GitHub"],
+    ["Docs", "Gallery", "Pricing", "GitHub"],
   );
 });
 

@@ -4,12 +4,27 @@ import path from "node:path";
 import type { ResolvedConfig } from "vite";
 
 import type { ModulePaths } from "./module-paths.js";
-import { viteFile } from "./vite-urls.js";
+import { viteFile, viteModuleSuffix } from "./vite-urls.js";
 
 const stylesheet = /\.(?:css|scss|sass|less|styl|stylus|pcss|postcss|sss)$/;
 
 export function viteStylesheet(file: string): boolean {
   return stylesheet.test(file);
+}
+
+const valueQuery = /[?&](?:inline|raw|url|worker|sharedworker)\b/;
+
+/**
+ * A stylesheet import whose query gives a value, such as `?raw` or `?inline`.
+ * Vite applies the CSS of every other stylesheet import to the page.
+ */
+export function viteStylesheetValue(id: string): boolean {
+  const file = viteFile(id);
+  return (
+    file !== undefined &&
+    viteStylesheet(file) &&
+    valueQuery.test(viteModuleSuffix(id))
+  );
 }
 
 export function viteCssModule(file: string): boolean {
@@ -60,7 +75,21 @@ export class ViteCssUrls {
     const to = path.posix.dirname(this.stylesheet);
     const prefix = path.posix.relative(to, from);
     if (!prefix) return;
-    const index = this.replacements.push(`${prefix}/${encodeURI(url)}`) - 1;
+    return this.mark(`${prefix}/${encodeURI(url)}`);
+  }
+
+  /** Mark a file that Vite resolved, for its URL from the folder of the stylesheet. */
+  locate(file: string, suffix: string): string {
+    const relative = path.posix.relative(
+      path.posix.dirname(this.stylesheet),
+      this.paths.name(file),
+    );
+    const url = relative.startsWith("../") ? relative : `./${relative}`;
+    return this.mark(encodeURI(url) + suffix);
+  }
+
+  private mark(replacement: string): string {
+    const index = this.replacements.push(replacement) - 1;
     return `${this.config.root}/${this.prefix}/${index}`;
   }
 
@@ -70,13 +99,20 @@ export class ViteCssUrls {
 
   restore(css: string): string {
     const browserBase = `${this.origin}${decodeURI(this.config.base)}`;
-    const prefix = `${browserBase}${this.prefix}/`;
-    return css
-      .replaceAll(
-        new RegExp(`${escapeRegExp(prefix)}(\\d+)`, "g"),
-        (_, index: string) => this.replacements[Number(index)] ?? "",
-      )
-      .replaceAll(browserBase, "/");
+    return this.replace(css, browserBase).replaceAll(browserBase, "/");
+  }
+
+  /** Restore the marked URLs of a value, which keeps the other URLs of Vite. */
+  restoreValue(css: string): string {
+    const { base, server } = this.config;
+    return this.replace(css, `${server.origin ?? ""}${decodeURI(base)}`);
+  }
+
+  private replace(css: string, base: string): string {
+    return css.replaceAll(
+      new RegExp(`${escapeRegExp(`${base}${this.prefix}/`)}(\\d+)`, "g"),
+      (_, index: string) => this.replacements[Number(index)] ?? "",
+    );
   }
 }
 

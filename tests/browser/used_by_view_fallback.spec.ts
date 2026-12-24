@@ -10,11 +10,11 @@ import { browserSources } from "../../packages/viewer/tests/browser_sources.js";
 
 import { test } from "./browser_test.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
+import { usageRow } from "./panel_parts.js";
 import {
   chooseViewport,
   NARROW_WINDOW,
   openUsage,
-  usageRow,
 } from "./workspace_actions.js";
 
 const SCREENS = `

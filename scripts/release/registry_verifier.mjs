@@ -13,7 +13,8 @@ const DEFAULT_RETRY_DELAYS = [
   4_000,
   8_000,
   16_000,
-  ...Array.from({ length: 9 }, () => 30_000),
+  30_000,
+  ...Array.from({ length: 29 }, () => 60_000),
 ];
 
 class RegistryNotReadyError extends Error {

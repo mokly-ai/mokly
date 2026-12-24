@@ -9,6 +9,8 @@
  *   `article` names itself with that id.
  * - `class`: the area's own class.
  * - The body is the default slot.
+ * - The `action` slot, when filled, sets an action 24px under the body,
+ *   as Browse's See real projects is.
  *
  * Use: `<ModuleText headingId="browse-title" index="01" kicker="Browse" title="A visual diff for every branch.">…</ModuleText>`.
  * The rules are in `src/styles/home.css`.
@@ -34,4 +36,9 @@ const { class: className, headingId, index, kicker, title } = Astro.props;
   <p class="site-module-body">
     <slot />
   </p>
+  {Astro.slots.has("action") && (
+    <div class="site-module-action">
+      <slot name="action" />
+    </div>
+  )}
 </div>

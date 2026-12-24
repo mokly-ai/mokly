@@ -7,7 +7,7 @@ the same theme mapping. See [Design tokens](./design-tokens.md) and
 
 ## Dependencies
 
-The repository installs one `@firna/ui` release, `4.0.0`, through the one npm
+The repository installs one `@firna/ui` release, `5.5.0`, through the one npm
 workspace lockfile. Every npm workspace that declares it, the Mokly example
 catalogue included, pins that exact version. Decision: one `@firna/ui` version
 for the repository, so that the catalogue resolves the one installed copy. A
@@ -180,5 +180,7 @@ glyph from the vocabulary and never imports lucide directly. Every glyph
 renders at stroke width `1.5` in `currentColor` and is hidden from assistive
 technology, because the adjacent text names the item. Sizes are fixed by role,
 not by taste: 16px on a chrome row, 20px standing alone, 14px for a trailing
-cue, 13px for a breadcrumb chevron. The icon wrapper is a local composition
+cue, 13px for a breadcrumb chevron. History in the viewer's bar is the one
+exception, at 18px, as [Viewer compositions](./folio-viewer.md#compositions)
+decides. The icon wrapper is a local composition
 like `page-frame` and `header`; it is not a registered Design component.

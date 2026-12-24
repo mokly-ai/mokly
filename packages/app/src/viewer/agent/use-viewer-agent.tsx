@@ -26,6 +26,7 @@ import { agentCopy } from "./copy";
 import { newBranchShows } from "./new-branch-access";
 import type { NewBranchShows } from "./new-branch-access";
 import { useNoLoginReturn } from "./no-login-return";
+import { shownBranch, stageBranch } from "./shown-branch";
 import { agentsPaneOpen, ownFailedTurn } from "./skipped-login";
 import {
   carryAgentTab,
@@ -39,21 +40,9 @@ import type { AgentView, Spent } from "./state";
 import { agentTabId } from "./tab-id";
 import { useAgentFollow } from "./use-agent-follow";
 import { useAgentTab } from "./use-agent-tab";
+import { useMessageContext } from "./use-message-context";
+import type { MessageContextState } from "./use-message-context";
 import { useSkippedLogin } from "./use-skipped-login";
-
-/**
- * The branch whose agent sessions the tab shows: the branch that the address
- * names, or the branch of the publication that it names. A pull request's
- * publication shows none.
- */
-function shownBranch(
-  ref: PublicationRef | undefined,
-  publication: Publication | undefined,
-): string | undefined {
-  if (ref) return ref.kind === "branch" ? ref.name : undefined;
-  if (!publication || publication.pullRequest !== null) return undefined;
-  return publication.branch ?? undefined;
-}
 
 /** What the viewer screen passes on of the agents panel. */
 export interface ViewerAgent {
@@ -83,6 +72,8 @@ export interface ViewerAgent {
   onFollowAgent: ((branch: string) => void) | undefined;
   /** The tab that a start's request names to the package for one render. */
   named: string | undefined;
+  /** The context of the stage, also of a pull request's, for each message. */
+  context: MessageContextState;
 }
 
 /**
@@ -165,6 +156,8 @@ export function useViewerAgent(input: {
     enabled: tabAccess?.kind === "can-start" && notMade,
   });
   const onSpent = projectRead.writeSpent;
+  const viewed = stageBranch(input.publicationRef, input.publication);
+  const context = useMessageContext(viewed);
 
   const onStarted = useCallback(
     (created: AgentBranchCreated) => {
@@ -190,6 +183,7 @@ export function useViewerAgent(input: {
     apply: watch.apply,
     onStarted,
     onSpent,
+    context,
   });
   const choose = tab.select;
   useEffect(() => {
@@ -293,5 +287,6 @@ export function useViewerAgent(input: {
         ? (chosen) => carryAgentTab(project.id, chosen)
         : undefined,
     named: opening.named,
+    context,
   };
 }

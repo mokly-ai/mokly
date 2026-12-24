@@ -9,6 +9,7 @@ export const SITE_PATHS = {
   home: "/",
   docs: "/docs/",
   changelog: "/changelog/",
+  gallery: "/gallery/",
   pricing: "/pricing/",
   terms: "/terms/",
   privacy: "/privacy/",
@@ -36,10 +37,11 @@ export const SITE_OUTPUT_FIRST_SEGMENTS = Object.freeze([
 export type SitePath = (typeof SITE_PATHS)[keyof typeof SITE_PATHS];
 
 /**
- * The one application route that the site links: Get started and the
+ * The fixed application route that the site links: Get started and the
  * pricing page's cloud plan actions open it. This relative path shares the
  * site origin, and the origin router sends it to the app. The link check
- * accepts it without a site file.
+ * accepts it without a site file, and also the address of each project that
+ * `src/gallery.ts` lists.
  */
 export const APP_PATHS = { signUp: "/sign-up" } as const;
 
@@ -51,6 +53,7 @@ export const SITEMAP_PATHS: readonly SitePath[] = Object.freeze([
   SITE_PATHS.home,
   SITE_PATHS.docs,
   SITE_PATHS.changelog,
+  SITE_PATHS.gallery,
   SITE_PATHS.pricing,
   SITE_PATHS.terms,
   SITE_PATHS.privacy,

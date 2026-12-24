@@ -98,6 +98,11 @@ impl SourcePolicy {
         })
     }
 
+    /// Take one path out of the listed inputs. Its root and basename rules stay.
+    pub fn remove(&mut self, path: &str) {
+        self.sources.remove(path);
+    }
+
     /// Classify both the requested path and its resolved in-repository alias.
     pub fn denial(&self, requested: &str, resolved: Option<&str>) -> Option<ProtectedBy> {
         let paths: Vec<_> = std::iter::once(requested).chain(resolved).collect();

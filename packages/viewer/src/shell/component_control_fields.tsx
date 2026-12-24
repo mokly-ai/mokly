@@ -75,7 +75,7 @@ export function ComponentControlFields({
           (control.kind === "number"
             ? CONTROLS_COPY.range(bounds?.min, bounds?.max, control.step)
             : "");
-        const error = errors[key];
+        const error = Object.hasOwn(errors, key) ? errors[key] : undefined;
         return (
           <PropField
             control={fieldControl(control)}
