@@ -15,6 +15,8 @@ import {
 } from "@testing-library/react";
 import { createElement } from "react";
 
+import type { SentMessage } from "../../../viewer/agent/message-context";
+
 import { failedTurn, reader, runnerError } from "./failed-turn-fixture";
 
 /*
@@ -45,14 +47,14 @@ registerHooks({
  */
 async function failure(code: string | null, messageIds?: string[]) {
   const { SessionLog } = await import("../../../viewer/agent/log");
-  const resent: (readonly string[])[] = [];
+  const resent: (readonly SentMessage[])[] = [];
   render(
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
       children: createElement(SessionLog, {
         events: failedTurn(code, messageIds),
         readerId: reader.id,
-        onRetry: (messages: readonly string[]) => resent.push(messages),
+        onRetry: (messages: readonly SentMessage[]) => resent.push(messages),
       }),
     }),
   );
@@ -73,7 +75,10 @@ async function failure(code: string | null, messageIds?: string[]) {
 }
 
 /** Both messages of the turn, oldest first, as one press sends them. */
-const both = ["Change the hero button", "Also update the footer"];
+const both = [
+  { body: "Change the hero button", context: null },
+  { body: "Also update the footer", context: null },
+];
 /** The runner's message in the closed Details under the line. */
 const closedDetails = { open: false, text: "Details" + runnerError };
 

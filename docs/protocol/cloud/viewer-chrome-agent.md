@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The clip still opens a popover that says "Coming soon", and the log shows no attachment. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds the attachments of the composer in Milestone 13 (`plans/message-attachments.md#milestone-13-the-composer`) and their chips in the log in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`). The composer and the log show no context chip yet, until the private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 10 (`plans/agent-selection-context.md#milestone-10-the-chip-in-the-app`).
+Status: The clip still opens a popover that says "Coming soon", and the log shows no attachment. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds the attachments of the composer in Milestone 13 (`plans/message-attachments.md#milestone-13-the-composer`) and their chips in the log in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`).
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the agent branches of
