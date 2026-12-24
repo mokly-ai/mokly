@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { browseTab } from "./panel_parts.js";
 
 const WELCOME = "/view/example/screens/welcome/";
 
@@ -82,7 +83,7 @@ test("at 1440px the panels float over the canvas, and Fit centres the section be
   await expect(
     panel.getByRole("heading", { name: "Welcome", exact: true }),
   ).toBeVisible();
-  await expect(panel.getByRole("tabpanel", { name: "Browse" })).toBeVisible();
+  await expect(browseTab(panel)).toBeVisible();
 });
 
 test("below 1180px the panels narrow to 224px and 284px", async ({ page }) => {

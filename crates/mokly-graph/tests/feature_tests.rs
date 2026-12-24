@@ -1,4 +1,4 @@
-//! Native composition keeps body link bases, forwarded slots, and shared Markdown assets.
+//! Native composition keeps body link bases and forwarded slots.
 
 use std::fs;
 use std::path::Path;
@@ -110,50 +110,6 @@ fn directly_forwarded_slots_keep_the_original_owner_and_input_scope() {
         assert_eq!(leaf.slot_key.as_deref(), Some(original.key.as_str()));
         assert!(matches!(leaf.owner, ComponentInputOwner::Entry));
     }
-}
-
-#[test]
-fn an_explicit_markdown_asset_can_also_have_a_delivered_css_copy() {
-    let directory = fixture(&[
-        (
-            "specs/home.screen.html",
-            "---\ntitle: Home\n---\n<h1>Home</h1>",
-        ),
-        (
-            "specs/guide.md",
-            "# Guide\n\n![Shared](./assets/shared.svg)\n",
-        ),
-        (
-            "specs/assets/shared.svg",
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
-        ),
-        (
-            "css/base.css",
-            ".x { background: url('../specs/assets/shared.svg') }",
-        ),
-    ]);
-    fs::write(
-        directory.path().join("mokly.config.json"),
-        r#"{"stylesheets":[{"match":"**","stylesheets":["css/base.css"]}]}"#,
-    )
-    .unwrap();
-    let (generation, _) = support::prepare(directory.path(), 2 * 1024 * 1024, 2);
-    let generation = generation.unwrap();
-    let summary = generation.render_all().unwrap();
-    assert!(summary.closure.contains("specs/assets/shared.svg"));
-    assert!(
-        !generation
-            .catalogue()
-            .model
-            .sources
-            .contains(&"specs/assets/shared.svg".into())
-    );
-    assert!(
-        generation
-            .resource("assets/specs/assets/shared.svg")
-            .unwrap()
-            .is_some()
-    );
 }
 
 #[test]

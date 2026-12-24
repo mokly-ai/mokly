@@ -1,0 +1,22 @@
+/* Where the cloud machine's status stands in a drawing. The live status
+   stands under its control through its popover, so only the status drawings
+   import this sheet. Every rule is scoped to the renderer's wrapper, the
+   element that carries `data-color-scheme`. */
+
+/* The open cloud is the anchor of its status, whose end edge stands on the
+   cloud's end edge, wherever History's label moves it. */
+[data-color-scheme] .fo-cloud-open {
+  anchor-name: --fo-cloud-open;
+}
+/* A browser without anchor positioning keeps the offset of the cloud on a bar
+   where History draws its clock alone: History's clock, Share and the avatar
+   follow it. */
+[data-color-scheme] .fo-cloud-layer.fo-full-bar-only {
+  inset-inline-end: calc(var(--fo-canvas-bar-end) + 8.8125rem);
+}
+@supports (anchor-name: --fo-cloud-open) {
+  [data-color-scheme] .fo-cloud-layer.fo-full-bar-only {
+    position-anchor: --fo-cloud-open;
+    inset-inline-end: anchor(end);
+  }
+}

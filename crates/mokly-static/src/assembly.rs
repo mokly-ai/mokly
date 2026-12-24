@@ -192,7 +192,7 @@ impl CatalogueAssembler {
             BTreeMap::new(),
             Some(writer.directory()),
         ) {
-            Ok(policy) => policy,
+            Ok(policy) => policy.with_document_resources(&model.entries),
             Err(source) => {
                 return Err(Error::Render {
                     source: Box::new(source),

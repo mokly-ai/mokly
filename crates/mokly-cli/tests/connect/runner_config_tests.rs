@@ -4,7 +4,7 @@ use std::fs;
 #[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
 #[cfg(target_os = "linux")]
-use std::{ffi::OsStr, path::PathBuf, process};
+use std::{ffi::OsStr, path::PathBuf};
 
 use runner_core::protocol::codec::Message;
 use runner_core::protocol::commands::{BuiltinCommand, Command};
@@ -62,7 +62,7 @@ async fn connect_runner_registers_both_mcp_commands_from_a_non_utf8_executable()
     guarded(async {
         let mut host = host(vec![UpgradeReply::Open]).await;
         let executable = PathBuf::from(OsStr::from_bytes(b"/binary/mokly-\xff"));
-        let fixture = Fixture::with_executable(&host.endpoint, Some(ClaudeMode::Complete), executable);
+        let fixture = Fixture::with_executable(&host.endpoint, Some(ClaudeMode::Complete), executable.clone());
         let mut run = fixture.run;
         let serve = run.starts.recv().await.unwrap();
         let link = host.opened.recv().await.unwrap();
@@ -77,9 +77,9 @@ async fn connect_runner_registers_both_mcp_commands_from_a_non_utf8_executable()
             "expected the turn to finish: {outcome:?}"
         );
         let launch = claude::record(&fixture.checkout);
-        let executable = format!("/proc/{}/exe", process::id());
-        assert_eq!(launch["mcp_helper"]["command"], executable);
-        assert_eq!(launch["mokly"]["command"], executable);
+        let command = launch["mcp_helper"]["command"].as_str().unwrap();
+        assert_eq!(fs::read_link(command).unwrap(), executable);
+        assert_eq!(launch["mokly"]["command"], command);
         finish(run, serve).await;
     })
     .await;

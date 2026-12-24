@@ -23,6 +23,7 @@ import {
   modeButton,
   showMode,
 } from "./comparison_ui.js";
+import { changesPanel } from "./panel_parts.js";
 import {
   canvasFrame,
   openPropsTab,
@@ -71,9 +72,7 @@ test("component comparisons follow changed variants while added variants stay cu
     page.locator("[data-mokly-stage] [data-workspace-evidence]"),
   ).toHaveCount(0);
   await expect(
-    page
-      .getByRole("tabpanel", { name: "Changes" })
-      .locator("[data-workspace-evidence]"),
+    changesPanel(page).locator("[data-workspace-evidence]"),
   ).toHaveCount(1);
   await expect(page.locator("[data-workspace-evidence]")).toHaveCount(1);
   // Outside Changes the frames are current: the comparison leaves highlighting

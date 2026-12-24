@@ -24,7 +24,8 @@ export interface PullRequestStateOptions {
 
 /**
  * Set the step output `current` to whether the pull request is in the
- * expected state at the expected head commit, and resolve to that value.
+ * expected state at the expected head commit, and resolve to that value. When
+ * it is, set the step output `branch` to its Cloudflare branch, `pr-<number>`.
  */
 export function checkPullRequestState(
   options: PullRequestStateOptions,

@@ -52,7 +52,6 @@ jobs:
       action: ${{ steps.pull-request.outputs.action }}
       number: ${{ steps.pull-request.outputs.number }}
       head-sha: ${{ steps.pull-request.outputs.head-sha }}
-      branch: ${{ steps.pull-request.outputs.branch }}
     steps:
       - name: Find the pull request record
         id: record
@@ -101,7 +100,6 @@ jobs:
               core.setOutput("action", action);
               core.setOutput("number", String(number));
               core.setOutput("head-sha", head);
-              core.setOutput("branch", "pr-" + number);
             };
             if (process.env.RECORD_FOUND !== "true") {
               if (built || run.conclusion === "skipped") {
@@ -240,7 +238,7 @@ jobs:
           fi
           exit "${missing}"
         env:
-          SITE_ORIGIN: https://${{ needs.check.outputs.branch }}.mokly-site.pages.dev
+          SITE_ORIGIN: https://pr-${{ needs.check.outputs.number }}.mokly-site.pages.dev
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
       # Wrangler comes from the lockfile of the default branch.
@@ -272,7 +270,7 @@ jobs:
             --branch "${branch}" \
             --commit-hash "${HEAD_SHA}"
         env:
-          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+          PREVIEW_BRANCH: ${{ steps.open.outputs.branch }}
           HEAD_SHA: ${{ needs.check.outputs.head-sha }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
@@ -321,7 +319,7 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+          PREVIEW_BRANCH: ${{ steps.closed.outputs.branch }}
         run: bash apps/site/scripts/cleanup.sh
       - &closed-before-comment
         name: Check again that the pull request is still closed at its head
@@ -335,7 +333,7 @@ jobs:
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
           CLEANUP_STATUS: ${{ steps.cleanup.outputs.status }}
-          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+          PREVIEW_BRANCH: ${{ steps.closed.outputs.branch }}
           PULL_REQUEST: ${{ needs.check.outputs.number }}
         with:
           # Retry failed GitHub API calls; 400, 401, 403, 404, and 422 fail at once.
@@ -459,7 +457,7 @@ jobs:
           echo "branch=${branch}" >> "${GITHUB_OUTPUT}"
           echo "url=https://${branch}.${CLOUDFLARE_PROJECT_NAME}.pages.dev" >> "${GITHUB_OUTPUT}"
         env:
-          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+          PREVIEW_BRANCH: ${{ steps.open.outputs.branch }}
           HEAD_SHA: ${{ needs.check.outputs.head-sha }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
@@ -499,7 +497,7 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+          PREVIEW_BRANCH: ${{ steps.closed.outputs.branch }}
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
@@ -548,7 +546,7 @@ jobs:
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
           CLEANUP_STATUS: ${{ steps.cleanup.outputs.status }}
-          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+          PREVIEW_BRANCH: ${{ steps.closed.outputs.branch }}
           PULL_REQUEST: ${{ needs.check.outputs.number }}
         with:
           # Retry failed GitHub API calls; 400, 401, 403, 404, and 422 fail at once.
@@ -620,10 +618,10 @@ jobs:
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
           MOKLY_COMMENT_MARKER: "<!-- mokly-site -->"
-          APP_URL: https://${{ needs.check.outputs.branch }}.preview.${{ vars.MKC_DOMAIN }}/sign-in
+          APP_URL: https://pr-${{ needs.check.outputs.number }}.preview.${{ vars.MKC_DOMAIN }}/sign-in
           HEAD_SHA: ${{ needs.check.outputs.head-sha }}
-          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
-          PREVIEW_URL: https://${{ needs.check.outputs.branch }}.mokly-site.pages.dev
+          PREVIEW_BRANCH: pr-${{ needs.check.outputs.number }}
+          PREVIEW_URL: https://pr-${{ needs.check.outputs.number }}.mokly-site.pages.dev
           PULL_REQUEST: ${{ needs.check.outputs.number }}
           RUN_STATUS: ${{ needs.check.outputs.action == 'deploy' && needs.deploy-site.result || github.event.workflow_run.conclusion }}
           RUN_URL: ${{ needs.check.outputs.action == 'report' && github.event.workflow_run.html_url || '' }}

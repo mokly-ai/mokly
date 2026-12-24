@@ -52,6 +52,9 @@ export function viteRecipe(
         null;
   }
   const modules = graphInventory(graphs);
+  const pluginSources = [
+    ...new Set(graphs.flatMap(({ compile }) => compile.pluginSources)),
+  ].sort();
   const folderGraphs: ViteFolderGraph[] | undefined =
     graphs.length > 1
       ? graphs.map(({ plan, compile }) => ({
@@ -80,6 +83,7 @@ export function viteRecipe(
           }),
       envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
       storybookSetups,
+      ...(pluginSources.length && { pluginSources }),
       builtins: [
         ...new Set(
           builtinModules.flatMap((name) => [

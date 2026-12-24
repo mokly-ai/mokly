@@ -145,12 +145,18 @@ folder `src`.
 
 When Changes runs, Mokly gives one `ignored-module` configuration warning for
 each repository file outside `node_modules` that the head loads and a later base
-cannot load. Bundled imports, CSS `@import`, and modules that Node loads for
-PostCSS count. A stylesheet that a PostCSS plugin reports as an exact file
-dependency also counts. A reported path through a symbolic link uses the
-status of its first link. When a PostCSS load reports both the written path
-and its target, Mokly checks both paths separately. Changes runs in `build`
-and `publish` without `--no-changes`, and in Serve when it classifies Changes.
+cannot load. These loads count:
+
+- a bundled import, a CSS `@import`, and a module that Node loads for PostCSS
+- a stylesheet that a PostCSS plugin reports as an exact file dependency
+- a configured renderer, PostCSS module, or local stylesheet, and a local
+  stylesheet that a component declares
+
+A reported path through a symbolic link uses the status of its first link.
+When a PostCSS load reports both the written path and its target, Mokly checks
+both paths separately. It also checks both paths of a configured renderer or
+PostCSS module. Changes runs in `build` and `publish` without `--no-changes`,
+and in Serve when it classifies Changes.
 
 | Git status of the file          | Warning                                                                               |
 | ------------------------------- | ------------------------------------------------------------------------------------- |
@@ -165,7 +171,8 @@ nested checkout or submodule directory. For an ignored file reached by a
 package-name import below a subfolder of the package root, Mokly adds
 `; set moduleResolution.sourcePackages for {package}` when no `false` entry
 ends the layout order. `{package}` is the name in the workspace package's
-`package.json`.
+`package.json`. A configured or declared file never gets this addition,
+because no entry can change its path.
 
 A module gives no warning when every load of the file uses Mokly's PostCSS
 require by package name and the layout order maps it to a source file that

@@ -8,12 +8,12 @@ import { expect } from "@playwright/test";
 
 import { readDetailEntry } from "../helpers/detail_files.js";
 
+import { usageRow } from "./panel_parts.js";
 import { test } from "./serve_comparison_test.js";
 import {
   canvasFrame,
   expectFrameLoaded,
   openUsage,
-  usageRow,
 } from "./workspace_actions.js";
 
 test("a Changes completion keeps keyboard focus on an unchanged Used by link", async ({

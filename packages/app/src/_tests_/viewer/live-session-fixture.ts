@@ -9,6 +9,7 @@ import { createElement } from "react";
 
 import { api } from "../../api/client";
 import { useViewerCatalogue } from "../../screens/viewer/viewer-catalogue";
+import type { ViewerCatalogue } from "../../screens/viewer/viewer-catalogue";
 import type { ViewerEntry } from "../../viewer/entry";
 import { defaultSelection } from "../../viewer/host";
 
@@ -50,7 +51,7 @@ const live: ViewerEntry = {
 };
 const selection = { ...defaultSelection, screen, viewport: "desktop" } as const;
 
-async function loadStage() {
+async function loadStage(shows: (shown: ViewerCatalogue["shown"]) => void) {
   const modules = registerViewerModules();
   const [{ ViewerHost }, { stageView }] = await Promise.all([
     import("../../viewer/published.web"),
@@ -66,6 +67,7 @@ async function loadStage() {
     holdReady: boolean;
   }) {
     const catalogue = useViewerCatalogue(project, entry, holdReady);
+    shows(catalogue.shown);
     const view = stageView({
       entry,
       project,
@@ -218,11 +220,13 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
       );
     },
     async mount(holdReady = false) {
-      const Stage = await loadStage();
+      let shown: ViewerCatalogue["shown"];
+      const Stage = await loadStage((next) => (shown = next));
       const view = render(createElement(Stage, { entry: live, holdReady }));
       await act(async () => undefined);
       return {
         ...view,
+        shown: () => shown,
         viewer: () => view.container.querySelector("[data-mkc-viewer-host]"),
         shell: () => view.container.querySelector("[data-mokly-shell]"),
         async show() {

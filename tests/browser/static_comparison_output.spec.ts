@@ -10,7 +10,8 @@ import {
   copiedComparisonDirectory,
   test,
 } from "./comparison_test.js";
-import { openUsage, usageTitles } from "./workspace_actions.js";
+import { usageTitles } from "./panel_parts.js";
+import { openUsage } from "./workspace_actions.js";
 
 test("the native comparison copy remains usable after its two-commit source repository is removed", async ({
   page,

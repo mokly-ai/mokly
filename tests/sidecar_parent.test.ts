@@ -80,3 +80,23 @@ test(
     assert.equal(code, 0, errors);
   },
 );
+
+test(
+  "the sidecar starts with a V8 option on its command line",
+  { timeout: 30000 },
+  async (context) => {
+    const child = spawn(
+      process.execPath,
+      ["--max-old-space-size=4096", "packages/mokly/dist/sidecar.js"],
+      { stdio: "pipe", signal: context.signal },
+    );
+    context.after(() => child.kill("SIGKILL"));
+    let errors = "";
+    child.stderr.on("data", (bytes) => {
+      errors += String(bytes);
+    });
+    child.stdin.end();
+    const [code] = await once(child, "exit");
+    assert.equal(code, 0, errors);
+  },
+);

@@ -26,11 +26,11 @@ test("site creates one bot comment then updates its deployment status", async ()
   );
   assert.equal(
     deploy.env?.PREVIEW_URL,
-    "https://${{ needs.check.outputs.branch }}.mokly-site.pages.dev",
+    "https://pr-${{ needs.check.outputs.number }}.mokly-site.pages.dev",
   );
   assert.equal(
     deploy.env?.APP_URL,
-    "https://${{ needs.check.outputs.branch }}.preview.${{ vars.MKC_DOMAIN }}/sign-in",
+    "https://pr-${{ needs.check.outputs.number }}.preview.${{ vars.MKC_DOMAIN }}/sign-in",
   );
   assert.equal(deploy.env?.PULL_REQUEST, "${{ needs.check.outputs.number }}");
   assert.equal(deploy.env?.HEAD_SHA, "${{ needs.check.outputs.head-sha }}");

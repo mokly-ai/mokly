@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import "../../../../styles/product/viewer-canvas.css";
+import type { CloudState } from "../../../fixtures/cloud-machine";
 import { sample } from "../../../fixtures/product";
 import { Pending } from "../page-parts";
 import { StatePlaceholder } from "../placeholders";
@@ -53,6 +54,7 @@ type ViewerChromeProps = {
       /** Whether the reader has the Comments tab, a reader with member access. */
       commentsTab?: boolean;
       publication?: never;
+      cloud?: never;
       waiting?: never;
     }
   | {
@@ -64,6 +66,8 @@ type ViewerChromeProps = {
       comments?: never;
       commentsTab?: never;
       publication: ReactNode;
+      /** What the cloud machine behind the reference does, where it has one. */
+      cloud?: CloudState;
       /** The project read the route still runs, which the frame waits for. */
       waiting?: string;
     }
@@ -88,6 +92,7 @@ export function ViewerChrome({
   viewport,
   heading,
   publication,
+  cloud,
   account = defaultReader,
   workspace = sample.workspace,
   project = sample.project,
@@ -156,6 +161,7 @@ export function ViewerChrome({
               account={account}
               workspace={workspace}
               project={project}
+              {...(cloud === undefined ? {} : { cloud })}
             />
           }
         >

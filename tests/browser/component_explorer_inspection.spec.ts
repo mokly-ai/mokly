@@ -6,6 +6,7 @@ import { test } from "./browser_test.js";
 import { selectionValue } from "./canvas_selection_actions.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
 import { layersTree } from "./layers_actions.js";
+import { browseTab } from "./panel_parts.js";
 import {
   openPanelSheet,
   openPanelTab,
@@ -84,7 +85,7 @@ test("the right panel holds the Browse tab, and the compact layout's panel sheet
   // From the layout breakpoint up the right panel holds its tabs and the
   // Browse tab, which scrolls with the panel and has no divider of its own.
   const panel = page.getByRole("region", { name: "Panel", exact: true });
-  const browse = panel.getByRole("tabpanel", { name: "Browse" });
+  const browse = browseTab(panel);
   await expect(browse).toBeVisible();
   await expect(browse.getByRole("separator")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });

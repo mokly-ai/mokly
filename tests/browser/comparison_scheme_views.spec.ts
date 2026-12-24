@@ -10,6 +10,7 @@ import {
   comparisonFrames,
   modeButton,
 } from "./comparison_ui.js";
+import { framesToggle } from "./panel_parts.js";
 import {
   canvasFrame,
   chooseScheme,
@@ -108,7 +109,7 @@ test("a dark-only change marks the views it hides and opens on one", async ({
   await setFrames(page, { light: true, dark: false });
   await expectShownStatus(page, comparisonPaths.darkOnly, "Unmodified", false);
   await revealInPanel(page, filter);
-  const dark = page.locator('[data-frames-toggle="dark"]');
+  const dark = framesToggle(page, "dark");
   await expect(filter.locator(SCHEME_DOT)).toBeVisible();
   await expect(dark).toHaveAccessibleDescription("Other theme changed");
   await expect(filter.locator(VIEWPORT_DOT)).toHaveCount(0);
@@ -123,9 +124,9 @@ test("a dark-only change marks the views it hides and opens on one", async ({
   // With Desktop off too, the Desktop toggle hides Desktop · Dark.
   await setFrames(page, { mobile: true, desktop: false });
   await expect(filter.locator(VIEWPORT_DOT)).toBeVisible();
-  await expect(
-    page.locator('[data-frames-toggle="desktop"]'),
-  ).toHaveAccessibleDescription("Other viewport changed");
+  await expect(framesToggle(page, "desktop")).toHaveAccessibleDescription(
+    "Other viewport changed",
+  );
 
   // The Dark frames alone hide no changed view of their scheme.
   await setFrames(page, { dark: true, light: false });

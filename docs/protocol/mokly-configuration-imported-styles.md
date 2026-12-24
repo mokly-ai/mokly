@@ -1,6 +1,6 @@
 # Imported CSS Configuration
 
-Status: A stylesheet that a PostCSS plugin inlines through its own package lookup bypasses the layout order. See the PostCSS package import follow-up (`plans/follow-ups/postcss-inlined-package-imports.md`).
+Status: A workspace package import in a file that a PostCSS plugin inlines bypasses the layout order. See the PostCSS package import follow-up (`plans/follow-ups/postcss-inlined-package-imports.md`).
 
 Continuation of [Mokly Configuration](./mokly-configuration.md). The
 [imported stylesheet contract](./mokly-imported-styles.md) owns delivery and
@@ -124,4 +124,5 @@ to CSS `@import` targets after it selects the package export or main field.
 CSS tries the same [layout order](./mokly-comparison-packages.md#layout-order)
 as JavaScript, with the entries of `moduleResolution.sourcePackages`. A base
 that starts no sidecar uses the same order. The mapped stylesheet keeps its
-`.css` extension.
+`.css` extension. A PostCSS plugin that inlines imports gets the same file,
+under the [transform rules](./mokly-imported-styles-postcss.md#transform).
