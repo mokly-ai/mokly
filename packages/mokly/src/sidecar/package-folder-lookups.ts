@@ -1,14 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { ImportKind } from "esbuild";
+
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import type { PathSettings } from "./config-inputs.js";
 import { missingFile } from "./file-digests.js";
 import { folderRowBytes } from "./folder-candidates.js";
+import type { FolderOrder } from "./folder-order.js";
 import { markedFileEvidence } from "./marked-file-evidence.js";
 import type { SelectedImport } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
+import type { FolderSelection } from "./package-folder-maps.js";
 import { PackageFolders } from "./package-folders.js";
 import { packageFolderFiles } from "./package-map.js";
 import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
@@ -52,6 +56,7 @@ export class PackageFolderLookups {
     private readonly paths: ModulePaths,
     private readonly configuration: string,
     cachedScope: (directory: string) => PathSettings | undefined,
+    private readonly order: FolderOrder,
   ) {
     this.folders = new PackageFolders(
       this.inputs,
@@ -75,7 +80,11 @@ export class PackageFolderLookups {
     set.add(file);
   }
 
-  accept(request: LookupRequest, selection: SelectedImport): boolean {
+  accept(
+    request: LookupRequest,
+    selection: SelectedImport,
+    kind: ImportKind,
+  ): boolean {
     try {
       const found = this.folders.lookup(
         request.name,
@@ -107,11 +116,39 @@ export class PackageFolderLookups {
             } while (link(target));
           }
       }
+      if (!this.place(found, kind, selection)) return false;
       for (const manifest of found.manifests) this.stage(this.files, manifest);
       return true;
     } catch {
       return false;
     }
+  }
+
+  /** Each target that reaches the module joins the order check of the listings. */
+  private place(
+    found: FolderSelection,
+    kind: ImportKind,
+    selection: SelectedImport,
+  ): boolean {
+    if (selection.kind !== "physical") return false;
+    let reached = found.exact ?? false;
+    for (const target of found.candidates?.targets() ?? []) {
+      const placed = this.order.place(
+        target,
+        this.inputs.packageJson(
+          path.join(target.base, "package.json"),
+          true,
+          false,
+          true,
+        ),
+        kind,
+        selection.file,
+        (file) => this.inputs.canonicalFile(file, false),
+      );
+      if (!this.inputs.complete) return false;
+      reached ||= placed;
+    }
+    return reached;
   }
 
   finish(): ReuseEvidence | undefined {
