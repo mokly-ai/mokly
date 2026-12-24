@@ -10,7 +10,7 @@ use crate::bundle::BundleState;
 use crate::error::{InternalError, Result};
 use crate::listed_projections::ListedProjections;
 use crate::runtime::Runtime;
-use crate::side::SideInputs;
+use crate::side::{SideInputs, dependency_roots};
 use crate::watch_mapping;
 
 /// Resolution files, consumed-module directories, and the dependency folder of each.
@@ -48,7 +48,10 @@ fn mapped(
     files: &BTreeSet<String>,
     directories: &BTreeMap<String, BTreeSet<String>>,
 ) -> error::Result<BundleWatch> {
-    let sources = ListedProjections::new(runtime.inventory_tree.clone());
+    let bounds = [repository.into()]
+        .into_iter()
+        .chain(dependency_roots(side));
+    let sources = ListedProjections::new(runtime.inventory_tree.clone(), bounds);
     let WatchInputs {
         files,
         dependency_roots: mut roots,

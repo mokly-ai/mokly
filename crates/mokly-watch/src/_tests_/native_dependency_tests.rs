@@ -173,6 +173,17 @@ fn external_registrations_are_confined_per_input_and_refresh_changed_boundaries(
     );
     assert!(!observer.observes(&path("/deps/node_modules")));
     assert!(observer.observes(&path("/deps/node_modules/theme")));
+    let alias = "/deps/node_modules/theme/tokens.css";
+    assert!(!observer.observes(&path(alias)));
+    plan.resolution(
+        &BTreeSet::new(),
+        &BTreeMap::from([(alias.into(), BTreeSet::new())]),
+        &BTreeMap::from([(alias.into(), path("/deps/node_modules/theme"))]),
+        Some(Path::new("/cache")),
+        None,
+    );
+    observer.replace(&plan).unwrap();
+    assert!(observer.observes(&path(alias)));
     observer.close();
 }
 

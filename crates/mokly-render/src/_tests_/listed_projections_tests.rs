@@ -17,12 +17,17 @@ fn node(identity: &str, lexical_kind: FileKind, kind: FileKind) -> Node {
 }
 
 #[test]
-fn a_listing_answers_for_later_regular_files_and_each_other_path_is_projected() {
+fn a_listing_answers_for_later_regular_files_inside_the_bounds_only() {
     let source = Unimock::new((
         SourceTreeMock::project
             .each_call(matching!(_))
             .answers(&|_, path| {
                 Ok(match path.to_str().unwrap() {
+                    "/repo" | "/deps/one" | "/deps/two" => Some(node(
+                        path.to_str().unwrap(),
+                        FileKind::Directory,
+                        FileKind::Directory,
+                    )),
                     "/repo/linked" => Some(node(
                         "/deps/library",
                         FileKind::Symlink,
@@ -55,7 +60,7 @@ fn a_listing_answers_for_later_regular_files_and_each_other_path_is_projected() 
                 },
             ])),
     ));
-    let tree = ListedProjections::new(Arc::new(source));
+    let tree = ListedProjections::new(Arc::new(source), ["/repo".into()]);
     for (path, expected) in [
         (
             "/repo/linked/first.js",
@@ -82,6 +87,14 @@ fn a_listing_answers_for_later_regular_files_and_each_other_path_is_projected() 
             )),
         ),
         ("/repo/linked/missing.js", None),
+        (
+            "/deps/one",
+            Some(node("/deps/one", FileKind::Directory, FileKind::Directory)),
+        ),
+        (
+            "/deps/two",
+            Some(node("/deps/two", FileKind::Directory, FileKind::Directory)),
+        ),
     ] {
         assert_eq!(tree.project(Path::new(path)).unwrap(), expected, "{path}");
     }

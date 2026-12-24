@@ -20,18 +20,34 @@ fn confined(tree: &dyn SourceTree, directory: &Path, bound: &Path) -> BTreeSet<P
         .map(Path::to_owned).collect()
 }
 
-/// The directories to register for one target: a membership directory reports its own files.
-pub(crate) fn input_parents(tree: &dyn SourceTree, path: &Path, plan: &Plan) -> BTreeSet<PathBuf> {
-    let directory = if plan.resolution_directories.contains_key(path) {
-        path
-    } else {
-        path.parent().unwrap_or(path)
-    };
-    let mut result = confined(tree, directory, &plan.repository);
-    if let Some(root) = plan.dependency_roots.get(path) {
-        result.extend(confined(tree, directory, root));
+/// What the plan asks the observer to register for one target.
+#[derive(PartialEq, Eq)]
+pub(crate) struct Request {
+    directory: PathBuf,
+    dependency_root: Option<PathBuf>,
+}
+
+impl Request {
+    /// A membership directory reports its own files, and every other target needs its parent.
+    pub(crate) fn of(path: &Path, plan: &Plan) -> Self {
+        let directory = if plan.resolution_directories.contains_key(path) {
+            path
+        } else {
+            path.parent().unwrap_or(path)
+        };
+        Self {
+            directory: directory.into(),
+            dependency_root: plan.dependency_roots.get(path).cloned(),
+        }
     }
-    result
+
+    pub(crate) fn directories(&self, tree: &dyn SourceTree, plan: &Plan) -> BTreeSet<PathBuf> {
+        let mut result = confined(tree, &self.directory, &plan.repository);
+        if let Some(root) = &self.dependency_root {
+            result.extend(confined(tree, &self.directory, root));
+        }
+        result
+    }
 }
 
 pub(crate) fn directories(tree: &dyn SourceTree, plan: &Plan) -> Result<BTreeSet<PathBuf>> {

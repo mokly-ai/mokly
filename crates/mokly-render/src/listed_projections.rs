@@ -1,7 +1,7 @@
 //! One delivery projects many files of a few directories, so one listing of a directory
 //! answers for each of its later children that is no link.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -14,8 +14,8 @@ struct Listing {
     children: BTreeMap<String, FileKind>,
 }
 
-/// A directory of which one child is asked for gets no listing, because it can hold many
-/// unrelated entries, such as the parent of an installation.
+/// A directory of which one child is asked for gets no listing, because a listing can hold
+/// many unrelated entries.
 enum Directory {
     AskedOnce,
     Listed(Option<Arc<Listing>>),
@@ -24,14 +24,29 @@ enum Directory {
 /// Projections of `source` that hold for one delivery only.
 pub(crate) struct ListedProjections {
     source: Arc<dyn SourceTree>,
+    bounds: BTreeSet<PathBuf>,
     nodes: Mutex<BTreeMap<PathBuf, Option<Node>>>,
     directories: Mutex<BTreeMap<PathBuf, Directory>>,
 }
 
 impl ListedProjections {
-    pub(crate) fn new(source: Arc<dyn SourceTree>) -> Self {
+    /// Only directories inside `bounds` get a listing. The parent of an installation is
+    /// outside, and it can hold any number of unrelated entries.
+    pub(crate) fn new(
+        source: Arc<dyn SourceTree>,
+        bounds: impl IntoIterator<Item = PathBuf>,
+    ) -> Self {
+        let bounds = bounds
+            .into_iter()
+            .flat_map(|bound| {
+                let identity = source.project(&bound).ok().flatten();
+                [Some(bound), identity.map(|node| node.identity)]
+            })
+            .flatten()
+            .collect();
         Self {
             source,
+            bounds,
             nodes: Mutex::default(),
             directories: Mutex::default(),
         }
@@ -71,7 +86,11 @@ impl ListedProjections {
 
     fn listed(&self, path: &Path) -> Option<Node> {
         let name = path.file_name()?.to_str()?;
-        let listing = self.listing(path.parent()?)?;
+        let directory = path.parent()?;
+        if !self.bounds.iter().any(|bound| directory.starts_with(bound)) {
+            return None;
+        }
+        let listing = self.listing(directory)?;
         let kind = *listing.children.get(name)?;
         match kind {
             FileKind::File | FileKind::Directory => Some(Node {
