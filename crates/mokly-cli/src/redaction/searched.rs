@@ -100,7 +100,7 @@ impl Searched {
                 }
             }
             let range = start..searched.text.len();
-            if range.is_empty() {
+            if range.is_empty() && !matches!(span.part, Part::BreakStart(_) | Part::BreakEnd(_)) {
                 continue;
             }
             if span.part.is_input() {
@@ -195,7 +195,7 @@ impl Piece {
     }
 }
 
-/// The start of the cut text of a place in a cause chain, and the breaks that
+/// The start of the cut text of a place in a message, and the breaks that
 /// started and did not end, while the parts go by.
 #[derive(Default)]
 struct CutPlace {
