@@ -181,3 +181,52 @@ for (const framework of ["react-vite", "nextjs-vite"]) {
     );
   });
 }
+
+for (const [name, options] of [
+  ["no nextConfigPath", "{}"],
+  ["a relative nextConfigPath", "{ nextConfigPath: './next.config.mjs' }"],
+] as const) {
+  test(`a Next.js story reads the project of its folder's parent with ${name}`, async (context) => {
+    const project = (label: string) =>
+      `export default { env: { FIXTURE_CONFIG: '${label}:' + process.env.FIXTURE_VALUE + ':' + process.env.FIXTURE_ROOT } };`;
+    const fixture = await storySidecar(context, {
+      "next.config.mjs": project("root"),
+      ".env":
+        "FIXTURE_VALUE=root\nFIXTURE_ROOT=root\nNEXT_PUBLIC_FIXTURE=root\n",
+      "packages/ui/next.config.mjs": project("folder"),
+      "packages/ui/.env": "FIXTURE_VALUE=folder\nNEXT_PUBLIC_FIXTURE=folder\n",
+      [`${folder}/main.ts`]: `export default {
+        framework: { name: '@storybook/nextjs-vite', options: ${options} },
+        stories: ['../specs/*.stories.tsx'],
+      };`,
+      [story]: storySource(
+        "process.env.FIXTURE_CONFIG + '|' + process.env.NEXT_PUBLIC_FIXTURE",
+      ),
+    });
+    const result = await fixture.compile();
+    assert.equal(
+      await renderStory(fixture.worker.sidecar, result),
+      "<output>folder:folder:undefined|folder</output>",
+    );
+    await fixture.write("packages/ui/next.config.js", project("preferred"));
+    await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+  });
+}
+
+test("a Next.js story of the source root keeps the dotenv order of its own Storybook", async (context) => {
+  const fixture = await storySidecar(
+    context,
+    {
+      ".env.development": "NEXT_PUBLIC_FIXTURE=development\n",
+      ".env.local": "NEXT_PUBLIC_FIXTURE=local\n",
+      ".storybook/main.ts": storyMain("root", "@storybook/nextjs-vite"),
+      [story]: storySource("process.env.NEXT_PUBLIC_FIXTURE"),
+    },
+    true,
+  );
+  const result = await fixture.compile();
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, result),
+    "<output>development</output>",
+  );
+});
