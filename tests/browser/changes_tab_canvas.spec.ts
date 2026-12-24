@@ -9,11 +9,7 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import {
-  changesPanel,
-  comparisonDocumentRequests,
-  frameFigure,
-} from "./changes_tab_ui.js";
+import { comparisonDocumentRequests, frameFigure } from "./changes_tab_ui.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
   comparisonFrames,
@@ -22,6 +18,7 @@ import {
   showMode,
 } from "./comparison_ui.js";
 import { openPanelTab } from "./panel_actions.js";
+import { changesPanel } from "./panel_parts.js";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 

@@ -13,12 +13,8 @@ import { openChangesEvidence } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import { inspectTitle } from "./inspect_head.js";
 import { openNavRow } from "./nav_reveal.js";
-import {
-  openPanelTab,
-  openUsage,
-  usageRow,
-  usageTitles,
-} from "./workspace_actions.js";
+import { usageRow, usageTitles } from "./panel_parts.js";
+import { openPanelTab, openUsage } from "./workspace_actions.js";
 
 const CARD = `/view/${comparisonPaths.component}/`;
 

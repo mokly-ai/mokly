@@ -3,12 +3,8 @@ import { expect } from "@playwright/test";
 import { test as baseTest } from "./browser_test.js";
 import { ownExampleServerUrl } from "./example_servers.js";
 import { layer, layersTree, pressLayer } from "./layers_actions.js";
-import {
-  openPanelTab,
-  openUsage,
-  setFrames,
-  usageRow,
-} from "./workspace_actions.js";
+import { usageRow } from "./panel_parts.js";
+import { openPanelTab, openUsage, setFrames } from "./workspace_actions.js";
 
 const WORKSPACE_SETTINGS =
   /\/view\/example\/screens\/workspace-settings\/(?:\?|$)/;

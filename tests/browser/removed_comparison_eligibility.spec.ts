@@ -22,6 +22,7 @@ import {
   showMode,
   snapshotOf,
 } from "./comparison_ui.js";
+import { framesToggle, usageRow } from "./panel_parts.js";
 import {
   historicalFrame,
   previousVersionLabel,
@@ -32,7 +33,6 @@ import {
   chooseScheme,
   chooseViewport,
   openUsage,
-  usageRow,
 } from "./workspace_actions.js";
 
 /** The stage shows a removed screen's previous version and no comparison. */
@@ -102,7 +102,7 @@ test("added and removed screens stay current while a light-only comparison keeps
   await expect(page.locator('[data-view-changed="scheme"]')).toBeHidden();
   // The light-only screen has its Light frames alone, and the Frames
   // filter's Dark toggle names it Light only.
-  const dark = page.locator('[data-frames-toggle="dark"]');
+  const dark = framesToggle(page, "dark");
   await expect(dark).toBeDisabled();
   await expect(page.locator("label", { has: dark })).toContainText(
     "Light only",

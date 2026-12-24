@@ -3,10 +3,10 @@ import { expect } from "@playwright/test";
 import { test } from "./browser_test.js";
 import { componentExplorer } from "./component_explorer_fixture.js";
 import { expectMarkedLayer, layer, openLayer } from "./layers_actions.js";
+import { usageRow } from "./panel_parts.js";
 import {
   chooseViewport,
   openUsage,
-  usageRow,
   openPanelTab,
 } from "./workspace_actions.js";
 

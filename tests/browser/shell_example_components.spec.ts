@@ -15,13 +15,13 @@ import {
 import { test } from "./browser_test.js";
 import { selectionValue } from "./canvas_selection_actions.js";
 import { layer, layersHead } from "./layers_actions.js";
+import { usageRow, usageSection } from "./panel_parts.js";
 import {
   canvasFrame,
   chooseScheme,
   NARROW_WINDOW,
   openUsage,
   openPanelTab,
-  usageRow,
   openPropsTab,
 } from "./workspace_actions.js";
 
@@ -188,7 +188,7 @@ test("the Browse tab ends with Used by, which shows the use case of a screen and
   await expect(
     page.locator('[role="tabpanel"]:not([hidden]) [data-inspect-section]'),
   ).not.toHaveCount(0);
-  await expect(page.locator('[data-inspect-section="usage"]')).toHaveCount(0);
+  await expect(usageSection(page)).toHaveCount(0);
   await page.goBack();
   await usage.getByRole("link", { name: "Example tour", exact: true }).click();
   await expect(page).toHaveURL(/\/view\/example\/tour\/$/u);
