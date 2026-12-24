@@ -1,4 +1,6 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
+
+import type { StageViewEvent } from "@mokly/viewer";
 
 import { useReaderScheme } from "../../theme/scheme";
 import { liveStageSlots } from "../../viewer/agent/live-stage";
@@ -62,6 +64,15 @@ export function ViewerStage({
     () => viewerHostKeys({ showAgent: showTab, switcher, onPanel }),
     [showTab, switcher, onPanel],
   );
+  const commentsView = comments.onStageView;
+  const contextView = agent.context.onStageView;
+  const onStageView = useCallback(
+    (event: StageViewEvent) => {
+      commentsView(event);
+      contextView(event);
+    },
+    [commentsView, contextView],
+  );
   return (
     <ViewerHost
       selection={selection}
@@ -82,7 +93,8 @@ export function ViewerStage({
       onMarkerChange={comments.onMarkerChange}
       onPickStart={comments.onPickStart}
       onPickEnd={comments.onPickEnd}
-      onStageView={comments.onStageView}
+      onStageView={onStageView}
+      onStageSelection={agent.context.onStageSelection}
       panel={panel.panel}
       viewerRef={panel.viewerRef}
       hostKeys={hostKeys}

@@ -214,6 +214,8 @@ export interface ViewerHostProps {
   onPickEnd?: (event: PickEnd) => void;
   /** Hears each view of the stage, beside the presence's report. */
   onStageView?: (event: StageViewEvent) => void;
+  /** Hears each selection of the stage, beside the presence's report. */
+  onStageSelection?: (selection: StageSelection | null) => void;
 }
 
 /** The selection a route falls back to before any URL state is read. */
