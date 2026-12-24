@@ -132,7 +132,7 @@ export async function importPath(
     : paths.resolve(resolved.path, name, resolved.workspaceTarget);
 }
 
-function errorCode(error: unknown): unknown {
+export function errorCode(error: unknown): unknown {
   return error && typeof error === "object" && "code" in error
     ? error.code
     : undefined;

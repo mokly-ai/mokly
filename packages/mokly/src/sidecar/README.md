@@ -1425,7 +1425,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   forks no child.
 - [`src/sidecar/postcss-module.ts`](./postcss-module.ts) holds
   `importPostcssModule`, which bundles the PostCSS module or a plugin module of
-  the repository with esbuild. [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
+  the repository with esbuild.
+- [`src/sidecar/postcss-relative-source.ts`](./postcss-relative-source.ts)
+  holds `relativeSource`, which finds the source of a
+  [path request](../../../../docs/protocol/mokly-imported-styles-postcss.md#path-requests-of-synchronous-requires)
+  after Node misses it. `absentCandidates` gives the candidates without a
+  file for the read evidence of each result.
+- [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the
   [`ignored-module` warning](../../../../docs/protocol/mokly-comparison-packages.md#ignored-modules).
