@@ -84,8 +84,12 @@ export interface WorkspacePanelInput {
   variantPath: string | undefined;
 }
 
-/** The comparison details, which list each compared frame's outcome. */
+/**
+ * The comparison details, which list each compared frame's outcome. They wait
+ * for the entry's detail, because the index alone gives no fact.
+ */
 function Evidence({ input }: { input: WorkspacePanelInput }) {
+  if (input.delivery.status !== "ready") return null;
   return (
     <WorkspaceEvidence
       compared={input.compared}

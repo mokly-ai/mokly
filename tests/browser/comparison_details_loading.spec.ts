@@ -8,6 +8,7 @@
 
 import { expect, type Page, type Route } from "@playwright/test";
 
+import { changeStep } from "./changes_section_ui.js";
 import {
   DESKTOP_INSPECTOR,
   openChangesEvidence,
@@ -22,9 +23,9 @@ const LOADED = "Changed component: Card";
 const DESTINATION = `/view/${comparisonPaths.changed}/`;
 
 /**
- * Record whether the destination's compare modes show after every DOM change
- * from the destination's own head on, so controls that leave and return are
- * seen.
+ * Record after every DOM change, from the first one that shows the
+ * destination's own head, whether that head stands with visible compare
+ * modes, so a panel or controls that leave and return are seen.
  */
 async function recordShownModes(page: Page): Promise<void> {
   await page.evaluate((title) => {
@@ -32,11 +33,15 @@ async function recordShownModes(page: Page): Promise<void> {
     Object.assign(window, { shownModes: seen });
     new MutationObserver(() => {
       const head = document.querySelector('[data-inspect-section="details"]');
-      if (head?.querySelector("h2")?.textContent !== title) return;
+      const arrived = head?.querySelector("h2")?.textContent === title;
+      if (!arrived && !seen.length) return;
       const modes = document.querySelector(
         '[data-inspect-section="changes"] [aria-label="Comparison mode"]',
       );
-      seen.push(modes?.checkVisibility({ visibilityProperty: true }) ?? false);
+      seen.push(
+        arrived &&
+          (modes?.checkVisibility({ visibilityProperty: true }) ?? false),
+      );
     }).observe(document, {
       attributes: true,
       characterData: true,
@@ -90,5 +95,39 @@ test.describe("desktop copied navigation", () => {
     const recorded = await shownModes(page);
     expect(recorded.length).toBeGreaterThan(0);
     expect([...new Set(recorded)]).toEqual([true]);
+  });
+
+  test("a changed saved variant has no comparison details while its detail loads, nor after it failed", async ({
+    allowBrowserError,
+    page,
+  }) => {
+    allowBrowserError({
+      kind: "console",
+      message: /^Failed to load resource: net::ERR_FAILED$/u,
+    });
+    await page.goto(`/view/${comparisonPaths.changed}/`);
+    const held: Route[] = [];
+    await page.route("**/mokly-viewer/entries/**", (route) => {
+      held.push(route);
+    });
+
+    // The index names the variant, but only its detail gives a fact.
+    await openNavRow(page, comparisonPaths.component);
+    await changeStep(page, "Next change").click();
+    await expect(page).toHaveURL(
+      new RegExp(`/view/${comparisonPaths.changedVariant}/$`, "u"),
+    );
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    await openChanges(page);
+    await expect(modeButton(page, "Side by side")).toBeVisible();
+    const fold = page.locator("details[data-changes-details]");
+    await expect(fold).toBeHidden();
+
+    for (const route of held) await route.abort();
+    await expect(
+      page.getByText("This component could not be shown"),
+    ).toBeVisible();
+    await expect(modeButton(page, "Side by side")).toBeVisible();
+    await expect(fold).toBeHidden();
   });
 });

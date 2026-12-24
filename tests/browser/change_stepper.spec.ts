@@ -52,6 +52,16 @@ async function expectSelectedTab(
   );
 }
 
+/** Whether a step's link takes focus, also one that no reader can see. */
+function stepsTakeFocus(page: Page): Promise<boolean> {
+  return page.locator("[data-change-stepper] a").evaluateAll((links) =>
+    links.some((link) => {
+      (link as HTMLElement).focus();
+      return document.activeElement === link;
+    }),
+  );
+}
+
 /** The box of a shown element, in page pixels. */
 async function shownBox(locator: Locator) {
   await expect(locator).toBeVisible();
@@ -168,11 +178,27 @@ test.describe("in the compact layout", () => {
   }) => {
     await page.goto(`/view/${changesSectionPaths.details}/`);
     await expect(changeStepper(page)).toBeVisible();
+    expect(await stepsTakeFocus(page)).toBe(true);
     await openPanelSheet(page);
     await expect(changeStepper(page)).toBeHidden();
+    expect(await stepsTakeFocus(page)).toBe(false);
     await closeOpenSheet(page);
     await expect(changeStepper(page)).toBeVisible();
     await openCatalogueSheet(page);
+    await expect(changeStepper(page)).toBeHidden();
+    expect(await stepsTakeFocus(page)).toBe(false);
+  });
+
+  test("the stepper gives its place to the pill that names the selection", async ({
+    page,
+  }) => {
+    await page.goto(`/view/${changesSectionPaths.details}/`);
+    await openPanelTab(page, "Inspect");
+    await closeOpenSheet(page);
+    await expect(changeStepper(page)).toBeVisible();
+    const frame = page.frameLocator("iframe:visible").first();
+    await frame.locator("body > *").first().click();
+    await expect(page.locator("[data-selection-pill]")).toBeVisible();
     await expect(changeStepper(page)).toBeHidden();
   });
 });

@@ -69,9 +69,12 @@
     right: 0;
   }
 
-  .cv-work:has(> .cv-float[data-sheet]),
   .cv-work:has(> .cv-pill-place) {
     --cv-picked-stepper: none;
+  }
+
+  .cv-work:has(> .cv-float[data-sheet]) .mbk-change-stepper-place {
+    display: none;
   }
 
   .mbk-change-stepper {

@@ -106,11 +106,10 @@
 }
 
 /* In the compact layout it stands 10px above the dock, with the dock's 44px
-   targets. As the dock, it hides while a sheet is open, and the selection
-   pill takes its place while a selection shows. */
+   targets, and the selection pill takes its place while a selection
+   shows. */
 @media (width < 56.25rem) {
-  .mbk-body:has(.mbk-float[data-sheet-open]) .mbk-change-stepper-place,
-  .mbk-main:has(.mbk-selection-pill) .mbk-change-stepper-place {
+  .mbk-main:has([data-selection-pill]) .mbk-change-stepper-place {
     display: none;
   }
 

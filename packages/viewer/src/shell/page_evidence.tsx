@@ -13,8 +13,8 @@ import { stylesheetDetails } from "./evidence_details.js";
 import type { PageComparisonEvidence } from "./page_evidence_data.js";
 
 /**
- * A changed page's details: each changed CSS file with the page sentences,
- * then the stylesheets excluded, in the closed fold. A page has no compare
+ * A changed page's details: each changed file with the page sentences, then
+ * the stylesheets excluded, in the closed fold. A page has no compare
  * modes and consumes no components, so without a changed file it has nothing
  * to say, and no details.
  */

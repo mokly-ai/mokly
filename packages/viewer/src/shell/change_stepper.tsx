@@ -11,6 +11,7 @@ import { useMemo } from "react";
 
 import { ChangeStepper } from "@mokly/ui/change-stepper";
 
+import { useCanvasLayout } from "./canvas_layout.js";
 import { changePosition } from "./change_position.js";
 import { useShellStore } from "./store_context.js";
 
@@ -19,10 +20,12 @@ import { useShellStore } from "./store_context.js";
  * catalogue rows' addresses, which name no viewport and no scheme, so the
  * shell's sticky selection stays, and the store keeps the selected tab. A
  * route without an entry, and an entry that the Changes filter does not list,
- * have no stepper.
+ * have no stepper. In the compact layout it hides while a sheet is open, as
+ * the dock does, so its steps take no focus under the sheet.
  */
 export function EntryChangeStepper() {
   const { context, sections, state } = useShellStore();
+  const covered = !useCanvasLayout() && state.sheet !== undefined;
   const { view } = state.route;
   const path = view.kind === "target" ? view.target.entry.path : undefined;
   // The list walks every row of the catalogue, so it waits for a change of
@@ -37,7 +40,7 @@ export function EntryChangeStepper() {
           }),
     [context, path, sections],
   );
-  return position ? (
+  return position && !covered ? (
     <ChangeStepper
       nextHref={position.next?.href}
       position={position.position}

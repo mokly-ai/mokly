@@ -116,8 +116,9 @@ stepper](./mokly-changes-controls.md#change-stepper) have no keys.
 ## Changes
 
 These keys act while the Browse tab is selected and its [Changes
-section](./mokly-changes-controls.md#changes-section) shows the control of the
-command.
+section](./mokly-changes-controls.md#changes-section) holds the control of the
+command. In the compact layout they also act while the panel's sheet is closed,
+so the reader compares on the whole canvas.
 
 - **Compare modes:** `1` to `5` select a compare mode.
 - **Scroll together:** `s` turns the Scroll together switch on or off, in a
