@@ -137,7 +137,9 @@ retained state with a toolchain identity whose evidence holds the
 stay current. Its evidence can also hold the private folder files of the
 [package folder reuse rules](../../docs/protocol/mokly-sidecar-folder-reuse.md)
 and the link targets of the preview selection.
-The same reader checks them again, and one change rejects the reuse. A
+The same reader checks them again, and one failed check rejects the reuse. A
+link entry whose target is its own path matches while the link reaches a folder
+or nothing. A
 captured state is tried before a marked one.
 Each core `bundle` request runs in a `catalogue.bundle` span, which records the
 `cache` outcome that the pool sets on the result. The request carries the

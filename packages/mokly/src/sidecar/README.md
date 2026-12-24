@@ -690,7 +690,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `folderRowBytes`, the marked table's staging charge, within the same
   `EVIDENCE_LIMIT`, and it releases every path at overflow. For the `full`
   audit, it keeps no path and reserves nothing. Its `present` flag tells
-  whether a candidate exists. `collectFolderCandidates` adds the candidates
+  whether a candidate exists. Its `targets` gives each package target and
+  whether it is exact. `collectFolderCandidates` adds the candidates
   of one mapped folder, and at overflow it throws for a placed or unknown
   selection, so each caller fails closed.
   [`src/sidecar/package-folder-lookups.ts`](./package-folder-lookups.ts) holds
@@ -711,6 +712,19 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `finish` returns no evidence when the table passes `EVIDENCE_LIMIT`, holds
   another kind, or fails a fresh read. Otherwise it adds the candidate
   folders to the live lookup directories.
+  [`src/sidecar/folder-order.ts`](./folder-order.ts) holds `FolderOrder`, which
+  `ServeEditImports` gives to the folder recorder. `accept` calls its `place`
+  for each target of a selection, and withholds the marker when neither a
+  target nor an `exact` target outside the folder checks reaches the module.
+  For a workspace source, `place` reads the built file from the `remapped` map
+  of `WorkspaceSources`, so it records no new lookup.
+  After `resolutionInputs`, `bundleRecipe` calls `ServeEditImports.ordered`.
+  Its `FolderOrder.skippedLinks` reads the recorded listings under the paths
+  that `resolutionInputs` gave to `listed`. `ordered` adds a link entry with
+  its own path as target for each earlier candidate that is a skipped link. For
+  any other earlier candidate it withholds the marker.
+  [`src/sidecar/folder-candidate-order.ts`](./folder-candidate-order.ts) gives
+  the candidate order and the name folding of esbuild 0.28.2.
 - [`src/sidecar/pnp-locations.ts`](./pnp-locations.ts) holds `PnpLocations`,
   the shared catalogue of PnP package roots. On first use, it reads the
   present PnP state file through `PhysicalInputs` and parses it with `pnpJson`

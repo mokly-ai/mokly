@@ -10,6 +10,12 @@ export function folderRowBytes(file: string): number {
   return 2 * Buffer.byteLength(JSON.stringify(file)) + 128;
 }
 
+/** One package target. esbuild adds no extension and enters no folder of an exact target. */
+export interface FolderTarget {
+  base: string;
+  exact: boolean;
+}
+
 /** Marked descriptions reserve rows; full audits retain only candidate presence. */
 export class FolderCandidates {
   readonly values: string[] = [];
@@ -42,13 +48,15 @@ export class FolderCandidates {
     return true;
   }
 
-  expand(base: string): boolean {
+  expand({ base, exact }: FolderTarget): boolean {
     if (!this.retain) return true;
     if (this.overflow) return true;
-    if ((this.bases.get(base) ?? 0) & 2) return false;
+    const uses = this.bases.get(base) ?? 0;
+    const use = exact ? 4 : 2;
+    if (uses & use) return false;
     if (!this.reserve(base)) return true;
-    this.bases.set(base, this.bases.get(base)! | 2);
-    return true;
+    this.bases.set(base, uses | use);
+    return !(uses & 6);
   }
 
   add(base: string): boolean {
@@ -60,6 +68,14 @@ export class FolderCandidates {
     this.bases.set(base, this.bases.get(base)! | 1);
     this.values.push(base);
     return true;
+  }
+
+  /** The base of each package target, without the main targets inside it. */
+  *targets(): Generator<FolderTarget> {
+    for (const [base, uses] of this.bases) {
+      if (uses & 2) yield { base, exact: false };
+      if (uses & 4) yield { base, exact: true };
+    }
   }
 
   merge(other: FolderCandidates): void {
@@ -95,7 +111,7 @@ export class FolderCandidates {
 /** Overflow retains no expanded paths while known selections still get a complete placement check. */
 export function collectFolderCandidates(
   candidates: FolderCandidates,
-  base: string,
+  target: FolderTarget,
   location: PackageFolderLocation,
   inputs: PhysicalInputs,
   paths: ModulePaths,
@@ -103,7 +119,7 @@ export function collectFolderCandidates(
   current: boolean,
   placed: boolean,
 ): boolean {
-  if (!candidates.expand(base)) return placed;
+  if (!candidates.expand(target)) return placed;
   const check = () => {
     if (!inputs.complete) throw new Error("package folder input limit");
     if (candidates.overflow && (placed || location.selected === undefined))
@@ -111,7 +127,7 @@ export function collectFolderCandidates(
   };
   check();
   for (const candidate of packageFolderCandidates(
-    base,
+    target.base,
     inputs,
     paths.settings.mainFields,
     observe,

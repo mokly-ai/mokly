@@ -240,6 +240,7 @@ export class PhysicalInputReader {
             return actual.kind === "file" && actual.digest === expected.digest;
           }
           case "link":
+            if (expected.target === file) return skippedLink(file);
             return (
               fs.lstatSync(file).isSymbolicLink() &&
               this.realPath(file) === expected.target
@@ -269,6 +270,17 @@ export class PhysicalInputReader {
     } catch {
       return false;
     }
+  }
+}
+
+/** A link that esbuild does not select as a file, because it reaches a folder or nothing. */
+export function skippedLink(file: string): boolean {
+  if (!fs.lstatSync(file).isSymbolicLink()) return false;
+  try {
+    return fs.statSync(file).isDirectory();
+  } catch (error) {
+    if (!missingFile(error)) throw error;
+    return true;
   }
 }
 
