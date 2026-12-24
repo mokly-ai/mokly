@@ -54,6 +54,8 @@ const hoverClasses = [
   "site-link",
   "site-footer-link",
   "site-scheme-option",
+  "site-zoom-step",
+  "site-zoom-level",
 ];
 
 for (const viewport of ["mobile", "desktop"] as const) {
@@ -193,23 +195,35 @@ for (const viewport of ["mobile", "desktop"] as const) {
       }
   });
 
-  test(`${viewport}: the status bar depicts the file, the people in it and the zoom`, () => {
+  test(`${viewport}: the status bar depicts the file and the people in it, and holds the zoom control`, () => {
     for (const id of siteScreens) {
       const { document } = siteDocument(id, viewport);
       const bar = byClass(document, "site-statusbar")[0];
       assert.ok(bar, id);
-      assert.equal(attribute(bar, "aria-hidden"), "true");
-      assert.deepEqual(byClass(bar, "site-statusbar-item").map(label), [
+      const depicted = byClass(bar, "site-statusbar-item");
+      assert.deepEqual(depicted.map(label), [
         `mokly.ai — ${pageNames[id]}`,
         "MS4 in this file",
       ]);
-      assert.equal(byClass(bar, "site-avatar").length, 4);
-      assert.equal(label(byClass(bar, "site-statusbar-zoom")[0]!), "−100%+");
       assert.deepEqual(
-        elements(bar, (node) =>
-          ["a", "button", "input"].includes(node.tagName),
-        ),
-        [],
+        depicted.map((node) => attribute(node, "aria-hidden")),
+        ["true", "true"],
+      );
+      assert.equal(byClass(bar, "site-avatar").length, 4);
+      const zoom = byClass(bar, "site-statusbar-zoom")[0]!;
+      assert.equal(attribute(zoom, "role"), "group");
+      assert.equal(attribute(zoom, "aria-label"), "Zoom");
+      assert.equal(label(zoom), "−100%+");
+      const controls = elements(bar, (node) =>
+        ["a", "button", "input"].includes(node.tagName),
+      );
+      assert.deepEqual(
+        controls.map((node) => [node.tagName, attribute(node, "aria-label")]),
+        [
+          ["button", "Zoom out"],
+          ["button", "Zoom to 100%, now 100%"],
+          ["button", "Zoom in"],
+        ],
       );
     }
   });

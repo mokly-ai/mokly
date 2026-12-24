@@ -9,7 +9,9 @@
  *
  * The scheme island leads the head as a classic, blocking script, before
  * any stylesheet, so the reader's scheme applies before the first paint.
- * On the home the signed-in island comes first in that same script.
+ * The zoom island follows it in that same script, so the reader's zoom
+ * applies before the first paint too. On the home the signed-in island comes
+ * first.
  * The layout emits its source, and the build moves it into a content-hashed
  * file under /_astro/, as it does every inline script.
  */
@@ -19,6 +21,7 @@ import Header from "../components/Header.astro";
 import schemeIsland from "../components/scheme-island.js?raw";
 import signedInIsland from "../components/signed-in-island.js?raw";
 import SkipLink from "../components/SkipLink.astro";
+import zoomIsland from "../components/zoom-island.js?raw";
 import {
   SOCIAL_IMAGE_DIRECTORY,
   availableSocialImages,
@@ -67,12 +70,13 @@ const image = socialImageUrl(
   settings.origin,
   availableSocialImages(SOCIAL_IMAGE_DIRECTORY),
 );
-// The home moves a signed-in reader before it paints, in the same head
-// script as the scheme island, so it loads no second blocking script.
-const headScript =
-  route === SITE_PATHS.home
-    ? `${signedInIsland}\n${schemeIsland}`
-    : schemeIsland;
+// The home moves a signed-in reader before it paints. Every head island runs
+// in the same script, so a page loads no second blocking script.
+const headScript = [
+  ...(route === SITE_PATHS.home ? [signedInIsland] : []),
+  schemeIsland,
+  zoomIsland,
+].join("\n");
 ---
 
 <!doctype html>
