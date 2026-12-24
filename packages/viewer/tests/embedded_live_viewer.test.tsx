@@ -158,7 +158,7 @@ for (const discoveredBy of ["stream", "refresh", "detail"] as const) {
       serve.requests.filter(({ url }) => url.href === INDEX_URL).length,
       discoveredBy === "stream" ? 2 : 3,
     );
-    assert.notEqual(view.container.querySelector("[data-mokly-shell]"), shell);
+    assert.equal(view.container.querySelector("[data-mokly-shell]"), shell);
     assert.equal(serve.streams[0]?.closed, true);
     assert.equal(serve.streams.length, 2);
     assert.match(

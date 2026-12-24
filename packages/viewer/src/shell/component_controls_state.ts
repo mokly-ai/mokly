@@ -1,5 +1,7 @@
 /** Shared state and scope helpers for temporary prop editing. */
 
+import { useRef } from "react";
+
 import { decodeProps } from "../components/codec.js";
 import {
   ComponentRenderError,
@@ -8,7 +10,48 @@ import {
 import type { GeneratedComponentView } from "../components/views.js";
 
 import { WHOLE_PROPS_ERROR, type ControlTarget } from "./control_values.js";
+import type { LiveEditingStart, TemporaryPreviews } from "./data_context.js";
 import type { LiveEditingStatus } from "./data_descriptor.js";
+
+const NO_PREVIEWS: ReadonlyMap<string, ComponentRenderSuccess> = new Map();
+
+/**
+ * The previews of the edits while the Serve that rendered them is installed,
+ * and the call that names the Serve of an accepted render. After a change of
+ * source the frames show the new source, and the edits stay until a render
+ * of the new Serve shows them again.
+ */
+export function useInstalledPreviews(
+  previews: ReadonlyMap<string, ComponentRenderSuccess>,
+  installed: TemporaryPreviews | undefined,
+): {
+  shown: ReadonlyMap<string, ComponentRenderSuccess>;
+  renderedBy(live: TemporaryPreviews): void;
+} {
+  const rendered = useRef<string>(undefined);
+  return {
+    shown:
+      rendered.current !== undefined &&
+      rendered.current === installed?.deploymentId
+        ? previews
+        : NO_PREVIEWS,
+    renderedBy: (live) => {
+      rendered.current = live.deploymentId;
+    },
+  };
+}
+
+/** Start live editing again after its start failed, with focus on the notice. */
+export function restartEditing(
+  start: LiveEditingStart | undefined,
+  focus: { request(name: "notice"): void },
+): (() => void) | undefined {
+  if (start?.status !== "failed") return undefined;
+  return () => {
+    focus.request("notice");
+    start.retry();
+  };
+}
 
 /**
  * What the panel says about the edits: the reset confirmation, a render in

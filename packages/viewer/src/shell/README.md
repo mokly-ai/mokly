@@ -457,7 +457,13 @@ the route whose refresh failed. `held_details.ts` in `../catalogue` holds each
 accepted file with its decoded entries by path.
 `data_commit.ts` adopts a new index and its details as one snapshot and
 rebinds the route and the disclosures to it;
-`data_store.ts` binds the controller to the store, and `data_context.tsx`
+`data_store.ts` binds the controller to the store. A new `source` of
+`ShellStoreProvider` gets its own controller over the new index and the
+details that `sourceDetails` gives, and `shellStateForSource` of
+`data_commit.ts` rebinds the kept state to its catalogue, so the shell keeps
+its tree and its state across a change of source. Only the controller of the
+installed source changes the shell: `data_store_host.ts` drops what an older
+controller answers. `data_context.tsx`
 exposes the routed delivery, the route-detail reload action, and the live render
 capability. A failed live removed-preview renewal
 uses that action to discard the held detail and request it under the same
@@ -481,8 +487,9 @@ the source reports the change once, and a route that
 still waits has the `replaced` delivery. Its stage keeps the loading state
 until the new data arrives, from the standalone shell's full page load or from
 the `index` that an embedded host supplies. The element generation of `frame_source_hook.ts` advances
-only when a frame's `documentKey` changes at the same source, so a publication
-reloads only the frames whose document changed. Saved component view records
+only when a frame's `documentKey` changes at the same source, or when the
+frame registry of another source replaces it, so a publication reloads only
+the frames whose document changed. Saved component view records
 supplied by prop controls keep the `documentKey` that the entry detail holds
 for their view. Only a temporary render URL bypasses that key.
 `useFrameOpening` of the same module gives each new element the `src` and the

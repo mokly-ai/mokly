@@ -100,7 +100,7 @@ export function useViewerCatalogue(
   const live = useLiveScreenAccess(project.id, sandbox, holdReady);
   if (sandbox === undefined) return { ...published, publication };
 
-  const { state, retry, report, failure, mountKey } = live;
+  const { state, retry, report, failure } = live;
   const opened = {
     access: { state, retry },
     state: {
@@ -118,7 +118,6 @@ export function useViewerCatalogue(
             kind: "live",
             origin: state.origin,
             transport: state.transport,
-            mountKey,
             onError: report,
           },
         }

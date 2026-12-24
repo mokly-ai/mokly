@@ -8,32 +8,33 @@ import type { SourceVersionFailure } from "./source-store";
 
 interface AccessAttempt {
   request: LiveScreenRequest;
-  mountKey: number;
+  tries: number;
 }
 
 const granting: LiveScreenAccess = { status: "granting" };
 
 /**
- * Scope access to this visit to the live stage and this viewer mount: the
- * live screens of an agent branch, or of a view sandbox.
+ * Scope access to this visit to the live stage and this attempt: the live
+ * screens of an agent branch, or of a view sandbox. Try again starts a new
+ * attempt, which exchanges a new grant.
  */
 export function useLiveScreenAccess(
   projectId: string,
   sandbox: { branchId: string } | { viewSandboxId: string } | undefined,
   holdReady: boolean,
 ) {
-  const [mountKey, setMountKey] = useState(0);
+  const [tries, setTries] = useState(0);
   const branchId = sandbox && "branchId" in sandbox ? sandbox.branchId : "";
   const viewSandboxId =
     sandbox && "viewSandboxId" in sandbox ? sandbox.viewSandboxId : "";
   const attempt = useMemo<AccessAttempt | undefined>(
     () =>
       branchId !== ""
-        ? { request: { projectId, branchId }, mountKey }
+        ? { request: { projectId, branchId }, tries }
         : viewSandboxId !== ""
-          ? { request: { projectId, viewSandboxId }, mountKey }
+          ? { request: { projectId, viewSandboxId }, tries }
           : undefined,
-    [projectId, branchId, viewSandboxId, mountKey],
+    [projectId, branchId, viewSandboxId, tries],
   );
   const [settled, setSettled] = useState<{
     attempt: AccessAttempt;
@@ -65,7 +66,7 @@ export function useLiveScreenAccess(
       : undefined;
   useEffect(() => watch?.(), [watch]);
 
-  const retry = useCallback(() => setMountKey((key) => key + 1), []);
+  const retry = useCallback(() => setTries((key) => key + 1), []);
   const report = useCallback(
     (error: ViewerError) => {
       if (!attempt || error.code !== "version") return;
@@ -77,5 +78,5 @@ export function useLiveScreenAccess(
     },
     [attempt],
   );
-  return { state, retry, report, failure, mountKey };
+  return { state, retry, report, failure };
 }

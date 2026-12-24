@@ -1,6 +1,6 @@
 # Viewer Host
 
-Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until the late 401 item (`plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`) shares one. The viewer still mounts again at each change of source, until Milestone 5 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-5-one-viewer-across-a-change-of-source`) in `mokly-ai/mokly-cloud`.
+Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until the late 401 item (`plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`) shares one.
 
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`

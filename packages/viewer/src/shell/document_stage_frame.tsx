@@ -76,7 +76,11 @@ export function useDocumentFrame(
     () => ({ entryPath: entry.path, colorScheme: scheme }),
     [entry.path, scheme],
   );
-  const generation = useFrameGeneration(source, documentKeyOf(entry, scheme));
+  const generation = useFrameGeneration(
+    source,
+    documentKeyOf(entry, scheme),
+    registry,
+  );
   const opening = useFrameOpening(
     store.interactive ? registry?.adapter : undefined,
     source,

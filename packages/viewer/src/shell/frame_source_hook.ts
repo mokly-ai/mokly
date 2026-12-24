@@ -37,13 +37,28 @@ export function nextFrameGeneration(
   return current;
 }
 
-/** The element generation of one mounted frame; see `nextFrameGeneration`. */
+/**
+ * The element generation of one mounted frame; see `nextFrameGeneration`.
+ * Another `owner`, the frame registry of another source, also advances it,
+ * so the frame opens a new element on the new source's origin.
+ */
 export function useFrameGeneration(
   source: string | undefined,
   documentKey: string | undefined,
+  owner?: object,
 ): number {
-  const state = useRef<FrameGeneration>({ source, documentKey, generation: 0 });
-  state.current = nextFrameGeneration(state.current, source, documentKey);
+  const state = useRef<FrameGeneration & { owner?: object | undefined }>({
+    source,
+    documentKey,
+    generation: 0,
+    owner,
+  });
+  const held = state.current;
+  const next = nextFrameGeneration(held, source, documentKey);
+  state.current =
+    held.owner === owner
+      ? { ...next, owner }
+      : { ...next, generation: held.generation + 1, owner };
   return state.current.generation;
 }
 

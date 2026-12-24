@@ -33,6 +33,7 @@ import { useReferenceRedirect } from "./reference-redirect";
 import { useViewerSettings } from "./settings-over";
 import { accountLabel } from "./slots";
 import type { SlotInput } from "./slots";
+import { stageKey } from "./stage-key";
 import { chromeSubject } from "./subject";
 import { useViewerBuild } from "./viewer-build";
 import { useViewerCatalogue } from "./viewer-catalogue";
@@ -225,7 +226,7 @@ export function ViewerScreen({
   });
   const stage = (
     <ViewerStage
-      key="publication-viewer"
+      key={stageKey(project.id, named)}
       entry={entry}
       view={view}
       catalogue={catalogue}

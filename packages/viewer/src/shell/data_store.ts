@@ -8,20 +8,13 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type Dispatch,
-  type SetStateAction,
 } from "react";
 
 import type { LiveDescriptorV3 } from "@mokly/model";
 
 import { detailKey, type DetailRequest } from "../catalogue/detail_fences.js";
-import type { MoklyVersionError } from "../catalogue/version_error.js";
 
-import type { ComparisonMode } from "./comparison_presentation.js";
-import {
-  shellStateWithCatalogue,
-  type ShellDataSnapshot,
-} from "./data_commit.js";
+import { sourceSnapshot, type ShellDataSnapshot } from "./data_commit.js";
 import { ShellDataController } from "./data_controller.js";
 import type { LiveEditingStatus } from "./data_descriptor.js";
 import {
@@ -34,11 +27,10 @@ import {
 } from "./data_requests.js";
 import type { ShellDataSource, ShellLiveSource } from "./data_source.js";
 import {
-  liveRouteLocation,
-  selectedEntry,
-  type LiveViewerResume,
-} from "./live_selection.js";
-import type { ShellState } from "./store_state.js";
+  controllerHost,
+  type InstalledSource,
+  type ShellDataStoreInput,
+} from "./data_store_host.js";
 
 /** The installed render capability of Serve and how live editing stands. */
 export interface ShellLiveState {
@@ -69,61 +61,44 @@ export interface ExtraDetails {
   want(requests: readonly DetailRequest[]): void;
 }
 
-interface Current<T> {
-  current: T;
-}
-
-/** Fetch the routed entry's details under their fences and adopt publications. */
-export function useShellDataStore(input: {
-  initial: ShellDataSnapshot;
-  interactive: boolean;
-  comparisonMode: Current<ComparisonMode>;
-  onLiveDeploymentChanged?: ((resume: LiveViewerResume) => void) | undefined;
-  onVersionError?: ((error: MoklyVersionError) => void) | undefined;
-  setState: Dispatch<SetStateAction<ShellState>>;
-  source: ShellDataSource | undefined;
-  state: ShellState;
-  stateRef: Current<ShellState>;
-}): ShellDataStore {
+/**
+ * Fetch the routed entry's details under their fences and adopt publications.
+ * A new source gets its own controller over `index` and `details`, and only
+ * the controller of the installed source changes the shell: a late answer of
+ * an older source is dropped.
+ */
+export function useShellDataStore(input: ShellDataStoreInput): ShellDataStore {
   const latest = useRef(input);
   latest.current = input;
-  const [controller] = useState(
-    () =>
-      new ShellDataController(input.initial, input.source, {
-        prepare(next) {
-          const current = latest.current;
-          const state = shellStateWithCatalogue(
-            current.stateRef.current,
-            next.catalogue,
-          );
-          return () => {
-            current.stateRef.current = state;
-            current.setState(state);
-          };
-        },
-        route: () => latest.current.stateRef.current.route,
-        ...(input.onLiveDeploymentChanged
-          ? {
-              liveDeploymentChanged: () => {
-                const current = latest.current;
-                const state = current.stateRef.current;
-                current.onLiveDeploymentChanged?.({
-                  selection: state.selection,
-                  request:
-                    state.liveSelectionRequest ??
-                    selectedEntry(state.selection),
-                  location: liveRouteLocation(state.route),
-                  comparison: state.comparisonIntent
-                    ? (state.resumedComparison ?? "side")
-                    : current.comparisonMode.current,
-                });
-              },
-            }
-          : {}),
-        versionError: (error) => latest.current.onVersionError?.(error),
-        warn: (message, cause) => console.warn(message, cause),
-      }),
-  );
+  const installedRef = useRef<InstalledSource>(undefined);
+  const create = (
+    snapshot: ShellDataSnapshot,
+    source: ShellDataSource | undefined,
+  ): InstalledSource => {
+    const controller: ShellDataController = new ShellDataController(
+      snapshot,
+      source,
+      controllerHost(
+        latest,
+        () => installedRef.current?.controller === controller,
+      ),
+    );
+    return { source, controller };
+  };
+  const [held, setHeld] = useState(() => create(input.initial, input.source));
+  let installed = held;
+  if (held.source !== input.source) {
+    const snapshot = sourceSnapshot(
+      held.controller.snapshot,
+      input.index,
+      input.details,
+    );
+    installed = create(snapshot, input.source);
+    setHeld(installed);
+    input.setState((state) => input.sourceState(state, snapshot.catalogue));
+  }
+  installedRef.current = installed;
+  const { controller } = installed;
   const version = useSyncExternalStore(
     controller.subscribe,
     controller.version,
@@ -145,6 +120,7 @@ export function useShellDataStore(input: {
     if (input.interactive)
       controller.request(withExtraRequests(requests, extra));
   }, [controller, extra, input.interactive, requests]);
+  // The controller of a replaced source stops its loads and its stream.
   useEffect(() => () => controller.abortLoads(), [controller]);
   useEffect(() => {
     if (input.interactive) return controller.connect();

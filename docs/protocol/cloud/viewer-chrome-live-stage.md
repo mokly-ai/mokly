@@ -1,6 +1,6 @@
 # Viewer Chrome: Live Stage
 
-Status: A prop edit on stored screens does not start live screens, the newest commit is not offered, and a publication still replaces the live screens of a view sandbox, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`. The viewer still mounts again at each change of source, until Milestone 5 of that plan (`plans/commit-keyed-viewer.md#milestone-5-one-viewer-across-a-change-of-source`).
+Status: A prop edit on stored screens does not start live screens, the newest commit is not offered, and a publication still replaces the live screens of a view sandbox, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
 
 This is the live stage sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage): what
