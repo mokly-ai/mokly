@@ -15,6 +15,7 @@ import type {
   ViewerError,
   ViewerHostKey,
   ViewerHostTab,
+  ViewerLiveStart,
   ViewerLiveTransport,
   ViewerMarker,
   ViewerTransport,
@@ -220,6 +221,11 @@ export interface ViewerHostProps {
   onStageView?: (event: StageViewEvent) => void;
   /** Hears each selection of the stage, beside the presence's report. */
   onStageSelection?: (selection: StageSelection | null) => void;
+  /**
+   * The start of the live screens of the stored screens' commit, which the
+   * package gets while it shows stored screens.
+   */
+  liveStart?: ViewerLiveStart;
 }
 
 /** The selection a route falls back to before any URL state is read. */

@@ -100,6 +100,7 @@ export function ViewerStage({
       hostKeys={hostKeys}
       presence={presence}
       onSearchKey={() => slots.onPanel("search")}
+      liveStart={catalogue.liveStart}
     />
   );
 }

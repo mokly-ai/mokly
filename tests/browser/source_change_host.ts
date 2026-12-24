@@ -13,15 +13,17 @@ import { repositoryRoot } from "../helpers/fixture.js";
 
 const viewerDist = path.join(repositoryRoot, "packages/viewer/dist");
 
-/** Route `/source-change.html` of `url` to the host page; return its URL. */
+/**
+ * Route `/source-change.html` of `url` to the host page of `entry`, a file
+ * of this folder; return its URL.
+ */
 export async function routeSourceChangeHost(
   page: Page,
   url: string,
+  entry = "source_change_entry.tsx",
 ): Promise<string> {
   const bundle = await build({
-    entryPoints: [
-      path.join(repositoryRoot, "tests/browser/source_change_entry.tsx"),
-    ],
+    entryPoints: [path.join(repositoryRoot, "tests/browser", entry)],
     bundle: true,
     format: "esm",
     platform: "browser",

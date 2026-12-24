@@ -59,6 +59,7 @@ async function viewerAt(t: TestContext, named: Partial<ViewerAddress> = {}) {
         pulls,
         true,
         true,
+        false,
       );
       const { entry, reload } = viewer;
       const shown = {
@@ -66,7 +67,13 @@ async function viewerAt(t: TestContext, named: Partial<ViewerAddress> = {}) {
         commit: address.commit,
         viewSandbox: address.viewSandbox,
       };
-      const latest = useViewLatest(project, entry, shown, { follow, reload });
+      const { offer: latest } = useViewLatest(
+        project,
+        entry,
+        shown,
+        { follow, reload },
+        false,
+      );
       return { entry, latest };
     },
     { wrapper },

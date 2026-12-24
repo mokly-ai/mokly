@@ -1,7 +1,5 @@
 # View Sandboxes
 
-Status: The app does not yet start a view sandbox from a prop edit on stored screens or for the newest commit, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
-
 A view sandbox shows the live screens of a branch or a pull request that has
 no ready publication, or of one commit of it that has none, so that a project
 reader sees its screens without a publish first. It also shows the stored
@@ -25,8 +23,9 @@ owns what the stage shows of it.
 - A view sandbox has a **pinned commit** when the address of a reference at
   one commit opens it, as
   [Viewer address state](./viewer-address-state.md#entry-and-resolution)
-  defines that address, and when a prop edit on the stored screens of a
-  commit starts it. Without one, it follows the head of the reference.
+  defines that address, when a prop edit on the stored screens of a
+  commit starts it, and when the app gets the newest commit ready, which
+  pins the head SHA. Without one, it follows the head of the reference.
 - A project has at most one view sandbox that has not ended for each
   reference and pinned commit, and one for each reference and its head. Every
   project reader who opens the same address shares it. Its ID stays the same

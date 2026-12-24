@@ -2,7 +2,6 @@ import { useRouter } from "expo-router";
 import { useRef } from "react";
 
 import type { Workspace, Project, PullRequest, Session } from "../../api/types";
-import { useBranchSandboxes } from "../../data/branch-sandboxes";
 import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { useDocumentTitle } from "../../layout/document-title";
@@ -12,11 +11,9 @@ import { useDraftGuard } from "../../viewer/comments/discard";
 import { ownReference, shownRef } from "../../viewer/entry-parts";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
-import { memberAccess, provesAccess } from "../../viewer/member-access";
+import { memberAccess } from "../../viewer/member-access";
 import { shareTarget } from "../../viewer/share-target";
 import { stageCommit } from "../../viewer/stage-commit";
-import { stageView } from "../../viewer/stage-view";
-import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import type { ProjectRead } from "../app/project-route";
 
 import { useViewerAddressState } from "./address-state";
@@ -31,6 +28,8 @@ import { useAddressCorrection, usePanelAddress } from "./panel-address";
 import { ViewerPanelHost } from "./panel-host";
 import { useViewerPresence } from "./presence";
 import { useReferenceRedirect } from "./reference-redirect";
+import { useScreenEntry } from "./screen-entry";
+import { screenStageView } from "./screen-stage";
 import { useViewerSettings } from "./settings-over";
 import { accountLabel } from "./slots";
 import type { SlotInput } from "./slots";
@@ -81,22 +80,22 @@ export function ViewerScreen({
   const bar = useViewerBarWidth(root);
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
-  const sandboxes = useBranchSandboxes(session !== undefined);
   const named = { publicationId, ref: addressRef, commit, buildId };
-  const { entry, reload, onLatest } = useViewerEntry(
-    {
-      ...named,
-      projectId: project.id,
-      publishingAllowed: project.publishingAllowed,
-      viewSandbox: sandboxes.viewSandbox,
-    },
-    sandboxes.discovery,
+  const screen = useScreenEntry({
+    session,
+    project,
+    named,
+    pullRequest,
     pullRequests,
-    project.repositoryConnected,
-    provesAccess(session, project),
-  );
+  });
+  const { entry, reload, onLatest, liveStart, behind, sandboxes } = screen;
   const publicationRef = shownRef(addressRef, entry);
-  const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
+  const catalogue = useViewerCatalogue(
+    project,
+    entry,
+    handoff.holdReady,
+    liveStart,
+  );
   const { publication } = catalogue;
   const member =
     entry.kind === "agent-branch" || memberAccess(session, project);
@@ -131,7 +130,7 @@ export function ViewerScreen({
   const pick = guard.screenSelect(selectScreen, state.selection.screen);
   const actions = { follow: guard.follow, reload: inPlace(reload) };
   const seen = { ref: publicationRef, commit, ...sandboxes };
-  const latest = useViewLatest(project, entry, seen, actions);
+  const latest = useViewLatest(project, entry, seen, actions, screen.noticed);
 
   const viewed = { session, project, entry, publication, publicationRef };
   const presence = useViewerPresence({
@@ -159,27 +158,19 @@ export function ViewerScreen({
     pullRequest,
     build: build.watch,
   });
-  const view = stageView({
+  const view = screenStageView({
     entry,
     project,
     workspace,
-    access: catalogue.access.state,
-    catalogue: catalogue.state,
-    liveOrigin: catalogue.liveOrigin,
-    isPullRequest: publicationRef?.kind === "pull-request",
+    catalogue,
+    publicationRef,
     named: publicationId !== undefined,
     member,
-    build: build.watch,
-    actions: {
-      onChoose: () => openPanel("switcher"),
-      onRetryEntry: reload,
-      onRetryWorkspace,
-      onRetryAccess: catalogue.access.retry,
-      onRetryBuild: build.retry,
-      onCancelled: build.apply,
-      onReload: () => window.location.reload(),
-      onOpenBilling: () => openSettings("billing", "stage-open-billing"),
-    },
+    build,
+    reload,
+    onRetryWorkspace,
+    openSwitcher: () => openPanel("switcher"),
+    openBilling: () => openSettings("billing", "stage-open-billing"),
   });
   const tabs = useViewerTabs({
     ...viewed,
@@ -215,9 +206,17 @@ export function ViewerScreen({
     refs,
     onPanel: openPanel,
     account,
-    latest: onLatest ? { state: "ready", open: inPlace(onLatest) } : latest,
+    latest: onLatest
+      ? { state: "ready", open: inPlace(onLatest) }
+      : latest.offer,
     presence: presence.slot,
-    cloud: useCloudSlot(viewed, catalogue, agent, onCloudOpen),
+    cloud: useCloudSlot(
+      viewed,
+      catalogue,
+      agent,
+      onCloudOpen,
+      behind ?? latest.head?.stage,
+    ),
   };
   const palette = usePaletteHost(address, project.name, catalogue, slots, {
     account,

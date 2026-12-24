@@ -185,7 +185,14 @@ export function agentEntryFixture(
     async mount(discovery: DiscoveryAnswer = agentsOn()) {
       const hook = renderHook(
         ({ answer }: { answer: DiscoveryAnswer }) => {
-          const viewer = useViewerEntry(address, answer, undefined, true, true);
+          const viewer = useViewerEntry(
+            address,
+            answer,
+            undefined,
+            true,
+            true,
+            false,
+          );
           const build = useViewerBuild(
             address.projectId,
             viewer.entry,

@@ -1,7 +1,5 @@
 # Viewer Chrome: Live Stage
 
-Status: A prop edit on stored screens does not start live screens, the app does not get the newest commit ready behind the stage, so a head that no build gets ready is offered as ready and View latest opens its commit, and a publication still replaces the live screens of a view sandbox, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
-
 This is the live stage sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage): what
 the stage and the publication pill show on an agent branch, on a reference
@@ -121,17 +119,22 @@ the agent reads serve's errors through its Mokly MCP server
   dimmed. The package shows "Updating preview…" at the top of the canvas,
   where it puts each edit whose render waits, and the bar's
   [cloud](./viewer-chrome-cloud.md) starts. Later edits wait too.
-- When serve is ready, the stage shows the live screens of the same commit in
-  place, in the same viewer, as
+- When the sandbox is `running` after its install and serve is ready, the
+  stage shows the live screens of the same commit in place, in the same viewer, as
   [Viewer host](./viewer-host.md#one-viewer-for-each-address) says, and the
   waiting edits render.
 - A start that fails or ends `lost` keeps the stored screens. Props keeps the
   edits and says "Editing could not start." with Try again, which calls the
   start route again. A start refused with `agent-minutes-spent` makes Props
   show the saved props, read-only, with "Live screens resume on {date}".
-- When serve stops or the sandbox is lost while the live screens show, the
-  stage shows the stored screens of that commit again, keeps the prop edits,
-  and Props offers Try again.
+- While the live screens show, they stay while serve starts again or the
+  link is offline. When serve stops or the sandbox stops running, the stage
+  shows the stored screens of that commit again, keeps the prop edits, and
+  Props offers Try again.
+- Decision: the live screens wait for `running`, because the
+  [serve state](./view-sandboxes.md#the-read) does not say which catalogue
+  serve shows, and the install of the commit ends before `running`. Serve
+  can be ready on the catalogue of the template before then.
 
 ## The Newest Commit
 
@@ -141,21 +144,28 @@ the agent reads serve's errors through its Mokly MCP server
   the pill names its short SHA. An agent branch follows
   [The Stage And The Pill](#the-stage-and-the-pill) instead.
 - While a build of the head is queued or runs, the app waits for it.
-  Otherwise it starts the view sandbox of the head, also for a reader with no
-  credential of a public project.
+  Otherwise it starts the view sandbox of the head, pinned to the head SHA,
+  also for a reader with no credential of a public project. A page starts it
+  once for each head, from a visible tab, and reports no reader. A paused
+  head sandbox stays paused until View latest opens it.
 - Beside the pill, the full bar says "{short SHA} getting ready" with a
   turning glyph, as a polite status. The compact bar has no room, so a small
   note says the same above the dock of a phone and above the canvas controls
   of a narrow window.
 - When the head is ready, because its publication is ready or its view
-  sandbox shows live screens, the words become View latest.
+  sandbox is `running` with serve ready, the words become View latest. A
+  pause later keeps them.
 - When its build fails, its view sandbox cannot start, or the reader can have
   no view sandbox, the bar and the note say "{short SHA} couldn’t get ready"
   with View latest.
-- View latest shows the head in place, with the selection and without its
-  snapshot: its stored screens, its live screens, or the stage that the
+- View latest of a ready publication shows the head in place, with the
+  selection and without its snapshot. At one commit, it opens the alias.
+- View latest of a head that only its view sandbox gets ready, or that
+  couldn’t get ready, opens the address of the head's commit. Its stage
+  shows the running view sandbox of the head, or the stage that the
   [reference order](./viewer-builds.md#references-without-a-ready-publication)
-  chooses, which says why. At one commit, View latest opens the alias.
+  chooses, which says why. Decision: the address of the commit, because it
+  opens the same pinned sandbox that got the head ready.
 - Nothing moves the reader without a press. Decision: show the stored commit
   at once and get the head ready behind it (Cal, 2026-12-23), with the offer
   beside the branch name and in a note on a phone (Cal, 2026-12-24).

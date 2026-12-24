@@ -36,13 +36,12 @@ import {
   acceptedRender,
   editContextKey,
   EditLifecycle,
-  shouldRerender,
+  useContextRerender,
 } from "./component_edit_lifecycle.js";
 import {
   editorState,
   hasEdits,
   noEdits,
-  revalidated,
   withAccepted,
   withField,
   withoutField,
@@ -52,6 +51,7 @@ import {
 } from "./component_edits.js";
 import { instanceControls } from "./component_instance_controls.js";
 import { useInstanceTarget } from "./component_instance_target.js";
+import { useHeldEdits } from "./component_live_start.js";
 import { useComponentPreviewExpiration } from "./component_preview_expiration.js";
 import type { ControlTarget } from "./control_values.js";
 import { useLiveEditingStart, useViewerCapabilities } from "./data_context.js";
@@ -137,9 +137,11 @@ export function useComponentControls({
     controlsRetry,
   );
   const pageIds = useRef(new Map<string, string>());
-  const editing = previews ? "ready" : start?.status;
+  const drop = useCallback(() => setStored(noEdits(scope)), [scope]);
+  const held = useHeldEdits(previews !== undefined, drop);
+  const editing = previews ? "ready" : (start?.status ?? held.editing);
   const current = target !== undefined && !target.removed;
-  const editable = current && previews !== undefined;
+  const editable = current && (previews !== undefined || held.holds);
   const contextKey = editContextKey(contexts, previews);
   const cancel = useCallback(() => lifecycle.cancel(), [lifecycle]);
   const previewViews = useMemo(
@@ -212,10 +214,13 @@ export function useComponentControls({
       const shown = wanted.size ? next : withoutPreviews(next);
       latest.current = shown;
       setStored(shown);
-      if (wanted.size && (again || !sameOverrides(wanted, next.rendered)))
+      if (!wanted.size || (!again && sameOverrides(wanted, next.rendered)))
+        return;
+      if (latestPreviews.current)
         lifecycle.schedule(immediate, () => void render(wanted));
+      else held.request();
     },
-    [cancel, editable, lifecycle, render],
+    [cancel, editable, held, lifecycle, render],
   );
 
   useEffect(() => {
@@ -234,23 +239,16 @@ export function useComponentControls({
     temporaryPreviews: previews,
     workspaceRef,
   });
-  const targets = useRef(new Map<string, ControlTarget>());
-  targets.current = new Map([
-    ...(target ? [[ENTRY_EDIT, target] as const] : []),
-    ...(instance?.target ? [[instance.key, instance.target] as const] : []),
-  ]);
-  const previousContext = useRef(contextKey);
-  useEffect(() => {
-    const previous = previousContext.current;
-    previousContext.current = contextKey;
-    if (!shouldRerender(previous, contextKey, hasEdits(edits), editable))
-      return;
-    const checked = [...targets.current].reduce(
-      (kept, [key, shown]) => revalidated(kept, key, shown),
-      edits,
-    );
-    apply(checked, true, true);
-  }, [apply, contextKey, editable, edits]);
+  useContextRerender({
+    apply,
+    contextKey,
+    editable,
+    edits,
+    targets: new Map([
+      ...(target ? [[ENTRY_EDIT, target] as const] : []),
+      ...(instance?.target ? [[instance.key, instance.target] as const] : []),
+    ]),
+  });
 
   // Each recovery action removes its own button, so focus moves to the
   // panel heading, the first field, or the status that replaces it.
@@ -265,7 +263,7 @@ export function useComponentControls({
     focus.request("heading");
     void render(wanted);
   };
-  const restart = restartEditing(start, focus);
+  const restart = restartEditing(start ?? held.start, focus);
   const form = (key: string, shown: ControlTarget) => (
     <ComponentControlsPanel
       focus={named}
@@ -280,11 +278,12 @@ export function useComponentControls({
         apply(withoutField(latest.current, key, shown, name), true)
       }
       preview={shownProps(contexts, heldPreviews)}
+      reason={held.reason}
       state={editorState(edits, key, shown)}
       target={shown}
     />
   );
-  const pending = edits.notice === "pending";
+  const pending = edits.notice === "pending" || (held.holds && hasEdits(edits));
   const edited = useMemo(
     () => editedLayers(edits.targets, target),
     [edits.targets, target?.kind, target?.path],

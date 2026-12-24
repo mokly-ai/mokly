@@ -1,7 +1,5 @@
 # Viewer Builds
 
-Status: A reference whose head has no ready publication still shows its newest ready publication with no offer of its head, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
-
 How the viewer shows [cloud builds](./cloud-builds.md): the build card and the
 stage of a reference with no ready publication. The [Viewer](./viewer.md) owns
 the chrome, slots and overlays, and the [build API](./cloud-build-api.md) the

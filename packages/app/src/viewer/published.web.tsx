@@ -197,6 +197,11 @@ export function ViewerHost(props: ViewerHostProps) {
   if (opened || status !== "loading") held.current = opened;
   const mounted = held.current;
   if (!mounted) return <PlaceholderViewer {...props} />;
+  const { liveStart } = props;
+  const shownProps =
+    "live" in mounted.sourceProps || !liveStart
+      ? mounted.sourceProps
+      : { ...mounted.sourceProps, liveStart };
   if (holdReady) {
     return (
       <PlaceholderViewer
@@ -213,7 +218,7 @@ export function ViewerHost(props: ViewerHostProps) {
     <div className="fo-published-viewer" {...viewerHostProps}>
       <SingleKeysContext.Provider value={singleKeys.singleKeyShortcuts}>
         <MoklyViewer
-          {...mounted.sourceProps}
+          {...shownProps}
           frameAdapter={mounted.frameAdapter}
           theme={theme}
           selection={packaged}

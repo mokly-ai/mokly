@@ -136,3 +136,28 @@ test("a stage that resolves names nothing yet, and one with no screens names no 
     null,
   );
 });
+
+test("the live screens of a prop edit name the reference and the commit of the stored screens under them", () => {
+  const shownPublication = publication({
+    branch: "feature",
+    pullRequest: { ...pullRequest(), number: 42 },
+  });
+  const storedEntry: ViewerEntry = {
+    kind: "publication",
+    publication: shownPublication,
+  };
+  const liveEntry: ViewerEntry = {
+    kind: "view-sandbox",
+    reference: { kind: "pull-request", number: 42 },
+    commit: stored,
+    sandbox: {
+      kind: "live",
+      sandbox: { ...sandbox(stored), commit: stored },
+    },
+    stored: shownPublication,
+  };
+  const none = { reference: undefined, pullRequest: undefined };
+  const before = shownCommit({ entry: storedEntry, ...none });
+  assert.equal(before?.commit, stored);
+  assert.deepEqual(shownCommit({ entry: liveEntry, ...none }), before);
+});

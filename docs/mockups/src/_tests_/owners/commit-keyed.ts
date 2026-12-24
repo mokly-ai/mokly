@@ -39,20 +39,15 @@ const latestFailed = {
 } as const;
 
 /**
- * A prop edit on stored screens, which starts their live screens: the
- * package draws the Props tab, and the app does not start live screens for
- * it yet, as the same plan says. The start will come in
- * `viewer/prop-edit-start.tsx`.
+ * A prop edit on stored screens, which starts their live screens through
+ * `viewer/prop-edit-start.ts`: the package draws the Props tab and the
+ * canvas's wait, and the bar is the same bar as that of the newest commit.
  */
-const propEdit = {
-  region: "bar",
-  pending: "viewer/prop-edit-start.tsx",
-} as const;
+const propEdit = latestBar;
 
 /**
- * The drawings of the commit-keyed viewer. History is drawn by the app, and
- * the plan `plans/commit-keyed-viewer.md` of `mokly-ai/mokly-cloud` builds
- * the other app parts later.
+ * The drawings of the commit-keyed viewer, which the app draws, with the
+ * package where the Props tab is its own.
  */
 export const commitKeyedOwners = {
   "app/viewer/menus/command-palette/history": commitHistory,

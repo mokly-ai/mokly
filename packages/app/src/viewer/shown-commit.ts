@@ -3,6 +3,7 @@ import type { PublicationRef } from "../data/publications";
 
 import type { ViewerEntry } from "./entry";
 import { publicationReference } from "./entry-parts";
+import { stageCommit } from "./stage-commit";
 
 /**
  * The reference and the commit of the screens that the stage shows, which
@@ -66,12 +67,12 @@ function onReference(
 /**
  * What the stage shows: `undefined` while the address resolves or while the
  * head branch of the address's pull request is not read yet, `null` while the
- * stage shows no screens, or the reference and the commit of its screens.
- * Stored screens give their publication's commit. The live screens of a view
- * sandbox give the commit that its sandbox checked out, and none before its
- * first checkout. An agent branch keeps its own name, also while its stage
- * shows the stored screens of its start branch, and its live screens give no
- * commit.
+ * stage shows no screens, or the reference and the commit of its screens,
+ * which `stageCommit` gives: the commit of stored screens, and of the live
+ * screens of a view sandbox, pinned or checked out, and none before its first
+ * checkout. Live screens over stored screens name what the stored screens
+ * named, so their comment drafts stay. An agent branch keeps its own name, also while its stage shows the
+ * stored screens of its start branch, and its live screens give no commit.
  */
 export function shownCommit(input: {
   entry: ViewerEntry;
@@ -81,19 +82,14 @@ export function shownCommit(input: {
   pullRequest: Pick<PullRequest, "number" | "branch"> | undefined;
 }): ShownCommit | null | undefined {
   const { entry, reference, pullRequest } = input;
+  const commit = stageCommit(entry, undefined) ?? null;
   switch (entry.kind) {
     case "loading":
     case "redirect":
       return undefined;
     case "agent-branch": {
       const { stage } = entry;
-      const commit =
-        stage.kind === "live"
-          ? null
-          : stage.kind === "publication"
-            ? stage.publication.headSha
-            : undefined;
-      if (commit === undefined) return null;
+      if (stage.kind !== "live" && stage.kind !== "publication") return null;
       const name = entry.branch.name;
       return {
         reference: { kind: "branch", name },
@@ -107,18 +103,16 @@ export function shownCommit(input: {
       const { publication } = entry;
       if (publication.state !== "ready") return null;
       const ref = reference ?? publicationReference(publication);
-      return onReference(ref, publication.headSha, pullRequest, publication);
+      return onReference(ref, commit, pullRequest, publication);
     }
-    case "view-sandbox": {
-      const { sandbox } = entry;
-      if (sandbox.kind !== "live" || sandbox.sandbox.headSha === null)
-        return null;
+    case "view-sandbox":
+      if (entry.sandbox.kind !== "live" || commit === null) return null;
       return onReference(
         reference ?? entry.reference,
-        sandbox.sandbox.headSha,
+        commit,
         pullRequest,
+        entry.stored,
       );
-    }
     default:
       return null;
   }

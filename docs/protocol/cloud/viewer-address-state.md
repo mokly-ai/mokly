@@ -1,7 +1,5 @@
 # Viewer Address State
 
-Status: A built publication still replaces live screens, and the app does not get the newest commit ready behind the stage, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
-
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
 reference addresses, the address of a reference at one commit, alias

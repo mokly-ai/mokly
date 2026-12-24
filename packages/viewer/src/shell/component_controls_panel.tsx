@@ -97,6 +97,7 @@ export function ComponentControlsPanel({
   onStart,
   onUndo,
   preview,
+  reason,
   state,
   target,
 }: {
@@ -112,12 +113,17 @@ export function ComponentControlsPanel({
   onUndo(key: string): void;
   /** The props that the entry's shown frames show, which the alerts name. */
   preview: ShownProps;
+  /** The host's note of the saved props while its live start is unavailable. */
+  reason?: string | undefined;
   state: ComponentEditorState;
   target: ControlTarget;
 }) {
   if (mode === "no-props")
     return <PropsMessage>{CONTROLS_COPY.noProps}</PropsMessage>;
-  const savedNotice = SAVED_NOTICES[mode];
+  const savedNotice =
+    mode === "unavailable"
+      ? (reason ?? CONTROLS_COPY.published)
+      : SAVED_NOTICES[mode];
   if (savedNotice) {
     const values = decodeProps(target.props);
     const names = new Set([

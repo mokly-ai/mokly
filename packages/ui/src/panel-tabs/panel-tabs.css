@@ -139,9 +139,11 @@ span.mbk-panel-tab {
    narrowed panel, so all five fit with no scroll. In a sheet, the space and
    the label shrink with the screen from 390px to 320px, by almost as much as
    the strip loses there. The count is by element type, because a hovered tab
-   button adds its key tooltip, a span, to the strip, and no tab may shift. */
+   button adds its key tooltip, a span, to the strip, and no tab may shift.
+   A browser that rounds each glyph's advance to whole pixels draws the
+   labels about 2px wider each, so the five tabs keep room for it. */
 .mbk-panel-tabs:has(> .mbk-panel-tab:nth-of-type(5)) {
-  --mbk-panel-tab-space: 5px;
+  --mbk-panel-tab-space: 4px;
 }
 
 @media (width < 73.75rem) {

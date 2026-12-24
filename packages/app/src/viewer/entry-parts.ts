@@ -1,10 +1,12 @@
 import { asApiError } from "../api/errors";
 import type { Publication } from "../api/types";
+import { readReferenceRow } from "../data/publications";
 import type { PublicationRef } from "../data/publications";
 
 import type {
   EntryReads,
   ReferenceEntry,
+  RoutePullRequests,
   ViewerAddress,
   ViewerEntry,
 } from "./entry";
@@ -142,4 +144,25 @@ export async function withoutReady(
     closed: stage.closed,
     fork: stage.fork,
   };
+}
+
+/**
+ * The row one reference alias names, from the list that carries its state. A
+ * pull request's row comes from the list the route already read, even when
+ * that list holds no row for it; the entry lists pull requests itself only
+ * when the route has not read them. The route reads no branch list.
+ */
+export async function referenceRow(
+  projectId: string,
+  ref: PublicationRef,
+  reads: EntryReads,
+  routePulls: RoutePullRequests,
+): Promise<ReferenceRow | undefined> {
+  if (ref.kind === "pull-request") {
+    const pulls = await routePulls();
+    if (pulls !== undefined) {
+      return pulls.items.find((pull) => pull.number === ref.number);
+    }
+  }
+  return readReferenceRow(projectId, ref, reads);
 }

@@ -21,6 +21,7 @@ import { agentStageSource } from "./agent-stage";
 import {
   missingOrError,
   publicationReference,
+  referenceRow,
   withoutReady,
 } from "./entry-parts";
 import type { ReferenceRow } from "./reference-stage";
@@ -74,6 +75,11 @@ export type ViewSandboxEntry = {
   sandbox: ViewSandboxStage;
   /** Start the view sandbox again after a refused or failed start. */
   onRetry?: () => void;
+  /**
+   * The stored screens of the pinned commit, which a prop edit made live and
+   * which show again when serve stops.
+   */
+  stored?: Publication;
 };
 
 export type ReferenceEntry =
@@ -148,27 +154,6 @@ export interface EntryReads extends ReferenceReads, AgentBranchReads {
 export type RoutePullRequests = () => Promise<
   PagedItems<PullRequest> | undefined
 >;
-
-/**
- * The row one reference alias names, from the list that carries its state. A
- * pull request's row comes from the list the route already read, even when
- * that list holds no row for it; the entry lists pull requests itself only
- * when the route has not read them. The route reads no branch list.
- */
-async function referenceRow(
-  projectId: string,
-  ref: PublicationRef,
-  reads: EntryReads,
-  routePulls: RoutePullRequests,
-): Promise<ReferenceRow | undefined> {
-  if (ref.kind === "pull-request") {
-    const pulls = await routePulls();
-    if (pulls !== undefined) {
-      return pulls.items.find((pull) => pull.number === ref.number);
-    }
-  }
-  return readReferenceRow(projectId, ref, reads);
-}
 
 /**
  * Resolve the newest stage available at the agent branch's address. `shown`
