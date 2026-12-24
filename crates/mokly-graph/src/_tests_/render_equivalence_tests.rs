@@ -40,6 +40,7 @@ fn generation() -> JavaScriptGeneration {
     ];
     JavaScriptGeneration {
         environment: "environment\t\"😀".into(),
+        root_modules: BTreeMap::from([("runtime/render.tsx".into(), "runtime/render.tsx".into())]),
         storybook_previews: BTreeMap::from([(
             ".storybook".into(),
             Some(".storybook/preview.ts".into()),

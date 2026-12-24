@@ -34,8 +34,8 @@ pub struct RenderInputs<'a> {
     pub generation: &'a JavaScriptGeneration,
     /// Every resolved definition handle with its path and title.
     pub bindings: &'a BTreeMap<String, ResolvedDefinition>,
-    /// The logical path of the renderer module of the part of each entry module, for
-    /// each part that names one.
+    /// The configured renderer module of the part of each entry module, for each part
+    /// that names one. The generation gives its name in the module graph.
     pub renderers: &'a BTreeMap<String, String>,
     /// Rendering recipes by entry path. A story recipe's module renders with the
     /// Storybook preview and without the renderer.

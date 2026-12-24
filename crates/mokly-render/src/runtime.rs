@@ -269,6 +269,10 @@ impl Runtime {
 mod runtime_tests;
 
 #[cfg(test)]
+#[path = "_tests_/bundle_reuse_support.rs"]
+mod bundle_reuse_support;
+
+#[cfg(test)]
 #[path = "_tests_/bundle_reuse_tests.rs"]
 mod bundle_reuse_tests;
 

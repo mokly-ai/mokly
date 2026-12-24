@@ -5,9 +5,10 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_css::delivery_record::physical_path;
 use mokly_css::error::{CssError, InternalError, Result};
 use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
-use mokly_css::vite::{Stylesheet, Transform};
+use mokly_css::vite::{Stylesheet, Transform, css_module};
 use mokly_sidecar::methods::{Bundle, Call};
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::vite_css::{TransformViteCss, ViteCssOwner};
@@ -62,7 +63,10 @@ impl ViteStylesheets {
         let results = root
             .stylesheets
             .iter()
-            .filter(|path| !root.excluded.contains(*path))
+            .filter(|path| {
+                let physical = |path: &str| physical_path(self.tree.as_ref(), &self.root, path);
+                !root.excluded.holds(path, css_module(path), physical)
+            })
             .filter_map(|path| transformed.get(&owner)?.get(path));
         for result in results {
             let stamp = &mut compilation.capture.stamp;

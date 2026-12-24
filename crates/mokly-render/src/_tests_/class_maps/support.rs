@@ -29,7 +29,7 @@ pub(super) fn roots(count: usize) -> Vec<StylesheetRoot> {
         .map(|index| StylesheetRoot {
             path: format!("r{index}.css"),
             stylesheets: vec![format!("r{index}.css")],
-            excluded: BTreeSet::new(),
+            excluded: Default::default(),
             vite_folder: None,
             local_css: false,
             postcss: None,
@@ -76,6 +76,7 @@ pub(super) fn compiled(root: &StylesheetRoot) -> Compilation {
             inputs: BTreeMap::new(),
             imported_by: BTreeMap::new(),
             repository_aliases: BTreeSet::new(),
+            delivered: Default::default(),
             dependency_digests: BTreeMap::new(),
             plugin_inputs: BTreeMap::new(),
             directories: Vec::new(),

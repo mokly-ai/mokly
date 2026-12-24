@@ -154,7 +154,7 @@ fn folder_documents_link_their_own_part_renderer_first_then_story_preview_in_ord
         ),
     ] {
         let route = "card/index.mobile.html";
-        let module_links = matchers.routes(&config, &resources).module_links(
+        let module_links = matchers.routes(&inputs, &resources).module_links(
             &inputs,
             &ModuleDocument {
                 route,
@@ -186,7 +186,7 @@ fn folder_documents_link_their_own_part_renderer_first_then_story_preview_in_ord
 
     let no_renderer = Matchers::new(&config).unwrap();
     assert_eq!(
-        no_renderer.routes(&config, &BTreeMap::new()).module_links(
+        no_renderer.routes(&inputs, &BTreeMap::new()).module_links(
             &inputs,
             &ModuleDocument {
                 route: "plain/index.mobile.html",
