@@ -136,10 +136,10 @@ test("the preview tokens keep their fixed values in a block that no appearance c
   const theme = themeStylesheet(palettes.canvas);
   const preview = declared(theme, ROOT, 1);
   assert.equal(preview.get("--mbk-screen-bg"), "#ffffff");
-  assert.equal(preview.get("--mbk-dark-screen-bg"), "#121514");
+  assert.equal(preview.get("--mbk-dark-screen-bg"), "#111113");
   assert.equal(
     preview.get("--mbk-highlight-scrim"),
-    "rgba(244, 246, 244, 0.72)",
+    "rgba(245, 245, 245, 0.72)",
   );
   for (const selector of [AUTO_DARK, EXPLICIT_DARK])
     assert.deepEqual(

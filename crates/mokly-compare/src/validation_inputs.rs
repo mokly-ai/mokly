@@ -6,27 +6,39 @@ use std::sync::atomic::Ordering;
 
 use mokly_graph::comparison_proof::ContentIdentity;
 use mokly_graph::head_validation::ValidationRead;
-use mokly_graph::types::RenderGeneration;
 
 use crate::reuse_budget::Resident;
 use crate::reuse_optional::Arena;
 use crate::validation_facts::{Pending, Read, Step};
 
-enum Input<'a> {
-    Current(&'a dyn RenderGeneration),
+enum Input {
+    Current(Option<ContentIdentity>),
     Actual(Option<ContentIdentity>),
 }
 
 impl Arena {
+    /// Look up an input that this attempt resolved. A cleared arena declines every input.
+    pub(crate) fn known(&self, kind: ValidationRead, route: &str) -> Option<Option<Arc<Read>>> {
+        let guard = self.data.read().unwrap_or_else(|error| error.into_inner());
+        let Some(data) = &*guard else {
+            return Some(None);
+        };
+        data.inputs
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .get(&(kind, Arc::from(route)))
+            .cloned()
+    }
+    /// Insert an identity that the caller read with no arena borrowed.
     pub(crate) fn input(
         &self,
         resident: &Arc<Resident>,
-        generation: &dyn RenderGeneration,
         kind: ValidationRead,
         route: &str,
         previous: Option<&Arc<Read>>,
+        identity: Option<ContentIdentity>,
     ) -> Option<Arc<Read>> {
-        self.value(resident, kind, route, previous, Input::Current(generation))
+        self.value(resident, kind, route, previous, Input::Current(identity))
     }
     pub(crate) fn actual(
         &self,
@@ -37,33 +49,19 @@ impl Arena {
     ) -> Option<Arc<Read>> {
         self.value(resident, kind, route, None, Input::Actual(identity))
     }
-    /// Read a missing identity with no `inputs` lock held, and keep the first identity
-    /// that a worker inserts for each input.
+    /// Keep the first identity that a worker inserts for each input.
     fn value(
         &self,
         resident: &Arc<Resident>,
         kind: ValidationRead,
         route: &str,
         previous: Option<&Arc<Read>>,
-        input: Input<'_>,
+        input: Input,
     ) -> Option<Arc<Read>> {
         let guard = self.data.read().unwrap_or_else(|error| error.into_inner());
         let data = guard.as_ref()?;
         let key = (kind, Arc::from(route));
-        let identity = match input {
-            Input::Current(generation) => {
-                if let Some(value) = data
-                    .inputs
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .get(&key)
-                {
-                    return value.clone();
-                }
-                generation.validation_identity(kind, route)
-            }
-            Input::Actual(identity) => identity,
-        };
+        let (Input::Current(identity) | Input::Actual(identity)) = input;
         let mut inputs = data
             .inputs
             .lock()

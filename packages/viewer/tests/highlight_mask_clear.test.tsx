@@ -85,13 +85,16 @@ async function expectHostScrimFollows(
   highlight: HostHighlight,
 ) {
   const host = await renderHostHighlight(t, highlight);
-  const cutouts = () =>
-    [...host.container.querySelectorAll(".mbk-highlight-cutout")].map((rect) =>
-      ["x", "y", "width", "height"].map((name) => rect.getAttribute(name)),
-    );
-  assert.deepEqual(cutouts(), [HIGHLIGHTED, ...AT_FIRST]);
+  assert.deepEqual(cutouts(host.container), [HIGHLIGHTED, ...AT_FIRST]);
   await host.moveSelection(SECOND);
-  assert.deepEqual(cutouts(), [HIGHLIGHTED, ...AT_SECOND]);
+  assert.deepEqual(cutouts(host.container), [HIGHLIGHTED, ...AT_SECOND]);
+}
+
+/** The place of each cutout of the drawn mask. */
+function cutouts(container: HTMLElement) {
+  return [...container.querySelectorAll(".mbk-highlight-cutout")].map((rect) =>
+    ["x", "y", "width", "height"].map((name) => rect.getAttribute(name)),
+  );
 }
 
 test("a host's instance highlight follows a move of the canvas selection that renders apart from it, and keeps its marks clear of the scrim", async (t) => {
@@ -100,4 +103,20 @@ test("a host's instance highlight follows a move of the canvas selection that re
 
 test("a host's element highlight follows a move of the canvas selection that renders apart from it, and keeps its marks clear of the scrim", async (t) => {
   await expectHostScrimFollows(t, ELEMENT_HIGHLIGHT);
+});
+
+test("a host's highlight keeps the ring and the name tag of the hover outline clear of the scrim while the outline shows", async (t) => {
+  const host = await renderHostHighlight(t, INSTANCE_HIGHLIGHT);
+  await host.hover(SECOND);
+  assert.deepEqual(cutouts(host.container), [
+    HIGHLIGHTED,
+    ...AT_FIRST,
+    ["30.5", "210.5", "110", "1.5"],
+    ["30.5", "238", "110", "1.5"],
+    ["30.5", "212", "1.5", "26"],
+    ["139", "212", "1.5", "26"],
+    ["31", "186", "70", "20"],
+  ]);
+  await host.hover(undefined);
+  assert.deepEqual(cutouts(host.container), [HIGHLIGHTED, ...AT_FIRST]);
 });

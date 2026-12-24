@@ -121,6 +121,24 @@ test("marked edits omit reuse for authored absolute imports under package extend
   assert.equal(first.result.compiled.reuseEvidence.uncaptured, undefined);
 });
 
+test("marked edits omit reuse for an authored absolute import that matches a paths key without targets", async (context) => {
+  const { root, written, params } = await absolutePaths(context);
+  await write(path.join(root, "written.js"), "export const value='written';");
+  await write(
+    path.join(root, "tsconfig.json"),
+    JSON.stringify({ compilerOptions: { paths: { [written]: [] } } }),
+  );
+  const { generation, result } = await bundle(
+    params,
+    build,
+    undefined,
+    undefined,
+    "serveEdit",
+  );
+  assert.equal(evaluate(generation).entries["entry.mjs"]!.value, "written");
+  assert.equal(result.compiled.reuseEvidence.uncaptured, undefined);
+});
+
 test("absolute configDir paths capture rejects an added earlier target", async (context) => {
   const { root, written, params, addEarlier } = await absolutePaths(context);
   await write(

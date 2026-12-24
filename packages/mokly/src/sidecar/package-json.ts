@@ -35,10 +35,13 @@ function folderKeys(value: unknown, depth = 0): boolean {
   return value !== undefined && value !== null && typeof value !== "string";
 }
 
-/** Validate package JSON, then retain strings and package maps without last-key-wins loss. */
+/**
+ * Validate package JSON, then retain the strings and the given top-level fields
+ * without last-key-wins loss. It skips the value of every other field.
+ */
 export function parsePackageJson(
   text: string,
-  fields: string[] = [],
+  fields: readonly string[] = ["exports", "imports"],
   allowNonObject = false,
 ): PackageJson {
   text = text.replace(/^\uFEFF/, "");
@@ -72,13 +75,7 @@ export function parsePackageJson(
         if (typeof key !== "string") throw new Error("invalid package key");
         next();
         next();
-        if (
-          depth > 0 ||
-          token?.startsWith('"') ||
-          key === "exports" ||
-          key === "imports" ||
-          fields.includes(key)
-        )
+        if (depth > 0 || token?.startsWith('"') || fields.includes(key))
           entries.push([key, read(depth + 1)]);
         else skip();
         if (token === ",") next();

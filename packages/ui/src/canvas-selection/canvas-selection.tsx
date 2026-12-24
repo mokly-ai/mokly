@@ -39,6 +39,7 @@ import { selectionPlace, type CanvasSelectionBox } from "./selection-box.js";
 export { CanvasHoverOutline } from "./canvas-hover-outline.js";
 export type { CanvasSelectionBox } from "./selection-box.js";
 export {
+  canvasHoverMarkAreas,
   canvasSelectionBoxes,
   canvasSelectionMarkAreas,
   canvasSelectionNameTag,

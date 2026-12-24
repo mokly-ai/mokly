@@ -42,7 +42,7 @@ const input = {
 };
 
 /** The end of the address of the one listed screen. */
-const start = "/screens/product/start";
+const start = "/~/product/start";
 
 function link(query: string, screenEnd = "") {
   return `${origin}/acme/shop/branches/topic${screenEnd}?commit=${commit}${query}`;
@@ -134,7 +134,7 @@ test("live screens link the screen that the address names without a screen list"
   });
   assert.equal(result.screen, "product/start");
   assert.deepEqual(result.link, {
-    url: `${origin}/acme/shop/branches/topic/screens/product/start`,
+    url: `${origin}/acme/shop/branches/topic/~/product/start`,
     access: "members",
   });
 });

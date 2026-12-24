@@ -124,11 +124,11 @@ test(
   async ({ page }) => {
     await page.goto(SITE_PATHS.home);
     const menu = await openMenu(page);
-    await menu.getByRole("link", { name: "Changelog" }).click();
-    await expect(page).toHaveURL(new RegExp(`${SITE_PATHS.changelog}$`));
+    await menu.getByRole("link", { name: "Gallery" }).click();
+    await expect(page).toHaveURL(new RegExp(`${SITE_PATHS.gallery}$`));
     await expect(
       page.getByRole("main").getByRole("heading", { level: 1 }),
-    ).toHaveText(HEADINGS.get(SITE_PATHS.changelog) ?? "");
+    ).toHaveText(HEADINGS.get(SITE_PATHS.gallery) ?? "");
   },
 );
 
@@ -146,9 +146,9 @@ test(
     await page
       .getByRole("banner")
       .getByRole("navigation", { exact: true, name: "Main" })
-      .getByRole("link", { name: "Changelog" })
+      .getByRole("link", { name: "Gallery" })
       .click();
-    await expect(page).toHaveURL(new RegExp(`${SITE_PATHS.changelog}$`));
+    await expect(page).toHaveURL(new RegExp(`${SITE_PATHS.gallery}$`));
   },
 );
 
