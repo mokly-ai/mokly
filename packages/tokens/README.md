@@ -93,6 +93,11 @@ the base `soft`, mixed in sRGB, so a hover shows on the muted surface and
 muted text keeps 4.5:1 on the press wash. Other colors, fonts and radii stay
 unchanged.
 
+Each theme sets `scrim`, the backdrop of every Firna dialog, panel and sheet,
+to the scrim of the Overlay role: `text` at 24% in light and `background` at
+60% in dark, in both families. The Canvas depth sheet of the drawings mixes
+the same colors as `--fo-canvas-scrim`.
+
 `sharedUiRadii` parses the pixel radius tokens as numbers. It maps `sm` from
 `small`, `md` from `medium`, `lg` from `large`, `xl` and `xxl` from `xlarge`,
 and `pill` from `pill`. `avatarRatio` is `small / xlarge`, or 0.25. The paper

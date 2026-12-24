@@ -1,7 +1,5 @@
 # Viewer Compositions
 
-Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The modal backdrop item (`plans/follow-ups/modal-backdrop-misses-canvas-scrim.md`) brings the scrim.
-
 The compositions of the viewer and of the surfaces layered over it, from
 [Folio chrome](./folio-chrome.md): the stage, the viewer top bar, the
 publication pill, the panel, the publication row, the build card, the settings
