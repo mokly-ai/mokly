@@ -33,10 +33,11 @@ pub(crate) fn compare_move(
     nodes: [&[Node]; 2],
     sources: [&str; 2],
     paths: &BTreeMap<String, String>,
+    ignored: &BTreeSet<String>,
     memo: &dyn ResourceMemo,
 ) -> Result<Changes> {
-    let before = Arc::new(matching_tree::document(nodes[0], paths));
-    let after = Arc::new(matching_tree::document(nodes[1], &BTreeMap::new()));
+    let before = Arc::new(matching_tree::document(nodes[0], paths, ignored));
+    let after = Arc::new(matching_tree::document(nodes[1], &BTreeMap::new(), ignored));
     let mut css = DocumentCss::root_pair(
         memo,
         [
@@ -44,11 +45,13 @@ pub(crate) fn compare_move(
                 source: sources[0],
                 nodes: nodes[0],
                 tree: Some(&before),
+                ignored,
             },
             RootDocument {
                 source: sources[1],
                 nodes: nodes[1],
                 tree: Some(&after),
+                ignored,
             },
         ],
     );

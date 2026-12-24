@@ -49,7 +49,11 @@ fn ownership_and_containment_restore_after_each_region_and_element() {
         ),
         tree::element("p", &[], vec![]),
     ];
-    let tree = document(&nodes, &[("old".into(), "new".into())].into());
+    let tree = document(
+        &nodes,
+        &[("old".into(), "new".into())].into(),
+        &BTreeSet::new(),
+    );
     assert!(tree.valid());
     assert_eq!(
         tree.elements
@@ -83,7 +87,7 @@ fn deep_regions_and_elements_use_a_heap_walk_and_restore_sibling_scope() {
             )];
         }
         nodes.push(tree::element("footer", &[], vec![]));
-        let tree = document(&nodes, &BTreeMap::new());
+        let tree = document(&nodes, &BTreeMap::new(), &BTreeSet::new());
         assert_eq!(tree.elements.len(), 2);
         assert_eq!(tree.elements[0].regions.len(), 20_000);
         assert_eq!(
@@ -112,7 +116,7 @@ fn nested_element_containment_storage_grows_with_regions_not_depth_times_element
                 vec![tree::element("section", &[], nodes)],
             )];
         }
-        let tree = document(&nodes, &BTreeMap::new());
+        let tree = document(&nodes, &BTreeMap::new(), &BTreeSet::new());
         assert!(tree.valid());
         assert_eq!(tree.elements.len(), depth + 1);
         assert_eq!(tree.elements.last().unwrap().regions.len(), depth);
@@ -147,6 +151,7 @@ fn embedded_documents_share_and_retain_the_enclosing_component_path() {
                 vec![tree::element("iframe", &[], vec![])],
             )],
             &BTreeMap::new(),
+            &BTreeSet::new(),
         );
         let frame = &tree.elements[0];
         let embedded = embedded(
@@ -210,7 +215,7 @@ fn repeated_component_paths_use_the_exact_slot_supplier_instance() {
             )],
         )],
     )];
-    let tree = document(&nodes, &BTreeMap::new());
+    let tree = document(&nodes, &BTreeMap::new(), &BTreeSet::new());
     let paths = |index: usize| {
         tree.elements[index]
             .input_regions
