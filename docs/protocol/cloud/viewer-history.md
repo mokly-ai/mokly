@@ -25,9 +25,10 @@ one (Cal, 2026-12-23).
 - A push adds its commits at the head of the list of its branch, and of the
   list of each open pull request from that branch.
 - The first time that the server observes a reference, it reads the newest
-  100 commits of the reference from GitHub, once. The list then holds at most
-  those 100 commits, and it grows with each push. It never reads older
-  commits. Decision: one read of 100 commits, rather than the whole history,
+  100 commits that GitHub returns, once. For a pull request with more than
+  250 commits, GitHub returns the first 250. The list starts with the newest
+  100 of those. The list grows with each push. Decision: read only 100
+  commits into the list on the first read, rather than the whole history,
   so that the cost of a reference stays small and fixed.
 - The server reads the reference again, and the read replaces the list, after
   a force push, after a push whose commit list GitHub cut, and after a push or
