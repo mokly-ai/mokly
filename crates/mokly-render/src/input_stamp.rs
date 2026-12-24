@@ -233,12 +233,13 @@ fn file_identity(tree: &dyn SourceTree, path: &Path) -> Option<(Node, String)> {
     })
 }
 
-/// The names of the files and symbolic links directly in a directory.
+/// The names of the entries directly in a directory, without the folders and submodules.
+/// This is the rule of `directoryFiles` in the sidecar, whose lists fill the stamp.
 fn membership(tree: &dyn SourceTree, path: &Path) -> Option<BTreeSet<PathBuf>> {
     tree.children(path).ok().map(|children| {
         children
             .into_iter()
-            .filter(|child| matches!(child.kind, FileKind::File | FileKind::Symlink))
+            .filter(|child| !matches!(child.kind, FileKind::Directory | FileKind::Submodule))
             .map(|child| PathBuf::from(child.name))
             .collect()
     })
