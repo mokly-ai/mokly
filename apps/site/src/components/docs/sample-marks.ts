@@ -3,7 +3,7 @@
  * element in its view, and the wire from the lit line to that element. The
  * sample island, `sample-island.ts`, measures the band and calls these to
  * place the parts that `src/docs/sample-stage.ts` draws. Every length is in
- * CSS pixels of the page. Nothing here animates.
+ * CSS pixels of the page, before the page's zoom. Nothing here animates.
  */
 
 /** A point in the stage's space. */
@@ -12,7 +12,7 @@ export interface Point {
   readonly y: number;
 }
 
-/** A box in its document's viewport, as `getBoundingClientRect()` gives it. */
+/** A box in its document's viewport, in that document's CSS pixels. */
 export interface Box {
   readonly height: number;
   readonly left: number;
@@ -34,6 +34,18 @@ function round(value: number): number {
 }
 
 /**
+ * How many units `getBoundingClientRect()` and `elementFromPoint()` count for
+ * one CSS pixel of a view's document. It is 1, except in a zoomed page in
+ * Safari, which draws the view at the page's zoom but divides these units by
+ * that zoom.
+ */
+export function viewUnit(content: Document): number {
+  const { body } = content;
+  const unit = body.getBoundingClientRect().width / body.offsetWidth;
+  return Number.isFinite(unit) && unit > 0 ? unit : 1;
+}
+
+/**
  * The box of an element in its view's document. It hugs the element's
  * content, as the design file's selection of a text layer does, and falls
  * back to the element's own box when the content draws nothing, such as an
@@ -44,9 +56,17 @@ export function contentBox(element: Element): Box | undefined {
   const range = element.ownerDocument.createRange();
   range.selectNodeContents(element);
   const content = range.getBoundingClientRect();
-  return content.width > 0 && content.height > 0
-    ? content
-    : element.getBoundingClientRect();
+  const { height, left, top, width } =
+    content.width > 0 && content.height > 0
+      ? content
+      : element.getBoundingClientRect();
+  const unit = viewUnit(element.ownerDocument);
+  return {
+    height: height / unit,
+    left: left / unit,
+    top: top / unit,
+    width: width / unit,
+  };
 }
 
 /** Whether any of a box shows in the viewport of its view's frame. */

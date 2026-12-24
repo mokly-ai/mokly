@@ -2,7 +2,7 @@
  * The footer: the last frame on the canvas, labelled Footer. It pairs the
  * brand, the line about the open-source CLI and the scheme control with the
  * Product and Legal groups, and the design file's status bar runs under it:
- * the file title, the people in the file and the zoom, all depicted.
+ * the depicted file title and people, and the control that zooms the page.
  */
 
 import { MockLink } from "@mokly/mokly";
@@ -46,24 +46,50 @@ function FooterGroup({
   );
 }
 
-/** The status bar under the footer frame, a depiction of the design file. */
+/**
+ * The zoom control: Zoom out, the zoom level, which returns the page to
+ * 100%, and Zoom in. The site's zoom island zooms the page.
+ */
+function ZoomControl() {
+  return (
+    <div aria-label="Zoom" className="site-statusbar-zoom" role="group">
+      <button aria-label="Zoom out" className="site-zoom-step" type="button">
+        −
+      </button>
+      <button
+        aria-label="Zoom to 100%, now 100%"
+        className="site-zoom-level"
+        type="button"
+      >
+        100%
+      </button>
+      <button aria-label="Zoom in" className="site-zoom-step" type="button">
+        +
+      </button>
+    </div>
+  );
+}
+
+/**
+ * The status bar under the footer frame: the file and the people, which
+ * depict the design file, and the zoom control.
+ */
 function StatusBar({ active }: { active: SiteScreen }) {
   return (
-    <div aria-hidden="true" className="site-statusbar">
-      <span className="site-statusbar-item site-statusbar-file">
+    <div className="site-statusbar">
+      <span
+        aria-hidden="true"
+        className="site-statusbar-item site-statusbar-file"
+      >
         <SiteIcon name="frame" size={14} />
         mokly.ai — {SITE_PAGE_NAMES[active]}
       </span>
       {/* status: "ahead" (Claude, Codex) */}
-      <span className="site-statusbar-item">
+      <span aria-hidden="true" className="site-statusbar-item">
         <SitePresence small />
         {SITE_PEOPLE.length} in this file
       </span>
-      <span className="site-statusbar-zoom">
-        <span>−</span>
-        100%
-        <span>+</span>
-      </span>
+      <ZoomControl />
     </div>
   );
 }

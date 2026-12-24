@@ -94,6 +94,11 @@ muted text keeps 4.5:1 on the press wash. It sets `focusIndicator: "none"`, so
 the frame must draw the keyboard's focus. Other colors, fonts and radii stay
 unchanged.
 
+Each theme sets `scrim`, the backdrop of every Firna dialog, panel and sheet,
+to the scrim of the Overlay role: `text` at 24% in light and `background` at
+60% in dark, in both families. The Canvas depth sheet of the drawings mixes
+the same colors as `--fo-canvas-scrim`.
+
 `sharedUiRadii` parses the pixel radius tokens as numbers. It maps `sm` from
 `small`, `md` from `medium`, `lg` from `large`, `xl` and `xxl` from `xlarge`,
 and `pill` from `pill`. `avatarRatio` is `small / xlarge`, or 0.25. The paper
@@ -131,7 +136,7 @@ npm run typecheck --workspace @mokly-cloud/tokens
 ```
 
 The package ships TypeScript sources for consumers to bundle. It extends the
-exact-pinned `@firna/ui` 4.0.0 and imports the built workspace `@mokly/ui`
+exact-pinned `@firna/ui` 5.5.0 and imports the built workspace `@mokly/ui`
 palette. Run `npm run build` before a consumer bundles it. Keep the mapping
 table above aligned with the theme module. The catalogue policy test reads it.
 

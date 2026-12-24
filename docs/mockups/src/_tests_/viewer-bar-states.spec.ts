@@ -26,7 +26,7 @@ const viewports = {
 /* The glow is the Canvas `signalFill` at 35%, mixed by hand in sRGB over the
    bar's white surface and over the muted surface of the joined control. */
 const onBar = [171, 221, 198];
-const onNeighbour = [166, 217, 191];
+const onNeighbour = [168, 218, 195];
 /** The Canvas accent ink, `signalDeep`, of the focus line. */
 const line = [6, 122, 69];
 
@@ -140,7 +140,7 @@ for (const [bar, path] of bars)
             // The Canvas ink at 5% over `surfaceMuted`.
             await expect(frame).toHaveCSS(
               "background-color",
-              /^color\(srgb 0\.9227\d* 0\.9278\d* 0\.9158\d*\)$/,
+              /^color\(srgb 0\.9349\d* 0\.9349\d* 0\.9352\d*\)$/,
             );
           }
         });

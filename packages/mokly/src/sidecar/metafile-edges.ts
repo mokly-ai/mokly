@@ -73,14 +73,8 @@ export class MetafileEdges {
     );
   }
 
-  private clean(file: string): string {
-    return file.startsWith("mokly-css:")
-      ? file.slice("mokly-css:".length)
-      : file;
-  }
-
   physical(file: string): string {
-    return path.resolve(this.sourceRoot, this.clean(file));
+    return path.resolve(this.sourceRoot, file);
   }
 
   /** A style wrapper selects its first import, before any registry dependency. */
@@ -95,7 +89,6 @@ export class MetafileEdges {
       file = first.path;
     }
     if (this.own(file)) return { kind: "own" };
-    file = this.clean(file);
     return path.isAbsolute(file)
       ? { kind: "physical", file }
       : { kind: "unknown" };

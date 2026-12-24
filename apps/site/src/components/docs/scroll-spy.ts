@@ -12,6 +12,8 @@
  * marked. The built page marks no row; this island marks one as it loads.
  */
 
+import { pageZoom } from "../page-zoom.js";
+
 /** How far down the window below the anchor offset the reading line sits. */
 const READING_LINE = 0.22;
 
@@ -48,7 +50,8 @@ if (body && sheet) {
   }));
 
   // Where an anchor jump lands a heading: the root's scroll padding, which
-  // clears the tool bar, and the heading's own scroll margin.
+  // clears the tool bar, and the heading's own scroll margin, in the window's
+  // pixels.
   let offset = 0;
   const measure = () => {
     const root = pixels(
@@ -56,7 +59,8 @@ if (body && sheet) {
     );
     const first = headings[0];
     offset =
-      root + (first ? pixels(getComputedStyle(first).scrollMarginTop) : 0);
+      (root + (first ? pixels(getComputedStyle(first).scrollMarginTop) : 0)) *
+      pageZoom();
   };
 
   let shown = -1;

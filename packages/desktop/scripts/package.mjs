@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import {
+  fixedSetProblem,
   publishRelease,
   releaseFileNames,
-  releaseInventory,
   writeReleaseManifest,
 } from "./release-assets.mjs";
 import {
@@ -28,16 +28,12 @@ const desktop = resolve(import.meta.dirname, "..");
  * @param {NodeJS.Platform} platform
  */
 export function platformInventory(names, platform) {
-  const expected = releaseInventory[platform === "darwin" ? "macos" : "linux"];
   const files = releaseFileNames(names);
-  const missing = expected.filter((name) => !files.includes(name));
-  const extra = files.filter((name) => !expected.includes(name));
-  const problems = [];
-  if (missing.length > 0)
-    problems.push(`Missing release files are ${missing.sort().join(", ")}.`);
-  if (extra.length > 0)
-    problems.push(`Extra release files are ${extra.sort().join(", ")}.`);
-  if (problems.length > 0) throw new Error(problems.join(" "));
+  const problem = fixedSetProblem(
+    files,
+    platform === "darwin" ? "macos" : "linux",
+  );
+  if (problem) throw new Error(`${problem}.`);
   return files;
 }
 

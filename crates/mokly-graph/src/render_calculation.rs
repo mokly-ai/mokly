@@ -130,6 +130,7 @@ fn build_folders(
                 shared.environment, graph.folder, graph.setup_digest
             ),
             modules: graph.modules.clone(),
+            value_imports: graph.value_imports.clone(),
             module_digests: graph.module_digests.clone(),
             resolution_digests: graph.resolution_digests.clone(),
             class_map_digests: graph.class_map_digests.clone(),

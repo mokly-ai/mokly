@@ -170,6 +170,52 @@ test("a prop that had no value has none again after its edit", () => {
   });
 });
 
+test("the saved props stay known while only the edit or only its preview remains", () => {
+  const edited = rendered(
+    withField(noEdits("home"), "a", action, "hint", text("Soon")),
+  );
+  const shown = encodeProps({ label: "Continue", hint: "Soon" });
+  const expired = rendered(withoutPreviews(edited));
+  assert.deepEqual(decodeProps(propsBefore(expired, "a", shown)), {
+    label: "Continue",
+  });
+  // The invalid label keeps the last preview, which shows the undone hint.
+  let edits = withField(edited, "a", action, "label", text("Much too long"));
+  edits = withoutField(edits, "a", action, "hint");
+  edits = rendered(withField(edits, "t", toolbar, "label", text("Quick")));
+  assert.deepEqual(decodeProps(propsBefore(edits, "a", shown)), {
+    label: "Continue",
+  });
+});
+
+test("a prop with an inherited name follows its component again after its undo", () => {
+  const named = (value: string): ControlTarget => ({
+    ...action,
+    propSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        label: { type: "string" },
+        toString: { type: "string" },
+      },
+    } as unknown as ControlTarget["propSchema"],
+    props: encodeProps({ label: "Continue", toString: value }),
+    controls: {
+      label: { kind: "text" as const },
+      toString: { kind: "text" as const },
+    },
+    controlOrder: ["label", "toString"],
+  });
+  const shown = named("Old");
+  let edits = withField(noEdits("home"), "a", shown, "label", text("Go"));
+  edits = withField(edits, "a", shown, "toString", text("Typed"));
+  edits = rendered(withoutField(edits, "a", shown, "toString"));
+  assert.deepEqual(
+    decodeProps(propsBefore(edits, "a", named("New").props)),
+    decodeProps(named("New").props),
+  );
+});
+
 test("a republished component checks the edit again", () => {
   const edits = withField(noEdits("s"), "a", action, "label", text("Go"));
   const same = { ...action, props: encodeProps({ label: "Go" }) };

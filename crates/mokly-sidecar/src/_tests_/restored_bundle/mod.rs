@@ -145,6 +145,7 @@ fn restore(id: u64, generation: &str, identity: &str) -> Request {
             modules: vec![
                 results::Module {
                     package_import: None,
+                    value_imports: None,
                     digest: Some(format!("digest:{identity}")),
                     path: "entry.ts".into(),
                     imports: vec!["theme.module.css".into(), "shared.ts".into()],
@@ -152,6 +153,7 @@ fn restore(id: u64, generation: &str, identity: &str) -> Request {
                 },
                 results::Module {
                     package_import: None,
+                    value_imports: None,
                     digest: Some("shared-digest".into()),
                     path: "shared.ts".into(),
                     imports: vec![],

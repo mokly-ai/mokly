@@ -65,6 +65,7 @@ command, including Serve and `build`.
 Aliases, plugins, and `import.meta.env` values from `.env` files apply to
 mockups, components, renderers, and stories.
 Queries such as `?raw` work as in `vite dev`.
+A stylesheet import with `?raw` or `?inline` gives its text and applies no CSS.
 An asset import with `?inline` gives a `data:` URL.
 That URL fails the build in a rendered `src` or `href`.
 SVGR's `?react` imports use the project's SVGR plugin.
