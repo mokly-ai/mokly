@@ -6,6 +6,9 @@ import { commentCopy } from "./comments/copy";
 import { commentsTabId } from "./comments/tab-id";
 import type { PanelId } from "./selection";
 
+/** The key that opens History, which its control's key tooltip names. */
+export const historyKey = "Shift+h";
+
 /** What the cloud's keys act on, from the controls that the bar offers. */
 export interface HostKeyActions {
   /** Makes the Comments tab current; absent for a reader without the tab. */
@@ -60,7 +63,7 @@ export function viewerHostKeys(actions: HostKeyActions): ViewerHostKey[] {
   }
   keys.push({
     id: "history",
-    key: "Shift+h",
+    key: historyKey,
     label: "History",
     frames: true,
     run: () => onPanel("history"),
