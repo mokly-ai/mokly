@@ -77,10 +77,9 @@ places the site, the origin router and the app on the one public origin.
 | `/security`   | Current service security controls and reporting guidance  | Read; report a concern                    |
 
 Every route also serves under its trailing-slash form and a `404.html` page
-uses the shared layout. Under `/docs/`, the site also publishes the files for
-coding agents and chat assistants that
-[Site docs](./site-docs.md#markdown-copies) defines: the Markdown copy of each
-docs page, `/docs/llms.txt` and `/docs/llms-full.txt`. The home and the
+uses the shared layout. Under `/docs/`, the site also publishes the agent
+files that [Site docs](./site-docs.md#markdown-copies) defines: the Markdown
+copy of each docs page, `/docs/llms.txt` and `/docs/llms-full.txt`. The home and the
 pricing page have the Markdown copies `/index.md` and `/pricing/index.md`,
 which [Site home copy](./site-copy.md#markdown-copy) and
 [Site pricing](./site-pricing.md#markdown-copy) define. There are no other

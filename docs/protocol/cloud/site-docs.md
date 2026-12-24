@@ -148,8 +148,12 @@ in the page order.
 The head of each docs page links its copy with
 `<link rel="alternate" type="text/markdown">`. The copies and the index files
 come from the one ordered page list. The sitemap and the search index do not
-list them. [Site delivery](./site-delivery.md#output) gives their content
-types and the `Vary` header.
+list them. The deployed `_headers` file serves the copies under `/docs/`,
+`/index.md` and `/pricing/index.md` as `text/markdown; charset=utf-8`, and
+`/docs/llms.txt` and `/docs/llms-full.txt` as `text/plain; charset=utf-8`.
+Every `/docs/*` response, `/`, `/pricing/` and their copies carry
+`Vary: Accept`, because the edge can answer each of those routes with its
+Markdown copy.
 
 ## Verification
 
