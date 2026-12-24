@@ -14,7 +14,7 @@ use crate::css_documents::RootDocument;
 use crate::css_documents::matching::DocumentCss;
 use crate::owned_styles::{self, Changes};
 use crate::resource_memo::Memo;
-use crate::{matching_tree, view_material};
+use crate::{matching_tree, material, view_material};
 
 #[derive(Debug, PartialEq)]
 pub(super) struct Proof {
@@ -94,6 +94,16 @@ pub(super) fn document(mut nodes: Vec<Node>, color: &str, owner: &str) -> Compos
     }
 }
 
+pub(super) fn memo() -> Memo {
+    let generation = Arc::new(Unimock::new(()));
+    Memo::new(
+        generation.clone(),
+        generation,
+        Arc::new(MemoryParsedCss::new(4096)),
+        4096,
+    )
+}
+
 pub(super) fn compare(
     before: &Composed,
     after: &Composed,
@@ -107,28 +117,30 @@ pub(super) fn compare_views(
     after: Option<&Composed>,
     paths: &BTreeMap<String, String>,
 ) -> Changes {
-    let generation = Arc::new(Unimock::new(()));
-    let memo = Memo::new(
-        generation.clone(),
-        generation,
-        Arc::new(MemoryParsedCss::new(4096)),
-        4096,
-    );
+    let memo = memo();
     let before_nodes = before.map_or(&[][..], |document| document.tree.as_slice());
     let after_nodes = after.map_or(&[][..], |document| document.tree.as_slice());
+    let ignored = material::paired_ignores(
+        [before, after].map(|document| document.map(|document| document.tree.as_slice())),
+    );
     let before_tree =
-        before.map(|document| Arc::new(matching_tree::document(&document.tree, paths)));
-    let after_tree =
-        after.map(|document| Arc::new(matching_tree::document(&document.tree, &BTreeMap::new())));
+        before.map(|document| Arc::new(matching_tree::document(&document.tree, paths, &ignored)));
+    let after_tree = after.map(|document| {
+        Arc::new(matching_tree::document(
+            &document.tree,
+            &BTreeMap::new(),
+            &ignored,
+        ))
+    });
     let comparison = match (before, after) {
         (Some(before), Some(after)) => Some(view_material::compare(
             before,
             after,
-            "before.html",
-            "after.html",
+            ["before.html", "after.html"],
             paths,
             &BTreeMap::new(),
             &Default::default(),
+            &ignored,
         )),
         _ => None,
     };
@@ -139,11 +151,13 @@ pub(super) fn compare_views(
                 source: "before.html",
                 nodes: before_nodes,
                 tree: before_tree.as_ref(),
+                ignored: &ignored,
             },
             RootDocument {
                 source: "after.html",
                 nodes: after_nodes,
                 tree: after_tree.as_ref(),
+                ignored: &ignored,
             },
         ],
     );

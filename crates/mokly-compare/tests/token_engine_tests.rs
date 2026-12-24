@@ -14,6 +14,8 @@ use engine_support::{Fixture, entry};
 
 #[path = "token_engine_tests/frame_tests.rs"]
 mod frame_tests;
+#[path = "token_engine_tests/region_tests.rs"]
+mod region_tests;
 #[path = "token_engine_tests/review_tests.rs"]
 mod review_tests;
 
