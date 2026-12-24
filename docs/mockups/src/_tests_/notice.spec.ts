@@ -35,11 +35,10 @@ async function notice(
   page: Page,
   viewport: Viewport,
   size: { width: number; height: number },
+  path = "app/viewer/branch/notice",
 ) {
   await page.setViewportSize(size);
-  await page.goto(
-    pathToFileURL(screenFile("app/viewer/branch/notice", viewport)).href,
-  );
+  await page.goto(pathToFileURL(screenFile(path, viewport)).href);
   await expect(page.locator(".fo-operator-notice")).toBeVisible();
 }
 
@@ -84,6 +83,23 @@ for (const [viewport, width] of [
       expect(glyph.x).toBeGreaterThanOrEqual(start);
       expect(close.x + close.width).toBeLessThanOrEqual(width - end);
     });
+
+test("on a phone a bar without Close is as high as its text, and the viewer fills the rest", async ({
+  page,
+}) => {
+  await notice(
+    page,
+    "mobile",
+    { width: 390, height: 844 },
+    "app/viewer/branch/notice/red",
+  );
+  await expect(page.locator(".fo-operator-notice-close")).toHaveCount(0);
+  const bar = await page.locator(".fo-operator-notice").boundingBox();
+  expect(bar?.height).toBe(36);
+  const viewer = await page.locator(".fo-viewer-screen").boundingBox();
+  expect(viewer?.y).toBe(36);
+  expect((viewer?.y ?? 0) + (viewer?.height ?? 0)).toBe(844);
+});
 
 test("without the notice the viewer fills the window, also where no custom property is registered", async ({
   page,
