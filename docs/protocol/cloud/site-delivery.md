@@ -96,7 +96,8 @@ declared site segments to Pages unchanged.
   opaque origin included, read the public static files. Local preview serves
   the same headers as the deployment, so the browser checks run every island
   and the documentation search under the deployed policy without a policy
-  violation.
+  violation. [Site docs](./site-docs.md#markdown-copies) gives the headers of
+  the Markdown copies.
 
 ## Home Demos
 

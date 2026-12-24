@@ -116,6 +116,45 @@ first `h1` becomes the page title and is removed from the body. Every
 allowlisted source exists, no excluded document is reachable from the site,
 and link rewriting covers every relative link in the allowlisted set.
 
+## Markdown Copies
+
+Every docs page has a Markdown copy for coding agents and chat assistants. The
+copy of `/docs/<section>/<slug>/` is `/docs/<section>/<slug>/index.md`. The
+copy of the landing `/docs/` is `/docs/index.md`, the index document below. The
+copies are made from the source Markdown of the pages, not converted from
+their HTML. A generic HTML conversion at the edge was rejected, because it
+keeps the page chrome.
+
+- A copy starts with `# <title>` and the description as its first paragraph.
+  The source Markdown follows without frontmatter or the text of its HTML
+  comments. An empty comment marks where a comment block stood. The copy
+  drops a standalone comment that opens the body.
+- A root-relative link becomes an absolute URL on `SITE_ORIGIN`. A published
+  Reference document first takes the link rewriting of its HTML page, and its
+  first `h1` gives way to the title. A link that has no absolute form stays as
+  it is, and no link of a copy fails the build.
+- An HTML sample fence stays a fenced code block with the info string `html`.
+- A page with `status: ahead` has a copy, as it has an HTML page.
+
+`/docs/index.md` and `/docs/llms.txt` hold the same index document. It lists
+the docs pages by section, in the tree order, each with its title, its
+description and the absolute URL of its copy. It then lists the copies of the
+home and the pricing page, which [Site home copy](./site-copy.md#markdown-copy)
+and [Site pricing](./site-pricing.md#markdown-copy) define, the Changelog and
+the legal documents by the absolute URLs of their pages, and names `npx mokly skills install`, which adds the Mokly skills to a coding
+agent. `/docs/llms-full.txt` holds the copy of every page of the section tree,
+in the page order.
+
+The head of each docs page links its copy with
+`<link rel="alternate" type="text/markdown">`. The copies and the index files
+come from the one ordered page list. The sitemap and the search index do not
+list them. The deployed `_headers` file serves the copies under `/docs/`,
+`/index.md` and `/pricing/index.md` as `text/markdown; charset=utf-8`, and
+`/docs/llms.txt` and `/docs/llms-full.txt` as `text/plain; charset=utf-8`.
+Every `/docs/*` response, `/`, `/pricing/` and their copies carry
+`Vary: Accept`, because the edge can answer each of those routes with its
+Markdown copy.
+
 ## Verification
 
 - The installed `@mokly/mokly` is located through the npm workspace installation,

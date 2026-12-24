@@ -19,7 +19,7 @@
  * `home-browse-connector.css`, the demo's in `home-browse-demo.css` and the
  * viewer's in the `home-viewer-*.css` sheets.
  */
-import { SITE_PATHS } from "../../navigation.js";
+import { HOME_MODULES } from "../../home.js";
 import Button from "../Button.astro";
 
 import CheckCard from "./CheckCard.astro";
@@ -39,15 +39,18 @@ import "../../styles/home-browse-demo.css";
 >
   <ModuleText
     headingId="browse-title"
-    index="01"
-    kicker="Browse"
-    title="A visual diff for every branch."
+    index={HOME_MODULES.browse.index}
+    kicker={HOME_MODULES.browse.kicker}
+    title={HOME_MODULES.browse.title}
   >
-    Each branch and pull request publishes a catalogue built from your real
-    components. Changes shows what moved, and the check on the pull request
-    counts it.
-    <Button arrow href={SITE_PATHS.gallery} kind="secondary" slot="action">
-      See real projects
+    {HOME_MODULES.browse.body}
+    <Button
+      arrow
+      href={HOME_MODULES.browse.action.href}
+      kind="secondary"
+      slot="action"
+    >
+      {HOME_MODULES.browse.action.label}
     </Button>
   </ModuleText>
   <CheckCard />

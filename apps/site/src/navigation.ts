@@ -27,6 +27,7 @@ export const SITE_OUTPUT_FIRST_SEGMENTS = Object.freeze([
   "brand",
   "changelog.xml",
   "favicon.svg",
+  "index.md",
   "og",
   "pagefind",
   "robots.txt",

@@ -10,10 +10,12 @@ Generated social cards, Astro output and search output are not committed.
 `public/_headers` and the Astro preview configuration both add
 `Access-Control-Allow-Origin: *`, so any origin, a sandboxed frame with an
 opaque origin included, can read the public static files. The same file emits
-the site CSP. The build moves every inline script, Astro's island
-bootstraps and the scheme island included, into content-hashed, same-origin
-assets and rejects inline executable scripts or scripts loaded from outside
-the page's own origin. Astro preview serves the production CSP so the browser
+the site CSP, `Vary: Accept` on `/docs/*`, `/`, `/pricing/` and their copies,
+and the Markdown and text content types of the copies and the agent index
+files. The build moves every
+inline script, Astro's island bootstraps and the scheme island included, into
+content-hashed, same-origin assets and rejects inline executable scripts or
+scripts loaded from outside the page's own origin. Astro preview serves the production CSP so the browser
 suite exercises that boundary. The development server sends the same CSP but
 keeps those scripts inline, so the browser blocks them there: under
 `npm run dev` the scheme control and the hydrated islands do not run. Preview
@@ -61,7 +63,7 @@ closed, then runs the default branch's `apps/site/scripts/cleanup.sh`, which
 removes every matching Pages deployment, and marks the sticky site comment
 inactive.
 Provider failures retain the preview and report the reason. Pages applies the
-checked-in `_headers` file to the static responses, matching local preview
-behavior. The maintainer steps that create the
+checked-in `_headers` file to static responses. Local Astro preview sets the
+same CORS header and CSP. The maintainer steps that create the
 Pages project and attach the domain are in the
 deployment runbook (`docs/ops/deploy.md#public-site`).

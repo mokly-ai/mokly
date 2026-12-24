@@ -22,7 +22,10 @@ use self::values::{host_origin, positive, secret};
     propagate_version = true,
     args_conflicts_with_subcommands = true,
     about = "Build and browse static mockup catalogues",
-    after_help = "Configuration: search upward for mokly.config.json, or pass --config PATH.",
+    after_help = concat!(
+        "Configuration: search upward for mokly.config.json, or pass --config PATH.\n",
+        "Guides: node_modules/@mokly/mokly/docs/guides or https://mokly.ai/docs/llms.txt",
+    ),
     disable_help_subcommand = true, color = clap::ColorChoice::Never
 )]
 pub struct Cli {

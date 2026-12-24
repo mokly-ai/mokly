@@ -209,6 +209,13 @@ The package ships the guides and the protocol documents as Markdown.
   [protocol index](../../docs/protocol/README.md) and the
   [package contract](../../docs/protocol/mokly-package.md)
 
+### Coding Agents
+
+The installed package holds the guides for its version at
+`node_modules/@mokly/mokly/docs/guides/`. Run `npx mokly skills install` to add
+the Mokly skills. Find the online docs in the
+[Markdown index](https://mokly.ai/docs/llms.txt).
+
 ## Development
 
 From the repository root:

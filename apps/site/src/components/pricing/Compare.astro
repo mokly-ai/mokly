@@ -11,6 +11,7 @@
 import FrameLabel from "../FrameLabel.astro";
 
 import CompareValue from "./CompareValue.astro";
+import { PRICING_SECTIONS } from "./page-copy.js";
 import {
   PRICING_COLUMNS,
   PRICING_GROUPS,
@@ -29,7 +30,7 @@ function columnClass(key: PricingPlanKey): string | undefined {
 
 <section aria-labelledby="pricing-compare-title" class="site-pricing-compare">
   <h2 class="site-pricing-section-title" id="pricing-compare-title">
-    Compare the plans.
+    {PRICING_SECTIONS.compare}
   </h2>
   <div class="site-pricing-props-frame">
     <FrameLabel icon="component" name="Plan · props" />

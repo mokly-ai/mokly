@@ -30,6 +30,7 @@ import Trail from "../components/docs/Trail.astro";
 import TreeSheet from "../components/docs/TreeSheet.astro";
 import PageFrame from "../components/PageFrame.astro";
 import { onThisPage, type DocsHeading } from "../docs/headings.js";
+import { markdownCopyPath } from "../docs/markdown-copy.js";
 import Site from "./Site.astro";
 
 import "../styles/docs-layout.css";
@@ -72,6 +73,12 @@ const idle = { timeout: 1000 };
   title={`${title} · Mokly`}
   wrapped={false}
 >
+  <link
+    slot="head"
+    rel="alternate"
+    type="text/markdown"
+    href={markdownCopyPath(route)}
+  />
   <Subbar section={section} title={title} />
   <TreeSheet route={route} />
   <div class="site-docs">

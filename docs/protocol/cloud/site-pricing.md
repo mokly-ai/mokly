@@ -76,3 +76,15 @@ CLI.
 
 The people who ask the questions and the cursor on the plans belong to the
 depicted design file, under the source rule of [Site](./site.md#boundary).
+
+## Markdown Copy
+
+The pricing page has a Markdown copy at `/pricing/index.md` for coding agents
+and chat assistants. It states the page in page order: the hero, the plans
+under their section boxes with each price, summary, feature list and action,
+each published compare group as a table with one column for each plan, and
+each question with its answer. A check reads `Included` and a dash reads `Not
+included`, the words that the page gives to assistive technology. The copy
+leaves out the canvas: the frame labels, the selection and the people of the
+threads. A group that the page leaves out stays out of the copy. The pricing
+page links the copy with `<link rel="alternate" type="text/markdown">`.

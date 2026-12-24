@@ -23,6 +23,7 @@
  * steps are in `src/styles/home-closing.css`, and those of the frame and its
  * demo in `src/styles/home-foundation.css`.
  */
+import { type HomeFact, HOME_FOUNDATION } from "../../home.js";
 import Actions from "../Actions.astro";
 import CodePanel from "../CodePanel.astro";
 import Cursor from "../Cursor.astro";
@@ -43,13 +44,13 @@ import Terminal from "./Terminal.astro";
 import "../../styles/home-closing.css";
 import "../../styles/home-foundation.css";
 
-/** The facts of the open-source CLI, each after its icon. */
-const FACTS: ReadonlyArray<readonly [IconName, string]> = [
-  ["cube", "@mokly/mokly"],
-  ["checkCircle", "MIT license"],
-  ["terminal", "The CLI runs locally"],
-  ["globe", "Host the catalogue anywhere"],
-];
+/** The icon before each fact of the open-source CLI. */
+const FACT_ICONS: Readonly<Record<HomeFact, IconName>> = {
+  "@mokly/mokly": "cube",
+  "MIT license": "checkCircle",
+  "The CLI runs locally": "terminal",
+  "Host the catalogue anywhere": "globe",
+};
 ---
 
 <section
@@ -58,18 +59,14 @@ const FACTS: ReadonlyArray<readonly [IconName, string]> = [
   id="foundation"
 >
   <div class="site-closing-copy">
-    <Kicker>An open foundation</Kicker>
+    <Kicker>{HOME_FOUNDATION.kicker}</Kicker>
     <h2 id="foundation-title">
-      Your screens.
+      {HOME_FOUNDATION.heading}
       <br />
-      <span>Your building blocks.</span>
+      <span>{HOME_FOUNDATION.headingSecondLine}</span>
     </h2>
     <div class="site-closing-panel">
-      <p>
-        Author locally with the open-source Mokly CLI. Keep your screens in Git
-        and host the catalogue anywhere. The cloud adds hosting, review and the
-        agent; it never owns the source.
-      </p>
+      <p>{HOME_FOUNDATION.body}</p>
       <Actions secondary="github" />
     </div>
   </div>
@@ -117,9 +114,9 @@ const FACTS: ReadonlyArray<readonly [IconName, string]> = [
     <FitWire size="small" />
   </ModuleFrame>
   <ul class="site-home-facts">
-    {FACTS.map(([icon, fact]) => (
+    {HOME_FOUNDATION.facts.map((fact) => (
       <li>
-        <Icon name={icon} />
+        <Icon name={FACT_ICONS[fact]} />
         {fact}
       </li>
     ))}

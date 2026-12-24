@@ -32,6 +32,25 @@ repository Markdown link test, `tests/markdown_links.test.ts`, fails the link
 when the site has no route there. It checks the fragment against the
 headings of the Markdown that the route renders.
 
+Each docs page links its Markdown copy at `index.md` from the HTML head.
+`/docs/index.md` and `/docs/llms.txt` hold the same index for coding agents.
+`/docs/llms-full.txt` contains the full copies in tree order.
+The copies come from the same page list as the tree, so a new page needs
+no extra step. A copy leaves out frontmatter and the text of its HTML comments.
+An empty comment marks where a comment block stood. The copy drops a standalone
+comment that opens the body.
+A root-relative link in a copy becomes an absolute URL on `SITE_ORIGIN`.
+The [Markdown copies](../../../docs/protocol/cloud/site-docs.md#markdown-copies)
+contract gives the format.
+
+The home and the pricing page have Markdown copies at `/index.md` and
+`/pricing/index.md`, which the index lists. They read the copy modules that
+the pages render, `src/home.ts` and `src/components/pricing/`, so a copy change
+reaches both in one edit. Every root of a demo-app drawing carries
+`data-nosnippet`. [Site home copy](../../../docs/protocol/cloud/site-copy.md#markdown-copy)
+and [Site pricing](../../../docs/protocol/cloud/site-pricing.md#markdown-copy)
+give the rules.
+
 The home page's demo app, `acme/storefront`, and the people of the design
 file, Maya and Sam, are fiction, and they stay after go-live. Every claim
 about Mokly stays real. The source rule of

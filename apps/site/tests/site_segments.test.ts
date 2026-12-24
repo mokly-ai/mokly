@@ -20,6 +20,7 @@ const expected = [
   "docs",
   "favicon.svg",
   "gallery",
+  "index.md",
   "og",
   "pagefind",
   "pricing",

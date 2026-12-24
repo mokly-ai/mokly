@@ -12,6 +12,7 @@ export const SITE_FIRST_SEGMENTS = [
   "docs",
   "favicon.svg",
   "gallery",
+  "index.md",
   "og",
   "pagefind",
   "pricing",

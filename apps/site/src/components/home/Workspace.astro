@@ -9,6 +9,7 @@
  * Specs and plays each demo once in view. The rules are in
  * `src/styles/home.css`.
  */
+import { HOME_FEATURES } from "../../home.js";
 import BrowseModule from "./BrowseModule.astro";
 import EditModule from "./EditModule.astro";
 import Foundation from "./Foundation.astro";
@@ -22,11 +23,11 @@ import SpecsPanel from "./SpecsPanel.astro";
     <section aria-labelledby="features-title" class="site-modules">
       <div class="site-section-head" id="features">
         <h2 id="features-title">
-          Browse, review, edit.
+          {HOME_FEATURES.heading}
           <br />
-          <span>One place for all of it.</span>
+          <span>{HOME_FEATURES.headingSecondLine}</span>
         </h2>
-        <p>Every branch becomes a catalogue your whole team can open.</p>
+        <p>{HOME_FEATURES.lead}</p>
       </div>
       <div class="site-module-grid">
         <BrowseModule />

@@ -45,6 +45,7 @@ Options:
   -h, --help                     Print help
 
 Configuration: search upward for mokly.config.json, or pass --config PATH.
+Guides: node_modules/@mokly/mokly/docs/guides or https://mokly.ai/docs/llms.txt
 ```
 
 ## mokly serve

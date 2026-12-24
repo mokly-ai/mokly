@@ -1,9 +1,9 @@
 /**
  * The Install guide, word for word from the workspace package's
  * `docs/guides/start/install.md`: its six sections, with each shell
- * command in a code panel under its fence language and a `$` prompt. The
- * version follows the workspace `@mokly/mokly` package, as the guide's
- * release markers keep it.
+ * command in a code panel under its fence language and a `$` prompt, and
+ * the agent rules line in a plain `text` panel. The version follows the
+ * workspace `@mokly/mokly` package, as the guide's release markers keep it.
  */
 
 import { CodePanel, type CodeLine } from "./code_panel.js";
@@ -79,6 +79,10 @@ const INSTALL_SKILLS: CodeLine = [
   " ",
   ["keyword", "install"],
 ];
+
+/** The rules-file line for other coding agents, as the guide's `text` fence holds it. */
+const AGENT_RULES_LINE =
+  "Read the Mokly guides in node_modules/@mokly/mokly/docs/guides/ before you change a mockup.";
 
 /** The Install page, the first guide of Getting started. */
 export const INSTALL_PAGE: DocsPage = {
@@ -163,6 +167,11 @@ export const INSTALL_PAGE: DocsPage = {
             and Codex. The skills tell the agent how to write and check your
             mockups. See skills install.
           </p>
+          <p>
+            For other coding agents, add this line to the agent&apos;s rules
+            file, such as <code>AGENTS.md</code>.
+          </p>
+          <CodePanel code={AGENT_RULES_LINE} language="text" numbered />
         </>
       ),
       id: "set-up-your-coding-agent",
@@ -194,6 +203,6 @@ export const INSTALL_PAGE: DocsPage = {
       title: "Next",
     },
   ],
-  size: { desktop: "856 × 3082", mobile: "370 × 3583" },
+  size: { desktop: "856 × 3340", mobile: "370 × 3828" },
   title: "Install",
 };

@@ -14,6 +14,7 @@ import { sampleLines } from "../src/docs/sample-lines.js";
 import { samplePath } from "../src/docs/sample-path.js";
 import { sitePath } from "../src/workspace.js";
 
+import { guideSample } from "./helpers/docs-sample.js";
 import {
   attribute,
   byClass,
@@ -41,16 +42,6 @@ function paths(node: DefaultTreeAdapterMap["node"]): (string | undefined)[] {
   return elements(node, (element) => element.tagName === "path").map((path) =>
     attribute(path, "d"),
   );
-}
-
-function guideSample(): string {
-  const guide = readFileSync(
-    path.join(GUIDE_CONTENT, "start/your-first-screen.md"),
-    "utf8",
-  );
-  const match = /^```html(?: sample=[^\n]+)?\n([\s\S]*?)\n```/mu.exec(guide);
-  assert.ok(match?.[1], "the installed guide has an HTML fence");
-  return match[1];
 }
 
 test("sample metadata accepts only one path below specs with the screen suffix", () => {
