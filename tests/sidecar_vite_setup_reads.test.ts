@@ -262,16 +262,20 @@ testViteVersions(
     const fixture = await reviewFixture(context, "head", vite);
     await fixture.write("src/review.mockup.ts", reviewPage("__COPY__"));
     await fixture.write("copy/index.ts", 'export default "copy";');
+    await fixture.write("copy/other.ts", 'export default "other";');
     await fixture.write(
       "vite.config.mjs",
       `import copy from './copy';
-export default { define: { __COPY__: JSON.stringify(copy) } };`,
+import other from './copy/other';
+export default { define: { __COPY__: JSON.stringify(copy + other) } };`,
     );
     await fixture.compile();
     for (const file of [
       "vite.config.js",
       "jsconfig.json",
       ".pnp.data.json",
+      "pnpm-workspace.yaml",
+      "copy/other.tsx",
       "copy.ts",
     ]) {
       await fixture.write(file, "{}");
@@ -283,6 +287,8 @@ export default { define: { __COPY__: JSON.stringify(copy) } };`,
       await fs.rm(path.join(fixture.root, file));
       await fixture.compile();
     }
+    await fixture.write("copy/other.js", "{}");
+    await fixture.compile();
     await fixture.sidecar.call("shutdown");
   },
 );

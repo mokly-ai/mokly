@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import fs from "node:fs/promises";
 import { createRequire, isBuiltin, Module } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -104,11 +105,16 @@ export async function bundleViteConfig(
                 return;
               if (isBuiltin(args.path))
                 return { path: args.path, external: true };
-              if (/^\.\.?(?:\/|$)/.test(args.path))
-                for (const suffix of importSuffixes)
-                  await options.probe?.(
-                    path.resolve(args.resolveDir, args.path) + suffix,
-                  );
+              if (options.probe && /^\.\.?(?:\/|$)/.test(args.path))
+                for (const suffix of importSuffixes) {
+                  const file =
+                    path.resolve(args.resolveDir, args.path) + suffix;
+                  if (
+                    (await options.probe(file)) &&
+                    (await fs.stat(file)).isFile()
+                  )
+                    break;
+                }
               const native =
                 format === "cjs" &&
                 args.kind !== "dynamic-import" &&

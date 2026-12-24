@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,10 +49,6 @@ interface StorybookSetup {
   mainResult: MainResult;
 }
 
-const nextConfigFiles = ["js", "mjs", "ts", "mts"].map(
-  (extension) => `next.config.${extension}`,
-);
-
 /** Build the Vite setup with the installed Storybook preset chain. */
 export async function loadStorybookVite(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
@@ -65,17 +60,10 @@ export async function loadStorybookVite(
   const workingDirectory = path.dirname(folder);
   const previousEnv = { ...process.env };
   const setup = {
+    workingDirectory,
     env: {},
     readsWorkingDirectory: workingDirectory === lookup.paths.sourceRoot,
     dotenv: new Map<string, string | undefined>(),
-    nextDirectory: (directory = "") => {
-      const project = path.resolve(workingDirectory, directory);
-      for (const name of nextConfigFiles) {
-        const file = path.join(project, name);
-        reads.probes.set(file, existsSync(file));
-      }
-      return project;
-    },
     repairPostcss: (config: InlineConfig) =>
       repairNextPostcss(vite, config, lookup, reads),
   };

@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createRequire } from "node:module";
+import path from "node:path";
 
 import type * as NextEnv from "@next/env";
 import type { InlineConfig, PluginOption, UserConfig } from "vite";
@@ -12,13 +13,13 @@ import {
 } from "./vite-setup-environment.js";
 
 interface StorybookPresetSetup {
+  /** The directory where the folder's own Storybook starts. */
+  workingDirectory: string;
   env: Record<string, string>;
   /** Whether Storybook's own dotenv load reads the folder's working directory. */
   readsWorkingDirectory: boolean;
   /** The process values that Storybook's own dotenv load added. */
   dotenv: Map<string, string | undefined>;
-  /** The directory of a Next.js project that the framework names, or its default. */
-  nextDirectory(directory?: string): string;
   repairPostcss(config: InlineConfig): Promise<InlinePostcss | undefined>;
 }
 
@@ -68,7 +69,9 @@ export async function withNextPostcss(
 /** Find the Next.js project where the folder's own Storybook finds it. */
 export function nextDirectory(directory?: string): string | undefined {
   const setup = active.getStore();
-  return setup ? setup.nextDirectory(directory) : directory;
+  return setup
+    ? path.resolve(setup.workingDirectory, directory ?? "")
+    : directory;
 }
 
 /** Load this Next.js project's dotenv files before its config starts loading. */

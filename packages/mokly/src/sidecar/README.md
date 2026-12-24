@@ -866,8 +866,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   and `restoreEnvironment` puts back a saved `process.env`.
   [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) checks setup observations
   and derives the setup identity from logical names and digests. In the
-  configuration directory, it compares only the names that the config load can
-  read, so an unrelated new file keeps the setup.
+  configuration directory and in the root of the setup, it compares only the
+  names that the config load can read, so an unrelated new file keeps the setup.
   [`vite-setup-input.ts`](./vite-setup-input.ts) digests a candidate, present or absent.
   [`vite-postcss-lookup.ts`](./vite-postcss-lookup.ts) tracks the candidates of
   Vite's PostCSS config lookup inside the side's roots.
@@ -892,7 +892,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   result as ESM or CommonJS by config type. Installed JavaScript stays external
   and resolves through `ViteLookup`. The bundle includes resolved JSON files and
   records their bytes as setup inputs. It also probes each file that a relative
-  import can select, so a new file that takes over an import changes the setup.
+  import tries, up to the selected one, so a new file that takes over an import
+  changes the setup.
   For the optional file, `@mokly/mokly/vite` resolves to this package's own
   `vite.js`.
   [`vite-config-resolution.ts`](./vite-config-resolution.ts)
@@ -1113,7 +1114,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   builds the merged setup of one folder as Storybook's Vite builder does. It
   names the folder's parent once, as the folder's Storybook working directory.
   A relative `viteConfigPath` and the directory of the Next.js project resolve
-  from there. It probes the Next.js config files of that project.
+  from there.
   It finds `main.*` with Storybook's loader from the `storybook` package that
   the folder resolves. The setup starts from the app config of the working
   directory, or from the file that the `viteConfigPath` builder option names,
