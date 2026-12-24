@@ -159,19 +159,16 @@ export function ViewerHostBridge({
     },
     [geometry, inspection, picking, publishPresentation],
   );
+  // A pending call owns the operation, so its result still shows.
   const clearElementHighlight = useCallback(() => {
-    if (
-      presentationRef.current?.kind === "elements" &&
-      !pendingOperation.current
-    )
-      clearInspection();
-  }, [clearInspection]);
+    if (presentationRef.current?.kind !== "elements") return;
+    if (!pendingOperation.current) return clearInspection();
+    geometry.clear();
+    publishPresentation(undefined);
+  }, [clearInspection, geometry, publishPresentation]);
   const reportFrameError = useCallback(
-    (error: unknown) => {
-      clearElementHighlight();
-      report(error, "frame");
-    },
-    [clearElementHighlight, report],
+    (error: unknown) => void report(error, "frame"),
+    [report],
   );
 
   const rematchElementHighlight = useElementHighlightRematch({

@@ -1,7 +1,5 @@
 # Component Inspection Boundary
 
-Status: A highlight's scrim still dims the hover outline's marks. The follow-up item for the hover tag (`plans/follow-ups/hover-tag-dims-under-highlight.md`) leaves them clear.
-
 This continues the
 [component pages and screen inspection contract](./mokly-component-explorer.md#highlight-components).
 It fixes how the shell draws the masks of a highlight and where their bounds

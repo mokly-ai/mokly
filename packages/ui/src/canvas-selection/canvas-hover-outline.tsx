@@ -13,6 +13,8 @@
  * and the click's outcome names itself in the selection and in Inspect.
  */
 
+import type { Ref } from "react";
+
 import { CanvasIcon } from "../icons/canvas-icons.js";
 
 import { selectionPlace, type CanvasSelectionBox } from "./selection-box.js";
@@ -21,6 +23,7 @@ export function CanvasHoverOutline({
   box,
   kind,
   name,
+  ref,
 }: {
   /** The target's box, in the CSS pixels of the frame's document. */
   box: CanvasSelectionBox;
@@ -28,12 +31,15 @@ export function CanvasHoverOutline({
   kind: "element" | "instance";
   /** The element's tag and first class, or the instance's component. */
   name: string;
+  /** Receives the outline, whose name tag lies inside it. */
+  ref?: Ref<HTMLDivElement> | undefined;
 }) {
   return (
     <div
       aria-hidden="true"
       className="mbk-canvas-hover mbk-reset"
       data-canvas-hover={kind}
+      ref={ref}
       style={selectionPlace(box)}
     >
       <span className="mbk-canvas-hover-name mbk-canvas-tag mbk-reset">

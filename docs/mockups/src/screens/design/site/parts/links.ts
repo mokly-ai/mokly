@@ -22,7 +22,6 @@ export type SiteScreen = (typeof SITE_SCREENS)[keyof typeof SITE_SCREENS];
 /** The site screens that the header and the menu list, in reading order. */
 export const SITE_NAV_SCREENS: ReadonlyArray<readonly [SiteScreen, string]> = [
   [SITE_SCREENS.docs, "Docs"],
-  [SITE_SCREENS.changelog, "Changelog"],
   [SITE_SCREENS.gallery, "Gallery"],
   [SITE_SCREENS.pricing, "Pricing"],
 ];
@@ -30,7 +29,13 @@ export const SITE_NAV_SCREENS: ReadonlyArray<readonly [SiteScreen, string]> = [
 /** The footer's Product group, in reading order. */
 export const SITE_PRODUCT_SCREENS: ReadonlyArray<
   readonly [SiteScreen, string]
-> = [[SITE_SCREENS.home, "Home"], ...SITE_NAV_SCREENS];
+> = [
+  [SITE_SCREENS.home, "Home"],
+  [SITE_SCREENS.docs, "Docs"],
+  [SITE_SCREENS.changelog, "Changelog"],
+  [SITE_SCREENS.gallery, "Gallery"],
+  [SITE_SCREENS.pricing, "Pricing"],
+];
 
 /** Legal screens in the reading order used by the footer and policy pages. */
 export const SITE_LEGAL_SCREENS: ReadonlyArray<readonly [SiteScreen, string]> =
