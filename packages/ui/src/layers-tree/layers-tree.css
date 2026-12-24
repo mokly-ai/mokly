@@ -272,11 +272,13 @@
   }
 }
 
-/* Inspect's split fills the panel's body: the tree takes its share of the
-   split, one half by default, whatever the number of its open rows, and the
-   details under it scroll apart from the tree, so the body itself scrolls
-   nothing. A parent of the split, such as the panel's tab body, gives it
-   the body's height. */
+/* Inspect's split takes the panel's body: the tree takes the height of its
+   open rows, up to one half of the split, until the reader moves the
+   separator, and then the reader's share, whatever the number of its open
+   rows. The details under it scroll apart from the tree, so the body itself
+   scrolls nothing. In a panel that fits its content, the split is as high as
+   its parts, up to the panel's room. A parent of the split, such as the
+   panel's tab body, gives it the body's height. */
 .mbk-reset:has(> .mbk-inspect-split) {
   flex: 1 1 auto;
   min-height: 0;
@@ -293,20 +295,33 @@
 /* A kept share from a taller window never covers the Selection strip: the
    tree leaves the 36px that the separator keeps below itself. */
 .mbk-inspect-split > .mbk-layers {
+  flex-shrink: 0;
   height: var(--mbk-layers-share, auto);
-  max-height: calc(100% - 36px);
+  max-height: calc(var(--mbk-layers-room, 100%) - 36px);
+}
+
+.mbk-inspect-split > .mbk-layers:where([data-layers-fit]) {
+  height: auto;
+  max-height: min(
+    var(--mbk-layers-share, 100%),
+    var(--mbk-layers-room, 100%) - 36px
+  );
 }
 
 /* The details stack on their own, so nothing in them, such as the sticky
    strip, covers the part of the separator that reaches over them. */
 .mbk-inspect-details {
   isolation: isolate;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-color: var(--chrome-control-edge) transparent;
   scrollbar-width: thin;
+}
+
+[data-float-moving] .mbk-inspect-details {
+  overflow-y: hidden;
 }
 
 /* Below the layout breakpoint the split stands in the phone's Inspect

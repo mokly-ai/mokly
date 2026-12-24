@@ -236,6 +236,7 @@ The design catalogue that depicts the shell, its inventories, and the shared des
 - [Shell Canvas Active Frame](./mokly-shell-canvas-active-frame.md)
 - [Shell Canvas Stage](./mokly-shell-canvas-stage.md)
 - [Shell Canvas Use Case](./mokly-shell-canvas-use-case.md)
+- [Shell Right Panel Size](./mokly-shell-right-panel-size.md)
 - [Shell Catalogue Search Design](./mokly-shell-design-search.md)
 - [Shell Design Inventory](./mokly-shell-design-inventory.md)
 - [Shell Navigation Design](./mokly-shell-design-navigation.md)

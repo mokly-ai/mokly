@@ -73,13 +73,15 @@ export interface LayersTreeHead {
 
 /**
  * The separator under the tree, which splits Inspect's height between the
- * tree and the details. Each share is a fraction of the split's height. A
+ * tree and the details. Each share is a fraction of the split's height, or
+ * in a panel that fits its content, of the height that the split can take. A
  * separator without `onShare` is a picture of its grip.
  */
 export interface LayersSeparator {
   /**
    * The share of the split's height that the tree takes, from 0 to 1.
-   * Without it the tree takes the starting share of one half.
+   * Without it the tree takes the height of its open rows, up to the
+   * starting share of one half.
    */
   share?: number | undefined;
   /**
@@ -99,5 +101,5 @@ export interface LayersSeparator {
   onResizing?: ((resizing: boolean) => void) | undefined;
 }
 
-/** The share of the split's height that the tree starts with. */
+/** The greatest share of the split's height that the tree starts with. */
 export const STARTING_SHARE = 0.5;

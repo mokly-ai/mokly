@@ -26,10 +26,11 @@
 
 /* ---- Inspect's split ------------------------------------------------ */
 
-/* Inspect splits the panel's body: the Layers tree at the top takes one
-   half of the body, or the share where the reader dragged the separator,
-   whatever the number of its open rows, and the details under it scroll
-   apart from the tree, so the body itself scrolls nothing. A phone's
+/* Inspect splits the panel's body: the Layers tree at the top takes the
+   height of its open rows, up to one half of the body at the panel's full
+   height, or the share of that body where the reader dragged the separator,
+   whatever the number of its open rows. The details under it scroll apart
+   from the tree, so the body itself scrolls nothing. A phone's
    Inspect sheet has no separator: its tree takes the height of its open
    rows, up to two fifths of the sheet's body. */
 .cv-float-body:has(> .cv-ins[data-cv-tab="inspect"]) {
@@ -46,8 +47,12 @@
 }
 
 :is(.cv-ins[data-cv-tab="inspect"], .cv-ins-copy) > .cv-layers {
-  flex: 0 1 auto;
-  height: var(--cv-layers-share, 50%);
+  /* The work area less the panel's margins and its head. */
+  --cv-panel-room: calc(100cqh - 16px - 44px);
+
+  flex: none;
+  height: calc(var(--cv-layers-share) * var(--cv-panel-room));
+  max-height: calc(var(--cv-layers-share, 0.5) * var(--cv-panel-room));
 }
 
 @container cv (width < 56.25rem) {
@@ -81,7 +86,7 @@
    strip, covers the part of the separator that reaches over them. */
 .cv-ins-details {
   isolation: isolate;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;

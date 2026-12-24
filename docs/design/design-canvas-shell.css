@@ -30,8 +30,9 @@
 }
 
 /* The work area fills the main region and holds the canvas and the floating
-   parts. */
+   parts, which take their greatest height from it. */
 .cv-work {
+  container-type: size;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -120,7 +121,8 @@
   display: block;
 }
 
-/* The floating panels, 8px from the work area's edges. */
+/* The floating panels, 8px from the work area's edges. The right panel ends
+   with its content, or there when its content is taller. */
 .cv-work > .cv-float {
   bottom: 8px;
   position: absolute;
@@ -133,6 +135,8 @@
 }
 
 .cv-work > .cv-float[data-side="right"] {
+  bottom: auto;
+  max-height: calc(100% - 16px);
   right: 8px;
 }
 

@@ -4,16 +4,16 @@ Status: A new selection can miss its scroll of the details to Selection after a 
 
 ## Right Panel
 
-Every entry shares one inspector: the right panel, which floats over the
-canvas while an entry is selected. The
-[canvas stage](./mokly-shell-canvas-stage.md#canvas) owns its placement and
-its size, and the [compact layout](./mokly-shell-device-chrome.md#compact-layout)
-owns its bottom sheet. Its head is a strip of text tabs: Browse, then Inspect
-where the entry has it, and last the [host
-tabs](./mokly-viewer-api.md#host-tab) that a host adds, in the host's order.
-Every entry has the Browse tab. An entry whose Inspect would hold nothing has
-no Inspect tab: a page, a Markdown document, a use case, and a removed screen's
-previous version. Its panel shows the Browse tab.
+Every entry shares one inspector: the right panel, which floats over the canvas
+while an entry is selected. The [canvas
+stage](./mokly-shell-canvas-stage.md#canvas) owns its placement, the [right
+panel size](./mokly-shell-right-panel-size.md) its size, and the [compact
+layout](./mokly-shell-device-chrome.md#compact-layout) owns its bottom sheet.
+Its head is a strip of text tabs: Browse, then Inspect where the entry has it,
+and last the [host tabs](./mokly-viewer-api.md#host-tab) that a host adds, in
+the host's order. Every entry has the Browse tab. An entry whose Inspect would
+hold nothing has no Inspect tab: a page, a Markdown document, a use case, and a
+removed screen's previous version. Its panel shows the Browse tab.
 
 The selected tab sets what a click on the canvas does, under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) contract:
@@ -78,7 +78,8 @@ selects the Browse tab.
   a destination without the kept tab selects the Browse tab, because every
   entry has it and a full page load opens it first.
 
-The panel's body scrolls inside the panel while the tab strip stays in place.
+The panel [fits the selected tab's content](./mokly-shell-right-panel-size.md#height),
+and its body scrolls inside the panel while the tab strip stays in place.
 Inspect splits its body between the Layers tree and the details, as
 [Inspect](#inspect) says. In the compact layout the panel is a bottom sheet
 with the same tabs. The dock names the selected tab and opens the sheet, and

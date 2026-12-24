@@ -110,8 +110,8 @@ ancestor level, a name that never wraps, and a hover or selected fill across
 the region's whole scroll width; and under the tree the separator, a picture
 of its grip in the control edge, which a phone's panel sheet does not draw.
 The part wraps the tree in the tree's part of the mockups' own split of
-Inspect: where the reader dragged the separator, the tree takes up to that
-share of the panel's height. One prop holds the state of the current frame's tree:
+Inspect: the tree takes the height of its rows, up to one half of the panel's
+greatest height, and where the reader dragged the separator, that share of it. One prop holds the state of the current frame's tree:
 waiting or unavailable with nothing to list, or listed, with the rows:
 element rows, or component rows alone while the frame's
 element details load or where it gives none. The view turns that state into

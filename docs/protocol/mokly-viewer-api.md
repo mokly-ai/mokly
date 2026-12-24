@@ -193,7 +193,7 @@ Without it, or with an empty list, the panel has no host tab.
   shell never reaches into its DOM or event handlers, and the package's rules
   do not style it, so the content keeps the host's own look and focus marks.
 - A host tab keeps the right panel's
-  [width](./mokly-shell-canvas-stage.md#right-panel-width) and its separator,
+  [width](./mokly-shell-right-panel-size.md#width) and its separator,
   as every tab does. A change of the current tab never changes the panel's
   width.
 - In the compact layout, the panel's sheet holds the host tabs too. While a
