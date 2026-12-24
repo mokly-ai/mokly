@@ -7,10 +7,11 @@ use std::path::Path;
 use mokly_cli::build::BuildError;
 use mokly_cli::cause_lines::cause_lines;
 use mokly_cli::publication;
-use mokly_cli::redaction::{Block, Message, Redactor, SafeText};
+use mokly_cli::redaction::{Chain, Message, Redactor, SafeText};
 use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
+use mokly_model::message_text::{MessagePart, MessageText};
 use mokly_static::error;
 
 use crate::terminal::Terminal;
@@ -22,87 +23,156 @@ pub(super) fn emit(error: &(dyn Error + 'static), terminal: &dyn Terminal, redac
 }
 
 fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
-    let mut blocks: Vec<Block> = Vec::new();
-    let mut pending = vec![error];
-    while let Some(cause) = pending.pop() {
-        let combined = match cause.downcast_ref::<BuildError>() {
-            Some(BuildError::Comparison {
-                base_ref, source, ..
-            }) => {
-                pending.push(source.as_ref());
-                Some(
-                    Message::new()
-                        .fixed(fixed!("Comparison against base \""))
-                        .escaped_input(base_ref, Escape::Debug)
-                        .fixed(fixed!("\" failed")),
-                )
-            }
-            Some(BuildError::Shutdown { primary, shutdown }) => {
-                pending.push(shutdown.as_ref());
-                pending.push(primary.as_ref());
-                Some(Message::from(fixed!("Render shutdown failed")))
-            }
-            Some(BuildError::Cleanup {
-                primary,
-                cleanup,
-                path,
-            }) => {
-                pending.push(cleanup.as_ref());
-                pending.push(primary.as_ref());
-                Some(retained(
-                    fixed!("Output cleanup failed; retained recovery path "),
-                    path,
-                ))
-            }
-            _ => match cause.downcast_ref::<error::Error>() {
-                Some(error::Error::Recovery {
-                    primary,
-                    cleanup,
-                    path,
-                }) => {
-                    pending.push(cleanup.as_ref());
-                    pending.push(primary.as_ref());
-                    Some(retained(
-                        fixed!("Output recovery failed; retained recovery path "),
-                        path,
-                    ))
-                }
-                Some(error::Error::Installed { source, path }) => {
-                    pending.push(source.as_ref());
-                    Some(retained(
-                        fixed!(
-                            "The new site is installed; cleanup failed; retained recovery path "
-                        ),
-                        path,
-                    ))
-                }
-                _ => None,
-            },
-        };
-        if let Some(context) = combined {
-            blocks.push(Block::new([context]));
-            continue;
-        }
-        let current: Option<&(dyn Error + 'static)> =
-            match cause.downcast_ref::<publication::error::Error>() {
-                Some(publication::error::Error::Build { failure }) => Some(failure.as_ref()),
-                _ => cause.source(),
-            };
-        if let Some(source) = current {
-            pending.push(source);
-        }
-        let nested = current.map(|source| source.to_string());
-        let text = cause_lines(&cause.to_string(), nested.as_deref());
-        let lines = text.lines.iter().map(|line| Message::new().text(line));
-        blocks.push(Block::new(lines).with_cut(text.cut, text.nested));
-    }
-    let output = Message::from(fixed!("Diagnostic causes:\n")).blocks(blocks);
+    let output =
+        Message::from(fixed!("Diagnostic causes:\n")).chain(chain(error, &error.to_string()));
     redactor.redact(&output)
 }
 
-/// A context line that names a retained recovery path, as input.
-fn retained(context: Fixed, path: &Path) -> Message {
-    Message::new().fixed(context).input(path.to_string_lossy())
+/// The text of a failure as the chain prints it: its lines, then the text of
+/// its nested error. When its text does not end with the text of the nested
+/// error, the nested error prints beside its text. `whole` is the outer text
+/// that holds the text of the failure.
+fn chain(error: &(dyn Error + 'static), whole: &str) -> Chain {
+    if let Some(chain) = combined(error, whole) {
+        return chain;
+    }
+    let source: Option<&(dyn Error + 'static)> =
+        match error.downcast_ref::<publication::error::Error>() {
+            Some(publication::error::Error::Build { failure }) => Some(failure.as_ref()),
+            _ => error.source(),
+        };
+    let nested = source.map(|source| source.to_string());
+    let text = cause_lines(&error.to_string(), nested.as_deref());
+    let lines = text.lines.iter().map(|line| Message::new().text(line));
+    let own = Chain::new().lines(lines).cut(text.cut);
+    match source {
+        Some(source) if text.nested => own.append(chain(source, whole)),
+        Some(source) => own.aside(chain(source, &source.to_string())),
+        None => own,
+    }
+}
+
+/// The text of a failure that joins its errors: a line of other words, then
+/// the text of each error. Each cut text holds the words of the failure's
+/// `Display` text at that place, so together with the texts of its errors the
+/// chain holds the whole `Display` text.
+fn combined(error: &(dyn Error + 'static), whole: &str) -> Option<Chain> {
+    if let Some(failure) = error.downcast_ref::<BuildError>() {
+        return match failure {
+            BuildError::Comparison {
+                base_ref, source, ..
+            } => Some(
+                Chain::new()
+                    .cut(tag(fixed!("[mokly-cli/build] ")).input("comparison against "))
+                    .heading(fixed!("Comparison against base "))
+                    .lines([Message::new()
+                        .fixed(fixed!("\""))
+                        .escaped_input(base_ref, Escape::Debug)
+                        .fixed(fixed!("\" failed"))])
+                    .cut(MessageText::new().input(": "))
+                    .append(chain(source.as_ref(), whole)),
+            ),
+            BuildError::Shutdown { primary, shutdown } => Some(
+                context(fixed!("Render shutdown failed").into())
+                    .cut(tag(fixed!("[mokly-cli/build] ")))
+                    .append(chain(primary.as_ref(), whole))
+                    .cut(MessageText::new().input("; render shutdown failed: "))
+                    .append(chain(shutdown.as_ref(), whole)),
+            ),
+            BuildError::Cleanup {
+                primary,
+                cleanup,
+                path,
+            } => Some(
+                context(
+                    Message::new()
+                        .fixed(fixed!("Output cleanup failed; retained recovery path "))
+                        .input(path.to_string_lossy()),
+                )
+                .cut(tag(fixed!("[mokly-cli/build] ")))
+                .append(chain(primary.as_ref(), whole))
+                .cut(MessageText::new().input("; output cleanup failed: "))
+                .append(chain(cleanup.as_ref(), whole)),
+            ),
+            _ => None,
+        };
+    }
+    let failure = error.downcast_ref::<error::Error>()?;
+    match failure {
+        error::Error::Recovery {
+            primary,
+            cleanup,
+            path,
+        } => Some(
+            context(retained(
+                fixed!("Output recovery failed; retained recovery path "),
+                failure,
+                path,
+                whole,
+            ))
+            .cut(tag(fixed!("[mokly-static] ")))
+            .append(chain(primary.as_ref(), whole))
+            .cut(MessageText::new().input("\nRecovery failed: "))
+            .append(chain(cleanup.as_ref(), whole))
+            .cut(
+                MessageText::new()
+                    .input("\nInspect retained recovery path ")
+                    .input(path.display())
+                    .input("."),
+            ),
+        ),
+        error::Error::Installed { source, path } => Some(
+            context(retained(
+                fixed!("The new site is installed; cleanup failed; retained recovery path "),
+                failure,
+                path,
+                whole,
+            ))
+            .cut(
+                tag(fixed!("[mokly-static] ")).input("The new site is installed. Cleanup failed: "),
+            )
+            .append(chain(source.as_ref(), whole))
+            .cut(
+                MessageText::new()
+                    .input("\nInspect remaining recovery path ")
+                    .input(path.display())
+                    .input("."),
+            ),
+        ),
+        _ => None,
+    }
+}
+
+/// A chain that starts with a context line beside the text of its failure.
+fn context(line: Message) -> Chain {
+    Chain::new().aside(Chain::new().lines([line]))
+}
+
+/// The crate tag at the start of a failure's text, which does not print.
+fn tag(tag: Fixed) -> MessageText {
+    MessageText::new().left_out(MessagePart::Fixed(tag))
+}
+
+/// A context line that names a retained recovery path, as input. The text of
+/// the failure ends with the path and a full stop. The rest of the whole text
+/// stands around the path as text that does not print, so a secret that spans
+/// the path matches.
+fn retained(context: Fixed, failure: &error::Error, path: &Path, whole: &str) -> Message {
+    let text = failure.to_string();
+    let (start, end) = whole.split_once(text.as_str()).unwrap_or_default();
+    let own = text
+        .strip_suffix(&format!("{}.", path.display()))
+        .unwrap_or_default();
+    Message::new()
+        .fixed(context)
+        .text(&unprinted(format!("{start}{own}")))
+        .input(path.to_string_lossy())
+        .text(&unprinted(format!(".{end}")))
+}
+
+/// Input that does not print.
+fn unprinted(text: String) -> MessageText {
+    MessageText::new().left_out(MessagePart::Input(text))
 }
 
 #[cfg(test)]
@@ -112,3 +182,7 @@ mod tests;
 #[cfg(test)]
 #[path = "_tests_/cause_chain_tests.rs"]
 mod cause_chain_tests;
+
+#[cfg(test)]
+#[path = "_tests_/combined_failure_tests.rs"]
+mod combined_failure_tests;
