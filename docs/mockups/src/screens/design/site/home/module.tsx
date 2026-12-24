@@ -10,8 +10,12 @@ import { classNames } from "../parts/class-names.js";
 import { SiteFrameLabel } from "../parts/frame-label.js";
 import { SiteKicker } from "../parts/labels.js";
 
-/** A module's copy: the numbered kicker, the heading and the body. */
+/**
+ * A module's copy: the numbered kicker, the heading and the body, with an
+ * optional `action` under the body.
+ */
 export function ModuleText({
+  action,
   children,
   className,
   headingId,
@@ -19,6 +23,7 @@ export function ModuleText({
   kicker,
   title,
 }: {
+  action?: ReactNode | undefined;
   children: ReactNode;
   className?: string | undefined;
   headingId: string;
@@ -33,6 +38,9 @@ export function ModuleText({
       </SiteKicker>
       <h3 id={headingId}>{title}</h3>
       <p className="site-module-body">{children}</p>
+      {action === undefined ? null : (
+        <div className="site-module-action">{action}</div>
+      )}
     </div>
   );
 }

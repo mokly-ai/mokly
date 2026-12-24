@@ -8,6 +8,7 @@ import { anchors, builtPage, byId } from "./helpers/site-output.js";
 const MAIN_LINKS = [
   ["Docs", "/docs/"],
   ["Changelog", "/changelog/"],
+  ["Gallery", "/gallery/"],
   ["Pricing", "/pricing/"],
   ["GitHub", "https://github.com/mokly-ai/mokly"],
 ] as const;
@@ -16,6 +17,7 @@ const FOOTER_LINKS = [
   ["Home", "/"],
   ["Docs", "/docs/"],
   ["Changelog", "/changelog/"],
+  ["Gallery", "/gallery/"],
   ["Pricing", "/pricing/"],
   ["Terms", "/terms/"],
   ["Privacy", "/privacy/"],

@@ -48,7 +48,7 @@ export class ServeEditImports {
           const config = configs.scope(request.directory);
           this.reusable =
             physical.complete &&
-            !Object.keys(config.paths?.targets ?? {}).some(
+            !config.pathKeys?.some(
               (pattern) =>
                 pattern.includes("${configDir}") ||
                 substitution(pattern, request.name) !== undefined,

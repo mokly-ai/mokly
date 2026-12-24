@@ -66,7 +66,7 @@ fn retained_recovery_path_hides_a_secret_with_a_control_character() {
 }
 
 /// A render failure whose cause has the text `message`.
-fn rendering(message: &str) -> BuildError {
+pub(super) fn rendering(message: &str) -> BuildError {
     BuildError::Rendering {
         source: Box::new(GraphError::Runtime {
             source: RuntimeDiagnostic {
@@ -206,7 +206,7 @@ fn a_secret_across_the_cut_text_before_a_nested_cause_is_hidden() {
                 primary: Box::new(rendering("")),
                 shutdown: Box::new(BuildError::Viewer),
             },
-            "failed: Build",
+            "rendering failed: Build",
             "  Render shutdown failed\n  rendering failed\n  Build or reinstall the matching @mokly/viewer package.\n",
         ),
         (

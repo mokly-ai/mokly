@@ -55,6 +55,9 @@ in step with the pull request review.`
 mockup source in a live branch session. Click an element to bring it into the
 conversation, then publish back to the branch.`
 
+Under its body, Browse has the secondary action **See real projects →**,
+which opens the [gallery](./site-gallery.md).
+
 The Browse frame shows the demo pull request's Mokly check, which leads into
 the depicted viewer. The viewer lists the product's five
 [compare modes](../mokly-comparison-panes.md) in their order and shows Swipe,

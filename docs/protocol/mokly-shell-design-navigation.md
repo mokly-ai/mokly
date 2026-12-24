@@ -25,7 +25,11 @@ the mockups do not draw, because the resize is shipped behaviour and a deep
 tree needs the width.
 
 The panel's 44px head holds the `Catalogue` title, at 13px in the interface
-type, a text button labelled `Collapse all`, and the search's toggle. The
+type, the `Collapse all` control, and the search's toggle. `Collapse all` is a
+28px icon control with two 15px stroked chevrons that fold together. It takes
+the toggle's resting and hover looks, and in the catalogue sheet the toggle's
+40px press area. `Collapse all` is its accessible name, and its tooltip shows
+that name. Decision by Cal on 2026-12-24: the control is an icon, not text. The
 [catalogue search design](./mokly-shell-design-search.md) fixes the toggle and
 the field, which opens in a row of its own below the head. An All/Changes
 segmented filter that spans the panel's width, with a monospace changed count,

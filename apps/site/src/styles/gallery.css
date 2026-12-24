@@ -1,0 +1,179 @@
+/* The gallery page: its column, the hero and the closing. The page is one
+   1240px column, the footer frame's width, as pricing is. The hero stands
+   on pricing's three tracks: the heading spans the first two and the lead
+   sits in the third. gallery-cards.css holds the project frames.
+
+   The class names and the rules match docs/mockups/styles/site/gallery.css
+   and the mobile composition of gallery-responsive.css. The mockups pin a
+   composition with data-site-viewport; the site resolves the same switch at
+   768px. So each base rule is the mobile composition, and the desktop
+   values and the desktop steps follow under the 768px query, in the
+   mockup's order. */
+
+.site-gallery {
+  margin: 0 auto;
+  max-width: calc(1240px + 156px);
+  padding: 0 20px;
+  width: 100%;
+}
+
+/* The hero: the heading's second line is muted. On mobile the lead follows
+   the heading; on the desktop it sits on the heading's last baseline. */
+
+.site-gallery-hero {
+  align-items: last baseline;
+  display: block;
+  grid-template-columns:
+    minmax(0, 1fr) 64px minmax(0, 1fr) 24px
+    minmax(0, 1fr);
+  padding-top: 48px;
+}
+
+.site-gallery-hero > .site-kicker {
+  grid-column: 1 / 4;
+  grid-row: 1;
+}
+
+/* A heading word that is wider than the column, at 200% text on a 320px
+   window, breaks rather than passing the window */
+
+.site-gallery-hero .site-gallery-title {
+  font-size: 2.625rem;
+  grid-column: 1 / 4;
+  grid-row: 2;
+  letter-spacing: -0.054em;
+  line-height: 1;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+
+.site-gallery-title span {
+  color: var(--mk-color-text-muted);
+}
+
+.site-gallery-lead {
+  color: var(--mk-color-text-secondary);
+  font-size: 1.09375rem;
+  grid-column: 5;
+  grid-row: 2;
+  letter-spacing: -0.012em;
+  line-height: 1.5;
+  margin-top: 44px;
+}
+
+/* The closing: on mobile the line with the address follows the heading; on
+   the desktop it sits beside the heading */
+
+.site-gallery-add {
+  align-items: baseline;
+  border-top: 1px solid var(--mk-color-border);
+  display: block;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: space-between;
+  margin-top: 80px;
+  padding-top: 44px;
+}
+
+.site-gallery-add .site-gallery-add-title {
+  font-size: 1.625rem;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.site-gallery-add-text {
+  color: var(--mk-color-text-secondary);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* The address takes a body link's look and a 6px radius, which draws
+   nothing at rest, so its focus glow is rounded */
+
+.site-gallery-mail {
+  border-radius: 6px;
+  color: var(--mk-color-signal-deep);
+  font-weight: var(--mk-font-medium);
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--mk-color-signal-deep) 45%,
+    transparent
+  );
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.site-gallery-mail:hover {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+}
+
+/* The desktop composition from the breakpoint up */
+
+@media (min-width: 768px) {
+  .site-gallery {
+    padding: 0 78px;
+  }
+
+  .site-gallery-hero {
+    display: grid;
+    padding-top: 64px;
+  }
+
+  .site-gallery-hero .site-gallery-title {
+    font-size: 4.75rem;
+    line-height: 0.98;
+  }
+
+  .site-gallery-lead {
+    font-size: 1.125rem;
+    line-height: 1.55;
+    margin-top: 0;
+  }
+
+  .site-gallery-add {
+    display: flex;
+    margin-top: 120px;
+  }
+
+  .site-gallery-add .site-gallery-add-title {
+    font-size: 2rem;
+    margin-bottom: 0;
+  }
+}
+
+/* Narrower desktops. From 1439px down, the column's gutter and the hero
+   follow the viewport, as on pricing, and each meets its 1440px size at
+   the top of the range. Below 1100px the lead moves under the heading. */
+
+@media (min-width: 768px) and (max-width: 1439px) {
+  .site-gallery {
+    max-width: calc(1240px + 10.8vw);
+    padding: 0 5.4vw;
+  }
+
+  .site-gallery-hero {
+    padding-top: clamp(3rem, 4.4vw, 4rem);
+  }
+
+  .site-gallery-hero .site-gallery-title {
+    font-size: clamp(2.625rem, 5.3vw, 4.75rem);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .site-gallery-hero {
+    display: block;
+  }
+
+  .site-gallery-lead {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    margin-top: 36px;
+    max-width: 60ch;
+  }
+}
