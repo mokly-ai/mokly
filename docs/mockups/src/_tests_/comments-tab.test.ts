@@ -81,7 +81,7 @@ function pins(page: Node, at: string): [string, string | undefined][] {
 }
 
 test("each comments drawing shows the right panel on its Comments tab", () => {
-  assert.equal(commentsPages.length, 31);
+  assert.equal(commentsPages.length, 30);
   for (const path of commentsPages)
     for (const viewport of viewports) {
       const at = path + " " + viewport;

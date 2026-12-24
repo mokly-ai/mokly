@@ -99,13 +99,13 @@ places the markers on its mounted frames, and it gives the
 [cause](../mokly-viewer-markers.md#causes) of each marker that it cannot place.
 Each such thread then has one place on the shown screens:
 
-| Place                   | Viewer marker                                           | What the app shows                                       |
-| ----------------------- | ------------------------------------------------------- | -------------------------------------------------------- |
-| Exact                   | `visible` or `hidden`: an instance marker, or `exact`   | The pin                                                  |
-| Guess                   | `visible` or `hidden`, with an element marker's `guess` | The pin, with a mark that the part may have moved        |
-| Not in this publication | `unavailable`, with the cause `absent`                  | No pin. The thread stays in the list, with View original |
-| On a hidden view        | `unavailable`, with the cause `other-view`              | No pin. The thread stays in the list, with Show it       |
-| Not known               | `unavailable`, with another cause                       | No pin. The thread stays in the list                     |
+| Place              | Viewer marker                                           | What the app shows                                       |
+| ------------------ | ------------------------------------------------------- | -------------------------------------------------------- |
+| Exact              | `visible` or `hidden`: an instance marker, or `exact`   | The pin                                                  |
+| Guess              | `visible` or `hidden`, with an element marker's `guess` | The pin, with a mark that the part may have moved        |
+| Not on this screen | `unavailable`, with the cause `absent`                  | No pin. The thread stays in the list, with View original |
+| On a hidden view   | `unavailable`, with the cause `other-view`              | No pin. The thread stays in the list, with Show it       |
+| Not known          | `unavailable`, with another cause                       | No pin. The thread stays in the list                     |
 
 A thread on the screen has no marker and no pin. It shows on its screen.
 

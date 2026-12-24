@@ -32,7 +32,7 @@ export function originalHref(
 /**
  * The note under an open thread's heading that says where the shown
  * publication or the stage has its part: that the part may have moved, that
- * it is not in this publication, with View original, that the original
+ * it is not on this screen, with View original, that the original
  * publication expired, or that the stage hides its view, with Show it. A
  * place that the viewer does not know gives no note.
  */

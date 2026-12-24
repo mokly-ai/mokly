@@ -1,11 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import {
-  footerThread,
-  guessedThread,
-  pickedPart,
-} from "../fixtures/comment-places";
+import { guessedThread, pickedPart } from "../fixtures/comment-places";
 import {
   commentPeople,
   openThreads,
@@ -134,7 +130,7 @@ const presenceValues = [
  */
 const commentValues = [
   ...Object.values(commentPeople).map(({ name }) => name),
-  ...[...openThreads, ...resolvedThreads, guessedThread, footerThread]
+  ...[...openThreads, ...resolvedThreads, guessedThread]
     .map(({ part }) => part)
     .concat(pickedPart("desktop").instance)
     .flatMap((part) => (part.kind === "instance" ? [part.name] : [])),

@@ -58,7 +58,7 @@ export const commentCopy = {
   /** Where the shown publication has a thread's part. */
   guess: "May have moved",
   guessLine: "This part may have moved.",
-  away: "Not in this publication",
+  away: "Not on this screen",
   viewOriginal: "View original",
   expired: "The original publication has expired.",
   /** A thread whose view the stage hides. */

@@ -66,10 +66,9 @@ export type ThreadPart =
 /**
  * Where the shown publication has the thread's part: `exact` shows its pin,
  * `guess` shows its pin with the mark that the part may have moved, and
- * `away` leaves the thread out of the canvas, with View original while its
- * first publication is kept, and with the line that it expired after.
+ * `away` leaves the thread out of the canvas, with View original.
  */
-export type ThreadPlace = "exact" | "guess" | "away" | "expired";
+export type ThreadPlace = "exact" | "guess" | "away";
 
 /**
  * One thread of the shown screen. `author` started it, and stays its

@@ -73,8 +73,8 @@ gives these words, each beside the view of the thread, such as "Mobile · Light"
 
 - A guess: the row says "May have moved", and the open thread says "This part
   may have moved."
-- Not in this publication: the row and the open thread say "Not in this
-  publication". The open thread offers View original.
+- Not on this screen: the row and the open thread say "Not on this
+  screen". The open thread offers View original.
 - A hidden view: the row has an eye-off mark beside the view name, named "hidden
   view" for screen readers, and no other word. The open thread says "This view is
   hidden." with Show it, which shows that view with `showFrame`. The stage then
