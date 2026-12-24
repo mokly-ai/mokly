@@ -1016,8 +1016,8 @@ changed.
   the `gh` helper passes each argument of the call unchanged. Before `entry.rs`
   dispatches a command, it calls `configure` of
   [`src/temporary_files.rs`](./src/temporary_files.rs), which keeps scratch files
-  out of the working directory when `TMPDIR` is empty. On Linux it makes the
-  `connect` process not dumpable. It
+  out of the working directory when `TMPDIR` is empty or a relative path. On Linux
+  it makes the `connect` process not dumpable. It
   starts `connect` before `options::validate`, so `Settings::new` checks the
   connect values. Its `prepare_connect_environment` runs before any thread
   starts. It removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from the process
