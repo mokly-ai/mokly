@@ -553,13 +553,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   equal settings. The checks stop at the first difference, so this order changes
   no result. `reuse` gives the generation whose compilation passed these
   checks to its optional `selected` callback. `restore` installs a recipe
-  without a compile. Its `require` loads through `GenerationModules` in
-  [`src/sidecar/generation-modules.ts`](./generation-modules.ts), which holds
-  the module table of one generation. `repositoryModules` selects the files of
-  that table under the
-  [run-time load rule](../../../../docs/protocol/mokly-sidecar-modules.md#authoring-and-evaluation).
-  [`src/sidecar/generation-module-hooks.ts`](./generation-module-hooks.ts)
-  keeps the imports of its ES modules in the same generation. `bundleResult` builds the full result of a generation and
+  without a compile. `bundleResult` builds the full result of a generation and
   runs the size check on it.
 - [`src/sidecar/toolchain.ts`](./toolchain.ts) holds
   `toolchainIdentity`, which each sidecar process computes once from the

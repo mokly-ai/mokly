@@ -1,7 +1,5 @@
 # Sidecar Module Sources
 
-Status: An installed ES module that a repository ES module imports can still get the copy of a repository file of one generation. The installed ES module item (`plans/follow-ups/installed-es-module-keeps-generation-copy.md`) owns this work.
-
 This page expands the [sidecar bundling contract](./mokly-sidecar.md#bundling).
 The source root and dependency roots identify one comparison side. All roots
 are resolved to real filesystem paths before identity and confinement checks.
@@ -194,25 +192,6 @@ A changed map uses a new evaluation digest and retains the old generation
 until its final graph or request releases it.
 An evaluation-only change reuses compiled code without another compilation.
 Replays never compile the current filesystem for an old generation.
-
-Code in the bundle can load a module at run time, for example with a computed
-`require`. Each generation evaluates its own copy of each repository file
-outside `node_modules` that such a load selects, once, from the current file.
-The rule includes the files that a copied CommonJS file requires and the files
-that a copied ES module imports. The `require.cache` of a copied file shows the
-copies of its generation. An older generation keeps the copies that it loaded.
-
-All generations of a process share the installed packages, the resolved peers,
-native addons, and the Mokly package, also when the repository holds the file.
-The rule stops at a shared module: a repository file that a shared module
-loads is shared too. An `import()` in a CommonJS file, and a function of
-`createRequire` that a module calls after its evaluation, also give shared
-modules.
-
-Decision: a copy for each generation, because one shared copy shows the old
-content after an edit until the process ends. A resolved peer such as React
-stays shared, because an installed package that loads React must get the same
-React as the bundle.
 
 The bundle keeps the authored name of every function and class, also when
 two modules declare the same top-level name. A function's `name` and its
