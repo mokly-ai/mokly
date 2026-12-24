@@ -170,6 +170,34 @@ test("a prop that had no value has none again after its edit", () => {
   });
 });
 
+test("a prop with an inherited name follows its component again after its undo", () => {
+  const named = (value: string): ControlTarget => ({
+    ...action,
+    propSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        label: { type: "string" },
+        toString: { type: "string" },
+      },
+    } as unknown as ControlTarget["propSchema"],
+    props: encodeProps({ label: "Continue", toString: value }),
+    controls: {
+      label: { kind: "text" as const },
+      toString: { kind: "text" as const },
+    },
+    controlOrder: ["label", "toString"],
+  });
+  const shown = named("Old");
+  let edits = withField(noEdits("home"), "a", shown, "label", text("Go"));
+  edits = withField(edits, "a", shown, "toString", text("Typed"));
+  edits = rendered(withoutField(edits, "a", shown, "toString"));
+  assert.deepEqual(
+    decodeProps(propsBefore(edits, "a", named("New").props)),
+    decodeProps(named("New").props),
+  );
+});
+
 test("a republished component checks the edit again", () => {
   const edits = withField(noEdits("s"), "a", action, "label", text("Go"));
   const same = { ...action, props: encodeProps({ label: "Go" }) };
