@@ -22,11 +22,12 @@ impl<'a> PostcssOwners<'a> {
     /// module takes the owner part of the parts that name it, and a preview
     /// module the owner part of the parts whose Storybook folder selects it.
     /// A renderer root or a preview root has its graph name. The configured path of
-    /// the renderer, or the configured Storybook folder of the preview, decides its
-    /// owner part. When several folders select one preview module, the folder of the
-    /// first of their parts decides. A renderer root, then a preview root, takes
-    /// precedence over an entry root at the same path, as in the preparation of the
-    /// roots.
+    /// a renderer decides its owner part. A preview name under `node_modules/` is a
+    /// logical name, so the configured Storybook folder decides, which is the folder
+    /// of the first linking part when several folders select the module. Each other
+    /// preview name is a repository path and decides itself. A renderer root, then a
+    /// preview root, takes precedence over an entry root at the same path, as in the
+    /// preparation of the roots.
     pub(crate) fn new(
         config: &'a ResolvedConfig,
         files: &[SourceFile],
@@ -58,7 +59,12 @@ impl<'a> PostcssOwners<'a> {
             }
         }
         for (name, (folder, linking)) in previews {
-            roots.insert(name.to_owned(), config.owner_postcss(&folder, &linking));
+            let location = if name.starts_with("node_modules/") {
+                folder.as_str()
+            } else {
+                name
+            };
+            roots.insert(name.to_owned(), config.owner_postcss(location, &linking));
         }
         for (path, linking) in renderers {
             let postcss = config.owner_postcss(path, &linking);

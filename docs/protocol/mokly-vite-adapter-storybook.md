@@ -76,7 +76,9 @@ Storybook:
 - Storybook's common preset also loads the dotenv files of the folder's parent,
   and not those of the source root, into the process environment. Storybook's
   loader reads them in its own order, and it keeps each value that the process
-  already has. The later hooks of the presets, such as `viteFinal`, read these
+  already has. The parent supplies these files also when it has no
+  `package.json`, where the folder's own Storybook can read those of the
+  installation instead. The later hooks of the presets, such as `viteFinal`, read these
   values under every framework.
 - After the presets of a folder load, the process environment is the same as
   before.
@@ -87,8 +89,9 @@ gives the value that Vite gives for the setup of the folder, such as its
 `VITE_*` values and `MODE`. Under `@storybook/nextjs-vite`, Next.js then loads
 the dotenv files of the [Next.js project](#storybooks-merged-setup) of each
 folder. A value that Storybook's loader read from the folder's parent wins over
-these files. So a name in both `.env.development` and `.env.local` has the
-value of `.env.development`, as in the folder's own Storybook. The Next.js
+these files, also in their references to other values. So in development, a name
+in both `.env.development` and `.env.local` of the parent has the value of
+`.env.development`, as in the folder's own Storybook. The Next.js
 config of the setup reads these values. The env values that the framework
 defines for the stories of the folder hold them too, and no values of another
 folder.

@@ -1,5 +1,5 @@
-//! The configured Storybook folder of a preview decides its owner part, and the graph
-//! name of the preview is only the key of the result.
+//! The configured Storybook folder of a dependency preview decides its owner part, and
+//! the repository path of each other preview decides it.
 
 use std::collections::BTreeMap;
 
@@ -53,7 +53,7 @@ fn config(storybooks: [&str; 2]) -> ResolvedConfig {
 }
 
 #[test]
-fn a_linked_preview_takes_the_postcss_module_of_the_part_that_holds_its_storybook_folder() {
+fn a_linked_preview_takes_the_postcss_module_of_the_part_that_holds_it() {
     let theme = "vendor/node_modules/theme/.storybook";
     for (storybooks, module, expected, case) in [
         (
@@ -64,9 +64,9 @@ fn a_linked_preview_takes_the_postcss_module_of_the_part_that_holds_its_storyboo
         ),
         (
             ["app/.storybook", "vendor/.storybook"],
-            "vendor/preview.tsx",
-            "app/postcss.mjs",
-            "the folder of the first linking part when two folders link one file",
+            "vendor/.storybook/preview.tsx",
+            "vendor/postcss.mjs",
+            "a preview of the repository that the folder of an earlier part links",
         ),
     ] {
         let previews =

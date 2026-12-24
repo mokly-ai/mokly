@@ -169,6 +169,28 @@ test("the Storybook env preset uses the folder dotenv values and Vite builds the
   );
 });
 
+test("a Next.js project expands its dotenv references with the values of the folder's parent", async (context) => {
+  const fixture = await storySidecar(context, {
+    "packages/ui/.env": "FIXTURE_REGION=west\n",
+    "packages/web/.env":
+      "FIXTURE_REGION=east\nNEXT_PUBLIC_FIXTURE_URL=https://$FIXTURE_REGION.example.test\n",
+    "packages/web/next.config.mjs":
+      "export default { env: { FIXTURE_CONFIG: process.env.FIXTURE_REGION + '|' + process.env.NEXT_PUBLIC_FIXTURE_URL } };",
+    [`${folder}/main.ts`]: `export default {
+      framework: { name: '@storybook/nextjs-vite', options: { nextConfigPath: '../web/next.config.mjs' } },
+      stories: ['../specs/*.stories.tsx'],
+    };`,
+    [story]: storySource(
+      "process.env.FIXTURE_CONFIG + '|' + process.env.NEXT_PUBLIC_FIXTURE_URL",
+    ),
+  });
+  const result = await fixture.compile();
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, result),
+    "<output>west|https://west.example.test|https://west.example.test</output>",
+  );
+});
+
 for (const framework of ["react-vite", "nextjs-vite"]) {
   test(`Storybook's ${framework} framework compiles a story with Vite`, async (context) => {
     const fixture = await storySidecar(context, {

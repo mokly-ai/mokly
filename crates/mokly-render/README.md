@@ -639,7 +639,8 @@ view after the edit and counts real process starts and hello calls.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a
   generation. The graph name of a renderer or a preview is the key of its
-  module, and its configured path or Storybook folder decides its owner part. A
+  module. The configured path of a renderer decides its owner part, and so does
+  the configured Storybook folder of a preview with a logical dependency name. A
   CSS Module that no root reaches takes the owner part rule with every part as a
   linking part.
 - [`src/stylesheets.rs`](./src/stylesheets.rs) lists the stylesheet roots of a

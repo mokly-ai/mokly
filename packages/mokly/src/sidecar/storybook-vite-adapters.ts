@@ -18,8 +18,6 @@ interface StorybookPresetSetup {
   env: Record<string, string>;
   /** Run Storybook's own dotenv load on the files of the working directory. */
   loadDotenv<T>(load: () => Promise<T>): Promise<T>;
-  /** The process values that Storybook's own dotenv load added. */
-  dotenv: Map<string, string | undefined>;
   repairPostcss(config: InlineConfig): Promise<InlinePostcss | undefined>;
 }
 
@@ -38,11 +36,7 @@ export async function replaceStorybookEnv(
 ) {
   const setup = active.getStore();
   if (!setup) return load();
-  const previous = { ...process.env };
-  const values = await setup.loadDotenv(load);
-  for (const [name, value] of Object.entries(process.env))
-    if (!Object.hasOwn(previous, name)) setup.dotenv.set(name, value);
-  return env(values, { moklyStorybookEnv: setup.env });
+  return env(await setup.loadDotenv(load), { moklyStorybookEnv: setup.env });
 }
 
 /** Supply the preset's PostCSS repair in memory. */
@@ -79,13 +73,7 @@ export function refreshNextEnv(
   plugin: string,
   directory = process.cwd(),
 ): void {
-  const setup = active.getStore();
-  if (!setup) return;
-  // Next.js gives each later folder the process values that its first load saw.
-  const dotenv = [...setup.dotenv].filter(
-    ([name, value]) => process.env[name] === value,
-  );
-  for (const [name] of dotenv) delete process.env[name];
+  if (!active.getStore()) return;
   const require = createRequire(plugin);
   const pluginEnv: typeof NextEnv = require("@next/env");
   const requireNext = createRequire(
@@ -96,13 +84,24 @@ export function refreshNextEnv(
   if (nextEnv !== pluginEnv) {
     const previous = { ...process.env };
     try {
-      nextEnv.loadEnvConfig(directory, development, undefined, true);
+      loadNextEnv(nextEnv, directory, development);
     } finally {
       restoreEnvironment(previous);
     }
   }
-  pluginEnv.loadEnvConfig(directory, development, undefined, true);
-  Object.assign(process.env, Object.fromEntries(dotenv));
+  loadNextEnv(pluginEnv, directory, development);
+}
+
+/** Load over the current process values, not over those of the first load. */
+function loadNextEnv(
+  nextEnv: typeof NextEnv,
+  directory: string,
+  development: boolean,
+): void {
+  const initial = nextEnv.initialEnv ?? {};
+  for (const name of Object.keys(initial)) delete initial[name];
+  Object.assign(initial, process.env);
+  nextEnv.loadEnvConfig(directory, development, undefined, true);
 }
 
 /** Read Next.js env defines before the preset scope restores process.env. */

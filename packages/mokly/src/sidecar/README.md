@@ -1158,10 +1158,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `nextDirectory` resolves the `dir` of the Next.js plugins from the folder's
   Storybook working directory, which is also its default.
   `refreshNextEnv` loads the Next.js dotenv files of that directory into each
-  copy of `@next/env` before the Next.js config loads. `@next/env` gives each
-  later folder the process values that its first load saw. So `refreshNextEnv`
-  first removes the values that Storybook's dotenv loader added, and it puts
-  them back over the Next.js values after the load.
+  copy of `@next/env` before the Next.js config loads. `@next/env` loads
+  each project over the process values that its first load saw. So
+  `loadNextEnv` first replaces those values with the current ones, which hold
+  the values of Storybook's dotenv loader for this folder.
   `captureNextEnv` runs the `config` hook of `vite-plugin-storybook-nextjs-env`
   while those values are in `process.env`, and the plugin gives that result
   again when Vite calls the hook.
