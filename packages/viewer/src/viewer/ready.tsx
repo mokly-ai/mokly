@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type MutableRefObject,
   type RefObject,
 } from "react";
 
@@ -14,18 +15,10 @@ import { temporaryPostMessageAdapter } from "@mokly/frame/internal";
 import { RootState } from "@mokly/ui/shell-layout";
 
 import { shellCatalogueModel } from "../catalogue/shell_model.js";
-import {
-  DeploymentChangedError,
-  type DetailSource,
-  type IndexSource,
-  type LoadedIndex,
-} from "../catalogue/sources.js";
+import { DeploymentChangedError } from "../catalogue/sources.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
 import { EntryUnavailableError, viewerFailures } from "../host/failures.js";
-import type { ViewerLiveSource } from "../host/live_source.js";
 import type {
-  MoklyLiveViewerProps,
-  MoklyViewerProps,
   ViewerEvents,
   ViewerHostTab,
   ViewerPanelTab,
@@ -56,30 +49,32 @@ import {
   viewerShellEnvironment,
 } from "./environment.js";
 import { ViewerHostBridge } from "./host_bridge.js";
-import { embeddedDataSource } from "./index_source.js";
+import type {
+  RouteRequests,
+  ShownSource,
+  SourceEvents,
+} from "./shown_source.js";
 
 interface ReadyProps {
   callbacks: RefObject<ViewerEvents>;
   defaultSelection: Partial<ViewerSelection> | undefined;
-  detail: DetailSource | undefined;
   embeddedKeys: EmbeddedKeyState;
   hostTabs: readonly ViewerHostTab[] | undefined;
-  index: IndexSource;
-  loaded: LoadedIndex;
-  liveSource: ViewerLiveSource | undefined;
   onLiveDeploymentChanged(resume: LiveViewerResume): void;
   onVersionError(error: MoklyVersionError): void;
   panelTab: ViewerPanelTab | undefined;
-  adapter: NonNullable<MoklyViewerProps["frameAdapter"]>;
   bridgeOwner: object;
   identifierPrefix: string;
   replaced: () => boolean;
-  retained: LiveViewerResume | undefined;
+  /** Receives the detail requests of the shown route, while the shell is mounted. */
+  routeRequests: MutableRefObject<RouteRequests | undefined>;
   /** The mounted viewer's Scroll together choice, kept across sources. */
   scrollTogether: ScrollTogetherPreference;
   selection: ViewerSelection | undefined;
+  /** The source on the stage; a new one replaces it in the same shell. */
+  shown: ShownSource;
   slotLayout: HostSlotLayout;
-  sourceProps: RefObject<MoklyViewerProps | MoklyLiveViewerProps>;
+  sourceEvents: MutableRefObject<SourceEvents>;
   theme: ViewerTheme;
   /**
    * Whether the host hears instance hovers or clicks. The memoized viewer
@@ -101,15 +96,16 @@ const serverSnapshot = () => false;
 /** Validate host props before React constructs an interactive runtime. */
 export const ReadyViewer = memo(function ReadyViewer(props: ReadyProps) {
   const [defaults] = useState(props.defaultSelection);
+  const { loaded, live, resume } = props.shown.source;
   const model = useMemo(
-    () => shellCatalogueModel(props.loaded.index, new Map()),
-    [props.loaded.index],
+    () => shellCatalogueModel(loaded.index, new Map()),
+    [loaded.index],
   );
   const normalized = useMemo(() => {
     try {
       const selection = props.selection ??
-        props.retained?.selection ?? { ...defaultSelection, ...defaults };
-      return props.liveSource
+        resume?.selection ?? { ...defaultSelection, ...defaults };
+      return live
         ? readSelection(selection)
         : normalizeSelection(model, selection);
     } catch (error) {
@@ -117,7 +113,7 @@ export const ReadyViewer = memo(function ReadyViewer(props: ReadyProps) {
       if (error instanceof UnavailableSelectionError) return undefined;
       throw error;
     }
-  }, [model, props.liveSource, props.retained, props.selection, defaults]);
+  }, [model, live, resume, props.selection, defaults]);
   const reported = useRef(false);
   const { callbacks } = props;
   useEffect(() => {
@@ -147,7 +143,14 @@ function MountedViewer(
 ) {
   const root = useRef<HTMLDivElement>(null);
   const navigationEnd = useRef<(() => void) | undefined>(undefined);
-  const { callbacks, sourceProps } = props;
+  const { callbacks, shown } = props;
+  const { source: shownSource } = shown;
+  const {
+    data: source,
+    live: liveSource,
+    loaded,
+    props: sourceProps,
+  } = shownSource;
   const [report] = useState(() =>
     viewerFailures(
       () => callbacks.current,
@@ -155,32 +158,18 @@ function MountedViewer(
     ),
   );
   const [replacedDeployment] = useState(() => new DeploymentChangedError());
+  // One failure object, so another deployment emits `onError` once.
+  props.sourceEvents.current = {
+    deploymentChanged: () => report(replacedDeployment, "catalogue"),
+    detailFailed: () => report(new EntryUnavailableError(), "catalogue"),
+  };
   const [initial] = useState(props.normalized);
-  const [source] = useState(() => {
-    // One failure object, so another deployment emits `onError` once.
-    return embeddedDataSource(
-      props.index,
-      props.loaded,
-      props.detail,
-      {
-        deploymentChanged: () => report(replacedDeployment, "catalogue"),
-        detailFailed: () => report(new EntryUnavailableError(), "catalogue"),
-      },
-      {
-        getTransport: () => {
-          const current = sourceProps.current;
-          return "live" in current ? current.transport : undefined;
-        },
-        ...(props.liveSource ? { live: props.liveSource } : {}),
-      },
-    );
-  });
   const interactive = useSyncExternalStore(
     subscribeBrowser,
     browserSnapshot,
     serverSnapshot,
   );
-  const frameOrigin = source.live ? props.liveSource?.origin : undefined;
+  const frameOrigin = source.live ? liveSource?.origin : undefined;
   const previewAdapter = useMemo(
     () =>
       interactive && frameOrigin && frameOrigin !== window.location.origin
@@ -191,21 +180,21 @@ function MountedViewer(
   const environment = useMemo(
     () =>
       viewerShellEnvironment(
-        props.loaded,
+        loaded,
         props.normalized,
         props.selection !== undefined,
         () => callbacks.current,
         () => navigationEnd.current?.(),
-        props.liveSource !== undefined,
-        props.retained,
+        liveSource !== undefined,
+        shownSource.resume,
       ),
     [
       callbacks,
-      props.loaded,
+      loaded,
       props.normalized,
-      props.retained,
+      shownSource.resume,
       props.selection !== undefined,
-      props.liveSource !== undefined,
+      liveSource !== undefined,
     ],
   );
   // The host's value names a tab of the panel, by a host tab's id, and the
@@ -224,11 +213,11 @@ function MountedViewer(
   );
   const comparisonEnvironment = useMemo(
     () =>
-      viewerComparisonEnvironment(props.loaded, {
+      viewerComparisonEnvironment(loaded, {
         loadDeployment: source.loadDeployment,
         live: source.live !== undefined,
-        liveReads: props.liveSource
-          ? embeddedReads(props.loaded.root, () => {
+        liveReads: liveSource
+          ? embeddedReads(loaded.root, () => {
               const current = sourceProps.current;
               return "live" in current ? current.transport : undefined;
             })
@@ -241,8 +230,8 @@ function MountedViewer(
         getTransport: () => sourceProps.current.transport,
       }),
     [
-      props.liveSource?.origin,
-      props.loaded,
+      liveSource?.origin,
+      loaded,
       props.scrollTogether,
       replacedDeployment,
       report,
@@ -257,16 +246,17 @@ function MountedViewer(
         context={{ embedded: true, theme: props.theme }}
         embeddedHost={environment}
         embeddedKeys={props.embeddedKeys}
-        frameAdapter={props.adapter}
-        frameBaseUrl={props.loaded.root}
+        frameAdapter={shownSource.adapter}
+        frameBaseUrl={loaded.root}
         {...(previewAdapter ? { previewAdapter } : {})}
-        index={props.loaded.index}
+        index={loaded.index}
         interactive={interactive}
         {...(source.live
           ? { onLiveDeploymentChanged: props.onLiveDeploymentChanged }
           : {})}
         onVersionError={props.onVersionError}
         panelTab={panelTab}
+        routeRequests={props.routeRequests}
         route={(catalogue) =>
           viewRoute(
             catalogue,
@@ -275,6 +265,7 @@ function MountedViewer(
           )
         }
         source={source}
+        sourceDetails={shown.details}
       >
         <EmbeddedViewerShell
           callbacks={callbacks}

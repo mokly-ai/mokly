@@ -50,6 +50,12 @@ import {
 } from "./host_bridge_failure.js";
 import { useIndexSource } from "./index_source.js";
 import { ReadyViewer } from "./ready.js";
+import {
+  useRequestedSource,
+  useShownSource,
+  type RouteRequests,
+  type SourceEvents,
+} from "./shown_source.js";
 
 /** Mount a catalogue with host-owned slots and isolated runtime state. */
 export function MoklyViewer(props: MoklyLiveViewerProps): JSX.Element | null;
@@ -87,26 +93,6 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   const viewEvents = Boolean(props.onStageViewChange);
   useEffect(() => presence.refresh(), [pointerEvents, presence, viewEvents]);
   const focus = useRetryFocus();
-  const [detailVersion, setDetailVersion] = useState<{
-    key: unknown;
-    error: MoklyVersionError;
-  }>();
-  const onVersionError = useCallback(
-    (error: MoklyVersionError) => setDetailVersion({ key: source.key, error }),
-    [source.key],
-  );
-  // A source that the shell cannot render fails until Try again reloads it.
-  const [renderFailure, setRenderFailure] = useState<{ key: unknown }>();
-  const versionError =
-    source.error?.cause instanceof MoklyVersionError
-      ? source.error.cause
-      : detailVersion?.key === source.key
-        ? detailVersion.error
-        : undefined;
-  const failed =
-    source.error !== undefined ||
-    versionError !== undefined ||
-    renderFailure?.key === source.key;
   const [adapter] = useState(sameOriginAdapter);
   const [scrollTogether] = useState(memoryScrollTogether);
   const selectedAdapter = props.frameAdapter ?? adapter;
@@ -132,27 +118,48 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
     if (bridgeFailure && !bridgeFailure.drained)
       setBridgeFailure({ ...bridgeFailure, drained: true });
   }, [bridgeFailure]);
-  const generation = useRef({
-    source: source.key,
-    adapter: selectedAdapter,
-    detail: props.detail,
-    id: 0,
+  const sourceEvents = useRef<SourceEvents>({
+    deploymentChanged() {},
+    detailFailed() {},
   });
-  if (
-    generation.current.source !== source.key ||
-    generation.current.adapter !== selectedAdapter ||
-    generation.current.detail !== props.detail
-  )
-    generation.current = {
-      source: source.key,
-      adapter: selectedAdapter,
-      detail: props.detail,
-      id: generation.current.id + 1,
-    };
-  const mountedGeneration = generation.current;
+  const routeRequests = useRef<RouteRequests>(undefined);
+  const requested = useRequestedSource({
+    key: source.key,
+    loaded: source.loaded,
+    props,
+    live: liveSource,
+    adapter: selectedAdapter,
+    resume: source.resume,
+    events: sourceEvents,
+  });
+  const shown = useShownSource(requested, routeRequests);
+  const shownSource = shown?.source;
+  // A source that the shell cannot render fails until Try again reloads it.
+  const [renderFailure, setRenderFailure] = useState<{ key: unknown }>();
+  const [detailVersion, setDetailVersion] = useState<{
+    key: unknown;
+    error: MoklyVersionError;
+  }>();
+  const shownKey = shownSource?.key;
+  const onVersionError = useCallback(
+    (error: MoklyVersionError) => setDetailVersion({ key: shownKey, error }),
+    [shownKey],
+  );
+  const versionError =
+    source.error?.cause instanceof MoklyVersionError
+      ? source.error.cause
+      : shownSource && detailVersion && detailVersion.key === shownKey
+        ? detailVersion.error
+        : undefined;
+  const failed =
+    source.error !== undefined ||
+    versionError !== undefined ||
+    (shownSource !== undefined && renderFailure?.key === shownKey);
+  const shownRef = useRef(shownSource);
+  shownRef.current = shownSource;
   const replaced = useCallback(
-    () => generation.current !== mountedGeneration,
-    [mountedGeneration],
+    () => shownRef.current !== shownSource,
+    [shownSource],
   );
   const reload = source.reload;
   const onLiveDeploymentChanged = useCallback(
@@ -214,16 +221,14 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
         state="failed"
       />
     );
-  if (!source.loaded)
+  if (!shown || !shownSource)
     return <RootState focusRef={focus.status} root={root} state="loading" />;
-  // Each generation gets a new catcher, so a replaced tree's cleanup failure
-  // reaches the host, as before.
+  // A change of source keeps the catcher and the shell below it.
   return (
     <CatalogueBoundary
       hostThrew={errors.threw}
-      key={generation.current.id}
       markCleanup={props.frameAdapter ? errors.mark : undefined}
-      onFailure={() => setRenderFailure({ key: source.key })}
+      onFailure={() => setRenderFailure({ key: shownKey })}
     >
       <StagePresenceContext value={presence}>
         <RemoteCursorsContext value={props.remoteCursors ?? NO_CURSORS}>
@@ -239,31 +244,23 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
                     slots={hosted.slots}
                   >
                     <ReadyViewer
-                      adapter={selectedAdapter}
                       bridgeOwner={bridgeOwner.current}
                       callbacks={hosted.callbacks}
                       defaultSelection={defaultSelection.current}
-                      detail={props.detail}
                       embeddedKeys={hosted.keys}
                       identifierPrefix={identifierPrefix}
-                      index={
-                        props.index instanceof URL
-                          ? props.index.href
-                          : props.index
-                      }
                       hostTabs={hosted.tabs}
-                      liveSource={liveSource}
-                      loaded={source.loaded}
                       onLiveDeploymentChanged={onLiveDeploymentChanged}
                       onVersionError={onVersionError}
                       panelTab={props.panelTab}
                       replaced={replaced}
-                      retained={source.resume}
+                      routeRequests={routeRequests}
                       scrollTogether={scrollTogether}
                       selection={selection.current}
+                      shown={shown}
                       slotLayout={slotLayout}
+                      sourceEvents={sourceEvents}
                       theme={root.theme}
-                      sourceProps={callbacks}
                       hostListens={Boolean(
                         props.onInstanceHover || props.onInstanceClick,
                       )}

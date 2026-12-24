@@ -26,7 +26,9 @@ import {
 import {
   controlsMode,
   controlViewKey,
+  restartEditing,
   shownProps,
+  useInstalledPreviews,
   withPreviews,
   withRenderFailure,
 } from "./component_controls_state.js";
@@ -124,6 +126,8 @@ export function useComponentControls({
   // The edits that the next change starts from, also before the next commit.
   const latest = useRef(edits);
   latest.current = edits;
+  const installed = useInstalledPreviews(edits.previews, previews);
+  const heldPreviews = installed.shown;
   const [lifecycle] = useState(() => new EditLifecycle());
   const focus = useFocusAfter<ControlsFocus>("heading");
   const controlsRetry = useRetryFocus();
@@ -139,8 +143,8 @@ export function useComponentControls({
   const contextKey = editContextKey(contexts, previews);
   const cancel = useCallback(() => lifecycle.cancel(), [lifecycle]);
   const previewViews = useMemo(
-    () => withPreviews(data.views, edits.previews, target),
-    [data.views, edits.previews, target],
+    () => withPreviews(data.views, heldPreviews, target),
+    [data.views, heldPreviews, target],
   );
   const instance = useInstanceTarget({
     edits,
@@ -182,11 +186,15 @@ export function useComponentControls({
             return [key, result] as const;
           }),
         );
+        // A render of a Serve that no longer shows settles nothing.
+        if (!operation.current()) return;
         if (
-          operation.current() &&
+          live.deploymentId === latestPreviews.current?.deploymentId &&
           acceptedRender(results, latestPreviews.current)
-        )
+        ) {
+          installed.renderedBy(live);
           update((kept) => withAccepted(kept, overrides, results));
+        } else update((kept) => ({ ...kept, notice: undefined }));
       } catch (error) {
         if (operation.current())
           update((kept) => withRenderFailure(kept, error));
@@ -222,7 +230,7 @@ export function useComponentControls({
   );
   useComponentPreviewExpiration({
     onExpired: expire,
-    previews: edits.previews,
+    previews: heldPreviews,
     temporaryPreviews: previews,
     workspaceRef,
   });
@@ -257,13 +265,7 @@ export function useComponentControls({
     focus.request("heading");
     void render(wanted);
   };
-  const restart =
-    start?.status === "failed"
-      ? () => {
-          focus.request("notice");
-          start.retry();
-        }
-      : undefined;
+  const restart = restartEditing(start, focus);
   const form = (key: string, shown: ControlTarget) => (
     <ComponentControlsPanel
       focus={named}
@@ -277,7 +279,7 @@ export function useComponentControls({
       onUndo={(name) =>
         apply(withoutField(latest.current, key, shown, name), true)
       }
-      preview={shownProps(contexts, edits.previews)}
+      preview={shownProps(contexts, heldPreviews)}
       state={editorState(edits, key, shown)}
       target={shown}
     />

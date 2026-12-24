@@ -104,7 +104,7 @@ export function useViewFrame(input: ViewFrameInput) {
     [entry.path, preview, view, stepIndex, variantPath, viewport],
   );
   const documentKey = stageDocumentKey(view, preview);
-  const generation = useFrameGeneration(source, documentKey);
+  const generation = useFrameGeneration(source, documentKey, registry);
   const mounts = store.interactive && registry;
   const opening = useFrameOpening(
     mounts ? (temporary ? previewAdapter : registry.adapter) : undefined,
