@@ -193,15 +193,17 @@ which Git ignores.
 
 ## Changes section copy
 
-`changes_tab_test.ts` supplies a `test` whose `baseURL` serves a static build
-of [`changes_tab_catalogue.ts`](../../helpers/changes_tab_catalogue.ts), built
-with its Changes once per worker, and re-exports `changesTabPaths` and
-`tourSteps`. The catalogue is small, so the Changes filter lists five entries
+`changes_section_test.ts` supplies a `test` whose `baseURL` serves a static
+build of
+[`changes_section_catalogue.ts`](../../helpers/changes_section_catalogue.ts),
+built with its Changes once per worker, and re-exports `changesSectionPaths`
+and `tourSteps`. The catalogue is small, so the Changes filter lists five entries
 in an order that a reader can work out by hand: the stepper's places and its
 count stay fixed when the shared comparison copy grows. It adds a use case
 whose second step changed, and an unmodified screen that only a changed
-component affects. `changes_tab_ui.ts` holds the locators of the Changes
-section and of the change stepper.
+component affects. `changes_section_ui.ts` holds the locators of the change
+stepper and of the canvas's frames, and `panel_parts.ts` the locator of the
+Changes section.
 
 `changes_slot_host.ts` serves a copy of the native comparison copy with the
 host page of `changes_slot_entry.tsx`, an embedded viewer that fills the
