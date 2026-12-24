@@ -41,7 +41,7 @@ function fixture(
     after?: ReturnType<typeof remoteAssets>;
     skipped?: string[];
     release?: { id: number } | null;
-    remote?: { draft?: boolean; tag_name?: string };
+    remote?: { id?: number; draft?: boolean; tag_name?: string };
     remoteAfterUploads?: { draft?: boolean; tag_name?: string };
   } = {},
 ) {
@@ -164,8 +164,8 @@ test("the final upload check rejects a published release or a different tag", as
   }
 });
 
-test("a published release or a draft with an unprefixed tag gets no upload", async () => {
-  for (const remote of [{ draft: false }, { tag_name: "1.2.3" }]) {
+test("a published release, a draft with an unprefixed tag or another release gets no upload", async () => {
+  for (const remote of [{ draft: false }, { tag_name: "1.2.3" }, { id: 8 }]) {
     const { calls, publisher, github } = fixture({ remote });
     await assert.rejects(
       publishRelease(artifacts, publisher, github, identity),
