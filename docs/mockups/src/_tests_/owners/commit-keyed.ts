@@ -13,14 +13,23 @@ const commitHistory = {
 } as const;
 
 /**
- * The newest commit while it gets ready and after it could not, which the
- * app does not draw yet, as the plan `plans/commit-keyed-viewer.md` of
- * `mokly-ai/mokly-cloud` says: the offer will come in
- * `viewer/latest-commit.tsx`.
+ * The bar of the newest commit while it gets ready, whose words carry the
+ * commit's short SHA: the slots place the offer of `viewer/latest-commit.tsx`
+ * beside the pill, and the compact bar's note.
  */
 const latestBar = {
   region: "bar",
-  pending: "viewer/latest-commit.tsx",
+  files: [
+    "viewer/chrome.tsx",
+    "screens/viewer/slots.tsx",
+    "screens/viewer/more-menu.tsx",
+  ],
+} as const;
+
+/** The bar after the newest commit could not get ready, with View latest. */
+const latestFailed = {
+  region: "bar",
+  files: ["viewer/latest-commit.tsx", ...latestBar.files],
 } as const;
 
 /**
@@ -44,7 +53,7 @@ export const commitKeyedOwners = {
   "app/viewer/menus/command-palette/history/uploads": commitHistory,
   "app/viewer/branch/latest/waiting": latestBar,
   "app/viewer/branch/latest/starting": latestBar,
-  "app/viewer/branch/latest/failed": latestBar,
+  "app/viewer/branch/latest/failed": latestFailed,
   "app/viewer/branch/props": propEdit,
   "app/viewer/branch/props/live": propEdit,
   "app/viewer/branch/props/failed": propEdit,
