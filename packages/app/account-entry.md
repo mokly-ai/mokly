@@ -74,7 +74,9 @@ the full-screen Billing route confirms it, and its way back shows the form's
 title. A refused start shows its cause above **Upgrade**, and where billing is
 not configured the form says “Billing opens soon.” with no retry. In the
 desktop app's window, **Upgrade** opens Checkout in the browser, and the form
-reads the plan again when the window gets focus. The form rules are in
+reads the plan again when the window gets focus. In a browser, an open form
+reads it again when its tab becomes visible, so an upgrade made elsewhere
+enables **Create project** with the answers kept. The form rules are in
 [Product accounts and roles](../../docs/protocol/cloud/product-accounts-and-roles.md#accounts-and-onboarding),
 the way back's are in
 [Settings dialog](../../docs/protocol/cloud/settings-dialog.md#history-and-entry-points)
