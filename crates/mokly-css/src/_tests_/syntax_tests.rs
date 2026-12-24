@@ -1,7 +1,7 @@
 //! CSS token references handle strings, nested functions, comments, and late imports.
 
 use crate::paths;
-use crate::syntax::references;
+use crate::syntax::{imports, references};
 
 #[test]
 fn token_references_distinguish_local_image_strings_and_real_urls() {
@@ -106,6 +106,32 @@ fn legacy_css_reference_boundaries_keep_escapes_comments_and_image_sets() {
     ] {
         assert_eq!(
             references(source)
+                .iter()
+                .map(|item| item.value.as_str())
+                .collect::<Vec<_>>(),
+            expected,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn imports_keep_each_spelling_and_position_and_drop_other_references() {
+    for (source, expected) in [
+        (
+            r#"@import "a.css"; .x{background:url(icon.svg)} @import "b.css";"#,
+            vec!["a.css", "b.css"],
+        ),
+        (
+            "@layer base; @IMPORT url(a.css) layer(base);",
+            vec!["a.css"],
+        ),
+        (r#"@\69mport "a.css";"#, vec!["a.css"]),
+        (r"@media print{.sm\:x{background:url(icon.svg)}}", vec![]),
+        (r#".x{content:"@import"}"#, vec![]),
+    ] {
+        assert_eq!(
+            imports(source)
                 .iter()
                 .map(|item| item.value.as_str())
                 .collect::<Vec<_>>(),

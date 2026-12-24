@@ -25,11 +25,14 @@ decision.
 - **Style sources:** the stylesheets that a composed document reaches, with
   their `@import` chains, its owned and ownerless head styles, its authored
   body `<style>` elements outside `template`, and the `style` attributes of
-  its elements. Each side of the document has its own style sources. A body
+  its elements. A `<style>` element that a browser does not read as CSS is not a
+  style source. Each side of the document has its own style sources. A body
   `<style>` element is read only for readers: its own changes reach the view
   through the view's content. A `<style>` element or a stylesheet link inside
   a [Review-ignore region](./mokly-changes-serving.md#review-ignore) is not a
-  style source.
+  style source. On this page, a Review-ignore region is one that holds
+  [ignored content](./mokly-css-attribution-rules.md#matched-elements), so a
+  region whose id exists on one side only is ordinary content.
 - **Reader:** a style rule of a style source of the same document, on either
   side, changed or unchanged, with a declaration that is not a custom
   declaration and that uses a changed name through `var()`. A `var()`
