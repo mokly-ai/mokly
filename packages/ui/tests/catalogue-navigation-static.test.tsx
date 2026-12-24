@@ -92,7 +92,10 @@ test("a column that is not operable draws Collapse all, the shown filter, and th
   assert.equal(within(nav).queryByRole("separator"), null);
   const collapse = nav.querySelector(".mbk-nav-collapse");
   assert.equal(collapse?.tagName, "SPAN");
-  assert.equal(collapse?.textContent, "Collapse all");
+  assert.equal(collapse?.getAttribute("role"), "img");
+  assert.equal(collapse?.getAttribute("aria-label"), "Collapse all");
+  assert.equal(collapse?.textContent, "");
+  assert.ok(collapse?.querySelector("svg"));
   assert.equal(collapse?.getAttribute("data-mokly-collapse"), "");
 
   const filter = within(nav).getByRole("group", { name: "Catalogue filter" });

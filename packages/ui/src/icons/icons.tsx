@@ -115,6 +115,15 @@ export function ComponentVariantIcon(props: { size?: number }) {
   );
 }
 
+/** Two chevrons that fold together: Collapse all in the catalogue's head. */
+export function CollapseAllIcon(props: { size?: number }) {
+  return (
+    <IconSvg size={props.size ?? 15}>
+      <path d="m7 4 5 5 5-5M7 20l5-5 5 5" />
+    </IconSvg>
+  );
+}
+
 /** The search affordance at the leading edge of the catalogue's search field. */
 export function SearchIcon(props: { size?: number }) {
   return (
