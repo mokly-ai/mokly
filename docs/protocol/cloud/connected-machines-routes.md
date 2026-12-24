@@ -22,10 +22,16 @@ envelope of [REST transport](./rest-transport.md), and no link opens.
 | `linkVersion` is 1                                                            | 426 `connect-unsupported-version` |
 | The code is known, unused and unexpired, and its sandbox record has not ended | 400 `connect-code-invalid`        |
 | `repository` and `configPath` resolve to the project of the code              | 403 `permission-denied`           |
-| `branch` equals the branch of the sandbox record                              | 403 `permission-denied`           |
+| The checkout is the one of the sandbox record                                 | 403 `permission-denied`           |
 
 The API reads `linkVersion` before the fields and the code, so that an earlier
 CLI learns that it must update, also when its fields differ or its code is bad.
+A checkout on a branch passes when `branch` equals the branch of the sandbox
+record. A detached checkout sends `null`. It passes only for a
+[view sandbox](./view-sandboxes.md), and only when `headSha` equals the head
+commit that the server recorded for that sandbox. Reason: a view sandbox at a
+pinned commit has no branch in its checkout.
+
 A code expires 10 minutes after the API creates it. A code of a sandbox
 record that ended counts as unknown.
 
