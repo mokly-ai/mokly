@@ -139,6 +139,12 @@ itself and keeps the selection.
   [Viewer shell state](../mokly-viewer-shell-state.md#shell-tree-and-state) says.
 - While the access exchange of the new source runs, the old source stays on
   the stage. The host draws no card in its place.
+- Over stored screens that a reader can make live, the app passes the
+  package's [live start](../mokly-viewer-live.md#live-start-over-a-stored-source):
+  `starting` while the view sandbox starts and while the access exchange of
+  its live screens runs, `failed` after a failed start or a refused access,
+  and `unavailable` with "Live screens resume on {date}" after a
+  minutes refusal. A live source gets no live start.
 - Another reference, another commit in the address or another project mounts
   a new viewer. Decision: one store for each address, rather than one for each
   source, so that a change of source keeps what the reader did.

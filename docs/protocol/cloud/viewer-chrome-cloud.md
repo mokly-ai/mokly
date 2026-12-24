@@ -1,7 +1,5 @@
 # Viewer Chrome: Cloud Machine
 
-Status: The bar draws no cloud over stored screens, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
-
 This is the cloud machine sub-contract of [Viewer chrome](./viewer-chrome.md):
 the `cloud` trigger in the bar and the status that it opens. The cloud machine
 is the sandbox behind the open reference: the

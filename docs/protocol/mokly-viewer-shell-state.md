@@ -1,7 +1,5 @@
 # Viewer Shell Tree And State
 
-Status: The live start of an embedded viewer comes with Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
-
 This continues the [viewer selection contract](./mokly-viewer-selection.md)
 with the one shell tree and the state that a mounted viewer keeps.
 
@@ -84,7 +82,9 @@ A mounted viewer keeps this shell state:
 A source change (index object identity, URL value, object base origin,
 live source origin, or `detail` function identity) or an adapter change keeps
 the shell tree and its state. It cancels stale loads, pick and frame sessions,
-and the index of the new source replaces the data. Decision: one store across
+and the index of the new source replaces the data. A selection that the
+new index does not hold keeps the shell, which shows the item as not found,
+in place of the unavailable state of the whole viewer. Decision: one store across
 a change of source, so that the tab, the sheet and the prop edits stay when a
 host changes stored screens to live screens. Selection changes do not remount
 it. Cleanup tolerates React effect setup and cleanup replay with no

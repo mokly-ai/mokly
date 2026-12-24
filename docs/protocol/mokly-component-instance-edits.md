@@ -1,7 +1,5 @@
 # Component Instance Edits
 
-Status: The form over stored frames with a [live start](./mokly-viewer-live.md#live-start-over-a-stored-source) comes with Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
-
 This continues the
 [component controls contract](./mokly-component-controls.md). In Serve, a
 reader changes the props of a component inside a page or a component, in
