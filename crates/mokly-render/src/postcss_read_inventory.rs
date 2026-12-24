@@ -128,7 +128,14 @@ pub(crate) fn collect(
     evidence: &Evidence,
     digests: &ModuleDigests,
 ) -> ReadEvidence {
-    let mut result = ReadEvidence::default();
+    let mut result = ReadEvidence {
+        absent: evidence
+            .absent
+            .iter()
+            .filter_map(|file| logical(file, side))
+            .collect(),
+        ..Default::default()
+    };
     for (path, digest) in &inventory.inputs {
         result.insert(
             format!("{SOURCE_INPUT_PREFIX}{path}"),

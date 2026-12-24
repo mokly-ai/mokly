@@ -14,6 +14,9 @@ fn resolution_candidates_rebuild_on_membership_but_ignore_unrelated_writes() {
     plan.resolution(
         &BTreeSet::from(["package.json".into(), "library/tsconfig.json".into()]),
         &BTreeMap::from([("library".into(), BTreeSet::from(["editor.swap".into()]))]),
+        &BTreeMap::new(),
+        None,
+        None,
     );
     assert_eq!(plan.roots, roots);
     for path in ["/repo/package.json", "/repo/library/tsconfig.json"] {
@@ -50,6 +53,46 @@ fn resolution_candidates_rebuild_on_membership_but_ignore_unrelated_writes() {
     assert!(plan.targets().contains(Path::new("/repo/library")));
 }
 #[test]
+fn an_outside_module_directory_needs_its_dependency_folder_and_no_cache_location() {
+    let admitted = "/deps/node_modules/library";
+    let escaped = "/deps/library";
+    let cached = "/cache/node_modules/library";
+    let directories = [admitted, escaped, cached]
+        .map(|directory| (directory.into(), BTreeSet::from(["index.js".into()])))
+        .into();
+    let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
+    plan.resolution(
+        &BTreeSet::new(),
+        &directories,
+        &BTreeMap::from([
+            (admitted.into(), "/deps/node_modules".into()),
+            (cached.into(), "/cache/node_modules".into()),
+        ]),
+        Some(Path::new("/cache")),
+        None,
+    );
+    for (directory, action) in [
+        (admitted, Some(Action::Rebuild)),
+        (escaped, None),
+        (cached, None),
+    ] {
+        assert_eq!(
+            plan.classify(&Event {
+                path: Path::new(directory).join("index.mjs"),
+                kind: Kind::Membership
+            }),
+            action,
+            "{directory}"
+        );
+        assert_eq!(
+            plan.targets().contains(Path::new(directory)),
+            action.is_some(),
+            "{directory}"
+        );
+    }
+}
+
+#[test]
 fn static_output_and_reservations_are_denied_without_reading_markers() {
     let plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
     for path in [
@@ -73,6 +116,9 @@ fn repository_resolution_membership_keeps_configuration_rescan_precedence() {
     plan.resolution(
         &BTreeSet::from(["package.json".into()]),
         &BTreeMap::from([(String::new(), BTreeSet::new())]),
+        &BTreeMap::new(),
+        None,
+        None,
     );
     assert_eq!(
         plan.classify(&Event {

@@ -128,6 +128,11 @@ and it reads the digest of the selected preview through that file.
 A Vite stamp also includes the directory that each candidate Storybook folder
 selected, or its absence, and that selection must stay the same. The
 JavaScript watch list of Serve names each candidate folder.
+A stamp keeps the logical name of each installed module. With physical watch
+mapping on, each delivery, also a reused bundle, maps the resolution files and
+the consumed-module directories to their current physical paths, by the same
+rules as the stylesheet paths below. `resolution_roots` of the
+`JavaScriptGeneration` then names the dependency folder that admits each path.
 Bundle reuse also reads the captured reuse evidence of the compiled recipe
 again through the injected `PhysicalInputs` reader, outside the side tree. A
 read error rejects reuse, also for a recorded absence. Incomplete evidence
@@ -233,6 +238,9 @@ that belongs to their generation.
 Both cache layers replay the original evidence to static admission. Private
 PostCSS inputs remain separate from plugin privacy and catalogue membership.
 They include the selected modules and the mapped reads that no plugin declares.
+They also include the absent module candidates of the PostCSS child. The stamp
+of a context keeps each candidate as a path that reaches no file, also when a
+file appeared before the stamp. Each delivery adds the candidates to its watch paths.
 Base witnesses compare with pinned Git bytes through the shared admission
 observer. They never enter the head path ledger.
 Conflicting versions cannot seed cross-generation stylesheet reuse.
@@ -420,8 +428,8 @@ view after the edit and counts real process starts and hello calls.
   say. Build and publish set it, and Serve leaves it off.
   `Runtime::with_serve_edit_plans` gives the head runtime of Serve its plan record owner and the shared weak
   reference to its latest render input keys. A base runtime never gets
-  either. `Runtime::with_stylesheet_watching` turns on physical stylesheet watch
-  mapping for a runtime without a `BaseSide`. Serve calls it for its working
+  either. `Runtime::with_stylesheet_watching` turns on physical watch
+  mapping of stylesheet and module inputs for a runtime without a `BaseSide`. Serve calls it for its working
   side. `Runtime::with_document_store` gives Serve its render store.
 - [`src/runtime_base.rs`](./src/runtime_base.rs) defines `Runtime::for_base`,
   which builds the runtime of one base preparation. It shares the services
@@ -718,15 +726,20 @@ view after the edit and counts real process starts and hello calls.
   `RecordingTree`, the source tree of one compilation, which keeps each read
   digest and projection. It also defines `Capture`, the stamp entries and the
   read evidence that the tree returns.
-- [`src/stylesheet_watch.rs`](./src/stylesheet_watch.rs) maps the logical
-  paths that a record captured to the exact lexical, physical, and canonical
-  paths that Serve watches on the current side. It returns `WatchInputs`,
+- [`src/watch_mapping.rs`](./src/watch_mapping.rs) maps the logical
+  paths that a stylesheet record or a bundle captured to the exact lexical,
+  physical, and canonical paths that Serve watches on the current side. It returns `WatchInputs`,
   which also holds the admitting folder of each dependency candidate.
   `SideInputs::watch_candidates` lists the candidates of one path, and
   [`watch_candidate::optional`](./src/watch_candidate.rs) ignores a failed
-  projection, but it still returns a cancellation. Each delivery, also a
-  cache hit, reaches it through `CapturingCompiler::watch_files`. Without
+  projection, but it still returns a cancellation. Each stylesheet delivery,
+  also a cache hit, reaches it through `CapturingCompiler::watch_files`. Without
   watch mapping, that method returns no paths.
+- [`src/bundle_watch.rs`](./src/bundle_watch.rs) gives the resolution files
+  and directories of each bundle delivery to that mapping. Without watch
+  mapping, it keeps the logical names.
+  [`ListedProjections`](./src/listed_projections.rs) answers its projections
+  from one listing of each directory.
 - [`src/input_stamp.rs`](./src/input_stamp.rs) defines `InputStamp`, the
   recorded input results that `InputStamp::matches` checks again before a
   record is reused. It checks a preview selection as a file and a Storybook
