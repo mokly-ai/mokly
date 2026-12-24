@@ -31,7 +31,7 @@ clients that the server enforces. OAuth client registrations
 server's side.
 `mokly-desktop` may ask for every scope, because the desktop app is the whole
 product. Decision: Mokly's own clients in a list, apart from the outside
-apps, because only they may hold more than the two read scopes. Rejected: the
+apps, because only they may hold more than the three read scopes. Rejected: the
 CLI only.
 
 ## Discovery

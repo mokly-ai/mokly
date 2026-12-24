@@ -23,7 +23,7 @@ import {
 const page = "app/account/oauth-authorize/outside";
 
 /** What every outside approval says an app may do. */
-const access = ["Projects: read", "Publications: read"];
+const access = ["Projects: read", "Publications: read", "Reviews: read"];
 
 /** The controls of a confirmation, Allow first. */
 const confirm = [
@@ -37,7 +37,7 @@ function warnings(html: string): number {
   return html.split('data-testid="firna-badge-warning"').length - 1;
 }
 
-test("an outside app's approval names the app, where its access goes and the two reads", () => {
+test("an outside app's approval names the app, where its access goes and the three reads", () => {
   const signedIn = "Signed in as " + onboarding.email;
   for (const [state, title, rows, badged] of [
     [
@@ -114,7 +114,7 @@ test("before the server names the app, the page waits in its own layout with eve
       [["Loading your account…", "visible"]],
       where,
     );
-    // The name and the domain are not known yet; the two reads are.
+    // The name and the domain are not known yet; the three reads are.
     assert.deepEqual(
       facts(drawing).map(([term]) => term),
       ["App", "Sends access to", "Access"],

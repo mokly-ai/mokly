@@ -159,8 +159,8 @@ the folder that `outside` owns:
 `app/account/oauth-authorize/outside` draws **Connect Capy**, "Signed in as"
 with the reader's email, then the ruled facts **App**, the name with a **Not
 verified** badge, **Sends access to**, `capy.ai`, and **Access**, "Projects:
-read" and "Publications: read", then **Allow**, **Use another account** and a
-quiet **Cancel**, with no notice and no checkbox. Its `verified` variant
+read", "Publications: read" and "Reviews: read", then **Allow**, **Use another
+account** and a quiet **Cancel**, with no notice and no checkbox. Its `verified` variant
 draws Claude, which Mokly has checked: no badge, and no **App** fact, because
 the title already names it. Capy's and Claude's redirects answer in the
 browser, so **Allow** and **Cancel** carry no glyph, and no done state

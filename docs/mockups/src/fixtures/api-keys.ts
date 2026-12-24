@@ -114,13 +114,14 @@ export const clients = { cli: "Mokly CLI", desktop: "Mokly app" } as const;
 export const devices = { laptop: "cal-macbook", server: "build-box" } as const;
 
 /**
- * What an outside app may hold: reading projects and publications. The server
- * drops every other scope that such an app asks for, so its approval and its
- * row always say these two.
+ * What an outside app may hold: reading projects, publications and reviews. The
+ * server drops every other scope that such an app asks for. The drawn apps hold
+ * all three, so their approvals and their rows say these.
  */
 export const outsideScopes = [
   "projects:read",
   "publications:read",
+  "reviews:read",
 ] as const satisfies readonly Scope[];
 
 /**

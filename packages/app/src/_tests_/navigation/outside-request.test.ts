@@ -74,27 +74,27 @@ test("the page opens only the redirects that an outside app may use", () => {
     );
 });
 
-test("an outside app gets the read scopes that it names, or both", () => {
-  const both = "projects:read publications:read";
+test("an outside app gets the read scopes that it names, or all three", () => {
+  const all = "projects:read publications:read reviews:read";
   const cases: [string, Record<string, string | readonly string[]>, string][] =
     [
-      ["no scope", {}, both],
-      ["an empty scope", { scope: "" }, both],
-      ["one of the two", { scope: "publications:read" }, "publications:read"],
+      ["no scope", {}, all],
+      ["an empty scope", { scope: "" }, all],
+      ["one of the three", { scope: "reviews:read" }, "reviews:read"],
       [
-        "more than the two",
+        "more than the three",
         { scope: "publish projects:read x" },
         "projects:read",
       ],
       ["only others", { scope: "publish offline_access" }, "invalid_scope"],
-      ["the endpoint", { resource: api + "/mcp" }, both],
+      ["the endpoint", { resource: api + "/mcp" }, all],
       ["another resource", { resource: api }, "invalid_target"],
       [
         "a repeated resource",
         { resource: [api + "/mcp", api + "/mcp"] },
         "invalid_request",
       ],
-      ["a repeated device label", { device_label: ["a", "b"] }, both],
+      ["a repeated device label", { device_label: ["a", "b"] }, all],
       ["a short challenge", { code_challenge: "short" }, "invalid_request"],
       [
         "a token response",

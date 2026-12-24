@@ -20,4 +20,8 @@ pub const REFUSED_OAUTH_REDIRECT_SCHEMES_JSON: &str =
 pub const MCP_RESOURCE_PATH: &str = "/mcp";
 
 /// The only scopes that an outside client can get, in protocol order.
-pub const MCP_OAUTH_SCOPES: [Scope; 2] = [Scope::ProjectsRead, Scope::PublicationsRead];
+pub const MCP_OAUTH_SCOPES: [Scope; 3] = [
+    Scope::ProjectsRead,
+    Scope::PublicationsRead,
+    Scope::ReviewsRead,
+];

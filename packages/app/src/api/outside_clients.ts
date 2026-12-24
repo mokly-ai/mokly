@@ -17,6 +17,7 @@ export const outsideWords = {
 export const outsideScopes: readonly Scope[] = [
   "projects:read",
   "publications:read",
+  "reviews:read",
 ];
 
 /** The one resource that an outside app may name: the MCP endpoint. */

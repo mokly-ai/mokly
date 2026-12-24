@@ -104,10 +104,10 @@ The [authorization request](./oauth-server.md#authorization-request) of an
 outside app differs in these points:
 
 - `redirect_uri` is required.
-- `scope` is optional. An outside app can hold `projects:read` and
-  `publications:read` only. The server drops every other scope that the app asks
-  for, and grants both when the request names no scope. A request that names
-  only other scopes gets `invalid_scope`.
+- `scope` is optional. An outside app can hold `projects:read`,
+  `publications:read` and `reviews:read` only. The server drops every other
+  scope that the app asks for, and grants all three when the request names no
+  scope. A request that names only other scopes gets `invalid_scope`.
 - `resource` may name the [endpoint](#resource).
 - The approval carries `client_name`, the name that the page showed. The API
   refuses it when the app now gives another name, and the page then reads the
@@ -128,7 +128,7 @@ The resource of the endpoint is its address, `/mcp` on the API origin.
 `getMcpResourceMetadata`, answers the metadata of
 [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) and needs no credential:
 `resource`, `authorization_servers` with the issuer, `scopes_supported` with the
-two scopes, `bearer_methods_supported` with `header`, and `resource_name`
+three scopes, `bearer_methods_supported` with `header`, and `resource_name`
 `Mokly`.
 
 A login of an outside app always names the endpoint as its resource, also when

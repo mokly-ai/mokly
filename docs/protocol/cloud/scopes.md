@@ -12,7 +12,7 @@ the OAuth logins and the API keys use the same scopes. Rejected: logins for
 one project, logins for every project with `publish` only, and account scopes
 without one shared system. Decision: the desktop app becomes a known OAuth
 client, and the web app keeps its cookie. Rejected: tokens in the web app too,
-because page scripts could read them. An outside app holds two read scopes at
+because page scripts could read them. An outside app holds three read scopes at
 most, for the [MCP endpoint](./mcp-endpoint.md) alone.
 
 ## Scope List
@@ -62,7 +62,7 @@ project key names its Projects area `Project`, because it reads one project.
 | -------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Browser session                                          | Its user                              | Every scope                                                                               |
 | OAuth login                                              | Its user                              | The scopes that the person approved, within the scopes of its client                      |
-| OAuth login of an [outside app](./oauth-outside-apps.md) | Its user, on the MCP endpoint only    | At most `projects:read` and `publications:read`                                           |
+| OAuth login of an [outside app](./oauth-outside-apps.md) | Its user, on the MCP endpoint only    | At most `projects:read`, `publications:read` and `reviews:read`                           |
 | Personal API key                                         | Its user, within its list of projects | The scopes chosen at creation, never `keys:write`                                         |
 | Project API key                                          | Its project                           | At most `publish`, `publications:read`, `projects:read`, `builds:read` and `builds:write` |
 

@@ -89,8 +89,8 @@ function outsideFacts(
 
 /**
  * The facts while the page waits: the server answers the app's name and where
- * it sends the access only after the session read, so those two hold bars. An
- * outside app holds the two read scopes whatever it asks, so Access is known.
+ * it sends the access only after the session read, so those two hold bars. The
+ * address of the page names the scopes, so Access is known.
  */
 const waitingFacts = [
   factPlaceholder("App", "6em"),
