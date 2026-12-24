@@ -17,7 +17,7 @@ fn node(identity: &str, lexical_kind: FileKind, kind: FileKind) -> Node {
 }
 
 #[test]
-fn a_listing_answers_for_regular_files_and_each_other_path_is_projected() {
+fn a_listing_answers_for_later_regular_files_and_each_other_path_is_projected() {
     let source = Unimock::new((
         SourceTreeMock::project
             .each_call(matching!(_))
@@ -31,6 +31,11 @@ fn a_listing_answers_for_regular_files_and_each_other_path_is_projected() {
                     "/repo/linked/link.js" => Some(node(
                         "/deps/store/link.js",
                         FileKind::Symlink,
+                        FileKind::File,
+                    )),
+                    "/repo/linked/first.js" => Some(node(
+                        "/deps/library/first.js",
+                        FileKind::File,
                         FileKind::File,
                     )),
                     "/repo/linked/missing.js" => None,
@@ -52,6 +57,14 @@ fn a_listing_answers_for_regular_files_and_each_other_path_is_projected() {
     ));
     let tree = ListedProjections::new(Arc::new(source));
     for (path, expected) in [
+        (
+            "/repo/linked/first.js",
+            Some(node(
+                "/deps/library/first.js",
+                FileKind::File,
+                FileKind::File,
+            )),
+        ),
         (
             "/repo/linked/index.js",
             Some(node(

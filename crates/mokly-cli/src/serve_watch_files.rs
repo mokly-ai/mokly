@@ -13,6 +13,7 @@ use mokly_watch::observer::Observer;
 use mokly_watch::plan::Plan;
 
 use crate::serve_watch::watch_result;
+use crate::serve_watch_plan::Coverage;
 
 /// The kernel stamps writes from a coarse clock, so a change this close before the start
 /// still counts.
@@ -56,16 +57,18 @@ impl Observers for NativeObservers {
     }
 }
 
-/// A change event for each regular file among `paths` modified after `started`, up to now.
-/// An alias of another exact file of `plan` gives none, because that file reports the change.
+/// A change event for each unobserved regular file modified after `started`, up to now. An
+/// alias gives none when its real file is observed or checked here too, and reports the change.
 pub(super) fn changed(
-    paths: &[PathBuf],
+    coverage: &Coverage<'_>,
     started: SystemTime,
     files: &dyn Observers,
-    plan: &Plan,
 ) -> Vec<mokly_watch::error::Result<Event>> {
     let now = files.now();
-    paths
+    let reported =
+        |file: &Path| coverage.observed.contains(file) || coverage.unobserved.contains(file);
+    coverage
+        .unobserved
         .iter()
         .filter(|path| {
             files
@@ -75,11 +78,11 @@ pub(super) fn changed(
         .filter(|path| {
             files
                 .identity(path)
-                .is_none_or(|file| file == **path || !plan.exact.contains_key(&file))
+                .is_none_or(|file| file == **path || !reported(&file))
         })
         .map(|path| {
             Ok(Event {
-                path: path.clone(),
+                path: path.to_path_buf(),
                 kind: Kind::File,
             })
         })

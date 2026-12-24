@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
@@ -95,6 +95,14 @@ impl<'a> PlanInputs<'a> {
     }
 }
 
+/// The paths of a plan, split by what the watcher of a preparation can report.
+pub(super) struct Coverage<'a> {
+    /// Exact files whose change gives an event.
+    pub(super) observed: BTreeSet<&'a Path>,
+    /// Targets other than roots, whose change shows only in their modification times.
+    pub(super) unobserved: BTreeSet<&'a Path>,
+}
+
 /// A watch plan with the inputs that it derives from and its targets.
 pub(super) struct PlanRecord {
     inputs: PlanInputs<'static>,
@@ -150,13 +158,24 @@ impl PlanRecord {
         }
     }
 
-    /// Targets of the plan other than roots whose directory `active` does not watch.
-    pub(super) fn unobserved(&self, active: &dyn Observer) -> Vec<PathBuf> {
-        self.targets
-            .iter()
-            .filter(|path| !self.plan.roots.contains(*path))
-            .filter(|path| path.parent().is_none_or(|parent| !active.observes(parent)))
-            .cloned()
-            .collect()
+    /// What `active` can report of the plan, before it takes over the targets of the plan.
+    pub(super) fn coverage(&self, active: &dyn Observer) -> Coverage<'_> {
+        let observed = |path: &&Path| path.parent().is_some_and(|parent| active.observes(parent));
+        Coverage {
+            observed: self
+                .plan
+                .exact
+                .keys()
+                .map(PathBuf::as_path)
+                .filter(observed)
+                .collect(),
+            unobserved: self
+                .targets
+                .iter()
+                .filter(|path| !self.plan.roots.contains(*path))
+                .map(PathBuf::as_path)
+                .filter(|path| !observed(path))
+                .collect(),
+        }
     }
 }

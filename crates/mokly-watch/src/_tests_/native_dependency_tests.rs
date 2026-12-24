@@ -74,10 +74,14 @@ fn plan() -> Plan {
             path("/shared/install"),
         ),
         ("/shared/mokly/base/cache.css".into(), path("/shared/mokly")),
+        (
+            "/nested/node_modules/pkg/lib".into(),
+            path("/nested/node_modules"),
+        ),
     ]);
     plan.resolution(
         &files,
-        &BTreeMap::new(),
+        &BTreeMap::from([("/nested/node_modules/pkg/lib".into(), BTreeSet::new())]),
         &roots,
         Some(&path("/cache")),
         Some(&path("/shared/mokly")),
@@ -122,6 +126,7 @@ fn external_registrations_are_confined_per_input_and_refresh_changed_boundaries(
             "/deps/node_modules/theme",
             "/nested/node_modules",
             "/nested/node_modules/pkg",
+            "/nested/node_modules/pkg/lib",
             "/shared/install",
             "/shared/install/theme",
         ])

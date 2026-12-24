@@ -121,32 +121,46 @@ fn files_changed_from_the_margin_before_the_start_until_now_replay_once() {
 }
 
 #[test]
-fn an_unobserved_alias_replays_only_when_its_real_file_is_no_watch_input() {
-    for (watched, replays) in [(true, vec![]), (false, vec![changed()])] {
+fn an_unobserved_alias_replays_unless_its_real_file_reports_the_change() {
+    for (real, watched, replays) in [
+        ("/repo/lib/new.ts", true, vec![]),
+        ("/repo/lib/new.ts", false, vec![changed()]),
+        ("/repo/specs/pruned/new.ts", true, vec![changed()]),
+    ] {
         let events = Arc::new(Mutex::new(Vec::new()));
-        let replace = ObserverMock::replace
-            .next_call(matching!(_))
-            .returns(Ok(()));
-        let observer = Arc::new(if watched {
-            Unimock::new((observes(), replace))
+        let clauses = (
+            ObserverMock::observes
+                .each_call(matching!(_))
+                .answers(&|_, directory| {
+                    ![Path::new("/repo/src"), Path::new("/repo/specs/pruned")].contains(&directory)
+                }),
+            ObserverMock::replace
+                .next_call(matching!(_))
+                .returns(Ok(())),
+        );
+        let observer = Arc::new(if replays.is_empty() {
+            Unimock::new(clauses)
         } else {
-            Unimock::new((observes(), replace, replayed(events.clone())))
+            Unimock::new((clauses, replayed(events.clone())))
         });
         let factory = Unimock::new((
             clock(at(100), at(110)),
             modified(Some(at(105))),
-            identity("/repo/lib/new.ts"),
+            identity(real),
         ));
         let watch = watch(observer, factory);
         watch.begin();
         let mut catalogue = catalogue();
         if watched {
-            catalogue.model.sources.push("lib/new.ts".into());
+            catalogue
+                .model
+                .sources
+                .push(real.trim_start_matches("/repo/").into());
         }
         watch
             .candidate(&prepared("specs", generation_of(catalogue)))
             .unwrap();
-        assert_eq!(*events.lock().unwrap(), replays, "watched={watched}");
+        assert_eq!(*events.lock().unwrap(), replays, "{real} watched={watched}");
     }
 }
 

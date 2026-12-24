@@ -1,5 +1,5 @@
 //! One delivery projects many files of a few directories, so one listing of a directory
-//! answers for each of its children that is no link.
+//! answers for each of its later children that is no link.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -14,11 +14,18 @@ struct Listing {
     children: BTreeMap<String, FileKind>,
 }
 
+/// A directory of which one child is asked for gets no listing, because it can hold many
+/// unrelated entries, such as the parent of an installation.
+enum Directory {
+    AskedOnce,
+    Listed(Option<Arc<Listing>>),
+}
+
 /// Projections of `source` that hold for one delivery only.
 pub(crate) struct ListedProjections {
     source: Arc<dyn SourceTree>,
     nodes: Mutex<BTreeMap<PathBuf, Option<Node>>>,
-    listings: Mutex<BTreeMap<PathBuf, Option<Arc<Listing>>>>,
+    directories: Mutex<BTreeMap<PathBuf, Directory>>,
 }
 
 impl ListedProjections {
@@ -26,22 +33,28 @@ impl ListedProjections {
         Self {
             source,
             nodes: Mutex::default(),
-            listings: Mutex::default(),
+            directories: Mutex::default(),
         }
     }
 
     /// A directory that cannot be projected or listed gives no listing.
     fn listing(&self, directory: &Path) -> Option<Arc<Listing>> {
-        let mut listings = self
-            .listings
+        let mut directories = self
+            .directories
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        if let Some(listing) = listings.get(directory) {
-            return listing.clone();
+        match directories.get(directory) {
+            Some(Directory::Listed(listing)) => listing.clone(),
+            Some(Directory::AskedOnce) => {
+                let listing = self.list(directory).map(Arc::new);
+                directories.insert(directory.into(), Directory::Listed(listing.clone()));
+                listing
+            }
+            None => {
+                directories.insert(directory.into(), Directory::AskedOnce);
+                None
+            }
         }
-        let listing = self.list(directory).map(Arc::new);
-        listings.insert(directory.into(), listing.clone());
-        listing
     }
 
     fn list(&self, directory: &Path) -> Option<Listing> {
@@ -73,14 +86,14 @@ impl ListedProjections {
 
 impl SourceTree for ListedProjections {
     fn project(&self, path: &Path) -> Result<Option<Node>> {
-        if let Some(node) = self.listed(path) {
-            return Ok(Some(node));
-        }
         let mut nodes = self.nodes.lock().unwrap_or_else(|error| error.into_inner());
         if let Some(node) = nodes.get(path) {
             return Ok(node.clone());
         }
-        let node = self.source.project(path)?;
+        let node = match self.listed(path) {
+            Some(node) => Some(node),
+            None => self.source.project(path)?,
+        };
         nodes.insert(path.into(), node.clone());
         Ok(node)
     }

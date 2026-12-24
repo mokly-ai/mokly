@@ -28,7 +28,7 @@ pub struct Plan {
     /// Effective recursive roots, including empty PostCSS directories.
     pub roots: BTreeSet<PathBuf>,
     pub(crate) dependency_roots: BTreeMap<PathBuf, PathBuf>,
-    resolution_directories: BTreeMap<PathBuf, BTreeSet<String>>,
+    pub(crate) resolution_directories: BTreeMap<PathBuf, BTreeSet<String>>,
     root_index: HashSet<PathBuf>,
     waypoints: HashSet<PathBuf>,
     source_roots: Vec<(PathBuf, GlobSet, bool)>,
@@ -86,6 +86,11 @@ impl Plan {
             self.dependency_roots
                 .entry(path.clone())
                 .or_insert_with(|| root.clone());
+        }
+        for (path, names) in &previous.resolution_directories {
+            self.resolution_directories
+                .entry(path.clone())
+                .or_insert_with(|| names.clone());
         }
     }
 
