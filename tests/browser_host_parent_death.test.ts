@@ -52,6 +52,8 @@ export const home=defineScreen({path:'home',title:'Home',description:'',render:(
         await setImmediate();
       }
       assert.deepEqual(running(sidecars), []);
+      // The chain exits by itself; an interrupt during its exit would end it by signal.
+      await host.exited(AbortSignal.timeout(10_000));
     } finally {
       try {
         if (killed)
