@@ -16,6 +16,7 @@ import test from "node:test";
 import { CHANGELOG_DIFFERENCES } from "./design-site-parity-changelog";
 import { CHROME_DIFFERENCES } from "./design-site-parity-chrome";
 import { DOCS_DIFFERENCES } from "./design-site-parity-docs";
+import { GALLERY_DIFFERENCES } from "./design-site-parity-gallery";
 import { HOME_DIFFERENCES } from "./design-site-parity-home";
 import { PRICING_DIFFERENCES } from "./design-site-parity-pricing";
 import {
@@ -42,6 +43,7 @@ const INTENTIONAL: Readonly<Record<string, string>> = {
   ...HOME_DIFFERENCES,
   ...DOCS_DIFFERENCES,
   ...CHANGELOG_DIFFERENCES,
+  ...GALLERY_DIFFERENCES,
   ...PRICING_DIFFERENCES,
 };
 

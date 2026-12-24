@@ -1,7 +1,8 @@
 ---
 /**
- * Frame 01 Browse of the home: the module's copy beside the GitHub check
- * card on the desktop composition, then the labelled frame with the
+ * Frame 01 Browse of the home: the module's copy, with See real projects
+ * under it, which opens the gallery, beside the GitHub check card on the
+ * desktop composition, then the labelled frame with the
  * depicted Mokly viewer on the branch, and the prototype connector that
  * runs from View changes into the viewer's Changes filter. Below 1100px the
  * card stacks under the copy, and a phone stacks the copy, the card and the
@@ -18,6 +19,9 @@
  * `home-browse-connector.css`, the demo's in `home-browse-demo.css` and the
  * viewer's in the `home-viewer-*.css` sheets.
  */
+import { SITE_PATHS } from "../../navigation.js";
+import Button from "../Button.astro";
+
 import CheckCard from "./CheckCard.astro";
 import FitConnector from "./FitConnector.astro";
 import ModuleFrame from "./ModuleFrame.astro";
@@ -42,6 +46,9 @@ import "../../styles/home-browse-demo.css";
     Each branch and pull request publishes a catalogue built from your real
     components. Changes shows what moved, and the check on the pull request
     counts it.
+    <Button arrow href={SITE_PATHS.gallery} kind="secondary" slot="action">
+      See real projects
+    </Button>
   </ModuleText>
   <CheckCard />
   <ModuleFrame demo="browse" name="01 Browse">

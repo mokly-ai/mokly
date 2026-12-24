@@ -1,10 +1,15 @@
 /**
- * Frame 01 Browse: the copy beside the GitHub check card, then the depicted
- * viewer on the branch, and the prototype connector that runs from View
- * changes into the viewer's Changes filter. The connector's path follows
+ * Frame 01 Browse: the copy, with See real projects under it, beside the
+ * GitHub check card, then the depicted viewer on the branch, and the
+ * prototype connector that runs from View changes into the viewer's Changes
+ * filter. The connector's path follows
  * the rendered places of both ends on each composition; below 1440px the
  * desktop composition draws the connector that fits each width instead.
  */
+
+import { MockLink } from "@mokly/mokly";
+
+import { SITE_SCREENS } from "../parts/links.js";
 
 import { CheckCard } from "./check-card.js";
 import { FitConnector } from "./fit-lines.js";
@@ -26,8 +31,8 @@ const CONNECTOR: Record<
   "mobile" | "desktop",
   { end: Point; start: Point; turn: number }
 > = {
-  desktop: { end: { x: 175, y: 364 }, start: { x: 1003, y: 215 }, turn: 282 },
-  mobile: { end: { x: 255, y: 565 }, start: { x: 176, y: 441 }, turn: 483 },
+  desktop: { end: { x: 175, y: 434 }, start: { x: 1003, y: 281 }, turn: 352 },
+  mobile: { end: { x: 255, y: 635 }, start: { x: 176, y: 507 }, turn: 553 },
 };
 
 /** The connector from the check card into the viewer. */
@@ -62,6 +67,17 @@ export function BrowseModule({ viewport }: { viewport: "mobile" | "desktop" }) {
       id="browse"
     >
       <ModuleText
+        action={
+          <MockLink
+            className="site-button site-button--secondary"
+            to={SITE_SCREENS.gallery}
+          >
+            See real projects{" "}
+            <span aria-hidden="true" className="site-button-arrow">
+              &#8594;
+            </span>
+          </MockLink>
+        }
         headingId="browse-title"
         index="01"
         kicker="Browse"

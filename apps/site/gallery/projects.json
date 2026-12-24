@@ -1,0 +1,18 @@
+[
+  {
+    "workspace": "firna",
+    "project": "mokly",
+    "name": "Mokly",
+    "summary": "The design tool itself: the app, this website and the emails.",
+    "screen": "marketing-site/home",
+    "agreed": "2026-12-23"
+  },
+  {
+    "workspace": "firna",
+    "project": "conductive",
+    "name": "Conductive",
+    "summary": "A coding tool for the browser and the Mac, where agents work on their own branch.",
+    "screen": "app",
+    "agreed": "2026-12-23"
+  }
+]
