@@ -8,6 +8,7 @@ use mokly_css::rule_matching::{DocumentMatching, match_document};
 use mokly_css::rules::RuleDiff;
 use mokly_model::review_affected::ReviewSide;
 
+use crate::comparison_resources::Resources;
 use crate::css_documents::{self, CssDocument, RootDocument};
 use crate::error::Result;
 use crate::resource_memo::ResourceMemo;
@@ -33,13 +34,25 @@ impl<'a> DocumentCss<'a> {
     pub(crate) fn collect(
         memo: &'a dyn ResourceMemo,
         [before, after]: [RootDocument<'a>; 2],
-        aliases: &BTreeMap<String, String>,
+        resources: &Resources,
     ) -> Result<Self> {
         Ok(Self {
             memo,
             documents: [
-                css_documents::collect(memo, ReviewSide::Before, before, aliases)?,
-                css_documents::collect(memo, ReviewSide::After, after, &BTreeMap::new())?,
+                css_documents::collect(
+                    memo,
+                    ReviewSide::Before,
+                    before,
+                    &resources.before,
+                    &resources.aliases,
+                )?,
+                css_documents::collect(
+                    memo,
+                    ReviewSide::After,
+                    after,
+                    &resources.after,
+                    &BTreeMap::new(),
+                )?,
             ],
             readers: BTreeMap::new(),
         })

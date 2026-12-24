@@ -2,6 +2,7 @@
 #![warn(unreachable_pub)]
 
 pub mod compiler;
+pub mod delivery_record;
 pub mod dependencies;
 pub mod error;
 pub mod import_names;

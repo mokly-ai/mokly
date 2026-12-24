@@ -1,6 +1,6 @@
 //! Evicted stylesheet results replay the sources captured before definition evaluation.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -93,6 +93,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                             peers: BTreeMap::new(),
                             storybook_react: Default::default(),
                             storybook_previews: Default::default(),
+                            root_modules: Default::default(),
                             inputs: BTreeMap::new(),
                             metadata_inputs: BTreeMap::new(),
                             input_directories: BTreeMap::new(),
@@ -175,7 +176,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
     let root = StylesheetRoot {
         path: "renderer.tsx".into(),
         stylesheets: vec!["main.css".into()],
-        excluded: BTreeSet::new(),
+        excluded: Default::default(),
         vite_folder: None,
         local_css: false,
         postcss: None,

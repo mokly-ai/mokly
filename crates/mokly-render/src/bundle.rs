@@ -12,11 +12,12 @@ use mokly_model::material::digest;
 use mokly_model::storybook::StorybookEntry;
 use mokly_sidecar::compiled::ReuseEvidence;
 use mokly_sidecar::definitions::Definitions;
-use mokly_sidecar::methods::{BundleCapture, Call, CssModules, Describe};
+use mokly_sidecar::methods::{Bundle, BundleCapture, Call, CssModules, Describe};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
 
 use crate::bundle_styles::ModuleGraph;
 use crate::error::{RenderError, Result};
+use crate::graph_names::GraphNames;
 use crate::input_stamp::InputStamp;
 use crate::leases::{BundleLease, ContextLease};
 use crate::postcss_owners::PostcssOwners;
@@ -40,6 +41,7 @@ pub(crate) struct BundleState {
     pub(crate) definitions: Definitions,
     pub(crate) modules: BTreeMap<String, Vec<String>>,
     pub(crate) value_imports: BTreeMap<String, BTreeSet<String>>,
+    pub(crate) root_modules: BTreeMap<String, String>,
     pub(crate) folder_graphs: Arc<[JavaScriptFolderGraph]>,
     pub(crate) plugin_sources: Vec<String>,
     pub(crate) package_imports: BTreeSet<String>,
@@ -94,23 +96,25 @@ pub(crate) fn describe(
     let compiler = attempt.compiler;
     let context = attempt.context;
     let story_folders = config.storybook_folders(files);
-    let story_previews =
-        |selected, modules| bundle_attempt::story_previews(selected, modules, &story_folders);
-    let renderers =
-        |selected, graphs| RendererRoots::new(config, files, selected, graphs, &BTreeSet::new());
-    let owners = |selected| PostcssOwners::new(config, files, selected);
+    let prepare_styles = |params: &Bundle, modules, values, names: GraphNames<'_>| {
+        bundle_styles::prepare(
+            compiler.as_ref(),
+            ModuleGraph::new(modules, values),
+            names.graphs,
+            params,
+            &RendererRoots::new(config, files, names, &BTreeSet::new())?,
+            &bundle_attempt::story_previews(names.previews, modules, &story_folders),
+            &PostcssOwners::new(config, files, names),
+        )
+    };
     let mut prepared_maps = None;
     if let Some(previous) = candidates.first() {
-        let selected = &previous.render.storybook_previews;
-        let maps = bundle_styles::prepare(
-            compiler.as_ref(),
-            ModuleGraph::new(&previous.modules, &previous.value_imports),
-            &previous.folder_graphs,
-            &params,
-            &renderers(selected, &previous.folder_graphs),
-            &story_previews(selected, &previous.modules),
-            &owners(selected),
-        )?;
+        let names = GraphNames {
+            previews: &previous.render.storybook_previews,
+            roots: &previous.root_modules,
+            graphs: &previous.folder_graphs,
+        };
+        let maps = prepare_styles(&params, &previous.modules, &previous.value_imports, names)?;
         let digest = maps.fingerprint();
         if let Some(existing) = candidates
             .iter()
@@ -146,16 +150,13 @@ pub(crate) fn describe(
     let maps = match prepared_maps {
         Some(maps) => maps,
         None => {
-            let selected = bundle_attempt::selected_previews(&result);
-            bundle_styles::prepare(
-                compiler.as_ref(),
-                ModuleGraph::new(&modules, &bundle_attempt::value_imports(&result.modules)),
-                &folder_graphs,
-                &params,
-                &renderers(&selected, &folder_graphs),
-                &story_previews(&selected, &modules),
-                &owners(&selected),
-            )?
+            let names = GraphNames {
+                previews: &bundle_attempt::selected_previews(&result),
+                roots: &result.compiled.root_modules,
+                graphs: &folder_graphs,
+            };
+            let values = bundle_attempt::value_imports(&result.modules);
+            prepare_styles(&params, &modules, &values, names)?
         }
     };
     let class_maps_digest = maps.fingerprint();
@@ -239,6 +240,7 @@ pub(crate) fn describe(
         definitions,
         modules,
         value_imports: bundle_attempt::value_imports(&result.modules),
+        root_modules: result.compiled.root_modules.clone(),
         folder_graphs,
         plugin_sources: bundle_attempt::plugin_sources(&result),
         package_imports,
