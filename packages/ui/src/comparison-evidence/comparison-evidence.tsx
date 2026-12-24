@@ -1,8 +1,7 @@
 /**
- * The comparison facts in an entry's Details, in the designs' order: the
- * heading and the branch point, the outcome line of each compared frame, the
- * path of a moved entry's earlier side, one
- * sentence for each reason, a use case's changed steps, the saved variant and
+ * The comparison facts of an entry's Changes section, in the designs' order:
+ * the outcome line of each compared frame, the path of a moved entry's
+ * earlier side, one sentence for each reason, a use case's changed steps, the saved variant and
  * whether its saved props stayed the same, the changed and excluded
  * stylesheets, the paired prop values, the changed components that the entry
  * uses, the ignored content, the shared-component sentence, the changed saved
@@ -16,7 +15,6 @@ import type { DataAttribute } from "../data-attribute/data-attribute.js";
 import { MetadataCode, MetadataRow } from "../metadata-row/metadata-row.js";
 
 import {
-  ComparisonHeading,
   StylesheetDetails,
   type EvidenceExclusions,
   type EvidenceFiles,
@@ -58,12 +56,10 @@ export interface EvidenceReason {
 }
 
 export function ComparisonEvidence({
-  base,
   changedComponents = [],
   changedSteps = [],
   excluded,
   files,
-  hidden,
   ignored = [],
   inputChanges = [],
   mark,
@@ -75,8 +71,6 @@ export function ComparisonEvidence({
   savedVariant,
   sharedImpact,
 }: {
-  /** The name of the branch point, or empty when it is not known. */
-  base: string;
   /** The changed components that the entry uses. */
   changedComponents?: readonly EvidenceLink[] | undefined;
   /**
@@ -87,8 +81,6 @@ export function ComparisonEvidence({
   changedSteps?: readonly EvidenceLink[] | undefined;
   excluded?: EvidenceExclusions | undefined;
   files?: EvidenceFiles | undefined;
-  /** Hides the section, which then holds nothing, until facts are known. */
-  hidden?: boolean | undefined;
   /** The ids of the content that the comparison ignored. */
   ignored?: readonly string[] | undefined;
   inputChanges?: readonly EvidenceInputChange[] | undefined;
@@ -115,96 +107,87 @@ export function ComparisonEvidence({
   sharedImpact?: string | undefined;
 }) {
   return (
-    <section
-      className="mbk-comparison-evidence mbk-reset"
-      {...{ [mark]: "" }}
-      hidden={hidden}
-    >
-      {!hidden ? (
+    <section className="mbk-comparison-evidence mbk-reset" {...{ [mark]: "" }}>
+      {outcomes.length ? (
+        <ul
+          aria-label="Compared frames"
+          className="mbk-comparison-outcomes mbk-reset"
+        >
+          {outcomes.map((outcome) => (
+            <li className="mbk-reset" key={outcome}>
+              {outcome}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {/* String expressions keep the text nodes that Prettier would join. */}
+      {previousPath ? (
+        <p className="mbk-reset">
+          {"The previous version is at"}{" "}
+          <MetadataCode>{previousPath}</MetadataCode>
+          {", where it was before the move."}
+        </p>
+      ) : null}
+      {reasons.map((reason) => (
+        <p className="mbk-reset" key={reason.key}>
+          {reason.text}
+        </p>
+      ))}
+      {changedSteps.map((step) => (
+        <p className="mbk-reset" key={step.key}>
+          {"Changed step:"}{" "}
+          <a className="mbk-reset" href={step.href}>
+            {step.title}
+          </a>
+        </p>
+      ))}
+      {savedVariant ? (
+        <dl className="mbk-props mbk-reset">
+          <MetadataRow label="Saved variant" presentation="props">
+            {savedVariant.title}
+          </MetadataRow>
+          {savedVariant.savedPropsUnchanged ? (
+            <MetadataRow label="Saved props" presentation="props">
+              Unchanged
+            </MetadataRow>
+          ) : null}
+        </dl>
+      ) : null}
+      <StylesheetDetails excluded={excluded} files={files} />
+      {inputChanges.map((change) => (
+        <Fragment key={change.key}>
+          <h3 className="mbk-reset">
+            {change.title} · {change.instanceId} · {change.viewport}
+            {" ·"} {change.colorScheme}
+          </h3>
+          <p className="mbk-reset">Before</p>
+          <pre className="mbk-reset">{change.before}</pre>
+          <p className="mbk-reset">Current</p>
+          <pre className="mbk-reset">{change.after}</pre>
+        </Fragment>
+      ))}
+      {changedComponents.map((component) => (
+        <p className="mbk-reset" key={component.key}>
+          {"Changed component:"}{" "}
+          <a className="mbk-reset" href={component.href}>
+            {component.title}
+          </a>
+        </p>
+      ))}
+      {ignored.length ? (
+        <p className="mbk-reset">Excluded content: {ignored.join(", ")}.</p>
+      ) : null}
+      {sharedImpact ? <p className="mbk-reset">{sharedImpact}</p> : null}
+      {savedProps ? (
         <>
-          <ComparisonHeading base={base} />
-          {outcomes.length ? (
-            <ul
-              aria-label="Compared frames"
-              className="mbk-comparison-outcomes mbk-reset"
-            >
-              {outcomes.map((outcome) => (
-                <li className="mbk-reset" key={outcome}>
-                  {outcome}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {/* String expressions keep the text nodes that Prettier would join. */}
-          {previousPath ? (
-            <p className="mbk-reset">
-              {"The previous version is at"}{" "}
-              <MetadataCode>{previousPath}</MetadataCode>
-              {", where it was before the move."}
-            </p>
-          ) : null}
-          {reasons.map((reason) => (
-            <p className="mbk-reset" key={reason.key}>
-              {reason.text}
-            </p>
-          ))}
-          {changedSteps.map((step) => (
-            <p className="mbk-reset" key={step.key}>
-              {"Changed step:"}{" "}
-              <a className="mbk-reset" href={step.href}>
-                {step.title}
-              </a>
-            </p>
-          ))}
-          {savedVariant ? (
-            <dl className="mbk-props mbk-reset">
-              <MetadataRow label="Saved variant" presentation="props">
-                {savedVariant.title}
-              </MetadataRow>
-              {savedVariant.savedPropsUnchanged ? (
-                <MetadataRow label="Saved props" presentation="props">
-                  Unchanged
-                </MetadataRow>
-              ) : null}
-            </dl>
-          ) : null}
-          <StylesheetDetails excluded={excluded} files={files} />
-          {inputChanges.map((change) => (
-            <Fragment key={change.key}>
-              <h3 className="mbk-reset">
-                {change.title} · {change.instanceId} · {change.viewport}
-                {" ·"} {change.colorScheme}
-              </h3>
-              <p className="mbk-reset">Before</p>
-              <pre className="mbk-reset">{change.before}</pre>
-              <p className="mbk-reset">Current</p>
-              <pre className="mbk-reset">{change.after}</pre>
-            </Fragment>
-          ))}
-          {changedComponents.map((component) => (
-            <p className="mbk-reset" key={component.key}>
-              {"Changed component:"}{" "}
-              <a className="mbk-reset" href={component.href}>
-                {component.title}
-              </a>
-            </p>
-          ))}
-          {ignored.length ? (
-            <p className="mbk-reset">Excluded content: {ignored.join(", ")}.</p>
-          ) : null}
-          {sharedImpact ? <p className="mbk-reset">{sharedImpact}</p> : null}
-          {savedProps ? (
-            <>
-              <h3 className="mbk-reset">Saved props changed</h3>
-              <p className="mbk-reset">Before</p>
-              <pre className="mbk-reset">{savedProps.before}</pre>
-              <p className="mbk-reset">Current</p>
-              <pre className="mbk-reset">{savedProps.after}</pre>
-            </>
-          ) : null}
-          {noChanges ? <p className="mbk-reset">{noChanges}</p> : null}
+          <h3 className="mbk-reset">Saved props changed</h3>
+          <p className="mbk-reset">Before</p>
+          <pre className="mbk-reset">{savedProps.before}</pre>
+          <p className="mbk-reset">Current</p>
+          <pre className="mbk-reset">{savedProps.after}</pre>
         </>
       ) : null}
+      {noChanges ? <p className="mbk-reset">{noChanges}</p> : null}
     </section>
   );
 }

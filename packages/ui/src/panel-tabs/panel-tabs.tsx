@@ -8,7 +8,7 @@
  * can hold a ref of the selected tab's button, such as to move focus there.
  * In a static depiction that runs no script, the strip is a group named
  * `Panel` whose tabs are pictures of themselves, and the selected one is
- * current. Besides Browse, Inspect and Changes, the strip can list a host's
+ * current. Besides Browse and Inspect, the strip can list a host's
  * own tabs, each of whose bodies holds the host's content in a host slot.
  * Tabs that pass the strip's width scroll sideways with no scroll bar, under
  * a fade at each edge past which tabs stand, and never shrink or wrap. A tab
@@ -22,11 +22,11 @@ import type { KeyHints } from "../key-tooltip/key-tooltip.js";
 
 import { InteractiveTabs, StaticTabs } from "./strip-tabs.js";
 
-/** A tab of the right panel that the shell fills: Browse, Inspect or Changes. */
-export type PanelTab = "browse" | "changes" | "inspect";
+/** A tab of the right panel that the shell fills: Browse or Inspect. */
+export type PanelTab = "browse" | "inspect";
 
 /**
- * A tab that the strip can list: Browse, Inspect, Changes, or the id of a
+ * A tab that the strip can list: Browse, Inspect, or the id of a
  * tab that a host adds, whose body holds the host's content. A host's id is
  * free text, and the host gives each tab an id of its own.
  */
@@ -34,7 +34,7 @@ export type PanelStripTab = string;
 
 /**
  * One tab of the strip: its name and its label. `Id` is the type of the
- * strip's names: Browse, Inspect and Changes by default, or a host's union
+ * strip's names: Browse and Inspect by default, or a host's union
  * that adds the ids of its own tabs, such as `PanelTab | "notes"`.
  */
 export interface PanelTabItem<Id extends PanelStripTab = PanelTab> {
@@ -46,9 +46,9 @@ export interface PanelTabItem<Id extends PanelStripTab = PanelTab> {
 
 /**
  * The props of a strip whose tabs `Id` names, in the shape of the released
- * strip of Browse, Inspect and Changes. Each callback is a method, as in the
+ * strip of Browse and Inspect. Each callback is a method, as in the
  * released strip, so a released host's callback that takes only some of the
- * tabs still fits, such as an `onSelect` for only Browse and Changes.
+ * tabs still fits, such as an `onSelect` for only Browse.
  */
 interface PanelTabsProps<Id extends PanelStripTab = PanelTab> {
   /**
@@ -70,7 +70,7 @@ interface PanelTabsProps<Id extends PanelStripTab = PanelTab> {
   selectedRef?: Ref<HTMLButtonElement> | undefined;
   /** The id of each tab, which names the panel through `aria-labelledby`. */
   tabId(tab: Id): string;
-  /** The tabs in the strip's order, such as Browse, Inspect, Changes and the host's. */
+  /** The tabs in the strip's order, such as Browse, Inspect and the host's. */
   tabs: readonly PanelTabItem<Id>[];
 }
 
@@ -80,7 +80,7 @@ interface PanelTabsProps<Id extends PanelStripTab = PanelTab> {
 type Uninferred<T> = [T][T extends unknown ? 0 : never];
 
 /**
- * The props of a strip whose tabs `Id` names: Browse, Inspect and Changes,
+ * The props of a strip whose tabs `Id` names: Browse and Inspect,
  * or a host's union with its own tabs. `selected` and `tabs` set `Id`, and
  * the callbacks take no part in that choice, so a host's setter of its own
  * tab state fits `onSelect` as it is. Each callback is a function property,
@@ -100,14 +100,14 @@ type PanelStripProps<Id extends PanelStripTab> = Omit<
 };
 
 /**
- * The strip of the tabs that `Id` names: Browse, Inspect and Changes, or a
+ * The strip of the tabs that `Id` names: Browse and Inspect, or a
  * host's union with its own tabs, which `selected` and `tabs` set.
  */
 export function PanelTabs<Id extends PanelStripTab = PanelTab>(
   props: PanelStripProps<Id>,
 ): JSX.Element;
 /**
- * The strip of Browse, Inspect and Changes, with the callbacks of the
+ * The strip of Browse and Inspect, with the callbacks of the
  * released strip. As the last signature, it gives the props that
  * `ComponentProps<typeof PanelTabs>` reads.
  */

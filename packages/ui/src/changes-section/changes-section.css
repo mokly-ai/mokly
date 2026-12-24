@@ -1,0 +1,94 @@
+/* The Changes section of the Browse tab: the host's slot, the compare modes
+   and the comparison details, one under another. The section's padding,
+   hairline and heading are the panel's own. */
+.mbk-changes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* A host slot that its host's component leaves empty takes no space. The
+   rule places the container and never reaches into its content. */
+.mbk-changes > [data-mokly-slot="changesStart"]:empty {
+  display: none;
+}
+
+/* The fold's head: the chevron, the name in the quiet ink, and the count of
+   the changed files in a pill at the end. The whole head is the toggle. */
+.mbk-changes-fold-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border-radius: 7px;
+  color: var(--cv-text-secondary);
+  font-size: 12.5px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mbk-changes-fold-head::-webkit-details-marker {
+  display: none;
+}
+
+.mbk-changes-fold-head:hover {
+  background: var(--chrome-hover);
+  color: var(--cv-text);
+}
+
+.mbk-changes-fold-head:focus-visible {
+  box-shadow: var(--mbk-focus-glow);
+}
+
+/* The chevron points at a closed fold's body, and down into an open one. */
+.mbk-changes-fold-head > svg {
+  flex: none;
+  transform: rotate(-90deg);
+  transition: transform 120ms ease;
+}
+
+.mbk-changes-fold[open] > .mbk-changes-fold-head > svg {
+  transform: rotate(0deg);
+}
+
+.mbk-changes-fold[open] > .mbk-changes-fold-head {
+  margin-bottom: 6px;
+}
+
+.mbk-changes-fold-count {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--chrome-count-bg);
+  color: var(--chrome-ink-2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The evidence in the panel's type. A file's card keeps its own type and
+   spacing. The rules weigh at least two classes, so a container's rule for
+   its paragraphs and links, such as the inspector's, leaves them alone. */
+.mbk-changes-details .mbk-comparison-evidence > p,
+.mbk-changes-details .mbk-comparison-evidence .mbk-comparison-outcomes {
+  color: var(--cv-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* A moved entry's previous path reads in the Canvas mono. */
+.mbk-changes-details .mbk-comparison-evidence .mbk-code {
+  color: var(--cv-text);
+  font-family: var(--cv-mono);
+  font-size: 12px;
+}
+
+/* A link in the details, such as a changed component or a use case's
+   changed step, reads in the deep signal ink at its weight, without an
+   underline. */
+.mbk-changes-details .mbk-comparison-evidence a {
+  color: var(--cv-signal-deep);
+  font-weight: 560;
+  text-decoration: none;
+}
