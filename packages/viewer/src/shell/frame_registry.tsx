@@ -124,9 +124,13 @@ export class ShellFrameRegistry {
     this.elements = new ShellFrameElementController(
       () => this.inspectState.changed(),
       (session) => {
-        if (listFailed(this.elements.getState(session)))
-          this.elementGeometry.supersede([session]);
-        void this.elementGeometry.refresh([session]).catch(() => undefined);
+        const failed = listFailed(this.elements.getState(session));
+        if (failed) this.elementGeometry.supersede([session]);
+        // A refresh of no frame gives its notice at once, so that a retry
+        // cannot hide the failed list.
+        void this.elementGeometry
+          .refresh(failed ? [] : [session])
+          .catch(() => undefined);
       },
     );
   }

@@ -6,7 +6,7 @@
  */
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import { act } from "@testing-library/react";
 
@@ -33,6 +33,8 @@ const grown: ElementLayers = {
   ],
   places: [],
 };
+
+const visiblePin = [{ id: "pin", status: "visible", match: "exact" }];
 
 async function settleGeometry(): Promise<void> {
   await act(async () => {
@@ -117,21 +119,18 @@ test("a list that fails makes an element marker unavailable without a geometry e
   assert.deepEqual(host.errors, []);
 });
 
-test("a list that fails while a read runs makes an element marker unavailable before the read answers, and a list queued behind it measures the marker once", async (t) => {
+/** A host with a visible pin on the fixture's `main`, over the given lists. */
+async function pinnedHost(
+  t: TestContext,
+  later: readonly (() => Promise<ElementLayers>)[],
+) {
+  const lists = [async () => fixtureLayers, ...later];
   const measured: number[][] = [];
-  let answer = Promise.resolve();
-  const failing = deferred<ElementLayers>();
-  const queued = deferred<ElementLayers>();
-  const lists = [
-    async () => fixtureLayers,
-    () => failing.promise,
-    () => queued.promise,
-  ];
-  let list = 0;
-  const mounted = elementMount(() => lists[list++]!());
+  const answers: Promise<void>[] = [];
+  const mounted = elementMount(() => lists.shift()!());
   mounted.listElementBoundaries = async (elements) => {
     measured.push([...elements]);
-    await answer;
+    await answers.shift();
     return elements.map((element) => ({ element, boxes: [visibleBox] }));
   };
   const host = await elementHost(t, { mounted });
@@ -139,58 +138,74 @@ test("a list that fails while a read runs makes an element marker unavailable be
     { id: "pin", element: host.element, content: <span>pin</span> },
   ]);
   await settleGeometry();
+  assert.deepEqual(host.markerStates.at(-1), visiblePin);
+  measured.length = 0;
+  return { ...host, answers, lists, measured };
+}
+
+test("a list that fails while a read runs makes an element marker unavailable, and the queued list measures it once, both before the read answers", async (t) => {
+  const failing = deferred<ElementLayers>();
+  const queued = deferred<ElementLayers>();
+  const host = await pinnedHost(t, [
+    () => failing.promise,
+    () => queued.promise,
+  ]);
   const held = deferred<void>();
-  answer = held.promise;
+  host.answers.push(held.promise);
   host.emit({ type: "geometry" });
   await settleGeometry();
+  assert.deepEqual(host.measured, [[1]]);
   host.emit({ type: "layers" });
   // The page changes again while the list runs.
   host.emit({ type: "layers" });
-  measured.length = 0;
 
   failing.reject(new FrameError("invalid-message"));
   await settleGeometry();
-  await settleGeometry();
-  const failed = host.markerStates.at(-1);
-  held.resolve();
+  assert.equal(host.markerStates.at(-1)?.[0]?.status, "unavailable");
   queued.resolve(fixtureLayers);
   await settleGeometry();
   await settleGeometry();
-  assert.deepEqual(failed, [
-    { id: "pin", status: "unavailable", cause: "pending" },
-  ]);
-  assert.deepEqual(host.markerStates.at(-1), [
-    { id: "pin", status: "visible", match: "exact" },
-  ]);
-  assert.equal(list, 3);
-  assert.deepEqual(measured, [[1]]);
+  assert.deepEqual(host.markerStates.at(-1), visiblePin);
+  assert.deepEqual(host.measured, [[1], [1]]);
+
+  const settled = host.markerStates.length;
+  held.resolve();
+  await settleGeometry();
+  assert.equal(host.markerStates.length, settled);
+  assert.equal(host.lists.length, 0);
   assert.deepEqual(host.errors, []);
 });
 
-test("a read that starts while a list runs waits for it, and measures the marked element once", async (t) => {
-  const measured: number[][] = [];
-  const relisted = deferred<ElementLayers>();
-  const lists = [async () => fixtureLayers, () => relisted.promise];
-  let list = 0;
-  const mounted = elementMount(() => lists[list++]!());
-  mounted.listElementBoundaries = async (elements) => {
-    measured.push([...elements]);
-    return elements.map((element) => ({ element, boxes: [visibleBox] }));
-  };
-  const host = await elementHost(t, { mounted });
-  host.update([
-    { id: "pin", element: host.element, content: <span>pin</span> },
+test("a failed list makes an element marker unavailable also when a queued list succeeds before the next frame", async (t) => {
+  const failing = deferred<ElementLayers>();
+  const host = await pinnedHost(t, [
+    () => failing.promise,
+    async () => fixtureLayers,
   ]);
-  await settleGeometry();
+  const held = deferred<void>();
+  host.answers.push(held.promise);
   host.emit({ type: "layers" });
-  host.emit({ type: "geometry" });
-  await settleGeometry();
-  measured.length = 0;
-  relisted.resolve(grown);
+  host.emit({ type: "layers" });
+  failing.reject(new FrameError("invalid-message"));
   await settleGeometry();
   await settleGeometry();
-  assert.deepEqual(measured, [[1]]);
-  assert.deepEqual(host.markerStates.at(-1), [
-    { id: "pin", status: "visible", match: "exact" },
-  ]);
+  assert.equal(host.lists.length, 0);
+  assert.deepEqual(host.measured, [[1]]);
+  assert.equal(host.markerStates.at(-1)?.[0]?.status, "unavailable");
+  held.resolve();
+  await settleGeometry();
+  assert.deepEqual(host.markerStates.at(-1), visiblePin);
+});
+
+test("an element marker measures from its frame's last good list while a later list runs", async (t) => {
+  const later = deferred<ElementLayers>();
+  const host = await pinnedHost(t, [async () => grown, () => later.promise]);
+  host.emit({ type: "layers" });
+  // The page changes again while the list runs, and that list gets no answer.
+  host.emit({ type: "layers" });
+  await settleGeometry();
+  await settleGeometry();
+  assert.equal(host.lists.length, 0);
+  assert.deepEqual(host.measured, [[1]]);
+  assert.deepEqual(host.markerStates.at(-1), visiblePin);
 });
