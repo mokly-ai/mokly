@@ -1,2 +1,2 @@
-/** One screen of the project's canonical viewer route. */
+/** An earlier link to a screen, which the viewer moves to its `~` form. */
 export { default } from "../index";

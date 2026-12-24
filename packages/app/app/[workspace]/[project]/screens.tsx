@@ -1,2 +1,2 @@
-/** An address whose screen is missing, which opens the project's viewer. */
+/** An earlier link to a screen, which the viewer moves to its `~` form. */
 export { default } from "./index";

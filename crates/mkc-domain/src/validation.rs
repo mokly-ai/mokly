@@ -112,11 +112,26 @@ fn normalize_legacy_return_to(value: &str) -> Option<Cow<'_, str>> {
     strict_percent_decode(value, false)
 }
 
+/// The path to check. A branch name can hold `#` and `%`, which its address
+/// escapes, so there each of the two is plain data.
+fn checked_return_path(path: &str) -> Cow<'_, str> {
+    let parts: Vec<_> = path.splitn(5, '/').collect();
+    match parts[..] {
+        ["", first, second, "branches", branch] if !first.is_empty() && !second.is_empty() => {
+            // `%2523` is the name `%23`, so `%25` goes first.
+            let branch = branch.replace("%25", "_").replace("%23", "_");
+            Cow::Owned(format!("/{first}/{second}/branches/{branch}"))
+        }
+        _ => Cow::Borrowed(path),
+    }
+}
+
 fn safe_return_path(path: &str) -> bool {
-    if contains_encoded_path_delimiter(path) {
+    let path = checked_return_path(path);
+    if contains_encoded_path_delimiter(&path) {
         return false;
     }
-    let Some(path) = strict_percent_decode(path, false) else {
+    let Some(path) = strict_percent_decode(&path, false) else {
         return false;
     };
     let first_segment = path
