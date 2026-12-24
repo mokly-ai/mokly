@@ -5,6 +5,8 @@ import { jsonObject, parseEsbuildConfig } from "./config-json.js";
 import type { MetadataFact } from "./metadata-proof.js";
 import { parsePackageJson } from "./package-json.js";
 
+const manifestFields = ["type", "sideEffects", "main", "module"] as const;
+
 /** The fields of the nearest package.json that esbuild applies to a file. */
 interface Manifest {
   directory: string;
@@ -114,11 +116,12 @@ export class PackageScope {
     if (await regularFile(file)) {
       const json = parsePackageJson(
         await fs.readFile(file, "utf8"),
-        ["type", "sideEffects", "main", "module"],
+        manifestFields,
         true,
       );
       // esbuild uses the first value of a repeated field.
-      const field = (name: string): unknown => json.values(name)[0];
+      const field = (name: (typeof manifestFields)[number]): unknown =>
+        json.values(name)[0];
       return {
         directory,
         type: field("type"),

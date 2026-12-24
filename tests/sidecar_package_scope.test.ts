@@ -179,6 +179,8 @@ for (const [config, expected] of [
   ['{"compilerOptions":{},"compilerOptions":{"strict":true}}', false],
   ['{"compilerOptions":{}, // comment\n}', false],
   ['{"compilerOptions":{"strict":true,}, // comment\n}', true],
+  // Each of these characters ends a line comment for esbuild.
+  ['{// 1\r// 2\u2028// 3\u2029"compilerOptions":{"strict":true}\n}', true],
   ['{"compilerOptions":{}', true],
 ] as const)
   test(`a tsconfig counts its parse options: ${config}`, async (context) => {
@@ -192,10 +194,11 @@ for (const [config, expected] of [
 
 test("the module fallback check flags each index file that esbuild moves an import to", async (context) => {
   const root = await nativeRoot(context);
-  const shapes: Record<string, object> = {
+  const shapes: Record<string, object | string> = {
     "module-only": { module: "esm.js" },
     "empty-main": { main: "", module: "esm.js" },
     "null-main": { main: null, module: "esm.js" },
+    "repeated-main": '{"main":null,"main":"index.js","module":"esm.js"}',
     "missing-main": { main: "missing.js", module: "esm.js" },
     "main-and-module": { main: "index.js", module: "esm.js" },
     "empty-module": { main: "", module: "" },
@@ -204,7 +207,10 @@ test("the module fallback check flags each index file that esbuild moves an impo
   const names = Object.keys(shapes);
   for (const [name, manifest] of Object.entries(shapes)) {
     const directory = path.join(root, "node_modules", name);
-    await write(path.join(directory, "package.json"), JSON.stringify(manifest));
+    await write(
+      path.join(directory, "package.json"),
+      typeof manifest === "string" ? manifest : JSON.stringify(manifest),
+    );
     await write(path.join(directory, "index.js"), 'module.exports = "main";');
     await write(path.join(directory, "esm.js"), 'export default "module";');
   }
@@ -269,5 +275,10 @@ test("the module fallback check flags each index file that esbuild moves an impo
   const moved = names.filter((name) => native.get(name) !== callback.get(name));
   for (const name of moved)
     assert.equal(await scope.moduleFallback(native.get(name)!), true, name);
-  assert.deepEqual(moved, ["module-only", "empty-main", "null-main"]);
+  assert.deepEqual(moved, [
+    "module-only",
+    "empty-main",
+    "null-main",
+    "repeated-main",
+  ]);
 });

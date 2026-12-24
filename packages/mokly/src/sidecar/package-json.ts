@@ -38,7 +38,7 @@ function folderKeys(value: unknown, depth = 0): boolean {
 /** Validate package JSON, then retain strings and package maps without last-key-wins loss. */
 export function parsePackageJson(
   text: string,
-  fields: string[] = [],
+  fields: readonly string[] = [],
   allowNonObject = false,
 ): PackageJson {
   text = text.replace(/^\uFEFF/, "");
