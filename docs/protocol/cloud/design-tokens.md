@@ -187,6 +187,8 @@ forms of the panel, the dialog and its layer.
 Focus is a 2px solid `focus` outline with a 3px offset. Local links round it
 with `radius.tight`. A row that is one link draws it inside the row's frame,
 with the row's corners, because a panel clips its rows and the rows touch.
+The publication pill and the + joined to it draw the focus of the
+[Publication pill](./folio-viewer.md#compositions) instead.
 Forced-colors mode retains a system outline. The outline is never removed,
 except on a search whose keys move an active row, such as the [switcher's
 search](./viewer-chrome-switcher.md#search-and-keys). While a row is

@@ -217,9 +217,11 @@ test("a quiet Button on the muted surface hovers on the ink at 5% and presses on
     const quiet = quietOnMutedUiTheme(base);
     assert.deepEqual(quiet.colors, { ...base.colors, ...washes[scheme] });
     assert.deepEqual(
-      [quiet.fonts, quiet.radii, quiet.focusIndicator, quiet.scheme],
-      [base.fonts, base.radii, base.focusIndicator, base.scheme],
+      [quiet.fonts, quiet.radii, quiet.scheme],
+      [base.fonts, base.radii, base.scheme],
     );
+    // Its frame draws the focus, so the Button draws none.
+    assert.equal(quiet.focusIndicator, "none");
     // The pill's reference, phrase and short SHA stay readable on each wash.
     const roles = paletteColors(scheme);
     for (const wash of Object.values(washes[scheme]))

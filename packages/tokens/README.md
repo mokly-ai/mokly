@@ -86,11 +86,12 @@ badges. Product code draws no solid Firna badge because its dark fills cannot
 support the white label at 4.5:1.
 
 `quietOnMutedUiTheme(base: SharedUiTheme): SharedUiTheme` scopes a quiet
-Button that stands on the muted surface, such as the publication pill's. The
-plain hover and press washes are `soft` and `bg2`, which the mapping binds to
+Button that fills a frame on the muted surface, such as the publication
+pill's. The plain hover and press washes are `soft` and `bg2`, which the mapping binds to
 that same surface. The theme sets them to the base `ink` at 5% and at 7% over
 the base `soft`, mixed in sRGB, so a hover shows on the muted surface and
-muted text keeps 4.5:1 on the press wash. Other colors, fonts and radii stay
+muted text keeps 4.5:1 on the press wash. It sets `focusIndicator: "none"`, so
+the frame must draw the keyboard's focus. Other colors, fonts and radii stay
 unchanged.
 
 `sharedUiRadii` parses the pixel radius tokens as numbers. It maps `sm` from
@@ -139,7 +140,7 @@ table above aligned with the theme module. The catalogue policy test reads it.
 - `src/tokens.ts` — `tokens` imports Canvas values and font stacks, adds semantic accent names, and holds the token-owned tables.
 - `src/palettes.ts` — `DocumentPalette`, `documentPalettes` and `paletteColors` select default Canvas or paper surface roles.
 - `src/token-css.ts` — `cssVariables` flattens token trees, including people colors. `tokenCss` and `responsiveTokenCss` emit root tokens and the paper scope.
-- `src/shared-ui-theme.ts` — `sharedUiColors`, `sharedUiRadii`, `sharedUiThemes`, `paletteUiTheme`, `staticUiTheme` and `pillUiTheme` derive the Firna themes. `primaryActionUiTheme` keeps a primary Button's hover fill equal to its resting fill, and `quietOnMutedUiTheme` gives a quiet Button on the muted surface its hover and press washes.
+- `src/shared-ui-theme.ts` — `sharedUiColors`, `sharedUiRadii`, `sharedUiThemes`, `paletteUiTheme`, `staticUiTheme` and `pillUiTheme` derive the Firna themes. `primaryActionUiTheme` keeps a primary Button's hover fill equal to its resting fill, and `quietOnMutedUiTheme` gives a quiet Button in a frame on the muted surface its hover and press washes, and leaves its focus to the frame.
 
 ### Related Docs
 

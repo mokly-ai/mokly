@@ -77,6 +77,11 @@
   flex-wrap: nowrap;
   gap: var(--mk-space-2);
   min-width: 0;
+  /* The slot cuts what the bar has no room for, but not the focus glow of its
+     controls: the padding holds the glow, and the margin gives its room
+     back. */
+  margin: calc(-1 * var(--fo-bar-focus-glow));
+  padding: var(--fo-bar-focus-glow);
   overflow: hidden;
 }
 /* The centre's cap. The bar's two outer columns are equal, so the centre
@@ -184,6 +189,9 @@
 }
 .fo-top-grow {
   min-width: 0;
+  /* Room for the focus glow, as in the package bar's slot above. */
+  margin: calc(-1 * var(--fo-bar-focus-glow));
+  padding: var(--fo-bar-focus-glow);
   overflow: hidden;
 }
 .fo-top-trail {
@@ -237,7 +245,8 @@
     max-width: calc(
       100cqw - 2 * var(--fo-centre-room) -
         max(12px, var(--fo-window-inset, 0px)) -
-        max(12px, var(--fo-window-inset-end, 0px)) - 24px
+        max(12px, var(--fo-window-inset-end, 0px)) - 24px + 2 *
+        var(--fo-bar-focus-glow)
     );
   }
   .fo-viewer-screen:where(:not(:has(.fo-pill-join)))
@@ -276,7 +285,8 @@
     max-width: calc(
       100cqw - 2 * var(--fo-centre-room) -
         max(12px, var(--fo-window-inset, 0px)) -
-        max(12px, var(--fo-window-inset-end, 0px)) - 24px
+        max(12px, var(--fo-window-inset-end, 0px)) - 24px + 2 *
+        var(--fo-bar-focus-glow)
     );
   }
   .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-top-grow .fo-top-reference {

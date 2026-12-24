@@ -19,6 +19,8 @@
     var(--mk-color-border) 82%,
     var(--mk-color-border-strong)
   );
+  /* The width of the focus glow around a bar control's frame. */
+  --fo-bar-focus-glow: 3px;
 }
 
 /* The publication pill: a rounded frame on the muted surface with a hairline,
@@ -50,14 +52,49 @@
 [data-color-scheme] .fo-canvas-pill:not(.fo-canvas-pill-waiting) {
   -webkit-app-region: no-drag;
 }
-/* A hovering pointer darkens the whole pill: the Button's scoped theme draws
-   its hover and press washes, and the frame's hairline takes the divider's
-   stronger line. A waiting pill holds no control, so it takes no hover, and a
-   touch draws none. */
+/* The pill's frame and the frame of New branch's + draw the states of their
+   Button in their own shape, because a Button rounds each of its corners and
+   a joined frame squares two of them. A hovering pointer darkens the whole
+   frame: it takes the wash that the Button's scoped theme draws, and its
+   hairline takes the divider's stronger line. A press takes the deeper wash.
+   A waiting frame holds no control, so it takes no state, and a touch draws no
+   hover. */
 @media (hover: hover) {
-  [data-color-scheme] .fo-canvas-pill:not(.fo-canvas-pill-waiting):hover {
+  [data-color-scheme]
+    :is(
+      .fo-canvas-pill:not(.fo-canvas-pill-waiting),
+      .fo-new-branch-frame:not(.fo-new-branch-waiting)
+    ):hover {
     border-color: var(--fo-canvas-line-strong);
+    background: color-mix(
+      in srgb,
+      var(--mk-color-text) 5%,
+      var(--mk-color-surface-muted)
+    );
   }
+}
+[data-color-scheme]
+  :is(
+    .fo-canvas-pill:not(.fo-canvas-pill-waiting),
+    .fo-new-branch-frame:not(.fo-new-branch-waiting)
+  ):active {
+  background: color-mix(
+    in srgb,
+    var(--mk-color-text) 7%,
+    var(--mk-color-surface-muted)
+  );
+}
+/* The keyboard's focus turns the frame's hairline into the focus line, with a
+   glow around it. The Button's scoped theme draws no focus of its own, and
+   forced colors, which drop the glow, keep the browser's outline on it. */
+[data-color-scheme]
+  :is(
+    .fo-canvas-pill:not(.fo-canvas-pill-waiting),
+    .fo-new-branch-frame:not(.fo-new-branch-waiting)
+  ):has(:focus-visible) {
+  border-color: var(--mk-color-focus);
+  box-shadow: 0 0 0 var(--fo-bar-focus-glow)
+    color-mix(in srgb, var(--mk-color-accent-solid) 35%, transparent);
 }
 /* While a read decides the reference, the pill holds no control: the
    reference's placeholder, which takes the muted surface itself, so the pill

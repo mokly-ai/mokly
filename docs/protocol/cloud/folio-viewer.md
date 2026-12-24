@@ -91,7 +91,13 @@ the Mac window. The pill is a rounded frame on `surfaceMuted` with a hairline
 and the 8px chrome radius, 32px tall and 40px on a phone, where the Button keeps
 its 44px target; the Button has no frame of its own. Hover darkens the fill to
 the ink at 5% over `surfaceMuted`, or 7% while pressed, and the hairline to its
-divider's stronger line. The full pill draws the reference's glyph, branch or
+divider's stronger line. The keyboard's focus turns the hairline into a 1px
+`focus` line with a 3px glow around it, `accentSolid` at 35%, and no part of
+the bar cuts the glow. New branch's + joined to the pill takes the same fills,
+hairline and focus. Each of the two draws them in its own shape, with square
+corners where they meet. Decision: a line with a glow, rather than the glow
+alone, which is under 3:1 on the bar, or a 2px line inside the frame. The full
+pill draws the reference's glyph, branch or
 pull request, the reference, a short divider, the short SHA of the commit that
 the stage shows in muted mono and a trailing chevron in muted ink. The divider
 and the SHA stand only where the stage shows a commit. No pill names a state,
