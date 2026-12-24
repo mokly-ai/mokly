@@ -1,19 +1,23 @@
 # Viewer Chrome: Cloud Machine
 
+Status: The bar draws no cloud over stored screens, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
+
 This is the cloud machine sub-contract of [Viewer chrome](./viewer-chrome.md):
 the `cloud` trigger in the bar and the status that it opens. The cloud machine
 is the sandbox behind the open reference: the
-[branch sandbox](./agent-sessions-sandbox.md) of an agent branch, or the
-[view sandbox](./view-sandboxes.md) of a reference with nothing published.
+[branch sandbox](./agent-sessions-sandbox.md) of an agent branch, or a
+[view sandbox](./view-sandboxes.md) of the reference: the one that the stage
+shows, the one that a prop edit on stored screens starts, or the one that gets
+[the newest commit](./viewer-chrome-live-stage.md#the-newest-commit) ready.
 
 ## The Cloud
 
 - The full bar draws a cloud outline before History, after the people who have
   the project open. Every reader of the reference sees it.
-- The bar draws the cloud only while the open reference has a cloud machine. A
-  reference that shows its publication has none. A lost or removed branch
-  sandbox has none, and neither has a view sandbox whose start was refused or
-  failed.
+- The bar draws the cloud only while the open reference has a cloud machine
+  that starts or runs, also over stored screens. Stored screens with no such
+  machine have none. A lost or removed branch sandbox has none, and neither
+  has a view sandbox whose start was refused or failed.
 - The colour of the outline shows the state of the machine:
 
 | State    | When                                                                                                       | The outline                |

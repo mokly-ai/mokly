@@ -1,12 +1,12 @@
 # Viewer Builds
 
-How the viewer shows [cloud builds](./cloud-builds.md): the build route, the
-build card, the stage of a reference with no ready publication, builds in
-history, and the Automatic builds setting. The chrome, slots and overlays are the [Viewer](./viewer.md)'s; the
-reads are the [build API](./cloud-build-api.md)'s. Builds are shown only to
-readers with member access.
-The [navigation contract](./viewer-build-navigation.md) owns the build route,
-requests, history, switcher, setting and mockup verification.
+Status: A reference whose head has no ready publication still shows its newest ready publication with no offer of its head, until Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
+
+How the viewer shows [cloud builds](./cloud-builds.md): the build card and the
+stage of a reference with no ready publication. The [Viewer](./viewer.md) owns
+the chrome, slots and overlays, and the [build API](./cloud-build-api.md) the
+reads. Builds are shown only to readers with member access. The
+[navigation contract](./viewer-build-navigation.md) owns the rest.
 
 The application treats a reader as having member access when the project
 reports `canStartAgents`, `canRequestBuilds` or `canAdmin`, or when the
@@ -228,7 +228,8 @@ Apply this order:
 
 An address at one commit skips rules 5 to 7, because a build card and a
 failed publication name no commit. Rules 1 and 2 use the copy of the
-[closed and fork cards](#reference-cards).
+[closed and fork cards](#reference-cards). A head with no ready publication over
+a ready earlier commit follows [The newest commit](./viewer-chrome-live-stage.md#the-newest-commit).
 
 ## Reference Cards
 

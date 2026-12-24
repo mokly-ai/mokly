@@ -251,6 +251,7 @@ docs/protocol/cloud/viewer-chrome.md
 docs/protocol/cloud/viewer-chrome-new-branch.md
 docs/protocol/cloud/viewer-chrome-palette.md
 docs/protocol/cloud/viewer-chrome-switcher.md
+docs/protocol/cloud/viewer-history.md
 docs/protocol/cloud/viewer-host.md
 docs/protocol/cloud/viewer.md
 docs/protocol/cloud/viewer-paths.md

@@ -1,6 +1,6 @@
 # Viewer Chrome: Command Palette
 
-Status: The blocked-cookie state of the Screens tab still offers **Open catalogue in a new tab**, as the stage card does, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives both their words.
+Status: The blocked-cookie state of the Screens tab still offers **Open catalogue in a new tab**, as the stage card does, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives both their words. History still lists publications and builds, until Milestone 9 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-9-history-as-commits-viewer`) in `mokly-ai/mokly-cloud`.
 
 This is the command palette sub-contract of
 [Viewer chrome](./viewer-chrome.md#chrome-and-publication-identity): one
@@ -58,10 +58,9 @@ switcher's [search and keys](./viewer-chrome-switcher.md#search-and-keys).
   requests, with the states, the empty project, the capped list and the
   failure that [Viewer chrome](./viewer-chrome.md#chrome-and-publication-identity)
   gives.
-- **History** lists this branch's publications and builds, newest first, as
-  History did, in one group named by the branch. The search matches each
-  row's time, state and short SHA. A branch with no earlier publication
-  offers Choose another branch, which opens Branches.
+- **History** lists the commits of the open reference by day, as
+  [Viewer history](./viewer-history.md#the-history-tab) says. The search
+  matches each row's title, author, time and short SHA, and Build failed.
 - **Screens** lists the open catalogue's entries that the catalogue's
   [search rule](../mokly-folders.md#titles) keeps, in catalogue order, through
   `catalogueSearch` of `@mokly/viewer`. It lists screens, components, use

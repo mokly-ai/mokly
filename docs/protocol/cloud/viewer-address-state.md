@@ -1,6 +1,6 @@
 # Viewer Address State
 
-Status: Following a person in presence still opens the publication address, which then redirects to its reference at its commit. The follow-up item Presence names a publication (`plans/follow-ups/presence-names-a-publication.md`) in `mokly-ai/mokly-cloud` moves it to the reference address.
+Status: Following a person in presence still opens the publication address, which then redirects to its reference at its commit, and a newer publication, not the newest commit, gets the offer, until Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud`. A built publication still replaces live screens, until Milestone 7 of that plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`).
 
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
@@ -55,8 +55,8 @@ router-reserved `screen`. The app writes no such address. Without a ready target
 alias remains and shows the reference's view sandbox, build, failed newest
 publication or Nothing to show yet, as [Viewer
 builds](./viewer-builds.md#references-without-a-ready-publication) orders them.
-An alias that shows its view sandbox or its running build resolves again once a
-build has published, and then shows the new publication. An agent branch alias
+An alias that shows its running build resolves again once a build has
+published, and an alias on live screens stays live. An agent branch alias
 follows [The live stage](./viewer-chrome-agent.md#the-live-stage) when the
 session list names an agent branch for the reader. The list requires [member
 access](./agent-sessions.md#roles). Otherwise the ordinary branch alias rules
@@ -203,11 +203,11 @@ not reset package state. Alias resolution and settings query writes carry every
 selection key unchanged. `thread` names the
 [open thread](./screen-comments-notices.md#the-thread-address).
 
-On a newer-publication notification, keep the current publication and complete
-selection mounted and offer **View latest**. At an alias or a project it shows the newer
-publication in place and keeps the selection without its snapshot. At one
-commit it opens the reference's alias. The visible tab polls the shown
-reference every sixty seconds; a hidden tab does not. Never move a reader silently.
+When the shown reference has a newer head, the commit and the selection stay,
+and the bar offers the head, as [The newest commit](./viewer-chrome-live-stage.md#the-newest-commit)
+says. At one commit, **View latest** opens the alias. The visible tab polls
+the shown reference every sixty seconds; a hidden tab does not. Never move a
+reader silently.
 
 ## Sharing
 

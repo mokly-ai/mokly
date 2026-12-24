@@ -1,6 +1,6 @@
 # Viewer Host
 
-Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until the late 401 item (`plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`) shares one.
+Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until the late 401 item (`plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`) shares one. The viewer still mounts again at each change of source, until Milestone 5 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-5-one-viewer-across-a-change-of-source`) in `mokly-ai/mokly-cloud`.
 
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`
@@ -91,9 +91,9 @@ a private catalogue, its transport, for one publication origin and access
 policy, in memory only. The
 source changes only when the publication origin or the access policy changes,
 and the `postMessageAdapter({ frameOrigin: catalogueOrigin })` frame boundary
-changes only with that origin; the package runtime remounts only when one of
-them changes. A traversal that reconstructs the route keeps the same source
-and its version failure.
+changes only with that origin. A change of either keeps the viewer, as
+[One viewer for each address](#one-viewer-for-each-address) says. A traversal
+that reconstructs the route keeps the same source and its version failure.
 
 #### Live Screens
 
@@ -101,8 +101,8 @@ For an agent branch's [live screens](./viewer-chrome-agent.md#the-live-stage),
 the app obtains a [screen grant](./catalogue-session-host.md#screen-grants) and
 exchanges it at the [session host](./catalogue-session-host.md). It confirms the
 exchange with a credentialed HEAD request for the index. A 401 on this request
-shows the blocked-cookie state. The stage mounts the viewer only after
-confirmation. Other access failures show **Live screens couldn’t open** and
+shows the blocked-cookie state. The stage gives the viewer the live source
+only after confirmation. Other access failures show **Live screens couldn’t open** and
 **Try again**.
 
 The host passes the session host's `mokly-viewer/index.json` URL as `index`.
@@ -127,6 +127,21 @@ seconds. A successful exchange resets the retry delay.
 A `catalogue` error keeps the live viewer mounted with its own unavailable
 state and **Try again**. The package reloads a replacement Serve deployment
 itself and keeps the selection.
+
+### One Viewer For Each Address
+
+- The app keeps one mounted viewer, with one package store, while the address
+  names the same project and reference, and the same commit or none.
+- A change of source keeps that viewer: stored screens to live screens and
+  back, the head in place after View latest, and a replacement Serve
+  deployment. The store keeps the screen, the selection, the tab of the right
+  panel, the phone sheet, the scroll and the prop edits, as
+  [Viewer shell state](../mokly-viewer-shell-state.md#shell-tree-and-state) says.
+- While the access exchange of the new source runs, the old source stays on
+  the stage. The host draws no card in its place.
+- Another reference, another commit in the address or another project mounts
+  a new viewer. Decision: one store for each address, rather than one for each
+  source, so that a change of source keeps what the reader did.
 
 ### Package Presentation
 

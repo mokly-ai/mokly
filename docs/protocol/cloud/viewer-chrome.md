@@ -1,5 +1,7 @@
 # Viewer Chrome
 
+Status: History still lists publications and builds with their states, until Milestone 9 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-9-history-as-commits-viewer`) in `mokly-ai/mokly-cloud`.
+
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
 [Viewer host](./viewer-host.md). The account trigger, the account menu and its
@@ -96,7 +98,7 @@ keyboard activation and never causes the host to render the fallback again.
 | `publication` | The publication pill: the branch or pull request and its short SHA | The palette's Branches: the default first, then pull requests, each with its short SHA, a pull request's author and no state    |
 | `newBranch`   | The + joined to the publication pill                               | The New branch dialog                                                                                                           |
 | `cloud`       | The cloud of the open reference's machine, only on the full bar    | The [status of the machine](./viewer-chrome-cloud.md#the-status)                                                                |
-| `history`     | History                                                            | The palette's History: this branch's publications and, for members, its builds, each an immutable link, in History's order      |
+| `history`     | History                                                            | The palette's History: the commits of the open reference, newest first, each a link to the reference at that commit             |
 | `share`       | Share                                                              | The link of the project, reference or one commit that the address names, its screen/view projection and Copy link               |
 | `account`     | The reader's avatar                                                | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
@@ -184,15 +186,13 @@ that the stage shows stays secondary to the branch or pull request that
 produced it. Switching a branch or pull request resolves its
 [ready target](./viewer-read-model.md#ready-target), or the stage that the reference order chooses. The pill and the
 switcher rows name no publication state, and the rows have no status dot:
-History alone lists each publication's and build's state; there is no list
-page. Decision: the pill and the rows show the reference and its short SHA
-only (Cal, 2026-12-21). An agent branch's row has no line, and switching to it
+only History names a failed build, for a member; there is no list page.
+Decision: the pill and the rows show the reference and its short SHA only
+(Cal, 2026-12-21). An agent branch's row has no line, and switching to it
 opens its own address, as [Viewer chrome: agents
-panel](./viewer-chrome-agent.md#the-branch-selector) says. History's rows are
-immutable links, and a failed row offers its details rather than loading an
-absent catalogue; their order and words, and the
-[cloud builds](./viewer-build-navigation.md#history-and-switcher) that history
-carries for readers with member access, are in History And Switcher.
+panel](./viewer-chrome-agent.md#the-branch-selector) says. History's rows open
+the reference at one commit, as
+[Viewer history](./viewer-history.md#the-history-tab) says.
 
 The package's catalogue is not cloud navigation. Its stage takes the full
 remaining width below the bar. Back or Close dismisses an overlay without
@@ -213,7 +213,7 @@ the cloud controls sit in the embedded layout's host slots, and a sample screen
 fills each frame on the canvas. Non-ready cloud states stay cloud-owned. The six
 entries adopt `app/viewer/branch`, `app/viewer/pull-request`,
 `app/viewer/menus/projects`, `app/viewer/menus/switcher`,
-`app/viewer/menus/history` and `app/viewer/menus/share`. Each renders the cloud
+`app/viewer/menus/command-palette/history` and `app/viewer/menus/share`. Each renders the cloud
 chrome in the three top-bar slots around that depiction, in both viewports and
 schemes, with canonical, empty, loading and error entries. The open account
 menu, the check and the settings dialog over the viewer have their own drawings,

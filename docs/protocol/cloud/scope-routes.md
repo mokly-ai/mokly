@@ -1,5 +1,7 @@
 # Route Scopes
 
+Status: `listThreads` still reads `GET /v1/projects/{projectId}/publications/{publicationId}/threads`, until Milestone 3 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-3-comment-and-presence-contracts-and-stores`) in `mokly-ai/mokly-cloud`.
+
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the
 operation names. A credential-only route takes its own credential and names
@@ -122,19 +124,19 @@ results.
 
 ## Reviews
 
-| Method and path                                                     | Scope           |
-| ------------------------------------------------------------------- | --------------- |
-| `GET /v1/projects/{projectId}/publications/{publicationId}/threads` | `reviews:read`  |
-| `POST /v1/projects/{projectId}/threads`                             | `reviews:write` |
-| `GET /v1/threads/{threadId}`                                        | `reviews:read`  |
-| `PATCH /v1/threads/{threadId}`                                      | `reviews:write` |
-| `POST /v1/threads/{threadId}/comments`                              | `reviews:write` |
-| `PATCH /v1/comments/{commentId}`                                    | `reviews:write` |
-| `DELETE /v1/comments/{commentId}`                                   | `reviews:write` |
-| `GET /v1/reviews/{reviewId}`                                        | `reviews:read`  |
-| `POST /v1/reviews/{reviewId}/approvals`                             | `reviews:write` |
-| `DELETE /v1/reviews/{reviewId}/approvals/{approvalId}`              | `reviews:write` |
-| `GET /v1/reviews/{reviewId}/audit`                                  | `reviews:read`  |
+| Method and path                                        | Scope           |
+| ------------------------------------------------------ | --------------- |
+| `GET /v1/projects/{projectId}/threads`                 | `reviews:read`  |
+| `POST /v1/projects/{projectId}/threads`                | `reviews:write` |
+| `GET /v1/threads/{threadId}`                           | `reviews:read`  |
+| `PATCH /v1/threads/{threadId}`                         | `reviews:write` |
+| `POST /v1/threads/{threadId}/comments`                 | `reviews:write` |
+| `PATCH /v1/comments/{commentId}`                       | `reviews:write` |
+| `DELETE /v1/comments/{commentId}`                      | `reviews:write` |
+| `GET /v1/reviews/{reviewId}`                           | `reviews:read`  |
+| `POST /v1/reviews/{reviewId}/approvals`                | `reviews:write` |
+| `DELETE /v1/reviews/{reviewId}/approvals/{approvalId}` | `reviews:write` |
+| `GET /v1/reviews/{reviewId}/audit`                     | `reviews:read`  |
 
 ## GitHub
 

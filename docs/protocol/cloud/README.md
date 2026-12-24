@@ -181,6 +181,8 @@ The private repository holds the other cloud protocol pages and their index
   [Viewer paths](./viewer-paths.md) gives the branch and the screen in the path.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
   comparison-backed screen projection and canonical sharing.
+  [Viewer history](./viewer-history.md) gives the commit list of each
+  reference, `listHistory` and the History tab.
 - [Screen comments](./screen-comments.md) — threads on a screen or a part: anchors, places, scope, read-only threads, access, deletes and retention.
   Its [routes](./screen-comments-routes.md) give the API contract, its
   [notices](./screen-comments-notices.md) the live notices and the reads that

@@ -1,6 +1,10 @@
 # Screen Comments
 
-Members of a project comment on the screens of its publications. A thread is
+Status: A thread still names its origin publication, its list still belongs to a publication, and threads go with that publication, until Milestone 3 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-3-comment-and-presence-contracts-and-stores`) in `mokly-ai/mokly-cloud`. The app shows comments on the live screens of a view sandbox, and View original opens a commit, from Milestone 4 of that plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`).
+
+Members of a project comment on the screens of its branches and pull
+requests: the stored screens of a commit, and the live screens of a
+[view sandbox](./view-sandboxes.md). A thread is
 a conversation about one screen, or about one part of a screen. Mokly Cloud
 stores the threads and checks who reads and writes them. The app places each
 thread on the frames that the viewer shows. This page gives the model.
@@ -34,7 +38,8 @@ give.
 
 The anchor of a thread holds where the thread started:
 
-- the origin publication: the publication where the thread started;
+- the commit where the thread started, which the stored or the live screens
+  showed;
 - the path of the screen;
 - the index of the use-case step, when the screen shows in a use case;
 - the viewport and the colour scheme of the view;
@@ -47,8 +52,8 @@ The part is one of these:
   [`InstanceRef`](../mokly-instances.md#identity-and-scope) names it, with
   the component's title and the instance id. The app takes the title and the
   id from the usage of the picked frame when the reader starts the thread.
-  The thread keeps them, so the name of the part outlives the origin
-  publication;
+  The thread keeps them, so the name of the part outlives the screens where
+  it started;
 - any element, by its element description: the fields of an
   [`ElementRef`](../mokly-element-references.md#element-reference) that
   describe the element in its owner region, without a position.
@@ -64,14 +69,15 @@ that shows the same screen at that index. The follow-up item A marker
 reference matches another use case
 (`plans/follow-ups/instance-refs-share-use-case-steps.md`) holds this gap.
 
-The server refuses an anchor whose publication is in another project, is not
-ready or has expired. It also refuses an anchor whose path names no current
-entry of the stored catalogue index of that publication, and an anchor on a
+When the project has a ready publication of the commit, the server checks the
+anchor against the stored catalogue index of the newest one. It refuses an
+anchor whose path names no current entry of that index, and an anchor on a
 screen or a component whose view that index does not hold. A page, a document
 and a use case name no view there, so they take each view, but the server
 refuses a part on them. It checks only the form of an instance key, of an
-element description and of a use-case step. When the stored index has an older
-format, it checks only the form of the anchor.
+element description and of a use-case step. When the commit has no ready
+publication, as on the live screens of a view sandbox, or when its stored
+index has an older format, the server checks only the form of the anchor.
 [Anchors](./screen-comments-routes.md#anchors) gives the fields, the limits
 and the refusals.
 
@@ -79,19 +85,19 @@ and the refusals.
 
 An instance shows as `{title} · {instanceId}` from its part, such as
 `Button · hero`, as the [rows of Layers](../mokly-viewer-layers.md#rows) name it. It shows
-so in every place, whether the shown publication places the part or not. An
+so in every place, whether the shown screens place the part or not. An
 element shows a word for its tag, such as Heading. A thread on the screen shows
 Whole screen. Each part name has the glyph of its kind.
 
 ## Places In Other Publications
 
-A thread follows its part across the publications in its [scope](#scope).
-Each publication can show the part in another place, or not at all. The app
-gives the viewer one [marker](../mokly-viewer-markers.md) for each thread on
-an instance or an element in the scope of the shown publication. The viewer
+A thread follows its part across the commits in its [scope](#scope). Each
+commit can show the part in another place, or not at all. The app gives the
+viewer one [marker](../mokly-viewer-markers.md) for each thread on an instance
+or an element in the scope of the shown screens, stored or live. The viewer
 places the markers on its mounted frames, and it gives the
 [cause](../mokly-viewer-markers.md#causes) of each marker that it cannot place.
-Each such thread then has one place in the shown publication:
+Each such thread then has one place on the shown screens:
 
 | Place                   | Viewer marker                                           | What the app shows                                       |
 | ----------------------- | ------------------------------------------------------- | -------------------------------------------------------- |
@@ -103,35 +109,37 @@ Each such thread then has one place in the shown publication:
 
 A thread on the screen has no marker and no pin. It shows on its screen.
 
-Decision: the app places each thread in each publication. Rejected: a thread
+Decision: the app places each thread on each commit. Rejected: a thread
 that becomes outdated when a comparison finds a change of its screen, because
 the reader wants the comment on its part wherever the part now is.
 
-View original opens the origin publication of the thread at its screen and
-view. After the origin publication expires, View original is unavailable.
+View original opens the reference of the thread at its commit, with its
+screen and view. That address shows the stored screens of the commit, or its
+view sandbox, so View original is always available.
 
 ## Scope
 
-A thread keeps the project, the branch name and the pull request number of
-its origin publication. The number is empty when that publication has no pull
-request. The pull request of a publication is the one that its upload
-admitted, as [History and publication
-context](./viewer-read-model.md#history-and-publication-context) says.
+A thread keeps the project, the branch name and the pull request number of the
+reference where it started. A branch gives its name and an empty number. A
+pull request gives its number and its head branch.
 
-The list of a publication holds the threads with its project, its branch name
+The list of a reference holds the threads with its project, its branch name
 and its pull request number. An empty number matches only an empty number. A
 thread never changes its scope. So:
 
-- the threads of a merged pull request stay on its publications;
+- the threads of a merged pull request stay on its address;
 - a later pull request that reuses the branch name starts with no threads;
-- a thread from a publication without a pull request shows only on the
-  publications of its branch without a pull request.
+- a thread from a branch address shows only on the addresses of that branch.
+
+The scope of a publication, which a share link checks, is its branch name and
+the pull request number that its upload admitted, as [History and publication
+context](./viewer-read-model.md#history-and-publication-context) says.
 
 ## Read-Only Threads
 
 A thread is read-only when the stored state of its pull request is closed or
 merged. A read-only thread takes no reply, no resolve, no reopen and no edit.
-A new thread on a publication of such a pull request is refused too. The
+A new thread at the address of such a pull request is refused too. The
 server refuses each of these writes with the reason `review-closed`. A
 [delete](#deletes) still works, so a person can remove their words from a
 closed discussion. A thread without a pull request, or whose pull request has
@@ -148,8 +156,7 @@ Each reader with member access writes comments, whatever the role: reviewer,
 member or admin. A personal key or an OAuth token also needs `reviews:write`.
 A writer can:
 
-- start a thread on a publication that is ready, has not expired, and whose
-  pull request is not read-only;
+- start a thread at a branch, or at a pull request that is not read-only;
 - reply to a thread that is not read-only;
 - edit their own comments on a thread that is not read-only;
 - delete their own comments, also on a read-only thread.
@@ -199,8 +206,8 @@ comments stay without an author name.
 ## Retention
 
 Threads and comments stay until their author or a project admin deletes them,
-or until their project or workspace is deleted. They stay when their origin publication
-expires. View original is then unavailable.
+or until their project or workspace is deleted. They stay when a publication
+of their commit expires or goes.
 
 ## Later Work
 

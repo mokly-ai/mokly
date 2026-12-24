@@ -1,10 +1,12 @@
 # Viewer Build Navigation
 
+Status: History still lists publications and builds with their states, until Milestone 9 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-9-history-as-commits-viewer`) in `mokly-ai/mokly-cloud`.
+
 This is the navigation sub-contract of [Viewer builds](./viewer-builds.md).
 Viewer builds owns build cards, output, closed and fork card copy, and the
 reference stage order when no ready publication exists; this document owns
-the build route, requests, history, the switcher, the project setting and
-onboarding, and mockup verification.
+the build route, requests, the switcher, the project setting and onboarding,
+and mockup verification.
 
 ## Build Route
 
@@ -13,8 +15,7 @@ the publication route, then reads the build. The viewer mounts no catalogue: its
 status is `unpublished` and the build card is the `stageMessage`. The
 publication slot names the build's reference — its branch, or its pull request
 with number and title — and the short SHA of the build's head, with no state.
-History lists a build's state, as the [history rule](#history-and-switcher)
-says. History and the switcher open on that reference.
+History and the switcher open on that reference.
 Share offers the build's reference at the build's head SHA once the build is
 published; before that the Share trigger is disabled and `panel=share` is
 corrected away. `panel` and `settings` behave as on every viewer route;
@@ -41,36 +42,20 @@ switcher opens the same guide.
 
 ## History And Switcher
 
-The history panel reads one page of `listHistory` for its reference, newest
-first. A publication entry reads Current publication when the stage shows it,
-else Ready, Unable to publish, Publishing now or No longer kept, and opens the
-reader's reference at its head SHA, which shows that publication when it is
-ready and a view sandbox of that commit otherwise. The current publication's
-entry does the same, so a reader can pin what the branch shows now. It is no
-link once the address names that commit. An agent branch that shows its start
-branch's publication opens the start branch instead. A build entry
-reads Publishing now while it is queued or running, Ready once it is
-published, Unable to publish once it failed or timed out, and Not published
-once it was superseded or cancelled, with its creation time and short SHA,
-and opens the [build route](#build-route). The build the stage shows is where the reader already is, so
-its entry is no link. History always lists the publication or build that the
-stage shows: when its page does not hold that entry, History reads it on its
-own and lists it first, then the page newest first, with a hairline between
-them when the page has entries. If that read fails, History shows its page
-alone. A published build is listed as its publication. Decision: History lists
-the shown entry with its date, rather than the pill's name and tooltip giving
-the date, because the pill shows no date and every reader, on touch too, can
-then find when the open publication was made.
+[Viewer history](./viewer-history.md#the-history-tab) owns History: the
+commits of the reference, where a member's Build failed opens the
+[build route](#build-route).
 
 A switcher row of a branch or pull request names no state and has no status
 dot. Its line holds the short SHA of the newer of `newestPublication` and
 `newestBuild`, after a pull request's author, or the author alone when the
-row has neither. The branch list has no head SHA, so this SHA can be older
-than the head that a view sandbox shows. Opening a row resolves the
+row has neither. This SHA can be older than the row's `headSha`, which a view
+sandbox shows. Opening a row resolves the
 reference's alias, so a ready publication still wins over a newer build, and
 a reference with none opens the stage the
 [reference order](./viewer-builds.md#references-without-a-ready-publication)
-chooses. No row opens a failed attempt: History opens a failure's details.
+chooses. No row opens a failed attempt: History's Build failed opens a failure's
+details.
 In the switcher drawing, Alex's `alex/bun-migration` row, with nothing ready,
 opens the view sandbox's start, `app/viewer/branch/live/starting`.
 Decision: rows name no state (Cal, 2026-12-21), because a project reader sees

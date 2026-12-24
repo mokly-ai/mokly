@@ -1,6 +1,6 @@
 # Viewer Compositions
 
-Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The modal backdrop item (`plans/follow-ups/modal-backdrop-misses-canvas-scrim.md`) brings the scrim.
+Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The modal backdrop item (`plans/follow-ups/modal-backdrop-misses-canvas-scrim.md`) brings the scrim. History rows still lead with a status dot, until Milestone 9 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-9-history-as-commits-viewer`) in `mokly-ai/mokly-cloud`.
 
 The compositions of the viewer and of the surfaces layered over it, from
 [Folio chrome](./folio-chrome.md): the stage, the viewer top bar, the
@@ -135,10 +135,10 @@ A panel never nests a second panel or a dialog.
 **Publication row**. The rows a switcher, projects, history or share panel
 lists, built from the shared list rows at panel density with no hairline
 between them but under History's
-[pinned row](./viewer-build-navigation.md#history-and-switcher): the ref or the
-publication time as a 13px medium title, 14px on a phone, and a 12px muted
-line beneath. A History row leads with a decorative status dot, its line
-names the state, and the short SHA stands in mono before the row's end. A
+[pinned row](./viewer-history.md#the-history-tab): the ref, or the commit's
+title or time, as a 13px medium title, 14px on a phone, and a 12px muted line
+beneath. A History row has no status dot, its line names the author and the
+time, and the short SHA stands in mono before the row's end. A
 switcher row has no dot and names no state: its line holds a pull request's
 author and the short SHA, or the SHA alone, and an agent branch's row has no
 line. A branch reads in mono, as a reference

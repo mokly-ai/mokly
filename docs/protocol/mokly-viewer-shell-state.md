@@ -1,5 +1,7 @@
 # Viewer Shell Tree And State
 
+Status: A change of source or adapter still remounts the shell tree and drops its state, until Milestone 5 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-5-one-viewer-across-a-change-of-source`) in `mokly-ai/mokly-cloud`. The live start of an embedded viewer comes with Milestone 7 of that plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`).
+
 This continues the [viewer selection contract](./mokly-viewer-selection.md)
 with the one shell tree and the state that a mounted viewer keeps.
 
@@ -65,26 +67,31 @@ A mounted viewer keeps this shell state:
   reconciliation follow the
   [disclosure persistence contract](./mokly-disclosure-persistence.md).
   A standalone shell stores each chosen width and split for its origin. An
-  embedded viewer never accesses browser storage and keeps each choice until
-  a source or adapter change remounts its shell tree. The sheets and the tag
+  embedded viewer never accesses browser storage and keeps each choice while
+  it is mounted. The sheets and the tag
   picker panel reset on a full page load.
 - **Scroll** of comparison-document regions and the Scroll together choice
   follow their [scrolling contracts](./mokly-comparison-scrolling.md).
 - **Workspace** state (props under edit, the chosen tab of Selection, the open
   rows of Layers, the canvas selection and its box model, active pick, highlight scope) lives with
-  the mounted view and is discarded on route change or source replacement.
+  the mounted view and is discarded on route change. A change of source keeps
+  it, so a prop edit stays when stored screens change to live screens.
 - **Data** is the installed index and the details the shell holds for the
   page's lifetime. The standalone Serve shell and a viewer with live delivery
   adopt each publication. For other sources, the React host supplies newer
   data by replacing `index`. [Serve update rules](./mokly-shell-delivery.md#updates-in-serve)
 
 A source change (index object identity, URL value, object base origin,
-live source origin, or `detail` function identity) or an adapter change remounts the shell tree,
-cancelling stale loads, pick and frame sessions. Selection changes do not
-remount it. Cleanup tolerates React effect setup and cleanup replay with no
+live source origin, or `detail` function identity) or an adapter change keeps
+the shell tree and its state. It cancels stale loads, pick and frame sessions,
+and the index of the new source replaces the data. Decision: one store across
+a change of source, so that the tab, the sheet and the prop edits stay when a
+host changes stored screens to live screens. Selection changes do not remount
+it. Cleanup tolerates React effect setup and cleanup replay with no
 duplicate listeners or requests. The standalone Serve shell and a viewer
 following Serve read the temporary-render capability from the live descriptor.
-Other viewers show read-only Props controls. Private tokens stay out of the
+Other viewers show read-only Props controls, unless the host gives a
+[live start](./mokly-viewer-live.md#live-start-over-a-stored-source). Private tokens stay out of the
 index and details. [Component controls](./mokly-component-controls.md#rendering-boundary)
 
 ## Related Docs

@@ -7,12 +7,14 @@ and action labels.
 
 ## Voice
 
-Mokly speaks to engineering-led teams and the product people who review
-their work. Write plainly, in the second person, about outcomes: what was
-published, what changed, what needs a decision. Use the product's own nouns
-(screen, publication, branch, pull request, comment, approval) in headlines,
-status, and actions. Internal nouns (bundle, manifest, inventory, tarball,
-blob, worker) stay out of primary copy.
+Mokly speaks to engineering-led teams and the product people who review their
+work. Write plainly, in the second person, about outcomes: what was published,
+what changed, what needs a decision. Use the product's own nouns (screen,
+commit, publication, branch, pull request, comment, approval) in headlines,
+status, and actions. A reader works with commits: a publication is the stored
+render of one, so the words of History and of a newer commit name the commit.
+Internal nouns (bundle, manifest, inventory, tarball, blob, worker) stay out
+of primary copy.
 
 Two readers see recovery copy. A product reviewer in the browser needs the
 outcome and an action they can take themselves. A developer on GitHub or in
@@ -106,6 +108,8 @@ Other examples:
   offers the next step, without a paragraph explaining what a publication is.
 - Wait: "Opening live screens" over the steps it runs, not "Please wait
   while Mokly starts a sandbox for this branch".
+- Newer commit: "a1b2c3d getting ready" beside the branch, then View latest,
+  not a note that explains builds and stored screens.
 - Helper text: omit "Enter a name for the project" under a **Project name**
   label.
 - Useful detail to keep: "Approval is from an earlier version. Review the

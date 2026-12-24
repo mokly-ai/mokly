@@ -1,5 +1,7 @@
 # Component Instance Edits
 
+Status: The form over stored frames with a [live start](./mokly-viewer-live.md#live-start-over-a-stored-source) comes with Milestone 7 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`) in `mokly-ai/mokly-cloud`.
+
 This continues the
 [component controls contract](./mokly-component-controls.md). In Serve, a
 reader changes the props of a component inside a page or a component, in
@@ -18,13 +20,14 @@ selected instance holds the same form as the Props tab of an entry, under the
 rules of the [controls design](./mokly-component-controls-design.md). The form
 shows when all of these hold:
 
-- Serve can edit props, or prepares to do so, as for the entry's own form.
+- Serve can edit props, or prepares to do so, as for the entry's own form, or
+  the host gives a live start.
 - The catalogue lists the instance's component as a current component.
 - A control edits at least one prop of the component.
 
 Otherwise, Props lists the instance's props and slots, read-only. This is the
-case in a static build, in an embedded viewer without a live source, on a
-removed entry, and with a Serve that takes no instance edits.
+case in a static build, in an embedded viewer without a live source or a live
+start, on a removed entry, and with a Serve that takes no instance edits.
 
 The fields come from the prop schema, the controls, and the control order of
 the component. Its [detail file](./mokly-entry-details.md#files) holds them,

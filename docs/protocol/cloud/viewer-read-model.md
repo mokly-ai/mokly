@@ -1,5 +1,7 @@
 # Viewer Read Model
 
+Status: Reference rows carry no `headSha`, and `Publication` still carries `canComment`, until Milestone 3 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-3-comment-and-presence-contracts-and-stores`) in `mokly-ai/mokly-cloud`.
+
 The six GET operations in [OpenAPI](../../api/openapi.json) supply the
 cloud chrome in [Viewer](./viewer.md). They read retained database observations
 and accepted publication artifacts; they never call GitHub during a request,
@@ -60,8 +62,10 @@ branch of the newest ready, unexpired publication by admission time, then ID.
 The default is first if it occurs in the union, followed by name ascending;
 that pair is the cursor key.
 
-Each row retains `name`, nullable `latestPublicationId` and `updatedAt`.
-`latestPublicationId` is the branch's [ready target](#ready-target).
+Each row retains `name`, nullable `latestPublicationId`, nullable `headSha` and
+`updatedAt`. `latestPublicationId` is the branch's [ready target](#ready-target).
+`headSha` is the observed head commit of the branch, and null for a branch
+that only publications or builds name.
 `updatedAt` is the maximum provider observation time and publication admission
 time for the branch. Neither field is fabricated for
 provider-only or publication-only branches.
@@ -96,7 +100,8 @@ uploaded can have no comparison, or a comparison with another base.
 List the bound repository's observed pull requests; no binding means an empty
 list. Sort open first, then newest provider observation, then highest number.
 Rows retain number, title, author, branch, state (`merged` takes precedence
-over `closed`), canonical GitHub URL and nullable latest publication ID. Build
+over `closed`), canonical GitHub URL, nullable latest publication ID and
+nullable `headSha`, the observed head commit. Build
 the URL from the bound repository's canonical full name and positive PR number.
 The latest publication is the pull request's [ready target](#ready-target). Its
 own uploads are those with the stored upload PR number, not merely its branch.
@@ -154,10 +159,8 @@ are nullable because failed uploads can lack an authorized envelope. The Changes
 state distinguishes `no-comparison` from unavailable attempts. `headSha` accepts
 the upload contract's 40- or 64-character lowercase hex object IDs.
 `publishedAt` is the server's admission time in every lifecycle state.
-`reviewId` is null until approvals ship. `canComment` is true when the caller
-has member access, a bearer also holds `reviews:write`, the publication is ready
-and unexpired, and the stored state of its pull request is neither closed nor
-merged, as [Flags](./screen-comments-routes.md#flags) says.
+`reviewId` is null until approvals ship. A publication says nothing of
+comments: [Flags](./screen-comments-routes.md#flags) gives who can comment.
 
 Admission computes Changes from the catalogue index in the Plan archive with the
 same counting rule as [Changes check](./changes-check.md): the Changes count of
@@ -174,11 +177,10 @@ The [build API](./cloud-build-api.md#access) sets the access rules for build
 rows and summaries in these reads. `listBranches` also unions the branches of
 the project's builds in every state, and a branch's `updatedAt` also considers
 their creation times. Branch and pull request rows carry required nullable
-`newestBuild`. For every reader, `newestPublication` and history skip a build's
-own unfinished or failed attempts, because the build stands for them. The
-viewer's history panel reads `listHistory`, which interleaves publications with
-builds under the `listPublications` filters but, like `newestPublication`, skips
-[replay attempts](./cloud-build-api.md#listhistory). Build publications use the
+`newestBuild`. For every reader, `newestPublication` skips a build's own unfinished or
+failed attempts, because the build stands for them, and
+[replay attempts](./cloud-build-api.md#listhistory). The History tab reads
+[`listHistory`](./viewer-history.md#listhistory). Build publications use the
 same index projection of screens and current-path sharing identity as CI
 uploads.
 
