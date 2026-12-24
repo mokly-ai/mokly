@@ -1,21 +1,19 @@
-import {
-  ComparisonEvidence,
-  type EvidenceExclusions,
-  type EvidenceFiles,
-} from "../../../../../packages/ui/src/comparison-evidence/comparison-evidence.js";
+import type { ComponentProps, ReactNode } from "react";
+
+import { changesSection } from "../../library/changes/changes-section.js";
+import { compareModes } from "../../library/changes/compare-modes.js";
+import { ComparisonFold } from "../../library/changes/comparison_fold.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
-import { changeStepper } from "../../library/panels/change-stepper.js";
-import { compareModes } from "../../library/panels/compare-modes.js";
-import { CHANGED_COUNT } from "../../parts/nav_data.js";
-import {
-  reasonEvidence,
-  type ChangeReasonKind,
-} from "../../parts/reason_sentences.js";
+import { useArtboard } from "../../parts/design_navigation.js";
+import { reasonEvidence } from "../../parts/reason_sentences.js";
 
 import type { CompareFrame, CompareMode } from "./changes_sketches.js";
-import { CANVAS_PAGES as C, WELCOME_MODES } from "./destinations.js";
-import { InspectSection } from "./inspect.js";
-import { changePosition } from "./nav_rows.js";
+import {
+  CANVAS_PAGES as C,
+  WELCOME_MODES,
+  type CanvasDestination,
+} from "./destinations.js";
+import type { CanvasFrameSpec } from "./frames.js";
 
 /**
  * The content of Welcome that the example excludes from comparisons, its
@@ -24,195 +22,125 @@ import { changePosition } from "./nav_rows.js";
 export const WELCOME_EXCLUDED_CONTENT = ["example-nav"];
 
 /**
- * Compared: the version before and the current version on a two-dot rail.
- * The version before is the branch point on the base, and the current
- * version is the branch. An entry that the branch added has no version
- * before, so its rail holds the current version alone, and a line says why.
- * An entry that the branch removed has no current version, so its rail holds
- * the version before alone, which the canvas shows, and a line says why.
+ * The Changes section of Browse, directly below the entry's head: the
+ * compare modes, then the comparison details. An entry with a version before
+ * and a current version has both; a page has the details alone, and a use
+ * case its changed steps. An entry that the branch added, a screen or a
+ * document that it removed, and an entry without a comparison have no
+ * section. The host's own content, such as the cloud's check, stands under
+ * the heading; the open-source panel leaves that place empty.
  */
-export function ChangesCompared({
-  added = false,
-  removed = false,
+export function EntryChanges({
+  details,
+  initial = false,
+  modes,
 }: {
-  added?: boolean;
-  removed?: boolean;
-}) {
-  return (
-    <InspectSection title="Compared">
-      <ol
-        className="cv-refs"
-        data-cv-added={added ? "" : undefined}
-        data-cv-removed={removed ? "" : undefined}
-      >
-        {added ? null : (
-          <li className="cv-ref" data-side="before">
-            <span aria-hidden="true" className="cv-ref-dot" />
-            <span className="cv-ref-side">Before</span>{" "}
-            <span className="cv-ref-name">
-              Branch point on <code>origin/main</code>
-            </span>
-          </li>
-        )}
-        {removed ? null : (
-          <li className="cv-ref" data-side="after">
-            <span aria-hidden="true" className="cv-ref-dot" />
-            <span className="cv-ref-side">Current</span>{" "}
-            <span className="cv-ref-name">This branch</span>
-          </li>
-        )}
-      </ol>
-      {added ? (
-        <p className="cv-hint">
-          Added on this branch, so there is no base to compare.
-        </p>
-      ) : null}
-      {removed ? (
-        <p className="cv-hint">
-          Removed on this branch, so there is no current version to compare.
-        </p>
-      ) : null}
-    </InspectSection>
-  );
-}
-
-/**
- * The comparison details of today's inspector: the shipped evidence with the
- * outcome line of each frame that a loaded comparison compares, then the
- * previous path of a moved entry, which the evidence names as the earlier
- * side, one sentence for each reason, each changed file with its outcomes,
- * the stylesheets that were examined and excluded, and the content that the
- * comparison leaves out. The rail above names the base, so the evidence
- * does not.
- */
-export function ChangesEvidence({
-  excluded,
-  files,
-  ignored,
-  initial,
-  mark = "data-workspace-evidence",
-  outcomes,
-  previousPath,
-  reasons,
-}: {
-  /** The stylesheets that were examined and excluded. */
-  excluded?: EvidenceExclusions | undefined;
-  /** The changed files, each named once with its outcomes. */
-  files?: EvidenceFiles | undefined;
-  /** The ids of the content that the comparison leaves out. */
-  ignored?: readonly string[] | undefined;
-  /** The panel opens scrolled to the comparison details. */
+  details: ReactNode;
+  /** The panel opens scrolled to the section. */
   initial?: boolean | undefined;
-  /** The mark of the evidence: a whole-document page has its own. */
-  mark?: "data-page-evidence" | "data-workspace-evidence";
-  /**
-   * The outcome line of each frame that a loaded comparison compares; none
-   * in Current, which loads no comparison.
-   */
-  outcomes?: readonly string[] | undefined;
-  /** The path that a moved entry had at the branch point. */
-  previousPath?: string | undefined;
-  reasons: readonly ChangeReasonKind[];
+  modes?: ReactNode;
 }) {
+  const section = (
+    <changesSection.Component
+      moklyInstance={useDesignInstance("changes")}
+      details={details}
+      {...(modes === undefined ? {} : { modes })}
+    />
+  );
+  return initial ? <div className="cv-initial">{section}</div> : section;
+}
+
+/** The compare modes of an entry, in the mode that its artboard shows. */
+export function EntryModes(
+  props: Omit<
+    ComponentProps<typeof compareModes.Component>,
+    "moklyInstance" | "scrollTogether"
+  >,
+) {
   return (
-    <div
-      className={
-        initial ? "cv-sec cv-evidence cv-initial" : "cv-sec cv-evidence"
-      }
-    >
-      <ComparisonEvidence
-        base=""
-        excluded={excluded}
-        files={files}
-        ignored={ignored}
-        mark={mark}
-        outcomes={outcomes}
-        previousPath={previousPath}
-        reasons={reasonEvidence(reasons)}
-      />
-    </div>
+    <compareModes.Component
+      {...props}
+      moklyInstance={useDesignInstance("modes")}
+      scrollTogether
+    />
   );
 }
 
 /**
- * The Changes tab of Welcome, the first of the branch's changes: the
- * stepper, whose Next change opens Details in Changes; Compared; the compare
- * modes in the shown mode, with the compared frame of Side by side; and the
- * comparison details, which list each compared frame's outcome in a loaded
- * comparison and end with Welcome's excluded content. The cloud's check
- * stands between the stepper and Compared; the open-source panel leaves that
- * place empty.
+ * The comparison details of a workspace, in their fold: the outcome line of
+ * each compared frame, the previous path of a moved entry, one sentence for
+ * each reason, each changed file with its outcomes, and the content that the
+ * comparison leaves out.
  */
-export function WelcomeChanges({
-  frame,
-  mode,
-  outcomes,
-}: {
+export function WorkspaceDetails(
+  props: Omit<ComponentProps<typeof ComparisonFold>, "mark">,
+) {
+  return <ComparisonFold {...props} mark="data-workspace-evidence" />;
+}
+
+/**
+ * A variant set's frames as Side by side's chips: each frame by its label,
+ * its saved variant or the component's title for its own example, and its
+ * scheme, with the component glyph.
+ */
+export function setChips(frames: readonly CanvasFrameSpec[]) {
+  return frames.map(({ id, label }) => ({
+    id,
+    kind: "component" as const,
+    label,
+  }));
+}
+
+/** The comparison that Browse shows of a screen: its mode, and what it says. */
+export interface ScreenComparison {
+  /** The artboards of the other modes, where the state has some. */
+  destinations?: Partial<Record<CompareMode, CanvasDestination>> | undefined;
+  /** The compared frame, in Side by side. */
   frame?: CompareFrame | undefined;
   mode: CompareMode;
   /** The outcome line of each compared frame, in a mode other than Current. */
   outcomes?: readonly string[] | undefined;
-}) {
+}
+
+/**
+ * The Changes section of Welcome, which the canonical branch changed: the
+ * compare modes in the shown mode, Current by default, with the compared
+ * frame of Side by side; and the comparison details, which list each
+ * compared frame's outcome in a loaded comparison and end with Welcome's
+ * excluded content. The shown mode opens the artboard that renders it, and
+ * every other mode opens Welcome in that mode, unless the state names other
+ * artboards.
+ */
+export function WelcomeChanges({
+  destinations = WELCOME_MODES,
+  frame,
+  mode = "current",
+  outcomes,
+}: Partial<ScreenComparison>) {
+  const design = useArtboard();
   return (
-    <>
-      <changeStepper.Component
-        moklyInstance={useDesignInstance("stepper")}
-        position={changePosition("welcome")}
-        total={CHANGED_COUNT}
-        nextDestination={C.addedChanges}
-      />
-      <ChangesCompared />
-      <InspectSection title="Compare">
-        <compareModes.Component
-          moklyInstance={useDesignInstance("modes")}
+    <EntryChanges
+      modes={
+        <EntryModes
           mode={mode}
-          comparable
-          scrollTogether
-          destinations={WELCOME_MODES}
+          destinations={{
+            ...destinations,
+            ...optional(mode, design),
+          }}
           {...optional("frame", frame)}
           {...optional(
             "frameDestination",
             frame === undefined ? undefined : C.changesSide,
           )}
         />
-      </InspectSection>
-      <ChangesEvidence
-        ignored={WELCOME_EXCLUDED_CONTENT}
-        outcomes={outcomes}
-        reasons={["material"]}
-      />
-    </>
-  );
-}
-
-/**
- * The Changes tab of Details, which the branch added, the second of its
- * changes: the stepper, whose Previous change opens Welcome in Changes and
- * whose Next change opens the Example tour in Changes, the current version
- * alone, the compare modes reduced to Current, and the comparison details
- * with the sentence of its reason.
- */
-export function DetailsChanges() {
-  return (
-    <>
-      <changeStepper.Component
-        moklyInstance={useDesignInstance("stepper")}
-        position={changePosition("details")}
-        total={CHANGED_COUNT}
-        previousDestination={C.changesCurrent}
-        nextDestination={C.useCaseChanges}
-      />
-      <ChangesCompared added />
-      <InspectSection title="Compare">
-        <compareModes.Component
-          moklyInstance={useDesignInstance("modes")}
-          mode="current"
-          comparable={false}
-          scrollTogether
-          destinations={{ current: C.addedChanges }}
+      }
+      details={
+        <WorkspaceDetails
+          ignored={WELCOME_EXCLUDED_CONTENT}
+          outcomes={outcomes}
+          reasons={reasonEvidence(["material"])}
         />
-      </InspectSection>
-      <ChangesEvidence reasons={["added"]} />
-    </>
+      }
+    />
   );
 }

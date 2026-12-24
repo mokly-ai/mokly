@@ -36,10 +36,9 @@ const frameChip = {
 const propSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["mode", "comparable", "scrollTogether", "destinations"],
+  required: ["mode", "scrollTogether", "destinations"],
   properties: {
     mode,
-    comparable: flag,
     scrollTogether: flag,
     destinations: {
       type: "object",
@@ -59,20 +58,19 @@ const propSchema = {
 } as const;
 export type CompareModesProps = LibraryProps<typeof propSchema>;
 
-/** Welcome in Current, where every mode opens its Changes artboard. */
+/** Welcome in Current, where every mode opens its artboard. */
 const welcome = {
   mode: "current",
-  comparable: true,
   scrollTogether: true,
   destinations: WELCOME_MODES,
 } as const;
 
 export const compareModes = defineComponent({
   ...libraryMetadata(
-    "panels",
+    "changes",
     "compare-modes",
     "Compare modes",
-    "The compare modes of Changes as tiles with their keys, the compared frame of Side by side, Scroll together, and Refresh.",
+    "The compare modes of the Changes section as one row of icons, the compared frame of Side by side, Scroll together, and Refresh.",
   ),
   propSchema,
   props: welcome,
@@ -82,7 +80,6 @@ export const compareModes = defineComponent({
       label: "Mode",
       options: enumOptions(mode),
     },
-    comparable: { kind: "boolean", label: "Comparable" },
     scrollTogether: { kind: "boolean", label: "Scroll together" },
   },
   render: CompareModesView,
@@ -99,15 +96,5 @@ export const compareModes = defineComponent({
       },
     },
     { slug: "swipe", title: "Swipe", props: { ...welcome, mode: "swipe" } },
-    {
-      slug: "added",
-      title: "Added entry",
-      props: {
-        mode: "current",
-        comparable: false,
-        scrollTogether: true,
-        destinations: { current: CANVAS_PAGES.addedChanges },
-      },
-    },
   ],
 });

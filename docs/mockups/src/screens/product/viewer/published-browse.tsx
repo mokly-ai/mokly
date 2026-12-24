@@ -1,7 +1,12 @@
+import type { ReactNode } from "react";
+
 import type { Viewport } from "@mokly/mokly";
 import { frameSizeTag } from "@mokly/ui/canvas-frame";
 import { ChangeStatus } from "@mokly/ui/change-status";
 import type { ChangeStatusValue } from "@mokly/ui/change-status";
+import { ChangesSection, ComparisonDetails } from "@mokly/ui/changes-section";
+import { CompareModes } from "@mokly/ui/compare-modes";
+import { ComparisonEvidence } from "@mokly/ui/comparison-evidence";
 import { FramesFilter } from "@mokly/ui/frames-filter";
 import type { FramesToggle } from "@mokly/ui/frames-filter";
 import {
@@ -44,10 +49,20 @@ const toggles: readonly FramesToggle[] = [
  * the status of the shown frames, and the path; the Variants list, which
  * holds the screen alone; and the Frames
  * section with its count and the Frames filter. The Highlight components
- * switch starts off. The fixture holds no source file or comparison
- * evidence, so the drawing draws neither of them.
+ * switch starts off. A changed screen has the Changes section below its head:
+ * what the cloud draws first in it, such as its Mokly check, then the compare
+ * modes at Current as pictures and the comparison details in their closed
+ * fold. The fixture holds no source file, so the head has no Source row, and
+ * no changed CSS file, so the fold has no count.
  */
-export function PublishedBrowse({ status }: { status: ChangeStatusValue }) {
+export function PublishedBrowse({
+  changesStart,
+  status,
+}: {
+  /** What the cloud draws first in the Changes section. */
+  changesStart?: ReactNode;
+  status: ChangeStatusValue;
+}) {
   return (
     <InspectPanel>
       <InspectHead
@@ -60,6 +75,29 @@ export function PublishedBrowse({ status }: { status: ChangeStatusValue }) {
           />
         </MetadataRow>
       </InspectHead>
+      {status === "Changed" ? (
+        <ChangesSection
+          details={
+            <ComparisonDetails>
+              <ComparisonEvidence
+                mark="data-workspace-evidence"
+                reasons={[
+                  { key: "material", text: "Rendered content changed." },
+                ]}
+              />
+            </ComparisonDetails>
+          }
+          modes={
+            <CompareModes
+              interactive={false}
+              loaded={false}
+              mode="current"
+              together={false}
+            />
+          }
+          slot={changesStart}
+        />
+      ) : null}
       <InspectVariants
         variants={[
           {

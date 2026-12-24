@@ -1,16 +1,9 @@
-/* The cloud's Mokly check in the package's Changes tab, which the application
-   and the pull request drawing both draw: `viewer.css` imports this sheet.
-   Every rule is scoped to the element that carries `data-color-scheme`, the
+/* The cloud's Mokly check in the Changes section of the package's Browse,
+   under the section's heading, which the application and the pull request
+   drawing both draw: `viewer.css` imports this sheet. Every rule is scoped to the element that carries `data-color-scheme`, the
    document root in the application and the renderer's wrapper in a drawing,
    so it outweighs a product sheet's rule for the same element, and styles
    cloud elements only; the slot's own container is the package's. */
-
-/* The card's section of the tab, padded 14px with a hairline below, as the
-   tab's own sections are, between the change stepper and Compared. */
-[data-color-scheme] .fo-canvas-check-slot {
-  padding: 14px;
-  border-bottom: 1px solid var(--mk-color-border);
-}
 
 /* The check card: the result above, and the link to the check on GitHub on
    the muted surface below a hairline. */

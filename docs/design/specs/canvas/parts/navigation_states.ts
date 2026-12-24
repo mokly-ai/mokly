@@ -31,20 +31,15 @@ import {
  */
 export interface CanvasTransitions {
   /**
-   * The artboard that the right panel's Browse tab opens from Inspect or
-   * Changes: the entry in Browse, with the selection of a frame kept.
+   * The artboard that the right panel's Browse tab opens from Inspect: the
+   * entry in Browse, with the selection of a frame kept.
    */
   browseTab?: CanvasDestination;
   /**
-   * The artboard that the right panel's Inspect tab opens from Browse or
-   * Changes: the entry in Inspect, with the selection kept.
+   * The artboard that the right panel's Inspect tab opens from Browse: the
+   * entry in Inspect, with the selection kept.
    */
   inspectTab?: CanvasDestination;
-  /**
-   * The artboard that the right panel's Changes tab opens from Browse or
-   * Inspect: the entry's Changes artboard, where one shows the entry.
-   */
-  changesTab?: CanvasDestination;
   /** The zoom pill's `+` and `−`. */
   zoomIn?: CanvasDestination;
   zoomOut?: CanvasDestination;
@@ -82,27 +77,23 @@ const welcome = {
 } as const;
 
 /**
- * Welcome's tabs from any state: Browse opens the overview, Inspect opens
- * Welcome's Layers tree at its default depth with nothing selected, and
- * Changes opens its Changes in Current. A tab keeps the catalogue's filter;
- * the artboards of another filter keep their own transitions.
+ * Welcome's tabs from any state: Browse opens the overview, and Inspect
+ * opens Welcome's Layers tree at its default depth with nothing selected.
  */
 const tabs = {
   browseTab: C.overview,
   inspectTab: C.layersDefault,
-  changesTab: C.changesCurrent,
 } as const;
 
-/** Welcome's tabs from a state that the Changes filter opened. */
-const changes = { changesTab: C.changesCurrent } as const;
-
 /**
- * A Changes artboard of Welcome: its Browse tab returns to the overview,
- * where the catalogue lists All, its Inspect tab opens Welcome's Layers
- * tree, and Fit refits the artboard's own frames.
+ * Welcome on Browse in a compare mode, with the catalogue in the Changes
+ * filter: All returns to the overview, the Inspect tab opens Welcome's
+ * Layers tree, which shows the current version, and Fit refits the
+ * artboard's own frames.
  */
 const welcomeMode = (fit: CanvasDestination) => ({
-  canvas: { browseTab: C.overview, inspectTab: C.layersDefault, fit },
+  all: C.overview,
+  canvas: { inspectTab: C.layersDefault, fit },
 });
 
 /**
@@ -132,11 +123,9 @@ const DISABLED = fittedPair(CHOSEN_PAIRS.serve.disabled);
 
 /**
  * A selection on Details zooms its phone frame: Browse opens Details in
- * Browse, and Changes opens its own.
+ * Browse.
  */
-const detailsSelection = {
-  canvas: { browseTab: C.added, changesTab: C.addedChanges },
-} as const;
+const detailsSelection = { canvas: { browseTab: C.added } } as const;
 
 /**
  * Canonical states of the Canvas artboards. The catalogue filter of a
@@ -210,7 +199,11 @@ export const CANVAS_NAVIGATION_STATES = {
   [C.documentFailed]: {},
   [C.catalogue]: {
     all: C.overview,
-    canvas: { fit: C.catalogue, close: C.overview, ...changes },
+    canvas: {
+      fit: C.catalogue,
+      close: C.overview,
+      inspectTab: C.layersDefault,
+    },
   },
   [C.home]: {},
   [C.unchanged]: { canvas: { fit: C.unchanged, panelSheet: C.unchanged } },
@@ -249,21 +242,12 @@ export const CANVAS_NAVIGATION_STATES = {
   [C.added]: {
     canvas: {
       inspectTab: C.addedInspect,
-      changesTab: C.addedChanges,
       fit: C.added,
-    },
-  },
-  [C.addedChanges]: {
-    canvas: {
-      browseTab: C.added,
-      inspectTab: C.addedInspect,
-      fit: C.addedChanges,
     },
   },
   [C.addedInspect]: {
     canvas: {
       browseTab: C.added,
-      changesTab: C.addedChanges,
       fit: C.addedInspect,
       panelSheet: C.addedInspectSheet,
     },
@@ -271,7 +255,6 @@ export const CANVAS_NAVIGATION_STATES = {
   [C.addedInspectSheet]: {
     canvas: {
       browseTab: C.added,
-      changesTab: C.addedChanges,
       fit: C.addedInspectSheet,
       close: C.addedInspect,
     },

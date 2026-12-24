@@ -178,7 +178,7 @@ makes Compact its own Removed component variant entry, comparable with an
 explicit missing current side, while Action's status describes the parent
 only; Farewell is a Removed screen with no comparison controls.
 `app/viewer/components/removed` keeps Compact on the Action's variant set
-after the current variants, and `app/viewer/components/removed/changes`
+after the current variants, and `app/viewer/components/removed/side-by-side`
 compares it with its missing current side. Status must never be inferred from
 usage counts.
 

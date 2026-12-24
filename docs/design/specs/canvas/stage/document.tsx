@@ -24,9 +24,10 @@ import {
 
 /**
  * The Payment terms document as one reading frame. A document has no
- * Inspect, so its panel shows Browse, and it moved under Account on the
- * canonical branch, so its panel also has Changes. The canvas holds the
- * document fixed, so it has no zoom pill and the dock has no Fit.
+ * Inspect, so its panel shows Browse alone, which has no Changes section,
+ * because a document offers no comparison. It moved under Account on the
+ * canonical branch, so the Changes filter lists it, and the change stepper
+ * shows. The canvas holds the document fixed, so it has no zoom pill and the dock has no Fit.
  */
 function Document({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.paymentTerms;

@@ -6,7 +6,7 @@ path: "app/viewer/canvas-parts"
 
 This page continues the [viewer component library](./README.md). It
 describes the parts of the Canvas viewer, the tabs of the right panel, the
-Changes tab, the palette scope of a Canvas root, and the Canvas scaffolds
+Changes section, the palette scope of a Canvas root, and the Canvas scaffolds
 that the `app/viewer/**` family composes.
 
 ## Parts
@@ -31,7 +31,7 @@ and the button each name their key and draw their tooltip under a hover that
 their `hint` prop names. A group index holds at most five components, so the
 four keyboard parts take a group of their own.
 
-The `canvas` group, the `panels` group, the inspector's Frames filter,
+The `canvas` group, the `panels` group, the `changes` group, the inspector's Frames filter,
 box model, and Layers tree, and the row readers of the `chrome` group draw the
 Canvas viewer that the `app/viewer/**` family depicts: `canvas/canvas-frame`, a bare frame with its mono label and its
 size tag in whole CSS pixels that holds a screen at its nominal size scaled
@@ -75,19 +75,20 @@ Swipe's divider over a frame, with its grip and the Before and Current tags;
 bottom sheets with a grabber and a close control; `panels/panel-tabs`, the
 right panel's text tabs, which also set what a click on a frame does:
 Browse, Inspect on an entry that a reader can inspect, a screen or a
-component, and, on an entry that the branch changed or that a changed
-component affects, Changes, and after them the tabs that a host adds, in
-the host's order, drawn in the floating panel, below the panel step, or in
+component, and after them the tabs that a host adds, in the host's order, drawn in the floating panel, below the panel step, or in
 a phone's panel sheet, where tabs that pass the strip's width scroll
 sideways under a fade at the edge that hides them, and the strip opens
 scrolled to show the selected tab whole; `panels/phone-dock`, the phone's
-dock with Catalogue, the current tab, Browse with its eye, Inspect, Changes,
+dock with Catalogue, the current tab, Browse with its eye, Inspect,
 or a host's tab with the host's icon and label, and Fit while the canvas
-holds a section that is not a fixed document; `panels/change-stepper`, the entry's
-place among the branch's changes with Previous change and Next change;
-`panels/compare-modes`, the compare modes as tiles with their keys, the
-compared frame's chips in Side by side, which name a screen's four frames or
-a variant set's frames as their labels do, and Scroll together and Refresh;
+holds a section that is not a fixed document; `changes/change-stepper`, the pill on the
+canvas with the entry's place among the branch's changes, Previous change
+and Next change; `changes/compare-modes`, the compare modes as one row of
+icons whose tooltips give their names and keys, the compared frame's chips in
+Side by side, which name a screen's four frames or a variant set's frames as
+their labels do, and Scroll together and Refresh; `changes/changes-section`,
+the section that holds a host's content, the compare modes and the comparison
+details, whose fold `changes/comparison_fold.tsx` renders from the package;
 `inspector/frames-filter`, the viewport and scheme toggles with the
 Highlight components switch, which a use case draws as two pairs of radio
 buttons, one viewport and one scheme; and `inspector/box-model`, the
@@ -124,7 +125,7 @@ native controls that the Canvas stylesheets read in place.
 ## Tabs of the right panel
 
 The right panel's tabs split today's inspector. Browse draws the entry: the
-head with its Details rows, Variants, the Frames filter with Highlight
+head with its Details rows, the Changes section, Variants, the Frames filter with Highlight
 components, and Used by, which draws the shipped usage list. While the
 route's details load, Browse's head shows `Loading description…` in place of
 the description. After a failed load, it shows `Description couldn’t be loaded.`
@@ -142,8 +143,7 @@ for an element. The line under the chip says that the frame's element details
 load, or that the frame gives none. With nothing selected, the section draws
 the hint, with the loading line above it while the element details load.
 A page, a Markdown document, a use case,
-and a removed screen's previous version show Browse alone, with Changes where
-they have it. Each row of the Layers tree and the owner chip link to the
+and a removed screen's previous version show Browse alone. Each row of the Layers tree and the owner chip link to the
 artboard that shows their element or instance selected, where one exists, and
 are pictures otherwise. A component opens as its variant set, so Props
 edits the saved variant of the selected frame; choosing a variant in Browse selects its Light frame, and
@@ -177,21 +177,34 @@ Canvas family shows each component as the example defines it:
 the tags from the definitions under `examples/basic/src/components`, and every
 head, selection, chip, source line, usage row, and tree row reads that record.
 
-## Changes tab
+## Changes section
 
-The Changes tab draws the stepper, then Compared, the version before and
-the current version on a rail, then the compare modes, and the shipped
-comparison evidence of today's inspector, whose base sentence the rail
-replaces. In a mode other than Current, the evidence starts with the outcome
-line of each compared frame, such as `Desktop · Light · Screen changed`,
-which `../canvas/parts/frame_outcomes.ts` words from the frames of the
-stage. The compare modes apply to the frames: Overlay and Difference
-stack both versions in each frame in the shipped layers, Swipe splits each
-frame at one divider, and Side by side shows the compared frame's two
-versions next to each other, while the stage holds every frame's pair, so
-the compact frame picker picks another pair in place. A comparison cannot
-be highlighted. An entry that the branch added has Current alone, and its
-rail holds the current version alone.
+Browse draws the Changes section directly below the entry's head and above
+Variants, on an entry that has something to compare: a screen or a component
+whose canvas offers the compare modes, a page that lists changed CSS files,
+and a use case whose steps changed. Its parts come in one order: a host's
+content, the compare modes, and the comparison details. A page has no compare
+modes. A use case has no compare modes and no fold: its `Changed step:` lines
+stand open. An added screen, a removed screen, a document, and an entry whose
+details still load have no section.
+
+The comparison details are the shipped comparison evidence in the shipped
+fold, which starts closed. An artboard whose own subject is the details draws
+the fold open. In a mode other than Current, the evidence starts with the
+outcome line of each compared frame, such as
+`Desktop · Light · Screen changed`, which
+`../canvas/parts/frame_outcomes.ts` words from the frames of the stage. The
+compare modes apply to the frames: Overlay and Difference stack both versions
+in each frame in the shipped layers, Swipe splits each frame at one divider,
+and Side by side shows the compared frame's two versions next to each other,
+while the stage holds every frame's pair, so the compact frame picker picks
+another pair in place. A comparison cannot be highlighted.
+
+The change stepper stands on the canvas, left of the zoom pill, on every entry
+that the Changes filter lists, in every tab, also while the entry loads. On a
+phone it stands above the dock, an open sheet covers it, and the pill of a
+selection takes its place. `../canvas/parts/change_steps.tsx` counts the
+entry's place from the changes of the depicted branch.
 
 ## Palette scope
 
@@ -207,7 +220,8 @@ such as the hover fill, the frame ring, and the shadows, mixes Canvas roles in
 ## Scaffolds
 
 The Canvas scaffolds live in `../canvas/parts/`: `CanvasShell` draws the top
-bar, the floating panels over the dot-grid canvas, the zoom pill while the
+bar, the floating panels over the dot-grid canvas, the change stepper on an
+entry that Changes lists, the zoom pill while the
 canvas holds a section that is not a fixed document, and the dock, and turns compact below the shell's
 breakpoint and in every mobile
 render, where only the sheet that a state opens is drawn, at its expanded
@@ -283,5 +297,5 @@ sketches of Welcome and Details follow their links: the text links, their
 own Actions, and the Toolbar's Actions open the artboards of the screens
 that they name, as the catalogue's rows do, and so do the Getting started
 page's link to Welcome and the Actions of the Toolbar's own examples. On
-Inspect, on the Changes tab, in a library sample, and on a branch of its
+Inspect, in a comparison, in a library sample, and on a branch of its
 own, they stay inert.

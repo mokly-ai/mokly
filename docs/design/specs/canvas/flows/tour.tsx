@@ -4,16 +4,12 @@ import {
   artboardStates,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
-import type { CatalogueView } from "../parts/catalogue.js";
-import { CANVAS_PAGES as C } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import type { FrameScheme } from "../parts/frames.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
-import type { PanelTab } from "../parts/panel.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
 
-import { UseCaseChanges } from "./parts/changes.js";
 import { FLOW_PAGES as F, type FlowDestination } from "./parts/destinations.js";
 import { UseCaseBrowse } from "./parts/inspect.js";
 import { PENDING_TOUR, PendingUseCase } from "./parts/pending.js";
@@ -23,8 +19,8 @@ import { TOUR_FITS, TOUR_STEPS, type StepFrames } from "./parts/steps.js";
 /**
  * A state of the use case: the viewport that the Frames filter chooses on a
  * desktop, where a phone chooses Mobile, the scheme that it chooses on both,
- * the step that a phone's frame picker shows, whether a phone opens the
- * panel sheet, and the right panel's tab.
+ * the step that a phone's frame picker shows, and whether a phone opens the
+ * panel sheet.
  */
 interface UseCaseState {
   design: FlowDestination;
@@ -32,22 +28,10 @@ interface UseCaseState {
   scheme: FrameScheme;
   picked?: number | undefined;
   sheet?: boolean | undefined;
-  /** The right panel's tab; Browse by default. */
-  tab?: UseCaseTab | undefined;
 }
-
-/** A tab of the use case: it has no Inspect. */
-type UseCaseTab = Exclude<PanelTab, "inspect">;
 
 const STATES = {
   tour: { design: F.useCase, viewport: "desktop", scheme: "light" },
-  changes: {
-    design: F.useCaseChanges,
-    viewport: "desktop",
-    scheme: "light",
-    sheet: true,
-    tab: "changes",
-  },
   mobile: {
     design: F.useCaseMobile,
     viewport: "mobile",
@@ -64,27 +48,11 @@ const STATES = {
 } as const satisfies Record<string, UseCaseState>;
 
 /**
- * The catalogue on each tab: All on Browse, and the Changes filter on the
- * Changes tab, where the rows of Welcome and Details keep the tab.
- */
-const CATALOGUES = {
-  browse: { filter: "all", activeKey: "example/tour" },
-  changes: {
-    filter: "changes",
-    activeKey: "example/tour",
-    targets: { welcome: C.changesCurrent, details: C.addedChanges },
-  },
-} as const satisfies Record<UseCaseTab, CatalogueView>;
-
-/**
- * The Example tour as one section of its two steps: on Browse, selected
- * from All, or on the Changes tab, selected from the Changes filter, which
- * lists the tour because the branch changed both step screens. On a desktop,
- * the zoom pill fits the section. On a phone, the compact layout shows the
- * picked step's Mobile frame, and the dock holds Catalogue, the current tab
- * and Fit. The Changes tab holds no Frames filter, so there each step holds
- * only the frame that the state chooses: Desktop · Light, or a phone's
- * Mobile · Light.
+ * The Example tour as one section of its two steps on Browse, selected from
+ * All. The Changes filter lists the tour, because the branch changed both
+ * step screens, so the change stepper shows. On a desktop, the zoom pill
+ * fits the section. On a phone, the compact layout shows the picked step's
+ * Mobile frame, and the dock holds Catalogue, Browse and Fit.
  */
 function UseCase({
   state,
@@ -94,8 +62,6 @@ function UseCase({
   viewport: ArtboardViewport;
 }) {
   const entry = CANVAS_ENTRIES.tour;
-  const tab = state.tab ?? "browse";
-  const changes = tab === "changes";
   const sheet = viewport === "mobile" && state.sheet === true;
   const chosen: StepFrames = {
     viewport: viewport === "mobile" ? viewport : state.viewport,
@@ -104,26 +70,20 @@ function UseCase({
   const zoom = TOUR_FITS[state.viewport];
   return (
     <CanvasShell
-      catalogue={CATALOGUES[tab]}
+      catalogue={{ filter: "all", activeKey: "example/tour" }}
       compactZoom={FITS.phone}
       design={state.design}
       entry={entry}
-      panel={
-        changes ? (
-          <UseCaseChanges />
-        ) : (
-          <UseCaseBrowse chosen={chosen} initial={sheet} />
-        )
-      }
+      panel={<UseCaseBrowse chosen={chosen} />}
       sheet={sheet ? "panel" : undefined}
-      tab={tab}
+      tab="browse"
       viewport={viewport}
       zoom={zoom}
     >
       <UseCaseStage
         chosen={chosen}
         entry={entry}
-        filtered={!changes && (viewport === "desktop" || sheet)}
+        filtered={viewport === "desktop" || sheet}
         picked={state.picked}
         steps={TOUR_STEPS}
         zoom={zoom}
@@ -135,7 +95,7 @@ function UseCase({
 export const canvasUseCaseScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "The Example tour as one section on the canvas: one Desktop · Light frame for each step, in a row from left to right, each named by its number and title, which opens its screen, above its description. The branch changed both step screens, so the tour reads Changed. On a phone, the frame picker shows one step at a time.",
+    "The Example tour as one section on the canvas: one Desktop · Light frame for each step, in a row from left to right, each named by its number and title, which opens its screen, above its description. The branch changed both step screens, so the tour reads Changed, and the Changes section names each changed step, with a link to its screen. A use case offers no compare mode, because each step's screen keeps its own comparison. On a phone, the frame picker shows one step at a time.",
   ...artboardStates(
     {
       state: "tour",
@@ -147,16 +107,7 @@ export const canvasUseCaseScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "The Changes tab of the use case: its place among the branch's changes, Compared, and the comparison details, which link each changed step to its screen's Changes tab. A use case offers no compare mode, because each step's screen keeps its own comparison. On a phone, the Changes sheet is open.",
-        desktop: <UseCase state={STATES.changes} viewport="desktop" />,
-        mobile: <UseCase state={STATES.changes} viewport="mobile" />,
-        slug: "changes",
-        title: "Changes",
-      },
-      {
-        colorSchemes: canvasDesignMetadata.colorSchemes,
-        description:
-          "The Frames filter chooses Mobile, which turns Desktop off, so each step shows its Mobile · Light frame and the section fits again. On a phone, the Browse sheet is open at the Frames filter.",
+          "The Frames filter chooses Mobile, which turns Desktop off, so each step shows its Mobile · Light frame and the section fits again. On a phone, the Browse sheet is open.",
         desktop: <UseCase state={STATES.mobile} viewport="desktop" />,
         mobile: <UseCase state={STATES.mobile} viewport="mobile" />,
         slug: "mobile",

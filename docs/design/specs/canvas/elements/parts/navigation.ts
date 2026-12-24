@@ -6,14 +6,13 @@ import { ELEMENT_PAGES as E, type ElementDestination } from "./destinations.js";
 
 /**
  * A Welcome state with a selection: the catalogue's Changes filter keeps
- * Welcome selected, the Browse tab opens the overview, and the Changes tab
- * opens Welcome's Changes in Current.
+ * Welcome selected, and the Browse tab opens the overview.
  */
 const welcome = (
   canvas: NonNullable<NavigationState["canvas"]> = {},
 ): NavigationState => ({
   changes: C.catalogue,
-  canvas: { ...canvas, browseTab: C.overview, changesTab: C.changesCurrent },
+  canvas: { ...canvas, browseTab: C.overview },
 });
 
 /**
@@ -26,8 +25,7 @@ const welcome = (
  * is a picture where no artboard shows the selection with the sheet closed.
  * The hover states' sheets close onto the selection of the first Action and
  * of the Toolbar. Invoice's
- * Browse tab opens the moved Invoice on Browse, and its Changes tab opens
- * its moved outcome.
+ * Browse tab opens the moved Invoice on Browse.
  */
 export const ELEMENT_NAVIGATION_STATES = {
   [E.elementSelected]: welcome(),
@@ -35,10 +33,7 @@ export const ELEMENT_NAVIGATION_STATES = {
   [E.elementHoverNested]: welcome({ close: C.selectionToolbar }),
   [E.elementOutside]: welcome(),
   [E.elementOutsideInvoice]: {
-    canvas: {
-      browseTab: OUTCOME_PAGES.movedInspect,
-      changesTab: OUTCOME_PAGES.moved,
-    },
+    canvas: { browseTab: OUTCOME_PAGES.movedCurrent },
   },
   [E.elementPath]: welcome(),
   [E.elementPathActions]: welcome(),
