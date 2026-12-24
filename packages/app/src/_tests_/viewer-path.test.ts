@@ -7,6 +7,7 @@ import { branchPath, referencePath } from "../navigation/paths";
 import { readQuery } from "../navigation/query";
 import { validateReturnTo } from "../navigation/return-to";
 import {
+  literalMarkers,
   pagePath,
   routedBranch,
   viewerPage,
@@ -73,12 +74,16 @@ test("a branch ends at the marker, however a tool escapes it", () => {
   assert.equal(read(address).page.moved, true);
   assert.equal(written(address), "/acme/web/branches/design/~/start");
   assert.equal(written("/acme/web/%7e/start"), "/acme/web/~/start");
+  assert.equal(literalMarkers("/acme/web/%7E/a"), "/acme/web/~/a");
+  assert.equal(literalMarkers("/acme/web/%7e"), "/acme/web/~");
+  assert.equal(literalMarkers("/acme/a%7Eb/x%7E"), "/acme/a%7Eb/x%7E");
 });
 
 test("a query keeps a name that no path can hold", () => {
   for (const branch of ["a//b", "/a", "a/", "a/../b", "a/~/b"]) {
     const href =
       "/acme/web/branches?" + new URLSearchParams({ branch }).toString();
+    assert.equal(branchPath("acme", "web", branch), href);
     assert.equal(read(href).page.moved, false);
     assert.equal(written(href), href);
   }

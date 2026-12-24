@@ -23,7 +23,7 @@ const screenKeys = new Set(["catalogueScreen"]);
 
 /**
  * Whether a path can name the branch. Git refuses every name that it cannot,
- * so only a query that somebody wrote by hand holds one.
+ * but an upload can still give one to a publication.
  */
 function pathHoldsBranch(branch: string): boolean {
   return branch
@@ -39,9 +39,23 @@ function encoded(text: string): string {
   );
 }
 
-/** The end of a branch's address, with the slashes of its name as they are. */
+/** A branch name with its escapes, and with its slashes as they are. */
+function escapedName(name: string): string {
+  return name.replace(/[^\w.@+=,\-/]+/g, encoded);
+}
+
+/** The end of a branch's address: its path, or its query where none holds it. */
 export function branchTail(branch: string): string {
-  return "/branches/" + branch.replace(/[^\w.@+=,\-/]+/g, encoded);
+  return pathHoldsBranch(branch)
+    ? "/branches/" + escapedName(branch)
+    : "/branches?" + new URLSearchParams({ branch }).toString();
+}
+
+/** The parts of a path, each with its escapes and with the marker as it is. */
+export function escapedParts(parts: readonly string[]): string {
+  return parts
+    .map((part) => (part === screenMarker ? part : escapedName(part)))
+    .join("/");
 }
 
 /** Where the screen's marker stands in the decoded parts after `/branches/`. */
@@ -166,6 +180,11 @@ export function viewerPage(pathname: string, search = ""): ViewerPage {
     ),
     moved: moved || inQuery || named === "" || after[marker] !== screenMarker,
   };
+}
+
+/** A path with each escaped marker as it is, for the router's literal routes. */
+export function literalMarkers(pathname: string): string {
+  return pathname.replace(/\/%7e(?=\/|$)/gi, "/" + screenMarker);
 }
 
 /** The path of the page that an address is on, without its screen. */

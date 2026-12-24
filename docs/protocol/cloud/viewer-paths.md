@@ -51,8 +51,12 @@ An address with `branch=` or `catalogueScreen=` in its query continues to
 work, and so does `/screens/<entry path>` after a project or a pull request.
 The viewer replaces it with the form above in the same history entry, and
 keeps every other key. When an address names a value in its path and in its
-query, the path wins. A `branch=` value that Git refuses as a name, such as
-`a//b`, stays in the query.
+query, the path wins.
+
+An upload can name a branch that Git refuses. When a part of that name is
+empty, `.`, `..` or `~`, no path can hold the name. Its address keeps the
+query form `/:workspace/:project/branches?branch=<name>`, with the entry in
+`catalogueScreen=`.
 
 `/screens/` after a branch is a part of the branch name.
 

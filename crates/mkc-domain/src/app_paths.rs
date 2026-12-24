@@ -70,23 +70,32 @@ const SCREEN_MARKER: &str = "~";
 
 /// Canonical application address for one branch, with the slashes of its name
 /// as they are.
+///
+/// Git refuses every name that a path cannot hold, but an upload can still give
+/// one. That name is the `branch` value of the query.
 pub fn branch(workspace: &WorkspaceSlug, project: &ProjectSlug, name: &str) -> String {
-    format!(
-        "{}/branches/{}",
-        self::project(workspace, project),
-        utf8_percent_encode(name, BRANCH)
-    )
+    let branches = format!("{}/branches", self::project(workspace, project));
+    if name
+        .split('/')
+        .any(|part| matches!(part, "" | "." | ".." | SCREEN_MARKER))
+    {
+        return format!("{branches}?branch={}", query_value(name));
+    }
+    format!("{branches}/{}", utf8_percent_encode(name, BRANCH))
 }
 
 /// The address of one screen on the project, branch or pull request page at
-/// `page`, a path of this module.
+/// `page`, an address of this module.
 ///
-/// A value that is no entry path is the `catalogueScreen` value of the query.
+/// A page whose query names its branch, or a value that is no entry path, takes
+/// the screen as the `catalogueScreen` value of the query.
 pub fn screen(page: &str, screen: &str) -> String {
-    if EntryPath::is_valid(screen) {
+    let named = page.contains('?');
+    if !named && EntryPath::is_valid(screen) {
         return format!("{page}/{SCREEN_MARKER}/{screen}");
     }
-    format!("{page}?catalogueScreen={}", query_value(screen))
+    let joiner = if named { '&' } else { '?' };
+    format!("{page}{joiner}catalogueScreen={}", query_value(screen))
 }
 
 /// The characters that the path of a branch escapes, as the web app writes it.

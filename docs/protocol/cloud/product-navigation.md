@@ -14,11 +14,12 @@ defines.
 ## Routes And Entry
 
 UUIDs are identity; slugs are lookup keys and never grant access. Encode each
-path segment with `encodeURIComponent`. Branch names remain query values
-because they can contain slashes. The app is the default workload on the shared
-origin. The site owns `/`, its declared first segments and built root files;
-those values, app static first segments and policy names are reserved against
-workspace slugs. See [Marketing site](./marketing-site.md).
+path segment with `encodeURIComponent`, except a
+[branch name](./viewer-paths.md#branch-names), which has its own rule. The app
+is the default workload on the shared origin. The site owns `/`, its declared
+first segments and built root files; those values, app static first segments and
+policy names are reserved against workspace slugs. See
+[Marketing site](./marketing-site.md).
 
 | Route                                                     | Purpose / next action                                                                 |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------- |

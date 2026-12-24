@@ -7,7 +7,7 @@ export const defaultDestination = dashboardPath;
 
 const credentialKeys = ["token", "secret", "code", "session"];
 const encodedPathDelimiters = /%(?:2f|3f|23)/i;
-const branchAddress = /^(\/[^/]+\/[^/]+\/branches\/)(.*)$/;
+const branchAddress = /^(\/[^/]+\/[^/]+\/branches\/)(.*)$/s;
 const siteFirstSegments = new Set<string>([...siteSegments, ".well-known"]);
 
 function strictDecode(raw: string): string | undefined {

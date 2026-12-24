@@ -81,6 +81,25 @@ fn branch_and_screen_addresses_match_the_shared_cases() {
 }
 
 #[test]
+fn a_name_that_no_path_can_hold_stays_in_the_query() {
+    let workspace = "acme".parse().unwrap();
+    let project = "web".parse().unwrap();
+    for (name, value) in [
+        ("design/~/draft", "design%2F%7E%2Fdraft"),
+        ("a//b", "a%2F%2Fb"),
+        ("a/", "a%2F"),
+        ("a/../b", "a%2F..%2Fb"),
+    ] {
+        let address = branch(&workspace, &project, name);
+        assert_eq!(address, format!("/acme/web/branches?branch={value}"));
+        assert_eq!(
+            screen(&address, "app/home"),
+            format!("{address}&catalogueScreen=app%2Fhome")
+        );
+    }
+}
+
+#[test]
 fn a_screen_that_is_no_entry_path_stays_in_the_query() {
     assert_eq!(
         screen("/acme/web/pull-requests/4", "app/home"),

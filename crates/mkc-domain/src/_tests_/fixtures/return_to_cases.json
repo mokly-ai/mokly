@@ -46,6 +46,10 @@
     },
     { "input": "/acme/website#token=x", "output": "/acme/website" },
     {
+      "input": "/acme/website/branches/a\u2028b%2312",
+      "output": "/acme/website/branches/a\u2028b%2312"
+    },
+    {
       "input": "/acme/website/branches/fix%2312/~/home?view=changes#state",
       "output": "/acme/website/branches/fix%2312/~/home?view=changes"
     },

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { exactRouterPath } from "./router-path";
 import { noteRoutedEntry, onQueryOnlyTraversal } from "./traversal";
 
 /**
@@ -60,12 +61,13 @@ function observeHistory(): void {
   observing = true;
   const push = history.pushState.bind(history);
   const replace = history.replaceState.bind(history);
-  history.pushState = (...given: Parameters<History["pushState"]>) => {
-    push(...given);
+  history.pushState = (state, title, url) => {
+    push(state, title, exactRouterPath(url));
     noteRoutedEntry();
     announce();
   };
-  history.replaceState = (...given: Parameters<History["replaceState"]>) => {
+  history.replaceState = (state, title, url) => {
+    const given = [state, title, exactRouterPath(url)] as const;
     const exact = exactReplacement;
     if (exact !== undefined && sameDestination(given[2], exact.href)) {
       exactReplacement = undefined;
