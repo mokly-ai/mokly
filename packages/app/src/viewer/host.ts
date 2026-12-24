@@ -154,7 +154,6 @@ interface HostedLiveScreens {
   kind: "live";
   origin: string;
   transport: ViewerLiveTransport;
-  mountKey: number;
   onError: (error: ViewerError) => void;
 }
 

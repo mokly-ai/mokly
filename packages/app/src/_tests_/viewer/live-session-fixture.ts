@@ -10,15 +10,22 @@ import { createElement } from "react";
 import { api } from "../../api/client";
 import { useViewerCatalogue } from "../../screens/viewer/viewer-catalogue";
 import type { ViewerCatalogue } from "../../screens/viewer/viewer-catalogue";
+import { catalogueReads } from "../../viewer/catalogue-source.web";
 import type { ViewerEntry } from "../../viewer/entry";
 import { defaultSelection } from "../../viewer/host";
+import { CatalogueSourceContext } from "../../viewer/source-context";
+import { createCatalogueSources } from "../../viewer/source-store";
 
 import { agentBranch } from "./agent-fixtures";
 import { fixtureDetail, fixtureIndex } from "./catalogue-file-fixture";
-import { owner, project } from "./stage-view-fixtures";
+import { publication } from "./fixtures";
+import { owner, project as privateProject } from "./stage-view-fixtures";
 import { registerViewerModules } from "./viewer-modules";
 
 const origin = "https://s-session.catalogues.example";
+const storedOrigin = "https://p-stored.catalogues.example";
+// A public project reads its stored screens with no access exchange.
+const project = { ...privateProject, visibility: "public" } as const;
 const screen = "guide";
 const generation = "7".repeat(64);
 
@@ -38,7 +45,7 @@ const descriptor = {
   render: { token: "session-render-token" },
 };
 
-const live: ViewerEntry = {
+export const liveStage: ViewerEntry = {
   kind: "agent-branch",
   branch: agentBranch({
     sandbox: {
@@ -49,6 +56,14 @@ const live: ViewerEntry = {
   }),
   stage: { kind: "live" },
 };
+/** The same agent branch with its stored screens on the stage. */
+export const storedStage: ViewerEntry = {
+  ...liveStage,
+  stage: {
+    kind: "publication",
+    publication: publication({ catalogueUrl: storedOrigin }),
+  },
+};
 const selection = { ...defaultSelection, screen, viewport: "desktop" } as const;
 
 async function loadStage(shows: (shown: ViewerCatalogue["shown"]) => void) {
@@ -57,15 +72,14 @@ async function loadStage(shows: (shown: ViewerCatalogue["shown"]) => void) {
     import("../../viewer/published.web"),
     import("../../viewer/stage-view"),
   ]).finally(() => modules.deregister());
+  const sources = createCatalogueSources(catalogueReads());
   const noop = () => undefined;
   const theme = paletteUiTheme("light");
-  return function Stage({
-    entry,
-    holdReady,
-  }: {
+  interface StageProps {
     entry: ViewerEntry;
     holdReady: boolean;
-  }) {
+  }
+  function Inner({ entry, holdReady }: StageProps) {
     const catalogue = useViewerCatalogue(project, entry, holdReady);
     shows(catalogue.shown);
     const view = stageView({
@@ -101,6 +115,12 @@ async function loadStage(shows: (shown: ViewerCatalogue["shown"]) => void) {
         holdReady,
       }),
     });
+  }
+  return function Stage(props: StageProps) {
+    return createElement(CatalogueSourceContext.Provider, {
+      value: sources,
+      children: createElement(Inner, props),
+    });
   };
 }
 
@@ -111,6 +131,8 @@ interface SessionOptions {
   detailStatus?: number;
   confirmStatus?: number;
   refusedGrants?: number[];
+  /** Holds the index read of the stored screens until it resolves. */
+  storedIndex?: Promise<void>;
 }
 
 /** The real stage and viewer read one fake session host through Fetch. */
@@ -162,13 +184,19 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
 
   const fetchSession: typeof fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input);
-    assert.equal(url.origin, origin);
     const path = url.pathname;
-    order.push(path);
     const method = init?.method ?? "GET";
-    requests.push({ path, method, credentials: init?.credentials });
 
     async function respond() {
+      if (url.origin === storedOrigin) {
+        if (path === sessionPaths.index) await options.storedIndex;
+        if (path === sessionPaths.index) return Response.json(fixtureIndex());
+        if (path === sessionPaths.detail) return Response.json(detail);
+        return new Response(null, { status: 404 });
+      }
+      assert.equal(url.origin, origin);
+      order.push(path);
+      requests.push({ path, method, credentials: init?.credentials });
       if (init?.credentials !== "include")
         return new Response(null, { status: 401 });
       if (path === sessionPaths.exchange) {
@@ -219,20 +247,30 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
         document.dispatchEvent(new Event("visibilitychange")),
       );
     },
-    async mount(holdReady = false) {
+    async mount(holdReady = false, entry = liveStage) {
       let shown: ViewerCatalogue["shown"];
       const Stage = await loadStage((next) => (shown = next));
-      const view = render(createElement(Stage, { entry: live, holdReady }));
+      const view = render(createElement(Stage, { entry, holdReady }));
       await act(async () => undefined);
       return {
         ...view,
         shown: () => shown,
         viewer: () => view.container.querySelector("[data-mkc-viewer-host]"),
         shell: () => view.container.querySelector("[data-mokly-shell]"),
+        frameOrigins: () =>
+          [...view.container.querySelectorAll("iframe")].map(
+            (frame) => new URL(frame.src).origin,
+          ),
+        /** Give the same stage another source, as a change of entry does. */
+        async change(next: ViewerEntry) {
+          await act(async () =>
+            view.rerender(createElement(Stage, { entry: next, holdReady })),
+          );
+        },
         async show() {
           await act(async () =>
             view.rerender(
-              createElement(Stage, { entry: live, holdReady: false }),
+              createElement(Stage, { entry: liveStage, holdReady: false }),
             ),
           );
         },
