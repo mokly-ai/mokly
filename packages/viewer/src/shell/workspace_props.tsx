@@ -42,7 +42,7 @@ export function propValues(
   values: Readonly<Record<string, WirePropValue>>,
 ): PropValue[] {
   return names.map((name) => {
-    const value = values[name];
+    const value = Object.hasOwn(values, name) ? values[name] : undefined;
     return {
       name,
       value: value === undefined ? CONTROLS_COPY.notSet : propText(value),

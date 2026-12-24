@@ -201,6 +201,7 @@ test("the adoption preserves existing registration schemas, controls and saved v
     "busy",
     "lead",
     "iconOnly",
+    "largeIcon",
     "hasPopup",
     "expanded",
     "pressed",

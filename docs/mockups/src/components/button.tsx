@@ -1,4 +1,4 @@
-import { Button } from "@firna/ui/button";
+import { Button, buttonHeight } from "@firna/ui/button";
 import { Label } from "@firna/ui/typography";
 
 import { agentIcons } from "../screens/product/agent-icons";
@@ -85,6 +85,11 @@ export const buttonInput = componentInput({
        */
       iconOnly: { type: "boolean" },
       /**
+       * Draw the icon-only form's glyph at the package's largest icon size,
+       * in the square box of the Button's own size, such as History's clock.
+       */
+      largeIcon: { type: "boolean" },
+      /**
        * The Button opens a menu, which assistive technology announces before
        * a press, through `aria-haspopup`.
        */
@@ -147,6 +152,7 @@ export const buttonInput = componentInput({
     },
     lead: { kind: "text", label: "Lead" },
     iconOnly: { kind: "boolean" },
+    largeIcon: { kind: "boolean" },
     pressed: { kind: "boolean" },
   },
   render: (
@@ -164,6 +170,7 @@ export const buttonInput = componentInput({
       accessibilityLabel,
       lead,
       iconOnly,
+      largeIcon,
       hasPopup,
       expanded,
       pressed,
@@ -174,6 +181,9 @@ export const buttonInput = componentInput({
     // The icon alone, named by the label, or by the caller's whole name.
     const glyph = iconOnly === true && icon !== undefined;
     const name = accessibilityLabel ?? label;
+    const minTarget = viewport === "mobile" ? touchTarget : undefined;
+    // The largest size draws the large glyph, in the box of the Button's own.
+    const large = glyph && largeIcon === true;
     // The caller's parts, unless the icon alone or a working word is drawn.
     const parts = glyph || busy || content == null ? undefined : content;
     const button = (
@@ -197,12 +207,15 @@ export const buttonInput = componentInput({
           ))
         }
         tone={tone === "quiet" ? "plain" : tone}
-        size={size}
+        size={large ? "lg" : size}
+        boxSize={
+          large ? Math.max(buttonHeight(size), minTarget ?? 0) : undefined
+        }
         block={block}
         numberOfLines={singleLine ? 1 : undefined}
         icon={icon ? buttonGlyphs[icon] : pressed ? icons.check : undefined}
         shape={glyph ? "square" : undefined}
-        minTouchTarget={viewport === "mobile" ? touchTarget : undefined}
+        minTouchTarget={minTarget}
         hitSlop={viewport === "mobile" ? undefined : 8}
         disabled={disabled}
         busy={busy}

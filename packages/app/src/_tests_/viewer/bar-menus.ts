@@ -136,7 +136,6 @@ export async function loadBar() {
       theme: paletteUiTheme("light"),
       children: createElement(CompactBarProvider, {
         compact: false,
-        labels: true,
         children: createElement(Bar, state),
       }),
     });
