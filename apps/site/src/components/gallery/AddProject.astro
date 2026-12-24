@@ -1,0 +1,20 @@
+---
+/**
+ * The closing of the gallery page: how an owner asks for a listing. Owners
+ * agree by email, so the page gives the address.
+ */
+import { LISTING_ADDRESS } from "./hero-copy.js";
+---
+
+<section aria-labelledby="gallery-add-title" class="site-gallery-add">
+  <h2 class="site-gallery-add-title" id="gallery-add-title">
+    Add your project.
+  </h2>
+  <p class="site-gallery-add-text">
+    Is your Mokly project public? Send its link to{" "}
+    <a class="site-gallery-mail" href={`mailto:${LISTING_ADDRESS}`}>
+      {LISTING_ADDRESS}
+    </a>
+    .
+  </p>
+</section>

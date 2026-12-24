@@ -22,6 +22,8 @@ import type { AgentPanelProps } from "../../../viewer/agent-panel";
 import { agentBranch, agentSession } from "../../data/agent-fixtures";
 import { project } from "../stage-view-fixtures";
 
+import { noContext } from "./context-fixture";
+
 /*
  * The tab row of the Agent tab in a DOM: the × of the shown tab and the
  * session history share one write, which the reader sees working and whose
@@ -118,6 +120,7 @@ function tabState(): AgentTabState {
     sendFrom: nothing,
     sendAgain: nothing,
     again: undefined,
+    context: noContext,
     refusal: undefined,
     sentKey: undefined,
   };

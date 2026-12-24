@@ -16,6 +16,8 @@ import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
 import type { AgentPanelProps } from "../../../viewer/agent-panel";
 import { project } from "../stage-view-fixtures";
 
+import { noContext } from "./context-fixture";
+
 /*
  * The Agent tab's read of the shown branch in a DOM, as the drawings
  * `agent/reading` and `agent/unreadable` draw it: while the read runs, the
@@ -66,6 +68,7 @@ function tabState(): AgentTabState {
     sendFrom: nothing,
     sendAgain: nothing,
     again: undefined,
+    context: noContext,
     refusal: undefined,
     sentKey: undefined,
   };

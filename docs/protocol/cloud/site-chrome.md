@@ -15,24 +15,26 @@ Every page renders the same header and footer around one `main` landmark.
   menu control, and keeps its name.
 - Desktop header, in reading order: the brand; the file title
   `mokly.ai — <page>` with a `main` branch chip; **Docs**, **Changelog**,
-  **Pricing** and **GitHub**; and the filled **Get started →**. The header has
-  no tool glyphs, no search and no scheme control. As the page narrows, the
-  file title leaves the row before any link does.
+  **Gallery**, **Pricing** and **GitHub**; and the filled **Get started →**.
+  The header has no tool glyphs, no search and no scheme control. As the page
+  narrows, the branch chip leaves the row first, then the file title. Both
+  leave before any link does.
 - Mobile header (below 768px): the brand, **Get started →** and a control
   named "Menu". The control opens a modal dialog named "Menu": a sheet that
   drops below the bar over the dimmed page and lists **Docs**, **Changelog**,
-  **Pricing**, **GitHub** and **Get started →**. Its "Close menu" control
-  takes the menu control's place and focus. That control, Escape and a press
-  on the dimmed page close the menu and return focus to the menu control.
+  **Gallery**, **Pricing**, **GitHub** and **Get started →**. Its "Close
+  menu" control takes the menu control's place and focus. That control,
+  Escape and a press on the dimmed page close the menu and return focus to the
+  menu control.
   Widening to the desktop header or leaving the page also closes it.
 - On documentation routes narrower than 1024px, under either header, the docs
   sub-bar sits below the bar, as
   [Site docs layout](./site-docs-layout.md#narrow-widths) defines.
 - Footer, in reading order: the brand, the line stating the Mokly CLI is open
   source under the MIT license, and the scheme control; then two link groups,
-  Product (**Home**, **Docs**, **Changelog**, **Pricing**) and Legal
-  (**Terms**, **Privacy**, **Complaints**, **Security**). A status bar under
-  the footer depicts the file: its title, the people in it and the zoom.
+  Product (**Home**, **Docs**, **Changelog**, **Gallery**, **Pricing**) and
+  Legal (**Terms**, **Privacy**, **Complaints**, **Security**). A status bar
+  under the footer depicts the file: its title, the people in it and the zoom.
 - A skip link to `#main` is the first focusable element. The current route's
   header, menu and footer links carry `aria-current="page"`; a docs page marks
   **Docs**. Every link and control has a visible focus ring and a target of at
