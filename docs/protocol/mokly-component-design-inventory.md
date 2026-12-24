@@ -21,10 +21,10 @@ order.
 
 | Entry                                                 | Folder                        | State                                                                     | Tab     | Phone sheet       |
 | ----------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------- | ------- | ----------------- |
-| `app/viewer/components/compare`                       | Component explorer            | The changed Default in Overlay on every frame of its variant set          | Changes | None              |
-| `app/viewer/components/compare/current`               | Component explorer (variant)  | Default's Changes tab in Current                                          | Changes | Changes           |
-| `app/viewer/components/compare/side-by-side`          | Component explorer (variant)  | Default · Light's two versions side by side, a chip for each frame        | Changes | None              |
-| `app/viewer/components/compare/difference`            | Component explorer (variant)  | Difference on every frame of the set                                      | Changes | None              |
+| `app/viewer/components/compare`                       | Component explorer            | The changed Default in Overlay on every frame of its variant set          | Browse  | None              |
+| `app/viewer/components/compare/current`               | Component explorer (variant)  | Default's Changes section in Current                                      | Browse  | Browse            |
+| `app/viewer/components/compare/side-by-side`          | Component explorer (variant)  | Default · Light's two versions side by side, a chip for each frame        | Browse  | None              |
+| `app/viewer/components/compare/difference`            | Component explorer (variant)  | Difference on every frame of the set                                      | Browse  | None              |
 | `app/viewer/components/compare/props`                 | Component explorer (variant)  | Inspect while Overlay stays chosen: the current frames                    | Inspect | Inspect           |
 | `app/viewer/components/usage`                         | Component explorer            | Default in Current: Used by and the affected screens                      | Browse  | Browse            |
 | `app/viewer/components/usage/long`                    | Component explorer (variant)  | Ten consumers: the first five, and Show all 10                            | Browse  | Browse            |
@@ -32,18 +32,17 @@ order.
 | `app/viewer/components/usage/loading`                 | Component explorer (variant)  | The family file loads: the stage and Used by wait                         | Browse  | Browse            |
 | `app/viewer/components/usage/failed`                  | Component explorer (variant)  | The family file failed: the stage and Used by say so                      | Browse  | Browse            |
 | `app/viewer/components/usage/inspect`                 | Component explorer (variant)  | Default's frame selected on Inspect                                       | Inspect | Inspect           |
-| `app/viewer/components/affected`                      | Component explorer            | Unmodified Welcome, which the Action affects, in Side by side             | Changes | None              |
-| `app/viewer/components/affected/details`              | Component explorer (variant)  | The same for Details                                                      | Changes | None              |
-| `app/viewer/components/affected/direct`               | Component explorer (variant)  | Welcome's own prop change beside the Action, with paired props            | Changes | Changes           |
+| `app/viewer/components/affected`                      | Component explorer            | Unmodified Welcome, which the Action affects, in Side by side             | Browse  | None              |
+| `app/viewer/components/affected/details`              | Component explorer (variant)  | The same for Details                                                      | Browse  | None              |
+| `app/viewer/components/affected/direct`               | Component explorer (variant)  | Welcome's own prop change beside the Action, with paired props            | Browse  | Browse            |
 | `app/viewer/components/inspection`                    | Component explorer            | Details while the usage of its view is pending                            | Inspect | Inspect, expanded |
 | `app/viewer/components/inspection/unavailable`        | Component explorer (variant)  | Details without inspection metadata                                       | Inspect | Inspect, expanded |
 | `app/viewer/components/inspection/browse`             | Component explorer (variant)  | Details while its usage is pending: Highlight components waits            | Browse  | Browse, expanded  |
 | `app/viewer/components/inspection/unavailable-browse` | Component explorer (variant)  | Details without inspection metadata: Highlight components is unavailable  | Browse  | Browse, expanded  |
 | `app/viewer/components/removed`                       | Component explorer            | The removed Compact on its parent's set, with no current version          | Inspect | None              |
 | `app/viewer/components/removed/browse`                | Component explorer (variant)  | Compact's frame selected: Variants checks `Compact · Removed`             | Browse  | Browse            |
-| `app/viewer/components/removed/changes`               | Component explorer (variant)  | Compact's version before beside its missing current version               | Changes | None              |
-| `app/viewer/components/removed/consumer`              | Component explorer (variant)  | Farewell, a removed former consumer, in its Removed state                 | Browse  | None              |
-| `app/viewer/components/removed/consumer-changes`      | Component explorer (variant)  | Farewell's Changes tab, the first of the branch's two changes             | Changes | Changes           |
+| `app/viewer/components/removed/side-by-side`          | Component explorer (variant)  | Compact's version before beside its missing current version               | Browse  | None              |
+| `app/viewer/components/removed/consumer`              | Component explorer (variant)  | Farewell, a removed former consumer: the first of two changes             | Browse  | None              |
 | `app/viewer/props/editing`                            | Props and controls            | Default chosen: Props edits each control type, no edit yet                | Inspect | Inspect           |
 | `app/viewer/props/editing/edited`                     | Props and controls (variant)  | Label, Corner radius and Emphasis edited on both Default frames           | Inspect | Inspect           |
 | `app/viewer/props/editing/unset`                      | Props and controls (variant)  | The optional Hint unset, which differs from an empty hint                 | Inspect | Inspect           |
@@ -69,7 +68,7 @@ order.
 | `app/viewer/instances/editing/reset`                  | Component on a page (variant) | After Reset to details: the props that Welcome gives the Action           | Inspect | Inspect           |
 | `app/viewer/stories/failed`                           | Storybook stories             | The failed Expanded story, with the error document in its frames          | Browse  | Browse            |
 | `app/viewer/stories/failed/inspect`                   | Storybook stories (variant)   | Expanded's Light frame selected on Inspect                                | Inspect | Inspect           |
-| `app/viewer/stories/failed/changes`                   | Storybook stories (variant)   | Side by side: Expanded's last render beside the error document            | Changes | None              |
+| `app/viewer/stories/failed/side-by-side`              | Storybook stories (variant)   | Side by side: Expanded's last render beside the error document            | Browse  | None              |
 | `app/viewer/stories/storybook`                        | Storybook stories             | The Menu's own page from All: Story and Storybook rows in Details         | Browse  | Browse            |
 | `app/viewer/stories/storybook/changes-filter`         | Storybook stories (variant)   | The Menu's own page with the Changes filter active                        | Browse  | Browse            |
 | `app/viewer/stories/storybook/added`                  | Storybook stories (variant)   | The added Disabled from Changes: a Story row and no Storybook row         | Browse  | Browse            |
@@ -97,8 +96,8 @@ order.
   `app/viewer/components/compare` and Difference to
   `app/viewer/components/compare/difference`. Swipe is a picture of
   itself, because no artboard shows the set in Swipe.
-- An affected screen keeps no Changes row of its own, so its Changes tab has
-  no stepper. A screen that also changes the props that it supplies keeps its
+- An affected screen keeps no Changes row of its own, so it has no change
+  stepper, while its Changes section compares it. A screen that also changes the props that it supplies keeps its
   own Changes row, and its comparison details pair those props in each view.
 - A removed saved variant stays on its parent's set after the current
   variants. Each of its frames says that it has no current version. Its
@@ -107,10 +106,9 @@ order.
   reads `Farewell · Removed` and opens
   `app/viewer/components/removed/consumer`, which shows Farewell's
   previous version under the
-  [removed previews](./mokly-removed-previews.md#behavior) rules. Farewell's
-  Changes tab, `app/viewer/components/removed/consumer-changes`, is the
-  first of the branch's two changes, and its Next change opens Compact's
-  comparison.
+  [removed previews](./mokly-removed-previews.md#behavior) rules. Farewell is
+  the first of the branch's two changes, and its Next change opens Compact,
+  `app/viewer/components/removed/browse`.
 
 ## Props And Controls
 
@@ -148,23 +146,24 @@ build, because its links would reach the editable forms.
 - The catalogue shows one Menu row, with the changed mark of its variants.
   In the Changes filter, the row opens the Menu's own page,
   `app/viewer/stories/storybook/changes-filter`, and keeps the filter, on
-  every tab. The Menu's page has no Inspect or Changes artboard, so the row
-  opens that page on the Browse tab.
+  every tab. The Menu's page has no Inspect artboard, so the row opens that
+  page on the Browse tab.
 - The states of a story open from the Changes filter. On the Browse tab, the
   story's Light frame is selected. `app/viewer/stories/failed/inspect`
   selects the same frame on Inspect. No artboard shows Disabled on Inspect, so the Inspect tab of
   `app/viewer/stories/storybook/added` is a picture. The Menu's own page
   opens from All or Changes with no frame selected. It has no Inspect
   artboard.
-- Expanded's Changes tab, `app/viewer/stories/failed/changes`, is the first
-  of the branch's two changes. Its Side by side has a chip for each of
-  Expanded's frames. No artboard shows Disabled's Changes tab, the pair of
-  Expanded · Dark, or another compare mode. So Disabled's Changes tab,
-  Expanded's Next change, the chip of Expanded · Dark, and the other compare
-  modes are pictures.
+- Expanded is the first of the branch's two changes, and Disabled the second,
+  so each opens the other through the change stepper. The Changes section of
+  Expanded links Current, `app/viewer/stories/failed`, and Side by side,
+  `app/viewer/stories/failed/side-by-side`, which has a chip for each of
+  Expanded's frames. No artboard shows the pair of Expanded · Dark or another
+  compare mode, so that chip and the other modes are pictures.
 - The Menu's own page is unmodified, but its set shows the changed Expanded
-  row, so its panel has Changes. No artboard shows the Menu's page on the
-  Inspect tab or on the Changes tab, so these two tabs are pictures.
+  row, so its Browse has a Changes section, whose modes are pictures. It is not
+  in Changes, so it has no change stepper. No artboard shows the Menu's page on
+  Inspect, so that tab is a picture.
 - The `Open in Storybook` link of Details has no design entry to open, so the
   artboards draw it without an address, under the
   [design links contract](./mokly-design-links.md#link-behavior). It opens

@@ -8,6 +8,7 @@ import {
   REMOVED_SCREENS,
 } from "../../parts/nav_data.js";
 
+import type { CanvasChange } from "./change_steps.js";
 import { CANVAS_PAGES } from "./destinations.js";
 
 type NavigationRows = CatalogueNavigationProps["rows"];
@@ -51,20 +52,18 @@ export const CANVAS_ALL_ROWS: NavigationRows = NAV_TREE.map((row) =>
 );
 
 /**
- * The moved rows that open a Canvas artboard: Invoice opens its moved
- * outcome on the Changes tab, and Payment terms, which has no Changes
- * artboard, opens its reading frame. No artboard shows the Overdue
- * variant, so its row is a picture.
+ * The moved rows that open a Canvas artboard: Invoice opens its Browse in
+ * Current, and Payment terms opens its reading frame. No artboard shows the
+ * Overdue variant, so its row is a picture.
  */
 const MOVED_TARGETS: Readonly<Record<string, DesignDestination>> = {
-  invoice: CANVAS_PAGES.moved,
+  invoice: CANVAS_PAGES.movedCurrent,
   "payment-terms": CANVAS_PAGES.document,
 };
 
 /**
- * The removed rows, each opening its screen's previous version: Farewell on
- * its Changes tab, as Invoice's row opens its own, and each other screen in
- * the one state that its artboard shows.
+ * The removed rows, each opening its screen's previous version on Browse, in
+ * the state that its artboard shows.
  */
 const REMOVED_TARGETS: Readonly<Record<string, DesignDestination>> = {
   [REMOVED_SCREENS.farewell.key]: CANVAS_PAGES.removed,
@@ -80,10 +79,9 @@ const REMOVED_TARGETS: Readonly<Record<string, DesignDestination>> = {
  * Example tour, whose steps name both screens, after the Screens folder, the
  * billing entries moved under Account, and five screens removed, eleven
  * entries in all. The changed, the added and the use case's rows carry the
- * changed mark; a moved or removed row names its state instead. Welcome
- * opens the Changes filter with Welcome selected, Details opens the added
- * entry, the tour opens its Changes tab, and the moved and the removed rows
- * open their artboards.
+ * changed mark; a moved or removed row names its state instead. Each row
+ * opens its entry on Browse, and Welcome opens it in Current with the
+ * Changes filter.
  */
 export const CANVAS_CHANGES_ROWS: NavigationRows = [
   {
@@ -106,7 +104,7 @@ export const CANVAS_CHANGES_ROWS: NavigationRows = [
     depth: 2,
     kind: "screen",
     label: "Welcome",
-    to: CANVAS_PAGES.catalogue,
+    to: CANVAS_PAGES.changesCurrent,
   },
   {
     key: "details",
@@ -122,7 +120,7 @@ export const CANVAS_CHANGES_ROWS: NavigationRows = [
     depth: 1,
     kind: "flow",
     label: "Example tour",
-    to: CANVAS_PAGES.useCaseChanges,
+    to: CANVAS_PAGES.useCase,
   },
   ...MOVED_ROWS.map((row) => retarget(row, MOVED_TARGETS[row.key])),
   ...REMOVED_SCREEN_ROWS.map((entry) =>
@@ -139,10 +137,10 @@ export const CANVAS_CHANGES_ROWS: NavigationRows = [
 ];
 
 /**
- * The place of a row's change among the canonical branch's changes, as the
- * change stepper counts it: in the Changes filter's order, folders left out.
+ * The canonical branch's changes in the Changes filter's order, folders left
+ * out, from which the change stepper counts.
  */
-export function changePosition(key: string): number {
-  const changes = CANVAS_CHANGES_ROWS.filter((row) => row.kind !== "folder");
-  return changes.findIndex((row) => row.key === key) + 1;
-}
+export const CANVAS_CHANGES: readonly CanvasChange[] =
+  CANVAS_CHANGES_ROWS.filter((row) => row.kind !== "folder").map(
+    ({ key, to }) => ({ key, to }),
+  );

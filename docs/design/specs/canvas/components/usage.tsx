@@ -41,7 +41,7 @@ const USAGE_PAGES = {
  * loads, or after its load failed, the stage holds the shipped state in place
  * of the frames, with no zoom controls, because the canvas holds no section,
  * and Used by waits or says that it could not be loaded. On a phone, the
- * Browse sheet opens at its first height, below the selected frame, or,
+ * panel sheet opens at its first height, below the selected frame, or,
  * while the file is pending, below the stage's state.
  */
 function DefaultUsage({
@@ -55,7 +55,7 @@ function DefaultUsage({
   const frame = useChosenFrame(frames, "default", viewport);
   const design = USAGE_PAGES[state];
   const catalogue = actionBranchChanges(EXPLORER_KEYS.default);
-  const panel = <DefaultBrowse state={state} />;
+  const panel = <DefaultBrowse initial="usage" state={state} />;
   return state !== "loading" && state !== "failed" ? (
     <VariantSetArtboard
       catalogue={catalogue}
@@ -116,7 +116,7 @@ function DefaultOnInspect({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasExplorerUsageScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "A changed component's consumers at the end of Browse: the Action's Default variant chosen in Current, with Used by listing the screens and the component that use the Action, and below it the screens that its change affects, each opening its own comparison. The head names Default with its Changed status, and Variants checks it. On a phone, the Browse sheet at its first height opens below the selected frame. Only the component changed, so the screens that it affects stay out of Changes. A saved variant uses its parent's lists, which arrive in the same family file.",
+    "A changed component's consumers at the end of Browse: the Action's Default variant chosen in Current, with Used by listing the screens and the component that use the Action, and below it the screens that its change affects, each opening its own comparison. The head names Default with its Changed status, and Variants checks it. Its Changes section, above the variants, is in Current. On a phone, the panel sheet at its first height opens below the selected frame. Only the component changed, so the screens that it affects stay out of the Changes filter. A saved variant uses its parent's lists, which arrive in the same family file.",
   ...artboardStates(
     {
       state: "affected",
@@ -152,7 +152,7 @@ export const canvasExplorerUsageScreen = defineScreen({
       explorerState(
         "inspect",
         "Changed variant on Inspect",
-        "Default on Inspect: its frame stays selected, the Layers tree lists its page, and Selection names the frame. On a phone, the Inspect sheet is open.",
+        "Default on Inspect: its frame stays selected, the Layers tree lists its page, and Selection names the frame. On a phone, the panel sheet is open.",
         (viewport) => <DefaultOnInspect viewport={viewport} />,
       ),
     ],

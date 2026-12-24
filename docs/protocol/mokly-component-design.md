@@ -92,7 +92,7 @@ and the parent stays unmarked. The branch also removed Farewell, a screen
 that rendered the Action with Compact's props, so Changes lists two entries:
 Farewell, then Compact. `app/viewer/components/removed` keeps Compact on
 the variant set after the current variants. Each of its frames says that it
-has no current version. Its comparison, `app/viewer/components/removed/changes`, keeps the explicit
+has no current version. Its comparison, `app/viewer/components/removed/side-by-side`, keeps the explicit
 missing current side and falls back to Side by side. Removing a saved variant
 changes no current consumer's render, so Used by lists the Action's consumers,
 and its affected list keeps only Farewell, a removed former consumer.
@@ -213,7 +213,7 @@ component, and neither does the Menu, so Highlight components is unavailable.
 The Layers tree lists the error document's elements under that frame.
 
 Changes shows a failed story as an ordinary changed variant. In
-`app/viewer/stories/failed/changes`, Side by side shows Expanded's last render
+`app/viewer/stories/failed/side-by-side`, Side by side shows Expanded's last render
 at the branch point, with the list open, as Before. It shows the error document
 as Current. The comparison details say that the rendered content changed, and
 they name the saved variant with its unchanged saved props.

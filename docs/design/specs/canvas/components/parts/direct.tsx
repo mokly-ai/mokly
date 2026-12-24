@@ -1,21 +1,16 @@
+import type { ComponentProps } from "react";
+
 import type { EvidenceInputChange } from "../../../../../../packages/ui/src/comparison-evidence/comparison-evidence.js";
-import { useDesignInstance } from "../../../library/composition.js";
-import { changeStepper } from "../../../library/panels/change-stepper.js";
-import { compareModes } from "../../../library/panels/compare-modes.js";
 import { MiniToolbarCard } from "../../../parts/mini_views.js";
 import { reasonEvidence } from "../../../parts/reason_sentences.js";
 import {
-  ChangesCompared,
   WELCOME_EXCLUDED_CONTENT,
+  type WorkspaceDetails,
 } from "../../parts/changes.js";
-import type { CompareFrame } from "../../parts/changes_sketches.js";
 import { sideBySideFrames, type CanvasFrameSpec } from "../../parts/frames.js";
-import { InspectSection } from "../../parts/inspect.js";
 import { WELCOME_INSTANCES } from "../../parts/instance_records.js";
 
-import { BRANCH_CHANGES } from "./branch.js";
-import { ChangesDetails, changedAction } from "./changes.js";
-import { EXPLORER_PAGES as E } from "./destinations.js";
+import { changedAction } from "./changes.js";
 import { Before } from "./sketches.js";
 
 /*
@@ -143,50 +138,21 @@ export function directFrames(): CanvasFrameSpec[] {
 }
 
 /**
- * The Changes tab of Welcome on the direct-change branch, the first of its
- * five changes: the stepper, Compared, the compare modes in Side by side
- * with the compared frame, and the comparison details, where the panel
- * opens. They list each compared frame's outcome, read Welcome's two
- * reasons, pair the props of its own Action in each view, link the changed
- * Action, and name Welcome's excluded content. No artboard shows the
- * Action's own changes on this branch, or Welcome in another mode or frame,
- * so Next change, the other tiles, and the other chips are pictures.
+ * What the comparison details of Welcome say on the direct-change branch:
+ * each compared frame's outcome, Welcome's two reasons, the paired props of
+ * its own Action in each view, the changed Action, and Welcome's excluded
+ * content. The artboard draws the fold open, because the details are its
+ * subject.
  */
-export function DirectChanges({
-  frame,
-  outcomes,
-}: {
-  frame: CompareFrame;
-  /** The outcome line of each compared frame. */
-  outcomes: readonly string[];
-}) {
-  return (
-    <>
-      <changeStepper.Component
-        moklyInstance={useDesignInstance("stepper")}
-        position={BRANCH_CHANGES.direct.welcomePosition}
-        total={BRANCH_CHANGES.direct.total}
-      />
-      <ChangesCompared />
-      <InspectSection title="Compare">
-        <compareModes.Component
-          moklyInstance={useDesignInstance("modes")}
-          mode="side-by-side"
-          comparable
-          scrollTogether
-          destinations={{ "side-by-side": E.explorerAffectedDirect }}
-          frame={frame}
-          frameDestination={E.explorerAffectedDirect}
-        />
-      </InspectSection>
-      <ChangesDetails
-        changedComponents={changedAction()}
-        ignored={WELCOME_EXCLUDED_CONTENT}
-        initial
-        inputChanges={inputChanges()}
-        outcomes={outcomes}
-        reasons={reasonEvidence(["inputs", "material"])}
-      />
-    </>
-  );
+export function directDetails(
+  outcomes: readonly string[],
+): ComponentProps<typeof WorkspaceDetails> {
+  return {
+    changedComponents: changedAction(),
+    ignored: WELCOME_EXCLUDED_CONTENT,
+    inputChanges: inputChanges(),
+    open: true,
+    outcomes,
+    reasons: reasonEvidence(["inputs", "material"]),
+  };
 }

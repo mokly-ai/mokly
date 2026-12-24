@@ -24,7 +24,7 @@ export type ChangeStepperProps = LibraryProps<typeof propSchema>;
 const first = {
   position: 1,
   total: 11,
-  nextDestination: CANVAS_PAGES.addedChanges,
+  nextDestination: CANVAS_PAGES.added,
 } as const;
 
 /** Details, the second change, between Welcome and the Example tour. */
@@ -32,7 +32,7 @@ const second = {
   position: 2,
   total: 11,
   previousDestination: CANVAS_PAGES.changesCurrent,
-  nextDestination: CANVAS_PAGES.useCaseChanges,
+  nextDestination: CANVAS_PAGES.useCase,
 } as const;
 
 const countControl = (label: string) =>
@@ -40,10 +40,10 @@ const countControl = (label: string) =>
 
 export const changeStepper = defineComponent({
   ...libraryMetadata(
-    "panels",
+    "changes",
     "change-stepper",
     "Change stepper",
-    "Where the shown entry stands among the branch's changes, with Previous change and Next change.",
+    "A pill on the canvas, left of the zoom pill: where the shown entry stands among the entries that the Changes filter lists, with Previous change and Next change.",
   ),
   propSchema,
   props: { position: first.position, total: first.total },

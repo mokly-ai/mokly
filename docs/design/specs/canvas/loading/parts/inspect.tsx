@@ -38,8 +38,9 @@ const ACTION_VARIANTS = [
  * that detail failed. The catalogue index gives the title, the status, the
  * Details rows, the variants, the frames, and the use case that shows
  * Welcome, so they show at once. The detail carries the description. The head
- * shows the detail's status in place of the description. After a failure, Try
- * again opens the loading stage.
+ * shows the detail's status in place of the description. The canvas offers no
+ * compare mode before the detail arrives, so the Changes section waits for
+ * it. After a failure, Try again opens the loading stage.
  * The view's usage comes with the detail and no frame
  * mounts without it, so Highlight components waits for the component
  * preview in both states, as the shell's does.

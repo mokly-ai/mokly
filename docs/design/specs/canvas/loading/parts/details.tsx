@@ -9,14 +9,17 @@ import type { CanvasDestination } from "../../parts/destinations.js";
 /**
  * The route's details while the stage, Browse's head, a component's Used by,
  * and Props wait for them: they load, or a load failed, and Try again opens
- * the artboard that shows them loading again.
+ * the artboard that shows them loading again, where one does.
  */
 export type PendingDetails =
-  { status: "loading" } | { status: "failed"; retry: CanvasDestination };
+  | { status: "loading" }
+  | { status: "failed"; retry?: CanvasDestination | undefined };
 
 /** The address of Try again after a failed load; a load in flight has none. */
 export function retryHref(details: PendingDetails): string | undefined {
-  return details.status === "failed" ? mockLink(details.retry) : undefined;
+  return details.status === "failed" && details.retry !== undefined
+    ? mockLink(details.retry)
+    : undefined;
 }
 
 /**
@@ -31,7 +34,8 @@ const DESCRIPTION_COPY = {
 /**
  * The head's line in place of the description until the route's details,
  * which carry the description, arrive. It shows a status while they load, or
- * an error with Try again after a failed load.
+ * an error with Try again after a failed load. Where no artboard shows the
+ * details loading again, Try again is a picture of itself.
  */
 export function PendingDescription({ details }: { details: PendingDetails }) {
   if (details.status === "loading")
@@ -40,10 +44,15 @@ export function PendingDescription({ details }: { details: PendingDetails }) {
         {DESCRIPTION_COPY.loading}
       </p>
     );
+  const href = retryHref(details);
   return (
     <div className="cv-ins-desc" data-cv-head-status="failed">
       <p role="alert">{DESCRIPTION_COPY.loadFailed}</p>
-      <TextButton href={retryHref(details)}>{CONTROLS_COPY.retry}</TextButton>
+      {href === undefined ? (
+        <span className="mbk-text-button mbk-reset">{CONTROLS_COPY.retry}</span>
+      ) : (
+        <TextButton href={href}>{CONTROLS_COPY.retry}</TextButton>
+      )}
     </div>
   );
 }

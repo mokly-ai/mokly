@@ -55,7 +55,6 @@ const panel: KeySheetGroup = {
   rows: [
     { id: "browse", label: "Browse", keys: ["b"] },
     { id: "inspect", label: "Inspect", keys: ["i"] },
-    { id: "changes", label: "Changes", keys: ["c"] },
   ],
 };
 
@@ -65,7 +64,7 @@ const catalogue: KeySheetGroup = {
   rows: [
     { id: "next-entry", label: "Next entry", keys: ["n"] },
     { id: "previous-entry", label: "Previous entry", keys: ["Shift+n"] },
-    { id: "filter", label: "All or Changes", keys: ["Shift+c"] },
+    { id: "filter", label: "All or Changes", keys: ["c"] },
   ],
 };
 
@@ -78,8 +77,6 @@ const changes: KeySheetGroup = {
     { id: "overlay", label: "Overlay", keys: ["3"] },
     { id: "difference", label: "Difference", keys: ["4"] },
     { id: "swipe", label: "Swipe", keys: ["5"] },
-    { id: "next-change", label: "Next change", keys: ["n"] },
-    { id: "previous-change", label: "Previous change", keys: ["Shift+n"] },
     { id: "scroll", label: "Scroll together", keys: ["s"] },
     { id: "refresh", label: "Refresh comparison", keys: ["r"] },
   ],

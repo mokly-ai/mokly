@@ -5,7 +5,6 @@ import {
   type ArtboardVariant,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
-import { DetailsChanges } from "../parts/changes.js";
 import { DETAILS_VIEW, detailsFrames } from "../parts/changes_sketches.js";
 import { CANVAS_PAGES, type CanvasDestination } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
@@ -28,11 +27,6 @@ import { CanvasStage } from "../parts/stage.js";
  */
 const ADDED_STATES = {
   browse: { design: CANVAS_PAGES.added, tab: "browse", sheet: undefined },
-  changes: {
-    design: CANVAS_PAGES.addedChanges,
-    tab: "changes",
-    sheet: "panel",
-  },
   inspect: {
     design: CANVAS_PAGES.addedInspect,
     tab: "inspect",
@@ -52,11 +46,11 @@ const ADDED_STATES = {
 type AddedState = keyof typeof ADDED_STATES;
 
 /**
- * Details, which the canonical branch added, as four frames: on Browse or
- * on Inspect with nothing selected and the catalogue in All, or on the
- * Changes tab with the catalogue in the Changes filter, whose rows keep the
- * tab. On a phone, the compact layout, with the Changes sheet open on the
- * Changes tab; on Inspect, the sheet is closed, as after the reader closed
+ * Details, which the canonical branch added, as four frames, on Browse or
+ * on Inspect with nothing selected and the catalogue in All. It has no
+ * version before, so its Browse has no Changes section, while the change
+ * stepper shows, because the Changes filter lists it. On a phone, the
+ * compact layout; on Inspect, the sheet is closed, as after the reader closed
  * it, and the dock names Inspect, or the sheet is open, as the dock opens
  * it again.
  */
@@ -69,26 +63,15 @@ function Added({
 }) {
   const entry = CANVAS_ENTRIES.details;
   const { design, sheet, tab } = ADDED_STATES[state];
-  const changes = tab === "changes";
   const frames = detailsFrames();
   return (
     <CanvasShell
-      catalogue={
-        changes
-          ? {
-              filter: "changes",
-              activeKey: "details",
-              targets: { welcome: CANVAS_PAGES.changesCurrent },
-            }
-          : { filter: "all", activeKey: "details" }
-      }
+      catalogue={{ filter: "all", activeKey: "details" }}
       compactZoom={FITS.phone}
       design={design}
       entry={entry}
       panel={
-        tab === "changes" ? (
-          <DetailsChanges />
-        ) : tab === "inspect" ? (
+        tab === "inspect" ? (
           <DetailsInspect
             design={design}
             frames={shownFrames(frames, viewport)}
@@ -158,7 +141,7 @@ function selected(
 export const canvasAddedScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Details, which the branch added: its section names it Added, and the right panel has Browse, Inspect, and Changes. On a phone, the compact layout with the dock.",
+    "Details, which the branch added: its section names it Added, and the change stepper on the canvas reads its place among the branch's changes. It has no version before, so Browse has no Changes section. On a phone, the compact layout, with the stepper above the dock.",
   ...artboardStates(
     {
       state: "browse",
@@ -167,15 +150,6 @@ export const canvasAddedScreen = defineScreen({
       mobile: <Added state="browse" viewport="mobile" />,
     },
     [
-      {
-        colorSchemes: canvasDesignMetadata.colorSchemes,
-        description:
-          "The Changes tab of an added entry: its place among the branch's changes, the current version alone, and Current, the one mode it offers. On a phone, the Changes sheet is open.",
-        desktop: <Added state="changes" viewport="desktop" />,
-        mobile: <Added state="changes" viewport="mobile" />,
-        slug: "changes",
-        title: "Changes",
-      },
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:

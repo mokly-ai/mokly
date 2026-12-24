@@ -10,7 +10,6 @@ import {
 const tabs = {
   browseTab: C.browseSelection,
   inspectTab: C.layersDefault,
-  changesTab: C.changesCurrent,
 } as const;
 
 /**

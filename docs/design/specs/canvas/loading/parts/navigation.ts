@@ -20,8 +20,8 @@ const changesFilter = (fit: CanvasDestination): NavigationState => ({
 /**
  * Welcome's stage while its detail loads or after it failed: the Changes
  * filter keeps Welcome selected. The canvas holds no section, so it draws no
- * zoom controls. No artboard shows the Changes tab, or the panel sheet
- * closed, before the entry's detail arrives, so those controls are pictures.
+ * zoom controls. No artboard shows the panel sheet closed before the entry's
+ * detail arrives, so that control is a picture.
  */
 const entryStage: NavigationState = { changes: C.catalogue };
 

@@ -14,7 +14,7 @@ import { SEARCH_PAGES } from "../search/parts/destinations.js";
 import { STORY_PAGES } from "../stories/parts/destinations.js";
 
 /**
- * The stage, Browse, Inspect, Changes and added-entry artboards of the
+ * The stage, Browse, Inspect, compare mode and added-entry artboards of the
  * Canvas viewer family. Each state kind that the family adds later keeps its
  * own pages in its folder's `parts/destinations.ts`.
  */
@@ -56,7 +56,6 @@ const STAGE_PAGES = {
   changesDifference: "app/viewer/changes/difference",
   changesSwipe: "app/viewer/changes/swipe",
   added: "app/viewer/outcomes/added",
-  addedChanges: "app/viewer/outcomes/added/changes",
   addedInspect: "app/viewer/outcomes/added/inspect",
   addedInspectSheet: "app/viewer/outcomes/added/inspect-sheet",
   addedWelcome: "app/viewer/outcomes/added/welcome",
@@ -91,7 +90,7 @@ export const CANVAS_PAGES = {
 export type CanvasDestination =
   (typeof CANVAS_PAGES)[keyof typeof CANVAS_PAGES];
 
-/** The Changes artboards of Welcome, one for each compare mode. */
+/** The artboards of Welcome on Browse, one for each compare mode. */
 export const WELCOME_MODES = {
   current: CANVAS_PAGES.changesCurrent,
   "side-by-side": CANVAS_PAGES.changesSide,
