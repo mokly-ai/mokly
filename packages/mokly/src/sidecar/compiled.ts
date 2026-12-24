@@ -12,6 +12,7 @@ import type { ResolutionPlan } from "../generated/sidecar/ResolutionPlan.js";
 
 import type { Generation } from "./bundle.js";
 import { currentFileInputs, everyInput } from "./file-digests.js";
+import { GenerationModules, repositoryModules } from "./generation-modules.js";
 import { sideRequire } from "./importer-resolution.js";
 import { ModulePaths } from "./module-paths.js";
 import {
@@ -80,7 +81,12 @@ export function restore(
     }
     return fallback.resolve(name, options);
   };
-  const require = ((name: string) => native(resolve(name))) as NodeJS.Require;
+  const loaded = new GenerationModules(
+    native,
+    repositoryModules(params, compiled.peers),
+  );
+  const require = ((name: string) =>
+    loaded.load(resolve(name))) as NodeJS.Require;
   Object.assign(require, native);
   require.resolve = Object.assign(
     (name: string, options?: Parameters<NodeJS.RequireResolve>[1]) =>

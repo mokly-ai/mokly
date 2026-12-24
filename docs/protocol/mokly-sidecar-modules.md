@@ -193,6 +193,19 @@ until its final graph or request releases it.
 An evaluation-only change reuses compiled code without another compilation.
 Replays never compile the current filesystem for an old generation.
 
+Code in the bundle can load a module at run time, for example with a computed
+`require`. Each generation evaluates its own copy of each repository file
+outside `node_modules` that such a load reaches, once, from the current file.
+The rule includes the files that the loaded file requires and, for an ES
+module, the files that it imports. An older generation keeps the copies that
+it loaded. All generations of a process share the installed packages, the
+resolved peers, and native addons, also when the repository holds the file.
+
+Decision: a copy for each generation, because one shared copy shows the old
+content after an edit until the process ends. A resolved peer such as React
+stays shared, because an installed package that loads React must get the same
+React as the bundle.
+
 The bundle keeps the authored name of every function and class, also when
 two modules declare the same top-level name. A function's `name` and its
 stack frame names show the authored name. Decision: names stay authored, so

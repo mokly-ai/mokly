@@ -9,6 +9,7 @@ import type { ModulePaths } from "./module-paths.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
 import type { CanonicalCandidate } from "./resolution-inputs.js";
 import { bareSpecifier } from "./specifier.js";
+import { ViteConfiguredTargets } from "./vite-configured-targets.js";
 import {
   viteLookupImporters,
   viteExistingImporter,
@@ -20,7 +21,7 @@ import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import { viteContainerResolver } from "./vite-resolve-dispatch.js";
 import type { ViteResolve } from "./vite-resolve-dispatch.js";
-import { viteFile } from "./vite-urls.js";
+import { viteFile, viteId } from "./vite-urls.js";
 
 export interface ViteResolution {
   resolved: Rollup.PartialResolvedId;
@@ -42,6 +43,7 @@ export class ViteLookup {
   ownerAliasManifests = new Map<string, string | null>();
   mockPackages: ReadonlySet<string> = new Set();
   mockFiles: ReadonlySet<string> = new Set();
+  readonly configuredTargets = new ViteConfiguredTargets();
 
   constructor(
     public paths: ModulePaths,
@@ -125,7 +127,12 @@ export class ViteLookup {
       )
         continue;
       if (file && selected) {
-        const confined = await this.resolveFile(file, target, selected);
+        const confined = await this.resolveFile(
+          file,
+          target,
+          selected,
+          importer,
+        );
         if (confined !== file)
           resolved = {
             ...resolved,
@@ -155,10 +162,15 @@ export class ViteLookup {
     file: string,
     specifier: string,
     selected?: CanonicalCandidate,
+    importer?: string,
   ): Promise<string> {
     return this.paths.resolve(file, specifier, undefined, {
       mappedTargetHint: true,
       ...(selected && { selected }),
+      ...(importer !== undefined && {
+        workspaceTarget: (target, configured) =>
+          this.configuredTargets.record(viteId(importer), target, configured),
+      }),
     });
   }
 
