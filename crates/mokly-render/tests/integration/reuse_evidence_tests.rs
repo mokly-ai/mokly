@@ -8,7 +8,7 @@ use mokly_render::physical_inputs::{PhysicalInputs, SystemPhysicalInputs};
 use mokly_sidecar::compiled::{PhysicalEntry, PhysicalEntryKind, PhysicalInput};
 use mokly_sidecar::methods::Call;
 
-use super::support::{Consumer, link_directory, workspace};
+use super::support::{Consumer, link_directory, unlink_directory, workspace};
 
 #[test]
 fn canonical_file_records_reject_an_introduced_source_directory_link() {
@@ -50,6 +50,35 @@ fn canonical_file_records_reject_an_introduced_source_directory_link() {
     fs::rename(root.join("chosen"), root.join("retained")).unwrap();
     link_directory(&root.join("changed/nested"), &root.join("chosen"));
     assert_eq!(matches(), [false, false, false]);
+}
+
+#[test]
+fn a_skipped_link_record_matches_until_the_link_reaches_a_file() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(directory.path()).unwrap();
+    let candidate = root.join("value.ts");
+    let record = PhysicalInput::Link {
+        target: candidate.to_str().unwrap().into(),
+    };
+    let skipped = || SystemPhysicalInputs.matches(&candidate, &record).unwrap();
+    link_directory(&root.join("first"), &candidate);
+    assert!(skipped());
+    fs::create_dir(root.join("first")).unwrap();
+    assert!(skipped());
+    unlink_directory(&candidate);
+    link_directory(&root.join("second"), &candidate);
+    assert!(skipped());
+    unlink_directory(&candidate);
+    fs::write(&candidate, "export {};").unwrap();
+    assert!(!skipped());
+    fs::remove_file(&candidate).unwrap();
+    let file = root.join("file.ts");
+    fs::write(&file, "export {};").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&file, &candidate).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file(&file, &candidate).unwrap();
+    assert!(!skipped());
 }
 
 #[test]

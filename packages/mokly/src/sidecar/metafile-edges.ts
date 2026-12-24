@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { Metafile } from "esbuild";
+import type { ImportKind, Metafile } from "esbuild";
 
 import { virtualEntry } from "./bundle-entry.js";
 import { resolutionRequest } from "./resolution-request.js";
@@ -24,6 +24,7 @@ export interface MetafileCursor {
 
 interface MetafileRequest extends MetafileCursor {
   request: LookupRequest;
+  kind: ImportKind;
   selected: string;
   paths: boolean;
   folder: boolean;
@@ -142,6 +143,7 @@ export class MetafileEdges {
           input: inputIndex,
           edge: edgeIndex,
           request,
+          kind: edge.kind,
           selected: edge.path,
           paths,
           folder,
