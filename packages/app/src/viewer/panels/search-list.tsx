@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import { PanelKeys, usePanelClose } from "../panel";
@@ -6,11 +6,13 @@ import { PanelKeys, usePanelClose } from "../panel";
 import { rowElementId, useActiveRow } from "./active-row";
 import type { RowTab } from "./active-row";
 import type { PanelRow } from "./panel-rows";
-import { RefGroup } from "./ref-group";
+import { RefGroup, RefOptions } from "./ref-group";
 import { SwitcherSearch } from "./switcher-search";
 
 /** One group of a searched list: its label over its rows. */
 export interface ListGroup {
+  /** The group's key, where two groups can have the same label. */
+  id?: string;
   label: string;
   rows: PanelRow[];
   /** Whether the label is a name that a person wrote, which keeps its case. */
@@ -64,24 +66,32 @@ function openRow(
  *
  * `children` draws the body from the listbox, which it places, such as
  * under a note, or in place of which it draws a state.
+ *
+ * `drawGroup` draws each group itself, around the group's options, for groups
+ * whose head holds a control, such as the projects panel's workspaces. A
+ * listbox may hold only options and their groups, so it then owns the options'
+ * groups by their ids, and the heads stand outside it. A group without rows is
+ * drawn too, with no options.
  */
-export function SearchList({
+export function SearchList<Group extends ListGroup>({
   field = {},
   query,
   onQuery,
   groups,
   start,
   listName,
+  drawGroup,
   children,
 }: {
   field?: ListField;
   query: string;
   onQuery: (next: string) => void;
   /** The shown groups, in their order, which is the order the keys move. */
-  groups: readonly ListGroup[];
+  groups: readonly Group[];
   start?: string;
   /** What the listbox holds, which names it. */
   listName: string;
+  drawGroup?: (group: Group, options: ReactNode) => ReactNode;
   children: (list: { listbox: ReactNode; rows: number }) => ReactNode;
 }) {
   const [searchFocused, setSearchFocused] = useState(false);
@@ -103,7 +113,38 @@ export function SearchList({
       tab,
       close,
     );
-  const listbox = (
+  const groupKey = (group: Group) => group.id ?? group.label;
+  const groupId = (group: Group) =>
+    rowElementId(listId + "group:", groupKey(group));
+  const before = (index: number) =>
+    groups.slice(0, index).flatMap((above) => above.rows).length;
+  const listbox = drawGroup ? (
+    <div className="fo-panel-stack">
+      <div
+        className="fo-sr-only"
+        role="listbox"
+        id={listId}
+        aria-label={listName}
+        aria-owns={shown.map(groupId).join(" ") || undefined}
+      />
+      {groups.map((group, index) => (
+        <Fragment key={groupKey(group)}>
+          {drawGroup(
+            group,
+            group.rows.length > 0 && (
+              <RefOptions
+                group={{ id: groupId(group), label: group.label }}
+                rows={group.rows}
+                listId={listId}
+                before={before(index)}
+                active={shownActive}
+              />
+            ),
+          )}
+        </Fragment>
+      ))}
+    </div>
+  ) : (
     // The listbox that the search controls holds the groups and nothing
     // else. It lays them out as the panel's stack does.
     <div
@@ -112,14 +153,14 @@ export function SearchList({
       id={listId}
       aria-label={listName}
     >
-      {shown.map((group, index) => (
+      {groups.map((group, index) => (
         <RefGroup
-          key={group.label}
+          key={groupKey(group)}
           label={group.label}
           name={group.name}
           rows={group.rows}
           listId={listId}
-          before={shown.slice(0, index).flatMap((above) => above.rows).length}
+          before={before(index)}
           active={shownActive}
         />
       ))}

@@ -197,9 +197,9 @@ export const sentences: Partial<
   // shows, is the page's subject.
   "app/viewer/menus/history/older": ["Current publication"],
   // The key sheet over the viewer draws only the package's controls, so the
-  // labels of the cloud's keys for the Branches and History tabs are its
+  // labels of the cloud's keys for its panels and palette tabs are its
   // subject. They match the labels that the app gives the viewer.
-  "app/viewer/branch/keys": ["Switch branch", "History"],
+  "app/viewer/branch/keys": ["Switch branch", "Switch project", "History"],
   // The command palette's search drawings draw only rows, and no control:
   // All's action that the search found, and the kind of the screen that it
   // found, are their subjects.

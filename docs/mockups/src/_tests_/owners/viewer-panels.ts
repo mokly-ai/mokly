@@ -245,6 +245,12 @@ export const viewerPanelOwners = {
     region: "panel",
     files: ["viewer/panels/projects.tsx", "components/resource-state.tsx"],
   },
+  // The search matches no project, so the panel draws its own state over its
+  // footer and offers no retry.
+  "app/viewer/menus/projects/no-match": {
+    region: "panel",
+    files: ["viewer/panels/projects.tsx"],
+  },
   "app/viewer/menus/switcher": {
     region: "panel",
     files: ["viewer/panels/switcher.tsx", "components/resource-state.tsx"],

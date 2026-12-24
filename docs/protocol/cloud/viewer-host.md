@@ -154,7 +154,7 @@ codes: `catalogue`, `version`, `selection`, `frame`, `comparison` and
 
 ### Host Keys
 
-The host passes the package three
+The host passes the package four
 [host keys](../mokly-viewer-api-host-keys.md), which the key sheet lists in
 its Project group:
 
@@ -166,14 +166,17 @@ its Project group:
 - Shift+B, labelled `Switch branch`, opens Branches in the
   [command palette](./viewer-chrome-palette.md#opening), as the publication
   pill does.
+- Shift+P, labelled `Switch project`, opens the
+  [Projects panel](./viewer-chrome-projects.md#search-and-keys), as the project
+  trigger does. The host passes the key only to a signed-in reader.
 - Shift+H, labelled `History`, opens History in the palette, as its control
   in the bar does.
 
 Each key follows the package's key rules, the off switch included, so the
-cloud binds no key listener of its own. The host marks all three with
+cloud binds no key listener of its own. The host marks all four with
 `frames`, so they act also from a
 [canvas frame](../mokly-viewer-api-host-keys.md#keys-from-a-canvas-frame).
-Decision: all three, because each only shows a part of the viewer and changes
+Decision: all four, because each only shows a part of the viewer and changes
 no data.
 
 The host keeps the package's

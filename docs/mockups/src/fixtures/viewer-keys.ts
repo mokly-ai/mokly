@@ -103,6 +103,7 @@ export const viewerHostKeyGroups: readonly KeySheetGroup[] = [
     rows: [
       { id: "agent", label: "Agent", keys: ["a"] },
       { id: "branch", label: "Switch branch", keys: ["Shift+b"] },
+      { id: "project", label: "Switch project", keys: ["Shift+p"] },
       { id: "history", label: "History", keys: ["Shift+h"] },
     ],
   },

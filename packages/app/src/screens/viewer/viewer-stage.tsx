@@ -60,9 +60,10 @@ export function ViewerStage({
   const { onPanel } = slots;
   // The pill offers the switcher once it names the reference.
   const switcher = slots.subject.label !== undefined;
+  const projects = slots.session !== undefined;
   const hostKeys = useMemo(
-    () => viewerHostKeys({ showAgent: showTab, switcher, onPanel }),
-    [showTab, switcher, onPanel],
+    () => viewerHostKeys({ showAgent: showTab, switcher, projects, onPanel }),
+    [showTab, switcher, projects, onPanel],
   );
   const commentsView = comments.onStageView;
   const contextView = agent.context.onStageView;
