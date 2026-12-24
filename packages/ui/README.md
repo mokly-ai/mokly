@@ -1265,7 +1265,8 @@ override the desktop layout rules.
 - [`src/key-cap/key-cap.tsx`](./src/key-cap/key-cap.tsx) — `KeyCap`,
   `isSingleCharacterKey`, `actingKeys` and `ariaKeyShortcuts`: the caps of a
   key name, the key name's kind, the names that act under the switch, and
-  their attribute form
+  their attribute form, with `keyPlatform` and `useKeyPlatform` of
+  `key-platform.ts`, which give a host the reader's platform
 - [`src/key-tooltip/key-tooltip.tsx`](./src/key-tooltip/key-tooltip.tsx) —
   `useKeyTooltip` and `KeyHints`: the key tooltip of a control and the keys
   that a part takes, with the drawn `KeyTooltip` and its top-layer placement

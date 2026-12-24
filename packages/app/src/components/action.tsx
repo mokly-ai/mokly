@@ -1,5 +1,4 @@
-import { Button } from "@firna/ui/button";
-import type { ButtonStateStyleArgs } from "@firna/ui/button";
+import { Button, buttonHeight } from "@firna/ui/button";
 import { SharedUiThemeProvider, useSharedUiTheme } from "@firna/ui/theme";
 import { Label } from "@firna/ui/typography";
 import { primaryActionUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
@@ -11,6 +10,7 @@ import { useCompact } from "../layout/viewport";
 import { follow } from "../navigation/follow";
 import type { Write } from "../settings/write";
 
+import { primaryHoverLift } from "./action-hover";
 import { LeadLabel } from "./action-label";
 import { agentIcons } from "./agent-icons";
 import { commentIcons } from "./comment-icons";
@@ -111,6 +111,16 @@ export type ActionProps = ActionSemantics &
      * the labelled one, so it stays mounted and keeps its focus.
      */
     iconOnly?: boolean;
+    /**
+     * Draw the icon-only form's glyph at the package's largest icon size, in
+     * the square box of the control's own size, such as History's clock.
+     */
+    largeIcon?: boolean;
+    /**
+     * Whether an element around the control shows its tooltip, such as a key
+     * tooltip, so the icon-only form draws none of its own.
+     */
+    heldTooltip?: boolean;
     arrow?: boolean;
     tone?: ActionTone;
     size?: "sm" | "md" | "lg";
@@ -136,24 +146,6 @@ export type ActionProps = ActionSemantics &
   };
 
 /**
- * A hovered primary action lifts by one pixel and keeps its fill, so its
- * hover does not rely on colour alone. The lift applies only while a hovering
- * pointer, never a touch, is over the enabled and idle control, and a press
- * sets it back down. A transform moves no layout box, and no transition
- * animates it.
- */
-function primaryHoverLift({
-  busy,
-  disabled,
-  hovered,
-  pressed,
-}: ButtonStateStyleArgs) {
-  return hovered && !disabled && !busy && !pressed
-    ? { transform: [{ translateY: -1 }] }
-    : null;
-}
-
-/**
  * Every action in the product is the package Button through one mapping:
  * emphasis chooses the size, the viewport chooses the target, and a
  * destination is followed on press rather than drawn as a second kind of
@@ -177,6 +169,8 @@ export function Action({
   disabled,
   icon,
   iconOnly,
+  largeIcon,
+  heldTooltip,
   chevron,
   arrow,
   href,
@@ -206,13 +200,18 @@ export function Action({
   // The icon alone, named by the label, or by the caller's whole name.
   const glyph = iconOnly === true && icon !== undefined;
   const name = semantics.accessibilityLabel ?? label;
+  // A compact surface clears the 44px touch target.
+  const minTarget = compact ? touchTarget : undefined;
+  // The largest size draws the large glyph, in the box of the control's own.
+  const large = glyph && largeIcon === true;
   // The caller's parts, unless the icon alone or a working word is drawn.
   const parts =
     glyph || running !== undefined || content == null ? undefined : content;
   const button = (
     <Button
       tone={tone === "quiet" ? "plain" : tone}
-      size={size}
+      size={large ? "lg" : size}
+      boxSize={large ? Math.max(buttonHeight(size), minTarget ?? 0) : undefined}
       block={block}
       disabled={running === undefined && refused}
       busy={running !== undefined}
@@ -224,7 +223,7 @@ export function Action({
       shape={glyph ? "square" : undefined}
       // A compact surface clears the 44px touch target; a pointer surface
       // keeps the control's own scale and widens the hit area instead.
-      minTouchTarget={compact ? touchTarget : undefined}
+      minTouchTarget={minTarget}
       hitSlop={compact ? undefined : 8}
       onPress={press}
       testID={testID}
@@ -278,7 +277,7 @@ export function Action({
     <>
       {/* The tooltip's holder takes no box. It stays while the prop is set,
           so a change between the two drawings keeps the control mounted. */}
-      {iconOnly === undefined ? (
+      {iconOnly === undefined || heldTooltip === true ? (
         themed
       ) : (
         <span style={{ display: "contents" }} title={glyph ? name : undefined}>

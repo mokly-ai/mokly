@@ -23,7 +23,6 @@ test("the full bar draws the cloud of a machine, and More holds its status on th
     renderToStaticMarkup(
       createElement(CompactBarProvider, {
         compact,
-        labels: true,
         children: packageSlots(
           viewerSlots({ ...input, cloud, placement: barPlacement(compact) }),
         )?.topBarEnd,
@@ -32,7 +31,7 @@ test("the full bar draws the cloud of a machine, and More holds its status on th
   const full = end(false);
   const at = (part: string) => full.indexOf(part);
   assert.ok(at("Cloud machine, Running") > 0);
-  assert.ok(at("Cloud machine, Running") < at("History"));
+  assert.ok(at("Cloud machine, Running") < at('slot="history"'));
   assert.equal(end(true).includes("Cloud machine"), false);
   const { MoreRows, moreItems } =
     await import("../../../screens/viewer/more-menu");
