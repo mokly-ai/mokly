@@ -1,14 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const names = [".pnp.data.json", ".pnp.cjs", ".pnp.js"];
+export const pnpFileNames = [".pnp.data.json", ".pnp.cjs", ".pnp.js"];
 
 /** Native PnP discovery stops at the first regular state file, including absent higher priorities. */
 export function* pnpFiles(
   directory: string,
 ): Generator<{ file: string; present: boolean }> {
   for (;;) {
-    for (const name of names) {
+    for (const name of pnpFileNames) {
       const file = path.join(directory, name);
       const present =
         fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
