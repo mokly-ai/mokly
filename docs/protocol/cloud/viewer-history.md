@@ -1,6 +1,6 @@
 # Viewer History
 
-Status: The server does not keep commit lists yet, and `listHistory` still lists publications and builds, until Milestone 8 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-8-commit-list-and-the-build-behind-the-first-open-server`) in `mokly-ai/mokly-cloud`. The History tab still lists publications and builds with their states, until Milestone 9 of that plan (`plans/commit-keyed-viewer.md#milestone-9-history-as-commits-viewer`).
+Status: The History tab still draws publication and build states. It does not yet group commits by day, show their messages and authors, or pin the shown commit. Milestone 9 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-9-history-as-commits-viewer`) in `mokly-ai/mokly-cloud` builds this behaviour.
 
 History lists the commits of one branch or one pull request, newest first.
 The server keeps a [commit list](#the-commit-list) for each reference,
@@ -61,7 +61,8 @@ Each item is one row:
 | `sha`           | The full SHA of the commit                                                                              |
 | `title`         | The first line of the commit message, or null for an upload and for a commit that the list did not read |
 | `author`        | The author name of the commit, or null where `title` is null                                            |
-| `time`          | The commit time, or the admission time of an upload                                                     |
+| `time`          | The commit time, or the admission time of a publication, upload or build without commit metadata        |
+| `publicationId` | The ID of the ready stored render, or null when the row has none                                        |
 | `failedBuildId` | The newest `failed` or `timed-out` build of the commit, while the commit has no ready publication       |
 | `uploadFailed`  | True for a failed upload of a project without a repository link                                         |
 

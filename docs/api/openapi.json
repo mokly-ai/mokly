@@ -4922,7 +4922,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Read publication and build history.",
+        "summary": "Read commit or upload history for one reference.",
         "operationId": "listHistory",
         "parameters": [
           {
@@ -4951,6 +4951,16 @@
             "schema": {
               "type": "integer",
               "minimum": 1
+            }
+          },
+          {
+            "name": "commit",
+            "in": "query",
+            "description": "Only rows of this full commit SHA.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
             }
           },
           {
@@ -11823,7 +11833,8 @@
               "pull-request",
               "setup",
               "request",
-              "rerun"
+              "rerun",
+              "open"
             ]
           },
           "branch": {
@@ -13989,46 +14000,64 @@
         ]
       },
       "HistoryEntry": {
-        "oneOf": [
-          {
-            "type": "object",
-            "required": [
-              "publication",
-              "kind"
-            ],
-            "properties": {
-              "publication": {
-                "$ref": "#/components/schemas/Publication"
-              },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "publication"
-                ]
-              }
-            },
-            "additionalProperties": false
+        "type": "object",
+        "description": "A commit or, for a project without a repository link, one upload.",
+        "required": [
+          "sha",
+          "title",
+          "author",
+          "time",
+          "publicationId",
+          "failedBuildId",
+          "uploadFailed"
+        ],
+        "properties": {
+          "sha": {
+            "type": "string",
+            "description": "The full commit ID.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           },
-          {
-            "type": "object",
-            "required": [
-              "build",
-              "kind"
+          "title": {
+            "type": [
+              "string",
+              "null"
             ],
-            "properties": {
-              "build": {
-                "$ref": "#/components/schemas/Build"
-              },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "build"
-                ]
-              }
-            },
-            "additionalProperties": false
+            "description": "First line of the commit message, or null without commit metadata."
+          },
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit author, or null without commit metadata."
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commit time or, without commit metadata, the stored attempt's time."
+          },
+          "publicationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The ready stored render, or null when there is none."
+          },
+          "failedBuildId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The newest failed build when there is no render and the reader may see builds."
+          },
+          "uploadFailed": {
+            "type": "boolean",
+            "description": "Whether this row is a failed upload of an unlinked project."
           }
-        ]
+        },
+        "additionalProperties": false
       },
       "IneligibleCause": {
         "type": "string",

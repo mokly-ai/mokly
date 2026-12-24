@@ -1,61 +1,32 @@
-//! Closed history variants retain their serde-owned discriminator and fields.
+//! Public rows of a reference's history.
 
-use std::borrow::Cow;
-
+use chrono::{DateTime, Utc};
+use mkc_domain::ids::{BuildId, PublicationId};
 use serde::Serialize;
-use utoipa::openapi::schema::AdditionalProperties;
-use utoipa::openapi::{RefOr, Schema};
-use utoipa::{PartialSchema, ToSchema};
+use utoipa::ToSchema;
 
-use crate::viewer::views::Publication;
-
-use super::views::Build;
-
-#[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
-#[derive(Debug, Serialize)]
-#[serde(transparent)]
-pub struct HistoryEntry(HistoryEntryFields);
-
+/// A commit or, for a project without a repository link, one upload.
 #[derive(Debug, Serialize, ToSchema)]
-#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
-enum HistoryEntryFields {
-    Publication { publication: Publication },
-    Build { build: Build },
-}
-
-#[expect(missing_docs, reason = "each constructor names its entry kind")]
-impl HistoryEntry {
-    pub fn publication(publication: Publication) -> Self {
-        Self(HistoryEntryFields::Publication { publication })
-    }
-
-    pub fn build(build: Build) -> Self {
-        Self(HistoryEntryFields::Build { build })
-    }
-}
-
-/// Utoipa does not propagate enum-level deny_unknown_fields to tagged variants.
-impl PartialSchema for HistoryEntry {
-    fn schema() -> RefOr<Schema> {
-        let mut schema = HistoryEntryFields::schema();
-        if let RefOr::T(Schema::OneOf(union)) = &mut schema {
-            for variant in &mut union.items {
-                if let RefOr::T(Schema::Object(object)) = variant {
-                    object.additional_properties =
-                        Some(Box::new(AdditionalProperties::FreeForm(false)));
-                }
-            }
-        }
-        schema
-    }
-}
-
-impl ToSchema for HistoryEntry {
-    fn name() -> Cow<'static, str> {
-        Cow::Borrowed("HistoryEntry")
-    }
-
-    fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
-        HistoryEntryFields::schemas(schemas);
-    }
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct HistoryEntry {
+    /// The full commit ID.
+    #[schema(pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$")]
+    pub sha: String,
+    /// First line of the commit message, or null without commit metadata.
+    #[schema(required)]
+    pub title: Option<String>,
+    /// The commit author, or null without commit metadata.
+    #[schema(required)]
+    pub author: Option<String>,
+    /// Commit time or, without commit metadata, the stored attempt's time.
+    #[schema(format = DateTime)]
+    pub time: DateTime<Utc>,
+    /// The ready stored render, or null when there is none.
+    #[schema(required, value_type = Option<Uuid>)]
+    pub publication_id: Option<PublicationId>,
+    /// The newest failed build when there is no render and the reader may see builds.
+    #[schema(required, value_type = Option<Uuid>)]
+    pub failed_build_id: Option<BuildId>,
+    /// Whether this row is a failed upload of an unlinked project.
+    pub upload_failed: bool,
 }

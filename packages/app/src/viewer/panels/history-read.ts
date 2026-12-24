@@ -1,5 +1,6 @@
 import type { Build, HistoryEntry, Publication } from "../../api/types";
 import { readHistory } from "../../data/builds";
+import type { HistoryPage } from "../../data/builds";
 import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
 import { buildPath, referencePath } from "../../navigation/paths";
@@ -13,7 +14,7 @@ import {
   shortSha,
   uploadedFor,
 } from "../resolution";
-import { publicationStatus } from "../state-words";
+import { publicationStatus, stateWords } from "../state-words";
 
 import { useKeptPaletteReads } from "./kept-reads";
 import type { PanelRow } from "./panel-rows";
@@ -119,24 +120,58 @@ function buildRow(build: Build, context: RowContext): PanelRow {
   };
 }
 
-function rowFor(entry: HistoryEntry, context: RowContext): PanelRow {
-  return entry.kind === "build"
-    ? buildRow(entry.build, context)
-    : publicationRow(entry.publication, context);
+function rowFor(
+  entry: HistoryEntry,
+  context: RowContext,
+  index: number,
+): PanelRow {
+  const { publicationId, failedBuildId, uploadFailed, sha } = entry;
+  const { workspaceSlug, projectSlug, publicationRef, commit } = context;
+  const currentPublication =
+    publicationId !== null && publicationId === context.currentId;
+  const currentBuild =
+    failedBuildId !== null && failedBuildId === context.currentBuildId;
+  const state = uploadFailed || failedBuildId ? "failed" : "ready";
+  const href = failedBuildId
+    ? currentBuild
+      ? undefined
+      : buildPath(workspaceSlug, projectSlug, failedBuildId)
+    : publicationRef && !uploadFailed && commit !== sha
+      ? referencePath(workspaceSlug, projectSlug, publicationRef, sha)
+      : undefined;
+  return {
+    id: publicationId ?? failedBuildId ?? `${sha}:${entry.time}:${index}`,
+    title: publishedMoment(entry.time),
+    detail: currentPublication
+      ? "Current publication"
+      : uploadFailed
+        ? "Upload failed"
+        : publicationId || failedBuildId
+          ? stateWords[state]
+          : undefined,
+    status:
+      publicationId || failedBuildId || uploadFailed
+        ? publicationTones[state]
+        : undefined,
+    sha: shortSha(sha),
+    current: currentPublication || currentBuild,
+    href,
+  };
 }
 
 /**
  * History's rows: the entry the stage shows first, pinned, when the
  * page does not hold it, then the page newest first.
  */
-function historyRows(
-  read: { items: HistoryEntry[]; pinned?: HistoryEntry },
-  context: RowContext,
-): PanelRow[] {
-  const rows = read.items.map((entry) => rowFor(entry, context));
-  return read.pinned
-    ? [{ ...rowFor(read.pinned, context), pinned: true }, ...rows]
-    : rows;
+function historyRows(read: HistoryPage, context: RowContext): PanelRow[] {
+  const rows = read.items.map((entry, index) => rowFor(entry, context, index));
+  const pinned = read.pinned;
+  if (!pinned) return rows;
+  const row =
+    pinned.kind === "build"
+      ? buildRow(pinned.build, context)
+      : publicationRow(pinned.publication, context);
+  return [{ ...row, pinned: true }, ...rows];
 }
 
 /** Whose history the palette reads, and where its rows lead. */

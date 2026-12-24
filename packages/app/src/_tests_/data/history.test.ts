@@ -4,19 +4,19 @@ import { test } from "node:test";
 import type { Middleware } from "openapi-fetch";
 
 import { api } from "../../api/client";
-import type { HistoryEntry } from "../../api/types";
 import { readHistory } from "../../data/builds";
 import type { ShownEntry } from "../../data/builds";
 import { build } from "../viewer/build-fixtures";
 import { publication } from "../viewer/fixtures";
+import { historyEntry } from "../viewer/history-fixtures";
 
 const ref = { kind: "branch", name: "main" } as const;
 
-/** A page of newer entries: two publications and a build that runs. */
-const page: HistoryEntry[] = [
-  { kind: "build", build: build({ id: "b-new" }) },
-  { kind: "publication", publication: publication({ id: "p-new" }) },
-  { kind: "publication", publication: publication({ id: "p-mid" }) },
+/** A page of newer commits: two with stored screens and one with a failed build. */
+const page = [
+  historyEntry({ failedBuildId: "b-new" }),
+  historyEntry({ publicationId: "p-new" }),
+  historyEntry({ publicationId: "p-mid" }),
 ];
 
 /** The open publication, older than every entry of the page. */

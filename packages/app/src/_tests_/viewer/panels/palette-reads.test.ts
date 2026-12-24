@@ -21,7 +21,7 @@ import type { PaletteInput } from "../../../viewer/panels/command-palette";
 import type { PaletteTab } from "../../../viewer/panels/palette-tabs";
 import { apiFailure } from "../../api-responses";
 import { branchRow } from "../build-fixtures";
-import { publication } from "../fixtures";
+import { historyEntry } from "../history-fixtures";
 
 import { actionInput, index } from "./palette-fixtures";
 
@@ -58,7 +58,7 @@ const answering: Middleware = {
   async onRequest({ schemaPath }) {
     if (schemaPath.endsWith("/history"))
       return json({
-        items: [{ kind: "publication", publication: publication() }],
+        items: [historyEntry({ publicationId: "p1" })],
         nextCursor: null,
       });
     if (schemaPath.endsWith("/branches")) {
