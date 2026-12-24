@@ -12,21 +12,21 @@
 //! text without its crate tag.
 
 use std::collections::BTreeSet;
+use std::mem;
 
 use mokly_catalogue::diagnostic::{self, Issue};
 use mokly_css::error::CssError;
 use mokly_graph::error::GraphError;
-use mokly_html::diagnostic_code::Code;
-use mokly_html::error::HtmlError;
 use mokly_model::catalogue::SourceLocation;
-use mokly_model::error::ModelError;
-use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use crate::codes;
+use crate::html_errors::html;
 use crate::redaction::{LineFeeds, Message};
 use crate::tag_prefixes::without_leading_tag;
+use crate::unprinted::{Unprinted, leading_tag};
 
 /// One render diagnostic: its terminal category and its message.
 pub(crate) struct Diagnostic {
@@ -36,12 +36,16 @@ pub(crate) struct Diagnostic {
 
 pub(crate) fn runtime(source: &RuntimeDiagnostic) -> Diagnostic {
     Diagnostic {
-        code: if source.code == RuntimeCode::Configuration {
-            codes::Code::ConfigInvalid
-        } else {
-            codes::Code::BuildInvalid
-        },
+        code: runtime_code(source),
         message: Message::new().text(&source.message),
+    }
+}
+
+fn runtime_code(source: &RuntimeDiagnostic) -> codes::Code {
+    if source.code == RuntimeCode::Configuration {
+        codes::Code::ConfigInvalid
+    } else {
+        codes::Code::BuildInvalid
     }
 }
 
@@ -113,26 +117,33 @@ pub(crate) fn issue_text(issue: &Issue, outer: codes::Code) -> Message {
 
 pub(crate) fn diagnostics(error: &GraphError) -> Vec<Diagnostic> {
     let mut output = Vec::new();
-    collect(error, "", &mut BTreeSet::new(), &mut output);
+    let mut before = MessageText::new();
+    collect(error, "", &mut before, &mut BTreeSet::new(), &mut output);
     output
 }
 
 /// Add the diagnostic of each failure once for each subject. The key of a
 /// policy failure is its joined text without its leading route. No line
-/// prints the key.
+/// prints the key. `before` is the text since the last diagnostic, which does
+/// not print: the tags of the failures around it, and a repeated failure.
 fn collect(
     error: &GraphError,
     entry: &str,
+    before: &mut MessageText,
     seen: &mut BTreeSet<(String, Message)>,
     output: &mut Vec<Diagnostic>,
 ) {
     match error {
         GraphError::Attempt { failures, .. } => {
+            *before = mem::take(before).append(leading_tag(&error.text()));
             for failure in failures {
-                collect(failure, entry, seen, output);
+                collect(failure, entry, before, seen, output);
             }
         }
-        GraphError::Document { entry, source } => collect(source, entry, seen, output),
+        GraphError::Document { entry, source } => {
+            *before = mem::take(before).append(leading_tag(&error.text()));
+            collect(source, entry, before, seen, output);
+        }
         _ => {
             let (subject, detail) = match error {
                 GraphError::Invalid { route, message, .. } => {
@@ -144,7 +155,7 @@ fn collect(
                         Message::new().input(message.strip_prefix(route).unwrap_or(&message)),
                     )
                 }
-                _ => (entry, presentation(error)),
+                _ => (entry, presentation(error, Unprinted::Drop)),
             };
             if seen.insert((subject.into(), detail)) {
                 let source = match error {
@@ -155,113 +166,53 @@ fn collect(
                     GraphError::Html { source } => source.runtime_diagnostic(),
                     _ => None,
                 };
-                output.push(source.map_or_else(
-                    || Diagnostic {
-                        code: codes::Code::BuildInvalid,
-                        message: presentation(error),
-                    },
-                    runtime,
-                ));
+                output.push(Diagnostic {
+                    code: source.map_or(codes::Code::BuildInvalid, runtime_code),
+                    message: Message::new()
+                        .left_out_text(&mem::take(before))
+                        .append(presentation(error, Unprinted::Keep)),
+                });
+            } else {
+                *before = mem::take(before).append(error.text()).fixed(fixed!("\n"));
             }
         }
     }
 }
 
-fn presentation(error: &GraphError) -> Message {
+fn presentation(error: &GraphError, unprinted: Unprinted) -> Message {
+    let text = error.text();
+    let before = |end: &MessageText| unprinted.before(&text, end);
     match error {
         GraphError::Attempt { .. } | GraphError::Document { .. } => Message::new(),
         GraphError::Invalid { message, .. } | GraphError::ResourceUnavailable { message, .. } => {
-            Message::new().text(message)
+            before(message).text(message)
         }
-        GraphError::Runtime { source } => Message::new().text(&source.message),
-        GraphError::Html { source } => html(source),
-        GraphError::Css { source } => css(source),
-        GraphError::InputsChanged { path } => Message::new()
-            .fixed(fixed!("Source changed during delivery: "))
-            .input(path.display()),
-        GraphError::Internal(source) => Message::new().text(&source.text()),
+        GraphError::Runtime { source } => before(&source.message).text(&source.message),
+        GraphError::Html { source } => before(&source.text()).append(html(source, unprinted)),
+        GraphError::Css { source } => before(&source.text()).append(css(source, unprinted)),
+        GraphError::InputsChanged { path } => {
+            let path = MessageText::new().input(path.display());
+            let words = fixed!("Source changed during delivery: ").into();
+            unprinted
+                .in_place_of(before(&path), &MessageText::new(), words)
+                .text(&path)
+        }
+        GraphError::Internal(source) => before(&source.text()).text(&source.text()),
     }
 }
 
-fn html(error: &HtmlError) -> Message {
+fn css(error: &CssError, unprinted: Unprinted) -> Message {
+    let text = error.text();
+    let before = |end: &MessageText| unprinted.before(&text, end);
     match error {
-        HtmlError::Attempt { source, .. } => html(source),
-        HtmlError::Runtime { source } => Message::new().text(&source.message),
-        HtmlError::Route { source, .. } | HtmlError::Located { source, .. }
-            if source.runtime_diagnostic().is_some() =>
-        {
-            html(source)
-        }
-        HtmlError::Located { source, .. } if source.location().is_some() => html(source),
-        HtmlError::Route { source, .. } if source.location().is_some() => html(source),
-        HtmlError::Route { route, source } => Message::new()
-            .input(route)
-            .fixed(fixed!(": "))
-            .append(html(source)),
-        HtmlError::Located {
-            location: source_location,
-            source,
-        } => location(source_location, LineFeeds::Escape)
-            .fixed(fixed!(": "))
-            .append(html(source)),
-        HtmlError::Invalid {
-            code,
-            message,
-            location,
-        } => {
-            let location = location.as_ref().map_or_else(Message::new, |source| {
-                self::location(source, LineFeeds::Escape).fixed(fixed!(": "))
-            });
-            if *code == Code::BuildInvalid {
-                location.text(message)
-            } else {
-                location
-                    .fixed(fixed!("[mokly/"))
-                    .fixed(code.as_fixed())
-                    .fixed(fixed!("] "))
-                    .text(message)
-            }
-        }
-        HtmlError::Props { source } => match source {
-            ModelError::Props(diagnostic) | ModelError::Schema(diagnostic) => {
-                let variant = diagnostic
-                    .variant
-                    .as_ref()
-                    .map_or_else(Message::new, |variant| {
-                        Message::new().fixed(fixed!(" variant ")).input(variant)
-                    });
-                Message::new()
-                    .fixed(fixed!("[mokly/"))
-                    .fixed(diagnostic.code.as_fixed())
-                    .fixed(fixed!("] "))
-                    .input(&diagnostic.entry)
-                    .append(variant)
-                    .fixed(fixed!(" at \""))
-                    .escaped_input(&diagnostic.path, Escape::Debug)
-                    .fixed(fixed!("\": "))
-                    .text(&diagnostic.message)
-            }
-            ModelError::Internal(source) => Message::new().text(&source.text()),
-        },
-        HtmlError::FragmentUnavailable { .. } => {
-            Message::new().text(&without_leading_tag(&error.text()))
-        }
-        HtmlError::Internal(source) => Message::new().text(&source.text()),
-    }
-}
-
-fn css(error: &CssError) -> Message {
-    match error {
-        CssError::Internal(source) => Message::new().text(&source.text()),
-        CssError::Runtime { source } => Message::new().text(&source.message),
+        CssError::Internal(source) => before(&source.text()).text(&source.text()),
+        CssError::Runtime { source } => before(&source.message).text(&source.message),
         CssError::Asset { message, .. } | CssError::Transform { message, .. } => {
-            Message::new().text(message)
+            before(message).text(message)
         }
         CssError::Import { .. }
         | CssError::WorkspaceImport { .. }
         | CssError::RootRoute { .. }
-        | CssError::PostcssUnavailable { .. } => {
-            Message::new().text(&without_leading_tag(&error.text()))
-        }
+        | CssError::PostcssUnavailable { .. } => Message::new().text(&without_leading_tag(&text)),
     }
 }

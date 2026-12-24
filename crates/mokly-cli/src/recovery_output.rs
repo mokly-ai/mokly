@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 use mokly_static::error::Error;
 
@@ -17,7 +18,9 @@ pub fn path(path: &Path, cwd: &Path, redactor: &Redactor) -> SafeText {
     redactor.redact(&shown(path, cwd))
 }
 
-/// The path relative to the invocation directory, as input.
+/// The path relative to the invocation directory, as input. The directory
+/// stays before it as text that does not print, so a secret that spans it
+/// matches.
 fn shown(path: &Path, cwd: &Path) -> Message {
     let relative = path.strip_prefix(cwd).unwrap_or(path);
     let relative = if relative.as_os_str().is_empty() {
@@ -25,7 +28,30 @@ fn shown(path: &Path, cwd: &Path) -> Message {
     } else {
         relative
     };
-    Message::new().input(relative.to_string_lossy())
+    let relative = relative.to_string_lossy();
+    let whole = path.to_string_lossy();
+    let directory = whole.strip_suffix(&*relative).unwrap_or_default();
+    left_out(Message::new(), directory).input(relative)
+}
+
+/// The path as its line shows it, between the text of the failure around each
+/// place that names it. That text does not print, so a secret that spans the
+/// path at one of these places matches.
+fn placed(path: &Path, cwd: &Path, failure: &str) -> Message {
+    let name = path.to_string_lossy();
+    let failure = failure.strip_prefix(TAG.as_str()).unwrap_or(failure);
+    let places = || failure.match_indices(&*name).map(|(place, _)| place);
+    let before = places().fold(Message::new(), |message, place| {
+        left_out(message.left_out_text(&TAG.into()), &failure[..place])
+    });
+    places().fold(before.append(shown(path, cwd)), |message, place| {
+        left_out(message, &failure[place + name.len()..])
+    })
+}
+
+/// Add input that does not print.
+fn left_out(message: Message, text: &str) -> Message {
+    message.left_out_text(&MessageText::new().input(text))
 }
 
 /// Keep a successful publication's retained snapshot path complete in either mode.
@@ -56,13 +82,14 @@ pub fn retained_publication(style: &Style, path: &SafeText, redactor: &Redactor)
 pub fn build(error: &BuildError, cwd: &Path, redactor: &Redactor) -> SafeText {
     let mut paths = Vec::new();
     collect_build(error, &mut paths);
+    let failure = error.to_string();
     let mut seen = Vec::new();
     let mut output = Message::new();
     for recovery in paths {
         if !seen.contains(&recovery) {
             output = output
                 .fixed(fixed!("  Recovery path: "))
-                .append(shown(recovery, cwd))
+                .append(placed(recovery, cwd, &failure))
                 .fixed(fixed!("\n"));
             seen.push(recovery);
         }
