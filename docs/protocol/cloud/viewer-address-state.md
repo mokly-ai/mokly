@@ -1,6 +1,6 @@
 # Viewer Address State
 
-Status: Following a person in presence still opens the publication address, which then redirects to its reference at its commit, and a newer publication, not the newest commit, gets the offer, until Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud`. A built publication still replaces live screens, until Milestone 7 of that plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`).
+Status: A newer publication, not the newest commit, gets the offer, until Milestone 4 of the commit-keyed viewer plan (`plans/commit-keyed-viewer.md#milestone-4-comments-presence-and-view-latest-in-the-app`) in `mokly-ai/mokly-cloud`. A built publication still replaces live screens, until Milestone 7 of that plan (`plans/commit-keyed-viewer.md#milestone-7-live-start-and-the-newest-commit-viewer`).
 
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
@@ -12,10 +12,10 @@ resolution, URL round trips, panels and browser history. See
 
 Every address and link of the app names a project, a branch, a pull request, or
 one of the last two at one commit, never a publication (Cal, 2026-12-21). An
-address without a commit follows what it names and never gains a branch or a
-commit. Decision: only a commit opened in History pins one, because a reader
-shares the branch, and a project address stays in the address bar (Cal,
-2026-12-22). A build page and a GitHub check still lead to one commit.
+address without a commit follows what it names, and a project address stays
+in the address bar (Cal, 2026-12-22). History, build links, GitHub checks,
+[Go to and Follow](./live-presence.md#go-to-and-follow), and
+[View original](./screen-comments.md#places-in-other-publications) can pin a commit.
 
 | Entry               | Resolution                                                                 |
 | ------------------- | -------------------------------------------------------------------------- |
