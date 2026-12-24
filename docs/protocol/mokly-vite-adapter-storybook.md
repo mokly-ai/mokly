@@ -1,6 +1,6 @@
 # Vite Adapter Storybook Setup
 
-Status: Under `@storybook/nextjs-vite`, a folder whose parent is not the source root does not get the Next.js dotenv values of its parent yet. When its `main.*` gives no `nextConfigPath`, Next.js loads the config and the dotenv files of the source root. A relative `nextConfigPath` also resolves from the source root. The Next.js plugin directory item (`plans/follow-ups/nextjs-vite-config-root.md`) fixes both cases. CI tests only Storybook 10.6.2, the floor of the tested Storybook range `^10.6.2`, and no newer Storybook 10 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range.
+Status: CI tests only Storybook 10.6.2, the floor of the tested Storybook range `^10.6.2`, and no newer Storybook 10 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines Storybook's setup under the adapter, the fonts of `next/font`, the
@@ -20,7 +20,10 @@ builder option names, and it adds the plugins of the `viteCorePlugins`
 presets. Then each `viteFinal` hook of the presets changes the setup, in
 Storybook's order. The Vite root of the setup is the parent of the folder, as
 in the folder's own Storybook. A relative `viteConfigPath` also resolves from
-that parent, where the folder's own Storybook starts by default. The presets
+that parent, where the folder's own Storybook starts by default. Under
+`@storybook/nextjs-vite`, that parent is also the default folder of the
+Next.js project. A `nextConfigPath` in `main.*` selects the folder of that
+path instead, and a relative one resolves from the parent too. The presets
 get the configuration type `DEVELOPMENT`, which matches the command and the
 mode of the
 [setup rules](./mokly-vite-adapter-setups.md#command-mode-and-root). The
@@ -77,7 +80,9 @@ A read of one `import.meta.env.STORYBOOK_{name}` value gives the value of the
 folder. Each other read of `import.meta.env`, also a read of the whole object,
 gives the value that Vite gives for the setup of the folder, such as its
 `VITE_*` values and `MODE`. Under `@storybook/nextjs-vite`, Next.js loads
-dotenv files for the setup of each folder. The Next.js config of the setup
+the dotenv files of the [Next.js project](#storybooks-merged-setup) of each
+folder. The dotenv values of the source root do not replace them, unless the
+source root is the parent of the folder. The Next.js config of the setup
 reads these values. The env values that the framework defines for the stories
 of the folder hold them too, and no values of another folder.
 

@@ -1,5 +1,68 @@
 # Changelog
 
+## [0.34.0](https://github.com/mokly-ai/mokly/compare/v0.33.0...v0.34.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **viewer:** the frame probe speaks wire version 10, whose canvas-key event carries the keydown fields. @mokly/ui/canvas-stage no longer exports canvasKeyCommand or CanvasKeyEvent, and CanvasStageHandle requires zoomToBox, holdHand and releaseHand. The upgrade guide has the steps.
+* **viewer:** LayersTree of @mokly/ui takes count in place of frame, LayersTreeHead gives usage as waiting or unavailable, LayersUsageLine is removed, and a selected frame of InspectSelection gives its entry and its frame label. The upgrade guide has the steps.
+
+### Features
+
+* **app:** discuss screens in a Comments tab of the viewer ([#116](https://github.com/mokly-ai/mokly/issues/116)) ([314cca5](https://github.com/mokly-ai/mokly/commit/314cca5133c4572047ff30f65c58615484bb5765))
+* **app:** draw History as an icon with a key tooltip ([#171](https://github.com/mokly-ai/mokly/issues/171)) ([43934bf](https://github.com/mokly-ai/mokly/commit/43934bff5bacee23c18ec02eb134d8df83c08408))
+* **app:** keep the project list current in the background ([#157](https://github.com/mokly-ai/mokly/issues/157)) ([e730447](https://github.com/mokly-ai/mokly/commit/e730447ba380f47e8a96260e06084c3416255c60))
+* **app:** name the branch and the screen in the viewer's path ([#129](https://github.com/mokly-ai/mokly/issues/129)) ([297c0f4](https://github.com/mokly-ai/mokly/commit/297c0f4aaa13d39e74e66b55a606dfb3470450cc))
+* **app:** send feedback from the command palette ([#118](https://github.com/mokly-ai/mokly/issues/118)) ([64f8133](https://github.com/mokly-ai/mokly/commit/64f8133bb7d83feef83c0c2d702ca90cfdaa7f79))
+* **app:** show the branch's cloud machine in the viewer's bar ([#142](https://github.com/mokly-ai/mokly/issues/142)) ([62559e9](https://github.com/mokly-ai/mokly/commit/62559e94f25761400f24efb7b7ed91b6c2053855))
+* **cloud:** show the operator notice and the two off states ([#106](https://github.com/mokly-ai/mokly/issues/106)) ([1ea9871](https://github.com/mokly-ai/mokly/commit/1ea9871970ae362ae02a827bc2e61e3db8c5a8a0))
+* **connect:** take app notes inside a message command ([#154](https://github.com/mokly-ai/mokly/issues/154)) ([cc38c4d](https://github.com/mokly-ai/mokly/commit/cc38c4dc35b0f9ca8177ef4c757ecdd1a95029af))
+* **palette:** give the light theme the neutral greys of the dark theme ([#164](https://github.com/mokly-ai/mokly/issues/164)) ([a1a8fb1](https://github.com/mokly-ai/mokly/commit/a1a8fb1c6071d0aeaface021ba7c8cceaf3c2d06))
+* **site:** add the gallery of public projects ([#152](https://github.com/mokly-ai/mokly/issues/152)) ([3e335c0](https://github.com/mokly-ai/mokly/commit/3e335c02624fae66a57c9995d8e05921f0a6c76a))
+* **ui:** draw Collapse all as an icon ([#160](https://github.com/mokly-ai/mokly/issues/160)) ([4c4d28c](https://github.com/mokly-ai/mokly/commit/4c4d28cb62a21b85d16feafc2225f1a857e4d144))
+* **viewer:** keyboard shortcuts for the Browse shell ([#69](https://github.com/mokly-ai/mokly/issues/69)) ([5629379](https://github.com/mokly-ai/mokly/commit/56293791ad137053ed8f63c85cb75b851ad0ea26))
+* **viewer:** list visible frames in Layers and edit props in place ([#115](https://github.com/mokly-ai/mokly/issues/115)) ([b398e46](https://github.com/mokly-ai/mokly/commit/b398e469820d10126d1b73c057272b5c94ca1920))
+
+
+### Bug Fixes
+
+* **app:** close the bar's open menu on a press in a preview ([62559e9](https://github.com/mokly-ai/mokly/commit/62559e94f25761400f24efb7b7ed91b6c2053855))
+* **app:** keep the steps of a live screens start in order ([62559e9](https://github.com/mokly-ai/mokly/commit/62559e94f25761400f24efb7b7ed91b6c2053855))
+* **cli:** hide secrets across the cause separator and skipped text ([#146](https://github.com/mokly-ai/mokly/issues/146)) ([e039cb2](https://github.com/mokly-ai/mokly/commit/e039cb2aa01462218dd7ad1b1dd4c91f8244a983))
+* **cli:** hide secrets across the words that join two failures ([#161](https://github.com/mokly-ai/mokly/issues/161)) ([c3db480](https://github.com/mokly-ai/mokly/commit/c3db480f8d5563c7be5a9b8717c0cc9eb270ec89))
+* **cli:** protect connect secrets and keep scratch out of the checkout ([#138](https://github.com/mokly-ai/mokly/issues/138)) ([8af444e](https://github.com/mokly-ai/mokly/commit/8af444ec8af922e2382b516f4b338f88ca4c01a6))
+* close three gaps in source protection and CSS package imports ([#139](https://github.com/mokly-ai/mokly/issues/139)) ([9bcd5a1](https://github.com/mokly-ai/mokly/commit/9bcd5a16079a2d21e1aca844200b1a601a0eafa6))
+* **compare:** match changed CSS in the documents that frames show ([#137](https://github.com/mokly-ai/mokly/issues/137)) ([02a9cca](https://github.com/mokly-ai/mokly/commit/02a9cca47dba239956691552fed272e570e6cabb))
+* **compare:** read validation identities outside the input lock ([00b5315](https://github.com/mokly-ai/mokly/commit/00b5315d49daed79e49c4358a42fa834c6ac8765))
+* **compare:** read validation identities with no arena lock held ([#163](https://github.com/mokly-ai/mokly/issues/163)) ([2db3552](https://github.com/mokly-ai/mokly/commit/2db3552c2eb5198c75ad75fb29b0383a03787eb3))
+* **compare:** warn for configured files that Git ignores ([407515a](https://github.com/mokly-ai/mokly/commit/407515a51bcf466296938be0a7187126095e553d))
+* **css:** give PostCSS plugins the workspace source of an import ([9bcd5a1](https://github.com/mokly-ai/mokly/commit/9bcd5a16079a2d21e1aca844200b1a601a0eafa6))
+* **css:** keep the authored import name for a path that plugins misread ([9bcd5a1](https://github.com/mokly-ai/mokly/commit/9bcd5a16079a2d21e1aca844200b1a601a0eafa6))
+* **deps:** remove the stale plist audit exception ([#132](https://github.com/mokly-ai/mokly/issues/132)) ([e4049e9](https://github.com/mokly-ai/mokly/commit/e4049e938cca0be6abcb0499d3c540f940240905))
+* keep static Vite imports first and read identities unlocked ([#135](https://github.com/mokly-ai/mokly/issues/135)) ([00b5315](https://github.com/mokly-ai/mokly/commit/00b5315d49daed79e49c4358a42fa834c6ac8765))
+* **platform:** confirm each guard kill on macOS ([#122](https://github.com/mokly-ai/mokly/issues/122)) ([e1ca1e1](https://github.com/mokly-ai/mokly/commit/e1ca1e18871d3d9694cbb2c7cba4e96c8ba7ef9f))
+* read any process name and ignore a relative TMPDIR ([#167](https://github.com/mokly-ai/mokly/issues/167)) ([2d9475c](https://github.com/mokly-ai/mokly/commit/2d9475cac5a348fb38cfe24ff461718fe2ffdf8a))
+* **server:** try the next port when Windows refuses one ([#119](https://github.com/mokly-ai/mokly/issues/119)) ([68f1843](https://github.com/mokly-ai/mokly/commit/68f18434b8dc801cd9919c2a956b332ad07c6c3a))
+* **sidecar:** give stylesheet imports the right value and CSS ([#170](https://github.com/mokly-ai/mokly/issues/170)) ([d23dcf7](https://github.com/mokly-ai/mokly/commit/d23dcf74b0a0d9e3dce92222091bd7f91b098161))
+* **sidecar:** keep relative PostCSS requires local, list special files ([#136](https://github.com/mokly-ai/mokly/issues/136)) ([40856cd](https://github.com/mokly-ai/mokly/commit/40856cdba516bc859a7a5ac5fa7ba454ab14ca46))
+* **sidecar:** list special files in the reuse checks of a compilation ([40856cd](https://github.com/mokly-ai/mokly/commit/40856cdba516bc859a7a5ac5fa7ba454ab14ca46))
+* **sidecar:** read repeated keys and empty paths as esbuild does ([#162](https://github.com/mokly-ai/mokly/issues/162)) ([b51396b](https://github.com/mokly-ai/mokly/commit/b51396bcd1c33a465a92f5413e8745933ad8a898))
+* **sidecar:** read repeated tsconfig keys as esbuild does ([#141](https://github.com/mokly-ai/mokly/issues/141)) ([e6ad96e](https://github.com/mokly-ai/mokly/commit/e6ad96eeebc4a1e1d9e94fa7fe6ccd31ff114d9c))
+* **sidecar:** resolve Vite imports and base env files from current inputs ([#155](https://github.com/mokly-ai/mokly/issues/155)) ([5058953](https://github.com/mokly-ai/mokly/commit/505895384ceb5d55c290ad014dffd91fa2fe3652))
+* start the sidecar with V8 options and warn for ignored config files ([#140](https://github.com/mokly-ai/mokly/issues/140)) ([407515a](https://github.com/mokly-ai/mokly/commit/407515a51bcf466296938be0a7187126095e553d))
+* **ui:** keep the panel tabs in place while a tab is hovered ([#156](https://github.com/mokly-ai/mokly/issues/156)) ([5b1bccf](https://github.com/mokly-ai/mokly/commit/5b1bccf9f6716069d69bb7bdc052bec8f7a43170))
+* **viewer:** end a catalogue read without its body cancel ([#148](https://github.com/mokly-ai/mokly/issues/148)) ([207019e](https://github.com/mokly-ai/mokly/commit/207019e14fa1104a726f33510bc4ba1091e05d98))
+* **viewer:** end a lost element highlight while another call is pending ([064db52](https://github.com/mokly-ai/mokly/commit/064db52cebaaebb7605eaa182130c3c592e0713f))
+* **viewer:** fix four defects of highlights, hover tags, and markers ([#150](https://github.com/mokly-ai/mokly/issues/150)) ([064db52](https://github.com/mokly-ai/mokly/commit/064db52cebaaebb7605eaa182130c3c592e0713f))
+* **viewer:** fix untouched props, retry focus, and evidence cards ([#147](https://github.com/mokly-ai/mokly/issues/147)) ([c1b92a9](https://github.com/mokly-ai/mokly/commit/c1b92a91af6ca3c6ac6b6c5beeef8b1cfa023bab))
+* **viewer:** keep an element highlight through a failed measurement ([064db52](https://github.com/mokly-ai/mokly/commit/064db52cebaaebb7605eaa182130c3c592e0713f))
+* **viewer:** make element markers unavailable when a list fails ([064db52](https://github.com/mokly-ai/mokly/commit/064db52cebaaebb7605eaa182130c3c592e0713f))
+* **viewer:** read saved and kept props by own name ([#173](https://github.com/mokly-ai/mokly/issues/173)) ([cdfb0a8](https://github.com/mokly-ai/mokly/commit/cdfb0a83e0d8e54bb4d455d46ea81ba0201f4069))
+* **viewer:** remove comparison details from the Browse tab ([#123](https://github.com/mokly-ai/mokly/issues/123)) ([71b2de6](https://github.com/mokly-ai/mokly/commit/71b2de67ca5311bee628abdb62263d01d41fc7e0))
+* **viewer:** remove the green tint from the dark preview background ([#158](https://github.com/mokly-ai/mokly/issues/158)) ([fead479](https://github.com/mokly-ai/mokly/commit/fead4790f4375d000688c46c2dae6126dfb08322))
+* **viewer:** show true values for a prop named like toString ([#166](https://github.com/mokly-ai/mokly/issues/166)) ([cffbc45](https://github.com/mokly-ai/mokly/commit/cffbc45164d75d30a317217e0c2dfb4a2dfcc734))
+
 ## [0.33.0](https://github.com/mokly-ai/mokly/compare/v0.32.0...v0.33.0) (2026-12-23)
 
 

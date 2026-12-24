@@ -1,3 +1,7 @@
+import { createContext, useContext } from "react";
+
+import { KeyTooltip } from "@mokly/ui/key-tooltip";
+
 import { Action } from "../page-parts";
 
 /**
@@ -13,29 +17,44 @@ interface BarActionProps {
   disabled?: boolean;
 }
 
+/** Whether the drawing's pointer hovers History, which shows its key tooltip. */
+export const HistoryHovered = createContext(false);
+
 /**
- * History: the quiet Button, with History's clock as its icon. A bar without
- * room for its label draws the clock alone, named and titled by the label.
- * A drawing draws both forms for the label rule in `viewer-bar.css` to show
- * one, so each form keeps its own instance key.
+ * History: the quiet Button that draws History's clock alone at the large
+ * icon size, named by its label. The app shows the control's key tooltip on
+ * hover and on keyboard focus, which `HistoryHovered` draws below it. A drawing at
+ * rest gives the name as the Button's title instead, because it runs no
+ * script.
  */
-export function HistoryTrigger({
-  to,
-  disabled = false,
-  iconOnly = false,
-}: BarActionProps & { iconOnly?: boolean }) {
-  return (
+export function HistoryTrigger({ to, disabled = false }: BarActionProps) {
+  const hovered = useContext(HistoryHovered);
+  const action = (
     <Action
-      instance={iconOnly ? "viewer-history-glyph" : "viewer-history"}
+      instance="viewer-history"
       label="History"
       icon="history"
+      iconOnly
+      largeIcon
       tone="quiet"
       size="sm"
       singleLine
       to={to}
       disabled={disabled}
-      {...(iconOnly ? { iconOnly } : {})}
     />
+  );
+  return hovered ? (
+    <span className="fo-history-hovered">
+      {action}
+      <KeyTooltip
+        keyName="Shift+h"
+        label="History"
+        platform="apple"
+        side="below"
+      />
+    </span>
+  ) : (
+    action
   );
 }
 

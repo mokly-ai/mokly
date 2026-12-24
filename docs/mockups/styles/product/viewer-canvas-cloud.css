@@ -9,8 +9,7 @@
    cap leaves it its 30px and the group's gap. The package bar's rooms already
    hold it. */
 [data-color-scheme] .fo-viewer-screen:has(.fo-top-bar .fo-cloud) {
-  --fo-viewer-trail-room: 14.375rem;
-  --fo-viewer-trail-room-glyphs: 10.6875rem;
+  --fo-viewer-trail-room: 10.6875rem;
 }
 
 /* The control: the glyph is the content of the registered Button, which keeps

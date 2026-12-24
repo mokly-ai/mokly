@@ -211,7 +211,7 @@ for (const viewport of ["desktop", "mobile"] as const)
     );
   }
 
-test("History's glyph form keeps its name and its tooltip, which the control policy checks", async ({
+test("History keeps its name and its tooltip, which the control policy checks", async ({
   page,
 }) => {
   const input = controlPolicyInput();
