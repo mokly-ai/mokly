@@ -7,6 +7,8 @@ import type { PhysicalInputs } from "./physical-inputs.js";
 
 export interface PathSettings {
   baseUrl?: string;
+  /** Every written `paths` key, also one without targets. */
+  pathKeys?: string[];
   paths?: { directory: string; targets: Record<string, string[]> };
 }
 
@@ -239,6 +241,7 @@ function pathSettings(
         enumerable: true,
       });
     }
+    settings.pathKeys = Object.keys(options.paths);
     settings.paths = { directory, targets };
   }
   return settings;
