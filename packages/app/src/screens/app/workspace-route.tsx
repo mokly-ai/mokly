@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { Workspace, Session } from "../../api/types";
@@ -7,6 +7,7 @@ import { Action } from "../../components/action";
 import { ErrorDetails } from "../../components/error-details";
 import { StateMessage } from "../../components/page-parts";
 import { workspaceResourceScope } from "../../data/resource-invalidation";
+import { browserTabSchedule } from "../../data/tab-refresh";
 import { useResource } from "../../data/use-resource";
 import {
   getWorkspace,
@@ -20,6 +21,7 @@ import {
 } from "../../navigation/address";
 import { canonicalWorkspaceAddress } from "../../navigation/canonical";
 import { createWorkspacePath, dashboardPath } from "../../navigation/paths";
+import { useShellFocus } from "../../navigation/shell-focus";
 import { RequireSession } from "../../session/guard";
 import { AccountShell } from "../account/account-shell";
 import type { WaitingIdentity } from "../account/account-shell";
@@ -47,7 +49,27 @@ async function loadWorkspace(
   return workspaces[0];
 }
 
-/** Resolve one slug/UUID-scoped onboarding or settings route. */
+/**
+ * Call `reload` when the reader comes back to the page: when the tab becomes
+ * visible, or when the desktop app's window gets focus.
+ */
+function useReloadOnReturn(reload: () => void): void {
+  useShellFocus(reload);
+  useEffect(
+    () =>
+      browserTabSchedule.onVisibilityChange(() => {
+        if (browserTabSchedule.visible()) reload();
+      }),
+    [reload],
+  );
+}
+
+/**
+ * Resolve one slug/UUID-scoped onboarding or settings route. The route reads
+ * the workspace again when the reader comes back to the page, so a plan that
+ * changed somewhere else, such as an owner's upgrade in another browser,
+ * reaches a form that stays open.
+ */
 export function WorkspaceRoute(input: WorkspaceRouteInput) {
   return (
     <RequireSession waiting={input.waiting({ kind: "waiting" })}>
@@ -67,12 +89,22 @@ function Resolved({
   const router = useRouter();
   const pathname = useAddressPathname();
   const search = useAddressSearch();
+  // An address that names no workspace opens the reader's first one, and each
+  // later read is of that one, also when the list's order changed meanwhile.
+  const opened = useRef<string | undefined>(undefined);
   const workspace = useResource(
-    () => loadWorkspace(workspaceSlug, workspaceId),
+    () => loadWorkspace(workspaceSlug, workspaceId ?? opened.current),
     `workspace:${workspaceSlug ?? ""}:${workspaceId ?? ""}`,
     true,
     (value) => (value ? [workspaceResourceScope(value.id)] : []),
   );
+  const named = Boolean(workspaceSlug || workspaceId);
+  useEffect(() => {
+    if (named) opened.current = undefined;
+    else if (workspace.state.status === "ready")
+      opened.current = workspace.state.value?.id;
+  }, [named, workspace.state]);
+  useReloadOnReturn(workspace.reload);
   const missing =
     workspace.state.status === "error" &&
     (workspace.state.error.reason === "not-found" ||
