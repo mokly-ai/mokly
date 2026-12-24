@@ -8,8 +8,7 @@ around the hosted viewer. Accounts, onboarding, roles and settings are in
 gives the comments; approvals stay the draft contract of a later phase.
 Product uses the Canvas palette, Geist and
 [shared controls](./shared-controls.md). The Mokly mark, the Geist wordmark
-and the signal green are the brand, as [Shell brand](../mokly-shell-brand.md)
-defines.
+and the signal green are the brand. See [Shell brand](../mokly-shell-brand.md).
 
 ## Routes And Entry
 
