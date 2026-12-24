@@ -3,7 +3,7 @@
  * The projects of the gallery page, in the order of `gallery/projects.json`:
  * one frame each, in two columns 40px apart on the desktop composition and
  * one column on a phone, so a third project starts a second row. The first
- * frame is selected, and its pictures load first.
+ * frame's pictures load first.
  */
 import { GALLERY_PROJECTS } from "../../gallery.js";
 
@@ -14,6 +14,6 @@ import "../../styles/gallery-cards.css";
 
 <ul class="site-gallery-grid">
   {GALLERY_PROJECTS.map((project, index) => (
-    <Project priority={index === 0} project={project} selected={index === 0} />
+    <Project priority={index === 0} project={project} />
   ))}
 </ul>

@@ -93,15 +93,15 @@ const SHELL = [
   themed("--chrome-accent", canvas("signalDeep")),
   themed("--chrome-count-bg", tint("text", 0.08)),
   themed("--chrome-scrim", shaded(0.4)),
-  themed("--chrome-disabled-bg", fixed("#e6ebe7", "#1d1d20")),
-  themed("--chrome-disabled-edge", fixed("#d7dfd9", "#34343a")),
-  themed("--chrome-disabled-ink", fixed("#5d6f63", "#a1a1aa")),
+  themed("--chrome-disabled-bg", fixed("#e9e9ec", "#1d1d20")),
+  themed("--chrome-disabled-edge", fixed("#d9d9de", "#34343a")),
+  themed("--chrome-disabled-ink", fixed("#66666e", "#a1a1aa")),
   themed("--chrome-shadow", FLOATING),
   themed("--chrome-shadow-soft", SOFT),
   themed(
     "--chrome-shadow-press",
     fixed(
-      "inset 0 1px 2px rgba(20, 28, 22, 0.14)",
+      "inset 0 1px 2px rgba(18, 18, 20, 0.14)",
       "inset 0 1px 2px rgba(0, 0, 0, 0.55)",
     ),
   ),
@@ -159,9 +159,9 @@ export function themeRoles(palette) {
 export const PREVIEW_ROLES = [
   ["--mbk-screen-bg", "#ffffff"],
   ["--mbk-screen-ink", "#1a1d1c"],
-  ["--mbk-dark-screen-bg", "#121514"],
+  ["--mbk-dark-screen-bg", "#111113"],
   ["--mbk-dark-screen-ink", "#eef1ef"],
-  ["--mbk-highlight-scrim", "rgba(244, 246, 244, 0.72)"],
+  ["--mbk-highlight-scrim", "rgba(245, 245, 245, 0.72)"],
   ["--mbk-highlight-edge", "#336249"],
 ].map(([property, value]) => shared(property, literal(value)));
 
