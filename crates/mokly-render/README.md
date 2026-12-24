@@ -640,8 +640,11 @@ view after the edit and counts real process starts and hello calls.
   plugins the source path of each import that the workspace source rule maps.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a
-  generation. A CSS Module that no root reaches takes the owner part rule with
-  every part as a linking part.
+  generation. The graph name of a renderer or a preview is the key of its
+  module. The configured path of a renderer decides its owner part, and so does
+  the configured Storybook folder of a preview with a logical dependency name. A
+  CSS Module that no root reaches takes the owner part rule with every part as a
+  linking part.
 - [`src/stylesheets.rs`](./src/stylesheets.rs) lists the stylesheet roots of a
   module graph. Its `attempt` builds the stylesheet compiler of one side, the
   key of its records, and the `ContextLease` of the PostCSS context that the

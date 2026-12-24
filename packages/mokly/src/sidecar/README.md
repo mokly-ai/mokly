@@ -258,7 +258,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
     does nothing.
   - The `viteFinal` hook of the `@storybook/nextjs-vite` preset runs through
     `withNextPostcss`, also when another preset loads that preset.
-  - The `env` hook of Storybook's common preset gives its result to
+  - The `env` hook of Storybook's common preset runs through
     `replaceStorybookEnv`.
   - The plugin factory of `vite-plugin-storybook-nextjs` gets its `dir` from
     `nextDirectory`. It first calls `refreshNextEnv`, and it passes its plugins
@@ -891,6 +891,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   per candidate during setup. Its `ViteEnv.storybook` also serves these
   snapshots while the presets of a folder load, and it records the `.env`
   files that Storybook's setup can read.
+  During `ViteEnv.storybookDotenv`, a dotenv read of Storybook's loader gives
+  the file with the same name in the folder's working directory.
   [`vite-base-env.ts`](./vite-base-env.ts) selects
   its historical or working file and resolves committed links. Its
   `workingName` gives the repository path of a candidate that enters the
@@ -1158,19 +1160,24 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   functions that the adapter modules of `storybook-load.ts` call.
   `withStorybookPresets` keeps the setup of the loading folder in an
   `AsyncLocalStorage`, so each adapter acts only during that load.
-  `replaceStorybookEnv` gives the `env` result of Storybook's common preset
-  the folder's `STORYBOOK_*` values. The `env` hooks of the framework, the
-  addons, and `main.*` then run in Storybook's order. `withNextPostcss` hides
+  `replaceStorybookEnv` runs the `env` hook of Storybook's common preset under
+  `ViteEnv.storybookDotenv`, so that Storybook's dotenv loader reads the files
+  of the folder's working directory in place of those of the source root. It
+  then gives the result the folder's `STORYBOOK_*` values. The `env` hooks of
+  the framework, the addons, and `main.*` then run in Storybook's order.
+  `withNextPostcss` hides
   the Vite root and the PostCSS config path from the `viteFinal` hook of the
   `@storybook/nextjs-vite` preset, so that hook repairs no PostCSS file on
   disk. It then adds the in-memory repair to the result of the hook.
   `nextDirectory` resolves the `dir` of the Next.js plugins from the folder's
   Storybook working directory, which is also its default.
   `refreshNextEnv` loads the Next.js dotenv files of that directory into each
-  copy of `@next/env` before the Next.js config loads. Next.js keeps a value
-  that `process.env` already has, so `refreshNextEnv` first removes the values
-  that Storybook's common preset loaded from the dotenv files of the source
-  root. It puts them back when the source root is the working directory.
+  copy of `@next/env` before the Next.js config loads. `@next/env` loads
+  each project over the process values that its first load saw. So
+  `loadNextEnv` first replaces those values with the current ones, which hold
+  the values of Storybook's dotenv loader for this folder. After the presets
+  load, `loadStorybookVite` gives `@next/env` the process values from before
+  the setup again.
   `captureNextEnv` runs the `config` hook of `vite-plugin-storybook-nextjs-env`
   while those values are in `process.env`, and the plugin gives that result
   again when Vite calls the hook.

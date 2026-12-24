@@ -62,8 +62,9 @@ export async function loadStorybookVite(
   const setup = {
     workingDirectory,
     env: {},
-    readsWorkingDirectory: workingDirectory === lookup.paths.sourceRoot,
-    dotenv: new Map<string, string | undefined>(),
+    loadDotenv: <T>(load: () => Promise<T>) =>
+      env.storybookDotenv(workingDirectory, load),
+    nextInitialEnvs: new Set<NodeJS.ProcessEnv>(),
     repairPostcss: (config: InlineConfig) =>
       repairNextPostcss(vite, config, lookup, reads),
   };
@@ -188,5 +189,7 @@ export async function loadStorybookVite(
     );
   } finally {
     restoreEnvironment(previousEnv);
+    for (const initial of setup.nextInitialEnvs)
+      restoreEnvironment(previousEnv, initial);
   }
 }
