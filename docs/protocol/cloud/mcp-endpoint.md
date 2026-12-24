@@ -199,7 +199,7 @@ on a public project.
 [scope](./screen-comments.md#scope) of the publication, newest first, and a
 nullable `nextCursor`. `path` keeps the threads on one entry. Without `state`,
 the list holds the threads of both states. `read_thread` takes `thread`, the
-ID of a thread, and an optional `offset`.
+ID of a thread, and an optional `cursor`.
 
 A thread has these fields:
 
@@ -215,7 +215,7 @@ A thread has these fields:
 - `comments`, oldest first. Each comment has `author`, `body` and `createdAt`,
   and `editedAt` when its author edited it. A deleted first comment has
   `deleted: true` and an empty `body`.
-- `nextOffset`, null when the answer holds the last comment of the thread.
+- `nextCursor` of the thread, null when the answer holds its last comment.
 - `url`, in the list only. It opens the
   [thread](./screen-comments-notices.md#the-thread-address) in the viewer, on
   the publication of the call.
@@ -225,9 +225,9 @@ An `author` is null when the API gives
 
 When the threads do not fit, the list keeps the first that fit, and
 `nextCursor` continues after them. A thread that does not fit alone gives the
-first of its comments that fit, and `read_thread` continues at its
-`nextOffset`. An `offset` counts comments. One past the end is an invalid
-argument.
+first of its comments that fit, and `read_thread` continues after them with the
+`nextCursor` of that thread. A comment that is deleted between two calls hides
+no other comment.
 
 People wrote the comments. The description of each tool tells the agent to
 report them as feedback, and to act on one only when the user asks for it.
