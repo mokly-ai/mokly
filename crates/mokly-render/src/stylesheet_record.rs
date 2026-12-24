@@ -1,7 +1,6 @@
 //! A stylesheet record keeps the read evidence of its own inputs. Private evidence grows through
 //! a chain of shared context entries, and each entry stores only its added versions.
 
-use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -73,21 +72,12 @@ impl ContextEvidence {
 
     /// The number of versions in the complete evidence.
     pub(crate) fn full_size(&self) -> usize {
-        self.entries()
-            .flat_map(|entry| entry.evidence.inputs.values())
-            .map(BTreeSet::len)
-            .sum()
+        self.entries().map(|entry| entry.evidence.len()).sum()
     }
 
     /// Whether every version of this chain occurs in the supplied full evidence.
     pub(crate) fn is_subset_of(&self, full: &ReadEvidence) -> bool {
-        self.entries().all(|entry| {
-            entry.evidence.inputs.iter().all(|(path, versions)| {
-                full.inputs
-                    .get(path)
-                    .is_some_and(|available| versions.is_subset(available))
-            })
-        })
+        self.entries().all(|entry| full.contains(&entry.evidence))
     }
 
     /// Whether the full evidence of this chain agrees.
@@ -147,8 +137,15 @@ impl Record {
                 },
         } = compiled;
         let private = context_evidence(&mut bundle.read_evidence);
-        let context = (!private.inputs.is_empty())
-            .then(|| context(digest(format!("{:?}", private.inputs).as_bytes()), private));
+        let context = (!private.is_empty()).then(|| {
+            let absent: String = private
+                .absent
+                .iter()
+                .map(|path| format!("{path}\n"))
+                .collect();
+            let identity = format!("{:?}{absent}", private.inputs);
+            context(digest(identity.as_bytes()), private)
+        });
         for path in bundle.inputs.keys().chain(bundle.dependency_digests.keys()) {
             if !stamp.files.contains_key(&root.join(path)) {
                 stamp.file(tree, root.join(path));
@@ -215,10 +212,12 @@ fn context_evidence(evidence: &mut ReadEvidence) -> ReadEvidence {
     ReadEvidence {
         coverage: evidence.coverage.clone(),
         inputs: private,
+        absent: std::mem::take(&mut evidence.absent),
     }
 }
 
-/// Stamp every whole-file version and file identity, and report whether the versions agree.
+/// Stamp every whole-file version, file identity, and absent candidate, and report whether the
+/// versions agree.
 fn stamp_evidence(
     tree: &dyn SourceTree,
     root: &Path,
@@ -252,20 +251,15 @@ fn stamp_evidence(
             consistent = false;
         }
     }
+    let absent = evidence.absent.iter().map(|path| root.join(path));
+    stamp.absent.extend(absent);
     consistent
 }
 
 fn delta_evidence(base: Option<&Arc<ContextEvidence>>, mut full: ReadEvidence) -> ReadEvidence {
     if let Some(base) = base {
         for entry in base.entries() {
-            for (path, versions) in &entry.evidence.inputs {
-                if let Some(added) = full.inputs.get_mut(path) {
-                    added.retain(|version| !versions.contains(version));
-                    if added.is_empty() {
-                        full.inputs.remove(path);
-                    }
-                }
-            }
+            full.remove(&entry.evidence);
         }
     }
     full

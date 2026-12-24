@@ -8,6 +8,7 @@ mod bundle_finish;
 mod bundle_inputs;
 mod bundle_style_roots;
 mod bundle_styles;
+mod bundle_watch;
 mod context_retention;
 mod declarations;
 mod definition_handle;
@@ -24,6 +25,7 @@ mod graph_names;
 mod imported_assets;
 mod input_stamp;
 mod leases;
+mod listed_projections;
 mod module_styles;
 mod persistent_identity;
 pub mod physical_inputs;
@@ -64,7 +66,6 @@ mod stylesheet_record;
 mod stylesheet_resolution;
 mod stylesheet_store;
 mod stylesheet_usage;
-mod stylesheet_watch;
 mod stylesheet_weight;
 mod stylesheets;
 mod transport_values;
@@ -72,6 +73,7 @@ mod vite_base_env;
 mod vite_folder_graphs;
 mod vite_stylesheets;
 mod watch_candidate;
+mod watch_mapping;
 
 #[cfg(test)]
 #[path = "_tests_/nested_tests.rs"]
