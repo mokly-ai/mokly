@@ -1,7 +1,7 @@
 /**
  * Presentation helpers over the protocol fixtures: the embedded viewer's first
- * render, the embedded shell once it holds details, and the compare mode tiles
- * that a render offers.
+ * render, the embedded shell once it holds details, and the compare modes that
+ * a render offers.
  */
 
 import { renderToStaticMarkup, renderToString } from "react-dom/server";

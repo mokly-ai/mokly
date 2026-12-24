@@ -96,7 +96,7 @@ test("Current, a loaded comparison and Changes show the same facts once", async 
   ]);
   expect(requests.count).toBeGreaterThan(0);
   await expectFacts(evidence, sentences, files);
-  for (const once of [MATERIAL, OUTSIDE_LEAD, "Comparison details"])
+  for (const once of [MATERIAL, OUTSIDE_LEAD])
     await expect(evidence.getByText(once, { exact: true })).toHaveCount(1);
 
   await modeButton(page, "Current").click();
@@ -139,9 +139,6 @@ test("classification evidence arrives first and survives the comparison", async 
     "Desktop · Dark · No changes to this screen",
     "Mobile · Dark · Styles this screen uses changed",
   ]);
-  await expect(
-    evidence.getByText("Comparison details", { exact: true }),
-  ).toHaveCount(1);
   await expect(evidence).not.toContainText("Shared component changes");
   await expectFacts(evidence, [FILES_LEAD], files);
   await modeButton(page, "Current").click();

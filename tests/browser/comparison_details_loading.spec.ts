@@ -14,6 +14,7 @@ import {
 } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import { openNavRow } from "./nav_reveal.js";
+import { openChanges } from "./panel_actions.js";
 
 /** Only the destination's detail names the changed component. */
 const LOADED = "Changed component: Card";
@@ -74,12 +75,14 @@ test.describe("desktop copied navigation", () => {
     await openNavRow(page, comparisonPaths.changed);
     await expect(page).toHaveURL(new RegExp(`${DESTINATION}$`, "u"));
     await expect.poll(() => held.length).toBe(1);
-    // It shows again at once while the destination's detail is held.
-    const temporary = await openChangesEvidence(page);
-    await expect(temporary).not.toContainText(LOADED);
+    // It stays while the destination's detail is held, with its fold open.
+    const section = await openChanges(page);
+    const fold = section.locator("details[data-changes-details]");
+    await expect(fold).toHaveAttribute("open");
+    await expect(fold).not.toContainText(LOADED);
 
     await held[0]!.continue();
-    await expect(temporary.getByText(LOADED, { exact: true })).toBeVisible();
+    await expect(fold.getByText(LOADED, { exact: true })).toBeVisible();
     expect(reads).toBe(1);
     const recorded = await recordedSections(page);
     expect(recorded.length).toBeGreaterThan(0);

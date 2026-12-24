@@ -1,6 +1,6 @@
 /**
  * The compare modes of the Changes section, the band, read through
- * its hooks: the `Comparison mode` group of mode tiles, the `Scroll together`
+ * its hooks: the `Comparison mode` group of modes, the `Scroll together`
  * switch, whose label draws its track, and Refresh. The Scroll together specs
  * read the band's geometry, the order of its controls and the drawn state of
  * the switch, whose knob a translation carries to the far end when it is on.

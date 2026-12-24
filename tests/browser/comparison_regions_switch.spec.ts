@@ -94,8 +94,8 @@ test("the switch is drawn as designed, on, off and focused", async ({
   const focused = await bandFacts(page);
   expect(focused.track.outline[0]).toBe("none");
   expect(focused.track.shadow).toBe(focused.tokens.glow);
-  // A mode tile is a control, so it draws the glow outside its box, and the
-  // shown mode keeps its inner edge under the glow.
+  // A mode is a control, so it draws the glow outside its box, the shown mode
+  // too.
   await page.keyboard.press("Shift+Tab");
   await expect(modeButton(page, "Swipe")).toBeFocused();
   await expect(modeButton(page, "Swipe")).toHaveCSS(
@@ -105,10 +105,10 @@ test("the switch is drawn as designed, on, off and focused", async ({
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
   await expect(modeButton(page, "Overlay")).toBeFocused();
-  const shown = await modeButton(page, "Overlay").evaluate(
-    (button) => getComputedStyle(button).boxShadow,
+  await expect(modeButton(page, "Overlay")).toHaveCSS(
+    "box-shadow",
+    focused.tokens.glow,
   );
-  expect(shown.startsWith(`${focused.tokens.glow}, `)).toBe(true);
   // Tab passes Difference and Swipe to reach the switch.
   for (let tabs = 0; tabs < 3; tabs += 1) await page.keyboard.press("Tab");
   await expect(scrollTogether(page)).toBeFocused();

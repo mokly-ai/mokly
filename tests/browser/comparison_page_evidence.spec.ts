@@ -102,7 +102,6 @@ test.describe("desktop whole-page evidence", () => {
     await expect(compareStage(page)).toHaveCount(0);
     await expect(framesToggle(page)).toHaveCount(0);
     await expectNoComparison(page);
-    await expect(evidence.locator("h3")).toHaveText(["Comparison details"]);
     await expect(
       evidence.getByText(PAGE_FILES_LEAD, { exact: true }),
     ).toBeVisible();
