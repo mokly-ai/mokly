@@ -7,7 +7,7 @@ use mokly_graph::head_validation::{ValidationRead, ValidationRecorder};
 use mokly_graph::types::RenderGeneration;
 
 use crate::reuse_budget::Resident;
-use crate::validation_reads::Inputs;
+use crate::validation_reads::{Inputs, Purpose};
 
 pub(crate) struct Recording<'a> {
     pub(crate) resident: &'a Arc<Resident>,
@@ -17,14 +17,17 @@ pub(crate) struct Recording<'a> {
 }
 
 impl Recording<'_> {
-    /// Record one input of the walk and return its current identity.
-    pub(crate) fn read(&self, kind: ValidationRead, route: &str) -> Option<ContentIdentity> {
+    /// Read and record one input of a background walk's replay.
+    pub(crate) fn replay(&self, kind: ValidationRead, route: &str) -> Option<ContentIdentity> {
+        self.inputs().read(kind, route, Purpose::Pass(self.route))
+    }
+
+    fn inputs(&self) -> Inputs<'_> {
         Inputs {
             resident: self.resident,
             generation: self.generation,
             current: self.arena,
         }
-        .read(kind, route, None, Some(self.route))
     }
 }
 
@@ -38,12 +41,7 @@ impl ValidationRecorder for Recording<'_> {
         });
     }
     fn input(&self, kind: ValidationRead, route: &str) {
-        if self
-            .resident
-            .with_optional([self.arena, None], |[arena, _]| arena.is_some())
-        {
-            self.read(kind, route);
-        }
+        self.inputs().read(kind, route, Purpose::Walk(self.route));
     }
     fn observe(&self, path: &str) {
         self.resident.with_optional([self.arena, None], |arenas| {

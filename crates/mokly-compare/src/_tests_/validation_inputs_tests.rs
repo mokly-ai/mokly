@@ -10,7 +10,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::reuse_budget::Resident;
 use crate::validation_inputs::arena_bytes;
-use crate::validation_reads::Inputs;
+use crate::validation_reads::{Inputs, Purpose};
 
 const SHARED: &str = "static/shared.css";
 
@@ -52,7 +52,7 @@ fn another_worker_reads_inputs_during_an_identity_read_and_its_identity_wins() {
             generation,
             current: Some(owner.id),
         };
-        let identity = inputs.read(kind, route, None, None);
+        let identity = inputs.read(kind, route, Purpose::Links);
         let read = resident.with_optional([Some(owner.id), None], |arenas| {
             arenas[0].unwrap().known(kind, route).unwrap().unwrap()
         });

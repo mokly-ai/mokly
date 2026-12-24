@@ -34,11 +34,11 @@ const SAME: ContentIdentity = [1; 32];
 /// One call out of the validation, and whether a writer could take every arena lock.
 pub(super) type Call = (&'static str, bool);
 
-/// Calls of one view's validation, and the reservation that its next stylesheet read makes.
+/// Calls of one view's validation, and the reservation that the named call makes.
 pub(super) struct Fixture {
     pub(super) resident: Arc<Resident>,
     calls: Arc<Mutex<Vec<Call>>>,
-    pub(super) reclaim: Arc<Mutex<bool>>,
+    pub(super) reclaim: Arc<Mutex<Option<&'static str>>>,
     pub(super) admitted: Arc<Mutex<Option<usize>>>,
 }
 
@@ -58,11 +58,6 @@ impl Fixture {
 
     pub(super) fn head(&self, previous: Option<&Owner>, current: Option<&Owner>) -> Head {
         let (reads, adopts) = (self.probe(), self.probe());
-        let (resident, reclaim, admitted) = (
-            self.resident.clone(),
-            self.reclaim.clone(),
-            self.admitted.clone(),
-        );
         let generation = Unimock::new((
             RenderGenerationMock::plans
                 .each_call(matching!())
@@ -79,19 +74,12 @@ impl Fixture {
             RenderGenerationMock::validation_identity
                 .each_call(matching!(_, _))
                 .answers_arc(Arc::new(move |_, kind, _| {
-                    let free = reads(match kind {
+                    reads(match kind {
                         ValidationRead::Policy => "policy",
                         ValidationRead::StaticContent => "stylesheet",
                         ValidationRead::LinkTarget => "link",
                         _ => "membership",
                     });
-                    if free
-                        && kind != ValidationRead::Policy
-                        && mem::take(&mut *reclaim.lock().unwrap())
-                    {
-                        *admitted.lock().unwrap() =
-                            resident.reserve(BOUND).map(|charge| charge.bytes());
-                    }
                     Some(SAME)
                 })),
         ))
@@ -128,15 +116,24 @@ impl Fixture {
         .no_verify_in_drop()
     }
 
-    fn probe(&self) -> impl Fn(&'static str) -> bool + Send + Sync + 'static {
+    fn probe(&self) -> impl Fn(&'static str) + Send + Sync + 'static {
         let (resident, calls) = (self.resident.clone(), self.calls.clone());
+        let (reclaim, admitted) = (self.reclaim.clone(), self.admitted.clone());
         move |name| {
             let free = resident
                 .optional
                 .try_write()
                 .is_ok_and(|arenas| arenas.values().all(|arena| arena.data.try_write().is_ok()));
             calls.lock().unwrap().push((name, free));
-            free
+            if free
+                && reclaim
+                    .lock()
+                    .unwrap()
+                    .take_if(|call| *call == name)
+                    .is_some()
+            {
+                *admitted.lock().unwrap() = resident.reserve(BOUND).map(|charge| charge.bytes());
+            }
         }
     }
 
@@ -219,9 +216,11 @@ pub(super) fn view() -> ValidatedView {
 }
 
 fn links() -> Vec<Reference> {
-    vec![Reference {
-        source_route: VIEW.into(),
-        target: "about/index.html".into(),
-        fragment: Some("team".into()),
-    }]
+    ["about/index.html", "contact/index.html"]
+        .map(|target| Reference {
+            source_route: VIEW.into(),
+            target: target.into(),
+            fragment: Some("team".into()),
+        })
+        .into()
 }

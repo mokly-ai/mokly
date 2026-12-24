@@ -5,11 +5,11 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use mokly_graph::comparison_proof::ContentIdentity;
-use mokly_graph::head_validation::{ClosureFacts, DocumentChecks, ValidationRead};
+use mokly_graph::head_validation::{ClosureFacts, DocumentChecks};
 
 use crate::reuse_optional::Arena;
 use crate::validation_facts::{Fact, Pending, Read, checks_bytes, closure_bytes};
-use crate::validation_reads::Kept;
+use crate::validation_reads::{Kept, Stored};
 
 impl Arena {
     /// Borrow the kept fact of a route whose document key and policy are unchanged.
@@ -25,25 +25,16 @@ impl Arena {
         (fact.key == key).then_some(fact)
     }
 
-    /// Find the read of one input that a view's kept fact or kept outputs hold.
-    pub(crate) fn kept_read(
-        &self,
-        kept: Kept<'_>,
-        kind: ValidationRead,
-        path: &str,
-    ) -> Option<Arc<Read>> {
-        let find = |reads: &[Arc<Read>]| {
-            reads
-                .iter()
-                .find(|read| read.kind == kind && *read.route == *path)
-                .cloned()
-        };
-        self.fact(kept.route, kept.key)
-            .and_then(|fact| find(&fact.reads))
-            .or_else(|| {
-                self.outputs(kept.route, kept.key)
-                    .and_then(|outputs| find(&outputs.reads))
-            })
+    /// Borrow one stored read of a view's kept fact or kept outputs.
+    pub(crate) fn kept_read(&self, kept: Kept<'_>, stored: Stored) -> Option<Arc<Read>> {
+        match stored {
+            Stored::Fact(index) => self.fact(kept.route, kept.key)?.reads.get(index).cloned(),
+            Stored::Outputs(index) => self
+                .outputs(kept.route, kept.key)?
+                .reads
+                .get(index)
+                .cloned(),
+        }
     }
 
     pub(crate) fn keep(&self, route: &str, fact: &Arc<Fact>) {

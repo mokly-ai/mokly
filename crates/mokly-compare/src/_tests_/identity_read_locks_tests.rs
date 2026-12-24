@@ -21,6 +21,7 @@ fn a_view_calls_its_generation_and_its_observer_with_every_arena_lock_free() {
             ("stylesheet", true),
             ("membership", true),
             ("link", true),
+            ("link", true),
         ],
         "a new walk and its link reads"
     );
@@ -32,6 +33,7 @@ fn a_view_calls_its_generation_and_its_observer_with_every_arena_lock_free() {
         fixture.calls(),
         [
             ("link", true),
+            ("link", true),
             ("policy", true),
             ("observe", true),
             ("stylesheet", true),
@@ -41,7 +43,7 @@ fn a_view_calls_its_generation_and_its_observer_with_every_arena_lock_free() {
         "the proof of a kept view"
     );
     assert!(
-        matches!(&proof, HeadProof::Kept(view) if view.links.len() == 1),
+        matches!(&proof, HeadProof::Kept(view) if view.links.len() == 2),
         "{proof:?}"
     );
 
@@ -61,7 +63,14 @@ fn a_view_calls_its_generation_and_its_observer_with_every_arena_lock_free() {
                     })
                     .collect::<Vec<_>>()
             });
-    assert_eq!(shared, [true; 4], "equal reads keep one charge");
+    assert_eq!(shared, [true; 5], "equal reads keep one charge");
+    let next = fixture.head(Some(&proven), None);
+    let proof = next.kept(VIEW, &fixture.builder());
+    assert!(
+        matches!(proof, HeadProof::Kept(_)),
+        "the next classification proves the view from the facts that this one kept: {proof:?}"
+    );
+    fixture.calls();
 
     for (case, previous, current, pass) in [
         ("the replay of a kept closure", Some(&kept), true, None),
@@ -86,20 +95,27 @@ fn a_view_calls_its_generation_and_its_observer_with_every_arena_lock_free() {
 }
 
 #[test]
-fn a_reservation_during_an_identity_read_gets_the_complete_bound() {
+fn a_reservation_during_a_call_out_of_the_validation_gets_the_complete_bound() {
     let replay = ["policy", "observe", "stylesheet"];
-    let cases: [(&str, &[&str], usize); 5] = [
-        ("kept view", &["link"], 0),
-        ("kept closure", &replay, 1),
-        (
-            "background walk",
-            &["policy", "observe", "stylesheet", "membership"],
-            0,
-        ),
-        ("new walk", &["policy", "stylesheet"], 1),
-        ("links", &["link"], 1),
+    let adopted = [
+        "link",
+        "link",
+        "policy",
+        "observe",
+        "stylesheet",
+        "membership",
+        "adopt",
     ];
-    for (case, calls, walks) in cases {
+    let pass = ["policy", "observe", "stylesheet", "membership"];
+    let cases: [(&str, &str, &[&str], usize); 6] = [
+        ("cleared view", "link", &["link"], 0),
+        ("kept view", "adopt", &adopted, 0),
+        ("kept closure", "stylesheet", &replay, 1),
+        ("background walk", "stylesheet", &pass, 0),
+        ("new walk", "stylesheet", &["policy", "stylesheet"], 1),
+        ("links", "link", &["link"], 1),
+    ];
+    for (case, call, calls, walks) in cases {
         let fixture = Fixture::new();
         let (kept, current) = (fixture.arena(), fixture.arena());
         fixture.keep(&kept);
@@ -108,13 +124,14 @@ fn a_reservation_during_an_identity_read_gets_the_complete_bound() {
             fixture.closure(&head, ClosureProof::Changed, None);
             fixture.calls();
         }
-        *fixture.reclaim.lock().unwrap() = true;
+        *fixture.reclaim.lock().unwrap() = Some(call);
         match case {
-            "kept view" => {
+            "cleared view" | "kept view" => {
                 let proof = head.kept(VIEW, &fixture.builder());
-                assert!(
-                    matches!(proof, HeadProof::Read(_)),
-                    "a view whose kept outputs are gone takes its checked read: {proof:?}"
+                assert_eq!(
+                    matches!(proof, HeadProof::Kept(_)),
+                    case == "kept view",
+                    "only a proof that ended before the clear keeps its view: {proof:?}"
                 );
             }
             "kept closure" => {
@@ -131,7 +148,7 @@ fn a_reservation_during_an_identity_read_gets_the_complete_bound() {
         assert_eq!(
             fixture.admitted.lock().unwrap().take(),
             Some(BOUND),
-            "{case}: the arenas must release every charge while the read runs"
+            "{case}: the arenas must release every charge while the call runs"
         );
         let called: Vec<_> = fixture.calls().into_iter().map(|(name, _)| name).collect();
         assert_eq!(called, calls, "{case}: no read serves a cleared arena");

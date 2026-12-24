@@ -14,6 +14,7 @@ use mokly_model::usage::CatalogueUsage;
 use crate::reuse_optional::Arena;
 use crate::validation_facts::{Outputs, Read, warnings_bytes};
 use crate::validation_head::Head;
+use crate::validation_reads::Purpose;
 
 impl Arena {
     /// Borrow the kept outputs of a route whose document key and policy are unchanged.
@@ -70,7 +71,7 @@ impl Head {
             }
             if self
                 .inputs()
-                .read(ValidationRead::LinkTarget, &link.target, None, None)
+                .read(ValidationRead::LinkTarget, &link.target, Purpose::Links)
                 .is_none()
             {
                 return;

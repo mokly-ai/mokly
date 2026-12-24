@@ -22,7 +22,7 @@ impl Head {
         for step in &pass.steps {
             match step {
                 WalkStep::Read(kind, read, identity) => {
-                    if recording.read(*kind, read) != Some(*identity) {
+                    if recording.replay(*kind, read) != Some(*identity) {
                         return None;
                     }
                 }

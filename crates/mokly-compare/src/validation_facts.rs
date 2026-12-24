@@ -8,11 +8,11 @@ use std::sync::{Arc, Mutex};
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::comparison_proof::ContentIdentity;
 use mokly_graph::head_validation::{ClosureFacts, DocumentChecks, ValidationRead};
-use mokly_graph::head_walks::WalkStep;
 use mokly_html::links::Reference;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::reuse_budget::Charge;
+use crate::validation_reads::{KeptStep, Stored};
 
 pub(crate) struct Read {
     pub(crate) kind: ValidationRead,
@@ -22,9 +22,13 @@ pub(crate) struct Read {
 }
 
 impl Read {
-    /// Copy this read without its charge, for a replay outside the arena borrow.
-    pub(crate) fn step(&self) -> WalkStep {
-        WalkStep::Read(self.kind, self.route.to_string(), self.identity)
+    fn step(&self, stored: Stored) -> KeptStep {
+        KeptStep::Read {
+            stored,
+            kind: self.kind,
+            path: self.route.to_string(),
+            identity: self.identity,
+        }
     }
 }
 
@@ -39,12 +43,12 @@ pub(crate) struct Fact {
 
 impl Fact {
     /// Copy the walk order without its charge, for a replay outside the arena borrow.
-    pub(crate) fn walk(&self) -> Vec<WalkStep> {
+    pub(crate) fn walk(&self) -> Vec<KeptStep> {
         self.steps
             .iter()
             .map(|step| match step {
-                Step::Read(index) => self.reads[*index].step(),
-                Step::Observe(index) => WalkStep::Observe(self.closure.replay[*index].clone()),
+                Step::Read(index) => self.reads[*index].step(Stored::Fact(*index)),
+                Step::Observe(index) => KeptStep::Observe(self.closure.replay[*index].clone()),
             })
             .collect()
     }
@@ -59,6 +63,17 @@ pub(crate) struct Outputs {
     pub(crate) usage: CatalogueUsage,
     pub(crate) reads: Vec<Arc<Read>>,
     pub(crate) _charge: Charge,
+}
+
+impl Outputs {
+    /// Copy the link reads without their charge, for a replay outside the arena borrow.
+    pub(crate) fn links(&self) -> Vec<KeptStep> {
+        self.reads
+            .iter()
+            .enumerate()
+            .map(|(index, read)| read.step(Stored::Outputs(index)))
+            .collect()
+    }
 }
 
 pub(crate) struct Pending {
