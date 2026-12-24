@@ -100,7 +100,7 @@ test("creating the project forgets only that form's answers for that account in 
     keepSetupDraft(ada, draftOf("cli", acme), answers);
     keepSetupDraft(ada, draftOf("repository", globex), answers);
     keepSetupDraft(grace, draftOf("repository", acme), answers);
-    forgetSetupDraft(ada, draftOf("repository", acme));
+    forgetSetupDraft(ada, draftOf("repository", acme), answers);
   };
 
   withWindow({ sessionStorage: memoryStorage() }, () => {
@@ -194,7 +194,7 @@ test("storage the browser refuses keeps no draft and throws nothing", () => {
     withWindow(page, () => {
       assert.doesNotThrow(() => keepSetupDraft(ada, key, answers));
       assert.equal(readSetupDraft(ada, key), undefined);
-      assert.doesNotThrow(() => forgetSetupDraft(ada, key));
+      assert.doesNotThrow(() => forgetSetupDraft(ada, key, undefined));
     });
   }
 });

@@ -84,6 +84,20 @@ function parseDraft(value: unknown): StoredSetupDraft | undefined {
   };
 }
 
+/** Whether two drafts hold the same answers. */
+function sameAnswers(
+  one: StoredSetupDraft | undefined,
+  other: StoredSetupDraft | undefined,
+): boolean {
+  return (
+    one?.repository === other?.repository &&
+    one?.configPath === other?.configPath &&
+    one?.configPathMode === other?.configPathMode &&
+    one?.slug === other?.slug &&
+    one?.visibility === other?.visibility
+  );
+}
+
 /**
  * The answers one form kept in this tab for the signed-in account `userId`
  * in one workspace. A draft never lapses.
@@ -106,7 +120,17 @@ export function keepSetupDraft(
   writeTabRecord(accountOwner(userId), recordName(key), draft);
 }
 
-/** Forget one form's answers for the account, once it created the project. */
-export function forgetSetupDraft(userId: string, key: SetupDraftKey): void {
+/**
+ * Forget the answers that one form created its project from. `sent` is the
+ * account's draft as the tab held it when the form sent the create. The tab
+ * can hold newer answers by the time the project is created, because the
+ * reader can leave the form and open it again meanwhile, and those stay.
+ */
+export function forgetSetupDraft(
+  userId: string,
+  key: SetupDraftKey,
+  sent: StoredSetupDraft | undefined,
+): void {
+  if (!sameAnswers(readSetupDraft(userId, key), sent)) return;
   removeTabRecord(accountOwner(userId), recordName(key));
 }

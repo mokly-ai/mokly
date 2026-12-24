@@ -36,7 +36,8 @@ export interface SetupAnswers {
   slug: SuggestedSlug;
   /**
    * Create the project from the answers as the form shows them, with the
-   * repository it takes, and forget the answers once it is created.
+   * repository it takes, and forget those answers once it is created. Newer
+   * answers that the tab holds by then stay.
    */
   create: (projectRepository: ProjectRepository) => Promise<Project>;
 }
@@ -124,6 +125,8 @@ export function useSetupAnswers({
 
   const create = useCallback(
     async (projectRepository: ProjectRepository) => {
+      const key = { form, workspaceId };
+      const sent = readSetupDraft(userId, key);
       const project = await createProject(workspaceId, {
         name: projectName(name),
         slug: slugValue,
@@ -131,7 +134,7 @@ export function useSetupAnswers({
         visibility,
         ...projectRepository,
       });
-      forgetSetupDraft(userId, { form, workspaceId });
+      forgetSetupDraft(userId, key, sent);
       return project;
     },
     [form, userId, workspaceId, name, slugValue, trimmedConfigPath, visibility],

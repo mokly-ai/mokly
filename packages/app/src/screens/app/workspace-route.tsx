@@ -20,6 +20,7 @@ import {
 } from "../../navigation/address";
 import { canonicalWorkspaceAddress } from "../../navigation/canonical";
 import { createWorkspacePath, dashboardPath } from "../../navigation/paths";
+import { useShellFocus } from "../../navigation/shell-focus";
 import { RequireSession } from "../../session/guard";
 import { AccountShell } from "../account/account-shell";
 import type { WaitingIdentity } from "../account/account-shell";
@@ -47,7 +48,27 @@ async function loadWorkspace(
   return workspaces[0];
 }
 
-/** Resolve one slug/UUID-scoped onboarding or settings route. */
+/**
+ * Call `reload` when the reader comes back to the page: when the tab becomes
+ * visible, or when the desktop app's window gets focus.
+ */
+function useReloadOnReturn(reload: () => void): void {
+  useShellFocus(reload);
+  useEffect(() => {
+    const wake = () => {
+      if (document.visibilityState === "visible") reload();
+    };
+    document.addEventListener("visibilitychange", wake);
+    return () => document.removeEventListener("visibilitychange", wake);
+  }, [reload]);
+}
+
+/**
+ * Resolve one slug/UUID-scoped onboarding or settings route. The route reads
+ * the workspace again when the reader comes back to the page, so a plan that
+ * changed somewhere else, such as an owner's upgrade in another browser,
+ * reaches a form that stays open.
+ */
 export function WorkspaceRoute(input: WorkspaceRouteInput) {
   return (
     <RequireSession waiting={input.waiting({ kind: "waiting" })}>
@@ -73,6 +94,7 @@ function Resolved({
     true,
     (value) => (value ? [workspaceResourceScope(value.id)] : []),
   );
+  useReloadOnReturn(workspace.reload);
   const missing =
     workspace.state.status === "error" &&
     (workspace.state.error.reason === "not-found" ||
