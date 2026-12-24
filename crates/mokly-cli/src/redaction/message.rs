@@ -64,17 +64,19 @@ pub(super) enum Part {
     /// builds it. It prints and hides as fixed text does, and a match reads
     /// it or leaves it out, so a secret that it splits matches.
     Layout(Fixed),
-    /// Input between two lines of the cause chain that the chain cuts, such
-    /// as `: `. It does not print. The text from the next [`Part::BreakStart`]
-    /// to its [`Part::BreakEnd`] prints in its place.
-    Cut(String),
-    /// The start of a break: all that prints between two lines of the text of
-    /// a failure. It prints and hides as fixed text does. A match reads the
-    /// break or the cut text before it, never both. Without cut text, a match
-    /// reads the break or leaves it out. A break can hold other breaks.
+    /// Text of a failure that the message cuts, such as `: ` between two lines
+    /// of the cause chain. It does not print, and a match reads it as the kind
+    /// of the part in it. The text from the next [`Part::BreakStart`] to its
+    /// [`Part::BreakEnd`] prints in its place.
+    Cut(Box<Part>),
+    /// The start of a break: all that prints in the place of cut text, such
+    /// as between two lines of the text of a failure. It prints and hides as
+    /// fixed text does, and it can be empty. A match reads the break or the
+    /// cut text before it, never both. Without cut text, a match reads the
+    /// break or leaves it out. A break can hold other breaks.
     BreakStart(Fixed),
     /// The end of the last break that started. It prints and hides as fixed
-    /// text does.
+    /// text does, and it can be empty.
     BreakEnd(Fixed),
 }
 
@@ -148,8 +150,8 @@ impl Message {
         self
     }
 
-    /// Add a part of the layout of a cause chain. Only [`Message::chain`]
-    /// adds layout, cut text, and breaks.
+    /// Add a part. Only [`Message::chain`] and [`Message::in_place_of`] add
+    /// layout, cut text, and breaks.
     pub(super) fn part(mut self, part: Part) -> Self {
         self.parts.push(part);
         self
@@ -206,10 +208,9 @@ impl Part {
             Self::Computed(text)
             | Self::Input(text)
             | Self::InputLines(text)
-            | Self::Escaped(text, _)
-            | Self::Cut(text) => text,
+            | Self::Escaped(text, _) => text,
             Self::EscapedLineFeed => "\n",
-            Self::LeftOut(part) => part.text(),
+            Self::LeftOut(part) | Self::Cut(part) => part.text(),
         }
     }
 
@@ -222,8 +223,8 @@ impl Part {
     /// part.
     pub(super) fn is_input(&self) -> bool {
         match self {
-            Self::Input(_) | Self::InputLines(_) | Self::Escaped(..) | Self::Cut(_) => true,
-            Self::LeftOut(part) => part.is_input(),
+            Self::Input(_) | Self::InputLines(_) | Self::Escaped(..) => true,
+            Self::LeftOut(part) | Self::Cut(part) => part.is_input(),
             Self::Fixed(_)
             | Self::Computed(_)
             | Self::EscapedLineFeed
@@ -277,7 +278,7 @@ impl fmt::Debug for Part {
             Self::Escaped(..) => formatter.write_str("Escaped(..)"),
             Self::LeftOut(part) => formatter.debug_tuple("LeftOut").field(part).finish(),
             Self::Layout(text) => formatter.debug_tuple("Layout").field(text).finish(),
-            Self::Cut(_) => formatter.write_str("Cut(..)"),
+            Self::Cut(part) => formatter.debug_tuple("Cut").field(part).finish(),
             Self::BreakStart(text) => formatter.debug_tuple("BreakStart").field(text).finish(),
             Self::BreakEnd(text) => formatter.debug_tuple("BreakEnd").field(text).finish(),
         }
