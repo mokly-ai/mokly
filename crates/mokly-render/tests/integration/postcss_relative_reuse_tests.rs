@@ -95,3 +95,47 @@ fn a_candidate_that_appears_as_a_link_ends_css_reuse() {
         .unwrap();
     assert_eq!(css(&generation(&serving, &consumer).0), TAN);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_new_target_of_a_link_that_selects_a_relative_source_ends_css_reuse() {
+    use std::os::unix::fs::symlink;
+
+    let cases = [
+        ("theme.ts", "red.ts", "tan.ts"),
+        ("theme/package.json", "red.json", "tan.json"),
+    ];
+    parallel_cases::run(
+        &cases,
+        |(link, ..)| format!("retargeted link {link}"),
+        |&(link, red, tan)| {
+            let consumer = catalogue();
+            consumer.write("main.css", "p { color: THEME }\n");
+            consumer.write(
+                "postcss.mjs",
+                "import path from 'node:path';\n\
+                 const file = require.resolve(['.', 'theme'].join('/'));\n\
+                 const color = path.basename(file, '.ts');\n\
+                 export default { plugins: [{ postcssPlugin: 'theme', Declaration(d) {\n\
+                 if (d.value === 'THEME') d.value = color;\n} }] };\n",
+            );
+            for color in ["red", "tan"] {
+                let source = format!("export const color = '{color}';\n");
+                consumer.write(&format!("shared/{color}.ts"), &source);
+                consumer.write(
+                    &format!("shared/{color}.json"),
+                    &format!("{{\"main\":\"../shared/{color}.js\"}}"),
+                );
+            }
+            let written = consumer.root().join(link);
+            std::fs::create_dir_all(written.parent().unwrap()).unwrap();
+            symlink(consumer.root().join("shared").join(red), &written).unwrap();
+            let serving = runtime(&consumer);
+            assert_eq!(css(&generation(&serving, &consumer).0), RED, "{link}");
+
+            std::fs::remove_file(&written).unwrap();
+            symlink(consumer.root().join("shared").join(tan), &written).unwrap();
+            assert_eq!(css(&generation(&serving, &consumer).0), TAN, "{link}");
+        },
+    );
+}

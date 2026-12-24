@@ -45,7 +45,8 @@ export function postcssRequireTarget(
           )
         : undefined;
     if (!source) throw error;
-    recordModulePath(pathToFileURL(source.file).href);
+    for (const selected of [source.named, source.file])
+      recordModulePath(pathToFileURL(selected).href);
     return source;
   }
   sources.dependencyUsage.resolvedSync(

@@ -65,15 +65,17 @@ names no script and keeps Node's error.
    the configured order. Then the TypeScript name of a JavaScript path, as
    esbuild gives it, such as `label.ts` and `label.tsx` for `label.js`. Then a
    `.js`, `.mjs`, or `.cjs` path with its extension replaced by each of these
-   resolve extensions. A path that ends in `/`, `.`, or `..` skips this step.
+   resolve extensions, except `.js`, `.mjs`, and `.cjs`. A path that ends in
+   `/`, `.`, or `..` skips this step.
 2. The `main` target of the `package.json` of the folder, as a file and then
    as a folder with an index file.
 3. The index file of the folder, with each of these resolve extensions.
 
 A candidate must be a regular file whose real path is a repository source of
-the side. The request keeps Node's error when no candidate matches. A path
-request never maps a build folder to a source folder. It tries only the folder
-of the requiring file, or each folder of the `paths` option in turn.
+the side, and its written path must be under the real path of the source root.
+The request keeps Node's error when no candidate matches. A path request never
+maps a build folder to a source folder. It tries only the folder of the
+requiring file, or each folder of the `paths` option in turn.
 
 Decision: Node's lookup comes first, so a source that loads without this rule
 keeps its files. The order of the PostCSS bundler for every request was

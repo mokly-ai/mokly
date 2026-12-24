@@ -143,17 +143,36 @@ for (const row of cases)
     assert.equal(selected(await computedRequire(context, row)), row.selected);
   });
 
-test("a computed PostCSS require of a missing JSON file keeps Node's error", async (context) => {
+test("a computed PostCSS require of another missing file keeps Node's error", async (context) => {
   const root = await nativeRoot(context);
   await write(path.join(root, "label.json.ts"), label("script"));
+  await write(path.join(root, "theme.js"), 'exports.label = "script";');
+  await write(path.join(root, "source.ts"), label("script"));
+  const alias = path.join(await nativeRoot(context), "alias");
+  await link(root, alias);
   const result = await moduleValue(
     context,
     root,
-    `let value;
-    try { value = require(["./label", "json"].join(".")).label; }
-    catch (error) { value = error.code; }`,
+    `const load = (name) => {
+      try { return require(name).label; } catch (error) { return error.code; }
+    };
+    const value = ["./label.json", "./theme.mjs", ${JSON.stringify(path.join(alias, "source"))}].map(load).join("_");`,
   );
-  assert.equal(selected(result), "MODULE_NOT_FOUND");
+  assert.equal(selected(result), Array(3).fill("MODULE_NOT_FOUND").join("_"));
+});
+
+test("a computed PostCSS require finds a source beside a linked installed folder", async (context) => {
+  const root = await nativeRoot(context);
+  const installed = path.join(root, "node_modules/installed");
+  await write(path.join(installed, "index.ts"), label("installed"));
+  await write(path.join(root, "label.ts"), label("beside"));
+  await link(installed, path.join(root, "label"));
+  const result = await moduleValue(
+    context,
+    root,
+    'const value = require(["./", "label"].join("")).label;',
+  );
+  assert.equal(selected(result), "beside");
 });
 
 test("a computed PostCSS resolve records its source and the earlier candidates of each folder", async (context) => {

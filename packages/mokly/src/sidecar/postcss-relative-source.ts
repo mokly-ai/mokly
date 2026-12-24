@@ -1,8 +1,11 @@
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { resolutionExtensions, rewrittenFiles } from "./mapped-selection.js";
 import type { ModulePaths } from "./module-paths.js";
 import { parsePackageJson } from "./package-json.js";
+import { inside } from "./path-scope.js";
+import { recordModulePath } from "./postcss-evidence.js";
 import { scriptExtension } from "./workspace-sources.js";
 
 export interface RelativeSource {
@@ -51,7 +54,7 @@ export function relativeSource(
   for (const base of new Set(
     folders.map((folder) => path.resolve(folder, name)),
   )) {
-    if (!paths.workspaceLookups.confined(base)) continue;
+    if (!inside(paths.sourceRoot, base)) continue;
     const main = mainTarget(paths, base);
     if (!folderOnly) {
       recordNodeFile(base, nodeExtensions);
@@ -67,6 +70,7 @@ export function relativeSource(
     }
   }
   for (const named of candidates) {
+    if (!paths.workspaceLookups.confined(path.dirname(named))) continue;
     const file = paths.workspaceLookups.candidate(named);
     if (file !== undefined) return { named, file: paths.observe(file) };
     absences.add(named);
@@ -74,22 +78,27 @@ export function relativeSource(
 }
 
 function mainTarget(paths: ModulePaths, folder: string): string | undefined {
+  if (!paths.workspaceLookups.confined(folder)) return;
   const manifest = path.join(folder, "package.json");
   const contents = paths.workspaceLookups.manifest(manifest, false);
   if (contents === undefined) absences.add(manifest);
+  else recordModulePath(pathToFileURL(manifest).href);
   if (!contents) return;
   const main = parsePackageJson(contents, [], true).values("main").at(-1);
   if (typeof main === "string" && main) return path.resolve(folder, main);
 }
 
-/** A built `.js`, `.mjs`, or `.cjs` name also tries each configured extension. */
+/** A `.js`, `.mjs`, or `.cjs` name also tries each extension of a source. */
 function fileCandidates(base: string, extensions: readonly string[]): string[] {
-  const suffix = /\.[cm]?js$/.exec(base)?.[0];
-  const stems = suffix ? [base, base.slice(0, -suffix.length)] : [base];
-  const [added, replaced = []] = stems.map((stem) =>
-    extensions.map((extension) => stem + extension),
-  );
-  return [...added!, ...rewrittenFiles(base), ...replaced];
+  const suffix = /\.[cm]?js$/;
+  const sources = suffix.test(base)
+    ? extensions.filter((extension) => !suffix.test(extension))
+    : [];
+  return [
+    ...extensions.map((extension) => base + extension),
+    ...rewrittenFiles(base),
+    ...sources.map((extension) => base.replace(suffix, extension)),
+  ];
 }
 
 function indexCandidates(
