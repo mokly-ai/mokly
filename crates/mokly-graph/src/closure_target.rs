@@ -14,6 +14,7 @@ use crate::head_validation::{
     ValidationRead, ValidationRecorder, public_identity, resource_identity,
 };
 use crate::public_denial::PublicDenial;
+use crate::reference_index::ReferenceEdge;
 
 /// The heading of a list of invalid links and resources and the start of its
 /// one item. The line feed is structural, so it stays fixed.
@@ -26,11 +27,11 @@ pub(crate) fn read(
     reference: &str,
     recorder: &dyn ValidationRecorder,
     result: &mut Closure,
-) -> Result<Option<Vec<String>>> {
+) -> Result<Option<Vec<ReferenceEdge>>> {
     let (kind, bytes) = if let Some(generated) = target.strip_prefix("static/mokly-generated/") {
-        if let Some(urls) = walker.index.get_identified(target) {
-            recorder.content(ValidationRead::GeneratedContent, target, urls.identity);
-            return Ok(Some(urls.urls));
+        if let Some(edges) = walker.index.get_identified(target) {
+            recorder.content(ValidationRead::GeneratedContent, target, edges.identity);
+            return Ok(Some(edges.references));
         }
         if generated.starts_with("assets/") {
             if !walker.generated.contains_resource(generated)? {
@@ -71,9 +72,9 @@ pub(crate) fn read(
             }
         };
         result.files.insert(path.into());
-        if let Some(urls) = walker.index.get_identified(target) {
-            recorder.content(ValidationRead::StaticContent, target, urls.identity);
-            return Ok(Some(urls.urls));
+        if let Some(edges) = walker.index.get_identified(target) {
+            recorder.content(ValidationRead::StaticContent, target, edges.identity);
+            return Ok(Some(edges.references));
         }
         if !target.ends_with(".css") && !target.ends_with(".html") && !target.ends_with(".htm") {
             let value = match walker.tree.digest(&file.absolute) {
@@ -88,7 +89,7 @@ pub(crate) fn read(
             let identity = resource_identity(Some(&value));
             let edges = walker.index.parse_identified(target, &[], identity)?;
             recorder.content(ValidationRead::StaticContent, target, edges.identity);
-            return Ok(Some(edges.urls));
+            return Ok(Some(edges.references));
         }
         let bytes = match walker.tree.read_public(&file.absolute) {
             Ok(bytes) => bytes,
@@ -104,8 +105,8 @@ pub(crate) fn read(
     let identity = resource_identity(Some(&digest(&bytes)));
     let edges = walker.index.parse_identified(target, &bytes, identity)?;
     recorder.content(kind, target, edges.identity);
-    closure_prefetch::urls(walker, target, &edges.urls)?;
-    Ok(Some(edges.urls))
+    closure_prefetch::edges(walker, target, &edges.references)?;
+    Ok(Some(edges.references))
 }
 
 fn unavailable(result: &mut Closure, path: &str, target: &str, message: String) {
