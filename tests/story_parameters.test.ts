@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import {
+  composeStory,
+  setProjectAnnotations,
+  type Meta,
+  type StoryObj,
+} from "@storybook/react";
+import { combineParameters } from "storybook/preview-api";
+
+import { composeMoklyParameter } from "../packages/mokly/src/sidecar/story-parameter-merge.js";
 import { readStoryParameters } from "../packages/mokly/src/sidecar/story-parameters.js";
 
 const unread = {
@@ -39,4 +48,54 @@ test("the mokly parameter ignores unknown names without reading their values", (
       { path: "mokly.layout", reason: "unknown-field" },
     ],
   });
+});
+
+test("Storybook merges a mokly parameter without reading its ignored getters", () => {
+  const compose = (preview: object, meta: Meta, story: StoryObj) => {
+    const project = setProjectAnnotations([{ parameters: preview }]);
+    const { parameters } = project;
+    const composed = composeMoklyParameter(
+      combineParameters,
+      [project, meta],
+      story,
+      () => composeStory(story, meta, undefined, "Primary"),
+    );
+    assert.equal(project.parameters, parameters);
+    return composed.parameters;
+  };
+  const ignored = Object.defineProperty(
+    { viewports: { mobile: { density: "compact" } }, note: { preview: 1 } },
+    "toString",
+    unread,
+  );
+  const story = {
+    parameters: {
+      layout: "centered",
+      mokly: {
+        viewports: { desktop: { density: "wide" } },
+        note: { story: 2 },
+      },
+    },
+  };
+  const merged = compose({ docs: "kept", mokly: ignored }, {}, story);
+  assert.deepEqual(merged.mokly, {
+    viewports: { mobile: { density: "compact" }, desktop: { density: "wide" } },
+    note: { preview: 1, story: 2 },
+    toString: null,
+  });
+  assert.deepEqual([merged.docs, merged.layout], ["kept", "centered"]);
+  const alone = compose({}, {}, { parameters: { mokly: ignored } });
+  assert.equal(alone.mokly, ignored);
+  const viewports = Object.defineProperty({}, "tablet", unread);
+  const parameters = { mokly: { viewports } };
+  for (const [level, meta, story] of [
+    ["meta", { parameters }, {}],
+    ["story", {}, { parameters }],
+    ["deprecated story", {}, { story: { parameters } }],
+  ] as const)
+    assert.deepEqual(
+      compose({ mokly: { viewports: {} } }, meta, story).mokly,
+      { viewports: { tablet: null } },
+      level,
+    );
 });

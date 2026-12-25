@@ -158,8 +158,9 @@ resources that it discovers.
 The watcher is constructed before the sidecar evaluates any module, so edits
 during evaluation are buffered and replayed after readiness. Watch targets
 are the roots, the PostCSS directory roots, the rule roots, and the exact
-required files not covered by one of them; a required file with a denied
-directory between a root and itself stays an explicit target. Resolution
+required files not covered by one of them; a required file with a
+[pruned directory](./mokly-watch-denial.md#denied-directories) between a root
+and itself stays an explicit target. Resolution
 metadata includes missing manifest and tsconfig candidates. It includes the
 direct renderer's manifest candidates when Storybook uses the framework
 fallback. File additions and
@@ -211,6 +212,16 @@ prepares twice again. Comparing content digests was rejected, because the
 core and the sidecar read the files and no one record holds every digest. A
 two-second window for every file was rejected, because files written just
 before startup, such as a generated catalogue, would rebuild it once more.
+
+An installation can move or link files into place with old modification
+times. So the same check also starts that rebuild when one of these inputs of
+the JavaScript bundle lies in such a directory and changed:
+
+- a resolution file whose real path is not the one that the preparation
+  found, also when the file appeared or vanished;
+- a directory whose file names are not the ones that the bundle recorded, or
+  a directory link whose real path is not the one that the preparation found,
+  also when the link vanished or became a directory.
 
 Initial startup selects its port under the
 [package contract](./mokly-package.md#cli). Exhausting the range or another

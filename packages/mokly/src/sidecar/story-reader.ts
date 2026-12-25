@@ -2,12 +2,14 @@ import { createRequire } from "node:module";
 
 import type * as Storybook from "@storybook/react";
 import type * as Csf from "storybook/internal/csf";
+import type * as Preview from "storybook/preview-api";
 
 import type { BundleExports } from "./bundle-exports.js";
 import type { Generation } from "./bundle.js";
 import type { ExportNameCache } from "./export-name-cache.js";
 import { orderedExports } from "./export-order.js";
 import { storybookTitle } from "./story-ids.js";
+import { composeMoklyParameter } from "./story-parameter-merge.js";
 import { previewSetupHooks } from "./story-setup.js";
 import { storybookFolder, storybookPeer } from "./storybook-folders.js";
 import { withStorybookIo } from "./storybook-load.js";
@@ -68,9 +70,10 @@ export function readStories(
   const folder = storybookFolder(generation.params, file);
   const peer = storybookPeer(generation, folder);
   const require = createRequire(peer);
-  const { storybook, csf } = withStorybookIo(() => ({
+  const { storybook, csf, preview } = withStorybookIo(() => ({
     storybook: require(peer) as typeof Storybook,
     csf: require("storybook/internal/csf") as typeof Csf,
+    preview: require("storybook/preview-api") as typeof Preview,
   }));
   const factory = Object.values(module).find(csf.isStory);
   const rawMeta = record(module.default ?? factory?.meta.input);
@@ -132,11 +135,14 @@ export function readStories(
           project.beforeEach = wrapBeforeEach(beforeEach, render.cleanups);
         project.loaders = [render.captureContext, ...(loaders ?? [])];
       }
-      return storybook.composeStory(
-        wrap(authored) as StoryInput,
-        wrap({ ...meta }) as StoryMeta,
-        undefined,
-        exportName,
+      const story = wrap(authored) as StoryInput;
+      const composedMeta = wrap({ ...meta }) as StoryMeta;
+      return composeMoklyParameter(
+        preview.combineParameters,
+        [project, composedMeta],
+        story,
+        () =>
+          storybook.composeStory(story, composedMeta, undefined, exportName),
       );
     } finally {
       if (render) Object.assign(project, { beforeEach, loaders });

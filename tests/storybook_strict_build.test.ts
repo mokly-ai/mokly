@@ -127,7 +127,7 @@ export default { initialGlobals: { density: "default" } };
 export const initialGlobals = { density: "named" };
 export const parameters = {
   mokly: {
-    "colourSchemes\ud800": {},
+    get "colourSchemes\ud800"() { throw new Error("read an ignored preview field"); },
     viewports: { mobile: { density: "compact" } },
   },
 };
@@ -142,15 +142,32 @@ export default {
     mokly: {
       viewports: {
         desktop: [],
-        ['tablet"\\\n\u0085\ud800']: {},
+        get ['tablet"\\\n\u0085\ud800']() { throw new Error("read an ignored viewport"); },
       },
-      colorSchemes: { light: { theme: "light" }, dark: [], sepia: {} },
+      colorSchemes: {
+        light: { theme: "light" },
+        dark: [],
+        get sepia() { throw new Error("read an ignored colour scheme"); },
+      },
     },
   },
 };
 export const Excluded = { tags: ["!mokly"], parameters: { mokly: null } };
-export const Primary = {};
-export const InvalidMap = { parameters: { mokly: { colorSchemes: false } } };
+export const Primary = {
+  parameters: {
+    mokly: { get toString() { throw new Error("read an ignored story field"); } },
+  },
+};
+export const InvalidMap = {
+  story: {
+    parameters: {
+      mokly: {
+        get "colourSchemes\ud800"() { throw new Error("read an ignored legacy field"); },
+        colorSchemes: false,
+      },
+    },
+  },
+};
 export const InvalidRoot = { parameters: { mokly: [] } };
 `,
   });
@@ -167,6 +184,7 @@ export const InvalidRoot = { parameters: { mokly: [] } };
       'parameter "mokly.colorSchemes.sepia" is ignored: unknown colour scheme',
     ],
     [parent, unknownField],
+    [parent, 'parameter "mokly.toString" is ignored: unknown field'],
     [parent, invalidViewport],
     [parent, unknownViewport],
     [
@@ -212,5 +230,5 @@ export const InvalidRoot = { parameters: { mokly: [] } };
   const strict = await build(["--strict"]);
   assert.equal(strict.code, 1, strict.stderr);
   assert.deepEqual(warningLines(strict.stderr), expected);
-  assert.match(strict.stderr, /10 build warnings with --strict/);
+  assert.match(strict.stderr, /11 build warnings with --strict/);
 });
