@@ -43,6 +43,10 @@ export function checkRecipeSize(
     delete result.plan;
     return checkRecipeSize(params, result, limit, encoding);
   }
+  if (bytes > limit && result.readStates) {
+    delete result.readStates;
+    return checkRecipeSize(params, result, limit, encoding);
+  }
   if (
     bytes > limit &&
     Object.keys(result.compiled.reuseEvidence.inputs).length

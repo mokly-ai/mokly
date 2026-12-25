@@ -4074,7 +4074,12 @@ export interface components {
              *     carries the period on items.
              */
             currentPeriodEnd: string | null;
-            cancelAtPeriodEnd: boolean;
+            /**
+             * Format: date-time
+             * @description When Stripe ends the subscription; null while no end is scheduled. It equals the
+             *     period end for a cancellation in the Customer Portal.
+             */
+            endsAt: string | null;
             /**
              * Format: date-time
              * @description When the latest failed invoice was observed; null after a paid invoice clears the
