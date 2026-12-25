@@ -116,10 +116,10 @@ package through a link of the selected installation, such as the manifest that
 Node reads to resolve a computed `require`, or a data file that a plugin reads.
 The resolved name of that witness is a file of the installation's repository,
 not of the extracted base. The core keeps the witness, also when only the base
-reads the file, and checks it against that file. So a change of the file during
-the build gives the input-change outcome, and a difference from the base copy
-does not. A kept base stylesheet that used such a data file is reused until the
-file changes.
+reads the file, and checks it at the path of the read. So a change of the file
+or of the link during the build gives the input-change outcome, and a
+difference from the base copy does not. A kept base stylesheet that used such a
+data file is reused until the file or the link changes.
 
 Module evidence does not add installed packages to the catalogue or to plugin
 public-file protection. Unread declarations and directory matches remain

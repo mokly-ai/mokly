@@ -4,7 +4,7 @@ use std::fs;
 
 use super::base_stylesheet_differential_tests::assert_base;
 use super::base_stylesheet_support::{Fixture, generation};
-use super::support::link_directory;
+use super::support::{link_directory, unlink_directory};
 
 const CONFIG: &str = r#"{"roots":[{"dir":"specs","files":["**/*.screen.html"]}],"postcss":"postcss.mjs","stylesheets":[{"match":"**","stylesheets":["main.css"]}]}"#;
 
@@ -71,4 +71,11 @@ fn a_base_read_through_a_workspace_link_is_reused_until_its_file_changes() {
             format!(".equal {{\n  --selection: {text};\n}}\n")
         );
     }
+    fixture.head.write("packages/next/data.txt", "moved");
+    let root = fixture.head.repository();
+    let link = root.join("vendor/node_modules/@acme/ui");
+    unlink_directory(&link);
+    link_directory(&root.join("packages/next"), &link);
+    let (_, found) = generation(&runtime, &fixture.head);
+    assert_eq!(found, ["stamp-mismatch"], "a moved link");
 }

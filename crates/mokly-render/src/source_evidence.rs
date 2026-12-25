@@ -72,8 +72,9 @@ impl SideTree {
         tree.observe_inputs(&physical, baselines)
     }
 
-    /// The repository file of the installation that a private witness name selects.
+    /// The path at which the base read a repository file of the installation.
     pub(crate) fn linked(&self, path: &Path) -> Option<PathBuf> {
+        self._base.as_ref()?;
         source_paths::linked_input(&self.repository_roots, &self.root, path)
     }
 

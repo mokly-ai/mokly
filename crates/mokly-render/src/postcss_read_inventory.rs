@@ -216,7 +216,7 @@ pub(crate) fn collect(
         if inventoried.is_some() {
             continue;
         }
-        let name = linked_source(side, &baseline).or_else(|| {
+        let name = linked_source(tree, root, side, &physical, &baseline).or_else(|| {
             let name = private_alias(&physical, side).or(name)?;
             mapped_read(tree, root, side, &name, &baseline).then_some(name)
         });

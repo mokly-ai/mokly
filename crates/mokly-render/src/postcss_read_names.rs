@@ -19,14 +19,35 @@ pub(crate) fn private_alias(path: &Path, side: &SideInputs) -> Option<String> {
     source_paths::logical_source(&side.dependency_aliases, &name)
 }
 
-/// The private name of a repository file that the base read through an installed workspace
-/// link. The file belongs to the repository of the installation, not to the extracted base.
-pub(crate) fn linked_source(side: &SideInputs, baseline: &ReadBaseline) -> Option<String> {
-    let file = baseline.identity()?.canonical.as_deref()?;
-    if logical(&file.to_string_lossy(), side).is_some() {
+/// The private name of a base read that reached a repository file of the installation, not of
+/// the extracted base. The name keeps the path of the read, so a moved link changes its file.
+pub(crate) fn linked_source(
+    tree: &dyn SourceTree,
+    root: &Path,
+    side: &SideInputs,
+    path: &Path,
+    baseline: &ReadBaseline,
+) -> Option<String> {
+    let roots = &side.repository_roots;
+    let canonical = baseline
+        .identity()
+        .and_then(|read| read.canonical.as_deref());
+    if let Some(file) = canonical {
+        return match logical(&file.to_string_lossy(), side) {
+            Some(_) => None,
+            None => source_paths::linked_name(roots, path)
+                .or_else(|| source_paths::linked_name(roots, file)),
+        };
+    }
+    if path.starts_with(&side.source_root) {
         return None;
     }
-    source_paths::linked_name(&side.repository_roots, file)
+    let installed = side.logical_dependency(path).map(|name| root.join(name));
+    let own = installed.is_some_and(|name| match tree.project(&name) {
+        Ok(Some(node)) => node.identity == name,
+        _ => true,
+    });
+    (!own).then(|| source_paths::linked_name(roots, path))?
 }
 
 pub(crate) fn mapped_read(
