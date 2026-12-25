@@ -52,7 +52,7 @@ fn a_late_old_epoch_release_preserves_the_same_ids_new_lifetime() {
                     epoch: 0,
                     already_described: false,
                     cache: None,
-                    compile_count: 1,
+                    reused: false,
                     compiled: Arc::new(compiled("g")),
                     generation: "g".into(),
                     modules: Default::default(),

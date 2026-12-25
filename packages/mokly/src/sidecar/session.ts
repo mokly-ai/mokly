@@ -122,7 +122,7 @@ export class Session {
                 generation: previous,
                 result: bundleResult(
                   previous,
-                  { readStates },
+                  { readStates, reused: true },
                   undefined,
                   this.checkSize,
                 ),

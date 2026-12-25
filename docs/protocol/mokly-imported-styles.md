@@ -185,8 +185,8 @@ graph, under the
 [folder graph rule](./mokly-vite-adapter-styles.md#folder-graphs) of the
 adapter.
 
-`@import` resolution prepends `style` to the consumer's conditions and main
-fields, or to `main,module` when the consumer sets none, because the `style`
+`@import` resolution prepends `style` to the consumer's [conditions](./mokly-configuration-module-resolution.md#conditions) and main
+fields, or to `main,module` when the consumer sets no main fields, because the `style`
 export condition and the `style` main field are not selected by default.
 Every other module resolution setting, including aliases, package roots,
 extensions, and the symlink policy, is shared with the JavaScript graph. The

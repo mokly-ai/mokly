@@ -196,11 +196,6 @@ async function bundleAttempt(
         paths,
         capture.started,
       );
-    const require = await consumerRequire(
-      params,
-      paths,
-      (capture.mains ??= new Map()),
-    );
     const inputs = {
       edits: known.edits,
       files: new Map<string, Uint8Array>(),
@@ -229,6 +224,12 @@ async function bundleAttempt(
       bundleAttempt(params, compile, measurements, resolution, capture, true);
     const nativeRelatives =
       capture.mode === "serveEdit" && resolution.mode === "native";
+    const require = await consumerRequire(
+      params,
+      paths,
+      (capture.mains ??= new Map()),
+      [evidence, editImports].flatMap((observer) => observer?.plugin ?? []),
+    );
     const options = bundleOptions({
       params,
       paths,
