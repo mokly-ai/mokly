@@ -8,22 +8,20 @@ import { useEffect, useMemo, useState } from "react";
 import type { RefObject } from "react";
 
 import type { FrameAdapter } from "@mokly/frame";
-import type { CatalogueReadModel } from "@mokly/model";
 
 import type { DetailRequest } from "../catalogue/detail_fences.js";
 import type { HeldDetailFile } from "../catalogue/held_details.js";
-import type {
-  DetailSource,
-  IndexSource,
-  LoadedIndex,
-} from "../catalogue/sources.js";
+import type { LoadedIndex } from "../catalogue/sources.js";
+import { DeliveryFetchError } from "../catalogue/sources.js";
 import type { ViewerLiveSource } from "../host/live_source.js";
 import type { MoklyLiveViewerProps, MoklyViewerProps } from "../host/types.js";
 import { loadFencedDetail } from "../shell/data_loading.js";
+import { routeDetailRequests } from "../shell/data_requests.js";
 import type { ShellDataSource } from "../shell/data_source.js";
 import type { LiveViewerResume } from "../shell/live_selection.js";
+import type { ShellRoute } from "../shell/routes.js";
 
-import { embeddedDataSource } from "./index_source.js";
+import { embeddedDataSource, type SourceIdentity } from "./index_source.js";
 
 type ViewerProps = MoklyViewerProps | MoklyLiveViewerProps;
 
@@ -36,10 +34,9 @@ export interface SourceEvents {
 /** One loaded source with the props that its reads use. */
 export interface ViewerSource {
   /** The load identity of the index, which a retry or a reload renews. */
-  key: unknown;
+  key: object;
+  identity: SourceIdentity;
   loaded: LoadedIndex;
-  index: IndexSource;
-  detail: DetailSource | undefined;
   live: ViewerLiveSource | undefined;
   adapter: FrameAdapter;
   /** The last props that named this source; its reads use their transport. */
@@ -54,30 +51,26 @@ export interface ShownSource {
   details: readonly HeldDetailFile[];
 }
 
-/** The detail requests of the shown route in another index. */
-export type RouteRequests = (
-  index: CatalogueReadModel,
-) => readonly DetailRequest[];
-
 /** Make the source that the current props name, once its index loaded. */
 export function useRequestedSource(input: {
-  key: unknown;
+  key: object;
+  identity: SourceIdentity;
+  installed: ViewerSource | undefined;
   loaded: LoadedIndex | undefined;
   props: ViewerProps;
   live: ViewerLiveSource | undefined;
-  adapter: FrameAdapter;
   resume: LiveViewerResume | undefined;
   events: RefObject<SourceEvents>;
 }): ViewerSource | undefined {
-  const { key, loaded, live, adapter, resume, events } = input;
-  const { detail } = input.props;
-  const index = input.props.index;
-  const indexValue = index instanceof URL ? index.href : index;
+  const { key, identity, installed, loaded, live, resume, events } = input;
+  const { adapter, detail, index, sourceKey } = identity;
   const requested = useMemo(() => {
+    if (installed?.key === key && installed.identity.sourceKey === sourceKey)
+      return installed;
     if (!loaded) return undefined;
     const props = { current: input.props };
     const data = embeddedDataSource(
-      indexValue,
+      index,
       loaded,
       detail,
       {
@@ -94,16 +87,15 @@ export function useRequestedSource(input: {
     );
     return {
       key,
+      identity,
       loaded,
-      index: indexValue,
-      detail,
       live,
       adapter,
       props,
       data,
       resume,
     };
-  }, [key, loaded, detail, live, adapter, resume, events]);
+  }, [key, loaded, sourceKey, resume, events]);
   if (requested) requested.props.current = input.props;
   return requested;
 }
@@ -115,55 +107,70 @@ export function useRequestedSource(input: {
  */
 export function useShownSource(
   requested: ViewerSource | undefined,
-  routeRequests: RefObject<RouteRequests | undefined>,
-): ShownSource | undefined {
+  route: ShellRoute | undefined,
+) {
   const [held, setHeld] = useState<ShownSource>();
-  const immediate = useMemo(
-    () => requested && { source: requested, details: [] },
-    [requested],
-  );
-  const mounted = routeRequests.current !== undefined;
-  const pending = mounted && held !== undefined && held.source !== requested;
-  const shown =
-    held && held.source === requested ? held : pending ? held : immediate;
+  const [prepared, setPrepared] = useState<{
+    source: ViewerSource;
+    route: ShellRoute;
+    result: { details: readonly HeldDetailFile[] } | { cause: unknown };
+  }>();
+  const pending = held !== undefined && held.source !== requested;
+  const result =
+    prepared?.source === requested && prepared?.route === route
+      ? prepared?.result
+      : undefined;
+  const next =
+    requested &&
+    (!held || (!route && pending) || (pending && result && "details" in result))
+      ? {
+          source: requested,
+          details: result && "details" in result ? result.details : [],
+        }
+      : undefined;
+  if (next) setHeld(next);
   useEffect(() => {
-    if (!requested) return;
-    if (!pending) {
-      if (immediate && shown === immediate && held !== immediate)
-        setHeld(immediate);
-      return;
-    }
+    if (!requested || !pending || !route || result) return;
     const controller = new AbortController();
-    const requests = routeRequests.current?.(requested.loaded.index) ?? [];
-    void readRoute(requested, requests, controller.signal).then((details) => {
-      if (!controller.signal.aborted) setHeld({ source: requested, details });
-    });
+    const requests = routeDetailRequests(requested.loaded.index, route);
+    void readRoute(requested, requests, controller.signal).then(
+      (details) => {
+        if (!controller.signal.aborted)
+          setPrepared({ source: requested, route, result: { details } });
+      },
+      (cause: unknown) => {
+        if (!controller.signal.aborted)
+          setPrepared({ source: requested, route, result: { cause } });
+      },
+    );
     return () => controller.abort();
-  }, [held, immediate, pending, requested, routeRequests, shown]);
-  return shown;
+  }, [pending, requested, result, route]);
+  return {
+    shown: next ?? held,
+    error: pending && result && "cause" in result ? result : undefined,
+  };
 }
 
-/**
- * Read the route's details from the new source under their fences. A detail
- * that fails is left out, so the shell reads it again, with its own failure
- * state, after the source shows.
- */
 async function readRoute(
   source: ViewerSource,
   requests: readonly DetailRequest[],
   signal: AbortSignal,
 ): Promise<readonly HeldDetailFile[]> {
-  const outcomes = await Promise.all(
-    requests.map((request) =>
-      loadFencedDetail(source.data, source.loaded.index, request, signal).catch(
-        () => ({ kind: "failed" }) as const,
-      ),
-    ),
-  );
-  return outcomes.flatMap((outcome) =>
-    outcome.kind === "accepted" &&
-    outcome.index.revision === source.loaded.index.revision
-      ? [outcome.detail]
-      : [],
+  return Promise.all(
+    requests.map(async (request) => {
+      const outcome = await loadFencedDetail(
+        source.data,
+        source.loaded.index,
+        request,
+        signal,
+      );
+      if (outcome.kind === "version") throw outcome.error;
+      if (
+        outcome.kind !== "accepted" ||
+        outcome.index.revision !== source.loaded.index.revision
+      )
+        throw new DeliveryFetchError();
+      return outcome.detail;
+    }),
   );
 }

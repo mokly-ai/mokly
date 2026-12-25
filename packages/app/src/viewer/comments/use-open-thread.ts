@@ -17,6 +17,8 @@ export interface OpenThreadInput {
    * every thread of the reference; nothing while no watch runs.
    */
   list: Resource<readonly Thread[]> | undefined;
+  /** The first catalogue index has not answered. Keep the address as it is. */
+  pending?: boolean;
   /** The project and the reference, whose threads the address can name. */
   scope: Omit<ThreadWatchScope, "entry"> | undefined;
   /** The screen that the stage shows. */
@@ -56,10 +58,10 @@ interface Search {
  * delete of the thread closes it, so the address never takes the reader back.
  */
 export function useOpenThread(input: OpenThreadInput): Thread | undefined {
-  const { address, refused, list, scope, screen } = input;
+  const { address, refused, list, pending, scope, screen } = input;
   const scopeKey = scope === undefined ? "" : JSON.stringify(scope);
   const id = address.thread;
-  const ready = list?.status === "ready";
+  const ready = !pending && list?.status === "ready";
   const found =
     id !== undefined && ready
       ? list.value.find((thread) => thread.id === id)
@@ -74,8 +76,8 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
   const { drop } = address;
 
   useEffect(() => {
-    if (address.corrected) drop();
-  }, [address.corrected, drop]);
+    if (!pending && address.corrected) drop();
+  }, [address.corrected, drop, pending]);
 
   // A search ends with its viewer, whose address its answer would correct.
   useEffect(
@@ -86,6 +88,10 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
   );
 
   useEffect(() => {
+    if (pending) {
+      search.current = undefined;
+      return;
+    }
     const running = search.current;
     if (running?.id !== id || running?.scopeKey !== scopeKey)
       search.current = undefined;
@@ -129,17 +135,29 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
     latest.current
       .read(projectId, reference, undefined)
       .then((threads) => {
-        if (search.current !== mine) return;
+        if (search.current !== mine || latest.current.pending) return;
         show(threads.find((thread) => thread.id === id));
       })
       .catch((caught: unknown) => {
-        if (search.current !== mine) return;
+        if (search.current !== mine || latest.current.pending) return;
         search.current = undefined;
         const reason = asApiError(caught)?.reason;
         if (reason !== undefined && gone.includes(reason))
           latest.current.address.drop();
       });
-  }, [id, held, found, list, ready, refused, scope, scopeKey, screen, drop]);
+  }, [
+    id,
+    held,
+    found,
+    list,
+    pending,
+    ready,
+    refused,
+    scope,
+    scopeKey,
+    screen,
+    drop,
+  ]);
 
   return held;
 }

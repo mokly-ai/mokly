@@ -16,6 +16,7 @@ import type {
   StageView,
   StageViewOptions,
 } from "./presence.js";
+import type { ViewerSourceChange } from "./source_change.js";
 import type {
   ElementRef,
   InstanceRef,
@@ -189,6 +190,7 @@ export interface ViewerEvents extends StagePresenceEvents {
    * Slash follows the Single-key shortcuts switch.
    */
   onSearchKey?: () => void;
+  onSourceChange?: (event: ViewerSourceChange) => void;
   onError?: (error: ViewerError) => void;
 }
 export type SelectionProps =
@@ -275,13 +277,14 @@ type ViewerCommonProps = SelectionProps &
     readers?: readonly CatalogueReader[];
     slots?: ViewerSlots;
     ref?: Ref<MoklyViewerHandle>;
+    liveStart?: ViewerLiveStart;
+    /** An opaque host tag, captured when this source loads. */
+    sourceTag?: object;
   };
 
 export type MoklyViewerProps = SourceProps &
   ViewerCommonProps & {
     transport?: ViewerTransport;
-    /** The host's start of a Serve of this stored catalogue. */
-    liveStart?: ViewerLiveStart;
   };
 
 export type MoklyLiveViewerProps = ViewerCommonProps & {
@@ -290,5 +293,4 @@ export type MoklyLiveViewerProps = ViewerCommonProps & {
   baseUrl?: never;
   detail?: never;
   transport?: ViewerLiveTransport;
-  liveStart?: never;
 };

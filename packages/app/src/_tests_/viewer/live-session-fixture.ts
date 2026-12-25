@@ -66,7 +66,7 @@ export const storedStage: ViewerEntry = {
 };
 const selection = { ...defaultSelection, screen, viewport: "desktop" } as const;
 
-async function loadStage(shows: (shown: ViewerCatalogue["shown"]) => void) {
+async function loadStage(shows: (catalogue: ViewerCatalogue) => void) {
   const modules = registerViewerModules();
   const [{ ViewerHost }, { stageView }] = await Promise.all([
     import("../../viewer/published.web"),
@@ -81,7 +81,7 @@ async function loadStage(shows: (shown: ViewerCatalogue["shown"]) => void) {
   }
   function Inner({ entry, holdReady }: StageProps) {
     const catalogue = useViewerCatalogue(project, entry, holdReady);
-    shows(catalogue.shown);
+    shows(catalogue);
     const view = stageView({
       entry,
       project,
@@ -113,6 +113,10 @@ async function loadStage(shows: (shown: ViewerCatalogue["shown"]) => void) {
         stageMessage: view.message,
         theme: "light",
         holdReady,
+        liveStart: catalogue.liveStart,
+        sourceTag: catalogue.source?.tag,
+        onSourceChange: catalogue.source?.onSourceChange,
+        onSourceClear: catalogue.source?.clear,
       }),
     });
   }
@@ -152,11 +156,15 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
     onRequest({ schemaPath, params }) {
       assert.equal(
         schemaPath,
-        "/v1/projects/{projectId}/agent-branches/{branchId}/screen-grants",
+        schemaPath.includes("/view-sandboxes/")
+          ? "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/screen-grants"
+          : "/v1/projects/{projectId}/agent-branches/{branchId}/screen-grants",
       );
       assert.deepEqual(params.path, {
         projectId: "project",
-        branchId: "agent-branch",
+        ...(schemaPath.includes("/view-sandboxes/")
+          ? { viewSandboxId: "view" }
+          : { branchId: "agent-branch" }),
       });
       order.push("grant");
       grants += 1;
@@ -248,13 +256,14 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
       );
     },
     async mount(holdReady = false, entry = liveStage) {
-      let shown: ViewerCatalogue["shown"];
-      const Stage = await loadStage((next) => (shown = next));
+      let catalogue: ViewerCatalogue;
+      const Stage = await loadStage((next) => (catalogue = next));
       const view = render(createElement(Stage, { entry, holdReady }));
       await act(async () => undefined);
       return {
         ...view,
-        shown: () => shown,
+        shown: () => catalogue.shown,
+        installed: () => catalogue.source?.installed?.snapshot,
         viewer: () => view.container.querySelector("[data-mkc-viewer-host]"),
         shell: () => view.container.querySelector("[data-mokly-shell]"),
         frameOrigins: () =>

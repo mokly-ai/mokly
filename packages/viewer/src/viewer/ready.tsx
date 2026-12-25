@@ -31,6 +31,7 @@ import type { HostSlotLayout } from "../shell/host_content.js";
 import { panelTabOf } from "../shell/host_tab.js";
 import { ShellIdentifierProvider } from "../shell/identifier_context.js";
 import type { LiveViewerResume } from "../shell/live_selection.js";
+import type { ShellRoute } from "../shell/routes.js";
 import { ShellStoreProvider } from "../shell/store.js";
 import { hostRoute } from "../shell/store_host_routes.js";
 import { viewRoute } from "../shell/store_initial.js";
@@ -43,11 +44,7 @@ import {
 } from "./environment.js";
 import { ViewerHostBridge } from "./host_bridge.js";
 import { useOpeningSelection } from "./opening_selection.js";
-import type {
-  RouteRequests,
-  ShownSource,
-  SourceEvents,
-} from "./shown_source.js";
+import type { ShownSource, SourceEvents } from "./shown_source.js";
 
 interface ReadyProps {
   callbacks: RefObject<ViewerEvents>;
@@ -60,8 +57,7 @@ interface ReadyProps {
   bridgeOwner: object;
   identifierPrefix: string;
   replaced: () => boolean;
-  /** Receives the detail requests of the shown route, while the shell is mounted. */
-  routeRequests: MutableRefObject<RouteRequests | undefined>;
+  onRouteChange(route: ShellRoute | undefined): void;
   /** The mounted viewer's Scroll together choice, kept across sources. */
   scrollTogether: ScrollTogetherPreference;
   selection: ViewerSelection | undefined;
@@ -241,7 +237,7 @@ function MountedViewer(
           : {})}
         onVersionError={props.onVersionError}
         panelTab={panelTab}
-        routeRequests={props.routeRequests}
+        onRouteChange={props.onRouteChange}
         route={(catalogue) =>
           viewRoute(
             catalogue,
@@ -263,6 +259,7 @@ function MountedViewer(
                 navigationEnd={navigationEnd}
                 replaced={props.replaced}
                 root={root}
+                source={shownSource}
               />
             ) : undefined
           }

@@ -1,9 +1,6 @@
 import { useRouter } from "expo-router";
 import { useRef } from "react";
 
-import type { Workspace, Project, PullRequest, Session } from "../../api/types";
-import type { PagedItems, PublicationRef } from "../../data/publications";
-import type { Resource } from "../../data/use-resource";
 import { useDocumentTitle } from "../../layout/document-title";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
@@ -14,7 +11,6 @@ import { useViewLatest } from "../../viewer/latest";
 import { memberAccess } from "../../viewer/member-access";
 import { shareTarget } from "../../viewer/share-target";
 import { stageCommit } from "../../viewer/stage-commit";
-import type { ProjectRead } from "../app/project-route";
 
 import { useViewerAddressState } from "./address-state";
 import { ViewerBody } from "./body";
@@ -37,6 +33,7 @@ import { stageKey } from "./stage-key";
 import { chromeSubject } from "./subject";
 import { useViewerBuild } from "./viewer-build";
 import { useViewerCatalogue } from "./viewer-catalogue";
+import type { ViewerScreenProps } from "./viewer-screen-props";
 import { ViewerStage } from "./viewer-stage";
 import { useViewerTabs } from "./viewer-tabs";
 
@@ -53,26 +50,7 @@ export function ViewerScreen({
   pullRequest,
   pullRequests,
   buildId,
-}: {
-  /** Absent for a reader who is not signed in. */
-  session: Session | undefined;
-  project: Project;
-  /** The project read's own answers, which a spent refusal writes into. */
-  projectRead: ProjectRead;
-  /** Workspace chrome and the owner-only upgrade action when needed. */
-  workspace: Resource<Workspace>;
-  onRetryWorkspace: () => void;
-  publicationId?: string;
-  /** The reference that the address names; a project address names none. */
-  publicationRef?: PublicationRef;
-  /** The one commit of `publicationRef` that the address names. */
-  commit?: string;
-  pullRequest?: PullRequest;
-  /** The route's pull request list, which the entry reads its row from. */
-  pullRequests?: Resource<PagedItems<PullRequest>>;
-  /** A build address names one build and no publication. */
-  buildId?: string;
-}) {
+}: ViewerScreenProps) {
   const router = useRouter();
   const workspaceValue =
     workspace.status === "ready" ? workspace.value : undefined;
@@ -90,11 +68,16 @@ export function ViewerScreen({
   });
   const { entry, reload, onLatest, liveStart, behind, sandboxes } = screen;
   const publicationRef = shownRef(addressRef, entry);
+  const key = stageKey(project.id, named);
   const catalogue = useViewerCatalogue(
     project,
     entry,
     handoff.holdReady,
     liveStart,
+    {
+      key,
+      reference: publicationRef,
+    },
   );
   const { publication } = catalogue;
   const member =
@@ -135,12 +118,13 @@ export function ViewerScreen({
   const viewed = { session, project, entry, publication, publicationRef };
   const presence = useViewerPresence({
     ...viewed,
+    ...catalogue.source?.installed?.scope,
     pullRequest,
     address,
     placement,
     menu: menus.people,
     menuOpen: menus.slots.menuOpen,
-    index: catalogue.index,
+    index: catalogue.source?.installed?.snapshot.index,
     go: screenGo,
     open: guard.follow,
   });
@@ -226,7 +210,7 @@ export function ViewerScreen({
   });
   const stage = (
     <ViewerStage
-      key={stageKey(project.id, named)}
+      key={key}
       entry={entry}
       view={view}
       catalogue={catalogue}

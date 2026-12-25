@@ -47,7 +47,7 @@ function comments(t: TestContext, reader: Session | undefined) {
       session: reader,
       project: directReviewer,
       shown,
-      entries,
+      entries: { status: "ready", entries },
       screen: shownScreen,
       pathname: path,
       current: false,

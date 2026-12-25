@@ -5,6 +5,9 @@ import { test } from "node:test";
 
 import { act, fireEvent } from "@testing-library/react";
 
+import type { ViewerEntry } from "../../viewer/entry";
+
+import { publication } from "./fixtures";
 import {
   liveSession,
   liveStage,
@@ -86,4 +89,44 @@ test("live screens that change to stored screens keep the viewer and its collaps
   );
   assert.deepEqual(stage.frameOrigins(), [storedOrigin]);
   assert.equal(openGroups(stage), 0, "The tree stays collapsed");
+});
+
+test("a failed live handoff keeps the installed publication and its frame", async (t) => {
+  const host = liveSession(t, { detailStatus: 503 });
+  const stored = publication({ catalogueUrl: storedOrigin });
+  const reference = { kind: "branch", name: "main" } as const;
+  const commit = stored.headSha;
+  const stage = await host.mount(false, {
+    kind: "publication",
+    publication: stored,
+  });
+  const installed = stage.installed();
+  const frame = stage.container.querySelector("iframe");
+  assert.ok(installed && frame);
+  assert.equal(new URL(frame.src).origin, storedOrigin);
+
+  const candidate: ViewerEntry = {
+    kind: "view-sandbox",
+    reference,
+    commit,
+    stored,
+    sandbox: {
+      kind: "live",
+      sandbox: {
+        id: "view",
+        projectId: "project",
+        reference,
+        commit,
+        headSha: commit,
+        sandbox: { state: "running", step: null, link: null },
+      },
+    },
+  };
+  await stage.change(candidate);
+  assert.ok(host.order.includes(sessionPaths.detail));
+  assert.ok(
+    stage.container.querySelector("iframe") === frame,
+    "The frame stays",
+  );
+  assert.ok(stage.installed() === installed, "The source stays installed");
 });

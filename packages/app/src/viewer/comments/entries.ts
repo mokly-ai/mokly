@@ -18,6 +18,12 @@ export interface CommentEntry {
 /** The shown catalogue's entries, by their path. */
 export type CommentEntries = ReadonlyMap<string, CommentEntry>;
 
+export type CommentEntriesRead =
+  | { status: "pending" | "failed" }
+  | { status: "ready"; entries: CommentEntries };
+
+export const noCommentEntries: CommentEntries = new Map();
+
 /**
  * Each current entry of the catalogue, with the threads that belong to it: a
  * component's set is one entry under each of its paths, because the stage

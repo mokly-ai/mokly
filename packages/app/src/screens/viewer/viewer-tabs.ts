@@ -1,13 +1,8 @@
-import { useMemo, useRef } from "react";
-
-import type { CatalogueReadModel } from "@mokly/viewer";
-
 import type { PullRequest } from "../../api/types";
 import type { PublicationRef } from "../../data/publications";
 import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import type { ViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import type { DraftGuard } from "../../viewer/comments/discard";
-import { commentEntries } from "../../viewer/comments/entries";
 import { useViewerComments } from "../../viewer/comments/use-viewer-comments";
 import type { ViewerComments } from "../../viewer/comments/use-viewer-comments";
 import type { ViewerEntry } from "../../viewer/entry";
@@ -15,27 +10,10 @@ import { panelProps, usePanelOwner } from "../../viewer/panel-owner";
 import { shownCommit } from "../../viewer/shown-commit";
 
 import type { ViewerAddressState } from "./address-state";
+import { useCommentEntries } from "./comment-entries";
 import type { ViewerCatalogue } from "./viewer-catalogue";
 
 type AgentInput = Omit<Parameters<typeof useViewerAgent>[0], "panel">;
-
-/**
- * The index of the shown screens. While the stage changes its source between
- * the stored and the live screens of one commit, the new index is not read
- * yet, so the last index of that commit stands for it, and the comments keep
- * their list, their open thread and their pick.
- */
-function useCommitIndex(
-  index: CatalogueReadModel | undefined,
-  commit: string | null | undefined,
-): CatalogueReadModel | undefined {
-  const held = useRef<{ commit: string; index: CatalogueReadModel }>(undefined);
-  if (index !== undefined && commit) held.current = { commit, index };
-  if (index !== undefined) return index;
-  return commit && held.current?.commit === commit
-    ? held.current.index
-    : undefined;
-}
 
 /**
  * The host tabs of the viewer's right panel, Comments and then Agent, with
@@ -62,18 +40,18 @@ export function useViewerTabs(
   panel: ReturnType<typeof panelProps>;
 } {
   const { session, project, catalogue, address } = input;
+  const source = catalogue.source;
+  const installed = source?.installed;
+  const snapshot = installed?.snapshot;
   const shown = shownCommit({
-    entry: input.entry,
-    reference: input.publicationRef,
+    entry: installed?.scope.entry ?? input.entry,
+    reference: installed
+      ? installed.scope.publicationRef
+      : input.publicationRef,
     pullRequest: input.pullRequest,
   });
   const { selection } = address.state;
-  const index = useCommitIndex(catalogue.index, shown?.commit);
-  const entries = useMemo(
-    () =>
-      index === undefined ? new Map<string, never>() : commentEntries(index),
-    [index],
-  );
+  const entries = useCommentEntries(catalogue);
   const owner = usePanelOwner();
   const agent = useViewerAgent({
     session,
@@ -93,7 +71,8 @@ export function useViewerTabs(
     pullRequest: input.pullRequest,
     selection,
     entries,
-    detail: catalogue.detail,
+    detail: snapshot?.readDetail,
+    ownsDetail: snapshot && source ? () => source.owns(snapshot) : undefined,
     compact: input.compact,
     pathname: address.pathname,
     search: address.search,

@@ -72,8 +72,8 @@ A mounted viewer keeps this shell state:
   follow their [scrolling contracts](./mokly-comparison-scrolling.md).
 - **Workspace** state (props under edit, the chosen tab of Selection, the open
   rows of Layers, the canvas selection and its box model, active pick, highlight scope) lives with
-  the mounted view and is discarded on route change. A change of source keeps
-  it, so a prop edit stays when stored screens change to live screens.
+  the mounted view and is discarded on route change. A source change keeps
+  prop edits, including when stored screens change to live screens.
 - **Data** is the installed index and the details the shell holds for the
   page's lifetime. The standalone Serve shell and a viewer with live delivery
   adopt each publication. For other sources, the React host supplies newer
@@ -81,18 +81,17 @@ A mounted viewer keeps this shell state:
 
 A source change (index object identity, URL value, object base origin,
 live source origin, or `detail` function identity) or an adapter change keeps
-the shell tree and its state. It cancels stale loads, pick and frame sessions,
-and the index of the new source replaces the data. A selection that the
+the shell tree and its state. Until the candidate installs, the old source
+and its active pick stay. An install cancels stale loads, picks and frame
+sessions. A selection that the
 new index does not hold keeps the shell, which shows the item as not found,
 in place of the unavailable state of the whole viewer. Decision: one store across
 a change of source, so that the tab, the sheet and the prop edits stay when a
 host changes stored screens to live screens. Selection changes do not remount
-it. Cleanup tolerates React effect setup and cleanup replay with no
-duplicate listeners or requests. The standalone Serve shell and a viewer
-following Serve read the temporary-render capability from the live descriptor.
-Other viewers show read-only Props controls, unless the host gives a
-[live start](./mokly-viewer-live.md#live-start-over-a-stored-source). Private tokens stay out of the
-index and details. [Component controls](./mokly-component-controls.md#rendering-boundary)
+it. Cleanup tolerates React effect setup and cleanup replay with no duplicate
+listeners or requests. The
+[rendering boundary](./mokly-component-controls.md#rendering-boundary) defines
+when Props is editable and where the render token can go.
 
 ## Related Docs
 

@@ -1,21 +1,19 @@
-import type {
-  CatalogueReadModel,
-  DetailSource,
-  ViewerLiveStart,
-} from "@mokly/viewer";
+import type { ViewerLiveStart } from "@mokly/viewer";
 
 import type { Project, Publication } from "../../api/types";
+import type { PublicationRef } from "../../data/publications";
 import { accessOpen, useCatalogueAccess } from "../../viewer/access";
 import type { CatalogueAccess } from "../../viewer/access";
 import { catalogueReadiness } from "../../viewer/catalogue-readiness";
 import type { ShownScreens } from "../../viewer/cloud-machine";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { HostedCatalogue } from "../../viewer/host";
-import { useLiveCatalogue } from "../../viewer/live-index";
 import { shortSha } from "../../viewer/resolution";
 import type { StageCatalogue } from "../../viewer/stage-view";
 import { useCatalogueSource } from "../../viewer/use-catalogue-source";
 import { useLiveScreenAccess } from "../../viewer/use-live-screen-access";
+
+import { useStageSource } from "./stage-source";
 
 /** What the stage decides on, and what the package mounts once it can. */
 export interface ViewerCatalogue {
@@ -26,10 +24,7 @@ export interface ViewerCatalogue {
   liveOrigin?: string;
   /** The screens that the stage shows, once its catalogue is ready. */
   shown?: ShownScreens;
-  /** The index of the shown screens, stored or live, once the host read it. */
-  index?: CatalogueReadModel;
-  /** The reader of the shown screens' entry details, beside `index`. */
-  detail?: DetailSource;
+  source?: ReturnType<typeof useStageSource>;
   /** The start of live screens, which the package gets over stored screens. */
   liveStart?: ViewerLiveStart;
 }
@@ -106,6 +101,27 @@ export function useViewerCatalogue(
   entry: ViewerEntry,
   holdReady: boolean,
   liveStart?: ViewerLiveStart,
+  address?: { key: string; reference: PublicationRef | undefined },
+): ViewerCatalogue {
+  const requested = useRequestedCatalogue(project, entry, holdReady, liveStart);
+  const shownEntry =
+    entry.kind === "view-sandbox" &&
+    requested.hosted?.kind !== "live" &&
+    entry.stored
+      ? { kind: "publication" as const, publication: entry.stored }
+      : entry;
+  const source = useStageSource(address?.key ?? project.id, {
+    entry: shownEntry,
+    publicationRef: address?.reference,
+  });
+  return { ...requested, source };
+}
+
+function useRequestedCatalogue(
+  project: Project,
+  entry: ViewerEntry,
+  holdReady: boolean,
+  liveStart?: ViewerLiveStart,
 ): ViewerCatalogue {
   const stage = entry.kind === "agent-branch" ? entry.stage : entry;
   const publication =
@@ -122,22 +138,17 @@ export function useViewerCatalogue(
         : undefined;
   const published = usePublishedCatalogue(project, publication);
   const live = useLiveScreenAccess(project.id, sandbox, holdReady);
-  const { state, retry, report, failure } = live;
+  const { state, retry, report, failure, failSource } = live;
   const granted =
     sandbox !== undefined && state.status === "granted" && !failure
       ? state
       : undefined;
-  const liveCatalogue = useLiveCatalogue(granted);
   const stored = entry.kind === "view-sandbox" ? entry.stored : undefined;
   if (sandbox === undefined || (stored && !granted)) {
-    const hosted = published.hosted;
     const failed = state.status === "refused" || state.status === "blocked";
     return {
       ...published,
       publication,
-      ...(hosted?.kind === "publication"
-        ? { index: hosted.index, detail: hosted.detail }
-        : {}),
       ...(stored && (failed || failure)
         ? {
             liveStart: {
@@ -172,9 +183,12 @@ export function useViewerCatalogue(
             origin: granted.origin,
             transport: granted.transport,
             onError: report,
+            onSourceFailure: stored ? failSource : undefined,
           },
         }
       : {}),
-    ...liveCatalogue,
+    ...(stored
+      ? { liveStart: { state: "starting", start: liveStart?.start ?? retry } }
+      : {}),
   };
 }

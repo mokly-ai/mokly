@@ -12,6 +12,9 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v6, its URL, or a promise. Required for sources without `live`         |
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                                                                       |
 | `live`                               | `ViewerLiveSource` for following Serve. Requires a URL `index` on the same origin and excludes `detail`                                                                     |
+| `liveStart`                          | Optional `ViewerLiveStart` for starting Serve over a stored source when a reader edits props                                                                                |
+| `sourceTag`                          | An opaque object to associate with this source's installed snapshot                                                                                                         |
+| `onSourceChange`                     | Reports the installed catalogue snapshot or a source failure                                                                                                                |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                                                                        |
 | `transport`                          | Optional `ViewerTransport` for a publication or `ViewerLiveTransport` for a live source                                                                                     |
 | `theme`                              | Interface appearance, independent of preview selection; defaults to `"auto"`                                                                                                |
@@ -139,6 +142,13 @@ An object index or an index URL on a different origin triggers the failed
 catalogue state and `onError` with code `catalogue`. When the index advertises live delivery,
 the viewer follows revisions and keeps the selection if Serve restarts.
 [Live source contract](../../../../docs/protocol/mokly-viewer-live.md)
+
+Pass `liveStart` with a `state` and `start()` to let the first prop edit start
+Serve over stored frames. The viewer holds the edit while the source loads.
+See [live start over a stored source](../../../../docs/protocol/mokly-viewer-live.md#live-start-over-a-stored-source)
+for the states and retry rules. Use
+[`onSourceChange`](../../../../docs/protocol/mokly-viewer-api.md#source-changes)
+to read the index and details of the installed source, or to handle a failure.
 
 ## `MoklyViewerHandle`
 

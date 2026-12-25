@@ -18,11 +18,9 @@ It is controlled: the route supplies the complete selection and writes every
 `onSelectionChange` proposal back to the address. The package owns Browse,
 Changes, its catalogue, frames and their loading, empty and unavailable
 presentation. The cloud owns stage selection, the access exchange, routing
-and the chrome placed in the package slots. The cloud reads the index and
-details for a publication. The package reads the index and details for an
-agent branch's live screens. A ready publication or confirmed live screens
-mount a catalogue. Other stage states show one cloud-owned card beneath the
-same slot bar.
+and the chrome placed in the package slots. A ready publication or confirmed
+live access can mount the catalogue. Other stage states show a cloud card
+beneath the same slot bar.
 
 The host passes the package a complete selection: an optional entry path, the
 optional snapshot identity of a removed record, the view, the viewport, the
@@ -34,8 +32,7 @@ omitted, because the package refuses a selection with a key it does not know.
 The mapping between the address and the package selection is lossless in both
 directions. [Viewer address state](./viewer-address-state.md) defines the URL
 grammar and the history rules, and [Viewer catalogue](./viewer-catalogue.md)
-defines the index and the details. The package takes no root identifier, so
-the host passes none.
+defines the index and the details.
 
 The package draws its own top bar, catalogue and stage chrome around the
 cloud slots, so its interface follows the app chrome. The app's scheme is the
@@ -124,9 +121,9 @@ remaining time. A failed renewal keeps the viewer mounted. The app retries
 after one second while the page is visible and doubles the delay up to 60
 seconds. A successful exchange resets the retry delay.
 
-A `catalogue` error keeps the live viewer mounted with its own unavailable
-state and **Try again**. The package reloads a replacement Serve deployment
-itself and keeps the selection.
+A `catalogue` error without stored screens gives the live viewer its own
+retry. The package reloads a replacement Serve deployment itself and keeps
+the selection.
 
 ### One Viewer For Each Address
 
@@ -137,17 +134,25 @@ itself and keeps the selection.
   deployment. The store keeps the screen, the selection, the tab of the right
   panel, the phone sheet, the scroll and the prop edits, as
   [Viewer shell state](../mokly-viewer-shell-state.md#shell-tree-and-state) says.
-- While the access exchange of the new source runs, the old source stays on
-  the stage. The host draws no card in its place.
+- While the new source gets access and prepares the current route, the old
+  source stays on the stage. The host draws no card in its place.
 - Over stored screens that a reader can make live, the app passes the
   package's [live start](../mokly-viewer-live.md#live-start-over-a-stored-source):
-  `starting` while the view sandbox starts and while the access exchange of
-  its live screens runs, `failed` after a failed start or a refused access,
+  `starting` until the live screens install, `failed` after a failed start,
+  refused access or a failed source change,
   and `unavailable` with "Live screens resume on {date}" after a
-  minutes refusal. A live source gets no live start.
+  minutes refusal. After a failed install or reload it supplies the stored
+  source again, and the edit stays.
 - Another reference, another commit in the address or another project mounts
   a new viewer. Decision: one store for each address, rather than one for each
   source, so that a change of source keeps what the reader did.
+
+The host tags a source with its reference and commit. It uses the installed
+snapshot from `onSourceChange` for comment entries and picks, palette rows and
+presence titles. The old snapshot stays while a candidate opens. The package
+reports a new snapshot after each source change, live revision or Serve reload.
+The snapshot's detail reader accepts only details that match its index. The app
+does not read a second copy of the live index.
 
 ### Package Presentation
 
@@ -167,11 +172,6 @@ filled button is the cloud's Share, as
 [Viewer compositions](./folio-viewer.md#compositions) defines. At compact
 widths Share sits in **More**, and the cloud does not promote another action
 to fill that budget. The app does not deep-import package rendering code.
-
-The package has no ready or loading callback, and the host does not
-manufacture lifecycle events. Cloud consumes only the documented `onError`
-codes: `catalogue`, `version`, `selection`, `frame`, `comparison` and
-`markers`.
 
 ### Host Keys
 
