@@ -15,13 +15,12 @@ type Probe =
 
 /** Keep file probes on the selected side and observe them before resolving. */
 export class WorkspaceLookups implements WorkspaceSourceFiles {
-  readonly absences = new Set<string>();
   private capture = new PhysicalInputs();
   private readonly probed = new Map<string, Probe>();
   private readonly directories = new Map<string, boolean>();
   private readonly digests = new Map<string, string>();
   private readonly observed = new Set<string>();
-  private readonly metadataFiles = new Set<string>();
+  private readonly metadataFiles = new Map<string, boolean>();
   private readonly buildFiles = new Set<string>();
 
   constructor(private readonly paths: ModulePaths) {}
@@ -95,10 +94,12 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
   }
 
   metadata(file: string): void {
-    if (this.metadataFiles.has(file)) return;
-    this.metadataFiles.add(file);
-    if (this.observeFile(file).kind !== "unavailable")
-      this.paths.lookupFiles.add(file);
+    let available = this.metadataFiles.get(file);
+    if (available === undefined) {
+      available = this.observeFile(file).kind !== "unavailable";
+      this.metadataFiles.set(file, available);
+    }
+    if (available) this.paths.lookups.file(file);
   }
 
   private observeFile(file: string): Probe {
@@ -165,8 +166,8 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
   private observeCandidate(file: string): Probe {
     const result = this.observe(file);
     if (result.kind !== "unavailable")
-      this.paths.lookupDirectories.add(path.dirname(file));
-    if (result.kind === "absent") this.absences.add(file);
+      this.paths.lookups.directory(path.dirname(file));
+    if (result.kind === "absent") this.paths.lookups.absence(file);
     return result;
   }
 

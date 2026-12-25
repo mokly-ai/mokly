@@ -4,8 +4,9 @@ import path from "node:path";
 import { fileDigest, missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { packageDirectories } from "./package-lookup.js";
-import { inside } from "./path-scope.js";
+import type { LookupRecord } from "./resolution-lookups.js";
 import { bareSpecifier, packageName } from "./specifier.js";
+import { viteLookupInput } from "./vite-lookup-paths.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -86,7 +87,8 @@ async function existingPath(folder: string): Promise<string> {
   }
 }
 
-function namedPackage(source: string): string | undefined {
+/** The package that a source names, or nothing for a path or an invalid name. */
+export function namedPackage(source: string): string | undefined {
   if (!bareSpecifier(source) || path.isAbsolute(source)) return;
   const name = packageName(source.split(/[?#]/, 1)[0]!);
   if (
@@ -100,7 +102,7 @@ function namedPackage(source: string): string | undefined {
 }
 
 async function hasInstalledPackage(
-  { paths, ownerAliasManifests }: ViteLookup,
+  { paths }: ViteLookup,
   directory: string,
   name: string,
 ): Promise<boolean> {
@@ -109,19 +111,13 @@ async function hasInstalledPackage(
     ...paths.dependencyRoots.map((root) => path.join(root, name)),
   ]);
   for (const candidate of candidates) {
-    if (
-      !inside(paths.sourceRoot, candidate) &&
-      !paths.dependencyDirectory(candidate)
-    )
-      continue;
-    paths.lookupDirectories.add(candidate);
-    paths.lookupDirectories.add(path.dirname(candidate));
+    if (!viteLookupInput(paths, candidate)) continue;
+    paths.lookups.directory(candidate);
+    paths.lookups.directory(path.dirname(candidate));
     const manifest = path.join(candidate, "package.json");
     const digest = await fileDigest(manifest);
-    const prior = ownerAliasManifests.get(manifest);
-    if (prior !== undefined && prior !== digest)
+    if (!paths.lookups.manifest(manifest, digest))
       throw changedManifest(paths, manifest);
-    ownerAliasManifests.set(manifest, digest);
     if (digest !== null) return true;
   }
   return false;
@@ -130,11 +126,16 @@ async function hasInstalledPackage(
 /** Check the original lookup through the requested path, including through links. */
 export async function verifyOwnerAliasManifests({
   paths,
-  ownerAliasManifests,
 }: ViteLookup): Promise<void> {
-  for (const [manifest, digest] of ownerAliasManifests)
+  for (const [manifest, digest] of paths.lookups.manifests)
     if ((await fileDigest(manifest)) !== digest)
       throw changedManifest(paths, manifest);
+}
+
+/** Give the request the lookups of a result that it uses without a new lookup. */
+export function keepViteLookups(paths: ModulePaths, kept: LookupRecord): void {
+  const changed = paths.lookups.merge(kept);
+  if (changed !== undefined) throw changedManifest(paths, changed);
 }
 
 function changedManifest(paths: ModulePaths, manifest: string): Error {

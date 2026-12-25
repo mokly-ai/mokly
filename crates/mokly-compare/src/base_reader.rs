@@ -1,11 +1,11 @@
 //! A classification checks cancellation and records only its own base read failures.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
 use std::sync::{Arc, Weak};
 
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_css::dependencies::DirectoryDependency;
+use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::asset_delivery::AssetRead;
 use mokly_graph::cache::Artifact;
 use mokly_graph::capture_window::CaptureConsumer;
@@ -215,19 +215,8 @@ impl RenderGeneration for BaseReader {
     fn stylesheet_directories(&self) -> &[DirectoryDependency] {
         self.state.reuse.base.generation.stylesheet_directories()
     }
-    fn stylesheet_resolution_files(&self) -> BTreeSet<String> {
-        self.state
-            .reuse
-            .base
-            .generation
-            .stylesheet_resolution_files()
-    }
-    fn stylesheet_resolution_roots(&self) -> BTreeMap<String, PathBuf> {
-        self.state
-            .reuse
-            .base
-            .generation
-            .stylesheet_resolution_roots()
+    fn stylesheet_resolution(&self) -> WatchInputs {
+        self.state.reuse.base.generation.stylesheet_resolution()
     }
     fn public_files(&self) -> BTreeSet<String> {
         self.state.reuse.base.generation.public_files()

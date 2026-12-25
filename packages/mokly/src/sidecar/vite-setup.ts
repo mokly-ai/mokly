@@ -4,6 +4,7 @@ import type { InlineConfig, Plugin, UserConfig } from "vite";
 
 import type { ViteSetupInputs } from "../generated/sidecar/ViteSetupInputs.js";
 
+import { recordLookups } from "./resolution-lookups.js";
 import { moklyViteAssetPlugin } from "./vite-assets.js";
 import { recordViteConfigResolution } from "./vite-config-resolution.js";
 import { configureViteCss, hookViteCss } from "./vite-css-hooks.js";
@@ -62,24 +63,27 @@ export async function viteSetup(
   };
   const setup = await env.run(() =>
     recordViteConfigResolution(lookup, record, () =>
-      loadSetup(
-        vite,
-        directory,
-        folders,
-        inputs?.config,
-        [
-          pluginReports.resolvePlugin(current),
-          first,
-          moklyViteAssetPlugin(current),
-          moklyVitePlugin(current, css),
-        ],
-        lookup,
-        css,
-        current,
-        postcss,
-        env,
-        rebuild,
-        record,
+      recordLookups(lookup.setupLookups, () =>
+        loadSetup(
+          vite,
+          directory,
+          folders,
+          inputs?.config,
+          [
+            pluginReports.resolvePlugin(current),
+            first,
+            moklyViteAssetPlugin(current),
+            moklyVitePlugin(current, css),
+          ],
+          lookup,
+          css,
+          pluginReports,
+          current,
+          postcss,
+          env,
+          rebuild,
+          record,
+        ),
       ),
     ),
   );
@@ -114,6 +118,7 @@ async function loadSetup(
   plugins: Plugin[],
   lookup: ViteLookup,
   css: ViteCssTransform,
+  pluginReports: VitePluginReports,
   current: () => ViteInputs,
   postcss: VitePostcssLookup,
   env: ViteEnv,
@@ -164,18 +169,18 @@ async function loadSetup(
         postcss.configure(vite, config);
         configureViteCss(config, lookup, css);
       },
-      (plugins) => hookViteCss(plugins, css, current),
+      (plugins) => hookViteCss(plugins, css, pluginReports, current),
     );
     return vite.createServer(resolved);
   });
   lookup.bind(vite, server.environments.ssr!);
-  const paths = lookup.paths;
-  for (const file of paths.lookupFiles) record.candidate(file);
+  const { paths, setupLookups } = lookup;
+  for (const file of setupLookups.files) record.candidate(file);
   for (const [file, digest] of paths.workspaceLookups.fileObservations())
     record.read(file, digest);
   const files: SetupFiles = {
     record,
-    lookupDirectories: new Set(paths.lookupDirectories),
+    lookupDirectories: new Set(setupLookups.directories),
     envFiles: [
       ...envFiles(server.config.mode, server.config.envDir),
       ...record.storybookEnv,

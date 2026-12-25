@@ -109,9 +109,9 @@ async function lookup(
     : [".tsx", ".ts", ".jsx", ".js", ".css", ".json"];
   for (const root of new Set(roots)) {
     const pkg = path.join(root, name);
-    paths.lookupFiles.add(path.join(pkg, "package.json"));
-    paths.lookupDirectories.add(root);
-    paths.lookupDirectories.add(pkg);
+    paths.lookups.file(path.join(pkg, "package.json"));
+    paths.lookups.directory(root);
+    paths.lookups.directory(pkg);
     const information = await stat(pkg);
     if (information?.isDirectory()) return pkg;
     if (information?.isFile()) return root;

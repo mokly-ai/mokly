@@ -1,13 +1,14 @@
 //! Render generation plans are metadata; rendered documents stay in the cache.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Weak};
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_css::dependencies::DirectoryDependency;
 use mokly_css::types::{OpaqueAsset, StylesheetRoot};
+use mokly_css::watch_inputs::WatchInputs;
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::data::Props;
 use mokly_model::instance_edits::InstanceEdits;
@@ -262,13 +263,9 @@ pub trait RenderGeneration: GeneratedResources {
     }
     /// Consumer PostCSS directory watches, including empty matching sets.
     fn stylesheet_directories(&self) -> &[DirectoryDependency];
-    /// Exact physical CSS resolution probes, including absent candidates.
-    fn stylesheet_resolution_files(&self) -> BTreeSet<String> {
-        BTreeSet::new()
-    }
-    /// Admitting dependency folders for exact physical stylesheet watch candidates.
-    fn stylesheet_resolution_roots(&self) -> BTreeMap<String, PathBuf> {
-        BTreeMap::new()
+    /// Physical CSS lookup inputs, including absent candidates and lookup directories.
+    fn stylesheet_resolution(&self) -> WatchInputs {
+        WatchInputs::default()
     }
     /// All authored files reached by completed documents of this generation.
     fn public_files(&self) -> BTreeSet<String>;

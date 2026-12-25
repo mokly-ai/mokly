@@ -142,6 +142,7 @@ fn preparation_stops_before_the_next_stylesheet_root() {
                 css: "p {}".into(),
                 assets: Default::default(),
                 resolution_files: Default::default(),
+                resolution_directories: Default::default(),
                 resolution_roots: Default::default(),
                 css_module_named_exports: Default::default(),
                 css_modules: Default::default(),

@@ -1,0 +1,59 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
+const active = new AsyncLocalStorage<readonly LookupRecord[]>();
+
+/**
+ * The paths that module lookups probed. A request has one record. A setup and
+ * each module that Vite keeps have their own, because a later request can use
+ * their results without a new lookup.
+ */
+export class LookupRecord {
+  readonly files = new Set<string>();
+  readonly directories = new Set<string>();
+  /** The file candidates that did not exist at the lookup. */
+  readonly absences = new Set<string>();
+  /** The digest, or `null` for no file, of each manifest that decided a lookup. */
+  readonly manifests = new Map<string, string | null>();
+
+  file(file: string): void {
+    for (const { files } of this.targets()) files.add(file);
+  }
+
+  directory(directory: string): void {
+    for (const { directories } of this.targets()) directories.add(directory);
+  }
+
+  absence(file: string): void {
+    for (const { absences } of this.targets()) absences.add(file);
+  }
+
+  /** Record a manifest, and return false when an earlier digest is different. */
+  manifest(file: string, digest: string | null): boolean {
+    const prior = this.manifests.get(file);
+    if (prior !== undefined && prior !== digest) return false;
+    for (const { manifests } of this.targets()) manifests.set(file, digest);
+    return true;
+  }
+
+  /** Add the lookups of `other`, and return a manifest whose digests differ. */
+  merge(other: LookupRecord): string | undefined {
+    for (const file of other.files) this.files.add(file);
+    for (const directory of other.directories) this.directories.add(directory);
+    for (const file of other.absences) this.absences.add(file);
+    for (const [file, digest] of other.manifests) {
+      const prior = this.manifests.get(file);
+      if (prior !== undefined && prior !== digest) return file;
+      this.manifests.set(file, digest);
+    }
+    return undefined;
+  }
+
+  private targets(): readonly LookupRecord[] {
+    return [this, ...(active.getStore() ?? [])];
+  }
+}
+
+/** Also give each lookup of `run` to `record`, which can outlive the request. */
+export function recordLookups<T>(record: LookupRecord, run: () => T): T {
+  return active.run([...(active.getStore() ?? []), record], run);
+}
