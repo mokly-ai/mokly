@@ -167,7 +167,10 @@ async fn a_hosted_refusal_replaces_usage_reused_by_a_rebuild() {
     let reused = rebuild(&harness, &generation);
     assert_eq!(reused.document_keys, old.document_keys);
     assert!(reused.completed.contains_key(DOCUMENT));
-    assert_eq!(reused.documents.usage(DOCUMENT), None);
+    assert_eq!(
+        reused.documents.usage(DOCUMENT),
+        old.documents.usage(DOCUMENT)
+    );
     assert_eq!(usage(&reused), usage(&old));
     assert_home_consumer(&reused);
 

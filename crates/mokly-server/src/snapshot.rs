@@ -125,7 +125,7 @@ pub struct SnapshotInput {
 }
 
 /// Publication factory, consumed through a trait at the CLI composition root.
-#[cfg_attr(test, unimock::unimock(api = SnapshotFactoryMock))]
+#[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = SnapshotFactoryMock))]
 pub trait SnapshotFactory: Send + Sync {
     /// Build one complete publication without rendering any document.
     fn create(
@@ -196,7 +196,13 @@ impl Projector {
             .map(|(route, plan)| (route.clone(), plan.key.0.clone()))
             .collect();
         let mut details = projection::pending_details(&generation.catalogue().model, &index, &keys);
-        let completed = replacement::reuse_usage(&mut details, &index, &document_keys, previous);
+        let completed = replacement::reuse_usage(
+            &mut details,
+            &index,
+            &document_keys,
+            input.documents.as_ref(),
+            previous,
+        );
         let mut recent_details = previous
             .map(|snapshot| snapshot.recent_details.clone())
             .unwrap_or_default();

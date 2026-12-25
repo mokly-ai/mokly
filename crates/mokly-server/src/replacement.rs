@@ -22,6 +22,7 @@ pub(crate) fn reuse_usage(
     details: &mut BTreeMap<String, EntryDetail>,
     index: &CatalogueReadModel,
     keys: &BTreeMap<String, String>,
+    documents: &dyn Documents,
     previous: Option<&Snapshot>,
 ) -> BTreeMap<String, Completion> {
     let mut completed = BTreeMap::new();
@@ -50,7 +51,7 @@ pub(crate) fn reuse_usage(
                 .iter()
                 .find(|old| old.viewport == view.viewport && old.color_scheme == view.color_scheme)
                 && matches!(old.usage, CatalogueUsage::Ready { .. })
-                && !previous.documents.probe_refused(&route)
+                && shares_verdicts(documents, previous.documents.as_ref(), &route)
             {
                 view.usage = old.usage.clone();
                 completed.insert(route, Completion::Ready);
@@ -67,6 +68,19 @@ pub(crate) fn reuse_usage(
         }
     }
     completed
+}
+
+/// Reused usage needs the record that a late probe verdict of the replaced generation
+/// changes. Backends without a host origin have no probe verdicts and no such record.
+fn shares_verdicts(documents: &dyn Documents, previous: &dyn Documents, route: &str) -> bool {
+    match (
+        documents.render_record(route),
+        previous.render_record(route),
+    ) {
+        (Some(record), Some(replaced)) => Arc::ptr_eq(&record, &replaced),
+        (None, None) => true,
+        _ => false,
+    }
 }
 
 pub(crate) fn encode_details(

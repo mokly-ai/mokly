@@ -184,7 +184,13 @@ fn usage_requires_equal_document_keys_and_the_same_catalogue_deployment() {
                 *key = "changed".into();
             }
         }
-        let completed = reuse_usage(&mut details, &origin.index, &keys, Some(&origin));
+        let completed = reuse_usage(
+            &mut details,
+            &origin.index,
+            &keys,
+            origin.documents.as_ref(),
+            Some(&origin),
+        );
         assert_eq!(completed.len(), if changed { 0 } else { keys.len() });
         for (path, detail) in &details {
             assert_eq!(
@@ -209,7 +215,16 @@ fn usage_requires_equal_document_keys_and_the_same_catalogue_deployment() {
         } else {
             index.identity.id = "another-catalogue".into();
         }
-        assert!(reuse_usage(&mut details, &index, &origin.document_keys, Some(&origin)).is_empty());
+        assert!(
+            reuse_usage(
+                &mut details,
+                &index,
+                &origin.document_keys,
+                origin.documents.as_ref(),
+                Some(&origin)
+            )
+            .is_empty()
+        );
         assert_eq!(
             details["screen-0"].views[0].usage,
             pending.details["screen-0"].views[0].usage
@@ -243,6 +258,7 @@ fn pending_or_failed_usage_is_not_recorded_as_a_reused_completion() {
             &mut details,
             &previous.index,
             &previous.document_keys,
+            previous.documents.as_ref(),
             Some(&previous),
         );
         assert_eq!(completed.len(), 1);

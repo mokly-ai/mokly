@@ -120,11 +120,18 @@ usage, also when an earlier render gave it `ready` usage. A render that passes
 the probe after a refusal gives it the usage of its document again, under the
 [on-demand usage rules](./mokly-on-demand.md#startup-and-completeness).
 
-A view is failed while its newest render in the current catalogue failed: in
-the background pass or on a request for its document. A render whose document Serve
-refuses under the [frame probe rules](./mokly-serve-host.md#frame-probe) of a
-host origin is a failed render. A later successful render of the view removes
-it from `failedViews`.
+A render of the replaced catalogue can end after the new catalogue replaces it.
+With a host origin, its probe verdict also counts for the new catalogue, for
+each view whose `ready` usage the new catalogue kept. A refusal then makes that
+view failed, and Serve publishes `unavailable` usage for it. Any other failure
+of the replaced catalogue does not count for the new one.
+
+Apart from that late refusal, a view is failed while its newest render in the
+current catalogue failed: in the background pass or on a request for its
+document. A render whose document Serve refuses under the
+[frame probe rules](./mokly-serve-host.md#frame-probe) of a host origin is a
+failed render. A later successful render of the view removes it from
+`failedViews`.
 
 A reader can treat Serve as settled when no rebuild waits or runs and
 `pendingViews` is empty. After that point, Serve can still publish the usage of
