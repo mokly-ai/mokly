@@ -47,7 +47,7 @@ test("matches graph copies through declaring exports and own data properties", (
     ]);
   }
   bridge.register(left, { handle: "icons.mockup.ts#close" }, "app");
-  assert.deepEqual(bridge.key("ui", right), {
+  assert.deepEqual(bridge.componentKeys("ui", right)[0], {
     module: "icons.ts",
     exportName: "Icons",
     members: ["b", "c"],
@@ -71,13 +71,13 @@ test("keeps values without own paths of at most three properties in their own gr
     { module: "story.ts", values: { Primary: exported } },
   ]);
   bridge.register(four, { handle: "four" }, "app");
-  assert.deepEqual(bridge.key("app", three), {
+  assert.deepEqual(bridge.componentKeys("app", three)[0], {
     module: "story.ts",
     exportName: "Primary",
     members: ["meta", "input", "component"],
   });
-  assert.equal(bridge.key("app", inherited), undefined);
-  assert.equal(bridge.key("app", four), undefined);
+  assert.deepEqual(bridge.componentKeys("app", inherited), []);
+  assert.deepEqual(bridge.componentKeys("app", four), []);
   assert.deepEqual(bridge.get(four, "app"), { handle: "four" });
   assert.equal(bridge.get(four, "ui"), undefined);
 });

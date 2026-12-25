@@ -8,8 +8,9 @@ use mokly_graph::background::{self, Completion};
 use mokly_graph::types::RenderGeneration;
 
 use crate::backend::GraphDocuments;
-use crate::backend_render::{RenderSlot, Renders, background_warnings};
+use crate::backend_render::{Renders, background_warnings};
 use crate::error::Result;
+use crate::render_record::RenderSlot;
 
 /// One completed worker read or its single-use deferred miss.
 #[derive(Debug)]
