@@ -17,7 +17,7 @@ test("a page selects its text with a host key that has no tab, and with a held o
     await page.goto(fixture.host.url);
     await page.waitForFunction(() => Boolean(window.viewerHarness));
     await page.evaluate(() => {
-      window.viewerHarness.start("one", {
+      const host = window.viewerHarness.start("one", {
         cross: true,
         hostKeys: [
           {
@@ -30,6 +30,13 @@ test("a page selects its text with a host key that has no tab, and with a held o
         ],
         responsive: true,
       });
+      // The command leaves focus in the frame, so the held key stays there.
+      let runs = 0;
+      host.props.hostKeys = host.props.hostKeys!.map((key) => ({
+        ...key,
+        run: () => (document.title = `Runs: ${++runs}`),
+      }));
+      host.render();
     });
     const frame = page.locator(canvasFrame("mobile"));
     await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
@@ -74,12 +81,6 @@ test("a page selects its text with a host key that has no tab, and with a held o
           }),
         ],
       };
-      // The command leaves focus in the frame, so the held key stays there.
-      let runs = 0;
-      host.props.hostKeys = host.props.hostKeys!.map((key) => ({
-        ...key,
-        run: () => (document.title = `Runs: ${++runs}`),
-      }));
       host.render();
     });
     await expect(button).toHaveAttribute("data-agent-key", "true");
@@ -90,9 +91,19 @@ test("a page selects its text with a host key that has no tab, and with a held o
     expect(await selected()).toBe("");
     await page.keyboard.down("a");
     await expect.poll(selected).toContain("Frame text");
-    await expect(page).toHaveTitle("Runs: 1");
     await page.keyboard.up("a");
     await page.keyboard.up("Control");
+    // Reports arrive in order, so the sheet opens after the repeat's report.
+    await button.press("Control+Shift+Slash");
+    await expect(sheet).toBeVisible();
+    await expect(page).toHaveTitle("Runs: 1");
+
+    await page.evaluate(() => {
+      const host = window.viewerHarness.get("one");
+      host.props.slots = {};
+      host.render();
+    });
+    await expect(button).toHaveAttribute("data-agent-key", "false");
   } finally {
     await fixture.close();
   }

@@ -102,7 +102,9 @@ export function routeShellKeyDown(
     // keeps its lower matching priority even when the first command is
     // absent, unless that command yields.
     matchedName = key.name;
-    if (!keyAvailable(command, key, singleKeys, actions.offersHostTab)) return;
+    // A frame's list lacks such a key, so a later match acts in both places.
+    if (!keyAvailable(command, key, singleKeys, actions.offersHostTab))
+      continue;
     if (typing && !key.inTextField) return;
     if (event.repeat && !command.repeat) return;
     if (

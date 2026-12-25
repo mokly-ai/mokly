@@ -1,5 +1,8 @@
 import { isActivationKeyName } from "@mokly/frame/internal";
 
+import type { ViewerHostTab } from "../host/types.js";
+
+import { hostTabOf } from "./host_tab.js";
 import { readerActivation } from "./reader_activation.js";
 import { SHELL_KEY_COMMANDS } from "./shell_key_table.js";
 import { keyAvailable, type KeyCommand } from "./shell_keys.js";
@@ -13,7 +16,7 @@ import { keyAvailable, type KeyCommand } from "./shell_keys.js";
 export function shellFrameKeys(
   commands: readonly KeyCommand[],
   singleKeys: boolean,
-  hostTabs: readonly string[] = [],
+  hostTabs: readonly ViewerHostTab[] = [],
 ): readonly string[] {
   const names = new Set<string>();
   const framesRunHostKeys = readerActivation() !== undefined;
@@ -22,8 +25,11 @@ export function shellFrameKeys(
       continue;
     for (const key of command.keys)
       if (
-        keyAvailable(command, key, singleKeys, (tab) =>
-          hostTabs.includes(tab),
+        keyAvailable(
+          command,
+          key,
+          singleKeys,
+          (tab) => hostTabOf(tab, hostTabs) !== undefined,
         ) &&
         !isActivationKeyName(key.name)
       )

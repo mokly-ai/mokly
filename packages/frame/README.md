@@ -108,8 +108,7 @@ mount's `canvasKeys` lists, under the
 [shell keys](../../docs/protocol/mokly-shell-keys.md). A cross-origin mount
 needs a version 10 probe to apply that list in the frame. Call
 `MountedFrame.canvasKeys(keys)` to replace it. The current runtime forwards
-the typed key, key position, modifiers and repeat flag. A repeat keeps its
-default action. A version 10
+the typed key, key position, modifiers and repeat flag. A version 10
 probe also answers a version 9 or 8 `hello`. Those sessions keep fixed values
 for zoom, Escape and search and have no `canvas-keys`. A version 8 session also
 has no `scroll-by`. With
