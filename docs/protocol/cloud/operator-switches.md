@@ -12,20 +12,31 @@ not part of the public contract.
 
 `GET /v1/configuration` has three more required fields:
 
-| Field           | Type                                   | Meaning                                                  |
-| --------------- | -------------------------------------- | -------------------------------------------------------- |
-| `signUps`       | boolean                                | True when a person without an account can make one       |
-| `agentMessages` | boolean                                | True when people can send messages to agents             |
-| `notice`        | `{id: string, text: string}` or `null` | The operator's notice to every signed-in person, or none |
+| Field           | Type                       | Meaning                                                  |
+| --------------- | -------------------------- | -------------------------------------------------------- |
+| `signUps`       | boolean                    | True when a person without an account can make one       |
+| `agentMessages` | boolean                    | True when people can send messages to agents             |
+| `notice`        | `OperatorNotice` or `null` | The operator's notice to every signed-in person, or none |
 
-The schema of `notice` is `OperatorNotice`. Its `id` changes with each new
-notice. Its `text` is plain text of 1 to 280 characters. The app never
-renders it as HTML.
+`OperatorNotice` has four required fields:
+
+| Field         | Type    | Meaning                                                             |
+| ------------- | ------- | ------------------------------------------------------------------- |
+| `id`          | string  | Changes with each new text, not with the color or `dismissible`     |
+| `text`        | string  | Plain text of 1 to 280 characters. The app never renders it as HTML |
+| `color`       | string  | `neutral`, `blue`, `green`, `amber` or `red`                        |
+| `dismissible` | boolean | True when a reader can close the notice                             |
+
+Decision: the operator chooses one of five named colors. Rejected: a free
+color value, because its text could be hard to read in one scheme, and a kind
+of notice, such as an incident, because it does not let the operator choose
+the color.
 
 Only an explicit `false` closes new accounts or pauses agent messages, and
 only a `notice` object shows a notice. An answer from an older API without
 these fields, as during a deploy or after a rollback, changes nothing in
-the app.
+the app. A notice without `color`, or with a color that the app does not know,
+is neutral. Only an explicit `dismissible: false` removes Close.
 
 ## Refusals
 
@@ -64,15 +75,21 @@ refusal of the API is the only word on a switch that the page could not read.
 
 - **Notice.** A bar at the top of every page of a signed-in person, above
   everything, as `app/viewer/branch/notice` draws it: the warning glyph, the
-  text and Close. Its ink is inverted: the text color of the scheme is its
-  surface. On a desktop it is 36px high with its text centred. On a phone its
+  text and Close. The ink of a neutral bar is inverted: the text color of the
+  scheme is its surface. Each other color is a solid fill with its own ink,
+  the same in both schemes, as the
+  [notice colors](./design-tokens-color.md#colors) give them. Decision: the
+  fill does not follow the scheme, so every reader sees the color that the
+  operator chose. On a desktop it is 36px high with its text centred. On a phone its
   text starts at the left and wraps, and the bar is at least 44px high, the
   touch target of Close. In the Mac window the bar keeps clear of the native
   window buttons at either edge. The bar takes its own room and pushes the
   page down. The viewer takes the
   bar's height off its own. Close keeps the notice's `id` in the browser's
   local storage, so the notice stays closed in that browser until a notice
-  with another `id` comes.
+  with another `id` comes. A notice that is not dismissible has no Close, and
+  it shows also in a browser that closed it before. On a phone its bar is as
+  high as its text.
 - **New accounts closed.** Sign up keeps its title and shows "New accounts
   are closed for now." in the place of its form, with "Already have an
   account? Sign in" under the panel, as `app/account/sign-up/closed` draws
