@@ -15,14 +15,10 @@ function plainKey(attribute: JSXAttribute): boolean {
 }
 
 /**
- * Compilers send an element with a key after a spread to `createElement`, past
- * the JSX shim. Turn its keys into spreads at the same place, so that the
- * element reaches the shim, and a later key still wins.
+ * The keys of an element that has one after a spread. Compilers send such an
+ * element to `createElement`, past the JSX shim.
  */
-export function passSpreadKeys(
-  edits: StoryBodyEdits,
-  { attributes }: JSXOpeningElement,
-): void {
+export function spreadKeys({ attributes }: JSXOpeningElement): JSXAttribute[] {
   const keys: JSXAttribute[] = [];
   let spread = false;
   let follows = false;
@@ -33,8 +29,18 @@ export function passSpreadKeys(
       follows ||= spread;
     }
   }
-  if (!follows || !keys.every(plainKey)) return;
-  for (const { name, value } of keys) {
+  return follows && keys.every(plainKey) ? keys : [];
+}
+
+/**
+ * Turn the keys of such an element into spreads at the same place, so that the
+ * element reaches the shim, and a later key still wins.
+ */
+export function passSpreadKeys(
+  edits: StoryBodyEdits,
+  element: JSXOpeningElement,
+): void {
+  for (const { name, value } of spreadKeys(element)) {
     const assign = edits.token("=", name.end!, value!.start!);
     edits.replace(name.start!, name.end!, "{...{key");
     edits.replace(assign.start, assign.end, ":(");

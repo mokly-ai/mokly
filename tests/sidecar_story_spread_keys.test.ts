@@ -168,7 +168,10 @@ for (const vite of [false, true]) {
       });
     await context.test("wrapper", async () => {
       const result = await recorded.screen({ feature: "wrapper" });
-      assert.deepEqual(instances(result), [["wrapper", undefined]]);
+      assert.deepEqual(
+        instances(result),
+        located(screen, [["wrapper-wrapper", "<wrapper.Component"]]),
+      );
     });
   });
 
