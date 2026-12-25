@@ -796,9 +796,11 @@ while the canvas compares. It is also false while no frame is active and in the
 compact layout, and the panes of Side by side share the active key, so both
 stay clear.
 `canvas_input.ts` turns a forwarded `canvas-scroll` into the handle's `panBy`.
-A click on the empty canvas, the shell's Escape command, and a change
-of layout end the active frame, and in the compact layout every frame is
-active. The active frame hears each Escape of the canvas once, and it first
+A click on the empty canvas, the shell's Escape command, a change of
+layout, and a move to another entry end the active frame, and in the compact
+layout every frame is active. The active key is owned state of the routed
+path, through `useOwnedState` of `entry_owner.ts`, so the move drops it in
+the render of the move, and a return by Back finds no active frame. The active frame hears each Escape of the canvas once, and it first
 asks the canvas's `onEscape`, which a workspace gives as its selection's
 `escape`: an Escape that steps the selection up keeps the active frame, and
 one listener decides both, so the step and the active frame never race. An

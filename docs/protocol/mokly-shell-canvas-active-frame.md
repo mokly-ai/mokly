@@ -31,9 +31,11 @@ tab, Inspect, and Changes.
   becomes the active frame.
 - In Changes, both versions of one comparison frame are active together, in
   every compare mode.
-- A click on the empty canvas, Escape, a press in another frame, and a change
-  between the compact and the wide layout end the active frame. An Escape that
-  ends Highlight components or a pick keeps it, as it keeps the selection. An
+- A click on the empty canvas, Escape, a press in another frame, a change
+  between the compact and the wide layout, and a move to another entry end the
+  active frame. A return to the first entry, such as by Back, finds no active
+  frame. A change of the Frames filter keeps it. An Escape that ends
+  Highlight components or a pick keeps it, as it keeps the selection. An
   Escape that steps up the selection also keeps it: a step from an element,
   and a step from a nested component to the component that holds it, under
   the [element selection](./mokly-viewer-element-selection.md#escape-and-hover)
