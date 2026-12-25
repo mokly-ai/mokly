@@ -391,8 +391,9 @@ routes shell and frame keydowns through the same table. It also routes the
 six fixed values from earlier frame probes. `host_keys.ts` checks and adds
 the embedded viewer's host commands. The key matcher and the rules for
 text fields and activation controls come from `@mokly/frame/internal`.
-`shell_frame_keys.ts` derives the frame key list from the current commands
-and the switch. `shell_key_sheet.tsx` holds the
+`shell_frame_keys.ts` derives the frame key list from the current commands,
+the switch and the host's tabs, under the `keyAvailable` rule of
+`shell_keys.ts`, which the router also asks. `shell_key_sheet.tsx` holds the
 [key sheet](../../../../docs/protocol/mokly-shell-key-sheet.md) and the
 Single-key shortcuts switch. The standalone shell stores the switch as
 `mokly:single-key-shortcuts` in the origin's storage. `embedded_key_state.ts`

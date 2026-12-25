@@ -78,6 +78,27 @@ test("a frame receives only the host keys that the host marks, and runs only tho
   assert.deepEqual(ran, ["a"]);
 });
 
+test("a frame keeps a marked host key whose tab the viewer does not offer", async (t) => {
+  const key = { frames: true, run: () => {} };
+  const { mounts } = await renderHostedViewer(
+    t,
+    {
+      defaultSelection,
+      hostKeys: [
+        { ...key, id: "agent", key: "a", label: "Agent", tab: "agent" },
+        { ...key, id: "notes", key: "Ctrl+f", label: "Notes", tab: "notes" },
+      ],
+      slots: { hostTabs: [agentTab] },
+    },
+    "full",
+    () => readerActive(true),
+  );
+  assert.deepEqual(
+    ["a", "Ctrl+f"].map((name) => mounts[0]?.view.canvasKeys?.includes(name)),
+    [true, false],
+  );
+});
+
 test("a marked key from a frame needs a recent reader action, and a key of the shell does not", async (t) => {
   const { browse, frame, ran, send, viewer } = await framedViewer(t);
   frame.focus();

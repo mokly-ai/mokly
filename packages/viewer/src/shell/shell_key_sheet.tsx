@@ -96,6 +96,7 @@ export function ShellKeysProvider({
     () => true,
   );
   const hostKeys = embeddedKeys?.hostKeys ?? NO_HOST_KEYS;
+  const hostTabs = embeddedKeys?.hostTabs;
   const singleKeys = embeddedKeys?.singleKeys ?? keptKeys;
   const setSingleKeys = embeddedKeys?.setSingleKeys ?? preference.write;
   const commands = useMemo(
@@ -103,8 +104,8 @@ export function ShellKeysProvider({
     [embedded, hostKeys],
   );
   const frameKeys = useMemo(
-    () => shellFrameKeys(commands, singleKeys),
-    [commands, singleKeys],
+    () => shellFrameKeys(commands, singleKeys, hostTabs),
+    [commands, hostTabs, singleKeys],
   );
   const [sheetOpen, setSheetOpen] = useState(false);
   const platform = useKeyPlatform();
