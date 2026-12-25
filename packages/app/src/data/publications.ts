@@ -83,18 +83,33 @@ async function* pages<T>(
  * Follow one list's cursor until it is exhausted or the page limit, the cap by
  * default, is reached, in the order the API returned the rows, saying which of
  * the two stopped it. A read that must see the whole list passes `Infinity`.
+ *
+ * The lists are live, so a row can move from a page already read to a later
+ * one. `keyOf` names a row by a value that no two rows of the list share, and
+ * a row read twice is kept once: its later copy, at the place of its first. So
+ * the first branch read stays first, which a project address takes as the
+ * default.
  */
-export async function followPages<T>(
+export async function followKeyedPages<T>(
+  read: (cursor?: string) => Promise<Page<T>>,
+  keyOf: (row: T) => string | number,
+  limit = referencePageLimit,
+): Promise<PagedItems<T>> {
+  const rows = new Map<string | number, T>();
+  let truncated = false;
+  for await (const page of pages(read, limit)) {
+    for (const row of page.items) rows.set(keyOf(row), row);
+    truncated = page.nextCursor !== null;
+  }
+  return { items: [...rows.values()], truncated };
+}
+
+/** `followKeyedPages` for a list whose rows carry their key as their `id`. */
+export function followPages<T extends { id: string }>(
   read: (cursor?: string) => Promise<Page<T>>,
   limit = referencePageLimit,
 ): Promise<PagedItems<T>> {
-  const items: T[] = [];
-  let truncated = false;
-  for await (const page of pages(read, limit)) {
-    items.push(...page.items);
-    truncated = page.nextCursor !== null;
-  }
-  return { items, truncated };
+  return followKeyedPages(read, (row) => row.id, limit);
 }
 
 /** One page of branches, the repository default first, then name ascending. */
@@ -112,7 +127,10 @@ export function listBranches(
 
 /** Every branch of the project, to the last page or to the cap. */
 export function everyBranch(projectId: string): Promise<PagedItems<Branch>> {
-  return followPages((cursor) => listBranches(projectId, cursor));
+  return followKeyedPages(
+    (cursor) => listBranches(projectId, cursor),
+    (branch) => branch.name,
+  );
 }
 
 /** One page of pull requests of the bound repository, open and newest first. */
@@ -132,7 +150,10 @@ export function listPullRequests(
 export function everyPullRequest(
   projectId: string,
 ): Promise<PagedItems<PullRequest>> {
-  return followPages((cursor) => listPullRequests(projectId, cursor));
+  return followKeyedPages(
+    (cursor) => listPullRequests(projectId, cursor),
+    (pullRequest) => pullRequest.number,
+  );
 }
 
 /** The page reads shared by alias resolution and the latest-publication poll. */
@@ -232,13 +253,18 @@ export function listScreens(
   projectId: string,
   publicationId: string,
 ): Promise<PagedItems<Screen>> {
-  return followPages((cursor) =>
-    expectBody((id) =>
-      api.GET("/v1/projects/{projectId}/publications/{publicationId}/screens", {
-        params: { path: { projectId, publicationId }, query: { cursor } },
-        headers: correlationHeader(id),
-      }),
-    ),
+  return followKeyedPages(
+    (cursor) =>
+      expectBody((id) =>
+        api.GET(
+          "/v1/projects/{projectId}/publications/{publicationId}/screens",
+          {
+            params: { path: { projectId, publicationId }, query: { cursor } },
+            headers: correlationHeader(id),
+          },
+        ),
+      ),
+    (screen) => screen.path,
   );
 }
 

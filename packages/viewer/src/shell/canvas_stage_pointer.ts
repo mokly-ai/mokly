@@ -12,6 +12,7 @@ import {
   type Point,
   type StageLayout,
 } from "./canvas_stage_geometry.js";
+import { framePartHolds } from "./component_geometry.js";
 import type {
   FramePointerEvent,
   ShellFrameRegistry,
@@ -121,9 +122,9 @@ function stagePointer(
     const area = participating.find(
       ({ session }) => session.element === hover.element,
     );
-    // A page that holds a drag still reports a pointer past its frame's edge.
-    const box = hover.element.getBoundingClientRect();
-    if (area && pointInArea(hover.point, box)) {
+    // A page that holds a drag still reports a pointer past the part of its
+    // frame that shows, which can end before the iframe's own box.
+    if (area && framePartHolds(hover.element, hover.point)) {
       const { sample } = hover;
       // The host hears entry before the document's first report at that point.
       if (!sample) return undefined;

@@ -101,10 +101,13 @@ history, including that an unavailable current-only screen list means unknown
 membership, never an empty catalogue.
 
 The switcher and Share follow API cursors in returned order through at most
-20 pages of 50 rows: 1,000 rows per list. Share uses all loaded screen items
-for its choices and screen-link validation. When a capped list does not
-contain the selected screen, Share keeps the publication-level link and leaves
-viewer selection unchanged. It adds no visible notice or new UI state.
+20 pages of 50 rows: 1,000 rows per list. A row that moves to a later page
+during the read is listed once, at its first place with its later state.
+Decision: the first place, because a project address takes the first branch as
+the default. Share uses all loaded screen items for its choices and screen-link
+validation. When a capped list does not contain the selected screen, Share
+keeps the publication-level link and leaves viewer selection unchanged. It adds
+no visible notice or new UI state.
 
 A failed publication opens as its own details, never as an absent catalogue:
 one heading naming the branch and one sentence of recovery chosen from the
