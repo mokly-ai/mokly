@@ -101,10 +101,19 @@ for (const vite of [false, true])
       const [, call] = /data-call="([^"]*)"/u.exec(withoutUsageMarkers(html))!;
       const [props, key, isStatic, site] = JSON.parse(
         call!.replaceAll("&quot;", '"'),
-      ) as [object, unknown, boolean, { fileName: string }];
+      ) as [
+        object,
+        unknown,
+        boolean,
+        { fileName: string; lineNumber: number; columnNumber: number },
+      ];
       assert.deepEqual(
         [props, key, isStatic],
         [{ title: "t", key: "spread", children: "HTML" }, null, false],
       );
-      if (!vite) assert.equal(site.fileName, screenFile);
+      assert.ok(site.fileName.endsWith(screenFile));
+      assert.deepEqual(
+        { line: site.lineNumber, column: site.columnNumber },
+        at('<b title="t"'),
+      );
     });

@@ -1538,8 +1538,9 @@ stories entry, under the
 Both compile paths apply the story body transform only when the catalogue has
 stories files. Without stories files, `transformSpreadKeys` edits only the
 modules that put the `key` of a component after a spread. In every catalogue,
-the imports of installed JSX runtimes other than React's go through the JSX
-shims, which give each `defineComponent` wrapper its key and its location.
+an import of an installed JSX runtime other than React's by a repository module
+goes through a JSX shim. The shim gives each `defineComponent` wrapper its key,
+and its location in development JSX.
 
 - [`src/sidecar/source-transform.ts`](./source-transform.ts) selects the
   transform of a repository module: `transformStoryBodies` with stories files,
