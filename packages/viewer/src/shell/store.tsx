@@ -159,10 +159,10 @@ function ShellStoreContents({
     state,
     stateRef,
   });
-  useLayoutEffect(
-    () => onRouteChange?.(state.route),
-    [onRouteChange, state.route],
-  );
+  useLayoutEffect(() => {
+    onRouteChange?.(state.route);
+    return () => onRouteChange?.(undefined);
+  }, [onRouteChange, state.route]);
   const activeCatalogue = data.snapshot.catalogue;
   const model = activeCatalogue.publicModel;
   const { screenPath, snapshotId } = state.selection;

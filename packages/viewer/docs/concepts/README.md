@@ -39,8 +39,10 @@ mismatch.
 
 An index object, detail function, or frame adapter changes by identity. A URL
 or Serve origin changes by value. The viewer keeps the shell while a new
-source loads, or if that load fails. When a new source installs, the viewer
-keeps the panel, selection and prop edits, and stops the old pick.
+source loads. When it installs, the viewer keeps the panel, selection and prop
+edits, and stops the old pick. When a load fails, the failure state with Try
+again replaces the catalogue. A live source with `liveStart` keeps the shown
+stage instead, and `onSourceChange` reports `retained`.
 
 You can replace `transport` without remounting the viewer. The viewer keeps
 its state and accepted documents. Each later read uses the current transport.

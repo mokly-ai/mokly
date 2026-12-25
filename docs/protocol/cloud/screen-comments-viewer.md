@@ -28,20 +28,15 @@ The comments are a [host tab](../mokly-viewer-api.md#host-tab) of the viewer's
 right panel, named Comments. It stands after Changes and before the [Agent
 tab](./viewer-chrome-agent.md#the-agent-tab). The bars hold no control for
 comments, and `sidePanel` stays empty. The tab shows where the stage names the
-commit of its screens: on the stored screens of a commit and on the live
-screens of a view sandbox, because a thread needs a commit. The one exception
-is the own address of an agent branch, its branch address with no commit. Its
-stage has no tab, also while it shows stored screens, its own or its start
-branch's. An address at one commit of an agent branch shows the tab. Decision:
-the agent stage has no tab over its stored screens, rather than a tab while
-they show, because that stage changes between live and stored screens as its
-sandbox starts and stops, so the tab would come and go and an unsent draft
-would lose its scope. The tab lists and starts the threads of the reference
-that the address names.
+commit of its screens, on stored screens and on the live screens of a view
+sandbox, because a thread needs a commit. The own address of an agent branch,
+with no commit, has no tab, also over stored screens. Decision: that stage
+changes between live and stored screens, so a tab would come and go and an
+unsent draft would lose its scope. The tab holds the threads of the address's
+reference.
 
-The tab holds [the list](#the-list) or, in its place, one [open
-thread](#the-open-thread). In the compact layout, the viewer's panel sheet
-holds the tab, as it holds each tab.
+The tab holds [the list](#the-list) or one [open thread](#the-open-thread). In
+the compact layout, the viewer's panel sheet holds it, as it holds each tab.
 
 The pins show while the tab is current. In the compact layout, they show also
 while the sheet is closed. Another tab hides them. A change of the tab keeps the
@@ -230,15 +225,15 @@ until the reader saves or cancels it, also over a visit to the list.
 A resolve, a reopen or a delete that conflicts shows the thread as it now is,
 and does not write again.
 
-The draft and its picked part follow the reader, project, reference, commit
-and screen, across stored and live delivery. Leaving a thread keeps its draft. When the reader
-changes the screen or the commit while a draft is unsent, also with Go to
-or Follow of another reader, the app first asks "Discard this draft?" above the composer, with Keep writing and Discard.
-Discard drops the draft and makes the change. Keep writing keeps the draft, the
-screen and the commit. Back and Forward ask the same question, and the
-browser's own prompt covers a reload, as [Web product
-shell](./web-product-shell.md#settings) says for each draft. A changed text of
-an edit is a draft too, also when the reader emptied it.
+The draft and its picked part follow the reader, project, reference, commit and
+screen, across stored and live delivery. Leaving a thread keeps its draft. When
+the reader changes the screen or the commit while a draft is unsent, also with
+Go to or Follow of another reader, the app first asks "Discard this draft?"
+above the composer, with Keep writing and Discard. Discard drops the draft and
+makes the change. Keep writing keeps the draft, the screen and the commit. Back
+and Forward ask the same question, and the browser's own prompt covers a reload,
+as [Web product shell](./web-product-shell.md#settings) says for each draft. A
+changed text of an edit is a draft too, also when the reader emptied it.
 
 ## Keyboard And Names
 

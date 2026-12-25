@@ -17,13 +17,15 @@ export function useSourceFailure({
   callbacks: { current: ViewerEvents };
   failure: { cause: unknown } | undefined;
   invalidMode: boolean;
-  key: object;
+  key: object | undefined;
   retained: boolean;
   retry(): void;
 }) {
-  const reported = useRef<{ key: object; cause: unknown; invalid: boolean }>(
-    undefined,
-  );
+  const reported = useRef<{
+    key: object | undefined;
+    cause: unknown;
+    invalid: boolean;
+  }>(undefined);
   const version =
     failure?.cause instanceof MoklyVersionError ? failure.cause : undefined;
   useEffect(() => {
@@ -34,7 +36,8 @@ export function useSourceFailure({
     const cause = failure?.cause;
     const last = reported.current;
     if (
-      last?.key === key &&
+      last &&
+      last.key === key &&
       last.cause === cause &&
       last.invalid === invalidMode
     )

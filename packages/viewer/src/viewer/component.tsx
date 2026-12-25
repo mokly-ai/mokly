@@ -174,11 +174,10 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
     renderFailure && renderFailure.source === shownSource
       ? renderFailure
       : undefined;
-  const failure = cannotRender ?? source.error ?? handoffError ?? shownVersion;
+  const failure = source.error ?? cannotRender ?? handoffError ?? shownVersion;
   const hasFallback = liveSource !== undefined && props.liveStart !== undefined;
   const failed =
-    cannotRender ||
-    (failure && (!shown || (!hasFallback && (shownVersion || source.resume))));
+    cannotRender || (failure !== undefined && (!shown || !hasFallback));
   shownRef.current = shownSource;
   const replaced = useCallback(
     () => shownRef.current !== shownSource,
@@ -201,7 +200,7 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
     callbacks,
     failure,
     invalidMode,
-    key: source.key,
+    key: cannotRender && failure === cannotRender ? shownSource : source.key,
     retained: shown !== undefined && !failed,
     retry: source.retry,
   });

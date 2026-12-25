@@ -82,7 +82,10 @@ A mounted viewer keeps this shell state:
 A source change (index object identity, URL value, object base origin,
 live source origin, or `detail` function identity) or an adapter change keeps
 the shell tree and its state. Until the candidate installs, the old source
-and its active pick stay. An install cancels stale loads, picks and frame
+and its active pick stay. A candidate that fails keeps them only when it is a
+live source with [`liveStart`](./mokly-viewer-live.md#live-start-over-a-stored-source),
+because that host holds the edit and offers `Try again` in Props. Each other
+failure shows the failure state with Try again. An install cancels stale loads, picks and frame
 sessions. A selection that the
 new index does not hold keeps the shell, which shows the item as not found,
 in place of the unavailable state of the whole viewer. Decision: one store across
