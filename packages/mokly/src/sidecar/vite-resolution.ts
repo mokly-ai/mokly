@@ -12,7 +12,8 @@ import { LookupRecord, recordLookups } from "./resolution-lookups.js";
 import { bareSpecifier } from "./specifier.js";
 import { ViteConfiguredTargets } from "./vite-configured-targets.js";
 import {
-  recordVitePath,
+  recordViteImport,
+  recordVitePackage,
   viteLookupImporters,
   viteExistingImporter,
   viteKeepsResult,
@@ -129,8 +130,7 @@ export class ViteLookup {
       )
         continue;
       if (file && selected) {
-        if (!bareSpecifier(target))
-          await recordVitePath(this, target, candidates.importers[0]!, file);
+        await recordViteImport(this, target, candidates.importers[0]!, file);
         const confined = await this.resolveFile(
           file,
           target,
@@ -230,6 +230,7 @@ export class ViteLookup {
         if (!file) continue;
         const real = () => realpathSync(file);
         if (!viteKeepsResult(this.paths, candidates, index, real)) continue;
+        recordVitePackage(this, target, candidates.importers[0]!, file);
         return {
           resolved: { id: file, external: true },
           importer: anchor,

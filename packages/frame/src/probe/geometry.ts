@@ -2,7 +2,7 @@ import type { Box } from "../frame_adapter.js";
 
 import { boundedPixel, nodeClipper, viewport } from "./clipping.js";
 import { combineEdges, edges, type Edges } from "./edges.js";
-import { cutPieces, outermost, visible } from "./pieces.js";
+import { cutPieces, inside, outermost, visible } from "./pieces.js";
 export const hasText = (text: Text): boolean => /[^\t\n\f\r ]/.test(text.data);
 export const nodeRects = (doc: Document, node: Node): DOMRectList => {
   if (node.nodeType === 1) return (node as Element).getClientRects();
@@ -58,7 +58,13 @@ const clippedGeometry = (doc: Document) => {
   };
   const hits = new Map<Edges, Map<number, boolean>>();
   const stacks = new Map<string, readonly Element[]>();
-  const covers = (node: Node, box: Edges, index: number, cut: Edges) => {
+  const covers = (
+    node: Node,
+    box: Edges,
+    index: number,
+    cut: Edges,
+    pieces: readonly Edges[],
+  ) => {
     const known = hits.get(box) ?? new Map<number, boolean>();
     hits.set(box, known);
     let hit = known.get(index);
@@ -68,7 +74,13 @@ const clippedGeometry = (doc: Document) => {
     const y = (cut[1] + cut[3]) / 2;
     const point = `${x},${y}`;
     let stack = stacks.get(point);
-    if (!stack) stacks.set(point, (stack = doc.elementsFromPoint(x, y)));
+    if (!stack) {
+      // A new hit stack costs the most here, so only a cut that can remove a
+      // part reads one. The parts depend on the range, so no answer is kept.
+      if (!pieces.some((piece) => visible(combineEdges(piece, cut))))
+        return false;
+      stacks.set(point, (stack = doc.elementsFromPoint(x, y)));
+    }
 
     const cover = occluders[index]![0];
     hit = false;
@@ -82,12 +94,18 @@ const clippedGeometry = (doc: Document) => {
     known.set(index, hit);
     return hit;
   };
+  // `merge` leaves out each box that an early part of the result holds. No part
+  // of such a box is outermost, so its covers need no search. The bound keeps
+  // the check cheap in a range with thousands of parts.
   return (
     node: Node,
     outside: (candidate: Element) => boolean,
     result: Edges[],
+    merge?: boolean,
   ) => {
     for (const box of boxesOf(node)) {
+      if (merge && result.slice(0, 64).some((part) => inside(box, part)))
+        continue;
       const near = new Set<number>();
       span(box, (cell) => cell.forEach((index) => near.add(index)));
       let pieces = [box];
@@ -96,7 +114,7 @@ const clippedGeometry = (doc: Document) => {
         const overlap = combineEdges(box, rect);
         if (!visible(overlap) || !outside(candidate)) continue;
         const cut = combineEdges(overlap, clipOf(candidate));
-        if (visible(cut) && covers(node, box, index, cut))
+        if (visible(cut) && covers(node, box, index, cut, pieces))
           pieces = cutPieces(pieces, cut);
       }
       result.push(...pieces);
@@ -147,7 +165,8 @@ export const geometry = (doc: Document) => {
         membership.set(candidate, (away = !range.intersectsNode(candidate)));
       return away;
     };
-    for (const node of rangeNodes(doc, range)) measure(node, outside, result);
+    for (const node of rangeNodes(doc, range))
+      measure(node, outside, result, true);
     return outermost(result).map(boxFromEdges);
   };
 };

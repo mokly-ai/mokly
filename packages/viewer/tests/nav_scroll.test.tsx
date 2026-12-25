@@ -19,6 +19,10 @@ import { baseModel, initialState } from "./disclosure_evidence_fixture.js";
 
 const FOLDER = "folder:specs:product";
 
+/** The folder row's place, and the offset where the reader left the catalogue. */
+const FOLDER_TOP = 50;
+const READER = 1000;
+
 const SECTIONS: readonly NavigationSection[] = [
   {
     id: "specs",
@@ -43,8 +47,8 @@ const SECTIONS: readonly NavigationSection[] = [
 ];
 
 interface CatalogueProps {
-  /** The current row's name. Another name gives the row another element. */
-  row: string;
+  /** The current row's place. Another place gives the row another element. */
+  row: number;
   shown: boolean;
   state: ShellState;
 }
@@ -56,25 +60,15 @@ function Catalogue({ row, shown, state }: CatalogueProps) {
     SECTIONS,
   );
   return (
-    <div hidden={!shown} ref={scrollRef}>
-      <summary data-row="folder" ref={summaryRef(FOLDER)} />
-      <a data-row={row} href="/" key={row} ref={currentRowRef} />
+    <div data-catalogue="" hidden={!shown} ref={scrollRef}>
+      <summary data-top={FOLDER_TOP} ref={summaryRef(FOLDER)} />
+      <a data-top={row} href="/" key={row} ref={currentRowRef} />
     </div>
   );
 }
 
-/**
- * Give each element that shows a height, and observe sizes, which happy-dom
- * does not do. The returned function reports each observed element.
- */
+/** Observe sizes. The returned function reports each observed element. */
 function observeSizes(t: TestContext): () => void {
-  t.mock.getter(
-    HTMLElement.prototype,
-    "clientHeight",
-    function (this: HTMLElement) {
-      return this.closest("[hidden]") ? 0 : 50;
-    },
-  );
   const observing = new Set<() => void>();
   const saved = globalThis.ResizeObserver;
   t.after(() => {
@@ -98,33 +92,70 @@ function observeSizes(t: TestContext): () => void {
   };
 }
 
-test("a new route's row waits while the catalogue hides, and a folder reveal takes its place", (t) => {
-  registerDom(t);
-  const reportSizes = observeSizes(t);
-  const scrolled: (string | undefined)[] = [];
-  t.mock.method(
+/**
+ * Lay the catalogue out, which happy-dom does not do: a view 50px high, and
+ * rows 20px high at their places. An element that hides, or that left the
+ * page, has no box.
+ */
+function layOut(t: TestContext): void {
+  const boxless = (element: Element) =>
+    !element.isConnected || element.closest("[hidden]") !== null;
+  t.mock.getter(
     HTMLElement.prototype,
-    "scrollIntoView",
+    "clientHeight",
     function (this: HTMLElement) {
-      scrolled.push(this.dataset["row"]);
+      return boxless(this) ? 0 : 50;
     },
   );
+  t.mock.method(
+    HTMLElement.prototype,
+    "getBoundingClientRect",
+    function (this: HTMLElement) {
+      if (boxless(this)) return new DOMRect();
+      const place = this.dataset["top"];
+      if (place === undefined) return new DOMRect(0, 0, 100, 50);
+      const top = Number(place) - this.parentElement!.scrollTop;
+      return new DOMRect(0, top, 100, 20);
+    },
+  );
+}
+
+test("a new route's row waits while the catalogue hides, and a folder reveal takes its place", (t) => {
+  registerDom(t);
+  layOut(t);
+  const reportSizes = observeSizes(t);
   let state = initialState(baseModel(), "/");
-  let row = "home";
+  let row = 100;
   const view = render(<Catalogue row={row} shown state={state} />);
+  const writes: number[] = [];
+  let offset = 0;
+  Object.defineProperty(
+    view.container.querySelector("[data-catalogue]"),
+    "scrollTop",
+    {
+      get: () => offset,
+      set: (top: number) => {
+        offset = top;
+        writes.push(top);
+      },
+    },
+  );
+  // Each step starts with the catalogue at the reader's place below every
+  // row, so a scroll to a row brings its top to the top of the view.
   const step = (
     name: string,
     shown: boolean,
     change: Partial<ShellState>,
-    expected: readonly string[],
+    expected: readonly number[],
   ) => {
-    scrolled.length = 0;
+    offset = READER;
+    writes.length = 0;
     state = { ...state, ...change };
     view.rerender(<Catalogue row={row} shown={shown} state={state} />);
     reportSizes();
-    assert.deepEqual(scrolled, expected, name);
+    assert.deepEqual(writes, expected, name);
   };
-  const route = (next: string) => {
+  const route = (next: number) => {
     row = next;
     return { routeInstallation: state.routeInstallation + 1 };
   };
@@ -132,16 +163,16 @@ test("a new route's row waits while the catalogue hides, and a folder reveal tak
     revealedFolder: { key: FOLDER, selection: state.selection },
   });
 
-  step("a route while the catalogue shows", true, route("first"), ["first"]);
-  step("a route while the catalogue hides", false, route("second"), []);
-  step("a later route while the catalogue hides", false, route("third"), []);
-  row = "third, published again";
+  step("a route while the catalogue shows", true, route(200), [200]);
+  step("a route while the catalogue hides", false, route(300), []);
+  step("a later route while the catalogue hides", false, route(400), []);
+  row = 500;
   step("a publication replaces the row's element", false, {}, []);
-  step("the catalogue shows", true, {}, [row]);
+  step("the catalogue shows", true, {}, [500]);
   step("the catalogue hides", false, {}, []);
   step("the catalogue shows again", true, {}, []);
-  step("another route while the catalogue hides", false, route("fourth"), []);
-  step("a folder reveal shows the catalogue", true, reveal(), ["folder"]);
+  step("another route while the catalogue hides", false, route(600), []);
+  step("a folder reveal shows the catalogue", true, reveal(), [FOLDER_TOP]);
   step("the catalogue hides after the reveal", false, {}, []);
   step("the catalogue shows after the reveal", true, {}, []);
   view.unmount();

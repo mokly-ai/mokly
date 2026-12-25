@@ -96,6 +96,11 @@ export class ViteContexts {
     return opened;
   }
 
+  /** Whether a lookup found a public file that a kept setup does not list. */
+  get stalePublicFiles(): boolean {
+    return [...this.contexts.values()].some(({ css }) => css.stalePublicFiles);
+  }
+
   context(setup: ViteGraphSetup): ViteContext {
     let context = this.contexts.get(setup.key);
     if (!context)
