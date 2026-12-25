@@ -184,3 +184,28 @@ test("a send that the spent pool refuses writes the spent fact into the project 
   assert.deepEqual(facts, [spent]);
   assert.equal(result.current.text(draft), "Make the hero primary");
 });
+
+test("the unsent rest of a retry stays with its session while the reader sends from another place", async (t) => {
+  const { result } = agentTab(
+    t,
+    Response.json(agentMessage(2), { status: 201 }),
+    refusal(400, "agent-messages-paused", undefined),
+    Response.json(agentSession({ id: "new" }), { status: 201 }),
+  );
+  const own = agentSession({ id: "own" });
+  const messages = ["First", "Second", "Third"].map((body) => ({
+    body,
+    context: undefined,
+  }));
+  await act(async () => {
+    result.current.sendAgain(own, messages);
+    await setImmediate();
+    await setImmediate();
+  });
+  assert.deepEqual(result.current.rest(own), messages.slice(1));
+  act(() => result.current.setText(draft, "Check the footer"));
+  await sendDraft(result);
+  assert.equal(result.current.text(draft), "", "the draft went");
+  assert.deepEqual(result.current.rest(own), messages.slice(1));
+  assert.equal(result.current.rest(agentSession({ id: "new" })), undefined);
+});

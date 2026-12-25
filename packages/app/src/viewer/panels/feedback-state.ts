@@ -71,14 +71,17 @@ export interface FeedbackState {
   refused: boolean;
   write: Write;
   send: () => void;
+  /** Close the dialog, after which a running send says its end in a toast. */
+  close: () => void;
 }
 
 /**
- * The state of the Send feedback dialog. `onSent` closes the dialog. A reader
- * can close it while the send runs, so its end is said in a toast, and it
- * closes nothing then.
+ * The state of the Send feedback dialog. A reader can close it while the send
+ * runs, so its end is said in a toast, and it closes nothing then. The dialog
+ * stays mounted for a moment after `onClose`, until the browser has gone back
+ * in its history, so the close itself counts as its end.
  */
-export function useFeedback(onSent: () => void): FeedbackState {
+export function useFeedback(onClose: () => void): FeedbackState {
   const [message, setMessage] = useState("");
   const [files, setFiles] = useState<readonly FeedbackFile[]>([]);
   const nextKey = useRef(0);
@@ -90,6 +93,10 @@ export function useFeedback(onSent: () => void): FeedbackState {
       shown.current = false;
     };
   }, []);
+  const close = () => {
+    shown.current = false;
+    onClose();
+  };
 
   const attach = useCallback((added: readonly File[]) => {
     if (added.length === 0) return;
@@ -129,7 +136,7 @@ export function useFeedback(onSent: () => void): FeedbackState {
   // dialog still reads holds Send, but it ends no wait of the daily limit.
   const write = useWrite(() => {
     toast({ title: feedbackCopy.sent, tone: "success", variant: "solid" });
-    if (shown.current) onSent();
+    if (shown.current) close();
   }, text !== "");
   const send = () =>
     void write.run(async () => {
@@ -158,5 +165,6 @@ export function useFeedback(onSent: () => void): FeedbackState {
     refused: !sendable,
     write,
     send,
+    close,
   };
 }

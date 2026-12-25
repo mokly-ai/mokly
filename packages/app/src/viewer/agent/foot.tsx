@@ -92,16 +92,19 @@ function OwnComposer({
     (own !== undefined &&
       own.reason !== "unrecognized" &&
       !nonRetryable.has(own.reason));
+  // A retry of a failed turn that a refusal stopped goes on here, also once
+  // the notice or the pause that stopped it is over: Try again sends the
+  // refused message and those after it, not the field's text.
+  const again =
+    session && (shown === undefined || retryable)
+      ? tab.rest(session)
+      : undefined;
   const label = writeLabel(
     { pending: send.pending, error: shown, answered: !retryable },
-    composerCopy.send,
+    again ? composerCopy.retry : composerCopy.send,
     composerCopy.sending,
     composerCopy.retry,
   );
-  // A refused send of a failed turn's messages stands here too, and Try
-  // again sends the refused message and those after it, not the field's text.
-  const again =
-    session && shown !== undefined && retryable ? tab.again : undefined;
   // Only the starter's own session gives credit facts, and a draft has none.
   const credit = session?.credits ? creditLine(session.credits) : undefined;
   const lines = composerLines({
