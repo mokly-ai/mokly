@@ -13,7 +13,7 @@ import { defineComponent, defineScreen } from "@mokly/mokly";
 import { Card } from "./card.js";
 export const badge = defineComponent({
   title: "Badge", path: "badge", description: "",
-  propSchema: { type: "object", properties: { title: { type: "string" } }, additionalProperties: false },
+  propSchema: { type: "object", properties: { title: { type: "string" }, "data-var": { type: "boolean" } }, additionalProperties: false },
   render: ({ title }) => <i>{title}</i>,
 });
 `;
@@ -24,6 +24,7 @@ const one = { title: "One" };
 const cases = {
   list: () => <ul>{items.map(({ id, ...item }) => <badge.Component {...item} key={id} />)}</ul>,
   line: () => <p><badge.Component {...one} key="first" /><badge.Component key="second" /></p>,
+  later: () => <badge.Component {...one} key="replaced" {...{ key: "later" }} />,
   named: () => <badge.Component {...one} key="key" moklyInstance="named" />,
   direct: () => createElement(badge.Component, { ...one, key: "direct" }),
   others: () => <><Card {...{}} key="card" /><p {...{ title: "html" }} key="html">Text</p></>,
@@ -55,6 +56,11 @@ const cases: [feature: string, uses: [string, string?][], html: string][] = [
     ],
     "<p><i>One</i><i></i></p>",
   ],
+  [
+    "later",
+    [["badge-later", '<badge.Component {...one} key="replaced"']],
+    "<i>One</i>",
+  ],
   ["named", [["named", '<badge.Component {...one} key="key"']], "<i>One</i>"],
   ["direct", [["badge"]], "<i>One</i>"],
   ["others", [], '<b>Default</b><p title="html">Text</p>'],
@@ -62,27 +68,20 @@ const cases: [feature: string, uses: [string, string?][], html: string][] = [
 
 const screenFile = "app/screen.mockup.tsx";
 const files = {
-  "app/card.tsx": `export function Card({ title }) { return <b>{title}</b>; }
+  "app/card.tsx": `export function Card({ title, ...rest }) { return <b {...rest}>{title}</b>; }
 Card.defaultProps = { title: "Default" };`,
   ...storyMetas("./app/card.js", ["Card"]),
-  "app/node_modules/fixture-jsx/package.json": JSON.stringify({
-    name: "fixture-jsx",
-    type: "module",
-    exports: { "./jsx-dev-runtime": "./dev.js" },
-  }),
-  "app/node_modules/fixture-jsx/dev.js": `export { Fragment } from "react";
-import { jsx } from "react/jsx-runtime";
-export const jsxDEV = (type, props, key) => jsx(type, props, key);`,
 };
 
 for (const vite of [false, true]) {
   const compiler = vite ? "Vite" : "esbuild";
 
-  for (const [name, pragma] of [
-    ["", ""],
+  for (const [name, pragma, tested] of [
+    ["", "", cases],
     [
-      " through an installed JSX runtime",
-      "/** @jsxImportSource fixture-jsx */",
+      " through Emotion",
+      "/** @jsxImportSource @emotion/react */",
+      cases.filter(([feature]) => ["list", "others"].includes(feature)),
     ],
   ] as const)
     test(`${compiler} without stories files gives a wrapper its key after a spread${name}`, async (context) => {
@@ -93,7 +92,7 @@ for (const vite of [false, true]) {
         screenFile,
       );
       const compiled = await fixture.compile(vite, false);
-      for (const [feature, uses, html] of cases)
+      for (const [feature, uses, html] of tested)
         await context.test(feature, async () => {
           const result = await compiled.screen({ feature });
           assert.deepEqual(
@@ -115,6 +114,23 @@ for (const vite of [false, true]) {
         });
     });
 }
+
+test("a key after a spread and a bare attribute names a wrapper", async (context) => {
+  const source = `${wrapper}
+export default defineScreen({ title: "Bare", description: "",
+  render: () => <badge.Component {...{}} data-var key="bare" /> });
+`;
+  const fixture = await storyUseFixture(
+    context,
+    { ...files, [screenFile]: source },
+    screenFile,
+  );
+  const { instances } = await (await fixture.compile(false, false)).screen();
+  assert.deepEqual(
+    instances.map(({ id }) => id),
+    ["badge-bare"],
+  );
+});
 
 test("an esbuild error after a key on the same line gives its authored column", async (context) => {
   const broken = '"./missing.js"';

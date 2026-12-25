@@ -57,11 +57,11 @@ function exportedComponents({ body }: Program): Set<string> {
 /** Compile definition-site hooks while leaving the original component bindings in place. */
 export function transformStoryBodies(
   source: string,
-  file: string,
   form: ModuleForm,
 ): EditedModule | undefined {
   const ast = parseModule(source, form);
   if (!ast) return;
+  const { file } = form;
   const { program } = ast;
   const names = exportedComponents(program);
   const include = (name: string) => componentName(name) || names.has(name);
@@ -219,7 +219,7 @@ export function transformStoryBodies(
   }
   if (!edits.changed) return;
   const captureBindings = captures.length ? `let ${captures.join(",")};` : "";
-  return registeredEdits(source, edits, program, file, form, {
+  return registeredEdits(source, edits, program, form, {
     helper,
     before: captureBindings,
     after: declarations.join(""),

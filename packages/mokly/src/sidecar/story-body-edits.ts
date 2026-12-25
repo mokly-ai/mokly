@@ -21,16 +21,19 @@ export interface EditedModule {
   edits: readonly Edit[];
 }
 
-/** The authored form of a 1-based compiled line and a 0-based column in UTF-8 bytes. */
+/** The authored form of a 0-based column in UTF-8 bytes, on a 1-based compiled line. */
 export function authoredColumn(
   source: string,
   edits: readonly Edit[],
   line: number,
   column: number,
 ): number {
+  const ends = source.matchAll(/\r\n|[\n\r\u2028\u2029]/gu);
   let from = 0;
-  for (let index = 1; index < line; index++)
-    from = source.indexOf("\n", from) + 1;
+  for (let index = 1; index < line; index++) {
+    const end = ends.next().value;
+    if (end) from = end.index + end[0].length;
+  }
   const bytes = (start: number, end: number) =>
     Buffer.byteLength(source.slice(start, end));
   let shift = 0;

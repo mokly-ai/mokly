@@ -3,6 +3,7 @@ import type { ModulePaths } from "./module-paths.js";
 import { transformSpreadKeys } from "./spread-key-transform.js";
 import type { EditedModule } from "./story-body-edits.js";
 import { transformStoryBodies } from "./story-body-transform.js";
+import { viteFile } from "./vite-urls.js";
 
 function transformedFile(paths: ModulePaths, file: string): boolean {
   return (
@@ -14,13 +15,12 @@ function transformedFile(paths: ModulePaths, file: string): boolean {
 
 function transform(
   source: string,
-  file: string,
   form: ModuleForm,
   storyUses: boolean,
 ): EditedModule | undefined {
   return storyUses
-    ? transformStoryBodies(source, file, form)
-    : transformSpreadKeys(source, file, form);
+    ? transformStoryBodies(source, form)
+    : transformSpreadKeys(source, form);
 }
 
 /** Edit a repository module before esbuild compiles it. */
@@ -37,24 +37,25 @@ export function transformEsbuildSource(
   const typescript = loader.startsWith("ts");
   return transform(
     Buffer.from(bytes).toString("utf8"),
-    file,
-    { kind: "source", typescript, jsx },
+    { file, siteName: file, kind: "source", typescript, jsx },
     storyUses,
   );
 }
 
-/** Edit a repository module before the Vite plugins compile it. */
+/** Edit a repository module, also a query variant, before the Vite plugins compile it. */
 export function transformViteSource(
   source: string,
-  file: string,
+  id: string,
   paths: ModulePaths,
   storyUses: boolean,
 ): EditedModule | undefined {
-  if (!transformedFile(paths, file)) return;
-  const form: ModuleForm = {
-    kind: "esm",
-    typescript: /\.[cm]?tsx?$/u.test(file),
-    jsx: !/\.[cm]?ts$/u.test(file),
-  };
-  return transform(source, file, form, storyUses);
+  const file = viteFile(id);
+  if (!file || !transformedFile(paths, file)) return;
+  const typescript = /\.[cm]?tsx?$/u.test(file);
+  const jsx = !/\.[cm]?ts$/u.test(file);
+  return transform(
+    source,
+    { file, siteName: id, kind: "esm", typescript, jsx },
+    storyUses,
+  );
 }

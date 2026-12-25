@@ -30,18 +30,14 @@ import {
   type Props,
 } from "./story-use-invocation.js";
 import { StoryUseRefs } from "./story-use-refs.js";
+import { WrapperKeys, type JsxSource } from "./wrapper-keys.js";
 
 type Body = (...args: unknown[]) => ReactNode;
 type Constructor = abstract new (...args: unknown[]) => object;
 
-interface JsxSource {
-  fileName: string;
-  lineNumber: number;
-  columnNumber: number;
-}
-
 export class StoryUses {
   readonly classBase = classBase;
+  readonly wrapperKeys = new WrapperKeys();
   private readonly bodies = new BodyBindings();
   private readonly early = new WeakMap<object, Invocation>();
   private readonly factoryCopies = new WeakMap<object, Invocation>();

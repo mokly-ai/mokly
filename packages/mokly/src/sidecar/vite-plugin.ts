@@ -39,7 +39,6 @@ import {
   viteFile,
   viteId,
   viteJsx,
-  viteModuleSuffix,
   viteProductionJsx,
 } from "./vite-urls.js";
 
@@ -154,13 +153,9 @@ export function moklyVitePlugin(
     name: "mokly",
     enforce: "pre",
     transform(code, id) {
-      const { compile, jsxSources, paths } = current();
-      const file = viteFile(id);
-      if (!file) return;
-      const edited = transformViteSource(code, file, paths, compile.storyUses);
-      if (edited) jsxSources.edited.add(file);
-      else if (!viteModuleSuffix(id)) jsxSources.edited.delete(file);
-      return edited?.code;
+      const { compile, paths } = current();
+      return transformViteSource(code, viteId(id), paths, compile.storyUses)
+        ?.code;
     },
     async load(id) {
       const input = current();

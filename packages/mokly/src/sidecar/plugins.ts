@@ -52,7 +52,7 @@ export function consumerPlugins(
   const storyUses = params.storiesFiles.length > 0;
   return [
     require.peerPlugin,
-    jsxSourcesPlugin(params, paths, inputs.virtualOrigins, inputs.edits),
+    jsxSourcesPlugin(params, paths, inputs.virtualOrigins),
     styleAdaptersPlugin(params, inputs.virtualOrigins),
     {
       name: "mokly-consumer",
@@ -161,7 +161,10 @@ export function consumerPlugins(
           return { path: runtimeKey + args.path, external: true };
         });
         build.onResolve({ filter: /^react\/jsx-dev-runtime$/ }, (args) => ({
-          path: paths.repositoryOwned(args.importer) ? "jsx" : "dependency",
+          path:
+            !storyUses || paths.repositoryOwned(args.importer)
+              ? "jsx"
+              : "dependency",
           namespace: "mokly-jsx",
         }));
         build.onLoad({ filter: /.*/, namespace: "mokly-jsx" }, (args) => ({

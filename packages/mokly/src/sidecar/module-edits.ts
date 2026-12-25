@@ -3,8 +3,11 @@ import type { Program } from "@babel/types";
 
 import type { EditedModule, StoryBodyEdits } from "./story-body-edits.js";
 
-/** How the compiler reads a module that a source transform edits. */
+/** A module that a source transform edits, and how its compiler reads it. */
 export interface ModuleForm {
+  file: string;
+  /** The file name in the call sites of the compiled JSX. */
+  siteName: string;
   kind: "esm" | "source";
   typescript: boolean;
   jsx: boolean;
@@ -42,13 +45,13 @@ export function registeredEdits(
   source: string,
   edits: StoryBodyEdits,
   program: Program,
-  file: string,
   form: ModuleForm,
   {
     helper,
     before = "",
     after = "",
-  }: { helper: string; before?: string; after?: string },
+    tail = "",
+  }: { helper: string; before?: string; after?: string; tail?: string },
 ): EditedModule {
   const locations = uniqueName(source, "__moklySites");
   const commonjs = form.kind === "source" && program.sourceType === "script";
@@ -58,14 +61,14 @@ export function registeredEdits(
     : "";
   edits.insert(
     program.body[0]!.start!,
-    `;${requireHelper}${before}${helper}.sites(${JSON.stringify(file)},${locations}());${after}`,
+    `;${requireHelper}${before}${helper}.sites(${JSON.stringify(form.siteName)},${locations}());${after}`,
   );
   const { code, edits: applied, sites } = edits.finish();
   const importHelper = commonjs
     ? ""
     : `import {moklyStory as ${helper}} from "${runtime}";\n`;
   return {
-    code: `${code}\n${importHelper}function ${locations}(){return ${JSON.stringify(sites)};}\n`,
+    code: `${code}\n${importHelper}function ${locations}(){return ${JSON.stringify(sites)};}\n${tail}`,
     edits: applied,
   };
 }

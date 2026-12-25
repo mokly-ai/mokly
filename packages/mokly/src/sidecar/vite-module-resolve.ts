@@ -117,9 +117,9 @@ export async function resolveViteJsxSource(
 ): Promise<string | undefined> {
   const caller = importer && viteFile(importer);
   if (
+    !input.compile.storyUses ||
     !jsxRuntimeMode(source) ||
     !caller ||
-    !(input.compile.storyUses || input.jsxSources.edited.has(caller)) ||
     !input.paths.repositoryOwned(caller)
   )
     return;

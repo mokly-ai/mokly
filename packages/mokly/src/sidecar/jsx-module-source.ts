@@ -4,8 +4,8 @@ import { spreadKeyMark } from "./story-spread-keys.js";
 
 type JsxMode = "development" | "production";
 
-/** Whose JSX a shim takes: a package's, or a repository module's with or without story uses. */
-export type JsxCaller = "package" | "repository" | "stories";
+/** Whose JSX a shim takes: a repository module's, with or without story uses, or a package's. */
+export type JsxCaller = "stories" | "repository" | "package";
 
 export function jsxRuntimeMode(specifier: string): JsxMode | undefined {
   if (specifier.endsWith("/jsx-dev-runtime")) return "development";
@@ -58,7 +58,7 @@ export function jsxModuleSource(
         const locate = source => ({...source, fileName: resolve(${JSON.stringify(path.resolve(root, configurationDirectory))}, source.fileName)});
         const located = source => source && typeof source.fileName === "string" ? locate(source) : undefined;
         ${
-          edited
+          recordStoryUses
             ? `// React's createElement fills these defaults, and its JSX factories do not.
         function createdProps(type, props) {
           delete props[${spreadKeyMark}];
@@ -73,7 +73,7 @@ export function jsxModuleSource(
             props = supplied;
             if (spread !== undefined) key = spread;
             ${
-              edited
+              recordStoryUses
                 ? `if (Object.hasOwn(props, ${spreadKeyMark})) createdProps(type, props);`
                 : ""
             }
