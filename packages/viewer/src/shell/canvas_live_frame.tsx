@@ -27,7 +27,7 @@ import { CanvasFrame } from "@mokly/ui/canvas-frame";
 import { PreviewIframe } from "@mokly/ui/preview-frame";
 
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
-import { CanvasFrameShownContext, useFrameAway } from "./canvas_frame_shown.js";
+import { useFrameAway } from "./canvas_frame_shown.js";
 import {
   measuredFrameSize,
   type CanvasFrameSize,
@@ -76,9 +76,11 @@ interface UnmeasuredDocument {
  * the frame. A document in a hidden frame has no layout, so its measurement
  * waits, without a timer or an observer, until the frame shows. A size that
  * arrives after the frame loaded another document, or after the canvas hid
- * it again, is dropped.
+ * it again, is dropped, and a document that the frame replaced is not
+ * measured.
  */
 function useFrameMeasure(
+  shown: boolean,
   onSize: ((size: CanvasFrameSize) => void) | undefined,
 ): {
   /** Hears of each document of the frame once its session is ready. */
@@ -89,12 +91,11 @@ function useFrameMeasure(
    */
   unsized: boolean;
 } {
-  const shown = useContext(CanvasFrameShownContext);
   const [waiting, setWaiting] = useState<UnmeasuredDocument>();
   const latestSize = useRef(onSize);
   latestSize.current = onSize;
   useLayoutEffect(() => {
-    if (!shown || !waiting) return;
+    if (!shown || !waiting || waiting.signal.aborted) return;
     let ended = false;
     void measuredFrameSize(waiting.mounted).then((size) => {
       if (ended) return;
@@ -109,7 +110,7 @@ function useFrameMeasure(
     onReady: onSize
       ? (mounted, signal) => setWaiting({ hidden: !shown, mounted, signal })
       : undefined,
-    unsized: shown && waiting?.hidden === true,
+    unsized: shown && waiting?.hidden === true && !waiting.signal.aborted,
   };
 }
 
@@ -139,6 +140,7 @@ export function CanvasLiveFrame({
   const { entry, scheme, viewport } = plan;
   // A screen's frames keep the size of their viewport.
   const measure = useFrameMeasure(
+    away === undefined,
     plan.kind === "component" && onSize
       ? (size) => onSize(plan.key, size)
       : undefined,
