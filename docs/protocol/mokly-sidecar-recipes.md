@@ -241,7 +241,7 @@ its use after a warm start.
 
 ## Operation Events
 
-A worker emits an `operation` event for each catalogue `esbuild` call and each
-PostCSS worker start or stop. The payload contains the operation and sidecar
-PID. The core uses these events for exact counts, including failed calls.
-They carry no source, CSS, props, or file paths.
+A worker emits an `operation` event for each catalogue `esbuild` call, each
+Vite compile, and each PostCSS worker start or stop. The payload contains the
+operation and sidecar PID. The core uses these events for exact counts,
+including failed calls. They carry no source, CSS, props, or file paths.

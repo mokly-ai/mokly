@@ -27,6 +27,10 @@ generation: string,
  */
 modules: Array<Module>,
 /**
+ * Whether the sidecar answered from an earlier compilation, so this request compiled nothing.
+ */
+reused: boolean,
+/**
  * The file state of each module that the compile or the reuse proof read, by its logical
  * name, taken before the read.
  */

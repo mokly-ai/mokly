@@ -34,7 +34,7 @@ fn sharing_code_keeps_different_unmapped_directory_records() {
                     epoch: 0,
                     already_described: false,
                     cache: None,
-                    compile_count: 1,
+                    reused: false,
                     generation: id.clone(),
                     modules: Default::default(),
 

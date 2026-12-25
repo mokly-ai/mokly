@@ -4,7 +4,7 @@
 //! each diagnostic event of the child process is one input part.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
@@ -27,7 +27,6 @@ pub(super) struct ProcessWorker {
     pub(super) discover_memory: Arc<AtomicBool>,
     pub(super) deadlines: Arc<Deadlines>,
     pub(super) phases: PhaseState,
-    pub(super) compile_count: Arc<AtomicU64>,
 }
 
 impl ProcessWorker {
@@ -48,15 +47,11 @@ impl Worker for ProcessWorker {
 
     fn request(&mut self, request: &Request, deadline_ms: u64) -> Result<MethodResult> {
         self.deadline(deadline_ms);
-        self.compile_count.store(0, Ordering::Relaxed);
         if matches!(&request.call, Call::ProcessCss(_)) {
             self.phases.reset_stylesheet();
             self.discover_memory.store(true, Ordering::Relaxed);
         }
-        let mut result = self.client.request(request);
-        if let Ok(MethodResult::Bundle(bundle)) = &mut result {
-            bundle.compile_count = self.compile_count.load(Ordering::Relaxed);
-        }
+        let result = self.client.request(request);
         if matches!(&request.call, Call::ProcessCss(_))
             && let Err(crate::error::Error::Timeout { deadline_ms, .. }) = &result
             && let Some(phase) = self.phases.summary()
@@ -83,7 +78,6 @@ impl Worker for ProcessWorker {
 pub(super) struct ForwardEvents {
     pub(super) diagnostics: Arc<dyn Diagnostics>,
     pub(super) phases: PhaseState,
-    pub(super) compile_count: Arc<AtomicU64>,
 }
 
 impl Events for ForwardEvents {
@@ -94,12 +88,7 @@ impl Events for ForwardEvents {
                     self.diagnostics.emit(&MessageText::new().input(message));
                 }
             }
-            Event::Operation { operation, pid } => {
-                if operation.is_compile() {
-                    self.compile_count.fetch_add(1, Ordering::Relaxed);
-                }
-                self.diagnostics.operation(operation, pid);
-            }
+            Event::Operation { operation, pid } => self.diagnostics.operation(operation, pid),
         }
     }
 }
@@ -107,7 +96,3 @@ impl Events for ForwardEvents {
 #[cfg(test)]
 #[path = "_tests_/process_worker_tests.rs"]
 mod process_worker_tests;
-
-#[cfg(test)]
-#[path = "_tests_/process_bundle_tests.rs"]
-mod process_bundle_tests;

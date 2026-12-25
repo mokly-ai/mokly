@@ -8,6 +8,7 @@ mod prepare_context_failure_tests;
 mod prepare_context_tests;
 mod provenance_tests;
 mod recovery_tests;
+mod reply_outcome_tests;
 mod restore_tests;
 mod restored_reply_tests;
 mod seed_pin_tests;
@@ -58,17 +59,17 @@ fn compilation(id: &str, complete: bool) -> CompiledGeneration {
     value
 }
 
-fn answer(id: &str, compile_count: u64) -> MethodResult {
+fn answer(id: &str, reused: bool) -> MethodResult {
     MethodResult::Bundle(Box::new(results::Bundle {
         read_states: None,
         plan: None,
         generation: id.into(),
         compiled: Arc::new(compilation(id, true)),
         cache: None,
-        compile_count,
         epoch: 0,
         already_described: false,
         modules: Default::default(),
+        reused,
         unmapped_dependency_directories: None,
     }))
 }
@@ -94,7 +95,7 @@ fn hit(id: &str) -> ReadOutcome {
     }
 }
 
-fn worker(events: Events, result: &str, compile_count: u64) -> Unimock {
+fn worker(events: Events, result: &str, reused: bool) -> Unimock {
     let result = result.to_owned();
     Unimock::new((
         WorkerMock::request
@@ -109,7 +110,7 @@ fn worker(events: Events, result: &str, compile_count: u64) -> Unimock {
                 };
                 events.lock().unwrap().push(event);
                 Ok(if matches!(request.call, Call::Bundle(_)) {
-                    answer(&result, compile_count)
+                    answer(&result, reused)
                 } else {
                     MethodResult::Empty
                 })

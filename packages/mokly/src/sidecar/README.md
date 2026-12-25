@@ -42,7 +42,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `restoreGeneration` request for an id that it already holds. It adds each
   generation that a `restoreGeneration` request installs to a `WeakSet`. Both
   reply forms of `bundle` follow the same checks of `reuse` and the same size
-  check of `bundleResult`. The reply is a short
+  check of `bundleResult`. A full reply says in `reused` whether `reuse` selected
+  a generation, and each compile path answers `false`. The reply is a short
   `RestoredBundle` under the
   [restored reuse rules](../../../../docs/protocol/mokly-sidecar-recipes.md#restored-reuse)
   only when `reuse` selected a generation of that set, the size check kept the
