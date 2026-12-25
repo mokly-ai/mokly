@@ -8,15 +8,16 @@ import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
 import type { CanonicalCandidate } from "./resolution-inputs.js";
+import { LookupRecord, recordLookups } from "./resolution-lookups.js";
 import { bareSpecifier } from "./specifier.js";
 import { ViteConfiguredTargets } from "./vite-configured-targets.js";
 import {
+  recordVitePath,
   viteLookupImporters,
   viteExistingImporter,
   viteKeepsResult,
   viteMissingImport,
 } from "./vite-lookup-paths.js";
-import type { ViteLookupImporters } from "./vite-lookup-paths.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import { viteContainerResolver } from "./vite-resolve-dispatch.js";
@@ -39,8 +40,14 @@ export class ViteLookup {
   private inline: ViteResolve = async () => null;
   private fetch: DevEnvironment["fetchModule"] | undefined;
   aliases: readonly Alias[] = [];
+  root = "";
+  dedupe: readonly string[] = [];
   ownerAliases: ViteOwnerAliases | undefined;
-  ownerAliasManifests = new Map<string, string | null>();
+  /**
+   * The lookups of the config modules. Node keeps those modules, so no later
+   * request repeats the lookups.
+   */
+  setupLookups = new LookupRecord();
   mockPackages: ReadonlySet<string> = new Set();
   mockFiles: ReadonlySet<string> = new Set();
   readonly configuredTargets = new ViteConfiguredTargets();
@@ -49,13 +56,6 @@ export class ViteLookup {
     public paths: ModulePaths,
     readonly directory: string,
   ) {}
-
-  updatePaths(paths: ModulePaths): void {
-    for (const file of this.paths.lookupFiles) paths.lookupFiles.add(file);
-    for (const directory of this.paths.lookupDirectories)
-      paths.lookupDirectories.add(directory);
-    this.paths = paths;
-  }
 
   bind(
     vite: Awaited<ReturnType<typeof loadVite>>["api"],
@@ -67,6 +67,8 @@ export class ViteLookup {
     };
     const alias = vite.createIdResolver(config);
     this.aliases = config.resolve.alias;
+    this.root = config.root;
+    this.dedupe = config.resolve.dedupe;
     this.alias = (source, importer) =>
       alias(environment, source, importer, true);
     this.module = viteContainerResolver(environment);
@@ -127,6 +129,8 @@ export class ViteLookup {
       )
         continue;
       if (file && selected) {
+        if (!bareSpecifier(target))
+          await recordVitePath(this, target, candidates.importers[0]!, file);
         const confined = await this.resolveFile(
           file,
           target,
@@ -146,8 +150,9 @@ export class ViteLookup {
     return null;
   }
 
-  importers(source: string, importer?: string): ViteLookupImporters {
-    return viteLookupImporters(this.paths, this.directory, source, importer);
+  importers(source: string, importer?: string, probe?: boolean) {
+    const { paths, directory } = this;
+    return viteLookupImporters(paths, directory, source, importer, probe);
   }
 
   async aliased(source: string, importer?: string): Promise<string> {
@@ -238,6 +243,16 @@ export class ViteLookup {
   }
 
   sync(
+    source: string,
+    importer: string,
+    resolve: (specifier: string, parent: string) => string,
+  ): string {
+    return recordLookups(this.setupLookups, () =>
+      this.confinedTarget(source, importer, resolve),
+    );
+  }
+
+  private confinedTarget(
     source: string,
     importer: string,
     resolve: (specifier: string, parent: string) => string,

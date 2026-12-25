@@ -9,16 +9,18 @@
  * keeps its saved props. A request to show the selection scrolls the details
  * to their Selection section, and only the details: the tree, the shell
  * around it, and the host's page stay in place. A request that arrives while
- * another tab shows, such as a frame chosen in the Browse tab's Variants,
- * waits until Inspect shows, so the shown tab keeps its place. The Layers
- * model of the current frame gives the tree's head and Selection one
+ * the details hide waits until they show, and only the last one scrolls: so
+ * does a frame chosen in the Browse tab's Variants, which keeps that tab in
+ * place, and a tap on the canvas while a phone's panel sheet is closed. The
+ * Layers model of the current frame gives the tree's head and Selection one
  * element-details line, so Selection says that element details load, or that
  * a selected instance's frame has none, below its head whenever the head
  * says so; it also gives a selected frame the count of its components.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { useHeldReveal } from "@mokly/ui/held-reveal";
 import { InspectPanel } from "@mokly/ui/inspect-panel";
 import {
   InspectSelection,
@@ -46,7 +48,7 @@ export interface WorkspaceInspectModel {
   /** Counts the requests to scroll Inspect to Selection. */
   reveal: number;
   selection: InspectSelectionState;
-  /** Whether the panel shows Inspect, whose Selection a request scrolls to. */
+  /** Whether Inspect is the panel's selected tab. */
   shown: boolean;
 }
 
@@ -59,22 +61,26 @@ export function workspaceInspectable(data: WorkspaceData): boolean {
 }
 
 export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
+  const details = useRef<HTMLDivElement>(null);
   const section = useRef<HTMLElement>(null);
   const { layers, reveal, selection, shown } = model;
   const frames = useFramesLayers(layers.frames, layers.titles);
   const current = frames.model(layers.frame);
   // The chosen tab stays from one selection to the next.
   const [tab, setTab] = useState<SelectionTab>("detail");
-  // The last request that scrolled Selection. A hidden Selection has no
-  // box, so a request waits while Inspect hides.
-  const revealed = useRef(0);
-  useEffect(() => {
-    if (!shown || reveal <= revealed.current || !section.current) return;
-    revealed.current = reveal;
-    scrollToStartWithin(section.current);
-  }, [reveal, shown]);
+  // The last request that the details took, which they serve once they show.
+  const requested = useRef(0);
+  const held = useHeldReveal(details);
+  useLayoutEffect(() => {
+    if (reveal <= requested.current) return;
+    requested.current = reveal;
+    held.request((scroller) => {
+      if (section.current) scrollToStartWithin(scroller, section.current);
+    });
+  }, [held, reveal]);
   return (
     <InspectSplit
+      detailsRef={details}
       layers={<WorkspaceLayers input={layers} layers={frames} shown={shown} />}
     >
       <InspectPanel>

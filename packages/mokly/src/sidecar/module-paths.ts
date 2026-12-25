@@ -13,6 +13,7 @@ import type { ModuleRoots } from "./module-roots.js";
 import { rendererFiles, type PartSettings } from "./part-renderers.js";
 import { inside, logical, repositoryOwned } from "./path-scope.js";
 import type { ModulePathOptions } from "./resolution-inputs.js";
+import { LookupRecord } from "./resolution-lookups.js";
 import type { SourceDependencyRoot } from "./source-dependencies.js";
 import {
   INSTALLED_INPUT_PREFIX,
@@ -38,8 +39,8 @@ export interface ModuleSources extends PartSettings {
 /** All filesystem checks share one side's canonical roots and logical names. */
 export class ModulePaths {
   readonly resolvedDependencies = new Set<string>();
-  readonly lookupFiles = new Set<string>();
-  readonly lookupDirectories = new Set<string>();
+  /** The lookups of the request that these paths serve. */
+  readonly lookups = new LookupRecord();
   readonly workspaceLookups = new WorkspaceLookups(this);
   readonly workspace: WorkspaceSources;
   private readonly configured: ConfiguredModuleFiles;

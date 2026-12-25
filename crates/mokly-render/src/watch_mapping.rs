@@ -62,6 +62,25 @@ pub(crate) fn inputs<'n>(
     visit(logical, root, side, sources, reads, &mut |_, _| {})
 }
 
+/// The watch paths of each logical lookup directory, with the file names in the directory.
+pub(crate) fn directories(
+    logical: &BTreeMap<String, BTreeSet<String>>,
+    root: &Path,
+    side: &SideInputs,
+    sources: &dyn SourceTree,
+) -> Result<WatchInputs> {
+    let mut watched = WatchInputs::default();
+    for (directory, names) in logical {
+        let mapped = inputs([directory], root, side, sources, None)?;
+        watched.dependency_roots.extend(mapped.dependency_roots);
+        for path in mapped.files {
+            let physical = watched.directories.entry(path).or_default();
+            physical.extend(names.iter().cloned());
+        }
+    }
+    Ok(watched)
+}
+
 /// The same paths, with the real path that each one has now, or none for an absent path. A
 /// path whose projection failed has no entry.
 pub(crate) fn targeted<'n>(

@@ -1,13 +1,13 @@
 //! On-demand document evaluation and eviction-safe resource reconstruction.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex, Weak};
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_css::dependencies::{DirectoryDependency, ImportKind};
 use mokly_css::types::StylesheetBundler;
+use mokly_css::watch_inputs::WatchInputs;
 use mokly_html::composition::Composer;
 use mokly_model::data::Props;
 use mokly_model::instance_edits::InstanceEdits;
@@ -62,8 +62,7 @@ pub(crate) struct State {
     pub(crate) observer: Arc<Mutex<Option<Weak<dyn ResourceObserver>>>>,
     pub(crate) directories: Vec<DirectoryDependency>,
     pub(crate) stylesheet_imports: BTreeMap<String, ImportKind>,
-    pub(crate) stylesheet_resolution_files: BTreeSet<String>,
-    pub(crate) stylesheet_resolution_roots: BTreeMap<String, PathBuf>,
+    pub(crate) stylesheet_resolution: WatchInputs,
     pub(crate) stylesheet_text: StylesheetTexts,
     pub(crate) generation_key: String,
     pub(crate) document_keys: BTreeSet<String>,
@@ -85,8 +84,7 @@ pub(crate) struct State {
 
 pub(crate) struct SessionInput {
     pub(crate) stylesheet_imports: BTreeMap<String, ImportKind>,
-    pub(crate) stylesheet_resolution_files: BTreeSet<String>,
-    pub(crate) stylesheet_resolution_roots: BTreeMap<String, PathBuf>,
+    pub(crate) stylesheet_resolution: WatchInputs,
     pub(crate) stylesheet_text: StylesheetTexts,
     pub(crate) directories: Vec<DirectoryDependency>,
     pub(crate) config: ResolvedConfig,
@@ -246,11 +244,8 @@ impl RenderGeneration for Session {
     fn stylesheet_directories(&self) -> &[DirectoryDependency] {
         &self.state.directories
     }
-    fn stylesheet_resolution_files(&self) -> BTreeSet<String> {
-        self.state.stylesheet_resolution_files.clone()
-    }
-    fn stylesheet_resolution_roots(&self) -> BTreeMap<String, PathBuf> {
-        self.state.stylesheet_resolution_roots.clone()
+    fn stylesheet_resolution(&self) -> WatchInputs {
+        self.state.stylesheet_resolution.clone()
     }
     fn resource_routes(&self) -> Vec<String> {
         self.state.resources.keys().cloned().collect()

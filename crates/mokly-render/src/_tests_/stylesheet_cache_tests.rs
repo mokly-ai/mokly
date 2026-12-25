@@ -18,6 +18,7 @@ fn oversized_results_are_returned_but_recomputed_on_the_next_request() {
         css: "a {color:red}".into(),
         assets: BTreeMap::new(),
         resolution_files: Default::default(),
+        resolution_directories: Default::default(),
         resolution_roots: Default::default(),
         css_module_named_exports: Default::default(),
         css_modules: BTreeMap::new(),

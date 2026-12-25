@@ -63,6 +63,12 @@ impl CachedStylesheets {
         let watched = self.inner.watch_files(&bundle.resolution_files)?;
         bundle.resolution_files = watched.files;
         bundle.resolution_roots = watched.dependency_roots;
+        let directories = record.stamp.directory_names(&self.root);
+        if !directories.is_empty() {
+            let watched = self.inner.watch_directories(directories)?;
+            bundle.resolution_directories = watched.directories;
+            bundle.resolution_roots.extend(watched.dependency_roots);
+        }
         Ok(bundle)
     }
 

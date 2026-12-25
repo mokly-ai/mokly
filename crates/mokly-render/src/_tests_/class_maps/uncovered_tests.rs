@@ -181,6 +181,7 @@ fn params(entry_files: Vec<String>) -> methods::Bundle {
 fn bundle(css_modules: ClassMaps) -> Bundle {
     Bundle {
         resolution_files: Default::default(),
+        resolution_directories: Default::default(),
         resolution_roots: Default::default(),
         read_evidence: Default::default(),
         route: String::new(),

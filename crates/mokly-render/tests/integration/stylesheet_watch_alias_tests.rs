@@ -11,7 +11,8 @@ use mokly_test_support::capture::Trace;
 
 use super::support::{Consumer, link_directory};
 
-fn generation(consumer: &Consumer, misses: &[&str]) -> Arc<dyn RenderGeneration> {
+/// Prepare a generation, and check the reason of each stylesheet compilation in it.
+pub(super) fn generation(consumer: &Consumer, misses: &[&str]) -> Arc<dyn RenderGeneration> {
     let trace = Trace::default();
     let generation = trace.in_scope(|| {
         let loader: &dyn ConfigLoader = &Loader {
@@ -95,7 +96,7 @@ fn resolution_watch_files_keep_all_dependency_root_aliases_on_compile_and_reuse(
     }
 
     let first = generation(&consumer, &["no-record"]);
-    let files = first.stylesheet_resolution_files();
+    let files = first.stylesheet_resolution().files;
     for expected in [
         "app/node_modules",
         "node_modules",
@@ -123,17 +124,17 @@ fn resolution_watch_files_keep_all_dependency_root_aliases_on_compile_and_reuse(
         "{files:?}"
     );
     let cached = generation(&consumer, &[]);
-    assert_eq!(cached.stylesheet_resolution_files(), files);
+    assert_eq!(cached.stylesheet_resolution().files, files);
     assert_eq!(
-        cached.stylesheet_resolution_roots(),
-        first.stylesheet_resolution_roots()
+        cached.stylesheet_resolution().dependency_roots,
+        first.stylesheet_resolution().dependency_roots
     );
     for (file, root) in [
         ("install-one/primary-theme/package.json", "install-one"),
         ("install-two/secondary-theme/package.json", "install-two"),
     ] {
         assert_eq!(
-            cached.stylesheet_resolution_roots().get(file),
+            cached.stylesheet_resolution().dependency_roots.get(file),
             Some(&consumer.repository().join(root))
         );
     }
