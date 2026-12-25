@@ -27,11 +27,15 @@ export interface ConsumerRequire extends NodeJS.Require {
   storybook(): Awaited<ReturnType<typeof storybookFrameworks>> | undefined;
 }
 
-/** Resolve peers from the configuration directory under this side's policy. */
+/**
+ * Resolve peers from the configuration directory under this side's policy.
+ * `observers` hold the plugins that record the lookups of the compile.
+ */
 export async function consumerRequire(
   params: BundleParams,
   paths: ModulePaths,
   mainLoad?: StorybookMainCache | "deferred",
+  observers: readonly Plugin[] = [],
 ): Promise<ConsumerRequire> {
   const directory = path.resolve(
     params.sourceRoot,
@@ -54,11 +58,12 @@ export async function consumerRequire(
     "@emotion/cache",
     "@emotion/server/create-instance",
   ];
-  const lookup = async (
+  const peer = async (
+    builder: PluginBuild,
     name: string,
     from: string,
   ): Promise<string | Error> => {
-    const resolved = await resolveImport(paths, resolver!, name, {
+    const resolved = await resolveImport(paths, builder, name, {
       resolveDir: from,
       kind: "require-call",
       pluginData: "consumer-peer",
@@ -78,9 +83,17 @@ export async function consumerRequire(
       });
     }
   };
+  const lookup = (name: string, from: string) =>
+    withNodeConditions(resolver!, observers, (builder) =>
+      peer(builder, name, from),
+    );
   const load = (names: string[]) =>
-    Promise.all(
-      names.map(async (name) => peers.set(name, await lookup(name, directory))),
+    withNodeConditions(resolver!, observers, (builder) =>
+      Promise.all(
+        names.map(async (name) =>
+          peers.set(name, await peer(builder, name, directory)),
+        ),
+      ),
     );
   const resolve = (name: string) => {
     const found = peers.get(name);
@@ -136,6 +149,37 @@ export async function consumerRequire(
     },
   });
   return require;
+}
+
+/**
+ * Node loads the peers, so esbuild's default `module` condition must not select them.
+ * A build without its own conditions therefore resolves them in a nested build.
+ */
+async function withNodeConditions<T>(
+  build: PluginBuild,
+  observers: readonly Plugin[],
+  run: (build: PluginBuild) => Promise<T>,
+): Promise<T> {
+  if (build.initialOptions.conditions) return run(build);
+  let outcome: { value: T } | undefined;
+  await build.esbuild.build({
+    ...build.initialOptions,
+    stdin: { contents: "" },
+    conditions: [],
+    plugins: [
+      ...observers,
+      {
+        name: "consumer-peer-lookup",
+        setup(builder) {
+          builder.onStart(async () => {
+            outcome = { value: await run(builder) };
+          });
+        },
+      },
+    ],
+  });
+  if (!outcome) throw new Error("consumer peer lookup did not run");
+  return outcome.value;
 }
 
 export async function confinedFile(

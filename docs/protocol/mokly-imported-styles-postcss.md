@@ -33,8 +33,9 @@ the module of the root's owner part, the source root, repository roots, and
 resolution settings.
 `disposeContext` releases that context independently of bundle generations. The sidecar
 bundles the module's local imports with esbuild, resolves every bare package
-import from its importer with Node's `import` conditions, and externalizes
-it, so plugin packages and native bindings run unbundled from the consumer's
+import from its importer with Node's `import` conditions and the
+[authored conditions](./mokly-configuration-module-resolution.md#conditions),
+and externalizes it, so plugin packages and native bindings run unbundled from the consumer's
 `node_modules`; a record-form package name resolves the same way from the
 module's directory. `import.meta.url`, `import.meta.dirname`, and
 `import.meta.filename` of each bundled local source are rewritten to that
