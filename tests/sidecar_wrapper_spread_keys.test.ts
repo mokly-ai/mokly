@@ -115,6 +115,43 @@ for (const vite of [false, true]) {
     });
 }
 
+for (const specifier of ["./child.js", "./child.tsx?preview"])
+  test(`Vite gives a wrapper its key in a circular import of ${specifier}`, async (context) => {
+    const tag = "<badge.Component {...{}} key={id}";
+    const child = `import React from "react";
+import { badge } from "./badge.mockup.js";
+import { early } from "./cycle.js";
+export function Child({ id }) { return ${tag} {...{ title: id }} />; }
+export const first = () => early;
+`;
+    const fixture = await storyUseFixture(
+      context,
+      {
+        ...files,
+        "app/badge.mockup.tsx": wrapper,
+        "app/child.tsx": child,
+        "app/cycle.ts": `import { Child } from "./child.js";
+export const early = Child({ id: "early" });`,
+        [screenFile]: `import React from "react";
+import { defineScreen } from "@mokly/mokly";
+import { Child, first } from "${specifier}";
+export default defineScreen({ title: "Circular", description: "",
+  render: () => <>{first()}<Child id="late" /></> });
+`,
+      },
+      screenFile,
+    );
+    const { instances } = await (await fixture.compile(true, false)).screen();
+    const source = { path: "app/child.tsx", ...position(child, tag) };
+    assert.deepEqual(
+      instances.map(({ id, source }) => ({ id, source })),
+      [
+        { id: "badge-early", source },
+        { id: "badge-late", source },
+      ],
+    );
+  });
+
 test("a key after a spread and a bare attribute names a wrapper", async (context) => {
   const source = `${wrapper}
 export default defineScreen({ title: "Bare", description: "",

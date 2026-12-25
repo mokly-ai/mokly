@@ -35,6 +35,8 @@ import { WrapperKeys, type JsxSource } from "./wrapper-keys.js";
 type Body = (...args: unknown[]) => ReactNode;
 type Constructor = abstract new (...args: unknown[]) => object;
 
+type SiteColumns = [fileName: string, columns: Map<string, number>];
+
 export class StoryUses {
   readonly classBase = classBase;
   readonly wrapperKeys = new WrapperKeys();
@@ -42,7 +44,7 @@ export class StoryUses {
   private readonly early = new WeakMap<object, Invocation>();
   private readonly factoryCopies = new WeakMap<object, Invocation>();
   private readonly refs = new StoryUseRefs();
-  private readonly columns = new Map<string, Map<string, number>>();
+  private readonly columns = new Map<string, SiteColumns>();
   private readonly classes = new StoryClassRenders();
   private factory?: CreateElement;
 
@@ -104,24 +106,26 @@ export class StoryUses {
     });
   }
 
-  sites(file: string, sites: StorySite[]): void {
-    this.columns.set(
-      file,
-      new Map(
-        sites.map(([line, compiled, authored]) => [
-          `${line}:${compiled}`,
-          authored,
-        ]),
-      ),
+  /** Register the authored columns of the call sites that `name` gives, and their file. */
+  sites(name: string, sites: StorySite[], fileName = name): void {
+    const columns = new Map(
+      sites.map(([line, compiled, authored]) => [
+        `${line}:${compiled}`,
+        authored,
+      ]),
     );
+    this.columns.set(name, [fileName, columns]);
   }
 
   source(site: JsxSource | undefined): JsxSource | undefined {
     if (!site) return;
-    const columns = this.columns.get(site.fileName);
-    if (!columns) return site;
+    const module = this.columns.get(site.fileName);
+    if (!module) return site;
+    const [fileName, columns] = module;
     const columnNumber = columns.get(`${site.lineNumber}:${site.columnNumber}`);
-    return columnNumber === undefined ? undefined : { ...site, columnNumber };
+    return columnNumber === undefined
+      ? undefined
+      : { ...site, fileName, columnNumber };
   }
 
   binding(

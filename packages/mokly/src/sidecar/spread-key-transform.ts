@@ -13,7 +13,7 @@ import { spreadKeys } from "./story-spread-keys.js";
 const traverse = traverseModule.default;
 
 /** The start of a tag whose attributes, up to a `key`, hold no spread. */
-const plainTag = String.raw`(?<!//.*)<[\w.$:-]+(?:\s+[\w:-]+(?:=(?:"[^"]*"|\{[^{}"'\x60/]*\}))?)*`;
+const plainTag = String.raw`(?<!//.*)<[\w.$:-]+(?:\s+[\w:-]+(?:=(?:"[^"]*"|'[^']*'|\{[^{}"'\x60/]*\}))?)*`;
 const possibleKey = new RegExp(
   String.raw`\bkey(?<!${plainTag}\s+key)\s*(?:=(?![=>])|/[*/])`,
   "gu",
@@ -87,6 +87,7 @@ export function transformSpreadKeys(
   if (!edits.changed) return;
   return registeredEdits(source, edits, ast.program, form, {
     helper,
+    importFirst: true,
     tail: `function ${site}(lineNumber,columnNumber){return {fileName:${JSON.stringify(form.file)},lineNumber,columnNumber};}\n`,
   });
 }

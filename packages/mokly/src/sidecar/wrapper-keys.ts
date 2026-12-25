@@ -33,11 +33,8 @@ export class WrapperKeys {
 
   /** Props that follow a `key` attribute, whose own `key` replaces it. */
   spread(type: unknown, props: unknown): unknown {
-    return isWrapper(type) &&
-      props !== null &&
-      typeof props === "object" &&
-      Object.hasOwn(props, "key")
-      ? { ...props, __moklyKey: (props as { key: unknown }).key }
-      : props;
+    if (!isWrapper(type)) return props;
+    const copy: Record<string, unknown> = { ...(props as object) };
+    return "key" in copy ? { ...copy, __moklyKey: copy.key } : copy;
   }
 }

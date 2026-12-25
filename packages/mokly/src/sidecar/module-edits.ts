@@ -40,6 +40,15 @@ export function uniqueName(source: string, base: string): string {
   return name;
 }
 
+interface RegistrationText {
+  helper: string;
+  before?: string;
+  after?: string;
+  tail?: string;
+  /** Load the helper before the imports of the module, so that a circular import can use it. */
+  importFirst?: boolean;
+}
+
 /** Finish the edits of a module, which first gives the runtime its authored JSX columns. */
 export function registeredEdits(
   source: string,
@@ -51,22 +60,24 @@ export function registeredEdits(
     before = "",
     after = "",
     tail = "",
-  }: { helper: string; before?: string; after?: string; tail?: string },
+    importFirst = false,
+  }: RegistrationText,
 ): EditedModule {
   const locations = uniqueName(source, "__moklySites");
   const commonjs = form.kind === "source" && program.sourceType === "script";
   const runtime = "react/jsx-dev-runtime";
-  const requireHelper = commonjs
+  const loadHelper = commonjs
     ? `const ${helper}=require("${runtime}").moklyStory;`
-    : "";
+    : `import {moklyStory as ${helper}} from "${runtime}";`;
+  const early = commonjs || importFirst;
+  const { file, siteName } = form;
+  const authoredFile = siteName === file ? "" : `,${JSON.stringify(file)}`;
   edits.insert(
     program.body[0]!.start!,
-    `;${requireHelper}${before}${helper}.sites(${JSON.stringify(form.siteName)},${locations}());${after}`,
+    `;${early ? loadHelper : ""}${before}${helper}.sites(${JSON.stringify(siteName)},${locations}()${authoredFile});${after}`,
   );
   const { code, edits: applied, sites } = edits.finish();
-  const importHelper = commonjs
-    ? ""
-    : `import {moklyStory as ${helper}} from "${runtime}";\n`;
+  const importHelper = early ? "" : `${loadHelper}\n`;
   return {
     code: `${code}\n${importHelper}function ${locations}(){return ${JSON.stringify(sites)};}\n${tail}`,
     edits: applied,
