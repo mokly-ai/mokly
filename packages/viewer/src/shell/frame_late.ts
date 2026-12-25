@@ -38,7 +38,7 @@ import type { ShellFrameStatus } from "./frame_session_usage.js";
 export const LATE_FRAME_DELAY_MS = 1000;
 
 /** The shown late frames of one stage. */
-export class LateFrames {
+class LateFrames {
   readonly #late = new Set<object>();
   readonly #listeners = new Set<() => void>();
 
