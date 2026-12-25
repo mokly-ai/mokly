@@ -1,3 +1,4 @@
+import type { AgentAttachment } from "../../data/agent-attachments";
 import type {
   AgentSessionEvent,
   AgentTurnCause,
@@ -59,6 +60,7 @@ export type LogEntry =
       who: "you" | { name: string };
       body: string;
       context: MessageContext | null;
+      attachments: readonly AgentAttachment[];
     }
   | {
       kind: "sandbox";
@@ -164,9 +166,8 @@ export function turnView(
 }
 
 /**
- * Put one event of a subagent's thread into the thread, which its own
- * `turn-end` event ends. The events of a thread with no `subagent` event
- * draw nothing.
+ * Put one event of a subagent's thread into it, which its own `turn-end` event
+ * ends. The events of a thread with no `subagent` event draw nothing.
  */
 function addThreadEvent(
   thread: SubagentThread | undefined,
@@ -208,6 +209,7 @@ export function logEntries(
           who: event.actor.id === readerId ? "you" : { name: event.actor.name },
           body: event.body,
           context: event.context,
+          attachments: event.attachments,
         });
         break;
       case "sandbox":
