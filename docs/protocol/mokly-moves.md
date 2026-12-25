@@ -87,6 +87,19 @@ rendered-resource evidence. A different image or stylesheet stays
 resource evidence under the ordinary attribution rules. A per-view byte proof
 requires both corresponding references, so an unrelated equal file cannot hide
 an edit. These aliases affect comparison only, never Serve or snapshot routes.
+
+Two frames or stylesheets with equal bytes write the same addresses. So the
+files that both name by one address correspond, and each such pair needs the
+proof. A file can correspond to more than one file. Two different images or
+documents behind one such address are resource evidence for the entry or the
+component that loads them there.
+
+Views are identical only when the other view loads equal bytes for each file
+that only one view loads. For this proof, such a file never compares with its
+own path in the other commit, because the other view does not load that path. A
+file that cannot be read gets no counterpart from an address. A speculative hint
+inside a frame is no evidence, so its file needs no counterpart.
+
 Inventoried source paths relocated under accepted defining-module moves also
 share logical identity for ownership metadata. Confined base and head reads
 must prove equal bytes before their relocation loses dependency evidence; edits
