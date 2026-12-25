@@ -5,10 +5,8 @@ no ready publication, or of one commit of it that has none, so that a project
 reader sees its screens without a publish first. It also shows the stored
 commit of a [prop edit](./viewer-chrome-live-stage.md#live-screens-over-stored-screens)
 live, and gets [the newest commit](./viewer-chrome-live-stage.md#the-newest-commit)
-of a reference ready. It is a branch sandbox that
-runs `mokly connect` with serve on the head of the reference, or on its pinned
-commit, as the sandbox of an agent branch does, but it runs no agent session
-and makes no branch.
+of a reference ready. It is a branch sandbox that runs `mokly connect` with
+Serve, but it runs no agent session and makes no branch.
 [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md) owns the
 sandbox of an agent branch. [Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
 owns the order in which the stage chooses a view sandbox, and
@@ -20,16 +18,18 @@ owns what the stage shows of it.
 - A view sandbox belongs to one project and one reference: a branch of the
   project, or an open pull request from the project's repository. A pull
   request from a fork, and a closed or merged pull request, get none.
-- A view sandbox has a **pinned commit** when the address of a reference at
-  one commit opens it, as
-  [Viewer address state](./viewer-address-state.md#entry-and-resolution)
-  defines that address, when a prop edit on the stored screens of a
-  commit starts it, and when the app gets the newest commit ready, which
-  pins the head SHA. Without one, it follows the head of the reference.
+- The viewer starts a view sandbox with a **pinned commit**: the commit in
+  the address, the commit of a prop edit, or the observed head of the
+  reference that the address resolves to. Background preparation also pins
+  the observed head. The pin does not change the viewer address.
+- In the rare case that the viewer has no observed head and no commit to
+  pin, it starts with null. Once the sandbox reports its first checkout,
+  the visit uses that reported commit for its screens. Only a sandbox
+  started with null follows the reference, including later checkouts.
 - A project has at most one view sandbox that has not ended for each
-  reference and pinned commit, and one for each reference and its head. Every
-  project reader who opens the same address shares it. Its ID stays the same
-  while its sandbox pauses and resumes. A view sandbox that ended gets a new
+  reference and pinned commit, and one for each reference with a null pin.
+  Readers who start with the same reference and pin share it. Its ID stays
+  the same while its sandbox pauses and resumes. A view sandbox that ended gets a new
   ID at its next start. Decision: the ID of the record, as the server keeps
   one record for each sandbox that has not ended.
 - The sandbox clones the project's repository and checks out the newest head
@@ -38,8 +38,9 @@ owns what the stage shows of it.
 - Each start and each resume of a view sandbox that follows the head checks
   out the newest head again. While it runs, a push to the reference makes the
   sandbox fetch and check out the new head, and serve rebuilds from the
-  files. A view sandbox with a pinned commit checks out nothing again and
-  follows no push.
+  files. A view sandbox with a pinned commit resumes that commit and follows
+  no push. The viewer can prepare and offer a new head without changing the
+  live screens in view.
 - The server does not check that a pinned commit belongs to the reference.
   The address names both, and the sandbox shows the commit. A commit that
   GitHub does not give ends the start with `clone-failed`.

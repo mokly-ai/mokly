@@ -27,6 +27,7 @@ export function agentEntryFixture(
   options: {
     olderPages?: number;
     firstReadFails?: boolean;
+    ordinary?: boolean;
     /** Open the project's address, which shows the first ready branch. */
     atProject?: boolean;
   } = {},
@@ -69,7 +70,9 @@ export function agentEntryFixture(
       const offset = Number(query.get("cursor"));
       switch (schemaPath) {
         case "/v1/configuration":
-          return Response.json(configuration());
+          return Response.json(
+            configuration({ branchSandboxes: !options.ordinary }),
+          );
         case "/v1/projects/{projectId}/agent-sessions":
           return page([agentSession(branch, "session")]);
         case "/v1/projects/{projectId}/agent-branches/{branchId}":
@@ -151,6 +154,8 @@ export function agentEntryFixture(
           return Response.json(state.build);
         case "/v1/projects/{projectId}/builds/{buildId}/log":
           return Response.json(logWindow([], { complete: true }));
+        case "/v1/projects/{projectId}/threads":
+          return page([]);
         default:
           assert.fail("Unexpected API read " + schemaPath);
       }

@@ -27,7 +27,7 @@ import type { ViewSandboxStage } from "./view-sandbox";
 export interface ViewSandboxVisit {
   projectId: string;
   reference: PublicationRef;
-  /** The pinned commit of an address at one commit, or null for the head. */
+  /** The pinned commit, or null when the visit has no known commit yet. */
   commit: string | null;
   /** A project whose repository is not connected shows the repository card. */
   repositoryConnected: boolean;
@@ -52,8 +52,7 @@ const starting: ViewSandboxStage = { kind: "starting" };
  * on its live notices, and without a socket every 3 seconds while it starts
  * and every 60 seconds otherwise, from a visible tab. A paused sandbox is
  * resumed through the start route, and a lost one shows the failed card,
- * whose Try again starts it again. While the live screens show, a visible tab
- * reports a reader once a minute. A project whose repository is not
+ * whose Try again starts it again. A project whose repository is not
  * connected shows the repository card without a start.
  */
 export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
@@ -226,18 +225,6 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
     : held?.key === key
       ? held.stage
       : starting;
-  const liveId =
-    stage.kind === "live" && !background ? stage.sandbox.id : undefined;
-  useEffect(() => {
-    if (projectId === undefined || liveId === undefined) return;
-    return watchAgentBranchReader({
-      projectId,
-      branchId: liveId,
-      report: reportViewSandboxReader,
-      schedule: browserSchedule,
-    });
-  }, [projectId, liveId]);
-
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
   return {
     stage,
@@ -245,4 +232,20 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
     headSha: held?.key === key ? held.headSha : undefined,
     outcome: held?.key === key ? held.outcome : undefined,
   };
+}
+
+/** Report the installed sandbox, not a candidate or a background start. */
+export function useViewSandboxReader(
+  projectId: string,
+  liveId: string | undefined,
+): void {
+  useEffect(() => {
+    if (liveId === undefined) return;
+    return watchAgentBranchReader({
+      projectId,
+      branchId: liveId,
+      report: reportViewSandboxReader,
+      schedule: browserSchedule,
+    });
+  }, [projectId, liveId]);
 }

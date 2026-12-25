@@ -12,8 +12,10 @@ import { shortSha } from "../../viewer/resolution";
 import type { StageCatalogue } from "../../viewer/stage-view";
 import { useCatalogueSource } from "../../viewer/use-catalogue-source";
 import { useLiveScreenAccess } from "../../viewer/use-live-screen-access";
+import { useViewSandboxReader } from "../../viewer/use-view-sandbox";
 
 import { useStageSource } from "./stage-source";
+import type { SourceHandoff } from "./stage-source";
 
 /** What the stage decides on, and what the package mounts once it can. */
 export interface ViewerCatalogue {
@@ -101,7 +103,11 @@ export function useViewerCatalogue(
   entry: ViewerEntry,
   holdReady: boolean,
   liveStart?: ViewerLiveStart,
-  address?: { key: string; reference: PublicationRef | undefined },
+  address?: {
+    key: string;
+    reference: PublicationRef | undefined;
+    handoff?: SourceHandoff;
+  },
 ): ViewerCatalogue {
   const requested = useRequestedCatalogue(project, entry, holdReady, liveStart);
   const shownEntry =
@@ -110,11 +116,27 @@ export function useViewerCatalogue(
     entry.stored
       ? { kind: "publication" as const, publication: entry.stored }
       : entry;
-  const source = useStageSource(address?.key ?? project.id, {
-    entry: shownEntry,
-    publicationRef: address?.reference,
-  });
+  const source = useStageSource(
+    address?.key ?? project.id,
+    { entry: shownEntry, publicationRef: address?.reference },
+    address?.handoff,
+  );
+  const installed = source.installed?.scope.entry;
+  useViewSandboxReader(
+    project.id,
+    installed?.kind === "view-sandbox" && installed.sandbox.kind === "live"
+      ? installed.sandbox.sandbox.id
+      : undefined,
+  );
   return { ...requested, source };
+}
+
+/** The stored render an entry uses or keeps under its live screens. */
+export function entryPublication(entry: ViewerEntry): Publication | undefined {
+  const stage = entry.kind === "agent-branch" ? entry.stage : entry;
+  if (stage.kind === "publication") return stage.publication;
+  if (entry.kind === "view-sandbox") return entry.stored;
+  return undefined;
 }
 
 function useRequestedCatalogue(
@@ -124,12 +146,7 @@ function useRequestedCatalogue(
   liveStart?: ViewerLiveStart,
 ): ViewerCatalogue {
   const stage = entry.kind === "agent-branch" ? entry.stage : entry;
-  const publication =
-    stage.kind === "publication"
-      ? stage.publication
-      : entry.kind === "view-sandbox"
-        ? entry.stored
-        : undefined;
+  const publication = entryPublication(entry);
   const sandbox =
     entry.kind === "agent-branch" && stage.kind === "live"
       ? { branchId: entry.branch.id }

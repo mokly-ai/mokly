@@ -52,6 +52,25 @@ test("a commit with nothing ready starts a view sandbox pinned to that commit", 
   assert.deepEqual(calls, ["readyPublicationAt", "listBranches"]);
 });
 
+test("an alias with no ready publication pins the head each reader observed", async () => {
+  const address = { ...commitAddress(true), commit: undefined };
+  const heads = [commit, commit, "b".repeat(40), null];
+  const visits = [];
+  for (const headSha of heads) {
+    const { double } = reads({ branches: [branchRow("topic", { headSha })] });
+    visits.push(await resolveEntry(address, double, noRouteList, undefined));
+  }
+  assert.deepEqual(
+    visits,
+    heads.map((head) => ({
+      kind: "view-sandbox",
+      reference: { kind: "branch", name: "topic" },
+      commit: head,
+      sandbox: { kind: "starting" },
+    })),
+  );
+});
+
 test("without view sandboxes, a commit with nothing ready skips the reference's build and failed publication", async () => {
   for (const over of [
     { newestBuild: summary({ state: "running" }) },

@@ -147,10 +147,10 @@ the selection.
   a new viewer. Decision: one store for each address, rather than one for each
   source, so that a change of source keeps what the reader did.
 
-The host tags a source with its reference and commit. It uses the installed
-snapshot from `onSourceChange` for comment entries and picks, palette rows and
-presence titles. The old snapshot stays while a candidate opens. The package
-reports a new snapshot after each source change, live revision or Serve reload.
+The host tags a source with its reference and commit. The installed snapshot
+from `onSourceChange` supplies the pill, comment scope and picks, palette rows,
+and presence place and titles. The old snapshot stays while a candidate opens.
+Each source change, live revision or Serve reload reports a new snapshot.
 The snapshot's detail reader accepts only details that match its index. The app
 does not read a second copy of the live index.
 
