@@ -24,6 +24,7 @@ pub(crate) mod matching;
 mod readers;
 mod sources;
 
+/// The identity of the view itself, which has another route on each side of a move.
 const ROOT: &str = "root";
 
 #[derive(Clone, Copy)]
@@ -36,7 +37,9 @@ pub(crate) struct RootDocument<'a> {
 }
 
 pub(crate) struct CssDocument<'a> {
-    pub(crate) id: String,
+    /// The current route of the document, or `ROOT` for the view, and its place in the view: its
+    /// frame chain and its `srcdoc` positions. A `srcdoc` document keeps the route of its parent.
+    pub(crate) id: [String; 2],
     pub(crate) source: String,
     /// The component that loads the frame. The view and its `srcdoc` documents have none.
     pub(crate) component: Option<String>,
@@ -49,7 +52,7 @@ pub(crate) struct CssDocument<'a> {
 impl<'a> CssDocument<'a> {
     pub(crate) fn from_root(root: RootDocument<'a>) -> Option<Self> {
         Some(Self {
-            id: ROOT.into(),
+            id: [ROOT.into(), String::new()],
             source: root.source.into(),
             component: None,
             tree: root.tree?.clone(),
@@ -59,7 +62,7 @@ impl<'a> CssDocument<'a> {
     }
 
     fn embedded(
-        id: String,
+        id: [String; 2],
         source: String,
         component: Option<String>,
         html: &str,
@@ -94,7 +97,7 @@ pub(crate) fn collect<'a>(
         .map(|document| (document, Vec::new()))
         .into_iter()
         .collect();
-    let mut visited = BTreeSet::from([ROOT.to_owned()]);
+    let mut visited = BTreeSet::new();
     let mut documents = Vec::new();
     while let Some((mut document, ancestors)) = queue.pop_front() {
         let mut named = document.sources.named_sheets();
@@ -119,7 +122,8 @@ pub(crate) fn collect<'a>(
             let reference = match embedded {
                 EmbeddedDocument::Blank => continue,
                 EmbeddedDocument::Inline(html) => {
-                    let id = format!("{}#srcdoc-{frame}", document.id);
+                    let [route, chain] = &document.id;
+                    let id = [route.clone(), format!("{chain}#srcdoc-{frame}")];
                     if visited.insert(id.clone()) {
                         let source = document.source.clone();
                         let component = document.component.clone();
@@ -139,8 +143,8 @@ pub(crate) fn collect<'a>(
             {
                 continue;
             }
-            let identity = aliases.get(&route).unwrap_or(&route);
-            let id = frame_id(identity, &element.regions, &element.owner);
+            let current = aliases.get(&route).unwrap_or(&route).clone();
+            let id = [current, frame_chain(&element.regions, &element.owner)];
             if !visited.insert(id.clone()) {
                 continue;
             }
@@ -166,19 +170,19 @@ pub(crate) fn collect<'a>(
 
 /// One document for each route and frame chain. Linked CSS attribution reads only the frame
 /// owner and the path and root flag of each region, so frames that agree on these share one
-/// document, and both sides pair by the same key. A top-level entry frame keeps its route.
-fn frame_id(route: &str, regions: &ContainmentPath, owner: &EvidenceOwner) -> String {
+/// document, and both sides pair by the same key. A top-level entry frame has an empty chain.
+fn frame_chain(regions: &ContainmentPath, owner: &EvidenceOwner) -> String {
+    let mut chain = String::new();
     if regions.is_empty() && *owner == EvidenceOwner::Entry {
-        return route.to_owned();
+        return chain;
     }
-    let mut id = format!("{route}\u{1f}");
     if let EvidenceOwner::Component { path } = owner {
-        id.push_str(path);
+        chain.push_str(path);
     }
     for region in regions.iter() {
-        id.push('\u{1f}');
-        id.push_str(&region.path);
-        id.push(if region.root { '!' } else { '.' });
+        chain.push('\u{1f}');
+        chain.push_str(&region.path);
+        chain.push(if region.root { '!' } else { '.' });
     }
-    id
+    chain
 }

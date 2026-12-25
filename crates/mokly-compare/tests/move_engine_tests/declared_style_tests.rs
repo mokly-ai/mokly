@@ -103,3 +103,96 @@ fn a_stylesheet_at_its_place_never_compares_with_its_own_path_in_the_base_commit
         }]
     );
 }
+
+#[test]
+fn a_token_edit_lists_a_reader_whose_alias_only_the_base_frame_holds() {
+    let page = |style: &str, class: &str| {
+        format!(
+            "<link rel=\"stylesheet\" href=\"tokens.css\"><style>{style}</style><p class=\"{class}\">T</p>"
+        )
+    };
+    let fixture = base(
+        &[
+            ("f.html", &page(".alias{--alias:var(--token)}", "alias")),
+            ("tokens.css", ":root{--token:red}"),
+        ],
+        &frame("f.html"),
+    );
+    fixture.edit("f.html", &page(".reader{color:var(--alias)}", "reader"));
+    fixture.edit("tokens.css", ":root{--token:blue}");
+    let result = relocated(&fixture, "movedFrom: old\n", &frame("f.html"));
+    assert!(
+        matched(&result).contains(&("static/tokens.css", ".reader")),
+        "{:?}",
+        matched(&result)
+    );
+}
+
+#[test]
+fn a_stylesheet_of_a_frame_never_matches_in_a_srcdoc_that_loads_another_one() {
+    let page = r#"<link rel="stylesheet" href="x.css"><iframe srcdoc='<link rel="stylesheet" href="../old/x.css"><p>T</p>'></iframe>"#;
+    let result = declared(
+        &[
+            ("old/f.html", page),
+            ("old/x.css", "p{color:red}"),
+            ("new/f.html", page),
+            ("new/x.css", "p{color:blue}"),
+        ],
+        &frame("old/f.html"),
+        &frame("new/f.html"),
+    );
+    assert_eq!(result.counts.moved, 1);
+    assert_eq!(matched(&result), []);
+    assert_eq!(entry(&result, "new").reasons, []);
+}
+
+#[test]
+fn a_new_token_stylesheet_lists_a_reader_whose_alias_only_the_base_frame_holds() {
+    let fixture = base(
+        &[(
+            "f.html",
+            r#"<style>.alias{--alias:var(--token)}</style><p class="alias">T</p>"#,
+        )],
+        &frame("f.html"),
+    );
+    fixture.edit("tokens.css", ":root{--token:red}");
+    fixture.edit(
+        "f.html",
+        r#"<link rel="stylesheet" href="tokens.css"><style>.reader{color:var(--alias)}</style><p class="reader">T</p>"#,
+    );
+    let result = relocated(&fixture, "movedFrom: old\n", &frame("f.html"));
+    assert!(
+        matched(&result).contains(&("static/tokens.css", ".reader")),
+        "{:?}",
+        matched(&result)
+    );
+}
+
+#[test]
+fn a_stylesheet_link_that_moves_into_a_srcdoc_compares_with_the_file_at_its_place() {
+    let link = r#"<link rel="stylesheet" href="x.css">"#;
+    let two = format!("{link}<q>T</q>");
+    let result = declared(
+        &[
+            (
+                "old/one.html",
+                &format!("{link}<p>T</p><iframe srcdoc='<p>T</p><q>T</q>'></iframe>"),
+            ),
+            ("old/two.html", &two),
+            ("old/x.css", "p{color:red}q{color:red}"),
+            (
+                "left/one.html",
+                &format!("<p>T</p><iframe srcdoc='{link}<p>T</p><q>T</q>'></iframe>"),
+            ),
+            ("left/x.css", "p{color:blue}q{color:red}"),
+            ("right/two.html", &two),
+            ("right/x.css", "p{color:red}q{color:blue}"),
+        ],
+        &[frame("old/one.html"), frame("old/two.html")].concat(),
+        &[frame("left/one.html"), frame("right/two.html")].concat(),
+    );
+    assert_eq!(
+        matched(&result),
+        [("static/left/x.css", "p"), ("static/right/x.css", "q")]
+    );
+}

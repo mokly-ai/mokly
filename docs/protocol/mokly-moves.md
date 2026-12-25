@@ -97,9 +97,13 @@ corresponds to the file behind its own address.
 The evidence of a paired entry compares the two files at each place. A different
 image or document is resource evidence for the entry or the component that loads
 it there. A different stylesheet lists its changed rules only in the frames, or
-the view, that load it there, also through an import. A file that corresponds to
-other files never compares with its own path. A file that corresponds to no file
-compares with its own path in the other commit.
+the view, that load it there, also through an import. A `srcdoc` frame is a
+separate document from the frame that holds it. The matching reads the documents
+of both views at the place together. A load that corresponds to other files
+never compares its file with its own path, and the comparison does not read that
+path for it. A load that corresponds to no file compares its file with its own
+path in the other commit, also when another load of the same file has a
+counterpart.
 
 Views are identical only when the other view loads equal bytes for each file
 that only one view loads. For this proof, such a file never compares with its

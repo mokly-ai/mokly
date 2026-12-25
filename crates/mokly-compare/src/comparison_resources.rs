@@ -115,26 +115,7 @@ pub(crate) fn evidence(
     if resources.pairs.equal {
         return Ok(Vec::new());
     }
-    let mut candidates: BTreeSet<_> = resources
-        .before
-        .evidence
-        .iter()
-        .map(|resource| {
-            resources
-                .pairs
-                .aliases
-                .get(&resource.path)
-                .unwrap_or(&resource.path)
-                .clone()
-        })
-        .collect();
-    candidates.extend(
-        resources
-            .after
-            .evidence
-            .iter()
-            .map(|resource| resource.path.clone()),
-    );
+    let candidates = candidates(&input);
     let inverse: BTreeMap<_, _> = resources
         .pairs
         .aliases
@@ -143,60 +124,70 @@ pub(crate) fn evidence(
         .collect();
     let placed = observe_places(&resources.pairs, css, observation)?;
     let mut output = Vec::new();
-    for path in candidates {
+    for (path, rows) in candidates {
         let before_path = inverse.get(&path).copied().unwrap_or(&path);
-        if css
-            .memo
-            .equal(before_path, &path, &resources.pairs.aliases)?
-        {
-            continue;
-        }
+        let sheets = [before_path.as_str(), &path];
+        let equal =
+            |css: &DocumentCss<'_>| css.memo.equal(before_path, &path, &resources.pairs.aliases);
         if path.ends_with(".css") {
-            let sheets = [before_path.as_str(), &path];
             let mut contexts = css.contexts(sheets);
+            let loaded = !contexts.is_empty();
             contexts.retain(|context| {
                 !css.loaded(*context, sheets)
                     .iter()
                     .all(|loaded| placed.contains(loaded))
             });
-            if contexts.is_empty() {
+            if (loaded && contexts.is_empty()) || equal(css)? {
                 continue;
             }
             let diff = css
                 .memo
                 .diff(before_path, &path, &resources.pairs.aliases)?;
             observe_rules(&path, contexts, &diff, css, observation);
-        } else {
-            for (side, evidence, paths) in [
-                (ReviewSide::Before, &resources.before.evidence, input.paths),
-                (
-                    ReviewSide::After,
-                    &resources.after.evidence,
-                    &BTreeMap::new(),
-                ),
-            ] {
-                for reference in evidence.iter().filter(|reference| {
-                    resources
-                        .pairs
-                        .aliases
-                        .get(&reference.path)
-                        .unwrap_or(&reference.path)
-                        == &path
-                }) {
-                    let component = match &reference.owner {
-                        EvidenceOwner::Entry => None,
-                        EvidenceOwner::Component { path } => Some(mapped(path, paths)),
-                    };
-                    let usage = (side, reference.path.clone(), component);
-                    if !resources.pairs.placed.contains(&usage) {
-                        output.push(row(&path, usage.2));
-                    }
-                }
-            }
+            continue;
+        }
+        if !rows.is_empty() && !equal(css)? {
+            output.extend(rows);
         }
     }
     sort(&mut output);
     Ok(output)
+}
+
+/// The rows of each file by its current path, one for each owner that loads it. A file that its
+/// places compare has none.
+fn candidates(input: &ResourceInput<'_>) -> BTreeMap<String, Vec<ResourceEvidence>> {
+    let pairs = &input.resources.pairs;
+    let unmapped = BTreeMap::new();
+    let mut candidates: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    for (side, closure, aliases, paths) in [
+        (
+            ReviewSide::Before,
+            &input.resources.before,
+            &pairs.aliases,
+            input.paths,
+        ),
+        (
+            ReviewSide::After,
+            &input.resources.after,
+            &unmapped,
+            &unmapped,
+        ),
+    ] {
+        for reference in &closure.evidence {
+            let component = match &reference.owner {
+                EvidenceOwner::Entry => None,
+                EvidenceOwner::Component { path } => Some(mapped(path, paths)),
+            };
+            let current = aliases.get(&reference.path).unwrap_or(&reference.path);
+            let rows = candidates.entry(current.clone()).or_default();
+            let usage = (side, reference.path.clone(), component);
+            if !pairs.placed.contains(&usage) {
+                rows.push(row(current, usage.2));
+            }
+        }
+    }
+    candidates
 }
 
 /// Observe the changed rules of each stylesheet in the documents that load it at one place. Give

@@ -171,3 +171,69 @@ fn an_edited_image_that_a_view_keeps_stays_a_reason_beside_its_moved_copies() {
         dependencies(&["static/kept/a.svg"])
     );
 }
+
+#[test]
+fn an_edited_image_of_a_replaced_frame_stays_a_reason_beside_its_moved_copies() {
+    let page = |name: &str| format!("<p>{name}</p><img src=\"a.svg\">");
+    let [one, two] = ["One", "Two"].map(page);
+    let view = |frames: [&str; 3]| {
+        let images = r#"<img src="../../old/a.svg"><img src="../../new/a.svg">"#;
+        [&frames.map(frame).concat(), images].concat()
+    };
+    let fixture = base(
+        &[
+            ("kept/one.html", &one),
+            ("new/one.html", &one),
+            ("old/two.html", &two),
+            ("kept/two.html", &two),
+            ("kept/a.svg", "one"),
+            ("new/a.svg", "one"),
+            ("old/a.svg", "two"),
+            ("kept/before.htm", &page("Before")),
+            ("kept/after.htm", &page("After")),
+        ],
+        &view(["kept/one.html", "old/two.html", "kept/before.htm"]),
+    );
+    fixture.edit("kept/a.svg", "two");
+    let after = view(["new/one.html", "kept/two.html", "kept/after.htm"]);
+    let result = relocated(&fixture, "movedFrom: old\n", &after);
+    let resources = &entry(&result, "new").views[0].resources;
+    assert!(
+        resources.iter().any(|row| row.path == "static/kept/a.svg"),
+        "{resources:?}"
+    );
+}
+
+#[test]
+fn a_file_at_its_place_never_reads_its_own_path_in_the_base_commit() {
+    let page = r#"<link rel="stylesheet" href="x.css"><link rel="stylesheet" href="y.css"><p>T</p><img src="a.svg"><img src="b.svg">"#;
+    let fixture = base(
+        &[
+            ("old/f.html", page),
+            ("old/x.css", "p{color:red}"),
+            ("old/y.css", "p{color:red}"),
+            ("old/a.svg", "one"),
+            ("old/b.svg", "one"),
+            ("new/f.html", page),
+            ("new/x.css/folder.txt", "a folder at the path of a file"),
+            ("new/y.css", "p{color:blue}"),
+            ("new/a.svg/folder.txt", "a folder at the path of a file"),
+            ("new/b.svg", "two"),
+        ],
+        &frame("old/f.html"),
+    );
+    for (path, text) in [("new/x.css", "p{color:blue}"), ("new/a.svg", "two")] {
+        std::fs::remove_dir_all(fixture.directory.path().join(path)).unwrap();
+        fixture.edit(path, text);
+    }
+    let result = relocated(&fixture, "movedFrom: old\n", &frame("new/f.html"));
+    assert_eq!(
+        entry(&result, "new").reasons,
+        dependencies(&[
+            "static/new/a.svg",
+            "static/new/b.svg",
+            "static/new/x.css",
+            "static/new/y.css"
+        ])
+    );
+}

@@ -27,8 +27,8 @@ pub(crate) struct ResourcePairs {
     /// The stylesheets of each place. A stylesheet with other bytes has the current file of each
     /// base file that it names at the place.
     pub(crate) styles: BTreeMap<StylePlace, Option<BTreeMap<String, String>>>,
-    /// The files, by view and component, that each place compares with another file than their
-    /// alias or their own path.
+    /// The files, by view and component, that each reference compares at a place with another file
+    /// than their alias or their own path.
     pub(crate) placed: BTreeSet<Usage>,
 }
 
@@ -131,25 +131,6 @@ pub(crate) fn addresses(
         }
     }
     Ok(result)
-}
-
-/// The files that no place compares with their alias or their own path.
-pub(crate) fn placed(
-    visited: &BTreeSet<Place>,
-    aliases: &BTreeMap<String, String>,
-) -> BTreeSet<Usage> {
-    let mut usages = [BTreeSet::new(), BTreeSet::new()];
-    for place in visited {
-        let own = *aliases.get(&place.before).unwrap_or(&place.before) == place.after;
-        for (side, path) in [
-            (ReviewSide::Before, &place.before),
-            (ReviewSide::After, &place.after),
-        ] {
-            usages[usize::from(own)].insert((side, path.clone(), place.component.clone()));
-        }
-    }
-    let [other, own] = usages;
-    &other - &own
 }
 
 fn only<'a>(paths: &BTreeSet<&'a str>, suffix: &str) -> Option<&'a str> {
