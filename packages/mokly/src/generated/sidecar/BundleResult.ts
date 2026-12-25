@@ -25,4 +25,9 @@ generation: string,
 /**
  * Complete module graph.
  */
-modules: Array<Module>, };
+modules: Array<Module>,
+/**
+ * The file state of each module that the compile or the reuse proof read, by its logical
+ * name, taken before the read.
+ */
+readStates?: { [key in string]: string }, };

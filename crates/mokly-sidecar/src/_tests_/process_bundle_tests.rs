@@ -22,6 +22,7 @@ fn response(id: u64) -> Frame {
     Frame::Response(Response::Success {
         id,
         result: to_raw_value(&results::Bundle {
+            read_states: None,
             plan: None,
             generation: "bundle".into(),
             compiled: Arc::new(compiled("bundle")),
