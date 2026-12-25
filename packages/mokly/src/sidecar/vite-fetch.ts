@@ -27,6 +27,7 @@ import {
   viteId,
   viteImporter,
   viteUrl,
+  ViteVirtualImporters,
 } from "./vite-urls.js";
 
 export type ViteFetch = (
@@ -75,6 +76,7 @@ export function createViteFetch(
   deferredRenderers: ReadonlyMap<string, string> = new Map(),
 ): ViteFetch {
   const environment = server.environments.ssr!;
+  const virtualImporters = new ViteVirtualImporters();
   const retain = (file: string) => {
     if (input.files.has(file)) return;
     const bytes = retainedFiles.get(file);
@@ -149,6 +151,7 @@ export function createViteFetch(
           }
         }
       }
+      virtualImporters.record(result, importer);
       if ("code" in result) {
         const physical = viteFile(result.id);
         const file = physical && (await input.paths.resolve(physical));
@@ -195,7 +198,19 @@ export function createViteFetch(
       }
       return result;
     } catch (error) {
-      throw viteFailure(error, input.paths, importer ?? url, version);
+      // A load error has no id, so a virtual module that Vite fetched gives its own.
+      const id = environment.moduleGraph.urlToModuleMap.get(viteId(url))?.id;
+      const file = id ? viteFile(id) : undefined;
+      throw viteFailure(
+        error,
+        input.paths,
+        id && !file ? id : (importer ?? url),
+        version,
+        (failed) =>
+          virtualImporters.file(failed) ??
+          file ??
+          virtualImporters.file(importer),
+      );
     }
   };
 }

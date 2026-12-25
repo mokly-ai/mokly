@@ -1,5 +1,7 @@
 # Imported Stylesheet Diagnostics
 
+Status: Under the Vite adapter, a late local `@import` does not fail yet with an older supported Vite such as 8.1.7, so the page lacks the styles of that import. The late import item (`plans/follow-ups/vite-floor-accepts-late-css-import.md`) makes it fail there too.
+
 Every failure in this catalogue names the authored file, delivery root, or
 module. A message never shows a virtual module, a sidecar path, or a working
 directory. `{stylesheet}`, `{root}`, `{module}`, `{file}`, `{directory}`, and

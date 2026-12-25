@@ -64,6 +64,11 @@ const cases = {
     const element = <MemoForward ref={CallbackRef} evidence={{ id: "value" }} label="Clone" />;
     return cloneElement(element, { evidence: { id: "value" } });
   },
+  notANumber: () => <Box><Forward ref={ObjectRef} amount={NaN}><i>Child</i></Forward></Box>,
+  signedZero: () => {
+    const element = <MemoForward ref={CallbackRef} amount={0} label="Clone" />;
+    return cloneElement(element, { amount: -0 });
+  },
   projected: () => <Box><Forward ref={ObjectRef}><i>Nested child</i></Forward></Box>,
   projectedSaved: () => <Box>{saved}</Box>,
   recreated: () => <Recreate><Forward ref={CallbackRef}><i>Recreated child</i></Forward></Recreate>,
@@ -123,6 +128,22 @@ for (const vite of [false, true]) {
       ["matched", matched],
       ["ambiguous", { instances: [], slots: [], refs: ["object", "object"] }],
       ["unmatched", { instances: [], slots: [], refs: ["callback"] }],
+      [
+        "notANumber",
+        {
+          instances: [
+            ["Box", false],
+            ["Forward", false],
+          ],
+          slots: [
+            ["Box", "children-0", 1],
+            ["Forward", "children-0", 1],
+          ],
+          nested: [["Forward", "entry", "children-0"]],
+          refs: ["object"],
+        },
+      ],
+      ["signedZero", { instances: [], slots: [], refs: ["callback"] }],
       [
         "projected",
         {

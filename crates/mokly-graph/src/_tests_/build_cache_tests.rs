@@ -19,8 +19,9 @@ use mokly_source_interface::tree::SourceTreeMock;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::cache::{MemoryCache, RenderCache};
+use crate::cache::{Artifact, MemoryCache, RenderCache};
 use crate::cache_handle::RenderCacheHandle;
+use crate::document_store::{DocumentStoreMock, EntryFault, Persistence, ReadOutcome, StoreKey};
 use crate::fragments::MemoFragments;
 use crate::graph::Graph;
 use crate::key::NodeKey;
@@ -38,7 +39,7 @@ const TARGET: &str = "target";
 fn a_base_generated_document_cannot_supply_a_later_head_read() {
     let cache = RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0)));
     let (head, head_renders) = side(&cache, HEAD);
-    let (base, base_renders) = side(&cache.for_build_base(), BASE);
+    let (base, base_renders) = side(&cache.for_base(), BASE);
     let route = head.plans().keys().next().unwrap();
     assert_eq!(head.plans()[route].key, base.plans()[route].key);
     let read = |session: &Session| {
@@ -66,7 +67,7 @@ fn a_base_component_fragment_cannot_supply_a_later_head_read() {
     let cache = RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0)));
     let keys = Arc::new(RenderKeys::whole(NodeKey("equal inputs".into())));
     let head = fragments(cache.clone(), keys.clone(), HEAD);
-    let base = fragments(cache.for_build_base(), keys, BASE);
+    let base = fragments(cache.for_base(), keys, BASE);
     let request = FragmentRequest {
         entry_path: "chip".into(),
         entry_title: "Chip".into(),
@@ -92,7 +93,7 @@ fn a_base_read_after_head_reuses_the_equal_key_without_rendering() {
     let backing = Arc::new(MemoryCache::new(1024 * 1024, 0));
     let cache = RenderCacheHandle::new(backing.clone());
     let (head, head_renders) = side(&cache, HEAD);
-    let (base, base_renders) = side(&cache.for_build_base(), BASE);
+    let (base, base_renders) = side(&cache.for_base(), BASE);
     let route = head.plans().keys().next().unwrap();
     assert_eq!(head.plans()[route].key, base.plans()[route].key);
 
@@ -109,7 +110,7 @@ fn a_base_slot_uses_its_held_head_render_when_the_head_entry_leaves_the_cache() 
     let backing = Arc::new(MemoryCache::new(1024 * 1024, 0));
     let cache = RenderCacheHandle::new(backing.clone());
     let (head, head_renders) = side(&cache, HEAD);
-    let (base, base_renders) = side(&cache.for_build_base(), BASE);
+    let (base, base_renders) = side(&cache.for_base(), BASE);
     let route = head.plans().keys().next().unwrap();
     let historical = base.render(route).unwrap();
     let stopped = Arc::new(AtomicBool::new(false));
@@ -128,6 +129,58 @@ fn a_base_slot_uses_its_held_head_render_when_the_head_entry_leaves_the_cache() 
     assert_eq!(base.render(route).unwrap().bytes, historical.bytes);
     assert_eq!(head_renders.load(Ordering::Relaxed), 1);
     assert_eq!(base_renders.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn a_base_reads_its_own_stored_document_after_a_rejected_head_document() {
+    let cache = RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0)));
+    let (mut base, renders) = side(&cache.for_base(), HEAD);
+    let route = base.plans().keys().next().unwrap().clone();
+    let plan = base.plans()[&route].key.clone();
+    let shared = StoreKey::new(&plan, "12:native-build");
+    let own = StoreKey::new(&cache.for_base().entry_key(&plan), "12:native-build");
+    let stored = Arc::new(Artifact {
+        bytes: BASE.into(),
+        content_type: "text/html".into(),
+        fragment: None,
+        document: Some(composed(BASE)),
+    });
+    Arc::get_mut(&mut base.state).unwrap().inputs.persistence = Some(Persistence {
+        javascript: None,
+        store: Arc::new(Unimock::new((
+            DocumentStoreMock::identity
+                .each_call(matching!())
+                .returns(Some("native-build".into())),
+            DocumentStoreMock::contains
+                .each_call(matching!(_))
+                .returns(true),
+            DocumentStoreMock::load
+                .each_call(matching!(_))
+                .answers_arc(Arc::new(move |_, key| {
+                    if key == &shared {
+                        ReadOutcome::Rejected(EntryFault::Damaged)
+                    } else {
+                        assert_eq!(key, &own);
+                        ReadOutcome::Hit(stored.clone())
+                    }
+                }))
+                .n_times(2),
+        ))),
+    });
+
+    assert_eq!(base.render(&route).unwrap().bytes, BASE.as_bytes());
+    assert_eq!(renders.load(Ordering::Relaxed), 0);
+}
+
+fn composed(markup: &str) -> Composed {
+    Composed {
+        tree: parse::html(DeliveredHtml::document(markup)),
+        usage: CatalogueUsage::Unavailable,
+        warnings: vec![],
+        resources: vec![],
+        components: vec![],
+        links: vec![],
+    }
 }
 
 fn side(cache: &RenderCacheHandle, markup: &'static str) -> (Session, Arc<AtomicUsize>) {
@@ -181,14 +234,7 @@ fn side(cache: &RenderCacheHandle, markup: &'static str) -> (Session, Arc<Atomic
                     .each_call(matching!(_))
                     .answers_arc(Arc::new(move |_, _| {
                         calls.fetch_add(1, Ordering::Relaxed);
-                        Ok(Composed {
-                            tree: parse::html(DeliveredHtml::document(markup)),
-                            usage: CatalogueUsage::Unavailable,
-                            warnings: vec![],
-                            resources: vec![],
-                            components: vec![],
-                            links: vec![],
-                        })
+                        Ok(composed(markup))
                     })),
             )
             .no_verify_in_drop(),

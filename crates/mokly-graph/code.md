@@ -34,9 +34,10 @@ The [crate README](./README.md) describes the public entry points and usage.
   the optional render store boundary, with `Persistence`, `StoreKey`,
   `ReadOutcome`, `OfferOutcome`, `EntryFault`, and `StoreStats`.
   [`src/session_persistence.rs`](./src/session_persistence.rs) builds the
-  `StoreKey` of a route and offers a fresh document after its checks.
+  `StoredKeys` of a route, the key of its own side and, for a base, the head
+  key, and offers a fresh document after its checks.
   [`src/session_lookup.rs`](./src/session_lookup.rs) holds `Session::raw_lookup`,
-  the one counted cache read and store load of every view, and
+  the cache and [store lookup](./cache.md#render-store) of every view, and
   `Session::compose_miss`, which composes a miss without a second lookup. The
   shared `Session::finish_artifact` of
   [`src/session_render.rs`](./src/session_render.rs) checks and inserts every

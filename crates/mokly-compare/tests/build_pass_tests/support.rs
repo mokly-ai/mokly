@@ -133,7 +133,7 @@ pub(super) fn prepare_with_workers(
         )
         .unwrap();
         if side == ReviewSide::Before {
-            graph.cache = graph.cache.for_build_base();
+            graph.cache = graph.cache.for_base();
         }
         graph.composer = wrap(side, graph.composer);
         graph.prepare_session(config, catalogue, None).unwrap()
