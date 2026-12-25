@@ -116,17 +116,17 @@ test("a clip path hides text for screen readers, clips below itself, and limits 
   ]);
 });
 
-test("an open modal dialog keeps its box inside a clipped parent", async ({
+test("an open modal dialog keeps its box inside a clipped parent and a clipped page", async ({
   page,
 }) => {
   await mountLocalFrame(page, fixture);
-  // The frame's page has no control that opens the dialog.
-  await page.evaluate(() =>
-    document
-      .querySelector<HTMLIFrameElement>("#frame")!
-      .contentDocument!.querySelector("dialog")!
-      .showModal(),
-  );
+  // The frame's page has no control that clips it or opens the dialog.
+  await page.evaluate(() => {
+    const doc =
+      document.querySelector<HTMLIFrameElement>("#frame")!.contentDocument!;
+    doc.documentElement.style.clipPath = "inset(0 0 0 90%)";
+    doc.querySelector("dialog")!.showModal();
+  });
   await expect(page.frameLocator("#frame").getByRole("dialog")).toBeVisible();
   expect(await boxesFor(page, ["dialog"])).toEqual([
     [{ x: 130, y: 210, width: 100, height: 20 }],

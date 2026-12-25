@@ -6,7 +6,7 @@ import {
   escapeOf,
   holds,
   inlineBox,
-  outerElement,
+  inTopLayer,
   paintContained,
   type Escape,
 } from "./containing_blocks.js";
@@ -138,7 +138,7 @@ type ClipEntry = {
 
 /** Read ancestor clips and paint once for all boxes in one measurement. */
 export function nodeClipper(doc: Document, bounds: Edges) {
-  const win = doc.defaultView!;
+  const win = doc.defaultView as Window & typeof globalThis;
   const entries = new Map<Element, ClipEntry>();
   const hidden: Edges = [bounds[0], bounds[1], bounds[0], bounds[1]];
   const entryFor = (element: Element): ClipEntry => {
@@ -184,13 +184,17 @@ export function nodeClipper(doc: Document, bounds: Edges) {
       child = box;
       box = box.parentElement;
     }
-    if (!box?.checkVisibility) return false;
-    if (!box.checkVisibility()) return true;
+    if (!box) return false;
+    // The control of a form can hide a method of the form behind its name.
+    if (win.Element.prototype.checkVisibility?.call(box) === false) return true;
     // The method reports the box itself, not the content that it skips.
     return (
       box !== node &&
       (entryFor(box).style.contentVisibility === "hidden" ||
-        (box.matches("details:not([open])") && child.nodeName !== "SUMMARY"))
+        (box.localName === "details" &&
+          child.nodeName !== "SUMMARY" &&
+          win.getComputedStyle(box, "::details-content").contentVisibility ===
+            "hidden"))
     );
   };
   const paints = (node: Node): boolean => {
@@ -206,7 +210,7 @@ export function nodeClipper(doc: Document, bounds: Edges) {
   const ancestorClip = (start: Element | null, escape: Escape): Edges => {
     const pending: [Edges[], ClipEntry, Escape][] = [];
     let clip = bounds;
-    for (let element = start; element;) {
+    for (let element = start; element; element = element.parentElement) {
       const entry = entryFor(element);
       const known = entry.below[escape];
       if (known) {
@@ -222,7 +226,7 @@ export function nodeClipper(doc: Document, bounds: Edges) {
         if (entry.overflow) clips.push(entry.overflow);
         escape = escapeOf(entry.style);
       }
-      element = outerElement(element, entry.style);
+      if (inTopLayer(element, entry.style)) break;
     }
     for (const [clips, entry, escape] of pending.reverse())
       clip = entry.below[escape] = clips.reduce(
@@ -238,10 +242,9 @@ export function nodeClipper(doc: Document, bounds: Edges) {
     const entry = entryFor(element);
     if (entry.own) return entry.own;
     if (!paints(element)) return (entry.own = hidden);
-    const outer = ancestorClip(
-      outerElement(element, entry.style),
-      escapeOf(entry.style),
-    );
+    const outer = inTopLayer(element, entry.style)
+      ? bounds
+      : ancestorClip(element.parentElement, escapeOf(entry.style));
     const shape = shapeOf(element, entry);
     return (entry.own = shape ? combineEdges(outer, shape) : outer);
   };

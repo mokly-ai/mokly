@@ -4,7 +4,7 @@ import { boundedBox, boundedPixel, scrollport } from "./clipping.js";
 import {
   escapeOf,
   holds,
-  outerElement,
+  inTopLayer,
   type Escape,
 } from "./containing_blocks.js";
 import { edges, type Edges } from "./edges.js";
@@ -51,18 +51,20 @@ export function scrollFirstBox(
 ): void {
   const styleOf = (element: Element) =>
     doc.defaultView!.getComputedStyle(element);
+  const outer = (element: Element, style: CSSStyleDeclaration) =>
+    inTopLayer(element, style) ? doc.documentElement : element.parentElement;
   let parent: Element | null = node.parentElement;
   let escape: Escape = 0;
   if (node.nodeType === 1) {
     const element = node as Element;
     const style = styleOf(element);
     escape = escapeOf(style);
-    parent = outerElement(element, style);
+    parent = outer(element, style);
   }
   while (parent) {
     const element: Element = parent;
     const style = styleOf(element);
-    parent = outerElement(element, style);
+    parent = element === doc.documentElement ? null : outer(element, style);
     if (!holds(element, style, escape)) continue;
     escape = escapeOf(style);
     const box = first();

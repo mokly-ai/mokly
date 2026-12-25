@@ -176,3 +176,26 @@ test("a scroll request leaves a scroller that does not hold the target in CSS", 
   );
   expect(offsets).toEqual([0, 0]);
 });
+
+test("a scroll request scrolls the box where the instance ends when that box holds its first box", async ({
+  page,
+}) => {
+  const key = fixture.usage.instances.find(({ id }) => id === "target")!.key;
+  await mountLocalFrame(page, fixture);
+  // The end marker moves into a new scroller, as a script of a page can do.
+  const offset = await page.evaluate(async (key) => {
+    const { mounted } = window as unknown as FrameTestWindow;
+    const doc =
+      document.querySelector<HTMLIFrameElement>("#frame")!.contentDocument!;
+    const target = doc.getElementById("target")!;
+    const end = target.nextSibling!;
+    const inner = doc.createElement("div");
+    inner.style.cssText = "width:60px;height:30px;overflow:auto";
+    target.before(inner);
+    inner.append(target, end);
+    target.style.marginTop = "100px";
+    await mounted.scrollTo(key);
+    return inner.scrollTop;
+  }, key);
+  expect(offset).toBe(80);
+});

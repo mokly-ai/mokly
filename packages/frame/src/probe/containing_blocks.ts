@@ -18,17 +18,25 @@ export const paintContained = (style: CSSStyleDeclaration): boolean =>
 export const escapeOf = (style: CSSStyleDeclaration): Escape =>
   style.position === "fixed" ? 2 : style.position === "absolute" ? 1 : 0;
 
-/** The next ancestor to check. The browser moves an element of its top layer beside the root. */
-export const outerElement = (
+/**
+ * Whether the browser paints an element in its top layer, so that no ancestor
+ * clips it and only the viewport scrolls it.
+ */
+export const inTopLayer = (
   element: Element,
   style: CSSStyleDeclaration,
-): Element | null => {
-  const root = element.ownerDocument.documentElement;
-  return element !== root &&
-    escapeOf(style) &&
-    element.matches(":is(:modal,:popover-open,:fullscreen)")
-    ? root
-    : element.parentElement;
+): boolean => {
+  if (!escapeOf(style)) return false;
+  const overlay = style.getPropertyValue("overlay");
+  if (overlay) return overlay === "auto";
+  // The control of a form can hide a method of the form behind its name.
+  const { prototype } = (
+    element.ownerDocument.defaultView as Window & typeof globalThis
+  ).Element;
+  return prototype.matches.call(
+    element,
+    ":is(:modal,:popover-open,:fullscreen)",
+  );
 };
 
 /** Whether an element has any containment, also through another property. */

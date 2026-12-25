@@ -53,6 +53,11 @@ test.beforeAll(async () => {
     <details style={{position:"fixed",left:224,top:144,width:100}}>
       <summary style={{display:"contents"}}><action.Component moklyInstance="summary-text" label="text" /></summary>
     </details>
+    <style>{"#shown::details-content { content-visibility: visible; }"}</style>
+    <details id="shown" style={{position:"fixed",left:224,top:224,width:100}}>
+      <summary>Closed</summary>
+      <action.Component moklyInstance="shown-text" label="text" />
+    </details>
     <div style={{position:"fixed",left:224,top:184,width:100,height:20,contentVisibility:"hidden"}}>
       <action.Component moklyInstance="skipped-text" label="text" />
     </div>`,
@@ -136,11 +141,11 @@ for (const { name, id, visible } of [
   });
 }
 
-test("text directly in skipped content has no box, and the text of a summary keeps its box", async ({
+test("text directly in skipped content has no box, and text that a closed section shows keeps its box", async ({
   page,
 }) => {
   await mountLocalFrame(page, fixture);
-  // Read the boxes the adapter sends to a host for the three texts.
+  // Read the boxes the adapter sends to a host for each text.
   const counts = await page.evaluate(
     async (keys) => {
       const { mounted } = window as unknown as FrameTestWindow;
@@ -152,10 +157,10 @@ test("text directly in skipped content has no box, and the text of a summary kee
             .ranges.flatMap(({ boxes }) => boxes).length,
       );
     },
-    ["closed-text", "skipped-text", "summary-text"].map(
+    ["closed-text", "skipped-text", "summary-text", "shown-text"].map(
       (id) =>
         fixture.usage.instances.find((instance) => instance.id === id)!.key,
     ),
   );
-  expect(counts).toEqual([0, 0, 1]);
+  expect(counts).toEqual([0, 0, 1, 1]);
 });

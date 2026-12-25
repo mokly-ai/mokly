@@ -54,7 +54,10 @@ test.beforeAll(async () => {
         </div>
       </div>
       <div id="body-cover-target" style={{position:"fixed",left:260,top:144,width:60,height:20,background:"red"}} />
-      <div id="body-cover" />`,
+      <div id="body-cover" />
+      <form id="named-controls" style={{position:"absolute",left:260,top:174,width:60,height:20}}>
+        <input type="hidden" name="checkVisibility" /><input type="hidden" name="matches" />
+      </form>`,
     actionRender: '(props) => <button id="keyboard">{props.label}</button>',
   });
 });
@@ -223,6 +226,14 @@ for (const { cover, id, y } of [
       { x: 260, y, width: 50, height: 20 },
     ]);
   });
+
+test("a form keeps its box when its controls have the names of DOM methods", async ({
+  page,
+}) => {
+  expect(await boxesFor(page, "named-controls")).toEqual([
+    { x: 260, y: 174, width: 60, height: 20 },
+  ]);
+});
 
 test("a cover below a short body cuts the target when the viewport takes the body's overflow", async ({
   page,
