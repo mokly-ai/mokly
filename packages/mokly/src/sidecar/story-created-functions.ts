@@ -5,11 +5,13 @@ import type {
   FunctionDeclaration,
   FunctionExpression,
   Node,
+  Program,
 } from "@babel/types";
 
 import type { StoryBodyEdits } from "./story-body-edits.js";
 import { instrumentFunction } from "./story-body-functions.js";
 import { runtimeExpression } from "./story-body-values.js";
+import { ReactCalls } from "./story-react-calls.js";
 
 type Literal = ArrowFunctionExpression | FunctionExpression;
 
@@ -34,19 +36,28 @@ interface CreatedDeclaration {
 interface OpenFunction {
   created: CreatedLiteral | CreatedDeclaration | undefined;
   component: boolean;
+  /** React Compiler gets the body, and it rejects a `this` in it. */
+  compiled: boolean;
 }
 
-/** A call that only code for React makes. `document.createElement` is none. */
-function reactCall(value: Node): boolean {
-  const callee = runtimeExpression(value as Expression);
-  const member = callee.type === "MemberExpression" ? callee : undefined;
-  const name = member?.property ?? callee;
-  if (name.type !== "Identifier") return false;
-  if (/^use[A-Z]/u.test(name.name)) return true;
-  const { object } = member ?? {};
+function hasDirective({ body }: FunctionNode, text: string): boolean {
   return (
-    (!object || (object.type === "Identifier" && object.name === "React")) &&
-    /^(?:use|createElement|cloneElement|_?jsx(?:s|DEV)?)$/u.test(name.name)
+    body.type === "BlockStatement" &&
+    body.directives.some(({ value }) => value.value === text)
+  );
+}
+
+/** A call that keeps its function arguments for itself, such as `items.map()` or `useMemo()`. */
+function keepsCallbacks(value: Node): boolean {
+  const callee = runtimeExpression(value as Expression);
+  if (callee.type === "Identifier") return /^use[A-Z]/u.test(callee.name);
+  return (
+    (callee.type === "MemberExpression" ||
+      callee.type === "OptionalMemberExpression") &&
+    callee.property.type === "Identifier" &&
+    /^(?:map|flatMap|forEach|filter|find|reduce|sort|use[A-Z].*)$/u.test(
+      callee.property.name,
+    )
   );
 }
 
@@ -83,11 +94,14 @@ function placedName(path: Place): { name: string | undefined } | undefined {
     case "TaggedTemplateExpression":
     case "MemberExpression":
     case "OptionalMemberExpression":
+    case "JSXExpressionContainer":
       return;
     case "CallExpression":
     case "OptionalCallExpression":
     case "NewExpression":
-      return parent.callee === value.node ? undefined : { name: undefined };
+      return parent.callee === value.node || keepsCallbacks(parent.callee)
+        ? undefined
+        : { name: undefined };
     case "VariableDeclarator":
       return named(parent.id);
     case "AssignmentExpression":
@@ -102,7 +116,10 @@ function placedName(path: Place): { name: string | undefined } | undefined {
           : key.type === "StringLiteral" || key.type === "NumericLiteral"
             ? String(key.value)
             : undefined;
-      return name === undefined || name === "__proto__" ? undefined : { name };
+      // The edits must add no line break.
+      return name === undefined || /^__proto__$|[\u2028\u2029]/u.test(name)
+        ? undefined
+        : { name };
     }
     default:
       return { name: undefined };
@@ -114,6 +131,13 @@ export class CreatedFunctions {
   private readonly open: OpenFunction[] = [];
   private readonly found: (CreatedLiteral | CreatedDeclaration)[] = [];
   private hooked = false;
+  private readonly calls: ReactCalls;
+  private readonly sloppy: boolean;
+
+  constructor(program: Program) {
+    this.calls = new ReactCalls(program);
+    this.sloppy = program.sourceType === "script";
+  }
 
   /** `instrument` gave a function the hook. */
   get any(): boolean {
@@ -127,7 +151,7 @@ export class CreatedFunctions {
   };
 
   call(callee: Node): void {
-    if (reactCall(callee)) this.renders();
+    if (this.calls.has(callee)) this.renders();
   }
 
   enter(path: Place & { node: FunctionNode }): void {
@@ -150,8 +174,21 @@ export class CreatedFunctions {
               : place.name,
         };
     }
-    if (node.generator) created = undefined;
-    this.open.push({ created, component: false });
+    // The hook would change the kind of an async function, and the `this` of a
+    // strict function in a module that is not strict.
+    const compiled = this.open.at(-1)?.compiled ?? false;
+    if (
+      compiled ||
+      node.generator ||
+      node.async ||
+      (this.sloppy && hasDirective(node, "use strict"))
+    )
+      created = undefined;
+    this.open.push({
+      created,
+      component: false,
+      compiled: compiled || hasDirective(node, "use memo"),
+    });
   }
 
   exit(): void {
@@ -187,8 +224,9 @@ export class CreatedFunctions {
       const self = `${helper}Self`;
       const { name } = created as CreatedLiteral;
       const key = JSON.stringify(name);
+      // The space keeps the call apart from a keyword, as in `return()=>null`.
       instrumentFunction(edits, node, `${self}.type`, helper, {
-        open: `${helper}.created((${self})=>${name === undefined ? "" : `({[${key}]:`}`,
+        open: ` ${helper}.created((${self})=>${name === undefined ? "" : `({[${key}]:`}`,
         close: name === undefined ? ")" : `})[${key}])`,
       });
     }

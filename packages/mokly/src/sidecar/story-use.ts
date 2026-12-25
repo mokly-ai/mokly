@@ -1,5 +1,3 @@
-import { types } from "node:util";
-
 import type { ReactNode } from "react";
 
 import { withAuthoringErrors } from "../authoring/errors.js";
@@ -224,10 +222,7 @@ export class StoryUses {
   ): ReactNode {
     const input = Array.from(args);
     if (constructor) return Reflect.construct(original, input, constructor);
-    // React gives a component plain props, and a proxy can reject the read.
-    const use = types.isProxy(input[0])
-      ? undefined
-      : this.forBody(self, input[0], input[1]);
+    const use = this.forBody(self, input[0], input[1]);
     if (!use) return Reflect.apply(original, receiver, input);
     const React = this.scope.runtime.react;
     const state = React.useRef<PreparedStoryUse | null>(null);
@@ -263,7 +258,13 @@ export class StoryUses {
     ref?: unknown,
   ): Invocation | undefined {
     if (!props || typeof props !== "object") return;
-    let use = this.readInvocation(props) ?? this.early.get(props);
+    let use: Invocation | undefined;
+    try {
+      use = this.readInvocation(props);
+    } catch {
+      // A proxy that is no props object can reject the read.
+    }
+    use ??= this.early.get(props);
     if (!use && ref != null)
       use = this.refs.match(
         props,

@@ -42,7 +42,7 @@ for (const vite of [false, true])
     await context.test("a function and a memo keep their object", async () => {
       assert.equal(
         (await render("identity")).html,
-        "<p>true,true,true,Item</p>",
+        "<p>true,true,true,Item,true,0,1,AsyncFunction</p>",
       );
       assert.deepEqual(await render("filter"), {
         html: "<p><b>widgets</b></p>",
@@ -62,4 +62,28 @@ for (const vite of [false, true])
       assert.match(html, /document\.createElement\("style"\)/u);
       assert.doesNotMatch(html, /moklyStory/u);
     });
+    await context.test("a body for React Compiler gets no hook", async () => {
+      assert.equal((await render("compiled")).html, "<p>false<b>row</b></p>");
+    });
   });
+
+test("esbuild keeps the receiver of a strict function in a CommonJS factory", async (context) => {
+  const fixture = await storyUseFixture(context, {
+    "factory.cjs": `const { createElement } = require("react");
+      module.exports = () => function View() {
+        "use strict";
+        return createElement("b", null, String(this));
+      };`,
+    "View.tsx": `import make from "./factory.cjs"; export const View = make();`,
+    "screen.mockup.tsx": `import { defineScreen } from "@mokly/mokly";
+      import { View } from "./View.js";
+      export default defineScreen({ title: "Strict", description: "", render: () => <View /> });`,
+    ...storyMetas("./View.js", ["View"]),
+  });
+  const { html, instances } = await (await fixture.compile(false)).screen();
+  assert.equal(withoutUsageMarkers(html), "<b>undefined</b>");
+  assert.deepEqual(
+    instances.map(({ componentPath }) => componentPath),
+    ["View"],
+  );
+});

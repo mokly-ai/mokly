@@ -108,37 +108,42 @@ for (const vite of [false, true]) {
     );
   });
 
-  test(`${vite ? "Vite" : "esbuild"} records uses from an installed JSX runtime that copies props`, async (context) => {
-    const fixture = await storyUseFixture(
-      context,
-      {
-        "Badge.tsx": badge,
-        "custom/screen.mockup.tsx": `/** @jsxImportSource fixture-jsx */
+  for (const [result, returned] of [
+    ["copies", "element"],
+    ["proxies", "{ ...element, props: new Proxy(element.props, {}) }"],
+  ])
+    test(`${vite ? "Vite" : "esbuild"} records uses from an installed JSX runtime that ${result} props`, async (context) => {
+      const fixture = await storyUseFixture(
+        context,
+        {
+          "Badge.tsx": badge,
+          "custom/screen.mockup.tsx": `/** @jsxImportSource fixture-jsx */
         import { defineScreen } from "@mokly/mokly";
         import { Badge } from "../Badge.js";
         export default defineScreen({ title: "Custom JSX", description: "",
           render: () => <Badge className="custom" /> });`,
-        "custom/node_modules/fixture-jsx/package.json": JSON.stringify({
-          name: "fixture-jsx",
-          type: "module",
-          exports: { "./jsx-dev-runtime": "./dev.js" },
-        }),
-        "custom/node_modules/fixture-jsx/dev.js": `export { Fragment } from "react";
+          "custom/node_modules/fixture-jsx/package.json": JSON.stringify({
+            name: "fixture-jsx",
+            type: "module",
+            exports: { "./jsx-dev-runtime": "./dev.js" },
+          }),
+          "custom/node_modules/fixture-jsx/dev.js": `export { Fragment } from "react";
         import { jsx } from "react/jsx-runtime";
         export function jsxDEV(type, props, key) {
-          return jsx(type, { ...Object.fromEntries(Object.entries(props)), className: "factory-" + props.className }, key);
+          const element = jsx(type, { ...Object.fromEntries(Object.entries(props)), className: "factory-" + props.className }, key);
+          return ${returned};
         }`,
-        ...storyMetas("./Badge.js", ["Badge"]),
-      },
-      "custom/screen.mockup.tsx",
-    );
-    const result = await (await fixture.compile(vite)).screen();
-    assert.match(result.html, /<b class="factory-custom">Badge<\/b>/u);
-    assert.deepEqual(
-      result.instances.map(({ id }) => id),
-      ["Badge"],
-    );
-  });
+          ...storyMetas("./Badge.js", ["Badge"]),
+        },
+        "custom/screen.mockup.tsx",
+      );
+      const rendered = await (await fixture.compile(vite)).screen();
+      assert.match(rendered.html, /<b class="factory-custom">Badge<\/b>/u);
+      assert.deepEqual(
+        rendered.instances.map(({ id }) => id),
+        ["Badge"],
+      );
+    });
 }
 
 test("Vite records JSX uses through a configured JSX import source", async (context) => {

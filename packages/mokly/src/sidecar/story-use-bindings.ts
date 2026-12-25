@@ -78,7 +78,11 @@ export class BodyBindings {
   }
 
   binding(value: unknown, make: (original: object) => object): unknown {
-    if (!storyComponentType(value) || this.instrumented(value)) return value;
+    if (!storyComponentType(value)) return value;
+    // A circular import can bind a function before its module marks it.
+    const previous = this.wrappers.get(value);
+    if (previous) return previous;
+    if (this.instrumented(value)) return value;
     if (typeof value === "function") {
       const prototype: unknown = value.prototype;
       const hasPrototypeMembers =
@@ -91,8 +95,6 @@ export class BodyBindings {
       )
         return value;
     } else if (!innerType(value)) return value;
-    const previous = this.wrappers.get(value);
-    if (previous) return previous;
     const wrapper = make(value);
     this.wrappers.set(value, wrapper);
     mirrors.set(wrapper, value);

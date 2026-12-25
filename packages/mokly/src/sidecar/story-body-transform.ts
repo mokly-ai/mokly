@@ -69,7 +69,7 @@ export function transformStoryBodies(
   const helper = uniqueName(source, "__moklyStory");
   const defaultName = uniqueName(source, "__moklyDefault");
   const edits = new StoryBodyEdits(source, ast.tokens ?? []);
-  const created = new CreatedFunctions();
+  const created = new CreatedFunctions(program);
   const taken = new Set<Node>();
   const instrument = (
     node: Parameters<typeof instrumentFunction>[1],

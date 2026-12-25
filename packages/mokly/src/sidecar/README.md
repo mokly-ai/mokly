@@ -1613,12 +1613,21 @@ and its location in development JSX.
 - [`src/sidecar/story-created-functions.ts`](./story-created-functions.ts)
   holds `CreatedFunctions`, which hooks the functions that a module creates in
   other places, such as in the body of a factory. A function gets the hook when
-  it, or a function in it, holds JSX, a React call that creates an element, or a
-  hook call. So a function whose text goes into an inline script stays as it is.
-  A generator, a method, a class field, a function that is called in place, and
-  a function under a computed key get no hook. A function keeps the `name` that
-  its place gives it. The transform then loads the runtime before the imports
-  of the module, so that a circular import can call a hooked function.
+  it, or a function in it, holds JSX or a call that `ReactCalls` counts. So a
+  function whose text goes into an inline script stays as it is. A generator, an
+  async function, a method, a class field, a function in a `switch` case, a
+  function under a computed key, and a function that is called in place get no
+  hook. A callback of an iteration method or a hook, and a function that is a
+  JSX child or prop value, get none either, because no module exports them as a
+  component. React Compiler rejects a hook in a body with `"use memo"`, so a
+  function in such a body gets none. A function keeps the `name` that its place
+  gives it. The transform then loads the runtime before the imports of the
+  module, so that a circular import can call a hooked function.
+- [`src/sidecar/story-react-calls.ts`](./story-react-calls.ts) holds
+  `ReactCalls`, which finds the element calls and the hook calls of a module. A
+  name counts only when the module imports it or defines it at its top level,
+  and a member counts only on an object that the module loads from `react`. So
+  `app.useTheme()` in the text of an inline script does not count.
 - [`src/sidecar/story-body-values.ts`](./story-body-values.ts) holds
   `componentValue`, which classifies one top-level value for the transform
   after `runtimeExpression` removes the TypeScript-only syntax around it:
@@ -1752,6 +1761,8 @@ and its location in development JSX.
   `forwardRef`. A created function inside `forwardRef` does not count, because
   React drops the use of such an element with a ref, and the wrapper keeps it.
   A created function with the prototype of a React class does not count either.
+  A function that got a wrapper before its mark, such as in a circular import,
+  keeps the wrapper, so that every module sees one identity.
   `bindingProxy` makes the wrapper of a function. `mirrorStatics` makes the
   type of a Mokly element, which sends each read of a static field to the
   original type. `mirroredType` gives that original type. `refComponentKind`
