@@ -6,7 +6,7 @@ use std::sync::Arc;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::error::{CssError, Result};
-use crate::package::Package;
+use crate::package::{Package, Selection};
 use crate::resolution::Resolution;
 use crate::{lookup_roots, paths, workspace_sources};
 
@@ -122,12 +122,17 @@ impl SourceResolver {
             };
             if let Some(package) = package {
                 if let Some(exports) = package.exports {
-                    if let Some(target) = exports.resolve(&subpath, &self.settings)
-                        && target.starts_with("./")
-                        && let Some(path) = paths::resolve(&format!("{base}/package.json"), &target)
-                        && let Some(selected) = file(&path)
-                    {
-                        return Ok(selected);
+                    match exports.resolve(&subpath, &self.settings) {
+                        Selection::File(target) => {
+                            if let Some(path) =
+                                paths::resolve(&format!("{base}/package.json"), &target)
+                                && let Some(selected) = file(&path)
+                            {
+                                return Ok(selected);
+                            }
+                        }
+                        Selection::Blocked => break,
+                        Selection::Unmatched => {}
                     }
                     continue;
                 }

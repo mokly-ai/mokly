@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { PackageJson } from "./package-json.js";
+import { PackageJson } from "./package-json.js";
 import { ancestorNodeModules } from "./package-lookup.js";
 import { packageMapTargets, packageTarget } from "./package-map.js";
 import type { PhysicalInputs } from "./physical-inputs.js";
@@ -39,16 +39,16 @@ export function* extendsCandidates(
   for (const root of ancestorNodeModules(directory)) {
     const pkg = path.join(root, name);
     const json = manifest(path.join(pkg, "package.json"));
-    for (const value of json?.values("exports") ?? [])
-      for (const { target } of packageMapTargets(
-        value,
-        "." + extension.slice(name.length),
-      )) {
+    const requested = "." + extension.slice(name.length);
+    for (const value of json?.values("exports") ?? []) {
+      if (!exported(value, requested)) continue;
+      for (const { target } of packageMapTargets(value, requested)) {
         // esbuild and Node can decode an escape in different ways.
         if (target.includes("%"))
           throw new Error("unsupported configuration extends");
         yield { file: packageTarget(pkg, target), certain: false };
       }
+    }
     const fields = (json?.values("tsconfig") ?? [])
       .filter((field) => typeof field === "string" && field !== "")
       .map((field) => located(pkg, String(field)));
@@ -64,7 +64,17 @@ export function* extendsCandidates(
   }
 }
 
-function namesPath(extension: string): boolean {
+/** A map without subpath keys describes the package root only. */
+function exported(value: unknown, requested: string): boolean {
+  return (
+    requested === "." ||
+    (value instanceof PackageJson &&
+      value.entries.some(([key]) => key.startsWith(".")))
+  );
+}
+
+/** Whether an `extends` value names a file by its path, not by its package. */
+export function namesPath(extension: string): boolean {
   return path.isAbsolute(extension) || /^\.\.?(?:\/|$)/.test(extension);
 }
 

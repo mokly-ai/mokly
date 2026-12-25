@@ -26,6 +26,8 @@ mod rename_animations;
 mod rename_output;
 mod rename_selectors;
 mod source_position;
+mod workspace_extends;
+mod workspace_files;
 mod workspace_sources;
 mod workspace_tsconfig;
 

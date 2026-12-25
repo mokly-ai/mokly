@@ -1,7 +1,5 @@
 # @mokly/ui
 
-Status: The panel's tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which the follow-up item for the strip's reveal (`plans/follow-ups/panel-strip-reveal-misses-cases.md`) fixes. While the host keeps `selected` on one tab, a second arrow key does not move past the next tab, which the follow-up item for the strip's arrow keys (`plans/follow-ups/panel-strip-arrow-keys.md`) fixes.
-
 `@mokly/ui` holds every element and every stylesheet of the Mokly Browse
 shell: its components, its theme, and its layout. It also holds the named
 palettes of the Mokly design language as typed data. `@mokly/viewer` composes
@@ -246,8 +244,10 @@ host that adds tabs passes its own union, such as `PanelTab | "notes"`, to
 `PanelTabItem`, and `selected` and `tabs` give the strip that union, which
 `onSelect`, `tabId`, and `panelId` then receive. The host holds the selected
 tab and receives each choice through `onSelect`. The arrow keys, Home, and End move
-between the tabs and select them, and `tabId` and `panelId` give the ids that
-join each tab to its body. `selectedRef` receives the selected tab's button,
+between the tabs and select them. Each key starts from the focused tab, also while
+the host keeps another one selected, an arrow moves to the tab on its side in
+either text direction, and the strip scrolls to the tab that the key focuses.
+`tabId` and `panelId` give the ids that join each tab to its body. `selectedRef` receives the selected tab's button,
 so the host can move focus there. A strip of five tabs or more takes less
 space round each label, and a smaller label in a narrowed panel and in a
 sheet on a screen narrower than 390px, so that five tabs fit. Tabs that pass the strip's
@@ -1272,7 +1272,9 @@ override the desktop layout rules.
   `CanvasFrame`: a bare frame, its label and size tag, a step's description,
   its scaled document or the place that holds a note, what lies over the
   document at the frame's size, such as Swipe's divider, and its marks, such
-  as the canvas selection, unclipped over the frame. `dimmed` lays a veil of
+  as the canvas selection, unclipped over the frame. `unsized` hides a frame
+  whose size the host does not know yet, and keeps its document's layout, so
+  the host can measure it. `dimmed` lays a veil of
   the canvas colour over the document, under the overlay and the marks, and
   keeps the label and the description clear; the veil takes no input.
   `wheelPans` marks a frame whose wheel pans the canvas, which the canvas's

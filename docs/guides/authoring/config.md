@@ -165,9 +165,10 @@ the Vite adapter.
 Configured entry and stories files, the renderer, and the PostCSS module
 keep their exact paths.
 
-If package lookup fails with the default compiler, every declared target
-for the import must map to the same source file. TypeScript declaration
-files do not count.
+If package lookup fails with the default compiler, Mokly uses the source file
+of the export target that the import selects under its export conditions. For a
+package without `exports`, every declared main field must map to the same source
+file. TypeScript declaration files do not count.
 
 After the Vite setup selects the package file, Mokly uses a matching
 source file on each side of the comparison when one exists. Vite fails to
@@ -177,12 +178,14 @@ its own dependencies, because that installation has no untracked build files. To
 condition such as `development` to source.
 
 To detect the layout, Mokly reads `outDir` and `rootDir` from the package's
-`tsconfig.json` and relative `extends` files in the repository outside
-`node_modules`. Set both folders in the package's `tsconfig.json` when it
-extends an installed configuration. Both folders must be inside the package.
-Otherwise Mokly looks for the same path under `src` for targets in `dist`,
-`lib`, `build`, or `out`.
-For example, `dist/button.js` can map to `src/button.tsx`.
+`tsconfig.json` and its `extends` files, also from an installed package. A
+shared configuration can name folders of the package with `${configDir}`, such
+as `"outDir": "${configDir}/dist"`. Both folders must be inside the package.
+Otherwise, or when folders from an installed package or an absolute path give
+no source, Mokly looks for the same path under `src` for targets in `dist`,
+`lib`, `build`, or `out`. For example, `dist/button.js` can map to
+`src/button.tsx`. With Yarn PnP, set both folders in the package's
+`tsconfig.json`, because Mokly cannot read a configuration from a package there.
 
 Use `moduleResolution.sourcePackages` to override automatic detection for a
 workspace package. Use the `name` from its `package.json` as the key. For a
