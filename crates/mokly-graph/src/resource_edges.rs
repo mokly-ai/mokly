@@ -7,12 +7,13 @@ use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
 use crate::error::{Result, invalid};
+use crate::reference_index::ReferenceEdge;
 use crate::references::collect;
 
-pub(crate) fn urls(path: &str, bytes: &[u8]) -> Result<Vec<String>> {
+pub(crate) fn read(path: &str, bytes: &[u8]) -> Result<Vec<ReferenceEdge>> {
     if path.ends_with(".css") {
         let text = String::from_utf8_lossy(bytes);
-        let mut urls = Vec::new();
+        let mut edges = Vec::new();
         for reference in syntax::references(&text) {
             if reference.image_set_string && !paths::external(&reference.value) {
                 return Err(invalid(
@@ -26,15 +27,21 @@ pub(crate) fn urls(path: &str, bytes: &[u8]) -> Result<Vec<String>> {
                         )),
                 ));
             }
-            urls.push(reference.value);
+            edges.push(ReferenceEdge {
+                url: reference.value,
+                speculative: false,
+            });
         }
-        Ok(urls)
+        Ok(edges)
     } else if path.ends_with(".html") || path.ends_with(".htm") {
         Ok(collect(&parse::html(DeliveredHtml::document(
             &String::from_utf8_lossy(bytes),
         )))
         .into_iter()
-        .map(|reference| reference.url)
+        .map(|reference| ReferenceEdge {
+            url: reference.url,
+            speculative: reference.speculative,
+        })
         .collect())
     } else {
         Ok(Vec::new())

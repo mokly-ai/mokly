@@ -85,7 +85,7 @@ It is a reason to review, never a pixel measurement.
   side lacks is ordinary content, so its references participate. On a view that
   one side lacks, no reference inside an ignored region participates.
   Speculative `preload` and `prefetch` hints alone do not establish rendered
-  impact.
+  impact, in the view itself and in each authored document that it embeds.
 - A changed stylesheet is narrowed to its matching rules under
   [CSS change attribution](./mokly-css-attribution.md). A stylesheet whose
   changed rules match nothing on a view supplies no reason for that view. A
