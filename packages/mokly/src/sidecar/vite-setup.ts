@@ -8,6 +8,7 @@ import { moklyViteAssetPlugin } from "./vite-assets.js";
 import { recordViteConfigResolution } from "./vite-config-resolution.js";
 import { configureViteCss, hookViteCss } from "./vite-css-hooks.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
+import { recordLookupFolder } from "./vite-import-probes.js";
 import type { loadVite } from "./vite-peers.js";
 import { VitePluginReports } from "./vite-plugin-inputs.js";
 import { moklyViteFirstPlugin, moklyVitePlugin } from "./vite-plugin.js";
@@ -17,15 +18,13 @@ import { loadViteProjectConfig } from "./vite-project-config.js";
 import type { SetupFolders } from "./vite-project-config.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteSetupEnvironment } from "./vite-setup-environment.js";
-import { ConfigReads } from "./vite-setup-input.js";
+import { SetupRecord } from "./vite-setup-record.js";
 import {
   rebuildInputs,
+  recordedSetup,
   setupEvidence,
-  setupSnapshot,
-  verifyConfigReads,
-  verifyInputs,
 } from "./vite-setup-snapshot.js";
-import type { SetupFiles } from "./vite-setup-snapshot.js";
+import type { SetupFiles, SetupSnapshot } from "./vite-setup-snapshot.js";
 import { ViteWatchEvents } from "./vite-watch-events.js";
 import { envFiles, ViteEnv } from "./vite-working-env.js";
 
@@ -44,17 +43,17 @@ export async function viteSetup(
   css: ViteCssTransform,
   inputs: ViteSetupInputs | undefined,
   diagnostic: (line: string) => void,
-  previous?: Pick<SetupFiles, "configuration" | "env">,
+  previous?: SetupRecord,
 ) {
   const paths = lookup.paths;
   const rebuild = inputs?.rebuildFiles ?? [];
   const watched = await rebuildInputs(rebuild, paths);
   const postcss = new VitePostcssLookup(paths, diagnostic);
-  const env = new ViteEnv(inputs?.baseEnv, paths, mode);
   // Cached config and preset modules can omit reads when only CSS changes.
-  const configuration = previous?.configuration ?? new ConfigReads();
-  for (const file of previous?.env.storybookInputs ?? [])
-    env.storybookInputs.add(file);
+  const record = previous ?? new SetupRecord(paths);
+  for (const folder of [directory, folders.root])
+    recordLookupFolder(record, folder);
+  const env = new ViteEnv(inputs?.baseEnv, paths, mode, record);
   const pluginReports = new VitePluginReports();
   const watchEvents = new ViteWatchEvents(vite.normalizePath);
   const first = {
@@ -62,7 +61,7 @@ export async function viteSetup(
     configureServer: watchEvents.capture,
   };
   const setup = await env.run(() =>
-    recordViteConfigResolution(lookup, configuration, () =>
+    recordViteConfigResolution(lookup, record, () =>
       loadSetup(
         vite,
         directory,
@@ -80,17 +79,19 @@ export async function viteSetup(
         postcss,
         env,
         rebuild,
-        configuration,
+        record,
       ),
     ),
   );
   try {
     watchEvents.configured(setup.server.watcher);
-    const state = await setupSnapshot(setup.files, directory, paths);
-    verifyConfigReads(setup.files.configuration, state, paths);
-    verifyInputs(watched, state.rebuild);
-    verifyInputs(await postcss.initial, state.postcss);
-    env.verify(state.env);
+    const state = await recordedSetup(setup.files, watched, paths);
+    for (const name of unseenReads(setup, state))
+      diagnostic(
+        `Mokly did not see the read of ${name} by the Vite setup, so it can miss an edit of this file while the setup loads. Restart Mokly after such an edit.`,
+      );
+    for (const note of record.notes) diagnostic(note);
+    record.notes.clear();
     return {
       ...setup,
       state,
@@ -117,7 +118,7 @@ async function loadSetup(
   postcss: VitePostcssLookup,
   env: ViteEnv,
   rebuild: string[],
-  configuration: ConfigReads,
+  record: SetupRecord,
 ) {
   const { config, root, main } = await loadViteProjectConfig(
     vite,
@@ -125,7 +126,7 @@ async function loadSetup(
     folders,
     optional,
     lookup,
-    configuration,
+    record,
     env,
   );
   const inline: InlineConfig = {
@@ -169,22 +170,41 @@ async function loadSetup(
   });
   lookup.bind(vite, server.environments.ssr!);
   const paths = lookup.paths;
-  for (const file of paths.lookupFiles) configuration.record(file);
+  for (const file of paths.lookupFiles) record.candidate(file);
   for (const [file, digest] of paths.workspaceLookups.fileObservations())
-    configuration.record(file, digest);
+    record.read(file, digest);
   const files: SetupFiles = {
-    configuration,
+    record,
     lookupDirectories: new Set(paths.lookupDirectories),
     envFiles: [
       ...envFiles(server.config.mode, server.config.envDir),
-      ...env.storybookInputs,
+      ...record.storybookEnv,
     ],
     env,
-    root: folders.root,
     rebuild,
     postcss,
   };
   return { server, files, main };
+}
+
+/** The present files that the setup must read, without a read in its record. */
+function unseenReads(
+  { files, main }: Awaited<ReturnType<typeof loadSetup>>,
+  state: SetupSnapshot,
+): string[] {
+  return [
+    ...files.envFiles.flatMap((candidate) => {
+      const input = state.env.get(candidate);
+      return input?.digest && !files.record.env.has(candidate)
+        ? [input.name]
+        : [];
+    }),
+    ...[...main.keys()].flatMap((file) =>
+      files.record.wasRead(file)
+        ? []
+        : [state.configuration.get(file)?.name ?? path.basename(file)],
+    ),
+  ];
 }
 
 /** Config and environment hooks run after app plugins can add optimizer entries. */
@@ -234,13 +254,8 @@ export function excludeRebuildFiles(
   });
   if (rebuild.length === files.rebuild.length) return;
   files.rebuild = rebuild;
-  setup.state = setupEvidence(
-    state.configuration,
-    state.probes,
-    state.env,
-    state.postcss,
-    state.rebuild.filter(({ name }) => !sources.has(name)),
-    state.entries,
-    state.lookupDirectories,
-  );
+  setup.state = setupEvidence({
+    ...state,
+    rebuild: state.rebuild.filter(({ name }) => !sources.has(name)),
+  });
 }
