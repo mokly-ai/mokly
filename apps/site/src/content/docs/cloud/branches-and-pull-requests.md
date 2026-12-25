@@ -6,7 +6,7 @@ order: 4
 status: "ahead"
 ---
 
-<!-- Source: mokly-cloud protocol/cloud/product-navigation.md, protocol/cloud/viewer.md, protocol/cloud/viewer-builds.md -->
+<!-- Source: mokly-cloud protocol/cloud/product-navigation.md, protocol/cloud/viewer.md, protocol/cloud/viewer-builds.md, protocol/cloud/viewer-history.md, protocol/cloud/viewer-build-navigation.md, protocol/cloud/viewer-chrome-live-stage.md -->
 
 ## Publications do not change
 
@@ -24,9 +24,9 @@ Opening a branch or a pull request resolves to its latest ready publication.
 Open it again after a new publish and you may get a newer one; open a
 publication address again and you always get the same screens.
 
-A publication belongs to its commit. When a branch or a pull request moves to a
-commit that is already published, it shows that publication at once, whichever
-branch published it.
+A publication belongs to its commit. If you open a branch or pull request
+that points to a commit that is already published, its screens open at once.
+It does not matter which branch published them.
 
 A failed upload never replaces the publication that is ready, so what your team
 is reading stays readable while a build is being fixed.
@@ -40,20 +40,23 @@ that nothing is published yet, with the switcher to choose another branch.
 
 ## History
 
-History lists the commits of a branch or pull request by day, newest first,
-and each commit opens its screens. When the build of a commit failed, a project
-member sees Build failed at the end of its row, which opens the build's
-details. A project without a repository link lists its uploads instead, and a
-failed upload says Upload failed.
+History lists the commits of a branch or pull request, newest first. It groups
+the rows by day in the order of each group's first row. Open a commit to see
+its screens. If a commit has no stored screens and its build failed, project
+members can select **Build failed** on its row to open the build details.
+The row for the commit on screen says **Current** in place of **Build failed**.
+A project without a repository link lists its uploads instead. A failed
+upload says **Upload failed**.
 
 ## What a viewer link carries
 
 The address of what you are reading holds the branch or pull request and your
 place in it. The branch and the screen you have open are in the path, such as
-`/acme/website/branches/new-header/~/home`. The project's own address
-names no branch, and shows the default branch. Without a commit, an address follows the branch as it moves. It
-holds one commit after you open that commit in History, or when you come from
-a build, a GitHub check or the link that `mokly publish` prints.
+`/acme/website/branches/new-header/~/home`. The project's own address names no
+branch and shows the default branch. When you open an address without a commit,
+the viewer resolves its branch or pull request again. The address holds one
+commit when you come from History, a build, a GitHub check or the link that
+`mokly publish` prints.
 
 | Key        | Values                                              |
 | ---------- | --------------------------------------------------- |
@@ -68,5 +71,8 @@ catalogue.
 
 ## While you are reading
 
-When a newer publication arrives, the one you are on stays on screen and View
-latest takes you to the new one. Nothing moves you to another head on its own.
+A push does not change the screens you have open, even when the branch address
+shows live screens. If a newer commit needs time, the bar shows its short SHA
+with “getting ready”. When **View latest** appears, select it to open the
+commit. If the bar says the commit couldn’t get ready, **View latest** opens
+the commit and shows why.
