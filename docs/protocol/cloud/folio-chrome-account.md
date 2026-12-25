@@ -100,10 +100,11 @@ it carries only the identity and the two legal links.
 - **Progress**. The three setup steps — Workspace, Install, Repository —
   as a footer strip attached to the panel: a `surfaceMuted` band on the
   panel's bottom corners, three equal columns, each a 24px chip over a 12px
-  label. Completed chips show a check, the current chip fills with ink and
-  takes `aria-current="step"` above a semibold label. It carries no accent and
-  appears on those three screens only; entry, the magic link, the callback and
-  the finished project have no step to report. Mobile keeps the strip as the
+  label. Completed chips show a check, and their steps say "Done" to assistive
+  technology. The current chip fills with ink and takes `aria-current="step"`
+  above a semibold label. It carries no accent and appears on those three
+  screens only; entry, the magic link, the callback and the finished project
+  have no step to report. Mobile keeps the strip as the
   panel's foot: a hairline, then the current step's name in semibold ink with
   `Step 2 of 3` muted at the trailing edge, over a three-segment 4px track
   (`border` pending, `borderStrong` complete, ink current). Three labelled

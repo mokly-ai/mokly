@@ -1,0 +1,34 @@
+/* The steps of a start, one under another: a done step's glyph in the signal
+   ink and a waiting step in muted ink. Each glyph takes one box beside the
+   first line of its label, so the labels share one edge, and a long label
+   wraps. */
+.mbk-step-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 18px;
+  list-style: none;
+}
+
+.mbk-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mbk-step > .mbk-agent-glyph {
+  width: 14px;
+  height: 18px;
+}
+
+.mbk-step[data-step="done"] > .mbk-agent-glyph {
+  color: var(--cv-signal-deep);
+}
+
+.mbk-step[data-step="waiting"] {
+  color: var(--cv-text-muted);
+}
