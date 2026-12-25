@@ -246,11 +246,12 @@ async fn redrawing_build_cuts_and_erases_open_lines_only_on_a_terminal() {
         assert_eq!(closed.raw_os_error(), Some(libc::EIO));
         String::from_utf8(bytes).unwrap()
     });
-    tokio::time::timeout(Duration::from_secs(15), child.wait())
+    let status = tokio::time::timeout(Duration::from_secs(15), child.wait())
         .await
         .unwrap()
         .unwrap();
     let shown = read.await.unwrap();
+    assert!(status.success(), "{shown:?}");
     assert!(
         shown.starts_with("Loading con…\r\x1b[2KLoading configuration ("),
         "{shown:?}"
@@ -261,6 +262,7 @@ async fn redrawing_build_cuts_and_erases_open_lines_only_on_a_terminal() {
         .await
         .unwrap()
         .unwrap();
+    assert!(piped.status.success(), "{piped:?}");
     let piped = String::from_utf8(piped.stdout).unwrap();
     assert!(
         piped.starts_with("Loading configuration…\rLoading configuration ("),
