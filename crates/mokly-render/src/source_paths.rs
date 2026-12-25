@@ -14,6 +14,10 @@ pub(crate) const INSTALLED_INPUT_PREFIX: &str = "node_modules/.mokly-roots/insta
 /// Private witness names keep repository aliases separate from selected package roots.
 pub(crate) const SOURCE_INPUT_PREFIX: &str = "node_modules/.mokly-roots/source/";
 
+/// Private witness names of repository files that a link of the installation reaches. The index
+/// of the repository root and the path below it follow.
+const LINKED_INPUT_PREFIX: &str = "node_modules/.mokly-roots/linked/";
+
 /// The index of the dependency root that an installed name selects, and the path below it.
 pub(crate) fn installed(path: &str) -> Option<(usize, &str)> {
     if path == "node_modules" {
@@ -37,6 +41,36 @@ pub(crate) fn repository_input(root: &Path, path: &Path) -> Option<PathBuf> {
     relative
         .strip_prefix(SOURCE_INPUT_PREFIX)
         .map(|name| root.join(name))
+}
+
+/// The private name of a file below one of the repository roots.
+pub(crate) fn linked_name(repository_roots: &[PathBuf], file: &Path) -> Option<String> {
+    repository_roots
+        .iter()
+        .enumerate()
+        .find_map(|(index, root)| {
+            let name = file.strip_prefix(root).ok()?;
+            let name = name.to_string_lossy().replace('\\', "/");
+            Some(format!("{LINKED_INPUT_PREFIX}{index}/{name}"))
+        })
+}
+
+/// Decode a name of [`linked_name`] to the file that the link reaches.
+pub(crate) fn linked_input(
+    repository_roots: &[PathBuf],
+    root: &Path,
+    path: &Path,
+) -> Option<PathBuf> {
+    let relative = path
+        .strip_prefix(root)
+        .ok()?
+        .to_string_lossy()
+        .replace('\\', "/");
+    let (index, name) = relative
+        .strip_prefix(LINKED_INPUT_PREFIX)?
+        .split_once('/')?;
+    let repository = repository_roots.get(index.parse::<usize>().ok()?)?;
+    Some(repository.join(name))
 }
 
 /// Find an inventoried source for a logical dependency without changing its classification.
