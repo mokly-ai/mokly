@@ -1,6 +1,5 @@
 //! Physical-only metadata must invalidate the core's bundle shortcut.
 
-use std::collections::BTreeMap;
 use std::fs;
 
 use mokly_model::material::digest;
@@ -128,7 +127,7 @@ fn incomplete_compilations_get_fresh_ids_and_descriptions() {
     let extension = fixture.root().join("extra-config.json");
     fixture.write(
         "tsconfig.json",
-        &serde_json::to_string(&BTreeMap::from([("extends", extension)])).unwrap(),
+        &serde_json::json!({ "extends": [extension, 1] }).to_string(),
     );
     let original = fixture.generation(fixture.prepare().unwrap());
     let describe_calls = || {

@@ -107,6 +107,10 @@ export async function stageViewer(
   const room = compact
     ? { width: 420, height: 800 }
     : { width: 1800, height: 1100 };
+  // The viewer reads which part of a frame shows from the window's size and
+  // the computed visibility, which this DOM leaves empty without a stylesheet.
+  window.resizeTo(room.width, room.height);
+  document.documentElement.style.visibility = "visible";
   if (compact) {
     const matchMedia = window.matchMedia.bind(window);
     t.mock.method(window, "matchMedia", (query: string) => {

@@ -1,31 +1,25 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { ConfigInputs } from "./config-inputs.js";
 import type { PathSettings } from "./config-inputs.js";
 import { mappedCandidates } from "./mapped-paths.js";
 import { mappedSelection } from "./mapped-selection.js";
 import type { SelectedImport } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
 import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
-import { PhysicalInputs } from "./physical-inputs.js";
 import type { LookupRequest } from "./resolution-request.js";
+import type { ServeEditConfigs } from "./serve-edit-configs.js";
 
 /** Add readable mapped lookups to the existing live directory and metadata checks. */
 export class ServeEditPaths {
-  private readonly scopes = new Map<string, PathSettings | null>();
-  private reader:
-    { physical: PhysicalInputs; configs: ConfigInputs } | undefined;
-
   private readonly directories = new Set<string>();
   private readonly files = new Set<string>();
   private stagedBytes = 0;
 
-  constructor(private readonly paths: ModulePaths) {}
-
-  cachedScope(directory: string): PathSettings | undefined {
-    return this.scopes.get(directory) ?? undefined;
-  }
+  constructor(
+    private readonly paths: ModulePaths,
+    private readonly configs: ServeEditConfigs,
+  ) {}
 
   private stage(set: Set<string>, file: string): boolean {
     if (set.has(file)) return true;
@@ -40,48 +34,48 @@ export class ServeEditPaths {
 
   accept(request: LookupRequest, selection: SelectedImport): boolean {
     try {
-      const config = this.scope(request.directory, this.paths);
-      if (!config) return true;
-      let configured = false;
-      let selected = false;
-      let contained = false;
-      for (const base of mappedCandidates(config, request.name)) {
-        configured = true;
-        if (selection.kind === "unknown") return false;
-        const kind = mappedSelection(
-          base,
-          selection.file,
-          this.paths.settings.resolveExtensions,
-        );
-        if (kind === "file") {
-          selected = true;
-          break;
-        }
-        if (!this.stage(this.directories, path.dirname(base))) return false;
-        if (kind === "directory") {
-          selected = true;
-          break;
-        }
-        if (kind === "contained") contained = true;
-        if (
-          !this.stage(this.directories, base) ||
-          !this.stage(this.files, path.join(base, "package.json"))
-        )
-          return false;
-      }
-      if (
-        configured &&
-        !selected &&
-        !contained &&
-        (selection.kind === "unknown" ||
-          (!selection.file.split(path.sep).includes("node_modules") &&
-            !this.paths.dependencyDirectory(selection.file)))
-      )
-        return false;
-      return true;
+      // A chain that Mokly cannot read adds no lookups and keeps the marker.
+      const configs = this.configs.scope(request.directory) ?? [];
+      return configs.every((config) =>
+        this.mapped(config, request.name, selection),
+      );
     } catch {
       return false;
     }
+  }
+
+  private mapped(
+    config: PathSettings,
+    name: string,
+    selection: SelectedImport,
+  ): boolean {
+    let configured = false;
+    let contained = false;
+    for (const base of mappedCandidates(config, name)) {
+      configured = true;
+      if (selection.kind === "unknown") return false;
+      const kind = mappedSelection(
+        base,
+        selection.file,
+        this.paths.settings.resolveExtensions,
+      );
+      if (kind === "file") return true;
+      if (!this.stage(this.directories, path.dirname(base))) return false;
+      if (kind === "directory") return true;
+      if (kind === "contained") contained = true;
+      if (
+        !this.stage(this.directories, base) ||
+        !this.stage(this.files, path.join(base, "package.json"))
+      )
+        return false;
+    }
+    return (
+      !configured ||
+      contained ||
+      (selection.kind === "physical" &&
+        (selection.file.split(path.sep).includes("node_modules") ||
+          this.paths.dependencyDirectory(selection.file) !== undefined))
+    );
   }
 
   finish(): boolean {
@@ -99,19 +93,5 @@ export class ServeEditPaths {
       this.paths.lookupDirectories.add(directory);
     for (const file of this.files) this.paths.lookupFiles.add(file);
     return true;
-  }
-
-  private scope(directory: string, paths: ModulePaths): PathSettings | null {
-    const existing = this.scopes.get(directory);
-    if (existing !== undefined) return existing;
-    if (!this.reader) {
-      const physical = new PhysicalInputs();
-      this.reader = { physical, configs: new ConfigInputs(physical, paths) };
-    }
-    const config = this.reader.configs.scope(directory);
-    const value = this.reader.physical.complete ? config : null;
-    if (value === null) this.reader = undefined;
-    this.scopes.set(directory, value);
-    return value;
   }
 }

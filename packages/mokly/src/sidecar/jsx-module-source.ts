@@ -1,5 +1,7 @@
 import path from "node:path";
 
+import { spreadKeyMark } from "./story-spread-keys.js";
+
 type JsxMode = "development" | "production";
 
 export function jsxRuntimeMode(specifier: string): JsxMode | undefined {
@@ -47,13 +49,30 @@ export function jsxModuleSource(
         export const Fragment = factory.Fragment;
         const locate = source => ({...source, fileName: resolve(${JSON.stringify(path.resolve(root, configurationDirectory))}, source.fileName)});
         const located = source => source && typeof source.fileName === "string" ? locate(source) : undefined;
+        ${
+          recordStoryUses
+            ? `// React's createElement fills these defaults, and its JSX factories do not.
+        function createdProps(type, props) {
+          delete props[${spreadKeyMark}];
+          const defaults = type && type.defaultProps;
+          for (const name in defaults) if (props[name] === undefined) props[name] = defaults[name];
+        }`
+            : ""
+        }
         function record(create, type, props, key, site) {
+          ${recordStoryUses ? "let created = false;" : ""}
           if (props && Object.hasOwn(props, "key")) {
             const { key: spread, ...supplied } = props;
             props = supplied;
             if (spread !== undefined) key = spread;
+            ${
+              recordStoryUses
+                ? `created = Object.hasOwn(props, ${spreadKeyMark});
+            if (created) createdProps(type, props);`
+                : ""
+            }
           }
-          if (type && type[Symbol.for("mokly.component")]) {
+          if (type && type[Symbol.for("mokly.component")]${recordStoryUses ? " && !created" : ""}) {
             ${componentSitesOnly ? "site = located(site);" : ""}
             return create(type, {...props, __moklyKey: key,
               ...(site ? {__moklySource: site} : {})}, key);

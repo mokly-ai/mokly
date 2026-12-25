@@ -105,10 +105,11 @@ test("a pointer that a frame still reports past its edge becomes a gap offset, a
     "getBoundingClientRect",
     () => new DOMRect(0, 0, 1800, 1100),
   );
+  let iframeWidth = 1280;
   t.mock.method(
     frame,
     "getBoundingClientRect",
-    () => new DOMRect(43, 149, 1280, 800),
+    () => new DOMRect(43, 149, iframeWidth, 800),
   );
   const report = (x: number, y: number) => {
     mount.onEvent!({
@@ -149,6 +150,27 @@ test("a pointer that a frame still reports past its edge becomes a gap offset, a
     x: 1286,
     y: 66,
     dx: 0,
+    dy: 0,
+  });
+
+  // The iframe of a frame whose size holds a fraction of a pixel is wider than
+  // the frame, whose box clips the rest.
+  const clip = frame.closest<HTMLElement>(".mbk-canvas-frame-clip");
+  assert.ok(clip);
+  clip.style.overflow = "hidden";
+  t.mock.method(
+    clip,
+    "getBoundingClientRect",
+    () => new DOMRect(43, 149, 1280, 800),
+  );
+  t.mock.getter(clip, "clientWidth", () => 1280);
+  t.mock.getter(clip, "clientHeight", () => 800);
+  iframeWidth = 1281;
+  assert.deepEqual(report(1291.5, 66), {
+    frame: DESKTOP,
+    x: 1291,
+    y: 66,
+    dx: 0.5,
     dy: 0,
   });
 });

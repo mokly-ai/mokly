@@ -1,5 +1,7 @@
 # Instance Ids
 
+Status: A `defineComponent` wrapper whose JSX puts the `key` after a spread, such as `<item.Component {...props} key={id} />`, does not take its id from that `key` yet, and its record has no `source`. The wrapper key item (`plans/follow-ups/wrapper-key-after-spread-is-lost.md`) gives it both.
+
 This page continues the [instance contract](./mokly-instances.md). It defines
 the local id of each instance, the numbers of repeated ids, and the
 `instance-numbered` warning.
