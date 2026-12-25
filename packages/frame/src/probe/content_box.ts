@@ -1,6 +1,7 @@
 import type { Box } from "../frame_adapter.js";
 
-import { boundedBox, combineEdges, edges, type Edges } from "./clipping.js";
+import { boundedBox } from "./clipping.js";
+import { combineEdges, edges, type Edges } from "./edges.js";
 import { nodeRects } from "./geometry.js";
 
 const SHOW_ELEMENT_AND_TEXT = 5;
