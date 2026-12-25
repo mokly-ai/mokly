@@ -13,6 +13,7 @@ use mokly_compare::locations::{Locations, SystemLocations};
 use mokly_css::dependencies::DirectoryDependency;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_server::error::Result;
+use mokly_source_interface::read_states::ReadStates;
 use mokly_watch::observer::Observer;
 use mokly_watch::plan::Plan;
 
@@ -109,6 +110,9 @@ pub(super) struct Coverage<'a> {
     pub(super) unobserved: BTreeMap<&'a Path, Option<&'a Option<PathBuf>>>,
     /// Resolution directories whose names give no event.
     pub(super) unobserved_directories: BTreeMap<&'a Path, Directory<'a>>,
+    /// The file states that the preparation of the candidate read. A record keeps none, because
+    /// a later preparation with equal inputs reads other states.
+    pub(super) reads: Option<&'a ReadStates>,
 }
 
 /// What the runtime recorded of a resolution directory.
@@ -179,8 +183,13 @@ impl PlanRecord {
         }
     }
 
-    /// What `active` can report of the plan, before it takes over the targets of the plan.
-    pub(super) fn coverage(&self, active: &dyn Observer) -> Coverage<'_> {
+    /// What `active` can report of the plan of `prepared`, before it takes over the targets of
+    /// the plan.
+    pub(super) fn coverage<'a>(
+        &'a self,
+        active: &dyn Observer,
+        prepared: &'a PreparedServe,
+    ) -> Coverage<'a> {
         let observed = |path: &&Path| path.parent().is_some_and(|parent| active.observes(parent));
         Coverage {
             observed: self
@@ -209,6 +218,7 @@ impl PlanRecord {
                     (directory.as_path(), Directory { names, mapped })
                 })
                 .collect(),
+            reads: prepared.read_states.as_deref(),
         }
     }
 

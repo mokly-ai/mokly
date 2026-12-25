@@ -449,8 +449,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   its identity, because its incomplete evidence adds the random runtime key.
   An incomplete recipe gets a fresh identity, also when `checkRecipeSize` in
   [`src/sidecar/recipe-size.ts`](./recipe-size.ts) drops its
-  evidence to fit a frame. `checkRecipeSize` drops the optional plan of the
-  result before it drops the evidence. For a new compile, `bundleRecipe`
+  evidence to fit a frame. `checkRecipeSize` drops the optional plan and then
+  the `readStates` of the result before it drops the evidence. For a new compile, `bundleRecipe`
   passes a request-local map through `bundleResult` in
   [`src/sidecar/compiled.ts`](./compiled.ts). The check then encodes the
   `compiled` and `modules` members once each with `jsonText` and counts the
@@ -580,9 +580,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   process, then the inputs whose digests differ from another held generation of
   equal settings. The checks stop at the first difference, so this order changes
   no result. `reuse` gives the generation whose compilation passed these
-  checks to its optional `selected` callback. `restore` installs a recipe
-  without a compile. `bundleResult` builds the full result of a generation and
-  runs the size check on it.
+  checks, and the file states of its modules, to its optional `selected`
+  callback. `restore` installs a recipe without a compile. `bundleResult`
+  builds the full result of a generation and runs the size check on it.
+  `restoredResult` gives the short form of that result.
 - [`src/sidecar/toolchain.ts`](./toolchain.ts) holds
   `toolchainIdentity`, which each sidecar process computes once from the
   package root, the Mokly, esbuild, and Node versions, and every `dist/` file.
@@ -809,6 +810,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/capture-kind.ts`](./capture-kind.ts).
   [`src/sidecar/file-digests.ts`](./file-digests.ts) hashes 64 KiB chunks.
   Four workers overlap first reads. Other reads are synchronous, with yields.
+  `fileDigest` and `currentFileInputs` can also give the state of each file.
+- [`src/sidecar/file-states.ts`](./file-states.ts) holds `fileState` and
+  `openedState`, the identity, length, and time of a file through a read-only
+  handle. The module loads of an esbuild compile, `verifyViteInputs` in
+  [`src/sidecar/vite-inputs.ts`](./vite-inputs.ts), and the input check of
+  `reuse` take it before a read. The `bundle` reply returns the states of the
+  modules in `readStates`.
 - [`src/sidecar/capture-durability.ts`](./capture-durability.ts)
   holds `CaptureDurability`, which decides the `durable` flag of the reuse
   evidence when `hello` carries a `capture` hint. Before the first observation

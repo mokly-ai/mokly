@@ -25,6 +25,8 @@ pub enum Owner {
     RenderPlanCandidates,
     /// A warm Serve restart takes the PostCSS module and environment of its process.
     ServePostcssRestart,
+    /// A warm Serve restart notices a module replaced after its reuse check.
+    ServeModuleRestart,
 }
 
 const OWNERS: &[Owner] = &[
@@ -36,6 +38,7 @@ const OWNERS: &[Owner] = &[
     Owner::RenderAbsolutePaths,
     Owner::RenderPlanCandidates,
     Owner::ServePostcssRestart,
+    Owner::ServeModuleRestart,
 ];
 
 impl Owner {
@@ -49,6 +52,7 @@ impl Owner {
             Self::RenderAbsolutePaths => "render-absolute-paths",
             Self::RenderPlanCandidates => "render-plan-candidates",
             Self::ServePostcssRestart => "serve-postcss-restart",
+            Self::ServeModuleRestart => "serve-module-restart",
         }
     }
 }

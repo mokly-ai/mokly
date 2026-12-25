@@ -38,6 +38,7 @@ mod postcss_relative_reuse_tests;
 mod postcss_retirement_tests;
 mod preview_stylesheet_tests;
 mod process_counts;
+mod read_states_tests;
 mod rebuild_tests;
 mod registry_matrix_tests;
 mod render_key_tests;

@@ -101,6 +101,15 @@ pub struct Bundle {
     pub generation: String,
     /// Complete module graph.
     pub modules: Arc<Vec<Module>>,
+    /// The file state of each module that the compile or the reuse proof read, by its logical
+    /// name, taken before the read.
+    #[serde(
+        default,
+        rename = "readStates",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[ts(optional)]
+    pub read_states: Option<BTreeMap<String, String>>,
 }
 
 /// Rendered fragment and its declared resources.

@@ -13,6 +13,7 @@ use mokly_css::types::{
 };
 use mokly_css::vite::{self, Transform};
 use mokly_css::watch_inputs::WatchInputs;
+use mokly_source_interface::read_states::ReadStates;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::postcss::PostCss;
@@ -22,7 +23,7 @@ use crate::stylesheet_capture::{Capture, RecordingTree};
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheet_usage::BufferedUsage;
 use crate::vite_stylesheets::ViteStylesheets;
-use crate::watch_mapping;
+use crate::watch_mapping::{self, Reads};
 
 pub(crate) struct Compilation {
     pub(crate) bundle: Bundle,
@@ -76,6 +77,7 @@ pub(crate) struct CapturingCompiler {
     pub(crate) resolution: Resolution,
     pub(crate) postcss: Option<Arc<PostCss>>,
     pub(crate) watch_sources: Option<Arc<dyn SourceTree>>,
+    pub(crate) read_states: Option<Arc<ReadStates>>,
     pub(crate) side: SideInputs,
     /// Plain-CSS forks replace this side tree's usage without changing its snapshots.
     pub(crate) deferred_sources: Option<Arc<SideTree>>,
@@ -96,6 +98,7 @@ impl RootCompiler for CapturingCompiler {
                 resolution: self.resolution.clone(),
                 postcss: None,
                 watch_sources: self.watch_sources.clone(),
+                read_states: self.read_states.clone(),
                 side: self.side.clone(),
                 deferred_sources: None,
             }),
@@ -111,7 +114,13 @@ impl RootCompiler for CapturingCompiler {
         let Some(sources) = &self.watch_sources else {
             return Ok(WatchInputs::default());
         };
-        match watch_mapping::inputs(files, &self.root, &self.side, sources.as_ref()) {
+        let reads = self.read_states.as_deref().map(|states| Reads {
+            states,
+            consumed: None,
+            moved: Vec::new(),
+        });
+        let sources = sources.as_ref();
+        match watch_mapping::inputs(files, &self.root, &self.side, sources, reads.as_ref()) {
             Ok(inputs) => Ok(inputs),
             Err(source) => Err(InternalError::Provider {
                 source: Box::new(source),

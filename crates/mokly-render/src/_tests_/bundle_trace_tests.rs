@@ -35,6 +35,7 @@ fn params() -> Bundle {
 
 fn result(cache: CacheOutcome) -> MethodResult {
     MethodResult::Bundle(Box::new(results::Bundle {
+        read_states: None,
         plan: None,
         generation: "generation".into(),
         epoch: 7,

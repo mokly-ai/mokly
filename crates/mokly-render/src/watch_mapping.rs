@@ -6,14 +6,50 @@ use std::path::{Path, PathBuf};
 use mokly_catalogue::config::relative;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_source_interface::error::Result;
+use mokly_source_interface::read_states::{FileState, ReadStates};
 use mokly_source_interface::tree::SourceTree;
 
 use crate::side::SideInputs;
-use crate::source_paths::INSTALLED_INPUT_PREFIX;
+use crate::source_paths::{self, INSTALLED_INPUT_PREFIX};
 use crate::watch_candidate::optional;
 
 /// The real path of a watch path, none for an absent path, or a failed projection.
 type Target = Option<Option<PathBuf>>;
+
+/// The record of a preparation that gets the state of each mapped file.
+pub(crate) struct Reads<'a> {
+    pub(crate) states: &'a ReadStates,
+    /// The state of each file that the sidecar read, by its logical name.
+    pub(crate) consumed: Option<&'a BTreeMap<String, String>>,
+    /// The links that moved after the module resolution followed them, and their earlier
+    /// targets. Each input below one of these paths counts as replaced.
+    pub(crate) moved: Vec<&'a Path>,
+}
+
+impl Reads<'_> {
+    /// Record the places of `name`. An earlier read of a place keeps its state. The places of
+    /// an `installed` name are aliases of one file, so each of them must hold the file that the
+    /// sidecar read, also when a moved link left the old file at another place.
+    fn record(&self, name: &str, places: &BTreeSet<PathBuf>, installed: bool) {
+        if let Some(state) = self.consumed.and_then(|consumed| consumed.get(name)) {
+            let state = FileState::from(state.clone());
+            if installed {
+                for place in places {
+                    self.states.consumed(&[place.clone()].into(), &state);
+                }
+            } else {
+                self.states.consumed(places, &state);
+            }
+        }
+        for place in places {
+            if self.moved.iter().any(|moved| place.starts_with(moved)) {
+                self.states.replaced(place);
+            } else {
+                self.states.observe(place);
+            }
+        }
+    }
+}
 
 /// The lexical, physical, and canonical watch paths of each logical name.
 pub(crate) fn inputs<'n>(
@@ -21,8 +57,9 @@ pub(crate) fn inputs<'n>(
     root: &Path,
     side: &SideInputs,
     sources: &dyn SourceTree,
+    reads: Option<&Reads<'_>>,
 ) -> Result<WatchInputs> {
-    visit(logical, root, side, sources, &mut |_, _| {})
+    visit(logical, root, side, sources, reads, &mut |_, _| {})
 }
 
 /// The watch paths of each logical lookup directory, with the file names in the directory.
@@ -34,7 +71,7 @@ pub(crate) fn directories(
 ) -> Result<WatchInputs> {
     let mut watched = WatchInputs::default();
     for (directory, names) in logical {
-        let mapped = inputs([directory], root, side, sources)?;
+        let mapped = inputs([directory], root, side, sources, None)?;
         watched.dependency_roots.extend(mapped.dependency_roots);
         for path in mapped.files {
             let physical = watched.directories.entry(path).or_default();
@@ -51,9 +88,10 @@ pub(crate) fn targeted<'n>(
     root: &Path,
     side: &SideInputs,
     sources: &dyn SourceTree,
+    reads: Option<&Reads<'_>>,
 ) -> Result<(WatchInputs, BTreeMap<String, Option<PathBuf>>)> {
     let mut targets = BTreeMap::new();
-    let inputs = visit(logical, root, side, sources, &mut |name, target| {
+    let inputs = visit(logical, root, side, sources, reads, &mut |name, target| {
         if let Some(target) = target {
             targets.insert(name.to_owned(), target.clone());
         }
@@ -66,6 +104,7 @@ fn visit<'n>(
     root: &Path,
     side: &SideInputs,
     sources: &dyn SourceTree,
+    reads: Option<&Reads<'_>>,
     mapped: &mut dyn FnMut(&str, &Target),
 ) -> Result<WatchInputs> {
     let mut inputs = WatchInputs::default();
@@ -74,6 +113,7 @@ fn visit<'n>(
         if name == "node_modules/.mokly-roots" {
             continue;
         }
+        let mut places = BTreeSet::new();
         for candidate in side.watch_candidates(name, sources, root)? {
             let dependency_root = match candidate.dependency_root {
                 Some(dependency_root) => canonical(sources, &dependency_root)?.1,
@@ -83,8 +123,14 @@ fn visit<'n>(
             for path in [Some(candidate.path), canonical].into_iter().flatten() {
                 if let Some(name) = insert(&mut inputs, root, &path, dependency_root.as_deref()) {
                     mapped(&name, &target);
+                    places.insert(path);
                 }
             }
+        }
+        if let Some(reads) = reads {
+            let installed = source_paths::installed(name)
+                .is_some_and(|(index, _)| index < side.dependency_roots.len());
+            reads.record(name, &places, installed);
         }
     }
     Ok(inputs)
