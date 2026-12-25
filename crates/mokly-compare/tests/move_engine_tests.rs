@@ -9,8 +9,14 @@ mod engine_support;
 
 use engine_support::{Fixture, entry};
 
+#[path = "move_engine_tests/copy_tests.rs"]
+mod copy_tests;
 #[path = "move_engine_tests/frame_tests.rs"]
 mod frame_tests;
+#[path = "move_engine_tests/moved_screen.rs"]
+mod moved_screen;
+#[path = "move_engine_tests/style_tests.rs"]
+mod style_tests;
 
 #[test]
 fn declared_edited_moves_and_case_only_names_keep_the_correct_sides() {

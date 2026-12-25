@@ -46,6 +46,9 @@ pub struct Closure {
     pub edges: BTreeMap<String, Vec<String>>,
     /// Every resource reached by an entry or component owner, ignore regions included.
     pub evidence: Vec<ReachedResource>,
+    /// Files that a speculative hint inside a followed file names. They are no evidence, but
+    /// a move compares their addresses.
+    pub hints: BTreeSet<String>,
     /// Exact instance and referring edge for comparison-only implementation proof.
     pub references: Vec<ResourceReach>,
 }

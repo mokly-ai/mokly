@@ -1,213 +1,174 @@
-//! Pair the files of a moved view with the files that take their place in the other view.
-//!
-//! Two frames or stylesheets with equal bytes write the same addresses. So the references of
-//! both views tell which files must be equal, and an unrelated equal file proves nothing.
+//! The files of a moved view next to the files that take their place in the other view.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_graph::closure::Closure;
+use mokly_graph::resource_reach::{ReachedResource, ResourceReach};
 use mokly_model::review_affected::ReviewSide;
 
 use crate::error::Result;
 use crate::resource_memo::ResourceMemo;
 
-/// The file kinds whose only removed and only added file pair with no other proof.
-const KINDS: [&str; 14] = [
-    "css", "png", "svg", "jpg", "jpeg", "webp", "avif", "gif", "woff", "woff2", "ttf", "otf",
-    "html", "pdf",
-];
+/// A current and a base path, in the order of the evidence.
+pub(crate) type Pair = (String, String);
 
-const SIDES: [ReviewSide; 2] = [ReviewSide::Before, ReviewSide::After];
-
-/// The counterparts of the files that only one view of a move reaches.
+/// The counterparts of the files of a moved view. An entry that did not move has none.
 #[derive(Default)]
 pub(crate) struct ResourcePairs {
     /// Each base file with the one current file that replaces it. Addresses map through
     /// these pairs, so the map holds only references of the paired view.
     pub(crate) aliases: BTreeMap<String, String>,
-    /// More pairs of a current and a base file that must be equal. A file can be in more
-    /// than one of them, so no address maps through them.
-    pub(crate) others: BTreeSet<(String, String)>,
-    /// Whether every readable file that only one view reaches has a counterpart.
-    pub(crate) complete: bool,
+    /// Each pair that two files with equal bytes name by one address, with those two files.
+    /// A file can be in more than one of these pairs.
+    pub(super) named: BTreeMap<Pair, BTreeSet<Pair>>,
+    /// The files with no alias, each with any file of the other view that has equal bytes.
+    pub(super) copies: BTreeSet<Pair>,
 }
 
-/// Pair in this order:
-///
-/// 1. By an equal digest that is unique on both sides.
-/// 2. As the only file of one kind that is left.
-/// 3. With any file of the other view that has equal bytes.
-///
-/// Each new alias also pairs the files that both of its files name by the same address.
-pub(crate) fn pair(
-    before: &Closure,
-    after: &Closure,
-    memo: &dyn ResourceMemo,
-) -> Result<ResourcePairs> {
-    let paths = [before, after].map(|closure| {
-        closure
-            .evidence
+impl ResourcePairs {
+    /// The current and the base path of each comparison, in the order of the current path. A
+    /// file in no pair compares with its own path.
+    pub(crate) fn compared<'a>(
+        &'a self,
+        [before, after]: [&'a Closure; 2],
+    ) -> BTreeSet<(&'a str, &'a str)> {
+        let [before, after] = [before, after].map(evidence_paths);
+        let mut pairs: BTreeSet<_> = self
+            .aliases
             .iter()
-            .map(|resource| resource.path.as_str())
-            .collect::<BTreeSet<_>>()
-    });
-    let mut pairer = Pairer {
-        memo,
-        views: [
-            View::new(before, &paths[0], &paths[1]),
-            View::new(after, &paths[1], &paths[0]),
-        ],
-        result: ResourcePairs::default(),
-    };
-    pairer.unique_bytes()?;
-    for kind in KINDS {
-        pairer.only_of_kind(kind)?;
-    }
-    pairer.result.complete = pairer.any_equal_bytes(&paths)?;
-    Ok(pairer.result)
-}
-
-/// One side of a move.
-struct View<'a> {
-    /// Files that only this view reaches and that are in no pair yet.
-    open: BTreeSet<&'a str>,
-    /// Targets by the address that each referring file writes.
-    references: BTreeMap<&'a str, BTreeMap<&'a str, &'a str>>,
-}
-
-impl<'a> View<'a> {
-    fn new(closure: &'a Closure, own: &BTreeSet<&'a str>, other: &BTreeSet<&'a str>) -> Self {
-        let open: BTreeSet<_> = own.difference(other).copied().collect();
-        let mut references = BTreeMap::<_, BTreeMap<_, _>>::new();
-        if !open.is_empty() {
-            for reference in &closure.references {
-                references
-                    .entry(reference.source.as_str())
-                    .or_default()
-                    .insert(reference.url.as_str(), reference.path.as_str());
-            }
-        }
-        Self { open, references }
-    }
-}
-
-struct Pairer<'a> {
-    memo: &'a dyn ResourceMemo,
-    views: [View<'a>; 2],
-    result: ResourcePairs,
-}
-
-impl<'a> Pairer<'a> {
-    fn unique_bytes(&mut self) -> Result<()> {
-        let mut digests = [BTreeMap::new(), BTreeMap::new()];
-        for ((view, side), digests) in self.views.iter().zip(SIDES).zip(&mut digests) {
-            for path in &view.open {
-                if let Some(digest) = self.memo.fact(side, path)?.digest {
-                    digests.entry(digest).or_insert_with(Vec::new).push(*path);
-                }
-            }
-        }
-        let [before, after] = digests;
-        let pairs = before
-            .iter()
-            .filter_map(|(digest, before)| {
-                match (before.as_slice(), after.get(digest)?.as_slice()) {
-                    ([before], [after]) => Some((*before, *after)),
-                    _ => None,
-                }
-            })
+            .map(|(before, after)| (after.as_str(), before.as_str()))
+            .chain(
+                self.named
+                    .keys()
+                    .chain(&self.copies)
+                    .map(|(after, before)| (after.as_str(), before.as_str())),
+            )
             .collect();
-        self.accept(pairs)
+        let (paired_after, paired_before): (BTreeSet<_>, BTreeSet<_>) =
+            pairs.iter().copied().unzip();
+        pairs.extend(
+            before
+                .union(&after)
+                .filter(
+                    |path| match (before.contains(*path), after.contains(*path)) {
+                        (true, false) => !paired_before.contains(*path),
+                        (false, true) => !paired_after.contains(*path),
+                        _ => true,
+                    },
+                )
+                .map(|path| (*path, *path)),
+        );
+        pairs
     }
 
-    fn only_of_kind(&mut self, kind: &str) -> Result<()> {
-        let suffix = format!(".{kind}");
-        let [before, after] = self.views.each_ref().map(|view| {
-            let mut paths = view.open.iter().filter(|path| path.ends_with(&suffix));
-            paths.next().filter(|_| paths.next().is_none()).copied()
-        });
-        self.accept(before.zip(after).into_iter().collect())
+    /// Compare one of the `compared` pairs. Equal bytes write the same addresses, and the
+    /// files that they name are pairs of their own.
+    pub(crate) fn equal(&self, memo: &dyn ResourceMemo, before: &str, after: &str) -> Result<bool> {
+        Ok(before != after && equal_bytes(memo, before, after)?
+            || memo.equal(before, after, &self.aliases)?)
     }
 
-    /// Alias each pair, then pair the files that both of its files name by the same address.
-    fn accept(&mut self, mut pairs: Vec<(&'a str, &'a str)>) -> Result<()> {
-        for (before, after) in &pairs {
-            self.alias(before, after);
+    /// Whether the files that name a pair by one address decide which documents compare it.
+    pub(crate) fn is_named(&self, before: &str, after: &str) -> bool {
+        self.named.contains_key(&(after.into(), before.into()))
+    }
+
+    /// Whether the difference of a pair reaches `resource`, which one side holds. A reference
+    /// of a file that names a pair belongs to that pair only.
+    pub(crate) fn supplies(
+        &self,
+        (after, before): (&str, &str),
+        side: ReviewSide,
+        closure: &Closure,
+        resource: &ReachedResource,
+    ) -> bool {
+        if own(after, before, side) != resource.path {
+            return false;
         }
-        while let Some((before, after)) = pairs.pop() {
-            let [left, right] = &self.views;
-            let (Some(left), Some(right)) =
-                (left.references.get(before), right.references.get(after))
-            else {
+        let mut references = closure.references.iter().filter(|reference| {
+            reference.path == resource.path
+                && reference.owner == resource.owner
+                && reference.ignores == resource.ignores
+        });
+        let named_by = |sources: &BTreeSet<Pair>, reference: &ResourceReach| {
+            sources
+                .iter()
+                .any(|(after, before)| own(after, before, side) == reference.source)
+        };
+        if let Some(sources) = self.named.get(&(after.to_owned(), before.to_owned()))
+            && references
+                .clone()
+                .any(|reference| named_by(sources, reference))
+        {
+            return true;
+        }
+        if before != after && self.aliases.get(before).is_none_or(|path| path != after) {
+            return false;
+        }
+        let named: Vec<_> = self
+            .named
+            .iter()
+            .filter(|((after, before), _)| own(after, before, side) == resource.path)
+            .map(|(_, sources)| sources)
+            .collect();
+        named.is_empty()
+            || references.any(|reference| !named.iter().any(|sources| named_by(sources, reference)))
+    }
+
+    /// The address map for the rules of one stylesheet pair. An address that both stylesheets
+    /// write maps to the current file of this pair when both of its files are equal.
+    pub(crate) fn style_aliases(
+        &self,
+        memo: &dyn ResourceMemo,
+        closures: [&Closure; 2],
+        before: &str,
+        after: &str,
+    ) -> Result<Cow<'_, BTreeMap<String, String>>> {
+        let mut aliases = Cow::Borrowed(&self.aliases);
+        if !self.is_named(before, after) {
+            return Ok(aliases);
+        }
+        let [left, right] = [(closures[0], before), (closures[1], after)]
+            .map(|(closure, source)| addresses(closure, source));
+        for (url, before) in left {
+            let Some(after) = right.get(url).copied() else {
                 continue;
             };
-            let named: Vec<_> = left
-                .iter()
-                .filter_map(|(url, before)| Some((*before, *right.get(url)?)))
-                .filter(|(before, after)| before != after)
-                .collect();
-            let equal = self.equal_bytes(before, after)?;
-            for (before, after) in named {
-                if self.result.aliases.get(before).map(String::as_str) == Some(after) {
-                    continue;
-                }
-                if self.views[0].open.contains(before) && self.views[1].open.contains(after) {
-                    self.alias(before, after);
-                } else if equal && self.result.others.insert((after.into(), before.into())) {
-                    self.close(before, after);
-                } else {
-                    continue;
-                }
-                pairs.push((before, after));
+            if equal_bytes(memo, before, after)? {
+                aliases.to_mut().insert(before.into(), after.into());
             }
         }
-        Ok(())
+        Ok(aliases)
     }
+}
 
-    fn alias(&mut self, before: &str, after: &str) {
-        self.close(before, after);
-        self.result.aliases.insert(before.into(), after.into());
+/// The file of one side of a pair.
+fn own<'a>(after: &'a str, before: &'a str, side: ReviewSide) -> &'a str {
+    match side {
+        ReviewSide::Before => before,
+        ReviewSide::After => after,
     }
+}
 
-    fn close(&mut self, before: &str, after: &str) {
-        self.views[0].open.remove(before);
-        self.views[1].open.remove(after);
-    }
+pub(super) fn evidence_paths(closure: &Closure) -> BTreeSet<&str> {
+    closure
+        .evidence
+        .iter()
+        .map(|resource| resource.path.as_str())
+        .collect()
+}
 
-    fn equal_bytes(&self, before: &str, after: &str) -> Result<bool> {
-        let digest = self.memo.fact(ReviewSide::Before, before)?.digest;
-        Ok(digest.is_some() && digest == self.memo.fact(ReviewSide::After, after)?.digest)
-    }
+fn addresses<'a>(closure: &'a Closure, source: &str) -> BTreeMap<&'a str, &'a str> {
+    closure
+        .references
+        .iter()
+        .filter(|reference| reference.source == source)
+        .map(|reference| (reference.url.as_str(), reference.path.as_str()))
+        .collect()
+}
 
-    /// Pair the files left, and test that only unreadable files stay without a counterpart.
-    fn any_equal_bytes(&mut self, paths: &[BTreeSet<&str>; 2]) -> Result<bool> {
-        let mut complete = true;
-        for (index, side) in SIDES.into_iter().enumerate() {
-            if self.views[index].open.is_empty() {
-                continue;
-            }
-            let mut counterparts = BTreeMap::new();
-            for path in &paths[1 - index] {
-                if let Some(digest) = self.memo.fact(SIDES[1 - index], path)?.digest {
-                    counterparts.entry(digest).or_insert(*path);
-                }
-            }
-            for path in &self.views[index].open {
-                let fact = self.memo.fact(side, path)?;
-                let counterpart = fact.digest.and_then(|digest| counterparts.get(&digest));
-                match (side, counterpart) {
-                    (ReviewSide::Before, Some(after)) => {
-                        self.result.others.insert(((*after).into(), (*path).into()));
-                    }
-                    (ReviewSide::After, Some(before)) => {
-                        self.result
-                            .others
-                            .insert(((*path).into(), (*before).into()));
-                    }
-                    (_, None) => complete &= fact.unavailable,
-                }
-            }
-        }
-        Ok(complete)
-    }
+pub(super) fn equal_bytes(memo: &dyn ResourceMemo, before: &str, after: &str) -> Result<bool> {
+    let digest = memo.fact(ReviewSide::Before, before)?.digest;
+    Ok(digest.is_some() && digest == memo.fact(ReviewSide::After, after)?.digest)
 }

@@ -15,17 +15,14 @@ use crate::css_documents::matching::DocumentCss;
 use crate::error::Result;
 use crate::material::mapped;
 use crate::resource_memo::ResourceMemo;
-use crate::{material_urls, resource_pairs};
+use crate::resource_pairs::ResourcePairs;
+use crate::{material_urls, resource_pairing};
 
-/// Per-pair closure evidence that counts, outside the ignore regions of both sides. An entry
-/// that did not move has no pairs.
+/// Per-pair closure evidence that counts, outside the ignore regions of both sides.
 pub(crate) struct Resources {
     pub(crate) before: Closure,
     pub(crate) after: Closure,
-    /// The pairs that addresses map through, as in `ResourcePairs`.
-    pub(crate) aliases: BTreeMap<String, String>,
-    /// The other pairs of `ResourcePairs`.
-    others: BTreeSet<(String, String)>,
+    pub(crate) pairs: ResourcePairs,
 }
 
 impl Resources {
@@ -36,65 +33,25 @@ impl Resources {
         Self {
             before,
             after,
-            aliases: BTreeMap::new(),
-            others: BTreeSet::new(),
+            pairs: ResourcePairs::default(),
         }
     }
 
-    /// Pair the files of a moved view. False when a file that only one view reaches has no
-    /// counterpart, so nothing proves that both views load equal files.
+    /// Pair the files of a moved view, and tell whether each file of one side has a counterpart.
     pub(crate) fn pair(&mut self, memo: &dyn ResourceMemo) -> Result<bool> {
-        let pairs = resource_pairs::pair(&self.before, &self.after, memo)?;
-        self.aliases = pairs.aliases;
-        self.others = pairs.others;
-        Ok(pairs.complete)
+        let (pairs, complete) = resource_pairing::pair([&self.before, &self.after], memo)?;
+        self.pairs = pairs;
+        Ok(complete)
     }
 
-    /// The current and the base path of each comparison, in the order of the current path. A
-    /// file in no pair compares with its own path.
-    pub(crate) fn pairs(&self) -> BTreeSet<(&str, &str)> {
-        let mut pairs: BTreeSet<_> = self
-            .aliases
-            .iter()
-            .map(|(before, after)| (after.as_str(), before.as_str()))
-            .chain(
-                self.others
-                    .iter()
-                    .map(|(after, before)| (after.as_str(), before.as_str())),
-            )
-            .collect();
-        let (paired_after, paired_before): (BTreeSet<_>, BTreeSet<_>) =
-            pairs.iter().copied().unzip();
-        let [before, after] = [&self.before, &self.after].map(|closure| {
-            closure
-                .evidence
-                .iter()
-                .map(|resource| resource.path.as_str())
-                .collect::<BTreeSet<_>>()
-        });
-        for path in before.union(&after) {
-            let paired = match (before.contains(path), after.contains(path)) {
-                (true, false) => paired_before.contains(path),
-                (false, true) => paired_after.contains(path),
-                _ => false,
-            };
-            if !paired {
-                pairs.insert((path, path));
+    /// Whether each file of one side equals the file that takes its place.
+    pub(crate) fn equal(&self, memo: &dyn ResourceMemo) -> Result<bool> {
+        for (after, before) in self.pairs.compared([&self.before, &self.after]) {
+            if !self.pairs.equal(memo, before, after)? {
+                return Ok(false);
             }
         }
-        pairs
-    }
-
-    /// Compare one of `pairs`. Equal bytes write the same addresses, and the files that they
-    /// name are pairs of their own.
-    pub(crate) fn equal(&self, memo: &dyn ResourceMemo, before: &str, after: &str) -> Result<bool> {
-        if before != after {
-            let digest = memo.fact(ReviewSide::Before, before)?.digest;
-            if digest.is_some() && digest == memo.fact(ReviewSide::After, after)?.digest {
-                return Ok(true);
-            }
-        }
-        memo.equal(before, after, &self.aliases)
+        Ok(true)
     }
 }
 
@@ -140,18 +97,27 @@ pub(crate) fn evidence(
     observation: &mut PageObservation,
 ) -> Result<Vec<ResourceEvidence>> {
     let resources = input.resources;
+    let closures = [&resources.before, &resources.after];
     let mut output = Vec::new();
-    for (path, before_path) in resources.pairs() {
-        if resources.equal(css.memo, before_path, path)? {
+    for (path, before_path) in resources.pairs.compared(closures) {
+        if resources.pairs.equal(css.memo, before_path, path)? {
             continue;
         }
         if path.ends_with(".css") {
-            let diff = css.memo.diff(before_path, path, &resources.aliases)?;
+            let aliases = resources
+                .pairs
+                .style_aliases(css.memo, closures, before_path, path)?;
+            let diff = css.memo.diff(before_path, path, &aliases)?;
             if matches!(diff.as_ref(), rules::RuleDiff::Resolved { added, removed, changed } if added.is_empty() && removed.is_empty() && changed.is_empty())
             {
                 continue;
             }
-            for context in css.contexts(path) {
+            let contexts = if resources.pairs.is_named(before_path, path) {
+                css.pair_contexts(before_path, path)
+            } else {
+                css.contexts(path)
+            };
+            for context in contexts {
                 let matches = css.matching(&context, &diff);
                 let [left, right] = css.trees(&context);
                 observation
@@ -159,12 +125,16 @@ pub(crate) fn evidence(
                     .extend(observe(path, &matches, left, right));
             }
         } else {
-            for (side, side_path, paths) in [
-                (&resources.before.evidence, before_path, input.paths),
-                (&resources.after.evidence, path, &BTreeMap::new()),
+            for (side, closure, paths) in [
+                (ReviewSide::Before, &resources.before, input.paths),
+                (ReviewSide::After, &resources.after, &BTreeMap::new()),
             ] {
-                for reference in side.iter().filter(|reference| reference.path == side_path) {
-                    let owner = match &reference.owner {
+                for resource in closure.evidence.iter().filter(|resource| {
+                    resources
+                        .pairs
+                        .supplies((path, before_path), side, closure, resource)
+                }) {
+                    let owner = match &resource.owner {
                         EvidenceOwner::Entry => EvidenceOwner::Entry,
                         EvidenceOwner::Component { path } => EvidenceOwner::Component {
                             path: mapped(path, paths),

@@ -186,7 +186,7 @@ impl MoveEvidence for RenderedMoves<'_> {
                 right_document,
                 [&before_source, &after_source],
                 paths,
-                &resources.aliases,
+                &resources.pairs.aliases,
                 &self.transparent,
                 &ignored,
             );
@@ -207,10 +207,8 @@ impl MoveEvidence for RenderedMoves<'_> {
             if !complete || comparison.changed || owned.changes_owner(owner) {
                 return Ok(false);
             }
-            for (after_path, before_path) in resources.pairs() {
-                if !resources.equal(self.memo.as_ref(), before_path, after_path)? {
-                    return Ok(false);
-                }
+            if !resources.equal(self.memo.as_ref())? {
+                return Ok(false);
             }
         }
         if let (EntryContent::UseCase { steps: left }, EntryContent::UseCase { steps: right }) =

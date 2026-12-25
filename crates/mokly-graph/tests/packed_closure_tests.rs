@@ -42,6 +42,7 @@ fn packed_closures_restore_exact_resources_and_evidence_order() {
                 ignores: ["clock".into(), "notice".into()].into(),
             },
         ],
+        hints: ["assets/next.png".into()].into(),
         references: vec![
             ResourceReach {
                 path: "assets/main.css".into(),

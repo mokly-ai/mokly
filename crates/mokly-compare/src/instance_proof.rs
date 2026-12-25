@@ -47,6 +47,7 @@ pub(crate) fn collect(input: ProofInput<'_>) -> Vec<InstanceProof> {
                     let path = if side == ReviewSide::Before {
                         input
                             .resources
+                            .pairs
                             .aliases
                             .get(&reference.path)
                             .unwrap_or(&reference.path)

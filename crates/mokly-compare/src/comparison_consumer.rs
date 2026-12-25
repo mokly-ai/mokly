@@ -120,7 +120,7 @@ impl ViewConsumer for Consumer<'_> {
                 right,
                 [&before_source, &after_source],
                 self.paths,
-                &resources.aliases,
+                &resources.pairs.aliases,
                 self.transparent,
                 &ignored,
             )),

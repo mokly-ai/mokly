@@ -44,6 +44,11 @@ fn digests(
             }
         }
     }
+    for path in &closure.hints {
+        if let Some(hash) = memo.fact(side, path)?.digest {
+            hashes.insert(path.clone(), format!("resource:{hash}"));
+        }
+    }
     for path in stylesheets {
         if let Some(hash) = memo.fingerprint(side, &path, &hashes)? {
             hashes.insert(path, format!("resource:{hash}"));

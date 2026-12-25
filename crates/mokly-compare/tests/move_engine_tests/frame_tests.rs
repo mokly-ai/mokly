@@ -2,45 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use mokly_compare::comparison_types::ComparisonResult;
 use mokly_model::review::EntryChangeReason;
 
 use super::engine_support::{Fixture, entry};
+use super::moved_screen::{assert_no_move, assert_pure_move, declared, frame, moved};
 
 const TWO_IMAGES: &str = r#"<!doctype html><img src="a.svg"><img src="b.svg">"#;
-
-/// Move the screen `old` to `new` between commits that both hold every file of `files`.
-fn moved(files: &[(&str, &str)], before: &str, after: &str) -> ComparisonResult {
-    let screen = |body: &str| format!("---\ntitle: Screen\n---\n{body}");
-    let mut all = vec![("specs/old.screen.html", screen(before))];
-    all.extend(files.iter().map(|(path, text)| (*path, (*text).to_owned())));
-    let all: Vec<_> = all
-        .iter()
-        .map(|(path, text)| (*path, text.as_str()))
-        .collect();
-    let fixture = Fixture::new(&all);
-    fixture.remove("specs/old.screen.html");
-    fixture.edit("specs/new.screen.html", &screen(after));
-    fixture.compare().unwrap()
-}
-
-fn frame(path: &str) -> String {
-    format!("<iframe src=\"../../{path}\"></iframe>")
-}
-
-#[track_caller]
-fn assert_pure_move(result: &ComparisonResult, case: &str) {
-    assert_eq!(result.counts.moved, 1, "{case}");
-    assert!(result.snapshot.removed_entries.is_empty(), "{case}");
-    assert!(entry(result, "new").reasons.is_empty(), "{case}");
-}
-
-#[track_caller]
-fn assert_no_move(result: &ComparisonResult, case: &str) {
-    assert_eq!(result.counts.moved, 0, "{case}");
-    assert_eq!(result.snapshot.removed_entries.len(), 1, "{case}");
-    assert!(entry(result, "new").previous_path.is_none(), "{case}");
-}
 
 #[test]
 fn a_moved_frame_compares_each_image_with_the_image_at_the_same_address() {
@@ -193,29 +160,20 @@ fn a_declared_move_lists_only_the_edited_rule_of_its_stylesheet() {
     let style = |color: &str| {
         format!("p{{background:url(a.svg)}}q{{background:url(b.svg)}}b{{color:{color}}}")
     };
-    let fixture = Fixture::new(&[
-        (
-            "specs/old.screen.html",
-            &format!("---\ntitle: Screen\n---\n{}", frame("old/frame.html")),
-        ),
-        ("old/frame.html", page),
-        ("old/x.css", &style("red")),
-        ("old/a.svg", "one"),
-        ("old/b.svg", "one"),
-        ("new/frame.html", page),
-        ("new/x.css", &style("blue")),
-        ("new/a.svg", "one"),
-        ("new/b.svg", "one"),
-    ]);
-    fixture.remove("specs/old.screen.html");
-    fixture.edit(
-        "specs/new.screen.html",
-        &format!(
-            "---\ntitle: Screen\nmovedFrom: old\n---\n{}",
-            frame("new/frame.html")
-        ),
+    let result = declared(
+        &[
+            ("old/frame.html", page),
+            ("old/x.css", &style("red")),
+            ("old/a.svg", "one"),
+            ("old/b.svg", "one"),
+            ("new/frame.html", page),
+            ("new/x.css", &style("blue")),
+            ("new/a.svg", "one"),
+            ("new/b.svg", "one"),
+        ],
+        &frame("old/frame.html"),
+        &frame("new/frame.html"),
     );
-    let result = fixture.compare().unwrap();
     for view in &entry(&result, "new").views {
         let rules: Vec<_> = view
             .rules
@@ -228,32 +186,26 @@ fn a_declared_move_lists_only_the_edited_rule_of_its_stylesheet() {
 
 #[test]
 fn a_declared_move_lists_the_changed_images_of_its_view_and_its_frame() {
-    let fixture = Fixture::new(&[
-        (
-            "specs/old.screen.html",
-            &format!(
-                "---\ntitle: Screen\n---\n<img src=\"../../old/c.png\">{}",
-                frame("old/frame.html")
-            ),
-        ),
-        ("old/frame.html", TWO_IMAGES),
-        ("old/a.svg", "one"),
-        ("old/b.svg", "two"),
-        ("old/c.png", "before"),
-        ("new/frame.html", TWO_IMAGES),
-        ("new/a.svg", "three"),
-        ("new/b.svg", "one"),
-        ("new/c.png", "after"),
-    ]);
-    fixture.remove("specs/old.screen.html");
-    fixture.edit(
-        "specs/new.screen.html",
-        &format!(
-            "---\ntitle: Screen\nmovedFrom: old\n---\n<img src=\"../../new/c.png\">{}",
-            frame("new/frame.html")
-        ),
+    let page = |folder: &str| {
+        format!(
+            "<img src=\"../../{folder}/c.png\">{}",
+            frame(&format!("{folder}/frame.html"))
+        )
+    };
+    let result = declared(
+        &[
+            ("old/frame.html", TWO_IMAGES),
+            ("old/a.svg", "one"),
+            ("old/b.svg", "two"),
+            ("old/c.png", "before"),
+            ("new/frame.html", TWO_IMAGES),
+            ("new/a.svg", "three"),
+            ("new/b.svg", "one"),
+            ("new/c.png", "after"),
+        ],
+        &page("old"),
+        &page("new"),
     );
-    let result = fixture.compare().unwrap();
     assert_eq!(
         entry(&result, "new").reasons,
         ["static/new/a.svg", "static/new/b.svg", "static/new/c.png"]

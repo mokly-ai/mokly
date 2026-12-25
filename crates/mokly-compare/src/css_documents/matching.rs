@@ -44,7 +44,7 @@ impl<'a> DocumentCss<'a> {
                     ReviewSide::Before,
                     before,
                     &resources.before,
-                    &resources.aliases,
+                    &resources.pairs.aliases,
                 )?,
                 css_documents::collect(
                     memo,
@@ -64,6 +64,22 @@ impl<'a> DocumentCss<'a> {
             .flatten()
             .filter(|document| document.stylesheets.contains(path))
             .map(|document| document.id.clone())
+            .collect()
+    }
+
+    /// The documents that load one stylesheet pair: each side of the document loads its file.
+    pub(crate) fn pair_contexts(&self, before: &str, after: &str) -> BTreeSet<String> {
+        let loads = |side: usize, id: &str, path: &str| {
+            self.pair(id)[side]
+                .map(|document| document.sheets.routes().iter().any(|route| route == path))
+        };
+        self.documents
+            .iter()
+            .flatten()
+            .map(|document| document.id.clone())
+            .filter(|id| {
+                loads(0, id, before).unwrap_or(true) && loads(1, id, after).unwrap_or(true)
+            })
             .collect()
     }
 

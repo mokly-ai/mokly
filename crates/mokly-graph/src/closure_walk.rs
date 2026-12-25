@@ -39,16 +39,20 @@ pub(crate) fn collect(
     let mut queue: VecDeque<_> = references
         .iter()
         .cloned()
-        .map(|reference| (source.clone(), reference))
+        .map(|reference| (source.clone(), reference, false))
         .collect();
     let (seeded, warnings) = closure_seeds::queue(route, seeds);
-    queue.extend(seeded);
+    queue.extend(
+        seeded
+            .into_iter()
+            .map(|(source, reference)| (source, reference, false)),
+    );
     result.warnings.extend(warnings);
     closure_prefetch::prefetch(walker, &source, &references)?;
     let mut edges: BTreeMap<String, Vec<ReferenceEdge>> = BTreeMap::new();
     let mut visited = BTreeSet::new();
     let mut evidence = BTreeMap::new();
-    while let Some((source, reference)) = queue.pop_front() {
+    while let Some((source, reference, nested_hint)) = queue.pop_front() {
         let target = match local_target(&source, &reference.url) {
             Ok(target) => target,
             Err(source) => {
@@ -86,6 +90,9 @@ pub(crate) fn collect(
             EvidenceOwner::Entry => String::new(),
             EvidenceOwner::Component { path } => path.clone(),
         };
+        if nested_hint {
+            result.hints.insert(target.clone());
+        }
         if !reference.speculative {
             evidence.insert(
                 (target.clone(), owner_key.clone(), reference.ignores.clone()),
@@ -105,6 +112,7 @@ pub(crate) fn collect(
             owner_key,
             reference.instance_key.clone(),
             reference.speculative,
+            nested_hint,
             reference.ignores.clone(),
         )) {
             continue;
@@ -136,6 +144,7 @@ pub(crate) fn collect(
                     ignores: reference.ignores.clone(),
                     instance_key: reference.instance_key.clone(),
                 },
+                nested_hint || (child.speculative && !reference.speculative),
             ));
         }
     }
