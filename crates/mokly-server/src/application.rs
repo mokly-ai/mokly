@@ -111,7 +111,7 @@ async fn dispatch(
     let head = request.method() == Method::HEAD;
     let mut result = route(&app, request, stop).await;
     if let Some(origin) = &app.host_origin {
-        origin.apply(result.headers_mut());
+        origin.apply(&mut result);
     }
     if head {
         *result.body_mut() = Body::empty();
