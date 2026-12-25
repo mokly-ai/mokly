@@ -36,10 +36,11 @@ removes it before it compares settings, computes the compilation identity,
 restores a recipe, or checks the recipe size. A `full` request records the
 reuse evidence of the [reuse rules](#reuse-and-identity). A `serveEdit`
 request records no capture witnesses. A marked compilation keeps the
-[private lookup files](./mokly-sidecar-folder-reuse.md#private-folder-files)
-and the link targets of its preview selection, on both compile paths. A Vite
-compile also keeps its [setup selections](#reuse-and-identity). Every
-request still records consumed source digests, the module graph, metadata
+[private lookup files](./mokly-sidecar-folder-reuse.md#private-folder-files),
+the [base files](./mokly-sidecar-extends.md#serve-edit-checks) of its
+configurations, and the link targets of its preview selection, on both compile
+paths. A Vite compile also keeps its [setup selections](#reuse-and-identity).
+Every request still records consumed source digests, the module graph, metadata
 digests, directory lists, and the
 [preview selection](#preview-selection) of each Storybook folder.
 
@@ -118,7 +119,8 @@ link on the way to it. The reuse evidence of a captured compilation records each
 and directory that can change how a bundled import or a peer resolves:
 
 - the `jsconfig.json` candidate beside each `tsconfig.json` candidate, and
-  each file that a tsconfig `extends` chain names;
+  each [base file](./mokly-sidecar-extends.md#base-files) of its `extends`
+  chain;
 - the package manifest of each resolved peer;
 - the framework fallback inputs of `@storybook/react`, including direct
   lookup candidates;
@@ -138,7 +140,8 @@ compilation is never reused and never stored. When the binary reuses a bundle
 result without a `bundle` request, it checks the same evidence. Reuse evidence
 moves no render input key and is not a watch input. The compilation identity
 includes the toolchain identity, the preview selection of each Storybook
-folder, the content of the recorded `jsconfig.json` and `extends` files, the
+folder, the content of the recorded `jsconfig.json` and `extends` files and of
+the package manifests on their lookup, the
 real path and the manifest content of each resolved peer, the content of the
 files that Mokly reads to resolve `@storybook/react` through a framework
 package, and the content of each present `tsconfig.json` and
@@ -188,18 +191,13 @@ configuration chain that defines the mapping and its base folder. When the
 sidecar can read the mapping but cannot place the selected module among these
 candidates, in a package, or at the written path of an absolute alias target,
 or cannot record these paths within its size bounds, the compilation carries
-no marker. When the sidecar cannot read the
-whole configuration chain, such as a chain with a package `extends`, no
-`paths` or `baseUrl` of that chain adds anything, local or inherited, and the
-compilation keeps its marker. A file that then appears at an earlier target of
-such a mapping can keep the old module until another live input changes.
+no marker. The [`extends` rules](./mokly-sidecar-extends.md#serve-edit-checks)
+add the base files, and they name the
+[chains that the sidecar cannot read](./mokly-sidecar-extends.md#unreadable-chains).
 Decision: these folders join the live checks, so edit reuse stays fast while
 an earlier target that appears ends the reuse. Withholding the marker for each
 mapped bare import, or by target count, was rejected, because it removes
 common edit reuse, and a single target can fall back to a package lookup.
-Withholding it for configuration chains that the sidecar cannot read was
-rejected, because it removes edit reuse from common package-extends
-catalogues, such as `expo/tsconfig.base`.
 
 The [package folder reuse rules](./mokly-sidecar-folder-reuse.md) add the live
 checks and the private folder files of each import that esbuild selects

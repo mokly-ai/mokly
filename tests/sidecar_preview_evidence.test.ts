@@ -53,7 +53,7 @@ test("large Storybook previews keep complete evidence and check consumed content
   await fs.writeFile(extension, "{}");
   await fs.writeFile(
     path.join(root, "tsconfig.json"),
-    JSON.stringify({ extends: extension }),
+    JSON.stringify({ extends: [extension, 1] }),
   );
   const incomplete = await bundle(params, build);
   assert.equal(incomplete.result.compiled.reuseEvidence.complete, false);
