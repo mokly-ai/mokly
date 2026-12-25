@@ -166,8 +166,8 @@ export interface LatestOffer {
 
 /**
  * The commit that the offer compares with the head: that of the screens on
- * the stage, stored or of a pinned view sandbox. A view sandbox of the head
- * follows each push itself, and a stage with no screens offers nothing.
+ * the stage, stored or of a pinned view sandbox. A visit without a pin and a
+ * stage with no screens offer nothing.
  */
 function comparedCommit(entry: ViewerEntry): string | undefined {
   if (entry.kind === "view-sandbox" && entry.commit === null) return undefined;
@@ -190,7 +190,7 @@ export function useViewLatest(
   project: Pick<Project, "id" | "workspaceSlug" | "slug">,
   entry: ViewerEntry,
   address: Pick<ViewerAddress, "ref" | "commit" | "viewSandbox">,
-  actions: { follow: (href: string) => void; reload: () => void },
+  actions: { follow: (href: string) => void; reload: (sha: string) => void },
   noticed: boolean,
 ): ViewLatest {
   const { ref: shownRef, commit } = address;
@@ -218,7 +218,7 @@ export function useViewLatest(
     const open = !newest.atAlias
       ? openCommit
       : commit === undefined
-        ? actions.reload
+        ? () => actions.reload(newest.sha)
         : () => actions.follow(referencePath(workspaceSlug, slug, ref));
     return { offer: { sha, state: "ready", open } };
   }

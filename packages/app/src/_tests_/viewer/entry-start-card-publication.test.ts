@@ -13,6 +13,7 @@ import { useResource } from "../../data/use-resource";
 import type { ViewSandbox } from "../../data/view-sandboxes";
 import type { ViewerEntry } from "../../viewer/entry";
 import { startCardPublicationMs } from "../../viewer/start-card-publication";
+import { useViewSandboxReader } from "../../viewer/use-view-sandbox";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
 
 import { pullRow } from "./build-fixtures";
@@ -43,6 +44,7 @@ async function open(
   initial = starting,
   pinned?: string,
   repositoryConnected = true,
+  observedHead: string | null = commit,
 ) {
   t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
   t.mock.getter(document, "visibilityState", () => "visible");
@@ -52,7 +54,7 @@ async function open(
     id: "view",
     projectId,
     reference,
-    commit: pinned ?? null,
+    commit: pinned ?? observedHead,
     headSha: commit,
     sandbox: state,
   });
@@ -66,7 +68,7 @@ async function open(
       calls.push(`${request.method} ${last}`);
       if (last === "pull-requests") {
         return Response.json({
-          items: [pullRow({ headSha: commit })],
+          items: [pullRow({ headSha: observedHead })],
           nextCursor: null,
         });
       }
@@ -84,26 +86,31 @@ async function open(
   };
   api.use(http);
   t.after(() => api.eject(http));
-  const { result, unmount } = renderHook(() => {
-    const pulls = useResource(
-      () => everyPullRequest(projectId),
-      "viewer-pulls:" + projectId,
-    );
-    return useViewerEntry(
-      {
-        projectId,
-        ref: reference,
-        commit: pinned,
-        publishingAllowed: true,
-        viewSandbox: true,
-      },
-      { kind: "off" },
-      pulls.state,
-      repositoryConnected,
-      false,
-      true,
-    );
-  });
+  const { result, unmount, rerender } = renderHook(
+    ({ installed }) => {
+      const pulls = useResource(
+        () => everyPullRequest(projectId),
+        "viewer-pulls:" + projectId,
+      );
+      const entry = useViewerEntry(
+        {
+          projectId,
+          ref: reference,
+          commit: pinned,
+          publishingAllowed: true,
+          viewSandbox: true,
+        },
+        { kind: "off" },
+        pulls.state,
+        repositoryConnected,
+        false,
+        true,
+      );
+      useViewSandboxReader(projectId, installed);
+      return entry;
+    },
+    { initialProps: { installed: undefined as string | undefined } },
+  );
   t.after(unmount);
   await act(async () => undefined);
   return {
@@ -111,6 +118,7 @@ async function open(
     calls,
     publicationCommits,
     sandbox,
+    install: (id: string) => act(async () => rerender({ installed: id })),
     readSandbox(next: typeof readSandbox) {
       readSandbox = next;
     },
@@ -176,6 +184,8 @@ test("the publication poll cannot replace live screens when its answer comes lat
     kind: "live",
     sandbox: live,
   });
+  assert.equal(viewer.calls.includes("POST reader"), false);
+  await viewer.install(live.id);
   assert.equal(viewer.calls.at(-1), "POST reader");
 
   const calls = viewer.calls.length;
@@ -232,7 +242,7 @@ test("a held publication of the checked-out head replaces its failed card", asyn
 });
 
 test("a held publication cannot replace the start card of a different head", async (t) => {
-  const viewer = await open(t);
+  const viewer = await open(t, starting, undefined, true, null);
   const held = Promise.withResolvers<Response>();
   viewer.readPublications(() => held.promise);
   await viewer.showTab();

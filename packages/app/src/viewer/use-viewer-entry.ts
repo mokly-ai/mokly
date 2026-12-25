@@ -11,8 +11,8 @@ import {
   everyBranch,
   getPublication,
   listBranches,
+  listPublications,
   listPullRequests,
-  newestReadyPublication,
   readyPublicationAt,
 } from "../data/publications";
 import type { PagedItems } from "../data/publications";
@@ -43,8 +43,8 @@ const apiReads: EntryReads = {
   getPublication,
   everyBranch,
   listBranches,
+  listPublications,
   listPullRequests,
-  newestReadyPublication,
   readyPublicationAt,
 };
 
@@ -119,8 +119,11 @@ export function useViewerEntry(
   canStartProjectLive: boolean,
 ): {
   entry: ViewerEntry;
+  resolved: ViewerEntry | undefined;
   reload: () => void;
+  restore: () => void;
   onLatest?: () => void;
+  latestCommit?: string;
   liveStart?: ViewerLiveStart;
   /** The prop edit's view sandbox while it starts behind the stored screens. */
   behind?: ViewSandboxStage;
@@ -141,7 +144,13 @@ export function useViewerEntry(
       : resource.state.status === "error"
         ? { kind: "error", error: resource.state.error }
         : decidedEntry(resource.state.value, address.viewSandbox);
-  const { entry, refresh, onLatest } = useAgentStage(
+  const {
+    entry,
+    refresh,
+    onLatest,
+    latestCommit,
+    restore: restoreAgent,
+  } = useAgentStage(
     first.kind === "agent-branch" ? first : undefined,
     projectId,
     address.publishingAllowed,
@@ -189,7 +198,7 @@ export function useViewerEntry(
     sandboxEntry ? view.stage : undefined,
     {
       pinned: sandboxEntry?.commit ?? null,
-      observedHead: view.headSha ?? sandboxEntry?.observedHead,
+      checkedOut: view.headSha,
     },
     showPublished,
   );
@@ -234,6 +243,16 @@ export function useViewerEntry(
       reloadEntry();
     }
   }, [invalidate, refresh, reloadEntry]);
+  const previous =
+    entry ??
+    (resource.state.status === "ready" ? resource.state.value : undefined);
+  const restore =
+    restoreAgent ??
+    (() => {
+      if (!previous) return;
+      pendingReload.current = undefined;
+      setEntry(previous);
+    });
   const shown: ViewerEntry =
     first.kind === "view-sandbox"
       ? { ...first, sandbox: view.stage, onRetry: view.retry }
@@ -255,5 +274,14 @@ export function useViewerEntry(
     });
   const behind =
     asked && view.stage.kind === "starting" ? view.stage : undefined;
-  return { entry: shown, reload, onLatest, liveStart, behind };
+  return {
+    entry: shown,
+    resolved: previous,
+    reload,
+    restore,
+    onLatest,
+    latestCommit,
+    liveStart,
+    behind,
+  };
 }

@@ -1,6 +1,6 @@
 import { asApiError } from "../api/errors";
-import type { Publication } from "../api/types";
-import { readReferenceRow } from "../data/publications";
+import type { Branch, Publication } from "../api/types";
+import { findRow, hasCatalogue, readReferenceRow } from "../data/publications";
 import type { PublicationRef } from "../data/publications";
 
 import type {
@@ -109,12 +109,10 @@ export async function withoutReady(
   if (stage.kind === "view-sandbox") {
     // The stage chooses a view sandbox only for a reference.
     if (!reference) throw new Error("A view sandbox needs its reference.");
-    const commit = address.commit ?? null;
     const live = {
       kind: "view-sandbox",
       reference,
-      commit,
-      ...(commit === null && row?.headSha ? { observedHead: row.headSha } : {}),
+      commit: address.commit ?? row?.headSha ?? null,
       sandbox: starting,
     } as const;
     if (viewSandbox) return live;
@@ -166,4 +164,38 @@ export async function referenceRow(
     }
   }
   return readReferenceRow(projectId, ref, reads);
+}
+
+/** The first ready target in publication admission order, if a branch has one. */
+export async function projectFallback(
+  projectId: string,
+  branches: readonly Branch[],
+  reads: EntryReads,
+): Promise<{ row: Branch; publication: Publication } | undefined> {
+  const targets = new Map<string, Branch>();
+  for (const row of branches) {
+    const id = row.latestPublicationId;
+    if (id !== null && !targets.has(id)) targets.set(id, row);
+  }
+  if (!targets.size) return undefined;
+  const publication = await findRow(
+    (cursor) => reads.listPublications(projectId, cursor),
+    (row) => targets.has(row.id) && hasCatalogue(row),
+    Infinity,
+  );
+  if (!publication) return undefined;
+  const row = targets.get(publication.id);
+  return row && { row, publication };
+}
+
+/** Read the catalogue of a branch's ready target, not its upload history. */
+export async function branchTarget(
+  projectId: string,
+  row: ReferenceRow | undefined,
+  reads: EntryReads,
+): Promise<Publication | undefined> {
+  const id = row?.latestPublicationId;
+  if (!id) return undefined;
+  const publication = await reads.getPublication(projectId, id);
+  return hasCatalogue(publication) ? publication : undefined;
 }

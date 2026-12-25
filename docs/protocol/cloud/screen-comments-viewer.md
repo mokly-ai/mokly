@@ -225,15 +225,15 @@ until the reader saves or cancels it, also over a visit to the list.
 A resolve, a reopen or a delete that conflicts shows the thread as it now is,
 and does not write again.
 
-The draft and its picked part follow the reader, project, reference, commit and
-screen, across stored and live delivery. Leaving a thread keeps its draft. When
-the reader changes the screen or the commit while a draft is unsent, also with
-Go to or Follow of another reader, the app first asks "Discard this draft?"
-above the composer, with Keep writing and Discard. Discard drops the draft and
-makes the change. Keep writing keeps the draft, the screen and the commit. Back
-and Forward ask the same question, and the browser's own prompt covers a reload,
-as [Web product shell](./web-product-shell.md#settings) says for each draft. A
-changed text of an edit is a draft too, also when the reader emptied it.
+The draft and picked part follow the reader, project, reference, installed
+commit and screen across stored and live delivery. A changed edit, even an
+empty one, is a draft. A new draft cancels pending in-place
+[View latest](./viewer-chrome-live-stage.md#the-newest-commit).
+Leaving a thread keeps its draft. Before a change of screen or commit with an
+unsent draft, the app asks "Discard this draft?" above the composer. Keep
+writing keeps the draft, screen and commit. Discard drops the draft and makes
+the change. Go to, Follow, Back and Forward use the same question. A reload
+uses the [browser prompt](./web-product-shell.md#settings).
 
 ## Keyboard And Names
 

@@ -125,7 +125,7 @@ export function useViewerComments(input: {
     commit,
     screen,
   );
-  const drafts = useDrafts(scope);
+  const drafts = useDrafts(scope, input.guard.cancelPending);
   const commands = useCommands(scope);
   const titles = useMemo(
     () => new Map([...entries].map(([path, { title }]) => [path, title])),

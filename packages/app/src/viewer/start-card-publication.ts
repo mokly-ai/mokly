@@ -25,20 +25,20 @@ const browserReads: StartCardReads = {
 /**
  * While the stage shows a view sandbox card, a visible tab asks every 30
  * seconds and when it becomes visible. It takes a ready publication of the
- * pinned commit, the checked-out head, or the head seen at resolution if the
- * sandbox has not checked it out. The target changes before paint, so a late
- * answer cannot replace a different card or live screens.
+ * pinned commit or, when the visit has no pin, the checked-out head. The
+ * target changes before paint, so a late answer cannot replace a different
+ * card or live screens.
  */
 export function usePublishedWhileStarting(
   projectId: string,
   stage: ViewSandboxStage | undefined,
-  target: { pinned: string | null; observedHead?: string },
+  target: { pinned: string | null; checkedOut?: string },
   showPublished: (publication: Publication) => void,
   reads: StartCardReads = browserReads,
 ): void {
   const card = stage !== undefined && stage.kind !== "live";
   const head = stage?.kind === "starting" ? stage.sandbox?.headSha : undefined;
-  const commit = target.pinned ?? head ?? target.observedHead;
+  const commit = target.pinned ?? head ?? target.checkedOut;
   useLayoutEffect(() => {
     if (!card || !commit || typeof document === "undefined") return;
     let watching = true;

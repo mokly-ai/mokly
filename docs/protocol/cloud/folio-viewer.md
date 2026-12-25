@@ -95,7 +95,9 @@ its 44px target; the Button has no frame of its own. Hover darkens the fill to
 the ink at 5% over `surfaceMuted`, or 7% while pressed, and the hairline to its
 divider's stronger line. The full pill draws the reference's glyph, branch or
 pull request, the reference, a short divider, the short SHA of the commit that
-the stage shows in muted mono and a trailing chevron in muted ink. The divider
+the stage shows in muted mono and a trailing chevron in muted ink. A pending
+[View latest](./viewer-chrome-live-stage.md#the-newest-commit) keeps that SHA
+until the new screens install. The divider
 and the SHA stand only where the stage shows a commit. No pill names a state,
 an author or a date, as the
 [slot inventory](./viewer-chrome.md#slot-inventory) says. The compact pill draws

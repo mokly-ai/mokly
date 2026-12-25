@@ -205,6 +205,9 @@ would change the hub and the wire format.
   the person on the stage of the reader each time that view changes, and each
   time the stage of the reader shows a section after Follow opens a place. The
   reader keeps their own scroll inside each frame.
+- Go to and Follow cancel a pending in-place
+  [View latest](./viewer-chrome-live-stage.md#the-newest-commit), even when
+  the person's place already matches the installed screens.
 - Follow stops when the reader moves: a change of the stage view that the
   viewer reports as the reader's own, or a navigation of the reader's own,
   such as a click on another screen, Back, or a move off the pages of the

@@ -40,12 +40,15 @@ export interface DraftGuard {
   follow: (href: string) => void;
   /** Give the guard the comments' question, or nothing to make each change. */
   ask: (question: ((change: () => void) => void) | undefined) => void;
+  /** An unsent draft or a later navigation takes precedence over View latest. */
+  cancelPending?: () => void;
 }
 
 /** The viewer screen's one guard, which follows addresses with `router`. */
-export function useDraftGuard(router: {
-  push: (href: string) => void;
-}): DraftGuard {
+export function useDraftGuard(
+  router: { push: (href: string) => void },
+  cancelPending?: () => void,
+): DraftGuard {
   const question = useRef<(change: () => void) => void>(undefined);
   return useMemo(() => {
     const hold = (change: () => void) => {
@@ -61,24 +64,34 @@ export function useDraftGuard(router: {
       ) {
         return (next: Next, push: boolean) => {
           if (next.selection.screen === screen) go(next, push);
-          else hold(() => go(next, push));
+          else {
+            cancelPending?.();
+            hold(() => go(next, push));
+          }
         };
       },
       screenSelect: (select, screen) => (next) => {
         if (next === screen) select(next);
-        else hold(() => select(next));
+        else {
+          cancelPending?.();
+          hold(() => select(next));
+        }
       },
       inPlace: (before) => (show) => () =>
         hold(() => {
           before();
           show();
         }),
-      follow: (href) => hold(() => router.push(href)),
+      follow: (href) => {
+        cancelPending?.();
+        hold(() => router.push(href));
+      },
       ask: (next) => {
         question.current = next;
       },
+      cancelPending,
     };
-  }, [router]);
+  }, [router, cancelPending]);
 }
 
 /** The query keys that name what the viewer shows. */

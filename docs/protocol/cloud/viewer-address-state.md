@@ -10,8 +10,8 @@ resolution, URL round trips, panels and browser history. See
 
 Every address and link of the app names a project, a branch, a pull request, or
 one of the last two at one commit, never a publication (Cal, 2026-12-21). An
-address without a commit follows what it names, and a project address stays
-in the address bar (Cal, 2026-12-22). History, build links, GitHub checks,
+address without a commit resolves afresh on open. The project address stays.
+Pushes do not change [pinned screens](./view-sandboxes.md). History, build links, GitHub checks,
 [Go to and Follow](./live-presence.md#go-to-and-follow), and
 [View original](./screen-comments.md#places-in-other-publications) can pin a commit.
 
@@ -19,7 +19,7 @@ in the address bar (Cal, 2026-12-22). History, build links, GitHub checks,
 | ------------------- | -------------------------------------------------------------------------- |
 | Branch alias        | That branch's `latestPublicationId`                                        |
 | PR alias            | That PR's `latestPublicationId`                                            |
-| Standalone          | Default branch's ready target, otherwise newest ready publication          |
+| Standalone          | Default branch's ready target, otherwise newest ready target of any branch |
 | Reference at commit | The project's newest ready publication of that commit, else a view sandbox |
 
 Aliases are `/:workspaceSlug/:projectSlug/branches/<name>` and
@@ -85,8 +85,9 @@ Reference rows carry `newestPublication` with the newest attempt's state,
 admission time and head SHA. The switcher follows each paginated list that it
 reads, the agent branches included, through `nextCursor`, at most 20 pages of 50
 rows. A capped list says how many rows it read and offers both ways on.
-Standalone entry follows the same complete branch traversal when the default
-branch has no ready target. History reads one page, as
+Without a default ready target, standalone entry scans the branch list and
+chooses its newest ready target in publication admission order. If branches
+share it, the first branch row wins. History reads one page, as
 [History And Switcher](./viewer-build-navigation.md#history-and-switcher) says.
 
 ## Selection Mapping
