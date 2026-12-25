@@ -22,8 +22,7 @@ use crate::error::Result;
 use crate::evidence::Completion;
 use crate::probe_completion::ProbeCompletions;
 use crate::publication::{Publications, SharedPublication};
-use crate::publication_support::{self, fixture_details, ready};
-use crate::replacement::reuse_usage;
+use crate::publication_support::{self, ready};
 use crate::snapshot::{RebuildInstall, Snapshot};
 use crate::warnings::RenderWarningsMock;
 
@@ -71,21 +70,6 @@ fn failed() -> Render {
     Err(broken())
 }
 
-/// Ready usage that differs from the usage of [`passed`].
-fn other_usage() -> CatalogueUsage {
-    fixture_details()
-        .values()
-        .flat_map(|detail| &detail.views)
-        .map(|view| &view.usage)
-        .find(|usage| matches!(usage, CatalogueUsage::Ready { .. }) && **usage != ready())
-        .unwrap()
-        .clone()
-}
-
-fn recovered() -> Render {
-    Ok(document(&[], other_usage()))
-}
-
 /// A publication that already shows the ready usage of the view.
 fn published(documents: Arc<dyn Documents>) -> Arc<Snapshot> {
     documents.background(ROUTE).unwrap();
@@ -115,7 +99,7 @@ fn a_replacement_reads_only_the_probe_verdicts_of_the_replaced_catalogue() {
     let previous = published(old.clone());
     assert!(old.generated(ROUTE).is_err());
     assert_eq!(old.render_state(ROUTE), failure("render"));
-    let new = backend(&[failed, failed]).with_replaced(&previous);
+    let new = backend(&[failed, failed, passed]).with_replaced(&previous);
     assert_eq!(new.render_state(ROUTE), Some(RenderState::Rendered));
     assert!(old.generated(ROUTE).is_err());
     assert_eq!(new.render_state(ROUTE), Some(RenderState::Rendered));
@@ -128,6 +112,9 @@ fn a_replacement_reads_only_the_probe_verdicts_of_the_replaced_catalogue() {
     assert!(new.generated(ROUTE).is_err());
     assert_eq!(new.render_state(ROUTE), failure("render"));
     old.render(ROUTE, false, |_| Ok(())).unwrap();
+    assert_eq!(new.usage(ROUTE), Some(ready()));
+    assert_eq!(new.render_state(ROUTE), failure("render"));
+    new.render(ROUTE, false, |_| Ok(())).unwrap();
     assert_eq!(new.render_state(ROUTE), Some(RenderState::Rendered));
 
     let generation = Arc::downgrade(&old.generation);
@@ -139,35 +126,19 @@ fn a_replacement_reads_only_the_probe_verdicts_of_the_replaced_catalogue() {
 }
 
 #[test]
-fn a_rebuild_takes_the_usage_of_a_recovery_before_its_install() {
-    let old = Arc::new(backend(&[passed, refused, recovered]));
+fn a_recovery_with_equal_usage_keeps_the_candidate_of_a_rebuild() {
+    let old = Arc::new(backend(&[passed, refused, passed]));
     let previous = published(old.clone());
     let publication = SharedPublication::new(previous.clone());
-    let stale = candidate(&previous, backend(&[]).with_replaced(&previous));
+    let next = candidate(&previous, backend(&[]).with_replaced(&previous));
     assert!(old.generated(ROUTE).is_err());
-    old.render(ROUTE, false, |_| Ok(())).unwrap();
     assert!(matches!(
-        stale.install_rebuild(&previous, &publication),
+        next.install_rebuild(&previous, &publication),
         RebuildInstall::RefusedReuse
     ));
-
-    let documents = backend(&[]).with_replaced(&previous);
-    let mut details = previous
-        .details
-        .iter()
-        .map(|(path, detail)| (path.clone(), detail.as_ref().clone()))
-        .collect();
-    let completed = reuse_usage(
-        &mut details,
-        &previous.index,
-        &previous.document_keys,
-        &documents,
-        Some(&previous),
-    );
-    assert!(completed.contains_key(ROUTE));
-    assert_eq!(details["screen-0"].views[0].usage, other_usage());
+    old.render(ROUTE, false, |_| Ok(())).unwrap();
     assert!(matches!(
-        candidate(&previous, documents).install_rebuild(&previous, &publication),
+        next.install_rebuild(&previous, &publication),
         RebuildInstall::Installed
     ));
 }

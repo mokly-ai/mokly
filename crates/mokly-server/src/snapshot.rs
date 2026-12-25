@@ -57,8 +57,8 @@ pub enum RebuildInstall {
     Installed,
     /// The publication rejected the install, for example after a revision change.
     Conflict,
-    /// A probe refusal changed the usage of a reused route after the projection, also when
-    /// a later render passed the probe. The rebuild needs another projection.
+    /// A probe verdict changed the usage of a reused route after the projection, so the
+    /// rebuild needs another projection.
     RefusedReuse,
 }
 

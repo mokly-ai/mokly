@@ -67,16 +67,16 @@ impl RenderRecord {
         matches!(**usage, CatalogueUsage::Ready { .. }).then(|| usage.clone())
     }
 
-    /// Whether `usage` is still the value of this record. A probe verdict that changes
-    /// the usage always stores a new value, also when the two values are equal.
-    fn holds(&self, usage: &Arc<CatalogueUsage>) -> bool {
+    /// Whether this record still gives `usage`. A recovery can store an equal value.
+    fn gives(&self, usage: &Arc<CatalogueUsage>) -> bool {
         self.settled()
             .as_ref()
-            .is_some_and(|settled| Arc::ptr_eq(&settled.value, usage))
+            .is_some_and(|settled| Arc::ptr_eq(&settled.value, usage) || *settled.value == **usage)
     }
 }
 
-/// A failure without a probe refusal, and the usage that the record held at that time.
+/// A failure without a probe refusal, and the usage value of the record at that time.
+/// Each probe verdict stores a new value, so the value orders the failure and a refusal.
 struct LocalFailure {
     usage: Arc<CatalogueUsage>,
     diagnostics: Arc<[BuildDiagnostic]>,
@@ -112,7 +112,7 @@ impl RenderSlot {
     pub(crate) fn reuse_changed(&self) -> bool {
         self.reused
             .as_ref()
-            .is_some_and(|usage| !self.record.holds(usage))
+            .is_some_and(|usage| !self.record.gives(usage))
     }
 
     pub(crate) fn lock(&self) -> MutexGuard<'_, ()> {
@@ -157,19 +157,25 @@ impl RenderSlot {
             .map(|usage| usage.value)
     }
 
-    /// The newest result. A probe verdict that changed the shared usage after a failure
-    /// of this generation is newer than that failure.
+    /// A failure of this generation stays until a render of this generation replaces it.
+    /// Only a later refusal of the other generation is newer than that failure.
     pub(crate) fn state(&self) -> RenderState {
         let failure = self.failure();
-        if let Some(failure) = failure.as_ref()
-            && self.record.holds(&failure.usage)
+        let settled = self.settled();
+        if let Some(SettledUsage {
+            value,
+            source: UsageSource::ProbeRefusal(diagnostics),
+        }) = &settled
+            && failure
+                .as_ref()
+                .is_none_or(|failure| !Arc::ptr_eq(&failure.usage, value))
         {
-            return RenderState::Failed(failure.diagnostics.clone());
+            return RenderState::Failed(diagnostics.clone());
         }
-        match self.settled().map(|usage| usage.source) {
-            None => RenderState::Pending,
-            Some(UsageSource::ProbeRefusal(diagnostics)) => RenderState::Failed(diagnostics),
-            Some(UsageSource::First | UsageSource::ProbeRecovery) => RenderState::Rendered,
+        match (failure.as_ref(), settled) {
+            (Some(failure), _) => RenderState::Failed(failure.diagnostics.clone()),
+            (None, Some(_)) => RenderState::Rendered,
+            (None, None) => RenderState::Pending,
         }
     }
 }

@@ -123,8 +123,10 @@ the probe after a refusal gives it the usage of its document again, under the
 A render of the replaced catalogue can end after the new catalogue replaces it.
 With a host origin, its probe verdict also counts for the new catalogue, for
 each view whose `ready` usage the new catalogue kept. A refusal then makes that
-view failed, and Serve publishes `unavailable` usage for it. Any other failure
-of the replaced catalogue does not count for the new one.
+view failed, and Serve publishes `unavailable` usage for it. A later render of
+the replaced catalogue that passes the probe ends only a refusal. It does not
+end another failure of the current catalogue. Any other failure of the replaced
+catalogue does not count for the new one.
 
 Apart from that late refusal, a view is failed while its newest render in the
 current catalogue failed: in the background pass or on a request for its
