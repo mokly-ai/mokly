@@ -92,7 +92,9 @@ at the frame of the given viewport, or at the reading frame of the viewer,
 a limit of 120 seconds. After each picture, the tool reads the index again,
 and it takes the picture again within the same limit when serve has other
 render inputs, as [the picture rules](../../docs/protocol/mokly-mcp-pictures.md#the-picture)
-say. A call without a valid `MOKLY_SERVE_ORIGIN` gives the origin error, and
+say. The limit covers each retry as a whole, its wait for a picture slot
+included, but not the index read after a picture, which keeps its limit of 30
+seconds. A call without a valid `MOKLY_SERVE_ORIGIN` gives the origin error, and
 the server still starts.
 
 `build_errors` reads the build state about four times each second. A read

@@ -32,15 +32,16 @@ import {
 } from "./storybook-vite-presets.js";
 import type { StorybookCommon } from "./storybook-vite-presets.js";
 import { recordStorybookSetup } from "./vite-config-resolution.js";
-import { configPresent, loadViteConfig } from "./vite-config.js";
+import { loadViteConfig } from "./vite-config.js";
 import { viteFailure } from "./vite-errors.js";
+import { probeNextConfig } from "./vite-import-probes.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import {
   restoreEnvironment,
   viteSetupEnvironment,
 } from "./vite-setup-environment.js";
-import type { ConfigReads } from "./vite-setup-input.js";
+import type { SetupRecord } from "./vite-setup-record.js";
 import type { ViteEnv } from "./vite-working-env.js";
 
 interface StorybookSetup {
@@ -54,7 +55,7 @@ export async function loadStorybookVite(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
   folder: string,
   lookup: ViteLookup,
-  reads: ConfigReads,
+  record: SetupRecord,
   env: ViteEnv,
 ): Promise<StorybookSetup> {
   const workingDirectory = path.dirname(folder);
@@ -65,16 +66,18 @@ export async function loadStorybookVite(
     loadDotenv: <T>(load: () => Promise<T>) =>
       env.storybookDotenv(workingDirectory, load),
     nextInitialEnvs: new Set<NodeJS.ProcessEnv>(),
+    probeNextConfig: (directory: string) =>
+      probeNextConfig(record, lookup.paths, directory),
     repairPostcss: (config: InlineConfig) =>
-      repairNextPostcss(vite, config, lookup, reads),
+      repairNextPostcss(vite, config, lookup, record),
   };
   let version = "unknown";
   try {
     return await withStorybookIo(() =>
       withStorybookPresets(setup, () =>
         env.storybook(workingDirectory, viteSetupEnvironment.mode, () =>
-          withStorybookFiles(lookup.paths, reads, () =>
-            recordStorybookSetup(lookup, reads, async () => {
+          withStorybookFiles(lookup.paths, record, () =>
+            recordStorybookSetup(lookup, record, async () => {
               const manifest = storybookResolve(
                 "storybook/package.json",
                 folder,
@@ -92,8 +95,8 @@ export async function loadStorybookVite(
               );
               for (const candidate of storybookCandidates("", "main")) {
                 const file = path.join(folder, candidate);
-                reads.record(file);
-                reads.probes.set(file, await configPresent(file));
+                record.candidate(file);
+                record.probe(file);
               }
               const base = path.join(folder, "main");
               const main = loader.getInterpretedFile(base);
@@ -120,7 +123,7 @@ export async function loadStorybookVite(
                   vite,
                   workingDirectory,
                   lookup,
-                  reads,
+                  record,
                   viteConfigPath || undefined,
                 )) ?? {};
               const core = await options.presets.apply("core", {}, options);
@@ -170,7 +173,7 @@ export async function loadStorybookVite(
                 main,
                 mainResult: {
                   ...(framework !== undefined && { framework }),
-                  inputs: new Map(reads.files),
+                  inputs: record.storybookInputs(),
                 },
               };
             }),
