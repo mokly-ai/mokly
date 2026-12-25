@@ -59,6 +59,7 @@ pub(crate) fn finish(
             resolution_files: watch.files,
             resolution_directories: watch.directories,
             resolution_roots: watch.roots,
+            resolution_targets: watch.targets,
             lease: Some(lease),
         },
         bundle.definitions.clone(),
