@@ -25,6 +25,8 @@ pub struct Resolution {
     pub dependency_roots: Vec<String>,
     /// Ancestor node_modules directories mapped to their selected logical roots.
     pub dependency_aliases: BTreeMap<String, String>,
+    /// Absolute folders whose files this tree holds under the same relative paths.
+    pub repository_roots: Vec<PathBuf>,
     /// Extension lookup order, or the consumer bundler defaults.
     pub extensions: Vec<String>,
     /// Workspace source overrides in layout order.

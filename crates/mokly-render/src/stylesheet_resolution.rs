@@ -18,6 +18,7 @@ pub(crate) fn resolution(side: &SideInputs) -> Resolution {
         dependency_roots: (0..dependency_roots(side).len())
             .map(ancestor_roots::logical)
             .collect(),
+        repository_roots: side.repository_roots.clone(),
         extensions: module_resolution.resolve_extensions.clone(),
         source_packages: module_resolution
             .source_packages

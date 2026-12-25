@@ -133,13 +133,42 @@ package. One entry for each package was rejected, because a pull request
 could then not correct a wrong entry of its base.
 
 The detected layout reads `outDir` and `rootDir` from the package root's
-`tsconfig.json` and its relative `extends` files in the repository outside
-`node_modules`. An unreadable reference makes both inherited folders unknown.
-Later references and local compiler options can supply them. When both are
-known and both stay inside the package root, `outDir` is the build folder and
-`rootDir` is its source folder. Otherwise `dist`, `lib`, `build` and `out`
-directly under the package root are build folders, each with the source
-folder `src`.
+`tsconfig.json` and the configurations that it extends. When both are known
+and both stay inside the package root, `outDir` is the build folder and
+`rootDir` is its source folder. Otherwise the convention applies: `dist`,
+`lib`, `build` and `out` directly under the package root are build folders,
+each with the source folder `src`.
+
+An `extends` value is a relative path, an absolute path, or a package name:
+
+- `.` and `..` name the `tsconfig.json` of that folder.
+- An absolute path inside a [supplied repository root](./mokly-sidecar-modules.md#source-and-dependency-files)
+  names the same relative path on the side being rendered.
+- A package name uses the [base file list](./mokly-sidecar-extends.md#base-files)
+  of the sidecar, up to the root of the side. A present file ends the lookup
+  when every reader selects it. An `exports` target does not end it, and
+  neither does the written path in a package with a `tsconfig` field.
+- A path below `node_modules` reads the selected installation of the side,
+  with the source precedence and the repository mapping of its packages. The
+  values of an installed file start from its real folder.
+
+An unreadable reference makes both inherited folders unknown. Later references
+and local compiler options can supply them. A reference is unreadable when the
+side does not hold its file, when a
+[rule of the sidecar](./mokly-sidecar-extends.md#unreadable-chains) makes it
+unreadable, or when its possible base files give different folders. A package
+name is unreadable while a Yarn PnP file exists on the side in a folder above
+the configuration that names it, or above the configuration directory.
+
+A shared reference is each reference other than a relative path to a repository
+file outside `node_modules`. When a chain with a shared reference gives no
+source file, Mokly tries the layout that the chain gives with every shared
+reference unreadable.
+Decision: a shared configuration often serves only the type check, while a
+bundler builds `src` to `dist`. The shared folders alone were rejected, because
+such a package would then lose the source that the convention finds.
+Decision: possible base files with different folders are unreadable. A choice
+by lookup order was rejected, because a wrong choice can load another source.
 
 ## Ignored Modules
 
