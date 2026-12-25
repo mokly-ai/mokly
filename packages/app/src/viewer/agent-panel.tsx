@@ -38,7 +38,9 @@ import {
 import { TabRow } from "./agent/tab-row";
 import type { RowWrite } from "./agent/tab-row";
 import type { AgentTabState } from "./agent/use-agent-tab";
-import { works } from "./agent/working";
+import { useWorkingStatus } from "./agent/use-working-status";
+import { works } from "./agent/working-starts";
+import type { WorkingStarts } from "./agent/working-starts";
 import { viewerCheckout } from "./upgrade";
 
 /** What the Agent tab reads and how it reaches the rest of the viewer. */
@@ -50,8 +52,8 @@ export interface AgentPanelProps {
   follow: AgentFollowState | undefined;
   apply: (write: AgentFollowWrite) => void;
   refresh: () => void;
-  /** What the tab says to a screen reader as work starts, if anything. */
-  status?: string | undefined;
+  /** Which work starts the tab says to a screen reader; without it, none. */
+  starts?: WorkingStarts;
   /** The line of a skipped login over the reader's composer, if any. */
   skipped?: SkippedLogin;
   onRetryWorkspace: () => void;
@@ -83,6 +85,7 @@ function tabPlace(tab: RowTab): FootPlace {
  */
 export function AgentPanel(props: AgentPanelProps) {
   const { project, view, follow, apply, refresh, tab, field, exits } = props;
+  const status = useWorkingStatus(props.starts, follow, refresh);
   const select = tab.select;
   const closeDraft = tab.closeDraft;
   // The × and the session history share the tab row's one write, so a show
@@ -237,7 +240,7 @@ export function AgentPanel(props: AgentPanelProps) {
 
   return (
     <AgentTab
-      status={props.status}
+      status={status}
       head={
         <>
           <div className="fo-agent-head-failure">

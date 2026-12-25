@@ -43,7 +43,7 @@ import { useAgentTab } from "./use-agent-tab";
 import { useMessageContext } from "./use-message-context";
 import type { MessageContextState } from "./use-message-context";
 import { useSkippedLogin } from "./use-skipped-login";
-import { useWorkingStatus } from "./use-working-status";
+import { useWorkingStarts } from "./use-working-status";
 
 /** What the viewer screen passes on of the agents panel. */
 export interface ViewerAgent {
@@ -177,11 +177,12 @@ export function useViewerAgent(input: {
     },
     [router, project.workspaceSlug, project.slug, branch],
   );
+  const { starts, apply } = useWorkingStarts(watch.apply, started);
   const tab = useAgentTab({
     projectId: project.id,
     branchName: branch,
     branchId,
-    apply: watch.apply,
+    apply,
     onStarted,
     onSpent,
     context,
@@ -190,11 +191,6 @@ export function useViewerAgent(input: {
   useEffect(() => {
     if (started && started.branch.name === branch) choose(started.session.id);
   }, [started, branch, choose]);
-
-  const status = useWorkingStatus(watch.state, [
-    tab.started,
-    started?.session.id,
-  ]);
 
   const paused = agentMessagesPaused(configuration);
   const view: AgentView | undefined =
@@ -259,7 +255,7 @@ export function useViewerAgent(input: {
                 follow={watch.state}
                 apply={watch.apply}
                 refresh={watch.refresh}
-                status={status}
+                starts={starts}
                 skipped={skipped}
                 onRetryWorkspace={input.onRetryWorkspace}
                 onRetryStart={start.reload}

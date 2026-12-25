@@ -11,7 +11,6 @@ import type { MessageContext, SentMessage } from "./message-context";
 import { turnMessages } from "./turn-retry";
 import { addStep, stepViews, subagentThreads } from "./turn-steps";
 import type { StepDraft, SubagentThread, TurnStep } from "./turn-steps";
-import { waitingMessage } from "./working";
 
 /** The events of a turn: its start, its replies, its steps and its end. */
 type TurnEvent = Extract<
@@ -251,11 +250,36 @@ export function logEntries(
   );
 }
 
-/** When the message that `waitingMessage` finds was sent. */
+/**
+ * When the oldest message that can wait for a turn was sent, or nothing while
+ * a turn runs or no message follows the last turn. A stop and the end of the
+ * sandbox drop the messages before them. A message that steered a turn can
+ * wait again after it, until a newer message comes. The events do not say
+ * whether the turn took such a message, so the caller checks the session's
+ * activity.
+ */
 export function waitingSince(
   events: readonly AgentSessionEvent[],
 ): string | undefined {
-  return waitingMessage(events)?.createdAt;
+  let running = false;
+  let steered = false;
+  let since: string | undefined;
+  for (const event of events) {
+    if (event.kind === "message") {
+      if (running || steered || since === undefined) {
+        since = event.createdAt;
+        steered = running;
+      }
+    } else if (event.kind === "turn") {
+      running = true;
+      since = undefined;
+    } else if (event.kind === "turn-end" && event.thread === null) {
+      running = false;
+    } else if (event.kind === "stop" || event.kind === "sandbox") {
+      since = undefined;
+    }
+  }
+  return running ? undefined : since;
 }
 
 /**

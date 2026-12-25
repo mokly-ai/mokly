@@ -124,7 +124,6 @@ function tabState(): AgentTabState {
     context: noContext,
     refusal: undefined,
     sentKey: undefined,
-    started: undefined,
   };
 }
 

@@ -4,6 +4,7 @@ import {
   agentReadError,
   initialAgentFollowState,
   selectedAgentSession,
+  settledAgentLog,
   withNewAgentSession,
   withUpdatedAgentSession,
 } from "./agent-follow-state";
@@ -49,9 +50,7 @@ export function followAgentBranch(input: AgentFollowInput) {
     | undefined;
   let stopped = false;
 
-  if (view.sessions.status === "ready") {
-    remember(view.sessions.value);
-  }
+  if (view.sessions.status === "ready") remember(view.sessions.value);
 
   function publish(patch: Partial<AgentFollowState> = {}) {
     const events =
@@ -101,6 +100,7 @@ export function followAgentBranch(input: AgentFollowInput) {
       if (sessions && current()) {
         remember(sessions);
         publish({ sessions: { status: "ready", value: sessions } });
+        return sessions;
       }
     } catch (caught) {
       if (current())
@@ -122,9 +122,11 @@ export function followAgentBranch(input: AgentFollowInput) {
     current: () => boolean,
   ) {
     const events = readEvents(current);
-    const [, read] = await Promise.all([readSessions(first, current), events]);
-    const caughtUp = events ? read : current() && (await readEvents(current));
-    if (caughtUp && current()) publish({ caughtUp: log?.sessionId });
+    const list = readSessions(first, current);
+    const [sessions, read] = await Promise.all([list, events]);
+    const complete = events ? read : current() && (await readEvents(current));
+    const settled = complete && log && settledAgentLog(sessions, log);
+    if (settled && current()) publish({ settled });
   }
 
   async function read(): Promise<void> {
@@ -168,10 +170,8 @@ export function followAgentBranch(input: AgentFollowInput) {
     }
 
     if (!current()) return;
-    await Promise.all([
-      readBranch(branchId, current),
-      full ? readTab(first, current) : undefined,
-    ]);
+    const branch = readBranch(branchId, current);
+    await Promise.all([branch, full ? readTab(first, current) : undefined]);
   }
 
   function belongs(session: AgentSession) {
@@ -289,7 +289,7 @@ export function followAgentBranch(input: AgentFollowInput) {
       tab = next;
       requests.invalidate();
       selectLog();
-      publish({ caughtUp: undefined });
+      publish({ settled: undefined });
       return true;
     },
     stop() {

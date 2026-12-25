@@ -102,7 +102,6 @@ function tabState(error: ApiError | undefined): AgentTabState {
     context: noContext,
     refusal: refused && { key: "own", refusal: refused },
     sentKey: error ? "own" : undefined,
-    started: undefined,
   };
 }
 
