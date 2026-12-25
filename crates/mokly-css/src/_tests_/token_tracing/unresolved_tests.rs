@@ -129,9 +129,14 @@ fn a_mixed_rule_change_keeps_the_conservative_custom_property_behavior() {
 }
 
 #[test]
-fn a_name_that_a_function_or_a_block_gives_keeps_the_definition() {
+fn a_read_that_the_scan_cannot_name_keeps_the_definition() {
     let mut tree = tree();
-    for value in ["color:var(ident(\"--x\"))", "color:var({--x})"] {
+    for value in [
+        "color:var(ident(\"--x\"))",
+        "color:var({--x})",
+        "color:var(1px,attr(data-color type(<color>)))",
+        "color:if(supports(color:var()): green; else: var(--x))",
+    ] {
         tree.elements[4]
             .attributes
             .insert("style".into(), value.into());

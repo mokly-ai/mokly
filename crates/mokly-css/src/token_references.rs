@@ -24,18 +24,21 @@ impl DeclarationReaders {
         let tokens = Tokens::new(source);
         let mut remaining = tokens.root();
         let mut start = remaining.start;
+        let mut custom = None;
         while let Some(index) = tokens.next(&mut remaining) {
-            match tokens.nodes[index].token {
+            let ends = match tokens.nodes[index].token {
                 Token::Semicolon => {
                     self.declaration(&tokens, start..index);
-                    start = remaining.start;
+                    true
                 }
-                Token::CurlyBracketBlock
-                    if !header(&tokens, &mut (start..index)).is_some_and(custom_name) =>
-                {
-                    start = remaining.start;
-                }
-                _ => {}
+                Token::CurlyBracketBlock => !*custom.get_or_insert_with(|| {
+                    header(&tokens, &mut (start..index)).is_some_and(custom_name)
+                }),
+                _ => false,
+            };
+            if ends {
+                start = remaining.start;
+                custom = None;
             }
         }
         self.declaration(&tokens, start..remaining.end);
@@ -43,28 +46,36 @@ impl DeclarationReaders {
 
     /// Keep the names of a declaration unless CSS drops it. A `var()` call with no
     /// first argument can make an `if()` test false and leave the declaration valid.
+    /// Another function can read a token without `var()`, so a call that names no
+    /// property stays unreadable beside one.
     fn declaration(&mut self, tokens: &Tokens<'_>, mut range: Range<usize>) {
         let Some(property) = header(tokens, &mut range) else {
             return;
         };
         let mut names = BTreeSet::new();
         let mut unreadable = false;
+        let mut nameless = false;
+        let mut function = false;
         let mut conditional_end = range.start;
         for index in range {
-            if matches!(&tokens.nodes[index].token, Token::Function(name) if name.eq_ignore_ascii_case("if"))
-            {
-                conditional_end = conditional_end.max(tokens.children(index).end);
-            }
             match var_name(tokens, index) {
                 Some(VarName::Missing) if index >= conditional_end => return,
+                Some(VarName::Missing | VarName::Invalid) => nameless = true,
                 Some(VarName::Unreadable) => unreadable = true,
                 Some(VarName::Name(name)) => {
                     names.insert(name.to_owned());
                 }
-                Some(VarName::Missing | VarName::Invalid) | None => {}
+                None => {
+                    if let Token::Function(name) = &tokens.nodes[index].token {
+                        function = true;
+                        if name.eq_ignore_ascii_case("if") {
+                            conditional_end = conditional_end.max(tokens.children(index).end);
+                        }
+                    }
+                }
             }
         }
-        self.unreadable |= unreadable;
+        self.unreadable |= unreadable || (nameless && function);
         if custom_name(property) {
             for name in names {
                 self.aliases

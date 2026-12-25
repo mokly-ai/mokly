@@ -191,7 +191,6 @@ fn a_reader_after_a_block_or_in_a_fallback_keeps_the_element() {
         "a{color:red} color:var(--x)",
         "} color:var(--x)",
         "} --alias:{var(--x)};color:var(--alias)",
-        "color:if(supports(color:var()): green; else: var(--x))",
         "color:var(1px,var(--x))",
         "color:var(--x,var(--y z))",
     ] {
