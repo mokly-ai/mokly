@@ -182,6 +182,8 @@ mod inline_seam_tests;
 mod resource_comparison;
 pub mod resource_memo;
 mod resource_memo_state;
+mod resource_pairing;
+mod resource_walk;
 
 mod identity_interning;
 mod inline_styles;

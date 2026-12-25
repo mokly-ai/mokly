@@ -152,7 +152,9 @@ The [crate README](./README.md) describes the public entry points and usage.
   validation or with its generation.
 - [`src/reference_index.rs`](./src/reference_index.rs) defines
   `ReferenceIndex` and `MemoryReferenceIndex`, the reference edges of each
-  referenced file of one generation and its reads of the style memo.
+  referenced file of one generation and its reads of the style memo. Each
+  `ReferenceEdge` keeps the speculative mark of its element. A hint inside an
+  authored document supplies no evidence, and `Closure::hints` holds its file.
 - [`src/collection.rs`](./src/collection.rs) defines `ComparisonCollector`,
   which consumes encoded comparison inputs in route order. Its `encoder`
   method gives the encoder that the workers use, and its `remaining` method
