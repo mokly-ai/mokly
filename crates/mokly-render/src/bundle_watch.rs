@@ -18,6 +18,8 @@ pub(crate) struct BundleWatch {
     pub(crate) files: BTreeSet<String>,
     pub(crate) directories: BTreeMap<String, BTreeSet<String>>,
     pub(crate) roots: BTreeMap<String, PathBuf>,
+    /// The real path of each file at the mapping, or none for an absent file.
+    pub(crate) targets: BTreeMap<String, Option<PathBuf>>,
 }
 
 /// Map the recorded names for this delivery. A runtime without watch mapping keeps them.
@@ -33,6 +35,7 @@ pub(crate) fn inputs(
             files,
             directories,
             roots: BTreeMap::new(),
+            targets: BTreeMap::new(),
         });
     }
     match mapped(runtime, side, &bundle.repository, &files, &directories) {
@@ -55,6 +58,7 @@ fn mapped(
     let WatchInputs {
         files,
         dependency_roots: mut roots,
+        targets,
     } = watch_mapping::inputs(files, repository, side, &sources)?;
     let mut physical: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (directory, names) in directories {
@@ -71,6 +75,7 @@ fn mapped(
         files,
         directories: physical,
         roots,
+        targets,
     })
 }
 

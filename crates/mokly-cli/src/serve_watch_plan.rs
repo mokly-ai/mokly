@@ -16,13 +16,17 @@ use mokly_watch::plan::Plan;
 
 use crate::serve_watch::{CandidateWatch, watch_result};
 
-/// Module resolution files, resolution directories with the file names they hold, and the
-/// dependency folder that admits each of them.
-type Resolution<'a> = (
-    Cow<'a, BTreeSet<String>>,
-    Cow<'a, BTreeMap<String, BTreeSet<String>>>,
-    Cow<'a, BTreeMap<String, PathBuf>>,
-);
+/// The module resolution inputs of a prepared generation.
+#[derive(PartialEq)]
+struct Resolution<'a> {
+    files: Cow<'a, BTreeSet<String>>,
+    /// Resolution directories with the file names they hold.
+    directories: Cow<'a, BTreeMap<String, BTreeSet<String>>>,
+    /// The dependency folder that admits each file and directory.
+    roots: Cow<'a, BTreeMap<String, PathBuf>>,
+    /// The real path that each file had when the runtime mapped it.
+    targets: Cow<'a, BTreeMap<String, Option<PathBuf>>>,
+}
 
 /// Every value that the watch plan of a prepared generation reads. A candidate borrows
 /// them from its preparation, and a record keeps its own copy.
@@ -52,13 +56,16 @@ impl<'a> PlanInputs<'a> {
             stylesheet_resolution_roots: prepared.generation.stylesheet_resolution_roots(),
             cache_root: SystemLocations.cache_root().ok().flatten(),
             cache_namespace: SystemLocations.repository(&prepared.config.repo_root).ok(),
-            resolution: catalogue.javascript.generation.as_ref().map(|generation| {
-                (
-                    Cow::Borrowed(&generation.resolution_files),
-                    Cow::Borrowed(&generation.resolution_directories),
-                    Cow::Borrowed(&generation.resolution_roots),
-                )
-            }),
+            resolution: catalogue
+                .javascript
+                .generation
+                .as_ref()
+                .map(|generation| Resolution {
+                    files: Cow::Borrowed(&generation.resolution_files),
+                    directories: Cow::Borrowed(&generation.resolution_directories),
+                    roots: Cow::Borrowed(&generation.resolution_roots),
+                    targets: Cow::Borrowed(&generation.resolution_targets),
+                }),
         }
     }
 
@@ -84,23 +91,28 @@ impl<'a> PlanInputs<'a> {
             stylesheet_resolution_roots,
             cache_root,
             cache_namespace,
-            resolution: resolution.map(|(files, directories, roots)| {
-                (
-                    Cow::Owned(files.into_owned()),
-                    Cow::Owned(directories.into_owned()),
-                    Cow::Owned(roots.into_owned()),
-                )
+            resolution: resolution.map(|resolution| Resolution {
+                files: Cow::Owned(resolution.files.into_owned()),
+                directories: Cow::Owned(resolution.directories.into_owned()),
+                roots: Cow::Owned(resolution.roots.into_owned()),
+                targets: Cow::Owned(resolution.targets.into_owned()),
             }),
         }
     }
 }
 
-/// The paths of a plan, split by what the watcher of a preparation can report.
+/// The paths of a plan, split by what the watcher of a preparation can report. An event of an
+/// exact file needs a watch of its parent. An event of a name needs a watch of its directory.
 pub(super) struct Coverage<'a> {
     /// Exact files whose change gives an event.
     pub(super) observed: BTreeSet<&'a Path>,
-    /// Targets other than roots, whose change shows only in their modification times.
-    pub(super) unobserved: BTreeSet<&'a Path>,
+    /// Exact files whose change gives no event, each with the real path that it had when the
+    /// runtime mapped it. A file that the runtime did not map has none.
+    pub(super) unobserved: BTreeMap<&'a Path, Option<&'a Option<PathBuf>>>,
+    /// Resolution directories whose new and removed names give an event.
+    pub(super) observed_directories: BTreeSet<&'a Path>,
+    /// Resolution directories whose names give no event, each with its recorded names.
+    pub(super) unobserved_directories: BTreeMap<&'a Path, &'a BTreeSet<String>>,
 }
 
 /// A watch plan with the inputs that it derives from and its targets.
@@ -122,8 +134,14 @@ impl PlanRecord {
         ))?;
         let cache = inputs.cache_root.as_deref();
         let namespace = inputs.cache_namespace.as_deref();
-        if let Some((files, directories, roots)) = &inputs.resolution {
-            plan.resolution(files, directories, roots, cache, namespace);
+        if let Some(resolution) = &inputs.resolution {
+            plan.resolution(
+                &resolution.files,
+                &resolution.directories,
+                &resolution.roots,
+                cache,
+                namespace,
+            );
         }
         plan.resolution(
             &inputs.stylesheet_resolution,
@@ -161,6 +179,12 @@ impl PlanRecord {
     /// What `active` can report of the plan, before it takes over the targets of the plan.
     pub(super) fn coverage(&self, active: &dyn Observer) -> Coverage<'_> {
         let observed = |path: &&Path| path.parent().is_some_and(|parent| active.observes(parent));
+        let (observed_directories, unobserved_directories): (BTreeMap<_, _>, BTreeMap<_, _>) = self
+            .plan
+            .resolution_directories
+            .iter()
+            .map(|(directory, names)| (directory.as_path(), names))
+            .partition(|(directory, _)| active.observes(directory));
         Coverage {
             observed: self
                 .plan
@@ -172,10 +196,24 @@ impl PlanRecord {
             unobserved: self
                 .targets
                 .iter()
+                .filter(|path| self.plan.exact.contains_key(*path))
                 .filter(|path| !self.plan.roots.contains(*path))
                 .map(PathBuf::as_path)
                 .filter(|path| !observed(path))
+                .map(|path| (path, self.target(path)))
                 .collect(),
+            observed_directories: observed_directories.into_keys().collect(),
+            unobserved_directories,
         }
+    }
+
+    /// The real path of a mapped resolution file, under the name that the runtime gives it.
+    fn target(&self, path: &Path) -> Option<&Option<PathBuf>> {
+        let name = path
+            .strip_prefix(&self.plan.repository)
+            .unwrap_or(path)
+            .to_string_lossy()
+            .replace('\\', "/");
+        self.inputs.resolution.as_ref()?.targets.get(&name)
     }
 }

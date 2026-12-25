@@ -1,12 +1,14 @@
 //! Native observer creation, file times, and the files that changed during a preparation.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use mokly_server::error::Result;
-use mokly_source_interface::tree::SourceTree;
+use mokly_source_interface::error::Result as SourceResult;
+use mokly_source_interface::tree::{FileKind, SourceTree};
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::native::NativeObserver;
 use mokly_watch::observer::Observer;
@@ -30,8 +32,11 @@ pub(super) trait Observers: Send + Sync {
     fn now(&self) -> SystemTime;
     /// The modification time of a regular file, or `None` for any other path.
     fn modified(&self, path: &Path) -> Option<SystemTime>;
-    /// The path with every symbolic link resolved, or `None` when it cannot resolve.
-    fn identity(&self, path: &Path) -> Option<PathBuf>;
+    /// The path with every symbolic link resolved, or `None` for an absent path.
+    fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>>;
+    /// The names directly in the real directory `path`, without its folders, as the sidecar
+    /// records them. An absent directory has none.
+    fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>>;
 }
 
 pub(super) struct NativeObservers(pub(super) Arc<dyn SourceTree>);
@@ -52,41 +57,99 @@ impl Observers for NativeObservers {
         }
         metadata.modified().ok()
     }
-    fn identity(&self, path: &Path) -> Option<PathBuf> {
-        Some(self.0.project(path).ok()??.identity)
+    fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>> {
+        Ok(self.0.project(path)?.map(|node| node.identity))
+    }
+    fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>> {
+        let children = match self.0.children(path) {
+            Err(error) if error.is_vanished() => return Ok(BTreeSet::new()),
+            children => children?,
+        };
+        Ok(children
+            .into_iter()
+            .filter(|child| !matches!(child.kind, FileKind::Directory | FileKind::Submodule))
+            .map(|child| child.name)
+            .collect())
     }
 }
 
-/// A change event for each unobserved regular file modified after `started`, up to now. An
-/// alias gives none when its real file is observed or checked here too, and reports the change.
+/// A change event for each unobserved input that changed during the preparation. A failed read
+/// gives no event.
 pub(super) fn changed(
     coverage: &Coverage<'_>,
     started: SystemTime,
     files: &dyn Observers,
 ) -> Vec<mokly_watch::error::Result<Event>> {
+    changed_files(coverage, started, files)
+        .chain(changed_names(coverage, files))
+        .map(Ok)
+        .collect()
+}
+
+/// A file changed when its real path is not the mapped one, or when it is a regular file
+/// modified after `started`, up to now. An alias gives no event for a modification when its
+/// real file is observed or checked here too, and reports the change.
+fn changed_files<'c>(
+    coverage: &'c Coverage<'_>,
+    started: SystemTime,
+    files: &'c dyn Observers,
+) -> impl Iterator<Item = Event> + 'c {
     let now = files.now();
     let reported =
-        |file: &Path| coverage.observed.contains(file) || coverage.unobserved.contains(file);
+        |file: &Path| coverage.observed.contains(file) || coverage.unobserved.contains_key(file);
     coverage
         .unobserved
         .iter()
-        .filter(|path| {
-            files
+        .filter(move |(path, mapped)| {
+            let modified = files
                 .modified(path)
-                .is_some_and(|time| earliest(started, time) <= time && time <= now)
+                .is_some_and(|time| earliest(started, time) <= time && time <= now);
+            if !modified && mapped.is_none() {
+                return false;
+            }
+            let Ok(identity) = files.identity(path) else {
+                return modified;
+            };
+            mapped.is_some_and(|mapped| *mapped != identity)
+                || modified && identity.is_none_or(|file| file == **path || !reported(&file))
         })
-        .filter(|path| {
-            files
-                .identity(path)
-                .is_none_or(|file| file == **path || !reported(&file))
+        .map(|(path, _)| Event {
+            path: path.to_path_buf(),
+            kind: Kind::File,
         })
-        .map(|path| {
-            Ok(Event {
-                path: path.to_path_buf(),
-                kind: Kind::File,
-            })
+}
+
+/// A resolution directory changed when its names are not the recorded ones. An alias gives no
+/// event when its real directory is observed or checked here too, and reports the change.
+fn changed_names<'c>(
+    coverage: &'c Coverage<'_>,
+    files: &'c dyn Observers,
+) -> impl Iterator<Item = Event> + 'c {
+    coverage
+        .unobserved_directories
+        .iter()
+        .flat_map(|(directory, recorded)| {
+            let Ok(identity) = files.identity(directory) else {
+                return Vec::new();
+            };
+            let real = identity.as_deref().unwrap_or(directory);
+            let reported = real != *directory
+                && (coverage.observed_directories.contains(real)
+                    || coverage.unobserved_directories.contains_key(real));
+            if reported {
+                return Vec::new();
+            }
+            let Ok(names) = files.names(real) else {
+                return Vec::new();
+            };
+            names
+                .symmetric_difference(recorded)
+                .map(|name| Event {
+                    path: directory.join(name),
+                    kind: Kind::Membership,
+                })
+                .collect()
         })
-        .collect()
 }
 
 /// The earliest time of a change during a preparation that began at `started`. A time

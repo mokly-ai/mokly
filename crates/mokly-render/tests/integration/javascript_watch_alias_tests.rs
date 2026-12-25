@@ -11,6 +11,7 @@ use mokly_catalogue::preparation::{Builder, CatalogueBuilder};
 use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_render::runtime::Runtime;
+use mokly_sidecar::methods::{BundleCapture, Call};
 use mokly_sidecar::operations::Operation;
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::tree::{SourceTree, SourceTreeMock};
@@ -152,7 +153,25 @@ fn javascript_watch_inputs_keep_every_alias_and_real_file_on_compile_and_reuse()
 
 #[test]
 fn vite_watch_inputs_keep_every_alias_and_real_file_on_each_delivery() {
-    two_deliveries(&consumer("vite"));
+    let mut consumer = consumer("vite");
+    Arc::make_mut(&mut consumer.runtime).bundle_capture = BundleCapture::ServeEdit;
+    let [first, reused] = two_deliveries(&consumer);
+    let absent = "vendor-a/node_modules/react";
+    assert_eq!(
+        first.resolution_directories.get(absent),
+        Some(&BTreeSet::new())
+    );
+    assert_eq!(reused.id, first.id);
+    let requests = consumer.pool.calls.lock().unwrap().clone();
+    let bundles = |call: &&Call| matches!(call, Call::Bundle(_));
+    assert_eq!(requests.iter().filter(bundles).count(), 1);
+
+    consumer.write("install-two/react/package.json", r#"{"name":"react"}"#);
+    let installed = generation(&consumer);
+    assert_eq!(
+        installed.resolution_directories.get(absent),
+        Some(&BTreeSet::from(["package.json".into()]))
+    );
 }
 
 #[test]

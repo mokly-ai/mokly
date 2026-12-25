@@ -28,14 +28,17 @@ pub(crate) fn inputs<'n>(
                 Some(dependency_root) => canonical_candidate(sources, &dependency_root)?,
                 None => None,
             };
-            insert(
-                &mut inputs,
-                root,
-                &candidate.path,
-                dependency_root.as_deref(),
-            );
-            if let Some(canonical) = canonical_candidate(sources, &candidate.path)? {
-                insert(&mut inputs, root, &canonical, dependency_root.as_deref());
+            let target = optional(sources.project(&candidate.path))?
+                .map(|node| node.map(|node| node.identity));
+            let canonical = match &target {
+                Some(Some(identity)) => Some(identity.clone()),
+                _ => canonical_candidate(sources, &candidate.path)?,
+            };
+            for path in [Some(&candidate.path), canonical.as_ref()]
+                .into_iter()
+                .flatten()
+            {
+                insert(&mut inputs, root, path, dependency_root.as_deref(), &target);
             }
         }
     }
@@ -56,7 +59,13 @@ fn canonical_candidate(sources: &dyn SourceTree, path: &Path) -> Result<Option<P
     Ok(None)
 }
 
-fn insert(inputs: &mut WatchInputs, root: &Path, path: &Path, dependency_root: Option<&Path>) {
+fn insert(
+    inputs: &mut WatchInputs,
+    root: &Path,
+    path: &Path,
+    dependency_root: Option<&Path>,
+    target: &Option<Option<PathBuf>>,
+) {
     if !path.starts_with(root)
         && !dependency_root.is_some_and(|dependency_root| path.starts_with(dependency_root))
     {
@@ -68,6 +77,9 @@ fn insert(inputs: &mut WatchInputs, root: &Path, path: &Path, dependency_root: O
         .to_string_lossy()
         .replace('\\', "/");
     inputs.files.insert(name.clone());
+    if let Some(target) = target {
+        inputs.targets.insert(name.clone(), target.clone());
+    }
     if let Some(dependency_root) = dependency_root {
         inputs.dependency_roots.insert(name, dependency_root.into());
     }
