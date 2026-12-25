@@ -171,12 +171,13 @@ export function InteractiveTabs({
     const next = nextIndex === undefined ? undefined : tabs[nextIndex];
     if (nextIndex === undefined || !next) return;
     event.preventDefault();
-    onSelect(next.id);
     // The next tab's button stands at its place in the strip, whatever its
-    // id holds. The browser's own scroll to it can pass the least distance.
+    // id holds. The host can change the tabs while it hears the choice.
     const button =
       list.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex];
+    onSelect(next.id);
     if (!button) return;
+    // The browser's own scroll to the button can pass the least distance.
     button.focus({ preventScroll: true });
     reveal(button);
   };

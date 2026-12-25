@@ -1,22 +1,22 @@
 /**
  * The cases in which the right panel's tab strip keeps its selected tab in
  * view, under the inspector design's right panel rules, when the tabs pass
- * its width: a key that moves to a hidden tab, a host that holds the tab, a
- * change of the tabs or of their widths, a right-to-left page, and a tab
- * wider than the room between the fades. A reader's scroll that hides the
- * selected tab holds.
+ * its width: a change of the tabs or of their widths, a right-to-left page,
+ * and a tab wider than the room between the fades. A reader's scroll that
+ * hides the selected tab holds.
  */
 
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
-import type { HarnessHostTab } from "../../packages/viewer/tests/browser_host_tab.js";
 
 import { test } from "./browser_test.js";
 import {
   FADE,
+  hostTab,
   labelPlace,
   nameTab,
+  openSheet,
   setHostTabs,
   shownWhole,
   stripPlace,
@@ -35,11 +35,6 @@ test.afterAll(async () => {
   await fixture?.close();
 });
 
-/** A host tab whose id is its label in lower case. */
-function hostTab(label: string): HarnessHostTab {
-  return { id: label.toLowerCase(), label, content: "fill" };
-}
-
 const COMMENTS = hostTab("Comments");
 const AGENT = hostTab("Agent");
 const REVIEW = hostTab("Review");
@@ -47,101 +42,12 @@ const ACCESSIBILITY = hostTab("Accessibility");
 const LONG = hostTab("Accessibility review and approval");
 const FOUR = [COMMENTS, AGENT, REVIEW, ACCESSIBILITY];
 
-/** Open the phone sheet of the harness's viewer with the host's tabs. */
-async function openSheet(
-  page: Page,
-  hostTabs: readonly HarnessHostTab[],
-  { direction = "ltr", width = 390 } = {},
-) {
-  await page.setViewportSize({ width, height: 900 });
-  await page.goto(fixture.host.url);
-  await page.waitForFunction(() => Boolean(window.viewerHarness));
-  await page.evaluate(
-    ({ dir, tabs }) => {
-      document.documentElement.dir = dir;
-      window.viewerHarness.start("one", { hostTabs: tabs, responsive: true });
-    },
-    { dir: direction, tabs: hostTabs },
-  );
-  const root = page.locator("#one");
-  await root
-    .getByRole("group", { name: "Canvas controls" })
-    .getByRole("button", { name: "Browse", exact: true })
-    .click();
-  await expect(root.getByRole("tab", { name: "Browse" })).toBeVisible();
-  return root;
-}
-
-/** The tabs that the viewer asked the host for, in order. */
-function requested(page: Page) {
-  return page.evaluate(() =>
-    window.viewerHarness
-      .get("one")
-      .events.filter(({ name }) => name === "panel-tab")
-      .map(({ value }) => value),
-  );
-}
-
-test("while the host holds the tab, each arrow key goes on from the focused tab, and a key shows the tab that it focuses whole", async ({
-  page,
-}) => {
-  const root = await openSheet(page, FOUR);
-  const tab = (name: string) => root.getByRole("tab", { name, exact: true });
-  await nameTab(page, "browse");
-  await tab("Browse").focus();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
-  await expect(tab("Comments")).toBeFocused();
-  expect(await requested(page)).toEqual(["inspect", "comments"]);
-  // The host shortens a label while it handles the key, before the browser
-  // reports the scroll.
-  await page.evaluate(() => {
-    const host = window.viewerHarness.get("one");
-    host.props.onPanelTabChange = () => {
-      host.props.slots = {
-        ...host.props.slots,
-        hostTabs: host.props.slots!.hostTabs!.map((item) =>
-          item.id === "agent" ? { ...item, label: "Chat" } : item,
-        ),
-      };
-      host.render();
-    };
-    host.render();
-  });
-  await page.keyboard.press("End");
-  await expect(tab("Accessibility")).toBeFocused();
-  await expect(tab("Chat")).toBeAttached();
-  await expect(tab("Browse")).toHaveAttribute("aria-selected", "true");
-  await expect.poll(() => shownWhole(root, "Accessibility")).toBe(true);
-});
-
-test("an arrow key to a wholly hidden tab scrolls the strip the least distance that shows it clear of the fade", async ({
-  page,
-}) => {
-  const root = await openSheet(
-    page,
-    [...FOUR, hostTab("History"), hostTab("Activity")],
-    { width: 320 },
-  );
-  const tab = (name: string) => root.getByRole("tab", { name, exact: true });
-  await tab("Accessibility").click();
-  await wheelStrip(page, root, -1);
-  await expect
-    .poll(() => stripPlace(root, "Browse"))
-    .toMatchObject({ start: 0 });
-  // The next tab stands past the strip's end, with no part in view.
-  await expect(tab("History")).not.toBeInViewport();
-  await page.keyboard.press("ArrowRight");
-  await expect(tab("History")).toBeFocused();
-  await expect
-    .poll(() => stripPlace(root, "History"))
-    .toMatchObject({ end: FADE });
-});
-
 test("in a right-to-left page the arrow keys move the way they point, the fade stands at the edge past which tabs stand, and the strip shows a tab that the host names whole", async ({
   page,
 }) => {
-  const root = await openSheet(page, FOUR, { direction: "rtl" });
+  const root = await openSheet(page, fixture.host.url, FOUR, {
+    direction: "rtl",
+  });
   const tab = (name: string) => root.getByRole("tab", { name, exact: true });
   await expect
     .poll(() => stripPlace(root, "Browse"))
@@ -165,7 +71,7 @@ test("a tab that joins in front of the selected tab keeps it whole, and a scroll
 }) => {
   const HISTORY = hostTab("History");
   const tabs = [AGENT, REVIEW, ACCESSIBILITY, HISTORY];
-  const root = await openSheet(page, tabs);
+  const root = await openSheet(page, fixture.host.url, tabs);
   await nameTab(page, "review");
   await expect.poll(() => shownWhole(root, "Review")).toBe(true);
   await setHostTabs(page, [COMMENTS, ...tabs]);
@@ -187,33 +93,48 @@ test("a tab that joins in front of the selected tab keeps it whole, and a scroll
   await expect.poll(() => shownWhole(root, "Agent")).toBe(true);
 });
 
-test("a strip that narrows in the render that changes its tabs shows the selected tab whole", async ({
+test("a strip that changes its width in the render that changes its tabs shows the selected tab whole, also after the reader scrolled it away", async ({
   page,
 }) => {
-  const root = await openSheet(page, [AGENT, REVIEW]);
-  await nameTab(page, "review");
-  await expect.poll(() => shownWhole(root, "Review")).toBe(true);
-  // One commit holds both changes. A host's own layout can do this, and no
-  // reader's action does.
-  await page.evaluate(() => {
-    const host = window.viewerHarness.get("one");
-    document.getElementById("one")!.style.width = "300px";
-    const tabs = host.props.slots!.hostTabs!;
-    host.props.slots = {
-      ...host.props.slots,
-      hostTabs: tabs.map((tab) =>
-        tab.id === "review" ? { ...tab, label: "Review 2" } : tab,
-      ),
-    };
-    window.viewerHarness.flush(() => host.render());
-  });
-  await expect.poll(() => shownWhole(root, "Review 2")).toBe(true);
+  const root = await openSheet(page, fixture.host.url, FOUR);
+  await nameTab(page, "accessibility");
+  let label = "Accessibility";
+  // The second width stays within the same whole pixel.
+  for (const [width, next] of [
+    ["300px", "Accessible"],
+    ["299.6px", "Access"],
+  ] as const) {
+    await expect.poll(() => shownWhole(root, label)).toBe(true);
+    await wheelStrip(page, root, -1);
+    await expect
+      .poll(() => stripPlace(root, "Browse"))
+      .toMatchObject({ start: 0 });
+    expect(await shownWhole(root, label)).toBe(false);
+    // One commit holds both changes. A host's own layout can do this, and no
+    // reader's action does.
+    await page.evaluate(
+      ({ name, size }) => {
+        const host = window.viewerHarness.get("one");
+        document.getElementById("one")!.style.width = size;
+        host.props.slots = {
+          ...host.props.slots,
+          hostTabs: host.props.slots!.hostTabs!.map((tab) =>
+            tab.id === "accessibility" ? { ...tab, label: name } : tab,
+          ),
+        };
+        window.viewerHarness.flush(() => host.render());
+      },
+      { name: next, size: width },
+    );
+    label = next;
+  }
+  await expect.poll(() => shownWhole(root, label)).toBe(true);
 });
 
 test("the selected tab stays whole when a font changes the tabs' widths in the frame after the strip scrolled to it", async ({
   page,
 }) => {
-  const root = await openSheet(page, FOUR);
+  const root = await openSheet(page, fixture.host.url, FOUR);
   // The font's arrival has no event that a test can hold, so the letters
   // widen by a style, before the browser reports the strip's own scroll.
   await page.evaluate(() => {
@@ -244,7 +165,9 @@ test("the strip centres the label of a tab wider than the room between the fades
   page,
 }) => {
   // In a strip of 264px, the long tab is 245px wide and the wide one 217px.
-  const root = await openSheet(page, [LONG, REVIEW], { width: 320 });
+  const root = await openSheet(page, fixture.host.url, [LONG, REVIEW], {
+    width: 320,
+  });
   await nameTab(page, LONG.id);
   await expectOffCentre(root, LONG.label, 0);
   const wide = hostTab("Accessibility review approval");
@@ -272,7 +195,9 @@ test("the strip centres the label of a tab wider than the room between the fades
 test("a press on a long last tab whose label shows clear at the strip's end moves nothing", async ({
   page,
 }) => {
-  const root = await openSheet(page, [REVIEW, LONG], { width: 320 });
+  const root = await openSheet(page, fixture.host.url, [REVIEW, LONG], {
+    width: 320,
+  });
   const tab = root.getByRole("tab", { name: LONG.label });
   await wheelStrip(page, root, 1);
   await expect

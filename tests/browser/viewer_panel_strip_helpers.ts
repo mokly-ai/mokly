@@ -4,7 +4,7 @@
  * where the strip shows a tab and where it paints its fade.
  */
 
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import type { HarnessHostTab } from "../../packages/viewer/tests/browser_host_tab.js";
 
@@ -28,6 +28,37 @@ export async function nameTab(page: Page, panelTab: string) {
     Object.assign(host.props, { panelTab: next });
     host.render();
   }, panelTab);
+}
+
+/** A host tab whose id is its label in lower case. */
+export function hostTab(label: string): HarnessHostTab {
+  return { id: label.toLowerCase(), label, content: "fill" };
+}
+
+/** Open the phone sheet of the harness's viewer with the host's tabs. */
+export async function openSheet(
+  page: Page,
+  url: string,
+  hostTabs: readonly HarnessHostTab[],
+  { direction = "ltr", width = 390 } = {},
+) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(url);
+  await page.waitForFunction(() => Boolean(window.viewerHarness));
+  await page.evaluate(
+    ({ dir, tabs }) => {
+      document.documentElement.dir = dir;
+      window.viewerHarness.start("one", { hostTabs: tabs, responsive: true });
+    },
+    { dir: direction, tabs: hostTabs },
+  );
+  const root = page.locator("#one");
+  await root
+    .getByRole("group", { name: "Canvas controls" })
+    .getByRole("button", { name: "Browse", exact: true })
+    .click();
+  await expect(root.getByRole("tab", { name: "Browse" })).toBeVisible();
+  return root;
 }
 
 /** Give the viewer another list of host tabs, as the host. */
