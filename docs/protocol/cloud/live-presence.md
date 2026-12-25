@@ -192,8 +192,8 @@ would change the hub and the wire format.
   shows a section there, unless the reader moves the view first. Otherwise the
   canvas opens the entry as for any navigation. Decision: the frame, not the
   layout of the section, because a view on a frame lands exactly wherever that
-  frame shows. A person whose place shows no screens offers no Go to and no
-  Follow.
+  frame shows. Go to keeps that view while the live screens of the place
+  start. A person whose place shows no screens offers no Go to and no Follow.
 - Follow goes to the person, and then keeps the reader in step. It goes to
   each new place of the person. It sets the view of the person on the stage of
   the reader each time that view changes, and each time the stage of the
@@ -202,7 +202,11 @@ would change the hub and the wire format.
 - Follow stops when the reader moves: a change of the stage view that the
   viewer reports as the reader's own, or a navigation of the reader's own,
   such as a click on another screen, Back, or a move off the pages of the
-  project. The Stop control of the bar also stops it.
+  project. The Stop control of the bar also stops it. A page that starts the
+  live screens of a place that Follow opened is not a move of the reader. A
+  page that starts the live screens of another place is a move. Decision: the
+  place that a start opens decides, not the screens that the page shows
+  meanwhile, because a page with no screens is also a move of the reader.
 - While the list of the reader holds no connection of the person, Follow
   pauses, and the bar still shows whom the reader follows, with Stop. It
   resumes when a connection of the person appears, and it stops when none

@@ -4,7 +4,7 @@ import { createElement } from "react";
 import type { ReactNode } from "react";
 
 import type { PresenceLocation, Project, Session } from "../../api/types";
-import type { AgentBranchEntry } from "../../viewer/entry";
+import type { AgentBranchEntry, ViewerEntry } from "../../viewer/entry";
 import type { ViewerUrlState } from "../../viewer/selection";
 import { agentBranch } from "../data/agent-fixtures";
 import { session } from "../session/fixture";
@@ -54,7 +54,7 @@ export const project: Project = {
   version: 1,
 };
 
-const onHome = place("specs/home");
+const onHome = { kind: "ready", place: place("specs/home") } as const;
 export const agentProject = { ...project, id: "agent-project" };
 export const startPublication = makePublication({
   id: "start-publication",
@@ -67,12 +67,15 @@ export const startPublication = makePublication({
   },
 });
 
-interface AgentPageProps {
+interface StagePageProps {
+  go: (next: ViewerUrlState, push: boolean) => void;
+  open: (href: string) => void;
+}
+
+interface AgentPageProps extends StagePageProps {
   live: boolean;
   session: Session | undefined;
   project?: Project;
-  go: (next: ViewerUrlState, push: boolean) => void;
-  open: (href: string) => void;
 }
 
 /** The project's pages over the double, loaded once the hook is in place. */
@@ -108,36 +111,46 @@ async function load() {
     return null;
   }
 
-  function AgentPage({
-    live,
-    session,
-    project = agentProject,
-    go,
-    open,
-  }: AgentPageProps) {
-    const publication = live ? undefined : startPublication;
-    const entry: AgentBranchEntry = {
-      kind: "agent-branch",
-      branch: agentBranch({ projectId: project.id }),
-      stage: publication
-        ? { kind: "publication", publication }
-        : { kind: "live" },
-    };
+  /** A viewer page whose stage shows an entry, with the presence of its page. */
+  function StagePage(
+    props: StagePageProps & {
+      entry: ViewerEntry;
+      session: Session | undefined;
+      project: Project;
+    },
+  ) {
+    const { entry, session, project, go, open } = props;
+    const stage = entry.kind === "agent-branch" ? entry.stage : entry;
+    const publication =
+      stage.kind === "publication" ? stage.publication : undefined;
     const address = useViewerAddressState(entry, publication, "/acme/web");
-    const input = {
+    useViewerPresence({
       session,
       project,
       entry,
-      publication,
       address,
       placement: barPlacement(false),
       menu: { choice: undefined, choose: () => {} },
       menuOpen: false,
       go,
       open,
-    };
-    useViewerPresence(input);
+    });
     return null;
+  }
+
+  function AgentPage({
+    live,
+    project = agentProject,
+    ...rest
+  }: AgentPageProps) {
+    const entry: AgentBranchEntry = {
+      kind: "agent-branch",
+      branch: agentBranch({ projectId: project.id }),
+      stage: live
+        ? { kind: "live" }
+        : { kind: "publication", publication: startPublication },
+    };
+    return createElement(StagePage, { ...rest, entry, project });
   }
 
   return {
@@ -161,6 +174,14 @@ async function load() {
     settingsPage: (session: Session | undefined, shown = project) =>
       createElement(PresenceWithoutPlace, { session, project: shown }),
     agentPage: (props: AgentPageProps) => createElement(AgentPage, props),
+    /** A viewer page of the project, signed in, whose stage shows an entry. */
+    stagePage: (entry: ViewerEntry, page: StagePageProps) =>
+      createElement(StagePage, {
+        ...page,
+        entry,
+        session: signedIn,
+        project,
+      }),
   };
 }
 

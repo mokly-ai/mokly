@@ -25,12 +25,14 @@ the viewer shows no people to them.
   after 10 seconds. So an address that passes through another route, such as
   a permalink or the settings index, keeps the same socket and the people,
   and the others see no leave and join.
-- The viewer page reports its place: the bar's reference, the commit of the
-  stored screens and the selection. The page sends nothing while its address
-  resolves, and no place while it shows a build, an unpublished branch or
-  live screens. An agent branch with stored screens sends the name of the
-  agent branch. The project's settings on a compact surface and its setup
-  step report no place.
+- The viewer page reports its place as
+  [Live presence](../../docs/protocol/cloud/live-presence.md#client-event-kinds)
+  gives it: the bar's reference, the commit of the screens that the stage
+  shows, stored or live, and the selection. The page sends nothing while its
+  address resolves. While a view sandbox starts, the page sends no place, and
+  it tells Follow and Go to the place that it opens. An agent branch sends
+  the name of the agent branch, on its stored and its live screens. The
+  project's settings on a compact surface and its setup step report no place.
 - The tab sends its place on each change, its view and its pointer at most
   once for each animation frame and at most 30 times a second, and its
   selection at once. When a socket opens, it sends its place, view and
@@ -96,8 +98,9 @@ the viewer shows no people to them.
   next page, and the page and the stage that take its places and views.
   `go-to.ts` keeps the reader's view across one Go to. `outbox.ts` holds
   what the tab sends, the send limits and what a hidden tab keeps.
-  `place.ts` gives the reader's place with the contract's bounds, a frame's
-  anchor and the words of a place. `colors.ts` gives a person's colour.
+  `place.ts` gives the reader's place with the contract's bounds, ready,
+  pending while a view sandbox starts, or absent, a frame's anchor and the
+  words of a place. `colors.ts` gives a person's colour.
 - `app/[workspace]/[project]/_layout.tsx` mounts `ProjectPresenceScope`
   from `src/presence/scope.tsx` over every page of a project. Its holder,
   `holder.ts`, keeps the project's presence while the reader moves between
@@ -129,12 +132,14 @@ with a test clock: `fixture.ts` opens, drops and answers its socket, keeps
 what it sends with the time, and keeps each place that it opens and each
 view that it sets, with whether it asked for the view's frame.
 `store-send.test.ts`, `store-people.test.ts`, `store-order.test.ts`,
-`store-follow.test.ts`, `store-go-to.test.ts` and `store-reconnect.test.ts`
-check the contract's rules through it. `scope.test.ts` renders the layout's
-scope over the project's pages, with `document-double.ts` in place of the
-document's registry. It checks that a page without a viewer keeps the
-reader present, that a reader without member access takes no part, and that
-leaving the pages ends Follow. `src/_tests_/data/live-presence.test.ts`
+`store-follow.test.ts`, `store-go-to.test.ts`, `store-start.test.ts` and
+`store-reconnect.test.ts` check the contract's rules through it.
+`scope.test.ts` renders the layout's scope over the project's pages, with
+`document-double.ts` in place of the document's registry. It checks that a
+page without a viewer keeps the reader present, that a reader without member
+access takes no part, and that leaving the pages ends Follow.
+`scope-open.test.ts` checks, on the viewer page, that Follow keeps going
+while a view sandbox starts. `src/_tests_/data/live-presence.test.ts`
 checks the live client's part, `src/_tests_/api/live-messages.test.ts` the
 parser, and `src/_tests_/viewer/presence-bar.test.ts` the bar's people as
 Node draws them. `src/_tests_/viewer/bar-menus.ts` draws the people and the

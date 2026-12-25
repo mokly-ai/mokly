@@ -14,7 +14,14 @@ import { useCompact } from "../../layout/viewport";
 import { referencePath } from "../../navigation/paths";
 import { viewerPage } from "../../navigation/viewer-path";
 import type { Person } from "../../presence/people";
-import { placeLabel, readerLocation, sameScreens } from "../../presence/place";
+import {
+  noPlace,
+  placeLabel,
+  readerPlace,
+  sameScreens,
+  shownPlace,
+} from "../../presence/place";
+import type { ReaderPlace } from "../../presence/place";
 import type { ProjectPresence } from "../../presence/store";
 import {
   usePresenceBar,
@@ -33,7 +40,7 @@ import { PresenceMenuBody, menuPeople } from "../../viewer/presence-menu";
 import type { BarPerson, OpenMenu } from "../../viewer/presence-menu";
 import { viewerHref } from "../../viewer/selection";
 import type { PanelId } from "../../viewer/selection";
-import { shownCommit } from "../../viewer/shown-commit";
+import { shownCommit, startingCommit } from "../../viewer/shown-commit";
 
 import type { ViewerAddressState } from "./address-state";
 
@@ -75,36 +82,44 @@ function catalogueTitles(index?: CatalogueReadModel): Map<string, string> {
 }
 
 /**
- * Where the reader's page is: undefined while it resolves, the reference and
- * the commit of the screens that the stage shows, stored or live, with the
- * selection, or no place while the
- * stage shows no screens. The live screens of an agent branch name its branch
- * and no commit.
+ * Where the reader's page is: undefined while it resolves; ready with the
+ * reference and the commit of the screens that the stage shows, stored or
+ * live, and the selection; pending with the commit that a view sandbox opens
+ * while it starts; else absent. The live screens of an agent branch name its
+ * branch and no commit.
  */
-function useReaderPlace(
-  input: ViewerPresenceInput,
-): PresenceLocation | null | undefined {
-  const shown = shownCommit({
+function useReaderPlace(input: ViewerPresenceInput): ReaderPlace | undefined {
+  const page = {
     entry: input.entry,
     reference: input.publicationRef,
     pullRequest: input.pullRequest,
-  });
+  };
+  const shown = shownCommit(page);
+  const opened = shown === null ? startingCommit(page) : null;
+  const screens = shown ?? opened;
+  const kind =
+    shown === undefined || opened === undefined
+      ? undefined
+      : shown
+        ? "ready"
+        : opened
+          ? "pending"
+          : "absent";
   const { screen, viewport, scheme } = input.address.state.selection;
-  const branch = shown?.branch;
-  const pullRequest = shown?.pullRequest;
-  const commit = shown?.commit;
-  const resolved = shown === undefined ? undefined : shown !== null;
+  const branch = screens?.branch;
+  const pullRequest = screens?.pullRequest;
+  const commit = screens?.commit;
   return useMemo(() => {
-    if (resolved === undefined) return undefined;
-    if (!resolved || branch === undefined || pullRequest === undefined)
-      return null;
-    return readerLocation({
+    if (kind === undefined) return undefined;
+    if (kind === "absent" || branch === undefined || pullRequest === undefined)
+      return noPlace;
+    return readerPlace(kind, {
       commit: commit ?? null,
       branch,
       pullRequest,
       selection: { screen, viewport, scheme },
     });
-  }, [resolved, branch, pullRequest, commit, screen, viewport, scheme]);
+  }, [kind, branch, pullRequest, commit, screen, viewport, scheme]);
 }
 
 /**
@@ -113,7 +128,7 @@ function useReaderPlace(
  */
 function placeOpener(
   input: ViewerPresenceInput,
-  reader: PresenceLocation | null | undefined,
+  page: ReaderPlace | undefined,
 ) {
   return (location: PresenceLocation) => {
     const { state, defaults, panel, pathname, search } = input.address;
@@ -134,6 +149,7 @@ function placeOpener(
       here.path === path &&
       named.get("branch") === new URLSearchParams(query).get("branch") &&
       named.get("commit") === location.commit;
+    const reader = shownPlace(page);
     const same = reader && sameScreens(reader, location);
     const selection: ViewerSelection = {
       view: same ? state.selection.view : "all",
@@ -183,7 +199,7 @@ export function useViewerPresence(input: ViewerPresenceInput): {
   usePresencePage(store, place, placeOpener(input, place));
   const bar = usePresenceBar(store);
   const titles = useMemo(() => catalogueTitles(index), [index]);
-  const reader = place ?? null;
+  const reader = shownPlace(place) ?? null;
   const people = useMemo(
     () => bar.people.map((person) => barPerson(person, reader, titles)),
     [bar.people, reader, titles],

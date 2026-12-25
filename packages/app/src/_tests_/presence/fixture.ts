@@ -245,7 +245,11 @@ export function presenceFixture() {
       from: string | null = commit,
       extra?: Partial<PresenceLocation>,
     ) {
-      presence.place(place(screenPath, from, extra));
+      presence.place({ kind: "ready", place: place(screenPath, from, extra) });
+    },
+    /** The reader's page opens a place while its live screens start. */
+    opens(target: PresenceLocation) {
+      presence.place({ kind: "pending", place: target });
     },
     /** The reader's stage shows a section, as after an entry opens. */
     shows(zoom = 1, screenPath = "specs/home") {

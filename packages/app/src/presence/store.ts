@@ -32,8 +32,10 @@ import {
   presenceCursor,
   presenceSelection,
   presenceView,
-  samePlace,
+  samePage,
+  shownPlace,
 } from "./place";
+import type { ReaderPlace } from "./place";
 import { applyPresence, emptyRoster } from "./roster";
 import { PresenceSnapshots, leaderChanged } from "./snapshots";
 
@@ -62,7 +64,7 @@ export class ProjectPresence {
   private opened = false;
   private failed = false;
   private listing = false;
-  private location: PresenceLocation | null | undefined;
+  private page: ReaderPlace | undefined;
   private section = false;
   /** The reader's last stage view, which Go to keeps. */
   private view: StageView | null = null;
@@ -111,7 +113,7 @@ export class ProjectPresence {
    * and the tab keeps no place to send again. The socket and the people stay.
    */
   idle() {
-    this.location = undefined;
+    this.page = undefined;
     this.section = false;
     this.kept.drop();
     this.following.set(notFollowing);
@@ -132,22 +134,22 @@ export class ProjectPresence {
 
   readonly canvas = this.shown.canvas;
 
-  /** The reader's page shows a place; undefined while it resolves one. */
-  place(after: PresenceLocation | null | undefined) {
-    const before = this.location;
-    this.location = after;
-    this.outbox.place(after);
+  /** Where the reader's page is; undefined while it resolves. */
+  place(after: ReaderPlace | undefined) {
+    const before = this.page;
+    this.page = after;
+    this.outbox.place(shownPlace(after));
     this.kept.placed(after);
-    const moved =
-      after === undefined ||
-      before === undefined ||
-      before === null ||
-      after === null ||
-      !samePlace(before, after);
+    const moved = !samePage(before, after);
     if (moved) this.section = false;
     if (after !== undefined && moved)
       this.following.run(readerMoved(...this.step()));
     this.refresh();
+  }
+
+  /** The place that the reader's stage shows, as `location` sends it. */
+  private get location(): PresenceLocation | null | undefined {
+    return shownPlace(this.page);
   }
 
   /**
@@ -247,7 +249,7 @@ export class ProjectPresence {
   }
 
   private side(): ReaderSide {
-    return { place: this.location, section: this.section };
+    return { place: this.page, section: this.section };
   }
 
   private step(): [Follow, Person | undefined, ReaderSide] {
