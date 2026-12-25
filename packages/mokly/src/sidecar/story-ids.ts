@@ -95,7 +95,8 @@ function indexedIds(
         const id = record.__id;
         if (
           typeof id === "string" &&
-          id.split("--").every((part) => part === sanitize(part))
+          id.split("--").every((part) => part === sanitize(part)) &&
+          linksExactly(id)
         )
           ids.set(record.exportName, id);
       }
@@ -106,6 +107,13 @@ function indexedIds(
   } catch {
     return emptyIds;
   }
+}
+
+/** Whether the URL parser of a browser gives the ID of a story URL unchanged. */
+function linksExactly(id: string): boolean {
+  if (id === "") return false;
+  const url = new URL(`?path=/story/${id}`, "https://storybook.invalid/");
+  return url.searchParams.get("path") === `/story/${id}`;
 }
 
 function indexedTitle(
