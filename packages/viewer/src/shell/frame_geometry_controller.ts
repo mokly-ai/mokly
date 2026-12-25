@@ -2,6 +2,7 @@
 
 import type { InstanceBoundary } from "@mokly/frame";
 
+import { FrameBoundaryLists } from "./frame_boundary_lists.js";
 import { ShellFrameGeometry } from "./frame_geometry.js";
 import type { ShellGeometrySnapshot } from "./frame_geometry.js";
 import type {
@@ -144,15 +145,27 @@ export class FrameGeometryController<Boundary> {
 }
 
 export class ShellFrameGeometryController extends FrameGeometryController<InstanceBoundary> {
+  /** The boundary lists that the scheduler shares with the box readers. */
+  readonly lists: FrameBoundaryLists;
+
   constructor(
     registry: ShellFrameRegistry,
-    create: GeometryFactory<InstanceBoundary> = (root) =>
-      new ShellFrameGeometry(root, (session, mounted) =>
-        registry.elements.inspect(session, () =>
-          mounted.listInstanceBoundaries(),
-        ),
-      ),
+    create?: GeometryFactory<InstanceBoundary>,
   ) {
-    super(registry, create);
+    const lists = new FrameBoundaryLists();
+    super(
+      registry,
+      create ??
+        ((root) =>
+          new ShellFrameGeometry(
+            root,
+            (session, mounted, _current, since) =>
+              registry.elements.inspect(session, () =>
+                lists.read(mounted, since),
+              ),
+            lists.now,
+          )),
+    );
+    this.lists = lists;
   }
 }

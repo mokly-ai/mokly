@@ -4,7 +4,9 @@
  * each `geometry` event, and fences each result to the session revision that
  * asked for it, with the core of `frame_box_reader.ts`. An instance without
  * a box model, or a frame whose adapter has none, takes the smallest
- * rectangle that holds its boxes instead. An instance with more than one
+ * rectangle that holds its boxes instead. Those boxes come from the frame's
+ * shared boundary list, so all readers of one frame, its host markers, and
+ * its highlight labels measure the page once for each change. An instance with more than one
  * copy reads no box model, because the frame measures the box model of a
  * whole key, and takes the smallest rectangle that holds the boxes of the
  * chosen copy's range.
@@ -69,7 +71,7 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
       return;
     }
     const boundaries = await this.registry.elements.inspect(session, () =>
-      mounted.listInstanceBoundaries(),
+      this.registry.geometry.lists.read(mounted, this.since),
     );
     const box = boundaryBox(boundaries, key, chosen);
     apply(box ? { box } : undefined);

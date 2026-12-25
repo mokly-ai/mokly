@@ -1,0 +1,41 @@
+/**
+ * One boundary list of each mounted frame, which every reader of its instance
+ * boxes shares. A list measures the whole page, so a reader takes a list that
+ * another reader started after the same change, and starts its own only when
+ * there is none.
+ */
+
+import type { InstanceBoundary, MountedFrame } from "@mokly/frame";
+
+interface BoundaryList {
+  /** The place of this list among all lists, from 1. */
+  order: number;
+  boundaries: Promise<readonly InstanceBoundary[]>;
+}
+
+export class FrameBoundaryLists {
+  private started = 0;
+  private readonly lists = new WeakMap<MountedFrame, BoundaryList>();
+
+  /** This moment. Only a list that starts later is newer than it. */
+  now = (): number => this.started;
+
+  /** The boundaries of a frame, from a list that started after `since`. */
+  read(
+    mounted: MountedFrame,
+    since: number,
+  ): Promise<readonly InstanceBoundary[]> {
+    const latest = this.lists.get(mounted);
+    if (latest && latest.order > since) return latest.boundaries;
+    const list: BoundaryList = {
+      order: ++this.started,
+      boundaries: mounted.listInstanceBoundaries(),
+    };
+    this.lists.set(mounted, list);
+    // A later reader tries again after a failure, such as a full request queue.
+    list.boundaries.catch(() => {
+      if (this.lists.get(mounted) === list) this.lists.delete(mounted);
+    });
+    return list.boundaries;
+  }
+}
