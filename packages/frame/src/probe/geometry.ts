@@ -58,7 +58,13 @@ const clippedGeometry = (doc: Document) => {
   };
   const hits = new Map<Edges, Map<number, boolean>>();
   const stacks = new Map<string, readonly Element[]>();
-  const covers = (node: Node, box: Edges, index: number, cut: Edges) => {
+  const covers = (
+    node: Node,
+    box: Edges,
+    index: number,
+    cut: Edges,
+    pieces: readonly Edges[],
+  ) => {
     const known = hits.get(box) ?? new Map<number, boolean>();
     hits.set(box, known);
     let hit = known.get(index);
@@ -68,7 +74,13 @@ const clippedGeometry = (doc: Document) => {
     const y = (cut[1] + cut[3]) / 2;
     const point = `${x},${y}`;
     let stack = stacks.get(point);
-    if (!stack) stacks.set(point, (stack = doc.elementsFromPoint(x, y)));
+    if (!stack) {
+      // A new hit stack costs the most here, so only a cut that can remove a
+      // part reads one. The parts depend on the range, so no answer is kept.
+      if (!pieces.some((piece) => visible(combineEdges(piece, cut))))
+        return false;
+      stacks.set(point, (stack = doc.elementsFromPoint(x, y)));
+    }
 
     const cover = occluders[index]![0];
     hit = false;
@@ -102,13 +114,7 @@ const clippedGeometry = (doc: Document) => {
         const overlap = combineEdges(box, rect);
         if (!visible(overlap) || !outside(candidate)) continue;
         const cut = combineEdges(overlap, clipOf(candidate));
-        // A hit test costs the most here, so only a cut that can remove a part
-        // reads one.
-        if (
-          visible(cut) &&
-          pieces.some((piece) => visible(combineEdges(piece, cut))) &&
-          covers(node, box, index, cut)
-        )
+        if (visible(cut) && covers(node, box, index, cut, pieces))
           pieces = cutPieces(pieces, cut);
       }
       result.push(...pieces);
