@@ -8,27 +8,28 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { missingFile } from "./file-digests.js";
 import { bareSpecifier } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
+import { probeNodeImport } from "./vite-import-probes.js";
 import type { ViteLookup } from "./vite-resolution.js";
-import type { ConfigReads } from "./vite-setup-input.js";
+import type { SetupRecord } from "./vite-setup-record.js";
 
 interface Scope {
   lookup: ViteLookup;
-  reads?: ConfigReads;
+  record?: SetupRecord;
   storybook?: boolean;
 }
 
 /** Include installed preset modules in a Storybook setup's input record. */
 export async function recordStorybookSetup<T>(
   lookup: ViteLookup,
-  reads: ConfigReads,
+  record: SetupRecord,
   run: () => Promise<T>,
 ): Promise<T> {
   installHooks();
-  const scope: Scope = { lookup, reads, storybook: true };
+  const scope: Scope = { lookup, record, storybook: true };
   try {
     return await active.run(scope, run);
   } finally {
-    delete scope.reads;
+    delete scope.record;
   }
 }
 
@@ -58,15 +59,15 @@ export function withViteConfigResolution<T>(
 /** Record native setup file digests when Node resolves them. */
 export async function recordViteConfigResolution<T>(
   lookup: ViteLookup,
-  reads: ConfigReads,
+  record: SetupRecord,
   run: () => Promise<T>,
 ): Promise<T> {
   installHooks();
-  const scope: Scope = { lookup, reads };
+  const scope: Scope = { lookup, record };
   try {
     return await active.run(scope, run);
   } finally {
-    delete scope.reads;
+    delete scope.record;
   }
 }
 
@@ -101,6 +102,14 @@ const resolveConfigModule: ResolveHookSync = (
     }
   }
   const scope = active.getStore();
+  if (scope?.record)
+    probeNodeImport(
+      scope.record,
+      scope.lookup.paths,
+      specifier,
+      context.parentURL,
+      new Set(context.conditions),
+    );
   if (
     !scope ||
     !bareSpecifier(specifier) ||
@@ -110,7 +119,7 @@ const resolveConfigModule: ResolveHookSync = (
     return nextResolve(specifier, context);
   const importer = fileURLToPath(context.parentURL);
   if (
-    (!scope.reads || scope.storybook) &&
+    (!scope.record || scope.storybook) &&
     !scope.lookup.paths.repositoryOwned(importer)
   )
     return nextResolve(specifier, context);
@@ -128,7 +137,7 @@ const resolveConfigModule: ResolveHookSync = (
 
 function recordLocalModule(url: string): void {
   const scope = active.getStore();
-  if (!scope?.reads || !url.startsWith("file:")) return;
+  if (!scope?.record || !url.startsWith("file:")) return;
   const file = fileURLToPath(url);
   const { paths } = scope.lookup;
   if (
@@ -137,6 +146,7 @@ function recordLocalModule(url: string): void {
   )
     return;
 
+  if (paths.repositoryOwned(file)) scope.record.moduleScope(file);
   let digest: string | undefined;
   try {
     if (fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
@@ -148,5 +158,5 @@ function recordLocalModule(url: string): void {
   } catch (error) {
     if (!missingFile(error)) throw error;
   }
-  scope.reads.record(file, digest);
+  scope.record.read(file, digest);
 }

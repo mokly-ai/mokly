@@ -37,7 +37,8 @@ restores a recipe, or checks the recipe size. A `full` request records the
 reuse evidence of the [reuse rules](#reuse-and-identity). A `serveEdit`
 request records no capture witnesses. A marked compilation keeps the
 [private lookup files](./mokly-sidecar-folder-reuse.md#private-folder-files)
-and the link targets of its preview selection, on both compile paths. Every
+and the link targets of its preview selection, on both compile paths. A Vite
+compile also keeps its [setup selections](#reuse-and-identity). Every
 request still records consumed source digests, the module graph, metadata
 digests, directory lists, and the
 [preview selection](#preview-selection) of each Storybook folder.
@@ -49,8 +50,8 @@ preparations, the base side of Serve, `build`, and `publish` send `full`.
 
 A `serveEdit` compilation with a known toolchain identity carries the marker
 `uncaptured: "serveEdit"` in its reuse evidence, with `complete` and `durable`
-false and only its private lookup files and preview link targets, unless a
-rule below or a [package folder rule](./mokly-sidecar-folder-reuse.md)
+false and only its private lookup files, preview link targets, and setup
+selections, unless a rule below or a [package folder rule](./mokly-sidecar-folder-reuse.md)
 withholds it. Only this marker marks a deliberate omission. Evidence that is
 incomplete for any other reason carries no marker, also evidence that the
 sidecar drops to fit the frame limit. A compilation without a toolchain
@@ -110,8 +111,10 @@ Node versions, every file in the `dist/` directory of the Mokly package that
 runs the sidecar, and the real root of that package. The
 [Vite adapter](./mokly-vite-adapter.md#recipes-and-reuse) adds the Vite
 package to this identity. A Vite compile records no capture witnesses: its
-reuse evidence holds only the link targets of its preview selection, for the
-live checks. The reuse evidence of a captured compilation records each file
+reuse evidence holds only the link targets of its preview selection and, when it
+carries the marker, its setup selections, for the live checks. The setup selections are the real path
+of each file that a lookup of a Vite config selected, and the target of each
+link on the way to it. The reuse evidence of a captured compilation records each file
 and directory that can change how a bundled import or a peer resolves:
 
 - the `jsconfig.json` candidate beside each `tsconfig.json` candidate, and
@@ -157,9 +160,9 @@ own comparison.
 A marked compilation is reused only by a `serveEdit` request. Its reuse
 checks are the live checks alone: equal settings, equal resolved roots, an
 equal toolchain identity, the unchanged inputs and directory membership of
-the first paragraph of this section, and its unchanged private lookup files
-and preview link targets. Its reuse evidence needs `complete` and `durable`
-false and no recorded entries except these files and link targets, and the
+the first paragraph of this section, and its unchanged private lookup files,
+preview link targets, and setup selections. Its reuse evidence needs `complete`
+and `durable` false and no recorded entries except these, and the
 compilation needs a known toolchain identity. A `full` request never reuses a
 marked compilation.
 A `serveEdit` request tries every captured compilation before a marked one.
