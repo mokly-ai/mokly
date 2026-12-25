@@ -9,10 +9,10 @@ export type PhysicalEntry = {
  */
 name: string,
 /**
- * Its filesystem kind without following links.
+ * Its filesystem kind, which says for a link whether it reaches a directory.
  */
 kind: PhysicalEntryKind,
 /**
- * The canonical target for a link, absent for other kinds.
+ * The canonical target for a link, absent for other kinds and for a link without one.
  */
 target: string | null, };

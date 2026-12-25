@@ -28,6 +28,7 @@ mod leases;
 mod listed_projections;
 mod module_styles;
 mod persistent_identity;
+mod physical_entries;
 pub mod physical_inputs;
 mod plan_directory;
 mod plan_inputs;

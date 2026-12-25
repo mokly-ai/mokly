@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import syncFs from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -7,6 +8,8 @@ import { build } from "esbuild";
 
 import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
 import { reuse } from "../packages/mokly/src/sidecar/compiled.js";
+import { ModulePaths } from "../packages/mokly/src/sidecar/module-paths.js";
+import { ResolutionEvidence } from "../packages/mokly/src/sidecar/resolution-evidence.js";
 
 import { write } from "./helpers/native_resolution.js";
 import { folderPackage } from "./helpers/package_folder.js";
@@ -93,3 +96,25 @@ for (const previous of ["none", "embedded", "ancestor"] as const)
         undefined,
       );
     });
+
+test("PnP data that appears between two probes of its capture keeps a digest", async (context) => {
+  const { root, params } = await folderPackage(context, {
+    name: "race",
+    route: "installed",
+  });
+  const paths = await ModulePaths.create(params);
+  const file = path.join(root, ".pnp.data.json");
+  const stat = syncFs.statSync;
+  let probes = 0;
+  context.mock.method(syncFs, "statSync", ((name, options) => {
+    const found = stat(name, options);
+    if (name === file && !found && ++probes === 2)
+      syncFs.writeFileSync(file, state("./.yarn/preferred/"));
+    return found;
+  }) as typeof stat);
+  const { physical } = new ResolutionEvidence(params, paths);
+  const { complete, inputs } = await physical.finish();
+  assert.equal(probes, 2);
+  assert.equal(complete, true);
+  assert.equal(inputs[await fs.realpath(file)]?.kind, "file");
+});

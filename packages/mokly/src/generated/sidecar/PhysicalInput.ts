@@ -11,6 +11,11 @@ digest: string, } | { "kind": "directory",
 /**
  * Complete entries ordered by their UTF-8 names.
  */
+entries: Array<PhysicalEntry>, } | { "kind": "spellings",
+/**
+ * The used entries and each other spelling of them, in filesystem order for each name.
+ * Empty for a directory that cannot be listed.
+ */
 entries: Array<PhysicalEntry>, } | { "kind": "link",
 /**
  * The canonical filesystem target of the lexical link.
