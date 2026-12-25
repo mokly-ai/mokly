@@ -6,16 +6,15 @@ const NAMES = [
 ] as const;
 
 /**
- * The probe calls the methods of an element from the DOM prototype. Let each
- * of these methods follow the double that a test sets on the element itself.
+ * The probe calls the methods of an element from the DOM prototype. Give this
+ * window a prototype whose methods follow the double that a test sets on the
+ * element itself. Happy DOM shares its own prototype between windows.
  */
 export function followOwnMethods(win: Window & typeof globalThis): void {
-  const { prototype } = win.Element;
+  const prototype = Object.create(win.Element.prototype) as Element;
   for (const name of NAMES) {
     const inherited: unknown = Reflect.get(prototype, name);
     Object.defineProperty(prototype, name, {
-      configurable: true,
-      writable: true,
       value(this: Element, ...args: unknown[]): unknown {
         const method: unknown = Object.hasOwn(this, name)
           ? this[name]
@@ -24,4 +23,5 @@ export function followOwnMethods(win: Window & typeof globalThis): void {
       },
     });
   }
+  Object.defineProperty(win, "Element", { value: { prototype } });
 }

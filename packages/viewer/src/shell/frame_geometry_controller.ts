@@ -152,17 +152,14 @@ export class ShellFrameGeometryController extends FrameGeometryController<Instan
     registry: ShellFrameRegistry,
     create?: GeometryFactory<InstanceBoundary>,
   ) {
-    const lists = new FrameBoundaryLists();
+    const lists = new FrameBoundaryLists(registry);
     super(
       registry,
       create ??
         ((root) =>
           new ShellFrameGeometry(
             root,
-            (session, mounted, _current, since) =>
-              registry.elements.inspect(session, () =>
-                lists.read(mounted, since),
-              ),
+            (session, _mounted, _current, since) => lists.read(session, since),
             lists.now,
           )),
     );

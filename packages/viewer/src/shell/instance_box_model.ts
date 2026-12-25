@@ -70,8 +70,9 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
       apply({ box: model.box, model, sizes: instanceBoxSizes(model) });
       return;
     }
-    const boundaries = await this.registry.elements.inspect(session, () =>
-      this.registry.geometry.lists.read(mounted, this.since),
+    const boundaries = await this.registry.geometry.lists.read(
+      session,
+      this.since,
     );
     const box = boundaryBox(boundaries, key, chosen);
     apply(box ? { box } : undefined);

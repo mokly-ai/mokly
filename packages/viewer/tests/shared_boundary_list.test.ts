@@ -4,6 +4,10 @@ import { setImmediate } from "node:timers/promises";
 
 import type { InstanceBoundary } from "@mokly/frame";
 
+import {
+  adoptUsage,
+  type ActiveSession,
+} from "../src/shell/frame_session_usage.js";
 import { InstanceBoxModelReader } from "../src/shell/instance_box_model.js";
 
 import { animationFrames } from "./geometry_frames_fixture.js";
@@ -122,17 +126,61 @@ test("an outline takes no shared list from before the latest geometry event or i
   assert.deepEqual(later.read(selected, firstKey)?.box, boxesAt(50)[0]);
 });
 
+test("the outlines and the markers of a frame take no shared list from before the adapter applied new usage", async (t) => {
+  const { boxes, lists, registry, select, selected } = outlines(t, repeated);
+  const frames = animationFrames();
+  t.after(registry.geometry.acquire({}, frames.root, () => [selected]));
+  const step = async () => {
+    await setImmediate();
+    frames.flush();
+    await setImmediate();
+  };
+  select();
+  await step();
+  lists[0]!.resolve(boundariesAt(10, repeated));
+  await step();
+
+  const applied = deferred<void>();
+  selected.mounted!.updateUsage = () => applied.promise;
+  const session: ActiveSession = Object.assign(selected, {
+    appliedUsageRevision: 0,
+    initializing: false,
+    rejectReady() {},
+    updates: Promise.resolve(),
+  });
+  const adopted = adoptUsage(
+    registry,
+    session,
+    session.usage,
+    () => {},
+    () => {},
+  );
+  await step();
+  assert.equal(lists.length, 1);
+  applied.resolve();
+  await adopted;
+  await step();
+  assert.equal(lists.length, 2);
+  lists[1]!.resolve(boundariesAt(30, repeated));
+  await step();
+  assert.deepEqual(boxes(), boxesAt(30));
+  assert.deepEqual(registry.geometry.snapshot(selected).result, {
+    kind: "ready",
+    boundaries: boundariesAt(30, repeated),
+  });
+});
+
 test("a failed shared list leaves the next reader of the same change its own list", async (t) => {
   const { lists, registry, selected } = outlines(t);
   const { lists: shared } = registry.geometry;
   const since = shared.now();
-  const failed = shared.read(selected.mounted!, since);
-  const joined = shared.read(selected.mounted!, since);
+  const failed = shared.read(selected, since);
+  const joined = shared.read(selected, since);
   await setImmediate();
   lists[0]!.reject(new Error("limit"));
   await assert.rejects(failed, { message: "limit" });
   await assert.rejects(joined, { message: "limit" });
-  const next = shared.read(selected.mounted!, since);
+  const next = shared.read(selected, since);
   await setImmediate();
   lists[1]!.resolve(boundariesAt(10));
   assert.deepEqual(await next, boundariesAt(10));
