@@ -12,6 +12,12 @@ These files are inputs of a Vite compile, present or absent:
 
 - the Vite config file of each setup, the optional file, and the files that
   they import;
+- for each import of a file by these configs: each candidate that the lookup
+  tries before the file that it selects, the links on the written path, and the
+  `package.json`, `tsconfig.json`, and `jsconfig.json` files that decide the
+  lookup;
+- for a Next.js project of a Storybook folder: each `next.config.*` candidate
+  from the project's directory up to the source root;
 - the Vite config candidates of the
   [app setup](./mokly-vite-adapter-setups.md#the-app-setup) of each part
   without a Storybook folder: each config file name that its lookup probes in
@@ -76,10 +82,19 @@ stylesheet transform after a bundle with stories would then load the setup
 again.
 
 Each setup uses one snapshot of the bytes or absence of each dotenv candidate.
-The config record includes the file selection probes and the bytes consumed
-by the config bundle. A compile fails with the changed input's name
-if those observations differ from the final setup snapshot. Module digests
-also describe the bytes that their transforms used.
+The evidence of a setup describes what its loaders read, at each read: the
+bytes of a file, and the result of each lookup candidate. Mokly compares it
+with the files after the setup loads, at the end of each compile, and before it
+uses the setup again. A compile fails with the changed input's name when they
+differ. A file whose read Mokly cannot see, such as a `rebuild` match, keeps its
+state from before the load instead. A new file that no lookup of the config can
+select does not reload the setup. Module digests also describe the bytes that
+their transforms used.
+
+When Vite reads a present dotenv file, or Storybook its `main.*`, in a way that
+Mokly does not see, the sidecar reports the file with a
+[`diagnostic` event](./mokly-sidecar.md#transport). An edit of that file while
+the setup loads can then stay unseen.
 
 Equal setup inputs use equal render identities on both sides. Their logical
 names and digests determine identity independently of the physical read paths.

@@ -7,15 +7,16 @@ import { transform } from "esbuild";
 import type { OnLoadResult } from "esbuild";
 
 import { moduleContext } from "./postcss-context.js";
+import type { SetupRecord } from "./vite-setup-record.js";
 
 export async function viteConfigSource(
   file: string,
-  record: (file: string, digest: string) => void,
+  record: SetupRecord | undefined,
   format: "esm" | "cjs",
   rewrite?: (source: string) => string,
 ): Promise<OnLoadResult> {
   const bytes = await fs.readFile(file);
-  record(file, createHash("sha256").update(bytes).digest("hex"));
+  record?.read(file, createHash("sha256").update(bytes).digest("hex"));
   const extension = path.extname(file);
   if (!/\.[cm]?[jt]sx?$/.test(extension))
     return { contents: bytes, loader: "default" };

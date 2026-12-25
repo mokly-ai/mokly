@@ -882,9 +882,19 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   again after the request. An inherited value takes precedence.
   `viteSetupEnvironment` there holds the command and the mode of every setup,
   and `restoreEnvironment` puts back a saved `process.env`.
-  [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) checks setup observations
-  and derives the setup identity from logical names and digests. In the
-  configuration directory and in the root of the setup, it compares only the
+  [`vite-setup-record.ts`](./vite-setup-record.ts) holds `SetupRecord`, the one
+  record of what a setup read. Each loader adds its observation at the read: the
+  digest of a setup file, the digest of a manifest or a compiler setting, the
+  real path of a lookup candidate, or the dotenv file of a candidate. Two
+  different observations of one path fail the setup. A new loader must use this
+  record.
+  [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) derives the state of a
+  setup from that record: the setup digest, the metadata inputs, and the stamp
+  that decides the reuse. After the load, `recordedSetup` compares the record
+  with the files. `verifySetup` does the same at the end of each request.
+  [`vite-import-probes.ts`](./vite-import-probes.ts) records each candidate that
+  esbuild, Node, or Next.js tries before the file that it selects. In the
+  configuration directory and in the root of the setup, it records only the
   names that the config load can read, so an unrelated new file keeps the setup.
   [`vite-setup-input.ts`](./vite-setup-input.ts) digests a candidate, present or absent.
   [`vite-postcss-lookup.ts`](./vite-postcss-lookup.ts) tracks the candidates of
@@ -911,15 +921,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   esbuild for the config and local imports without writing a file. It runs the
   result as ESM or CommonJS by config type. Installed JavaScript stays external
   and resolves through `ViteLookup`. The bundle includes resolved JSON files and
-  records their bytes as setup inputs. It also probes each file that a relative
-  import tries, up to the selected one, so a new file that takes over an import
-  changes the setup.
+  records their bytes as setup inputs. `ConfigImportProbes` records each file that
+  a relative import or a TypeScript path mapping tries, up to the selected one, so
+  a new file that takes over an import changes the setup.
   For the optional file, `@mokly/mokly/vite` resolves to this package's own
   `vite.js`.
   [`vite-config-resolution.ts`](./vite-config-resolution.ts)
   routes native config imports through that lookup. Its resolve hook records
   each local file that Node resolves during setup, with the digest of the file
-  bytes at that moment. Under `recordStorybookSetup`, it also records each
+  bytes at that moment. It also records each candidate of a path import, so a
+  file that was absent changes the setup when it appears. Under `recordStorybookSetup`, it also records each
   module that Node resolves in a dependency directory, such as a preset
   module. It adds no `load` hook, because a process-wide `load` hook breaks
   some CommonJS imports on Node 22.

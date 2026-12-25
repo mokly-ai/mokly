@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import fs from "node:fs/promises";
 import { createRequire, isBuiltin, Module } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -13,11 +12,10 @@ import { context } from "./vite-config-context.js";
 import { viteConfigError, viteConfigMap } from "./vite-config-errors.js";
 import { viteConfigSource } from "./vite-config-source.js";
 import { externalType } from "./vite-external.js";
+import { ConfigImportProbes, pathImport } from "./vite-import-probes.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
-
-/** The names that esbuild can select for a relative import, in its default order. */
-const importSuffixes = ["", ".tsx", ".ts", ".jsx", ".js", ".css", ".json"];
+import type { SetupRecord } from "./vite-setup-record.js";
 
 class ConfigModule extends Module {
   declare _compile: (code: string, file: string) => void;
@@ -28,10 +26,9 @@ export async function bundleViteConfig(
   directory: string,
   file: string,
   lookup: ViteLookup,
-  record: (file: string, digest: string) => void,
+  record: SetupRecord,
   options: {
     optional?: boolean;
-    probe?: (file: string) => Promise<boolean>;
     rewriteEntry?: (source: string) => string;
   } = {},
 ) {
@@ -65,6 +62,8 @@ export async function bundleViteConfig(
   const format = (await externalType(file)) === "module" ? "esm" : "cjs";
   const runtime = new URL("./vite-config-context.js", import.meta.url).href;
   const optionalApi = fileURLToPath(new URL("../vite.js", import.meta.url));
+  const probes = new ConfigImportProbes(record, lookup.paths);
+  record.folderSettings(path.dirname(file));
   let compiled;
   try {
     compiled = await build({
@@ -98,23 +97,15 @@ export async function bundleViteConfig(
               }));
             builder.onLoad(
               { filter: /.*/, namespace: "mokly-vite-api" },
-              (args) => viteConfigSource(args.path, () => {}, format),
+              (args) => viteConfigSource(args.path, undefined, format),
             );
             const resolve = async (args: OnResolveArgs) => {
               if (args.kind === "entry-point" || args.pluginData === "resolved")
                 return;
               if (isBuiltin(args.path))
                 return { path: args.path, external: true };
-              if (options.probe && /^\.\.?(?:\/|$)/.test(args.path))
-                for (const suffix of importSuffixes) {
-                  const file =
-                    path.resolve(args.resolveDir, args.path) + suffix;
-                  if (
-                    (await options.probe(file)) &&
-                    (await fs.stat(file)).isFile()
-                  )
-                    break;
-                }
+              if (pathImport(args.path))
+                probes.relative(args.path, args.resolveDir);
               const native =
                 format === "cjs" &&
                 args.kind !== "dynamic-import" &&
@@ -132,6 +123,8 @@ export async function bundleViteConfig(
               const found = native
                 ? null
                 : await lookup.nodeEntry(args.path, args.importer);
+              if (!native && !found && bareSpecifier(args.path))
+                probes.mapped(args.path, args.resolveDir);
               const resolved =
                 native ??
                 found?.resolved.id ??

@@ -167,8 +167,7 @@ export class ViteContext {
       !previous ||
       changed.metadata ||
       previous.state.stamp !==
-        (await setupSnapshot({ ...previous.files, rebuild }, directory, paths))
-          .stamp;
+        (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
     if (previous) {
       await withViteConfigResolution(previous.lookup, () =>
@@ -187,7 +186,7 @@ export class ViteContext {
         this.css,
         { ...params.viteInputs, rebuildFiles: rebuild },
         this.diagnostic,
-        previous?.files,
+        previous?.files.record,
       );
       this.setup = {
         ...setup,
@@ -248,7 +247,7 @@ export class ViteContext {
         )
           input.files.set(file, bytes);
     }
-    return { setup, input, directory };
+    return { setup, input };
   }
 
   async dispose(): Promise<void> {

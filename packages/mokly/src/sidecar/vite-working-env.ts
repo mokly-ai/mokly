@@ -15,7 +15,8 @@ import { filename, options } from "./postcss-read-options.js";
 import { metadataPath } from "./resolution-inputs.js";
 import { ViteBaseEnv as BaseEnv } from "./vite-base-env.js";
 import type { EnvSelection } from "./vite-base-env.js";
-import { setupCandidate, setupChanged } from "./vite-setup-input.js";
+import { setupCandidate } from "./vite-setup-input.js";
+import type { SetupRecord } from "./vite-setup-record.js";
 
 export function envFiles(mode: string, directory: string | false): string[] {
   return directory === false
@@ -25,11 +26,11 @@ export function envFiles(mode: string, directory: string | false): string[] {
       );
 }
 
+/** The state of one candidate, which every read of one setup load gets. */
 interface Observation extends EnvSelection {
   candidate: string;
   stat: Stats | undefined;
-  bytes?: Buffer;
-  digest?: string;
+  bytes: Buffer | undefined;
 }
 
 const active = new AsyncLocalStorage<ViteEnv>();
@@ -43,7 +44,6 @@ export class ViteEnv {
   private readonly base: BaseEnv | undefined;
   private readonly names: Set<string>;
   private readonly observations = new Map<string, Observation>();
-  readonly storybookInputs = new Set<string>();
   private storybookNames: Set<string> | undefined;
   private dotenvDirectory: string | undefined;
   private reading = false;
@@ -52,6 +52,7 @@ export class ViteEnv {
     base: ViteBaseEnv | undefined,
     private readonly paths: ModulePaths,
     mode: string,
+    private readonly record: SetupRecord,
   ) {
     this.base = base && new BaseEnv(base, paths.sourceRoot);
     this.names = new Set(envFiles(mode, ""));
@@ -64,6 +65,7 @@ export class ViteEnv {
       return await active.run(this, run);
     } finally {
       this.reading = false;
+      this.observations.clear();
     }
   }
 
@@ -72,7 +74,7 @@ export class ViteEnv {
       envFiles(process.env.NODE_ENV || "production", ""),
     );
     for (const file of envFiles(mode, directory))
-      this.storybookInputs.add(file);
+      this.record.storybookEnv.add(file);
     try {
       return await run();
     } finally {
@@ -109,16 +111,22 @@ export class ViteEnv {
         !this.paths.dependencyDirectory(candidate))
     )
       return;
-    if (this.storybookNames) this.storybookInputs.add(candidate);
+    if (this.storybookNames) this.record.storybookEnv.add(candidate);
     const prior = this.observations.get(candidate);
     if (prior) return prior;
     const selected = this.select(candidate);
-    const observed = {
-      ...selected,
-      candidate,
-      stat: selected.file === null ? undefined : dotenvStat(selected.file),
-    };
+    const { file } = selected;
+    const stat = file === null ? undefined : dotenvStat(file);
+    const present = file !== null && stat?.isFile();
+    const bytes = present ? dotenvBytes(file) : undefined;
+    const observed = { ...selected, candidate, stat, bytes };
     this.observations.set(candidate, observed);
+    if (bytes || !present)
+      this.record.envRead(candidate, {
+        ...selected,
+        name: this.repositoryPath(candidate) ?? candidate,
+        digest: bytes ? createHash("sha256").update(bytes).digest("hex") : null,
+      });
     return observed;
   }
 
@@ -138,7 +146,7 @@ export class ViteEnv {
 
   async snapshot(files: readonly string[]): Promise<Map<string, ViteEnvInput>> {
     const required = new Set(files);
-    const candidates = new Set([...files, ...this.observations.keys()]);
+    const candidates = new Set([...files, ...this.record.env.keys()]);
     return new Map(
       await Promise.all(
         [...candidates].map(async (candidate) => {
@@ -161,22 +169,6 @@ export class ViteEnv {
         }),
       ),
     );
-  }
-
-  verify(inputs: ReadonlyMap<string, ViteEnvInput>): void {
-    for (const [candidate, { name, file, digest, working }] of inputs) {
-      const observed = this.observations.get(candidate);
-      if (!observed) continue;
-      if (
-        file !== observed.file ||
-        working !== observed.working ||
-        (observed.digest !== undefined
-          ? digest !== observed.digest
-          : (digest !== null) !== Boolean(observed.stat?.isFile()))
-      )
-        setupChanged(name);
-      delete observed.bytes;
-    }
   }
 }
 
@@ -220,15 +212,8 @@ function installHooks(): void {
       if (!selected || (observation.stat && !observation.stat.isFile()))
         return Reflect.apply(read, fs, [observation.file, ...args.slice(1)]);
       if (!observation.stat) throw absent(observation.file);
-      if (!observation.bytes) {
-        const bytes: unknown = Reflect.apply(read, fs, [
-          observation.file,
-          selected.raw,
-        ]);
-        if (!Buffer.isBuffer(bytes)) return bytes;
-        observation.bytes = bytes;
-        observation.digest = createHash("sha256").update(bytes).digest("hex");
-      }
+      if (!observation.bytes)
+        return Reflect.apply(read, fs, [observation.file, ...args.slice(1)]);
       return selected.encoding
         ? observation.bytes.toString(selected.encoding)
         : Buffer.from(observation.bytes);
@@ -245,6 +230,15 @@ function absent(file: string): Error {
       path: file,
     },
   );
+}
+
+/** The native read of the loader reports a file that Mokly cannot read. */
+function dotenvBytes(file: string): Buffer | undefined {
+  try {
+    return read(file);
+  } catch {
+    return;
+  }
 }
 
 function dotenvStat(file: string): Stats | undefined {

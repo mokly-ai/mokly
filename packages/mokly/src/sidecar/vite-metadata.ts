@@ -58,6 +58,14 @@ export async function viteMetadata(
     metadataInputs[name] = digest;
     if (file) inputs[file] = digest;
   }
+  for (const { name, file, digest } of setup.settings.values())
+    if (file) metadataInputs[name] = inputs[file] = digest;
+  for (const [file, real] of setup.probes) {
+    // A file at a new candidate, or at a changed link, must start a new request.
+    const digest = real === null ? null : setup.configuration.get(real)?.digest;
+    if (digest !== undefined && real !== file && inputs[file] === undefined)
+      metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
+  }
   // The alias decision depends on this path and the state seen at lookup time.
   for (const [file, digest] of [...input.lookup.ownerAliasManifests].sort(
     ([a], [b]) => a.localeCompare(b),
