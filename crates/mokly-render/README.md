@@ -133,7 +133,7 @@ mapping on, each delivery, also a reused bundle, maps the resolution files and
 the consumed-module directories to their current physical paths, by the same
 rules as the stylesheet paths below. `resolution_roots` of the
 `JavaScriptGeneration` then names the dependency folder that admits each path,
-and `resolution_targets` gives the real path of each file at that delivery. A
+and `resolution_targets` gives the real path of each one at that delivery. A
 stamp reads an absent consumed-module directory as a directory without files.
 Bundle reuse also reads the captured reuse evidence of the compiled recipe
 again through the injected `PhysicalInputs` reader, outside the side tree. A

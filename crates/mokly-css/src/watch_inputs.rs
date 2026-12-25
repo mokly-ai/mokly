@@ -10,7 +10,4 @@ pub struct WatchInputs {
     pub files: BTreeSet<String>,
     /// Selected or nested dependency folders, keyed by their exact candidate paths.
     pub dependency_roots: BTreeMap<String, PathBuf>,
-    /// The real path that each file had when it was mapped, or none for an absent file. A file
-    /// whose projection failed has no entry.
-    pub targets: BTreeMap<String, Option<PathBuf>>,
 }

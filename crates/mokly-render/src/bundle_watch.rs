@@ -3,7 +3,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use mokly_css::watch_inputs::WatchInputs;
 use mokly_source_interface::error;
 
 use crate::bundle::BundleState;
@@ -18,7 +17,7 @@ pub(crate) struct BundleWatch {
     pub(crate) files: BTreeSet<String>,
     pub(crate) directories: BTreeMap<String, BTreeSet<String>>,
     pub(crate) roots: BTreeMap<String, PathBuf>,
-    /// The real path of each file at the mapping, or none for an absent file.
+    /// The real path of each file and directory at the mapping, or none for an absent one.
     pub(crate) targets: BTreeMap<String, Option<PathBuf>>,
 }
 
@@ -55,15 +54,13 @@ fn mapped(
         .into_iter()
         .chain(dependency_roots(side));
     let sources = ListedProjections::new(runtime.inventory_tree.clone(), bounds);
-    let WatchInputs {
-        files,
-        dependency_roots: mut roots,
-        targets,
-    } = watch_mapping::inputs(files, repository, side, &sources)?;
+    let (mapped, mut targets) = watch_mapping::targeted(files, repository, side, &sources)?;
+    let mut roots = mapped.dependency_roots;
     let mut physical: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (directory, names) in directories {
-        let inputs = watch_mapping::inputs([directory], repository, side, &sources)?;
+        let (inputs, found) = watch_mapping::targeted([directory], repository, side, &sources)?;
         roots.extend(inputs.dependency_roots);
+        targets.extend(found);
         for path in inputs.files {
             physical
                 .entry(path)
@@ -72,7 +69,7 @@ fn mapped(
         }
     }
     Ok(BundleWatch {
-        files,
+        files: mapped.files,
         directories: physical,
         roots,
         targets,

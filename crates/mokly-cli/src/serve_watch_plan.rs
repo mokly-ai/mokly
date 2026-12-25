@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use mokly_catalogue::config::relative;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_cli::serve::PreparedServe;
 use mokly_compare::locations::{Locations, SystemLocations};
@@ -24,7 +25,7 @@ struct Resolution<'a> {
     directories: Cow<'a, BTreeMap<String, BTreeSet<String>>>,
     /// The dependency folder that admits each file and directory.
     roots: Cow<'a, BTreeMap<String, PathBuf>>,
-    /// The real path that each file had when the runtime mapped it.
+    /// The real path that each file and directory had when the runtime mapped it.
     targets: Cow<'a, BTreeMap<String, Option<PathBuf>>>,
 }
 
@@ -109,10 +110,15 @@ pub(super) struct Coverage<'a> {
     /// Exact files whose change gives no event, each with the real path that it had when the
     /// runtime mapped it. A file that the runtime did not map has none.
     pub(super) unobserved: BTreeMap<&'a Path, Option<&'a Option<PathBuf>>>,
-    /// Resolution directories whose new and removed names give an event.
-    pub(super) observed_directories: BTreeSet<&'a Path>,
-    /// Resolution directories whose names give no event, each with its recorded names.
-    pub(super) unobserved_directories: BTreeMap<&'a Path, &'a BTreeSet<String>>,
+    /// Resolution directories whose names give no event.
+    pub(super) unobserved_directories: BTreeMap<&'a Path, Directory<'a>>,
+}
+
+/// What the runtime recorded of a resolution directory.
+pub(super) struct Directory<'a> {
+    pub(super) names: &'a BTreeSet<String>,
+    /// The real path at the mapping. A directory that the runtime did not map has none.
+    pub(super) mapped: Option<&'a Option<PathBuf>>,
 }
 
 /// A watch plan with the inputs that it derives from and its targets.
@@ -179,12 +185,6 @@ impl PlanRecord {
     /// What `active` can report of the plan, before it takes over the targets of the plan.
     pub(super) fn coverage(&self, active: &dyn Observer) -> Coverage<'_> {
         let observed = |path: &&Path| path.parent().is_some_and(|parent| active.observes(parent));
-        let (observed_directories, unobserved_directories): (BTreeMap<_, _>, BTreeMap<_, _>) = self
-            .plan
-            .resolution_directories
-            .iter()
-            .map(|(directory, names)| (directory.as_path(), names))
-            .partition(|(directory, _)| active.observes(directory));
         Coverage {
             observed: self
                 .plan
@@ -202,18 +202,22 @@ impl PlanRecord {
                 .filter(|path| !observed(path))
                 .map(|path| (path, self.target(path)))
                 .collect(),
-            observed_directories: observed_directories.into_keys().collect(),
-            unobserved_directories,
+            unobserved_directories: self
+                .plan
+                .resolution_directories
+                .iter()
+                .filter(|(directory, _)| !active.observes(directory))
+                .map(|(directory, names)| {
+                    let mapped = self.target(directory);
+                    (directory.as_path(), Directory { names, mapped })
+                })
+                .collect(),
         }
     }
 
-    /// The real path of a mapped resolution file, under the name that the runtime gives it.
+    /// The real path of a mapped resolution path, under the name that the runtime gives it.
     fn target(&self, path: &Path) -> Option<&Option<PathBuf>> {
-        let name = path
-            .strip_prefix(&self.plan.repository)
-            .unwrap_or(path)
-            .to_string_lossy()
-            .replace('\\', "/");
+        let name = relative(path, &self.plan.repository);
         self.inputs.resolution.as_ref()?.targets.get(&name)
     }
 }

@@ -119,8 +119,9 @@ fn changed_files<'c>(
         })
 }
 
-/// A resolution directory changed when its names are not the recorded ones. An alias gives no
-/// event when its real directory is observed or checked here too, and reports the change.
+/// A resolution directory changed when its names are not the recorded ones. A link gives an
+/// event when its real path is not the mapped one, without a read of the new directory. The
+/// real directory of an unchanged link has its own record.
 fn changed_names<'c>(
     coverage: &'c Coverage<'_>,
     files: &'c dyn Observers,
@@ -128,24 +129,25 @@ fn changed_names<'c>(
     coverage
         .unobserved_directories
         .iter()
-        .flat_map(|(directory, recorded)| {
-            let Ok(identity) = files.identity(directory) else {
+        .flat_map(|(path, directory)| {
+            let Ok(identity) = files.identity(path) else {
                 return Vec::new();
             };
-            let real = identity.as_deref().unwrap_or(directory);
-            let reported = real != *directory
-                && (coverage.observed_directories.contains(real)
-                    || coverage.unobserved_directories.contains_key(real));
-            if reported {
-                return Vec::new();
+            if identity.as_ref().is_some_and(|real| real != path) {
+                let moved = directory.mapped.is_some_and(|mapped| *mapped != identity);
+                let link = Event {
+                    path: path.to_path_buf(),
+                    kind: Kind::Directory,
+                };
+                return moved.then_some(link).into_iter().collect();
             }
-            let Ok(names) = files.names(real) else {
+            let Ok(names) = files.names(path) else {
                 return Vec::new();
             };
             names
-                .symmetric_difference(recorded)
+                .symmetric_difference(directory.names)
                 .map(|name| Event {
-                    path: directory.join(name),
+                    path: path.join(name),
                     kind: Kind::Membership,
                 })
                 .collect()

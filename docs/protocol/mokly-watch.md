@@ -217,7 +217,8 @@ the JavaScript bundle lies in such a directory and changed:
 
 - a resolution file whose real path is not the one that the preparation
   found, also when the file appeared or vanished;
-- a directory whose file names are not the ones that the bundle recorded.
+- a directory whose file names are not the ones that the bundle recorded, or
+  a directory link whose real path is not the one that the preparation found.
 
 Initial startup selects its port under the
 [package contract](./mokly-package.md#cli). Exhausting the range or another

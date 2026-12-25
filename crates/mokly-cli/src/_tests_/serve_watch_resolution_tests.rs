@@ -35,6 +35,9 @@ fn consumed() -> PreparedCatalogue {
             ("lib/value.js".into(), Some("/repo/lib/value.js".into())),
             ("alias/value.js".into(), Some("/repo/lib/value.js".into())),
             ("lib/package.json".into(), None),
+            ("lib".into(), Some("/repo/lib".into())),
+            ("alias".into(), Some("/repo/lib".into())),
+            ("absent".into(), None),
         ]),
         ..Default::default()
     });
@@ -45,36 +48,44 @@ fn consumed() -> PreparedCatalogue {
 #[derive(Clone)]
 struct Disk {
     /// The real path of each file and directory that exists.
-    real: BTreeMap<&'static str, &'static str>,
-    /// The names in each real directory.
-    names: BTreeMap<&'static str, Vec<&'static str>>,
+    real: BTreeMap<&'static Path, &'static Path>,
+    /// The names in each real directory. A read of any other directory fails the test.
+    names: BTreeMap<&'static Path, Vec<&'static str>>,
 }
 
 fn unchanged() -> Disk {
     Disk {
-        real: BTreeMap::from([
-            ("lib", "lib"),
-            ("lib/value.js", "lib/value.js"),
-            ("alias", "lib"),
-            ("alias/value.js", "lib/value.js"),
+        real: BTreeMap::from(
+            [
+                ("lib", "lib"),
+                ("lib/value.js", "lib/value.js"),
+                ("alias", "lib"),
+                ("alias/value.js", "lib/value.js"),
+            ]
+            .map(|(path, real)| (Path::new(path), Path::new(real))),
+        ),
+        names: BTreeMap::from([
+            (Path::new("lib"), vec!["value.js"]),
+            (Path::new("absent"), vec![]),
         ]),
-        names: BTreeMap::from([("lib", vec!["value.js"])]),
     }
 }
 
-fn relative(path: &Path) -> &str {
-    path.strip_prefix("/repo").unwrap().to_str().unwrap()
+/// `Path` equality holds for both separators of Windows.
+fn relative(path: &Path) -> &Path {
+    path.strip_prefix("/repo").unwrap()
 }
 
 /// The events that a candidate replays when only `observed` directories had a watch.
-fn events(disk: Disk, observed: &'static [&'static str]) -> Vec<(String, Kind)> {
+fn events(disk: Disk, observed: &'static [&'static str]) -> Vec<(PathBuf, Kind)> {
     let events = Arc::new(Mutex::new(Vec::new()));
     let observer = Arc::new(
         Unimock::new((
             ObserverMock::observes
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, directory: &Path| {
-                    observed.contains(&relative(directory))
+                    let directory = relative(directory);
+                    observed.iter().any(|path| directory == Path::new(path))
                 })),
             ObserverMock::replace
                 .next_call(matching!(_))
@@ -100,8 +111,8 @@ fn events(disk: Disk, observed: &'static [&'static str]) -> Vec<(String, Kind)> 
         ObserversMock::names
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, path: &Path| {
-                let names = listed.names.get(relative(path)).into_iter().flatten();
-                Ok(names.map(|name| (*name).into()).collect())
+                let names = &listed.names[relative(path)];
+                Ok(names.iter().map(|name| (*name).into()).collect())
             })),
     ))
     .no_verify_in_drop();
@@ -125,21 +136,24 @@ fn an_unchanged_module_folder_and_an_absent_lookup_folder_replay_nothing() {
 #[test]
 fn a_changed_name_replays_once_for_a_real_directory_and_its_alias() {
     let mut added = unchanged();
-    added.names.insert("lib", vec!["value.js", "value.ts"]);
+    added
+        .names
+        .insert(Path::new("lib"), vec!["value.js", "value.ts"]);
     let value = || ("lib/value.ts".into(), Kind::Membership);
     assert_eq!(events(added.clone(), &[""]), [value()]);
     assert_eq!(events(added, &["", "lib"]), [], "the watcher reports it");
 
     let mut removed = unchanged();
-    removed.names.insert("lib", vec![]);
+    removed.names.insert(Path::new("lib"), vec![]);
     assert_eq!(
         events(removed, &[""]),
         [("lib/value.js".into(), Kind::Membership)]
     );
 
     let mut installed = unchanged();
-    installed.real.insert("absent", "absent");
-    installed.names.insert("absent", vec!["index.js"]);
+    let absent = Path::new("absent");
+    installed.real.insert(absent, absent);
+    installed.names.insert(absent, vec!["index.js"]);
     assert_eq!(
         events(installed, &[""]),
         [("absent/index.js".into(), Kind::Membership)]
@@ -156,13 +170,27 @@ fn a_real_path_that_is_not_the_mapped_one_replays_without_a_new_time() {
     ] {
         let mut disk = unchanged();
         match real {
-            Some(real) => disk.real.insert(path, real),
-            None => disk.real.remove(path),
+            Some(real) => disk.real.insert(Path::new(path), Path::new(real)),
+            None => disk.real.remove(Path::new(path)),
         };
         assert_eq!(
             events(disk, &[""]),
-            [(path.to_owned(), Kind::File)],
+            [(path.into(), Kind::File)],
             "{path} {real:?}"
+        );
+    }
+}
+
+/// The new directory can lie outside every admitted folder, so Serve does not list it.
+#[test]
+fn a_directory_link_with_another_real_path_replays_without_a_read_of_the_new_directory() {
+    for (path, real) in [("alias", "other"), ("absent", "other"), ("lib", "store")] {
+        let mut disk = unchanged();
+        disk.real.insert(Path::new(path), Path::new(real));
+        assert_eq!(
+            events(disk, &["", "other"]),
+            [(path.into(), Kind::Directory)],
+            "{path}"
         );
     }
 }

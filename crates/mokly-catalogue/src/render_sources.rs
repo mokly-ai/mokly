@@ -34,8 +34,8 @@ pub struct JavaScriptGeneration {
     /// The dependency folder that admits each resolution file or directory of a dependency.
     /// Empty when the two fields above keep logical names, outside Serve.
     pub resolution_roots: BTreeMap<String, PathBuf>,
-    /// The real path that each resolution file had when Serve mapped it, or none for an absent
-    /// file. A file whose projection failed has no entry. Empty outside Serve.
+    /// The real path that each resolution file and directory had when Serve mapped it, or none
+    /// for an absent one. A path whose projection failed has no entry. Empty outside Serve.
     pub resolution_targets: BTreeMap<String, Option<PathBuf>>,
     /// Exact consumed-byte digests; a missing digest remains explicit for static validation.
     pub module_digests: BTreeMap<String, Option<String>>,

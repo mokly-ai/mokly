@@ -135,11 +135,35 @@ fn two_deliveries(consumer: &Consumer) -> [JavaScriptGeneration; 2] {
         ] {
             assert_eq!(delivery.resolution_roots.get(path), Some(&root), "{path}");
         }
+        let installed = consumer.repository().join("install-two/fixture-native");
+        for (path, target) in [
+            (
+                "vendor-a/node_modules/fixture-native",
+                Some(installed.clone()),
+            ),
+            ("install-two/fixture-native", Some(installed.clone())),
+            (
+                "vendor-a/node_modules/fixture-native/child.mjs",
+                Some(installed.join("child.mjs")),
+            ),
+            (
+                "install-two/fixture-native/child.mjs",
+                Some(installed.join("child.mjs")),
+            ),
+            ("app/specs/package.json", None),
+        ] {
+            assert_eq!(
+                delivery.resolution_targets.get(path),
+                Some(&target),
+                "{path}"
+            );
+        }
     }
     let [first, second] = &deliveries;
     assert_eq!(first.resolution_files, second.resolution_files);
     assert_eq!(first.resolution_directories, second.resolution_directories);
     assert_eq!(first.resolution_roots, second.resolution_roots);
+    assert_eq!(first.resolution_targets, second.resolution_targets);
     deliveries
 }
 
@@ -214,7 +238,8 @@ fn a_rejected_resolution_candidate_keeps_the_bundle_and_its_repair_watch_path() 
         .with_tree(Arc::new(WorkingTree))
         .with_stylesheet_watching(),
     );
-    let files = generation(&consumer).resolution_files;
+    let generation = generation(&consumer);
+    let files = generation.resolution_files;
     for root in [
         "vendor-a/node_modules",
         "vendor-b/node_modules",
@@ -222,5 +247,6 @@ fn a_rejected_resolution_candidate_keeps_the_bundle_and_its_repair_watch_path() 
     ] {
         let path = format!("{root}/{CANDIDATE}");
         assert!(files.contains(&path), "missing {path}: {files:?}");
+        assert_eq!(generation.resolution_targets.get(&path), None, "{path}");
     }
 }

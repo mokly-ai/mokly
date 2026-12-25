@@ -4,9 +4,11 @@
 use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::Path;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
-use super::support::{Serve, write};
+use serde_json::{Value, json};
+
+use super::support::{Serve, get, write};
 
 /// A screen with no stylesheet, because the watch inputs of a Vite stylesheet can name the
 /// modules too.
@@ -23,11 +25,24 @@ fn installed(path: &Path, bytes: &str) {
         .unwrap();
 }
 
-/// The number of changed paths that the output line of each finished rebuild names.
-fn rebuilds(serve: &Serve) -> Vec<usize> {
-    let lines = serve.lines.lock().unwrap();
-    let rebuilds = lines.iter().filter(|line| line.contains('↻'));
-    rebuilds.map(|line| line.split(", ").count()).collect()
+/// The number of rebuilds when none waits or runs and each view has its first render. Serve
+/// takes the changes of its start before its first answer, and a finished rebuild whose
+/// changes queued one more is never settled. So an extra rebuild always counts here.
+async fn rebuilds(serve: &Serve) -> u64 {
+    tokio::time::timeout(Duration::from_secs(30), async {
+        loop {
+            let state = get(&serve.host, "/mokly-viewer/build.json").await;
+            let state: Value = serde_json::from_str(&state).unwrap();
+            let rebuild = &state["rebuild"];
+            let queued = matches!(rebuild["state"].as_str(), Some("waiting" | "running"));
+            if !queued && state["pendingViews"] == json!([]) {
+                return rebuild["number"].as_u64().unwrap_or(0);
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap()
 }
 
 /// Start Serve with a package that is older than Serve. `outside` holds an external package
@@ -64,15 +79,15 @@ async fn start(
     serve
 }
 
-/// The second edit shows that neither the start nor the first edit started one more rebuild.
+/// A normal start needs no rebuild, and each edit needs one.
 async fn child_edit_publishes(compiler: &str, external: bool) {
     let outside = tempfile::tempdir().unwrap();
     let outside = external.then(|| outside.path());
     let mut serve = start(compiler, outside, &|_, _, _| {}).await;
     let mut index = serve.ready(0, ">Before</h1>").await;
+    assert_eq!(rebuilds(&serve).await, 0);
     let child = serve.path("installed/node_modules/fixture-native/child.mjs");
-    for label in ["After", "Again"] {
-        let printed = serve.log_count();
+    for (count, label) in [(1, "After"), (2, "Again")] {
         write(&child, &format!("export const label = '{label}';"));
         index = serve
             .ready(
@@ -80,10 +95,9 @@ async fn child_edit_publishes(compiler: &str, external: bool) {
                 &format!(">{label}</h1>"),
             )
             .await;
-        serve.wait_line(printed, "↻").await;
+        assert_eq!(rebuilds(&serve).await, count);
     }
     serve.stop().await;
-    assert_eq!(rebuilds(&serve), [1, 1]);
 }
 
 #[tokio::test]
@@ -125,9 +139,8 @@ async fn a_module_installed_during_the_first_preparation_publishes_with_one_rebu
     })
     .await;
     serve.ready(0, ">After</h1>").await;
-    serve.wait_line(0, "↻").await;
+    assert_eq!(rebuilds(&serve).await, 1);
     serve.stop().await;
-    assert_eq!(rebuilds(&serve), [1]);
 }
 
 /// Vite looked for the folder `lib/palette` before the package `palette`, and no other input
@@ -167,7 +180,6 @@ async fn a_folder_moved_to_an_absent_lookup_directory_publishes_with_one_rebuild
     serve
         .ready(first["revision"].as_u64().unwrap(), ">After</h1>")
         .await;
-    serve.wait_line(0, "↻").await;
+    assert_eq!(rebuilds(&serve).await, 1);
     serve.stop().await;
-    assert_eq!(rebuilds(&serve).len(), 1);
 }
