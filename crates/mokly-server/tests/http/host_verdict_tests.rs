@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use mokly_graph::types::RenderGenerationMock;
+use mokly_html::composition::Composed;
 use mokly_html::tree;
 use mokly_model::build_state::PendingView;
 use mokly_model::namespace::generated;
@@ -32,6 +33,26 @@ async fn switching_host_with_refusal(
     refused: bool,
     before_refusal: impl Fn() + Send + Sync + 'static,
 ) -> (Harness, Unimock, Arc<AtomicBool>) {
+    switching_host_with_edit(refused, move |document| {
+        before_refusal();
+        refuse_probe(document);
+    })
+    .await
+}
+
+fn refuse_probe(document: &mut Composed) {
+    document.tree.push(tree::element(
+        "main",
+        &[("data-mokly-frame-probe-link", "0")],
+        vec![],
+    ));
+}
+
+/// The switch applies `edit` to each later render of the view.
+async fn switching_host_with_edit(
+    refused: bool,
+    edit: impl Fn(&mut Composed) + Send + Sync + 'static,
+) -> (Harness, Unimock, Arc<AtomicBool>) {
     let harness = hosted(|_| {}).await;
     let original = harness.generation.clone();
     let refuse = Arc::new(AtomicBool::new(refused));
@@ -52,13 +73,7 @@ async fn switching_host_with_refusal(
                 move |_, route| {
                     let mut artifact = original.render(route)?;
                     if route == DOCUMENT && refuse.load(Ordering::SeqCst) {
-                        before_refusal();
-                        let document = Arc::make_mut(&mut artifact).document.as_mut().unwrap();
-                        document.tree.push(tree::element(
-                            "main",
-                            &[("data-mokly-frame-probe-link", "0")],
-                            vec![],
-                        ));
+                        edit(Arc::make_mut(&mut artifact).document.as_mut().unwrap());
                     }
                     Ok(artifact)
                 }
@@ -167,7 +182,10 @@ async fn a_hosted_refusal_replaces_usage_reused_by_a_rebuild() {
     let reused = rebuild(&harness, &generation);
     assert_eq!(reused.document_keys, old.document_keys);
     assert!(reused.completed.contains_key(DOCUMENT));
-    assert_eq!(reused.documents.usage(DOCUMENT), None);
+    assert_eq!(
+        reused.documents.usage(DOCUMENT),
+        old.documents.usage(DOCUMENT)
+    );
     assert_eq!(usage(&reused), usage(&old));
     assert_home_consumer(&reused);
 
