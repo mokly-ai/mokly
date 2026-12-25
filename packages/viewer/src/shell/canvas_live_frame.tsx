@@ -27,7 +27,7 @@ import { CanvasFrame } from "@mokly/ui/canvas-frame";
 import { PreviewIframe } from "@mokly/ui/preview-frame";
 
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
-import { useFrameAway } from "./canvas_frame_shown.js";
+import { useFrameAway, useFrameReveal } from "./canvas_frame_shown.js";
 import {
   measuredFrameSize,
   type CanvasFrameSize,
@@ -36,7 +36,6 @@ import type { CanvasFramePlan } from "./canvas_frames.js";
 import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import type { FrameReadyListener } from "./frame_mount_hook.js";
-import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { useShellRoot } from "./root_context.js";
 import { useViewFrame, viewSources } from "./stage_frame.js";
 import { generatedView } from "./stage_sources.js";
@@ -89,9 +88,8 @@ interface UnmeasuredDocument {
  *
  * A frame that loaded while hidden stays out of sight until its size is known,
  * or until `SIZE_LIMIT` passes. It then shows at the size that it has, and a
- * later answer still sizes it. What the canvas draws over a frame, such as the
- * highlight, does not draw while the frame is out of sight, and a frame can
- * appear without a change of size, so its appearance refreshes the geometry.
+ * later answer still sizes it. Each show has its own wait, which ends when the
+ * canvas hides the frame and when the document's session ends.
  */
 function useFrameMeasure(
   shown: boolean,
@@ -106,35 +104,35 @@ function useFrameMeasure(
   unsized: boolean;
 } {
   const [waiting, setWaiting] = useState<UnmeasuredDocument>();
-  const [overdue, setOverdue] = useState<UnmeasuredDocument>();
-  const registry = useOptionalShellFrameRegistry();
+  // Whether the shown frame waited for its size for as long as it may.
+  const [overdue, setOverdue] = useState(false);
   const latestSize = useRef(onSize);
   latestSize.current = onSize;
   useLayoutEffect(() => {
     if (!shown || !waiting || waiting.signal.aborted) return;
+    const { hidden, mounted, signal } = waiting;
     let ended = false;
-    const limit = waiting.hidden
-      ? setTimeout(() => setOverdue(waiting), SIZE_LIMIT)
+    const limit = hidden
+      ? setTimeout(() => setOverdue(true), SIZE_LIMIT)
       : undefined;
-    void measuredFrameSize(waiting.mounted).then((size) => {
-      if (ended) return;
-      if (!waiting.signal.aborted) latestSize.current?.(size);
+    const settle = () =>
       setWaiting((current) => (current === waiting ? undefined : current));
+    signal.addEventListener("abort", settle, { once: true });
+    void measuredFrameSize(mounted).then((size) => {
+      if (ended) return;
+      if (!signal.aborted) latestSize.current?.(size);
+      settle();
     });
     return () => {
       ended = true;
       clearTimeout(limit);
+      setOverdue(false);
+      signal.removeEventListener("abort", settle);
     };
   }, [shown, waiting]);
   const unsized =
-    shown &&
-    waiting?.hidden === true &&
-    waiting !== overdue &&
-    !waiting.signal.aborted;
-  useLayoutEffect(() => {
-    if (!unsized) return;
-    return () => registry?.refreshGeometry();
-  }, [registry, unsized]);
+    shown && waiting?.hidden === true && !overdue && !waiting.signal.aborted;
+  useFrameReveal(unsized);
   return {
     onReady: onSize
       ? (mounted, signal) => setWaiting({ hidden: !shown, mounted, signal })

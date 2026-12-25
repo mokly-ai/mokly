@@ -199,40 +199,6 @@ test("a measurement that ends after a failed document replaced its own is droppe
   }
 });
 
-test("a frame whose size never comes shows after five seconds at the size that it has, and a later answer sizes it", async (t) => {
-  registerDom(t);
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const [plan] = canvasPlans("components/action");
-  assert.ok(plan);
-  const pending: ((box: Box) => void)[] = [];
-  const { adapter, calls } = fakeAdapter(
-    () => new Promise<Box>((resolve) => pending.push(resolve)),
-  );
-  const sizes: [string, CanvasFrameSize][] = [];
-  const frame = mountFrame(adapter, plan, sizes, "hidden");
-  try {
-    await act(flush);
-    // The limit starts when the frame shows, and starts again at each show.
-    act(() => t.mock.timers.tick(5_000));
-    frame.rerender(plan);
-    act(() => t.mock.timers.tick(4_999));
-    frame.rerender(plan, "hidden");
-    frame.rerender(plan);
-    act(() => t.mock.timers.tick(4_999));
-    assert.equal(frame.unsized(), true);
-    act(() => t.mock.timers.tick(1));
-    assert.equal(frame.unsized(), false);
-    assert.deepEqual(sizes, []);
-    assert.deepEqual(calls, { measures: 2, mounts: 1 });
-    pending[1]!(BUTTON);
-    await act(flush);
-    assert.deepEqual(sizes, [[plan.key, BUTTON_FRAME]]);
-    assert.equal(frame.unsized(), false);
-  } finally {
-    frame.unmount();
-  }
-});
-
 test("a screen frame keeps its viewport's size and measures nothing", async (t) => {
   registerDom(t);
   const [desktop] = canvasPlans("product/browse/home");

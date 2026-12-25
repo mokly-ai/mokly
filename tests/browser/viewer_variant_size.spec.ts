@@ -85,6 +85,7 @@ async function openVariantViewer(page: Page, screenPath: string) {
         );
     };
   });
+  await page.clock.install();
   await page.goto(fixture.host.url);
   await page.waitForFunction(() => Boolean(window.viewerHarness));
   await page.evaluate(
@@ -107,7 +108,8 @@ async function openVariantViewer(page: Page, screenPath: string) {
 
 /**
  * Open a variant from the panel sheet while its measurement's answer is held,
- * and return its frame, which stays out of sight.
+ * and return its frame, which stays out of sight. The clock stands still until
+ * the answer, so the wait for the size cannot end on a slow machine.
  */
 async function openHeldVariant(
   page: Page,
@@ -115,6 +117,7 @@ async function openHeldVariant(
   variantPath: string,
 ): Promise<Locator> {
   await page.evaluate(() => (window as unknown as HeldSizes).holdSizes());
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
   await variantRow(page, title).click();
   await page.waitForFunction(
     () => (window as unknown as HeldSizes).heldSizes === 1,
@@ -139,6 +142,7 @@ test("a variant opened from the phone's sheet stays out of sight until its size 
   await openPanelSheet(page);
   const picked = await openHeldVariant(page, "Disabled", "action/disabled");
   await page.evaluate(() => (window as unknown as HeldSizes).releaseSizes());
+  await page.clock.resume();
   await expect(picked).toBeVisible();
   await expect
     .poll(() =>
@@ -165,11 +169,24 @@ test("a variant whose size stays the same shows with its highlight once its size
   await revealInPanel(page, highlight);
   await highlight.click();
   const mask = page.locator("#one .mbk-highlight-layer");
-  await expect(mask).toBeAttached();
+  // It reads the frame between animation frames, so the clock moves in steps
+  // that stay far below the limit of the wait.
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(20);
+      return mask.count();
+    })
+    .toBe(1);
   await expect(mask).toBeHidden();
-  // An open sheet pans the canvas once the frame shows, which also draws the
-  // highlight again.
+  // An open sheet pans the canvas once the frame shows, and a closing sheet
+  // moves it. Both draw the highlight again, so the sheet closes first, and
+  // the clock runs until the canvas and the highlight have no work left.
   await closeOpenSheet(page);
+  for (let step = 0; step < 20; step += 1) {
+    await page.clock.runFor(50);
+    await picked.evaluate((frame) => frame.isConnected);
+  }
+  await expect(mask).toBeHidden();
   // The frame waits at the desktop size, so this answer changes no size.
   await page.evaluate(() =>
     (window as unknown as HeldSizes).releaseSizes({
@@ -179,6 +196,7 @@ test("a variant whose size stays the same shows with its highlight once its size
       height: 800,
     }),
   );
+  await page.clock.resume();
   await expect(picked).toBeVisible();
   await expect(picked).toHaveJSProperty("offsetWidth", 1280);
   await expect(mask).toBeVisible();
