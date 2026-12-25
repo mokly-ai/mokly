@@ -12,6 +12,7 @@ import { act, within } from "@testing-library/react";
 import type { FrameEvent } from "@mokly/frame";
 
 import { agentTab, HOME, renderHostedViewer, tab } from "./host_tab_fixture.js";
+import { press } from "./shell_command_fixture.js";
 
 const defaultSelection = { screenPath: HOME };
 
@@ -76,6 +77,68 @@ test("a frame receives only the host keys that the host marks, and runs only tho
   frame.focus();
   for (const key of ["a", "w", "e"]) send(key);
   assert.deepEqual(ran, ["a"]);
+});
+
+test("a frame keeps a marked host key whose tab the viewer does not offer", async (t) => {
+  const key = { frames: true, run: () => {} };
+  const { mounts } = await renderHostedViewer(
+    t,
+    {
+      defaultSelection,
+      hostKeys: [
+        { ...key, id: "agent", key: "a", label: "Agent", tab: "agent" },
+        { ...key, id: "notes", key: "Ctrl+f", label: "Notes", tab: "notes" },
+      ],
+      slots: { hostTabs: [agentTab] },
+    },
+    "full",
+    () => readerActive(true),
+  );
+  assert.deepEqual(
+    ["a", "Ctrl+f"].map((name) => mounts[0]?.view.canvasKeys?.includes(name)),
+    [true, false],
+  );
+});
+
+test("a key of an absent tab leaves its keydown to a later host key in the shell and in a frame", async (t) => {
+  const ran: string[] = [];
+  const key = (id: string, name: string, tab: string) => ({
+    id,
+    key: name,
+    label: id,
+    tab,
+    frames: true,
+    run: () => ran.push(id),
+  });
+  const { container, mounts } = await renderHostedViewer(
+    t,
+    {
+      defaultSelection,
+      hostKeys: [
+        key("notes", "Ctrl+Shift+7", "notes"),
+        key("agent", "Ctrl+/", "agent"),
+      ],
+      slots: { hostTabs: [agentTab] },
+    },
+    "full",
+    () => readerActive(true),
+  );
+  // A German layout types / with Shift+7.
+  const stroke = { code: "Digit7", ctrlKey: true, shiftKey: true };
+  assert.equal(press("/", stroke, tab(container, "Browse")), true);
+  assert.deepEqual(ran, ["agent"]);
+  mounts[0]!.frame.focus();
+  act(() =>
+    mounts[0]!.view.onEvent!({
+      type: "canvas-key",
+      key: "/",
+      code: "Digit7",
+      shift: true,
+      mod: "ctrl",
+      repeat: false,
+    }),
+  );
+  assert.deepEqual(ran, ["agent", "agent"]);
 });
 
 test("a marked key from a frame needs a recent reader action, and a key of the shell does not", async (t) => {

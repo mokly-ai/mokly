@@ -15,6 +15,7 @@ import {
   useContext,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -23,6 +24,8 @@ import type { ReactNode } from "react";
 import { useKeyPlatform, type KeyPlatform } from "@mokly/ui/key-cap";
 import { KeySheet } from "@mokly/ui/key-sheet";
 import type { KeyHints } from "@mokly/ui/key-tooltip";
+
+import { keepEqualJson } from "../catalogue/json_values.js";
 
 import type { EmbeddedKeyState } from "./embedded_key_state.js";
 import {
@@ -96,20 +99,24 @@ export function ShellKeysProvider({
     () => true,
   );
   const hostKeys = embeddedKeys?.hostKeys ?? NO_HOST_KEYS;
+  const hostTabs = embeddedKeys?.hostTabs;
   const singleKeys = embeddedKeys?.singleKeys ?? keptKeys;
   const setSingleKeys = embeddedKeys?.setSingleKeys ?? preference.write;
   const commands = useMemo(
     () => (embedded ? embeddedKeyCommands(hostKeys) : SHELL_KEY_COMMANDS),
     [embedded, hostKeys],
   );
-  const frameKeys = useMemo(
-    () => shellFrameKeys(commands, singleKeys),
-    [commands, singleKeys],
+  // A new list goes to every frame, so equal names keep the list.
+  const frameList = useRef<readonly string[]>([]);
+  const frameKeys = keepEqualJson(
+    frameList.current,
+    shellFrameKeys(commands, singleKeys, hostTabs),
   );
   const [sheetOpen, setSheetOpen] = useState(false);
   const platform = useKeyPlatform();
   const keyState = useShellRoot()?.elements.keyState;
   useLayoutEffect(() => {
+    frameList.current = frameKeys;
     if (!keyState) return;
     keyState.commands = commands;
     keyState.frameKeys = frameKeys;
