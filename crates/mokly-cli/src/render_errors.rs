@@ -24,7 +24,7 @@ use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use crate::codes;
 use crate::html_errors::html;
-use crate::redaction::{LineFeeds, Message};
+use crate::redaction::{LineFeeds, Message, PrintedKey};
 use crate::tag_prefixes::without_leading_tag;
 use crate::unprinted::{Unprinted, leading_tag};
 
@@ -126,15 +126,16 @@ pub(crate) fn diagnostics(error: &GraphError) -> Vec<Diagnostic> {
     output
 }
 
-/// Add the diagnostic of each failure once for each subject. The key of a
-/// policy failure is its joined text without its leading route. No line
-/// prints the key. `before` is the text since the last diagnostic, which does
-/// not print: the tags of the failures around it, and a repeated failure.
+/// Add the diagnostic of each failure once for each subject and printed text.
+/// The key of a policy failure is its joined text without its leading route.
+/// No line prints the key. `before` is the text since the last diagnostic,
+/// which does not print: the tags of the failures around it, and a repeated
+/// failure.
 fn collect(
     error: &GraphError,
     entry: &str,
     before: &mut MessageText,
-    seen: &mut BTreeSet<(String, Message)>,
+    seen: &mut BTreeSet<(String, PrintedKey)>,
     output: &mut Vec<Diagnostic>,
 ) {
     match error {
@@ -161,7 +162,7 @@ fn collect(
                 }
                 _ => (entry, presentation(error, Unprinted::Drop)),
             };
-            if seen.insert((subject.into(), detail)) {
+            if seen.insert((subject.into(), detail.printed_key())) {
                 let source = match error {
                     GraphError::Runtime { source }
                     | GraphError::Css {

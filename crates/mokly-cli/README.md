@@ -869,6 +869,11 @@ changed.
   print, which [`src/unprinted.rs`](./src/unprinted.rs) adds. A `Recovery path:`
   line holds the text of the failure around each place that names its path in
   the same way.
+  `Message::printed_key` in
+  [`src/redaction/printed_key.rs`](./src/redaction/printed_key.rs) gives an
+  opaque key of the text that a message prints when no secret is hidden. By it,
+  [`src/render_errors.rs`](./src/render_errors.rs) reports the failures of one
+  entry that print the same text once.
   `Redactor::redact` hides each secret occurrence that reads input in one of
   two texts of the message, which
   [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the text
