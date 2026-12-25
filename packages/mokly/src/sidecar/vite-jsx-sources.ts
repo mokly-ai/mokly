@@ -45,7 +45,7 @@ export class ViteJsxSources {
     return jsxModuleSource(
       paths.sourceRoot,
       params.configurationDirectory,
-      true,
+      "stories",
       source.mode,
       source.original,
     );

@@ -5,6 +5,7 @@ import type { Message } from "esbuild";
 import { detail } from "./errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { logical } from "./path-scope.js";
+import { authoredColumn, type Edit } from "./story-body-edits.js";
 
 /** A synthetic wrapper's authored caller and wrapped library file. */
 export interface VirtualOrigin {
@@ -12,12 +13,19 @@ export interface VirtualOrigin {
   wrapped: string;
 }
 
+/** What a failed compile knows about the files that its messages name. */
+export interface BundleSources {
+  origins: Map<string, VirtualOrigin>;
+  sources?: ModulePaths;
+  edits: Map<string, readonly Edit[]>;
+  reads: ReadonlyMap<string, Uint8Array>;
+}
+
 /** Present esbuild's structured messages without its count and plugin framing. */
 export function bundleDetail(
   error: unknown,
   root: string,
-  origins: Map<string, VirtualOrigin> = new Map(),
-  sources?: ModulePaths,
+  files: BundleSources,
 ): string {
   if (
     !error ||
@@ -30,8 +38,8 @@ export function bundleDetail(
   if (!messages.length) return detail(error);
   return messages
     .flatMap((message) => [
-      diagnostic(message, root, origins, sources),
-      ...message.notes.map((note) => diagnostic(note, root, origins, sources)),
+      diagnostic(message, root, files),
+      ...message.notes.map((note) => diagnostic(note, root, files)),
     ])
     .join("\n");
 }
@@ -39,8 +47,7 @@ export function bundleDetail(
 function diagnostic(
   message: Pick<Message, "text" | "location">,
   root: string,
-  origins: Map<string, VirtualOrigin>,
-  sources?: ModulePaths,
+  { origins, sources, edits, reads }: BundleSources,
 ): string {
   let text = message.text;
   for (const [virtual, origin] of origins)
@@ -50,7 +57,12 @@ function diagnostic(
   const origin = origins.get(file);
   if (origin) return `${sourceName(origin.importer, root, sources)}: ${text}`;
   const name = sourceName(file, root, sources);
-  return `${name}:${line}:${column + 1}: ${text}`;
+  const applied = edits.get(file);
+  const source = applied && reads.get(file);
+  const authored = source
+    ? authoredColumn(Buffer.from(source).toString(), applied, line, column)
+    : column;
+  return `${name}:${line}:${authored + 1}: ${text}`;
 }
 
 function sourceName(file: string, root: string, sources?: ModulePaths): string {
