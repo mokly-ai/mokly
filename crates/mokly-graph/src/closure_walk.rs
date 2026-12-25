@@ -42,13 +42,13 @@ pub(crate) fn collect(
     let mut queue: VecDeque<_> = references
         .iter()
         .cloned()
-        .map(|reference| (source.clone(), reference, false))
+        .map(|reference| (source.clone(), None, reference, false))
         .collect();
     let (seeded, warnings) = closure_seeds::queue(route, seeds);
     queue.extend(
         seeded
             .into_iter()
-            .map(|(source, reference)| (source, reference, false)),
+            .map(|(base, reference)| (base, Some(source.clone()), reference, false)),
     );
     result.warnings.extend(warnings);
     closure_prefetch::prefetch(walker, &source, &references)?;
@@ -56,8 +56,8 @@ pub(crate) fn collect(
     let mut visited = BTreeSet::new();
     let mut evidence = BTreeMap::new();
     let mut hints = BTreeMap::new();
-    while let Some((source, reference, nested_hint)) = queue.pop_front() {
-        let target = match local_target(&source, &reference.url) {
+    while let Some((base, declared_by, reference, nested_hint)) = queue.pop_front() {
+        let target = match local_target(&base, &reference.url) {
             Ok(target) => target,
             Err(source) => {
                 return Err(invalid(
@@ -111,7 +111,7 @@ pub(crate) fn collect(
                 owner: reference.owner.clone(),
                 instance_key: reference.instance_key.clone(),
                 ignores: reference.ignores.clone(),
-                source: source.clone(),
+                source: declared_by.unwrap_or(base),
                 url: reference.url.clone(),
             });
         }
@@ -145,6 +145,7 @@ pub(crate) fn collect(
         for child in children {
             queue.push_back((
                 target.clone(),
+                None,
                 ResourceReference {
                     url: child.url,
                     owner: reference.owner.clone(),

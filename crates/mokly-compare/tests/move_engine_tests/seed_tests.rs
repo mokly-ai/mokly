@@ -15,23 +15,26 @@ use mokly_model::review::EntryChangeReason;
 use mokly_source_interface::tree::SourceTree;
 
 use super::engine_support::{Fixture, entry, prepared_graph, runner};
-use super::moved_screen::{assert_no_move, assert_pure_move, base};
+use super::moved_screen::{assert_no_move, assert_pure_move, base, frame};
 
-/// Declares the public index page as a file of each document.
-struct IndexSeed(Arc<dyn Composer>);
+/// Declares public files for each document.
+struct Seeds(Arc<dyn Composer>, &'static [&'static str]);
 
-impl Composer for IndexSeed {
+impl Composer for Seeds {
     fn compose(&self, request: &ComposeRequest<'_>) -> mokly_html::error::Result<Composed> {
         let mut composed = self.0.compose(request)?;
-        composed.resources.push("index.html".into());
+        composed
+            .resources
+            .extend(self.1.iter().map(|seed| (*seed).to_owned()));
         Ok(composed)
     }
 }
 
-fn compare(fixture: &Fixture) -> ComparisonResult {
+/// Compare the two commits, with the declared files of each one.
+fn compare(fixture: &Fixture, seeds: [&'static [&'static str]; 2]) -> ComparisonResult {
     let cache: Arc<dyn RenderCache> = Arc::new(MemoryCache::new(4 * 1024 * 1024, 0));
     let workers: Arc<dyn RenderWorkers> = Arc::new(ThreadWorkers::new(1).unwrap());
-    let generation = |tree: Arc<dyn SourceTree>| -> Arc<dyn RenderGeneration> {
+    let generation = |tree: Arc<dyn SourceTree>, seeds| -> Arc<dyn RenderGeneration> {
         let (mut graph, config, catalogue) = prepared_graph(
             fixture.directory.path(),
             tree,
@@ -39,11 +42,11 @@ fn compare(fixture: &Fixture) -> ComparisonResult {
             workers.clone(),
         )
         .unwrap();
-        graph.composer = Arc::new(IndexSeed(graph.composer.clone()));
+        graph.composer = Arc::new(Seeds(graph.composer.clone(), seeds));
         graph.prepare(config, catalogue, None).unwrap()
     };
-    let before = generation(fixture.base_tree(runner(), 48 * 1024 * 1024));
-    let after = generation(Arc::new(WorkingTree));
+    let before = generation(fixture.base_tree(runner(), 48 * 1024 * 1024), seeds[0]);
+    let after = generation(Arc::new(WorkingTree), seeds[1]);
     let engine = Engine {
         moves: Arc::new(Detector),
         css: Arc::new(MemoryParsedCss::new(1024 * 1024)),
@@ -64,14 +67,20 @@ fn compare(fixture: &Fixture) -> ComparisonResult {
 
 #[test]
 fn a_seeded_page_that_loads_another_image_ends_the_move() {
-    for page in ["<p>Text</p>", r#"<img src="../../kept.svg">"#] {
+    let copies = [frame("one/index.html"), frame("two/index.html")].concat();
+    for page in ["<p>Text</p>", r#"<img src="../../kept.svg">"#, &copies] {
         for declaration in ["", "movedFrom: old\n"] {
             for image in ["one", "two"] {
                 let case = format!("{page} {declaration}{image}");
+                let index = r#"<img src="image.svg">"#;
                 let fixture = base(
                     &[
-                        ("index.html", r#"<img src="image.svg">"#),
+                        ("index.html", index),
                         ("image.svg", "one"),
+                        ("one/index.html", index),
+                        ("one/image.svg", "one"),
+                        ("two/index.html", index),
+                        ("two/image.svg", "two"),
                         ("kept.svg", "kept"),
                     ],
                     page,
@@ -81,7 +90,7 @@ fn a_seeded_page_that_loads_another_image_ends_the_move() {
                     &format!("---\ntitle: Screen\n{declaration}---\n{page}"),
                 );
                 fixture.edit("image.svg", image);
-                let result = compare(&fixture);
+                let result = compare(&fixture, [&["index.html"]; 2]);
                 if image == "one" {
                     assert_pure_move(&result, &case);
                 } else if declaration.is_empty() {
@@ -96,5 +105,28 @@ fn a_seeded_page_that_loads_another_image_ends_the_move() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn a_seed_with_another_address_and_equal_bytes_stays_a_move() {
+    let before = &["index.html", "image.svg"][..];
+    for after in [
+        &["index.html", "./image.svg"][..],
+        &["index.html", "copy.svg"],
+    ] {
+        let fixture = base(
+            &[
+                ("index.html", "<p>Index</p>"),
+                ("image.svg", "one"),
+                ("copy.svg", "one"),
+            ],
+            "<p>Text</p>",
+        );
+        fixture.edit(
+            "specs/new.screen.html",
+            "---\ntitle: Screen\n---\n<p>Text</p>",
+        );
+        assert_pure_move(&compare(&fixture, [before, after]), after[1]);
     }
 }
