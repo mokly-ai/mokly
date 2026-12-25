@@ -12,6 +12,7 @@ import { act } from "@testing-library/react";
 import type { ElementLayers } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
+import { flush } from "./data_fakes.js";
 import {
   elementHost,
   fixtureLayers,
@@ -92,6 +93,37 @@ test("an element highlight reports each cycle of failed measurements once, and e
       outlines: { desktop: ["60"], mobile: ["60"] },
     },
   ]);
+});
+
+test("an element highlight reports a failed measurement whose next measurement starts before the highlight draws", async (t) => {
+  let failing = false;
+  const mounted = elementMount(async () => fixtureLayers);
+  mounted.listElementBoundaries = async (elements) => {
+    if (failing) throw new FrameError("limit");
+    return elements.map((element) => ({ element, boxes: [visibleBox] }));
+  };
+  const host = await elementHost(t, { mounted });
+  const measure = () => void window.dispatchEvent(new Event("resize"));
+  await act(() => host.handle().highlightElements([host.element]));
+  await settle();
+  // One `act` draws once at its end, after the second measurement started.
+  await act(async () => {
+    failing = true;
+    measure();
+    await new Promise(requestAnimationFrame);
+    await flush();
+    failing = false;
+    measure();
+  });
+  await settle();
+  const errors = host.errors.map(({ code }) => code);
+  const drawn = outlines(host.rendered.container);
+  // Clear before asserting: a highlight still shown at teardown can stop the failure report.
+  await act(() => host.handle().highlightElements([]));
+  assert.deepEqual(
+    { drawn, errors },
+    { drawn: { desktop: ["20"] }, errors: ["frame"] },
+  );
 });
 
 /**
