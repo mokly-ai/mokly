@@ -1409,9 +1409,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   configuration directory. For a repository module, it then maps the compiled
   column to the authored column with `moklyStory.source`. Without story uses
   and without a wrapped runtime, only a `defineComponent` wrapper reads the
-  location, so the shim resolves it for those elements alone. The shim moves a `key` that a spread supplies
-  into the key argument, and it gives the location and the `key` to a
-  `defineComponent` wrapper. For props that `passSpreadKeys` marked, it removes
+  location, so the shim resolves it for those elements alone. The shim moves a
+  `key` that a spread supplies into the key argument, and it gives the location
+  and the `key` to a `defineComponent` wrapper. Without story uses, a wrapped
+  runtime gets the call of each other element unchanged, and it gets the
+  compiled location of a wrapper, because its own import of React's runtime can
+  reach a second shim. For props that `passSpreadKeys` marked, it removes
   the mark and fills the `defaultProps` of the type, as `createElement` does.
   When the generation records story uses, it passes each other element to
   `moklyStory.element`. It creates each element with React's
@@ -1533,9 +1536,10 @@ These modules record each JSX use of a story component as an instance of its
 stories entry, under the
 [story component use rules](../../../../docs/protocol/mokly-story-component-uses.md).
 Both compile paths apply the story body transform only when the catalogue has
-stories files. Only then do the imports of installed JSX runtimes other than
-React's go through the JSX shims. Without stories files, `transformSpreadKeys`
-edits only the modules that put the `key` of a component after a spread.
+stories files. Without stories files, `transformSpreadKeys` edits only the
+modules that put the `key` of a component after a spread. In every catalogue,
+the imports of installed JSX runtimes other than React's go through the JSX
+shims, which give each `defineComponent` wrapper its key and its location.
 
 - [`src/sidecar/source-transform.ts`](./source-transform.ts) selects the
   transform of a repository module: `transformStoryBodies` with stories files,
