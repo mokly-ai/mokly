@@ -1,0 +1,13 @@
+/* The drawn bar's links, which only the catalogue draws. A drawing's control
+   that leads to another drawing is a link, on which Mokly draws an outline of
+   its own. The frames of the pill and of New branch's + already draw the
+   focus of their control, so the outline stays off there, except in forced
+   colors, which drop the frame's glow. The drawing's `pill.tsx` imports this
+   stylesheet, and the application never loads it. */
+@media (forced-colors: none) {
+  [data-color-scheme]
+    :is(.fo-canvas-pill, .fo-new-branch-frame)
+    a[data-mokly-link-control]:focus-visible {
+    outline: none !important;
+  }
+}

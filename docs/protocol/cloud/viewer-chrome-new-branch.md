@@ -1,6 +1,6 @@
 # Viewer Chrome: New Branch
 
-Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control. The dialog's clip still opens a popover that says "Coming soon", until the private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds the attachments of the dialog in Milestone 15 (`plans/message-attachments.md#milestone-15-the-new-branch-dialog`).
+Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control.
 
 This is the New branch sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#new-branch): the +

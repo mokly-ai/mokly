@@ -35,31 +35,22 @@ const dialogRead = {
   files: [...dialog.files, "viewer/panels/start-from-list.tsx"],
 } as const;
 /**
- * The drawings of attachments, which the app does not draw yet, as the plan
- * `plans/message-attachments.md` of `mokly-ai/mokly-cloud` says: the chips
- * of the composer and of the log will come in `viewer/agent/attachments.tsx`,
- * and the larger view of a picture in `viewer/agent/attachment-view.tsx`.
- * Until then the app parity check waits for them.
+ * The drawings of a message's context and files: `viewer/agent/context.tsx`
+ * and `viewer/agent/attachments.tsx` draw the chips of the composer and of
+ * the log, with the words of `viewer/agent/copy.ts`, which answers for them,
+ * as for the panel and the dialog.
  */
-const attachments = {
-  region: "agent",
-  pending: "viewer/agent/attachments.tsx",
-} as const;
-const dialogAttachments = {
-  region: "dialog",
-  pending: "viewer/agent/attachments.tsx",
-} as const;
-/**
- * The drawings of a message's context: `viewer/agent/context.tsx` draws the
- * chip of the composer and of the log, with the words of
- * `viewer/agent/copy.ts`, which answers for them, as for the panel and the
- * dialog.
- */
+const attachments = panel;
+const dialogAttachments = dialog;
 const context = panel;
 const dialogContext = dialog;
+/**
+ * The larger view of a picture, whose name and size come from the file: the
+ * panel's frame writes its Close.
+ */
 const pictureView = {
   region: "dialog",
-  pending: "viewer/agent/attachment-view.tsx",
+  files: ["viewer/panel.tsx"],
 } as const;
 
 /**

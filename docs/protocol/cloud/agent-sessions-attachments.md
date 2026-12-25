@@ -1,7 +1,5 @@
 # Agent Sessions: Attachments
 
-Status: Not built yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds this page: the routes and the retention in Milestone 9 (`plans/message-attachments.md#milestone-9-attachment-storage-and-routes`), the attachments of a message in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`), the delivery in Milestone 11 (`plans/message-attachments.md#milestone-11-delivery-to-the-runner`) and Milestone 17 (`plans/message-attachments.md#milestone-17-branch-template-release`), the composer in Milestone 13 (`plans/message-attachments.md#milestone-13-the-composer`), the chips of the log in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`), and the New branch dialog in Milestone 15 (`plans/message-attachments.md#milestone-15-the-new-branch-dialog`).
-
 This is the attachments sub-contract of [Agent sessions](./agent-sessions.md).
 An attachment is a file that the starter of a session attaches to a message.
 This page owns who attaches, the attachments of the composer, the upload route

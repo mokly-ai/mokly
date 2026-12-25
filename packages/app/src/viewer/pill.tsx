@@ -38,7 +38,8 @@ function pillName(reference: string, status: PillStatus): string {
  * pill holds the one quiet Button that fills it, so the pill is the control the reader presses, and
  * the frame gives the Button's name as its tooltip. The Button stands on the
  * muted surface, so the frame scopes the theme whose hover and press washes
- * darken that surface; the frame's own hairline darkens with the hover. While
+ * darken that surface; the frame takes the same washes in its own shape, its
+ * hairline darkens with the hover, and it draws the Button's focus. While
  * nothing names the reference, the pill holds no control: the reference's
  * placeholder, which takes the muted surface itself, so the pill takes the
  * bar's surface.
