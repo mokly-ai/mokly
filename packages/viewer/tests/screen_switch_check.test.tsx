@@ -31,13 +31,17 @@ const isPicture = (element: HTMLIFrameElement) =>
   element.hasAttribute("inert") &&
   element.getAttributeNames().every((name) => !name.startsWith("data-"));
 
-/** A static catalogue on home, whose page has painted. */
-async function checkedShell(t: TestContext) {
+/**
+ * A static catalogue on home, whose page has painted. `onCommit` hears each
+ * commit of the shell.
+ */
+async function checkedShell(t: TestContext, onCommit?: () => void) {
   const { adapter, mounts } = heldAdapter();
   const shell = await renderSwitchShell(t, {
     adapter,
     animationFrames: true,
     staticCatalogue: true,
+    ...(onCommit ? { onCommit } : {}),
   });
   const mountOf = (path: string) => {
     const mount = mounts.findLast(({ url }) => url === desktop(path));
@@ -161,4 +165,27 @@ test("a late link of the old page during a deployment check opens nothing", asyn
   );
   assert.deepEqual(opened, []);
   assert.equal(window.location.pathname, `/view/${EMPTY}/`);
+});
+
+test("each commit from the click until the new page is ready holds the frame's cell, also while only the picture shows during the check", async (t) => {
+  // Whether the desktop cell holds its page from input, at each commit.
+  const commits: { held: boolean; path: string }[] = [];
+  const shell = await checkedShell(t, () =>
+    commits.push({
+      held:
+        document.querySelector(
+          '[data-mokly-stage] figure[data-canvas-frame="desktop"] [data-canvas-held]',
+        ) !== null,
+      path: window.location.pathname,
+    }),
+  );
+  await shell.go(`/view/${EMPTY}/`);
+  assert.equal(shell.frame(), null);
+  await shell.answer({ deploymentId: INSTALLED_DEPLOYMENT });
+  const switched = commits.filter(({ path }) => path.endsWith("/empty/"));
+  assert.equal(switched.length > 0, true);
+  assert.deepEqual(
+    switched.filter(({ held }) => !held),
+    [],
+  );
 });

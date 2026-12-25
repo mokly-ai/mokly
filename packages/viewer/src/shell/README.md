@@ -499,9 +499,10 @@ switch, so that page's session ends at the click, as at a switch with no
 wait, and the frame has no page until the wait ends. A host pick that starts
 during the check waits for the destination's frames, under its claim. A
 detail that only loads holds no frame. `useMountedShellFrame`
-reports a frame's status only for the source whose mount started, so the
-first commit of a switch already holds the frame as `loading`, and no ready
-state, usage or event of the old page counts for the new one. `frame_late.ts` decides when a canvas frame is late, under
+reports a frame's status only for the element whose mount started, by its
+source and its generation, so the first commit of a switch or of a new
+element already holds the frame as `loading`, and no ready state, usage or
+event of the old page counts for the new one. `frame_late.ts` decides when a canvas frame is late, under
 the [late frame rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames):
 `useFrameLate` starts a timer of `LATE_FRAME_DELAY_MS` when the frame's page
 stops being ready or the frame starts to wait, starts it again at each switch
@@ -1283,7 +1284,10 @@ loading or a failed frame, and a frame whose mount a later load ended, until
 a fresh mount applies the state. In every tab, `held` also keeps the page
 of a frame with `onCanvasInput` from input while its status is `loading`:
 until its mount is ready, its document forwards no pinch, and the browser
-would zoom the whole page. A held frame takes no focus, so a frame's
+would zoom the whole page. A canvas frame that waits for its page, such as
+during a deployment check, is held in the same way, also before it has a
+source and while only the picture of its old page shows, because a frame
+without its page takes no input. A held frame takes no focus, so a frame's
 Try again moves focus to the frame once its page takes input, under the
 [recovery focus rule](../../../../docs/protocol/mokly-viewer.md#package-and-props).
 The mount hook's `retry` sets the status to `loading` with the press, so the

@@ -138,9 +138,12 @@ function subscribeToNothing(): () => void {
  * page under the rules above. A frame with `onCanvasInput`, whose document
  * forwards canvas input, is also held in every tab while its `status` is
  * `loading`: until its mount is ready, its document forwards no pinch, so
- * the browser would zoom the whole page. `session` holds the frame's current
- * session. A frame that mounts no document, such as one without a source or
- * a render that mounts nothing, is never held.
+ * the browser would zoom the whole page. A canvas frame that `waiting` for
+ * its page, such as during a deployment check, is held in the same way, with
+ * or without a picture of its old page and before it has a source, because
+ * a frame without its page takes no input. `session` holds the frame's
+ * current session. Any other frame that mounts no document, such as one
+ * without a view or a render that mounts nothing, is never held.
  */
 export function useFrameHold(
   registry: ShellFrameRegistry | undefined,
@@ -149,6 +152,7 @@ export function useFrameHold(
     enabled: boolean;
     onCanvasInput?: unknown;
     source: string | undefined;
+    waiting?: boolean | undefined;
   },
   status: ShellFrameStatus,
 ): boolean {
@@ -160,7 +164,8 @@ export function useFrameHold(
     () => false,
   );
   const canvas = frame.onCanvasInput !== undefined;
-  return inspectHeld || (mounts && canvas && status === "loading");
+  const loads = mounts || (frame.enabled && frame.waiting === true);
+  return inspectHeld || (loads && canvas && status === "loading");
 }
 
 /**

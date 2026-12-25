@@ -85,14 +85,17 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   latestIdentity.current = input.identity;
   latestUsage.current = input.usage;
 
-  // The source whose load `status` reports. Until the mount of a new source
-  // starts, such as at a switch between two screens, the frame reports
-  // `loading`, so no render of the switch counts the old page for the new.
+  // The source and the element whose load `status` reports. Until the mount
+  // of a new source or a new element starts, such as at a switch between two
+  // screens or at a new document key, the frame reports `loading`, so no
+  // render counts the old page for the new element.
   const [statusSource, setStatusSource] = useState(input.source);
+  const [statusGeneration, setStatusGeneration] = useState(input.generation);
 
   useLayoutEffect(() => {
     const element = frameRef.current;
     setStatusSource(input.source);
+    setStatusGeneration(input.generation);
     if (!registry || !input.enabled || !input.source || !element) {
       setStatus(input.source ? "ready" : "unavailable");
       return;
@@ -257,7 +260,11 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   }, [input.identity, input.layout, input.sources, input.usage, registry]);
 
   const shownStatus =
-    statusSource === input.source && !input.waiting ? status : "loading";
+    statusSource === input.source &&
+    statusGeneration === input.generation &&
+    !input.waiting
+      ? status
+      : "loading";
   const held = useFrameHold(registry, active, input, shownStatus);
   // The frame loads again from the press on, so no commit shows the failure.
   const retry = useCallback(() => {

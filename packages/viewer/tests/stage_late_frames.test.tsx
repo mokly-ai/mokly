@@ -16,7 +16,15 @@ import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
 
 import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
-import { HOME, HOME_URL } from "./refresh_publication_fixtures.js";
+import {
+  DOCUMENT_DETAIL_ID,
+  DOCUMENT_KEY,
+  HOME,
+  HOME_URL,
+  homeDetail,
+  homeScreen,
+  publication,
+} from "./refresh_publication_fixtures.js";
 import {
   registerShellDocument,
   renderPublicationShell,
@@ -243,3 +251,37 @@ for (const reply of [600, LATE_FRAME_DELAY_MS + 400])
       lateAt.slice(first).map(() => true),
     );
   });
+
+test("a new element for a new document key of the shown page is late with the note alone, because it shows no page yet", async (t) => {
+  registerShellDocument(t, HOME_URL);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { adapter, mounts } = heldAdapter(true);
+  const shell = await renderPublicationShell(
+    publication(0),
+    [homeDetail(0)],
+    [],
+    new FakeDataSource(true),
+    adapter,
+  );
+  await act(async () => {
+    for (const mount of mounts) mount.resolve();
+    await flush();
+  });
+  const held = mounts.length;
+  await shell.publish(
+    publication(1, (index) => {
+      homeScreen(index).detailId = DOCUMENT_DETAIL_ID;
+    }),
+    homeDetail(1, (detail) => {
+      detail.detailId = DOCUMENT_DETAIL_ID;
+      detail.entries[0]!.views[1]!.documentKey = DOCUMENT_KEY;
+    }),
+  );
+  assert.equal(mounts.length, held + 1);
+  const figure = mounts.at(-1)!.frame.closest("figure")!;
+  await act(async () => {
+    t.mock.timers.tick(LATE_FRAME_DELAY_MS);
+    await flush();
+  });
+  assert.equal(figure.dataset.late, "empty");
+});
