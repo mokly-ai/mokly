@@ -64,6 +64,10 @@
 .mbk-layers-rows {
   width: max-content;
   min-width: 100%;
+}
+
+/* The interactive tree is no list, so PlainList does not draw it. */
+.mbk-layers-rows:where([role="tree"]) {
   margin: 0;
   padding: 0;
   list-style: none;
