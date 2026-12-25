@@ -47,8 +47,9 @@ key.
   [key hint](./mokly-shell-key-sheet.md#key-hints) and in its
   `aria-keyshortcuts`. The viewer does not open the tab itself: `run` does,
   so a host that controls `panelTab` keeps that control. The key acts only
-  while the right panel offers the named tab. Elsewhere, the key keeps its
-  default action.
+  while the right panel offers the named tab. Elsewhere, a later host key
+  that the same keydown matches can act. Without one, the key keeps its default
+  action.
 - The viewer reads the newest list at each keydown, so a change of the list
   takes effect at once.
 

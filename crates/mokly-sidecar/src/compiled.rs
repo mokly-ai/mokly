@@ -29,6 +29,13 @@ pub enum PhysicalInput {
         /// Complete entries ordered by their UTF-8 names.
         entries: Vec<PhysicalEntry>,
     },
+    /// The entries of a passed directory that esbuild can take for a part of a used path,
+    /// because it compares names without letter case.
+    Spellings {
+        /// The used entries and each other spelling of them, in filesystem order for each name.
+        /// Empty for a directory that cannot be listed.
+        entries: Vec<PhysicalEntry>,
+    },
     /// The canonical target of a lexical link in a candidate path.
     Link {
         /// The canonical filesystem target of the lexical link.
@@ -44,8 +51,10 @@ pub enum PhysicalEntryKind {
     File,
     /// A directory.
     Directory,
-    /// A symbolic link or directory junction.
+    /// A symbolic link that reaches no directory.
     Link,
+    /// A symbolic link or junction that reaches a directory.
+    DirectoryLink,
     /// An entry which cannot supply a module.
     Other,
 }
@@ -55,9 +64,9 @@ pub enum PhysicalEntryKind {
 pub struct PhysicalEntry {
     /// The member's exact filesystem name.
     pub name: String,
-    /// Its filesystem kind without following links.
+    /// Its filesystem kind, which says for a link whether it reaches a directory.
     pub kind: PhysicalEntryKind,
-    /// The canonical target for a link, absent for other kinds.
+    /// The canonical target for a link, absent for other kinds and for a link without one.
     pub target: Option<String>,
 }
 
