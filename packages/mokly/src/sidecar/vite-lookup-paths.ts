@@ -188,7 +188,9 @@ export function recordVitePublicFile(
     path.posix.normalize(name) !== name
   )
     return false;
-  return recordLookupPlace(paths, path.join(publicDir, name));
+  const file = recordLookupPlace(paths, path.join(publicDir, name));
+  // A disk without case can find a file that the list names in another case.
+  return !!file?.endsWith(path.normalize(name));
 }
 
 /** Record where a nearer copy of the package `target` can win its next lookup. */

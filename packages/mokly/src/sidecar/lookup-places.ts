@@ -26,28 +26,30 @@ export function lookupPlace(
 
 /**
  * Record a place where a file wins the next lookup, although this lookup chose
- * another file. Return whether a file is there. A place that a request cannot
- * read or report is no input and fails nothing.
+ * another file. Return the real path of the file that is there. A folder is no
+ * file, so its place is absent. A place that a request cannot read or report is
+ * no input and fails nothing.
  */
-export function recordLookupPlace(paths: ModulePaths, file: string): boolean {
+export function recordLookupPlace(
+  paths: ModulePaths,
+  file: string,
+): string | undefined {
   const place = lookupPlace(paths, file);
-  if (!place) return false;
-  if (place.missing) {
-    paths.lookups.vacancy(place.file);
-    return false;
+  if (!place) return;
+  if (!place.missing && !paths.lookups.files.has(file))
+    try {
+      const stat = fs.statSync(place.file);
+      if (stat.isDirectory()) place.missing = true;
+      else if (stat.isFile()) fs.accessSync(place.file, fs.constants.R_OK);
+      else return;
+    } catch {
+      return;
+    }
+  if (!place.missing) {
+    paths.lookups.file(file);
+    return place.file;
   }
-  if (!paths.lookups.files.has(file) && !readable(place.file)) return false;
-  paths.lookups.file(file);
-  return true;
-}
-
-function readable(file: string): boolean {
-  try {
-    fs.accessSync(file, fs.constants.R_OK);
-    return fs.statSync(file).isFile();
-  } catch {
-    return false;
-  }
+  paths.lookups.vacancy(place.file);
 }
 
 /** One request reads each folder one time, and nothing below an absent folder. */

@@ -55,6 +55,26 @@ for (const compiler of ["mokly", "vite"])
       });
     });
 
+test("Serve publishes an install behind a copy that esbuild passes", async (context) => {
+  const root = await consumer(context, {
+    "mokly.config.json": stylesheetConfig([], { compiler: "mokly" }),
+    "src/card.mockup.tsx": card,
+    ...value,
+    ...layouts["a package with an entry outside its folder"],
+    "src/parts/deep/node_modules/script/package.json":
+      '{"name":"script","main":"./absent.js"}',
+    ...script("staged", "middle"),
+  });
+  await withSetupWatch(context, root, async ({ reach }) => {
+    await reach("card/index.mobile.html", /<p>far<\/p>/u);
+    await fs.rename(
+      path.join(root, "staged"),
+      path.join(root, "src/parts/node_modules"),
+    );
+    await reach("card/index.mobile.html", /<p>middle<\/p>/u);
+  });
+});
+
 test("Serve publishes a nearer install that lands while Vite compiles", async (context) => {
   const root = await consumer(context, {
     "mokly.config.json": stylesheetConfig([]),
@@ -69,11 +89,9 @@ export default { ssr: { noExternal: true }, plugins: [{ name: "installer", load(
     ...script("src/node_modules", "far"),
     ...script("staged/near", "near"),
   });
-  await withSetupWatch(context, root, async ({ publish, read, write }) => {
-    const page = () => read("card/index.mobile.html");
-    assert.match(await page(), /<p>first<\/p>/u);
-    await publish(() => write("src/card.mockup.tsx", card));
-    if (/<p>far<\/p>/u.test(await page())) await publish(async () => {});
-    assert.match(await page(), /<p>near<\/p>/u);
+  await withSetupWatch(context, root, async ({ reach, write }) => {
+    await reach("card/index.mobile.html", /<p>first<\/p>/u);
+    await write("src/card.mockup.tsx", card);
+    await reach("card/index.mobile.html", /<p>near<\/p>/u);
   });
 });

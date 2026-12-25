@@ -168,7 +168,6 @@ export async function bundleRecipe(
         compiled.metafile!,
         paths,
         path.resolve(params.sourceRoot, params.configurationDirectory),
-        peers,
       );
       return resolutionInputs(
         paths,

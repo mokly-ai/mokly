@@ -13,10 +13,10 @@ import { namedPackage } from "./specifier.js";
 /**
  * Record where a nearer copy of a package can win the next lookup of `target`
  * from `directory`: its `package.json` in each `node_modules` folder up to the
- * folder that supplied `chosen`. A package can name an entry outside its folder,
- * so without such a folder, the first folder with the package supplied it. With
- * no installed package, something else than the package search supplied the file,
- * so only `unplaced` records the folders.
+ * folder that supplied `chosen`. A package can name an entry outside its folder.
+ * Then no folder shows where the search stopped, so each folder counts. When no
+ * folder has the package, something else than the package search supplied the
+ * file, so only `unplaced` records the folders.
  */
 export function recordNearerPackages(
   paths: ModulePaths,
@@ -27,40 +27,30 @@ export function recordNearerPackages(
 ): void {
   const name = namedPackage(target);
   if (!name) return;
-  const vacant = new Set<string>();
+  const vacancies: string[] = [];
   const manifests: string[] = [];
-  let installed: number | undefined;
+  let searched = unplaced;
   for (const folder of packageDirectories(paths, name, directory)) {
     const place = lookupPlace(paths, folder);
     if (!place) continue;
-    const manifest = path.join(
-      place.missing ? place.file : folder,
-      "package.json",
-    );
-    manifests.push(manifest);
     if (place.missing) {
-      vacant.add(manifest);
+      vacancies.push(path.join(place.file, "package.json"));
       continue;
     }
-    if (chosen && (inside(place.file, chosen) || inside(folder, chosen))) {
-      installed = manifests.length;
-      break;
-    }
-    if (!unplaced && lookupPlace(paths, manifest)?.missing === false)
-      installed ??= manifests.length;
+    searched = true;
+    manifests.push(path.join(folder, "package.json"));
+    if (chosen && (inside(place.file, chosen) || inside(folder, chosen))) break;
   }
-  const nearer = installed ?? (unplaced ? manifests.length : 0);
-  for (const manifest of manifests.slice(0, nearer))
-    if (vacant.has(manifest)) paths.lookups.vacancy(manifest);
-    else recordLookupPlace(paths, manifest);
+  if (!searched) return;
+  for (const manifest of vacancies) paths.lookups.vacancy(manifest);
+  for (const manifest of manifests) recordLookupPlace(paths, manifest);
 }
 
-/** Record the nearer places of each package import and each peer of an esbuild bundle. */
+/** Record the nearer places of each package import of an esbuild bundle. */
 export async function recordBundlePackages(
   metafile: Metafile,
   paths: ModulePaths,
   configuration: string,
-  peers: Readonly<Record<string, string | null>>,
 ): Promise<void> {
   const aliases = Object.entries(paths.settings.aliases).sort(
     ([a], [b]) => b.length - a.length,
@@ -78,6 +68,4 @@ export async function recordBundlePackages(
         selection.file,
       );
   }
-  for (const [name, file] of Object.entries(peers))
-    if (file) recordNearerPackages(paths, name, configuration, file);
 }

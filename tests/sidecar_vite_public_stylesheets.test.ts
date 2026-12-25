@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
+import test from "node:test";
 
 import { testViteVersions } from "./fixtures/vite/support.js";
 import { lookupFixture } from "./fixtures/vite_lookups.js";
@@ -114,12 +116,16 @@ testViteVersions(
     );
     await fixture.write("public/assets/folder/keep.txt", "");
     await fixture.write("assets/folder.css", ".folder { color: navy }");
+    await fixture.write("assets/CASE.css", ".case { color: olive }");
+    await fixture.write("public/assets/case.css", ".public { color: maroon }");
     await fixture.write(
       first,
-      '@import "/assets//colors.css"; @import "/assets/folder";',
+      '@import "/assets//colors.css"; @import "/assets/folder"; @import "/assets/CASE.css";',
     );
     for (const request of ["first", "kept"]) {
-      const { text } = await fixture.transform(first);
+      const { text, metadataInputs } = await fixture.transform(first);
+      assert.equal(metadataInputs["public/assets/folder"], null, request);
+      assert.match(text, /color: olive/u, request);
       assert.match(text, /color: teal/u, request);
       assert.match(text, /color: navy/u, request);
     }
@@ -145,6 +151,28 @@ testViteVersions(
     const result = await fixture.transform(first);
     assert.match(result.text, /color: teal/u);
     assert.equal(result.metadataInputs["public/colors.css"], null);
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+test(
+  "an unreadable object at an absent public path fails no later bundle",
+  { skip: process.platform === "win32" },
+  async (context) => {
+    const fixture = await lookupFixture(context, "vite");
+    const page = "src/review.mockup.ts";
+    await fixture.write("colors.css", ".source { color: teal }");
+    await fixture.write("src/value.css", '@import "/colors.css";');
+    await fixture.write(
+      page,
+      reviewPage("css", 'import css from "./value.css?inline";'),
+    );
+    await fixture.compile();
+    await fs.mkdir(path.join(fixture.root, "public"));
+    execFileSync("mkfifo", [path.join(fixture.root, "public/colors.css")]);
+    await fixture.write(page, reviewPage('"no stylesheet"'));
+    const { html } = await fixture.render(await fixture.compile());
+    assert.match(html, /no stylesheet/u);
     await fixture.sidecar.call("shutdown");
   },
 );

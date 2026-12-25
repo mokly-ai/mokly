@@ -677,7 +677,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   nearer copy of a package can win its next lookup. `recordNearerPackages` adds
   the manifest candidate of the package in each `node_modules` folder up to the
   folder that supplied the selected file. `recordBundlePackages` calls it for
-  each package import and each peer of an esbuild bundle. The Vite lookups call
+  each package import of an esbuild bundle. The Vite lookups call
   it for each import. [`src/sidecar/lookup-places.ts`](./lookup-places.ts) holds
   `recordLookupPlace`, which records one such place. An absent place goes to
   `LookupRecord.vacancies`, which keeps it absent for the request without a

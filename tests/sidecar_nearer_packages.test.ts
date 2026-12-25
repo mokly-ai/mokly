@@ -24,25 +24,24 @@ function manifests({ compiled }: BundleResult, name: string) {
     .sort();
 }
 
-test("a bundle records the nearer places of its imports and its peers", async (context) => {
+test("a bundle records the nearer places of its imports", async (context) => {
   const root = await nativeRoot(context);
-  for (const name of ["shared", "@emotion/cache"]) {
+  for (const name of ["shared", "@scope/shared"]) {
     const folder = path.join(root, "middle/node_modules", name);
     await write(path.join(folder, "package.json"), JSON.stringify({ name }));
     await write(path.join(folder, "index.js"), "module.exports = 1;");
   }
   await write(
     path.join(root, "middle/near/entry.mjs"),
-    'export { default } from "shared";',
+    'import "@scope/shared"; export { default } from "shared";',
   );
   const sidecar = startSidecar(context);
   await sidecar.call("hello");
   const result = await sidecar.call<BundleResult>("bundle", {
     ...nativeParams(root),
     entryFiles: ["middle/near/entry.mjs"],
-    configurationDirectory: "middle/near",
   });
-  for (const name of ["shared", "@emotion/cache"])
+  for (const name of ["shared", "@scope/shared"])
     assert.deepEqual(manifests(result, name), [
       [`middle/near/node_modules/${name}/package.json`, "absent"],
       [`middle/node_modules/${name}/package.json`, "present"],
@@ -91,6 +90,7 @@ test("a nearer manifest that is no file fails no bundle", async (context) => {
     entryFiles: ["near/entry.mjs"],
   });
   assert.deepEqual(manifests(result, "shared"), [
+    ["near/node_modules/shared/package.json", "absent"],
     ["node_modules/shared/package.json", "present"],
   ]);
   await sidecar.call("shutdown");
