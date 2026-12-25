@@ -487,9 +487,12 @@ unavailable state with retry, which `@mokly/ui/preview-state` draws. The
 catalogue checks its deployment before a screen uses a family file that
 arrived with another entry, and the `replaced` delivery holds them too.
 `framesWait` names both: `useLoadSource` of `frame_source_hook.ts` then starts
-no new load, a frame keeps the page that it loads or shows, with that page's
-identity and usage, and a frame with no page yet has no `<iframe>` until the
-wait ends. A detail that only loads holds no frame. `useMountedShellFrame`
+no new load. A frame keeps the page of the same entry that it loads or shows,
+with that page's identity and usage. It drops a page of another entry at the
+switch, so that page's session ends at the click, as at a switch with no
+wait, and the frame has no page until the wait ends. A host pick that starts
+during the check waits for the destination's frames, under its claim. A
+detail that only loads holds no frame. `useMountedShellFrame`
 reports a frame's status only for the source whose mount started, so the
 first commit of a switch already holds the frame as `loading`, and no ready
 state, usage or event of the old page counts for the new one. `frame_late.ts` decides when a canvas frame is late, under
@@ -526,7 +529,8 @@ when a frame's `documentKey` changes from one key to another at the same
 source, so a publication reloads only the frames whose document changed, and
 the first key, which the detail brings to a mounted frame, reloads nothing.
 It also advances at a switch between two screens, when the frame's `page`,
-the screen whose page it loads, changes and so does its source. The new
+the screen whose page it loads, changes while the frame has an element, also
+during a deployment check, when the next source is not known yet. The new
 element then loads the new page behind the old one, under the
 [loading rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames).
 `useFramePicture` of `frame_picture.ts` keeps the old element as a picture,

@@ -26,6 +26,9 @@ import {
 
 export { RICH_INSTANCE as INSTANCE } from "./reader_unknown_fixtures.js";
 
+/** The deployment of the catalogue that `staticCatalogue` checks. */
+export const INSTALLED_DEPLOYMENT = "a".repeat(64);
+
 /** The fixture details, with home's ready usage also on its Empty variant. */
 function switchDetails(): DetailPair[] {
   return richDetails().map((file): DetailPair => {
@@ -110,7 +113,9 @@ function heldAnimationFrames(t: TestContext) {
  * in place of the recording adapter. `fakeTimers` puts `setTimeout` on the
  * test's mock timers before the shell renders. `animationFrames` holds the
  * window's animation frames until `frame()` runs them. `onCommit` hears each
- * commit of the shell, before its effects run.
+ * commit of the shell, before its effects run. `staticCatalogue` gives the
+ * catalogue a deployment that the shell checks, as a static catalogue does,
+ * and the test answers each check through `source`.
  */
 export async function renderSwitchShell(
   t: TestContext,
@@ -121,6 +126,7 @@ export async function renderSwitchShell(
     fakeTimers = false,
     onCommit,
     path = HOME,
+    staticCatalogue = false,
   }: {
     adapter?: FrameAdapter;
     animationFrames?: boolean;
@@ -128,6 +134,7 @@ export async function renderSwitchShell(
     fakeTimers?: boolean;
     onCommit?: () => void;
     path?: string;
+    staticCatalogue?: boolean;
   } = {},
 ) {
   registerShellDocument(t, `/view/${path}/?viewport=desktop`);
@@ -135,12 +142,16 @@ export async function renderSwitchShell(
   const runFrames = animationFrames ? heldAnimationFrames(t) : () => {};
   const index = indexFixture((raw) => {
     if (!comparisons) raw.comparisonUrl = null;
+    if (staticCatalogue) raw.deploymentId = INSTALLED_DEPLOYMENT;
   });
+  const source = staticCatalogue
+    ? new FakeDataSource(false, true)
+    : new FakeDataSource(true);
   const { view, mounts } = await renderPublicationShell(
     index,
     switchDetails(),
     [],
-    new FakeDataSource(true),
+    source,
     adapter,
     onCommit,
   );
@@ -153,6 +164,7 @@ export async function renderSwitchShell(
   return {
     container,
     mounts,
+    source,
     /** The iframe element of the stage's frame at `viewport`. */
     frame: (viewport: "desktop" | "mobile" = "desktop") =>
       container.querySelector<HTMLIFrameElement>(

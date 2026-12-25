@@ -30,10 +30,13 @@ import {
   decodedDetailFixtures,
   rawIndexFixture,
 } from "./catalogue_reader_fixture.js";
+import { checkedIndex, INDEX_URL } from "./checked_index_fixture.js";
 import { flush } from "./data_fakes.js";
 import { fixtureDetailFiles } from "./detail_file_fixture.js";
 import { entryInstanceKey, expectedPropsKey } from "./expected_keys.js";
 import { elementMount, layers, readyUsage } from "./frame_elements_fixture.js";
+
+export { EMPTY, INSTALLED_DEPLOYMENT } from "./checked_index_fixture.js";
 
 export const screenPath = "product/browse/home";
 const component = {
@@ -108,6 +111,7 @@ export async function elementHost(
     viewport = "desktop",
     onStageViewChange,
     detailGate,
+    checked = false,
   }: {
     page?: { usage: MountedUsage; list: ElementLayers };
     mounted?: MountedFrame;
@@ -117,6 +121,13 @@ export async function elementHost(
     onStageViewChange?: (event: StageViewEvent) => void;
     /** Holds each detail until it settles. */
     detailGate?: Promise<void>;
+    /**
+     * Load the index from a URL, so the viewer checks the deployment before
+     * a screen loads a family file that arrived with another entry. The
+     * test answers each check through `checks`. The home screen's Empty
+     * variant then holds the home screen's usage too.
+     */
+    checked?: boolean;
   } = {},
 ) {
   let unmount = () => {};
@@ -125,8 +136,13 @@ export async function elementHost(
   fakeLayout(t);
   const index = rawIndexFixture();
   const decoded = decodedDetailFixtures();
-  const home = decoded.current[screenPath]!;
-  home.views = home.views.map((view) => ({ ...view, usage: page.usage }));
+  for (const path of checked
+    ? [screenPath, `${screenPath}/empty`]
+    : [screenPath]) {
+    const entry = decoded.current[path]!;
+    entry.views = entry.views.map((view) => ({ ...view, usage: page.usage }));
+  }
+  const checks = checked ? checkedIndex(t, index) : [];
   // The family files of the edited details, by parent path.
   const details = new Map(
     fixtureDetailFiles(index, decoded)
@@ -159,11 +175,10 @@ export async function elementHost(
     detailGate ? detailGate.then(() => details.get(path)!) : details.get(path)!;
   const viewer = (markers?: readonly ViewerMarker[], listens = false) => (
     <MoklyViewer
-      baseUrl={ORIGIN}
+      {...(checked ? { index: INDEX_URL } : { baseUrl: ORIGIN, index })}
       defaultSelection={{ screenPath, viewport: "mobile" }}
       detail={detail}
       frameAdapter={adapter}
-      index={index}
       onError={(error) => errors.push(error)}
       onMarkerChange={(states) => markerStates.push(states)}
       onPickEnd={(end) => picks.push(end)}
@@ -182,6 +197,8 @@ export async function elementHost(
   const rendered = render(viewer());
   unmount = rendered.unmount;
   await act(flush);
+  // A checked viewer reads its index first.
+  if (checked) await rendered.findByRole("tab", { name: "Changes" });
   fireEvent.click(rendered.getByRole("tab", { name: "Changes" }));
   act(() => ref.current?.select({ viewport }));
   await act(flush);
@@ -195,6 +212,7 @@ export async function elementHost(
     "true",
   );
   return {
+    checks,
     clicked,
     element,
     mobileElement,

@@ -23,7 +23,7 @@ for (const { name, reply, document, replacements } of [
   {
     name: "a different deployment replaces the route before Empty mounts",
     reply: { schemaVersion: 1, deploymentId: "1".repeat(64) },
-    document: homeDocument,
+    document: null,
     replacements: 1,
   },
   {
@@ -74,21 +74,25 @@ for (const { name, reply, document, replacements } of [
       fireEvent.click(variant);
       await flush();
     });
-    // The section shows at once, and its frames keep the old page in their
-    // one element while they wait for the check.
-    const elements = () =>
-      view.container.querySelectorAll(
+    // The section shows at once. From the click on, each frame shows its old
+    // page as a picture only, and it loads no page while it waits for the
+    // check.
+    const elements = () => [
+      ...view.container.querySelectorAll(
         '[data-mokly-stage] figure[data-canvas-frame="desktop"] iframe',
-      ).length;
+      ),
+    ];
+    const picture = () =>
+      elements()[0] === home && home.getAttribute("aria-hidden") === "true";
     assert.deepEqual(
       {
         checks: source.deployments.length,
-        elements: elements(),
+        elements: elements().length,
         frames: frames(),
-        kept: preview() === home,
-        shown: shown(),
+        picture: picture(),
+        shown: preview(),
       },
-      { checks: 1, elements: 1, frames: 2, kept: true, shown: homeDocument },
+      { checks: 1, elements: 1, frames: 2, picture: true, shown: null },
     );
 
     await act(async () => {
@@ -98,14 +102,16 @@ for (const { name, reply, document, replacements } of [
       await flush();
     });
     // A replaced catalogue keeps the section, and its frames keep the old
-    // page. Otherwise a new element loads the new page, and the old page
-    // stays over it as a picture until the new page paints.
-    assert.equal(preview() === home, document === homeDocument);
-    if (document !== homeDocument)
+    // page as the picture, with no page. Otherwise a new element loads the
+    // new page, and the old page stays over it as a picture until the new
+    // page paints.
+    if (document === null) assert.equal(picture(), true);
+    else
       assert.equal(
         !home.isConnected || home.getAttribute("aria-hidden") === "true",
         true,
       );
+    assert.equal(preview() === home, false);
     assert.equal(shown(), document);
     assert.equal(frames(), 2);
     assert.equal(source.deploymentChanges, replacements);

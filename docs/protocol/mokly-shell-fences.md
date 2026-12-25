@@ -24,8 +24,9 @@ with each detail request of that navigation, and before it opens a comparison or
 a removed entry. It requests the file again on each change of the shown views or
 the mode of an open comparison, once for each change and not for each row. It
 also requests the file on the first in-shell navigation to a screen whose family
-file arrived with another entry. The frames of that screen show only their
-old pages during the check, and they load the new pages after it. An embedded
+file arrived with another entry. During the check, the frames of that screen
+show their old pages only as pictures, and they load the new pages after it.
+An embedded
 viewer makes this request only when it fetched the index from a URL. Each check
 uses the catalogue origin root. An unreadable or missing file changes nothing.
 

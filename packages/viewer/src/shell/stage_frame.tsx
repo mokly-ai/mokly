@@ -85,8 +85,9 @@ export interface ViewFrameInput {
  * only the entry's path, the view's viewport and scheme, and the fragment,
  * so the frame mounts while the entry's detail loads, and the detail then
  * adds its usage to the mounted frame. While the route's delivery holds the
- * frames, the frame starts no new load, and a frame with no page yet is
- * `waiting`, with no `source`.
+ * frames, the frame starts no new load. A frame with no page of the entry,
+ * also one whose page of another entry the switch dropped, is `waiting`,
+ * with no `source`.
  */
 export function useViewFrame(input: ViewFrameInput) {
   const store = useShellStore();
@@ -111,7 +112,7 @@ export function useViewFrame(input: ViewFrameInput) {
     [entry.path, preview, view, stepIndex, variantPath, viewport],
   );
   // While the route's delivery holds the frames, the frame keeps its
-  // document with that document's identity and usage.
+  // document of the same entry with that document's identity and usage.
   const load = useLoadSource(
     {
       documentKey: stageDocumentKey(view, preview),
