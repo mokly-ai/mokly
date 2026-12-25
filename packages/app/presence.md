@@ -113,6 +113,9 @@ the viewer shows no people to them.
   grace, which tells the presence when its last holder lets it go.
   `use-presence.ts` holds the hooks of a page, and `page.tsx` the presence
   of a page that shows no publication.
+- `src/viewer/shown-commit.ts` — `shownCommit`, the reference and the commit
+  of the screens that the stage shows, which presence and comments take as
+  their scope, and `startingCommit`, those of a view sandbox that starts.
 - `src/screens/viewer/presence.tsx` — `useViewerPresence`: the viewer page's
   place, how it opens a person's place, the bar's people with the menu that
   is open, and that menu as the panel's bottom sheet on a touch viewport.
@@ -141,10 +144,11 @@ view that it sets, with whether it asked for the view's frame.
 page without a viewer keeps the reader present, that a reader without member
 access takes no part, and that leaving the pages ends Follow.
 `scope-open.test.ts` checks, on the viewer page, that Go to opens the same
-screens in place and that Follow keeps going while a view sandbox starts. `src/_tests_/data/live-presence.test.ts`
-checks the live client's part, `src/_tests_/api/live-messages.test.ts` the
-parser, and `src/_tests_/viewer/presence-bar.test.ts` the bar's people as
-Node draws them. `src/_tests_/viewer/bar-menus.ts` draws the people and the
+screens in place and that Follow keeps going while a view sandbox starts.
+`src/_tests_/data/live-presence.test.ts` checks the live client's part,
+`src/_tests_/api/live-messages.test.ts` the parser, and
+`src/_tests_/viewer/presence-bar.test.ts` the bar's people as Node draws
+them. `src/_tests_/viewer/bar-menus.ts` draws the people and the
 account menu over the bar's one open menu in a DOM, where
 `presence-stack.test.ts` checks their menus and focus, and
 `bar-menus.test.ts` the hand-over between two menus. The browser specs

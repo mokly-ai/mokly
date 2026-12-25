@@ -39,12 +39,12 @@ The reader's other tabs are participants with the reader's `user`.
 
 Each kind carries one field with the name of the kind, an object or null.
 
-| Kind        | The object                                                                 | Null                         | Kept | Coalesce key |
-| ----------- | -------------------------------------------------------------------------- | ---------------------------- | ---- | ------------ |
-| `location`  | `branch`, `pullRequest`, `commit`, `screenPath`, `viewport`, `colorScheme` | The page shows no screens    | Yes  | None         |
-| `cursor`    | `frame`, `x`, `y`, `dx`, `dy`                                              | The pointer is off the stage | No   | `cursor`     |
-| `view`      | `zoom`, `frame`, `x`, `y`                                                  | The canvas holds no section  | Yes  | `view`       |
-| `selection` | `frame`, and `key` for an instance                                         | Nothing is selected          | Yes  | None         |
+| Kind        | The object                                                                 | Null                                                                                       | Kept | Coalesce key |
+| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---- | ------------ |
+| `location`  | `branch`, `pullRequest`, `commit`, `screenPath`, `viewport`, `colorScheme` | The page shows no screens, or the live screens of a view sandbox whose commit is not known | Yes  | None         |
+| `cursor`    | `frame`, `x`, `y`, `dx`, `dy`                                              | The pointer is off the stage                                                               | No   | `cursor`     |
+| `view`      | `zoom`, `frame`, `x`, `y`                                                  | The canvas holds no section                                                                | Yes  | `view`       |
+| `selection` | `frame`, and `key` for an instance                                         | Nothing is selected                                                                        | Yes  | None         |
 
 The objects of `cursor`, `view` and `selection` follow the viewer's
 [stage pointer](../mokly-viewer-presence.md#stage-pointer),
