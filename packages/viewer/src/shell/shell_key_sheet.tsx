@@ -108,15 +108,15 @@ export function ShellKeysProvider({
   );
   // A new list goes to every frame, so equal names keep the list.
   const frameList = useRef<readonly string[]>([]);
-  frameList.current = keepEqualJson(
+  const frameKeys = keepEqualJson(
     frameList.current,
     shellFrameKeys(commands, singleKeys, hostTabs),
   );
-  const frameKeys = frameList.current;
   const [sheetOpen, setSheetOpen] = useState(false);
   const platform = useKeyPlatform();
   const keyState = useShellRoot()?.elements.keyState;
   useLayoutEffect(() => {
+    frameList.current = frameKeys;
     if (!keyState) return;
     keyState.commands = commands;
     keyState.frameKeys = frameKeys;
