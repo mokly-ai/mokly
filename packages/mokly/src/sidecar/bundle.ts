@@ -17,7 +17,7 @@ import { startCapture } from "./bundle-capture.js";
 import type { BundleCaptureState } from "./bundle-capture.js";
 import { entryModule } from "./bundle-entry.js";
 import { bundleDetail } from "./bundle-errors.js";
-import type { VirtualOrigin } from "./bundle-errors.js";
+import type { BundleSources } from "./bundle-errors.js";
 import type { BundleExports, EvaluatedGraph } from "./bundle-exports.js";
 import { bundleOptions } from "./bundle-options.js";
 import { bundleRecipe } from "./bundle-recipe.js";
@@ -169,14 +169,17 @@ async function bundleAttempt(
   capture: BundleCaptureState,
   completePlan = false,
 ): Promise<Bundled | NativeOutcome> {
-  const virtualOrigins = new Map<string, VirtualOrigin>();
-  let sources: ModulePaths | undefined;
+  const known: BundleSources = {
+    origins: new Map(),
+    edits: new Map(),
+    reads: capture.reads,
+  };
   try {
     if (!capture.evidence) await capture.durability?.prepare(params);
     const runtimeKey = `mokly:runtime:${randomBytes(24).toString("hex")}`;
     params = { ...params, sourceRoot: await fs.realpath(params.sourceRoot) };
     const paths = await ModulePaths.create(params);
-    sources = paths;
+    known.sources = paths;
     if (capture.mode === "full" && !capture.evidence) {
       const evidence = new ResolutionEvidence(
         params,
@@ -193,16 +196,12 @@ async function bundleAttempt(
         paths,
         capture.started,
       );
-    const require = await consumerRequire(
-      params,
-      paths,
-      (capture.mains ??= new Map()),
-    );
     const inputs = {
+      edits: known.edits,
       files: new Map<string, Uint8Array>(),
       cssModules: new Set<string>(),
       states: capture.states,
-      virtualOrigins,
+      virtualOrigins: known.origins,
     };
     const { contents, inputPaths, previews, previewProbe } = await entryModule(
       params,
@@ -225,6 +224,12 @@ async function bundleAttempt(
       bundleAttempt(params, compile, measurements, resolution, capture, true);
     const nativeRelatives =
       capture.mode === "serveEdit" && resolution.mode === "native";
+    const require = await consumerRequire(
+      params,
+      paths,
+      (capture.mains ??= new Map()),
+      [evidence, editImports].flatMap((observer) => observer?.plugin ?? []),
+    );
     const options = bundleOptions({
       params,
       paths,
@@ -288,7 +293,7 @@ async function bundleAttempt(
   } catch (error) {
     throw new SidecarError(
       "bundle-failed",
-      bundleDetail(error, params.sourceRoot, virtualOrigins, sources),
+      bundleDetail(error, params.sourceRoot, known),
     );
   }
 }

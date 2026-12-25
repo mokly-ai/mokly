@@ -118,6 +118,8 @@ export function restore(
 
 /** What one request adds to the reply beside the retained compilation. */
 export interface ReplyExtras {
+  /** Whether the request answers from an earlier compile. */
+  reused: boolean;
   /** Only a new compile has a plan. */
   plan?: ResolutionPlan | undefined;
   readStates?: Record<string, string> | undefined;
@@ -125,7 +127,7 @@ export interface ReplyExtras {
 
 export function bundleResult(
   generation: Generation,
-  { plan, readStates }: ReplyExtras = {},
+  { plan, readStates, reused }: ReplyExtras,
   encoding?: Map<object, string>,
   checkSize = checkRecipeSize,
 ): BundleResult {
@@ -137,6 +139,7 @@ export function bundleResult(
       generation.compiled.unmappedDependencyDirectories ?? [],
     modules: generation.modules,
     compiled: generation.compiled,
+    reused,
   };
   checkSize(generation.params, result, undefined, encoding);
   return result;

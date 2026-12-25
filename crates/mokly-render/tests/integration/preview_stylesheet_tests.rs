@@ -57,10 +57,11 @@ fn a_preview_stylesheet_edit_moves_only_its_stories_and_watches_nested_css() {
         let generation = fixture.generation(fixture.prepare().unwrap());
         assert!(
             generation
-                .stylesheet_resolution_files()
+                .stylesheet_resolution()
+                .files
                 .contains(".storybook/tokens.css"),
             "Vite={vite}: {:?}",
-            generation.stylesheet_resolution_files()
+            generation.stylesheet_resolution().files
         );
         let before = keys(&fixture);
         fixture.write(".storybook/tokens.css", ".label {color: maroon}");

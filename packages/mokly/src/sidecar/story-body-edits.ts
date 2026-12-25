@@ -1,4 +1,5 @@
-interface Edit {
+/** A replacement in the authored source. Its text holds no line break. */
+export interface Edit {
   start: number;
   end: number;
   text: string;
@@ -13,6 +14,39 @@ interface Token {
 
 /** Column translations from the compiler's edited input to the authored JSX. */
 export type StorySite = [line: number, compiled: number, authored: number];
+
+/** The edits of one module, in source order, and the code that they give. */
+export interface EditedModule {
+  code: string;
+  edits: readonly Edit[];
+}
+
+/** The authored form of a 0-based column in UTF-8 bytes, on a 1-based compiled line. */
+export function authoredColumn(
+  source: string,
+  edits: readonly Edit[],
+  line: number,
+  column: number,
+): number {
+  const ends = source.matchAll(/\r\n|[\n\r\u2028\u2029]/gu);
+  let from = 0;
+  for (let index = 1; index < line; index++) {
+    const end = ends.next().value;
+    if (end) from = end.index + end[0].length;
+  }
+  const bytes = (start: number, end: number) =>
+    Buffer.byteLength(source.slice(start, end));
+  let shift = 0;
+  for (const { start, end, text } of edits) {
+    if (start < from) continue;
+    const authored = bytes(from, start);
+    if (authored + shift > column) break;
+    const length = Buffer.byteLength(text);
+    if (authored + shift + length > column) return authored;
+    shift += length - bytes(start, end);
+  }
+  return column - shift;
+}
 
 export class StoryBodyEdits {
   private edits: Edit[] = [];
@@ -50,7 +84,7 @@ export class StoryBodyEdits {
     this.edits.push({ start, end, text });
   }
 
-  finish(): { code: string; sites: StorySite[] } {
+  finish(): EditedModule & { sites: StorySite[] } {
     const edits = this.edits.sort(
       (left, right) => left.start - right.start || left.end - right.end,
     );
@@ -89,6 +123,6 @@ export class StoryBodyEdits {
       }
       sites.push([line, site.column + shift + 1, site.column + 1]);
     }
-    return { code: code.join(""), sites };
+    return { code: code.join(""), edits, sites };
   }
 }

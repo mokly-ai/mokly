@@ -170,8 +170,15 @@ commands and the path of the built script.
 - [`content_box.ts`](./content_box.ts) measures the document's content box
   from the body children and the document origin.
 - [`clipping.ts`](./clipping.ts) holds the clipping rules that the same-origin
-  and cross-origin adapters share through the core. The shell also uses these
-  rules to clip the frame to its host ancestors.
+  and cross-origin adapters share through the core, and the paint rule for
+  targets and covers. The shell also uses these rules to clip the frame to its
+  host ancestors.
+- [`containing_blocks.ts`](./containing_blocks.ts) holds the CSS containing-block
+  chain. It decides which ancestors clip a box and which ones scroll to it.
+- [`clip_shapes.ts`](./clip_shapes.ts) gives the bounds of a `clip-path` and of
+  the legacy `clip`. [`reference_boxes.ts`](./reference_boxes.ts) gives the CSS
+  boxes that these shapes and clip margins start from.
+- [`edges.ts`](./edges.ts) holds the viewport rectangle that these files share.
 - [`links.ts`](./links.ts) holds `probeNavigation`, which turns a marked
   link activation into a logical navigation.
 - [`../../scripts/probe-bundle.mjs`](../../scripts/probe-bundle.mjs)

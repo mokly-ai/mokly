@@ -1,8 +1,12 @@
 //! Node package-directory order across authored and virtual dependency roots.
 
-use std::path::Path;
+use std::mem;
+use std::path::{Path, PathBuf};
 
 use crate::resolution::Resolution;
+
+/// Logical names of every selected dependency root after the first one.
+const EXTRA_ROOTS: &str = "node_modules/.mokly-roots/";
 
 pub(crate) fn roots(importer: &str, settings: &Resolution) -> Vec<String> {
     let logical = std::iter::once("node_modules")
@@ -69,4 +73,71 @@ fn push(roots: &mut Vec<String>, root: String) {
     if !roots.contains(&root) {
         roots.push(root);
     }
+}
+
+/// The logical name of a repository path in an authored dependency root.
+pub(crate) fn logical(path: &str, settings: &Resolution) -> String {
+    renamed(
+        path,
+        settings
+            .dependency_aliases
+            .iter()
+            .map(|(authored, logical)| (authored.as_str(), logical.as_str())),
+    )
+}
+
+/// The authored repository path of a logical name, or the name itself in a root that no
+/// repository folder holds.
+pub(crate) fn authored(path: &str, settings: &Resolution) -> String {
+    renamed(
+        path,
+        settings
+            .dependency_aliases
+            .iter()
+            .rev()
+            .map(|(authored, logical)| (logical.as_str(), authored.as_str())),
+    )
+}
+
+fn renamed<'a>(path: &str, names: impl Iterator<Item = (&'a str, &'a str)>) -> String {
+    names
+        .filter_map(|(from, to)| {
+            let rest = path.strip_prefix(from)?;
+            (rest.is_empty() || rest.starts_with('/')).then(|| (from.len(), format!("{to}{rest}")))
+        })
+        .max_by_key(|(length, _)| *length)
+        .map_or_else(|| path.into(), |(_, path)| path)
+}
+
+/// The authored `node_modules` folders that a package lookup from a folder reads, nearest
+/// first. A dependency root outside the repository ends the lookup.
+pub(crate) fn package_folders<'a>(
+    directory: &'a Path,
+    repo_root: &'a Path,
+    settings: &'a Resolution,
+) -> impl Iterator<Item = PathBuf> + 'a {
+    let outside = move |folder: &Path| {
+        settings
+            .dependency_roots
+            .iter()
+            .filter(|root| root.starts_with(EXTRA_ROOTS))
+            .any(|root| folder == repo_root.join(root))
+    };
+    let mut ended = false;
+    directory
+        .ancestors()
+        .take_while(move |folder| folder.starts_with(repo_root))
+        .take_while(move |folder| !mem::replace(&mut ended, outside(folder)))
+        .filter_map(move |folder| {
+            if outside(folder) {
+                Some(folder.into())
+            } else if folder
+                .file_name()
+                .is_some_and(|name| name == "node_modules")
+            {
+                None
+            } else {
+                Some(folder.join("node_modules"))
+            }
+        })
 }

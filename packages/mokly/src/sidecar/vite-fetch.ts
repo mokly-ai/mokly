@@ -18,6 +18,7 @@ import {
   resolveViteJsxSource,
   resolveViteLibrary,
 } from "./vite-module-resolve.js";
+import { keepViteLookups } from "./vite-owner-aliases.js";
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { ViteLookup } from "./vite-resolution.js";
@@ -186,6 +187,8 @@ export function createViteFetch(
         for (const [file, digest] of reports.forModule(environment, result.id))
           if (!reads.includes(file) && !input.pluginInputs.has(file))
             input.pluginInputs.set(file, digest);
+        for (const lookups of reports.lookups(environment, result.id))
+          keepViteLookups(input.paths, lookups);
         if (
           file &&
           physical &&

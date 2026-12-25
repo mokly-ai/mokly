@@ -88,8 +88,7 @@ fn stylesheet_session(
         },
         SessionInput {
             stylesheet_imports: Default::default(),
-            stylesheet_resolution_files: Default::default(),
-            stylesheet_resolution_roots: Default::default(),
+            stylesheet_resolution: Default::default(),
             stylesheet_text,
             directories: Vec::new(),
             matchers: Matchers::new(&config).unwrap(),
@@ -236,6 +235,7 @@ fn prepare_stylesheet(side: &str, css: &'static str, cache: RenderCacheHandle) -
 fn bundle(css: &str) -> Bundle {
     Bundle {
         resolution_files: Default::default(),
+        resolution_directories: Default::default(),
         resolution_roots: Default::default(),
         read_evidence: Default::default(),
         route: ROUTE.into(),

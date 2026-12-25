@@ -17,6 +17,7 @@ import type { MouseEvent, ReactNode, RefObject } from "react";
 import { AttachmentFace } from "../agent-attachment/agent-attachment.js";
 import type { AgentUploadProgress } from "../agent-attachment/agent-attachment.js";
 import { AgentGlyph, filled } from "../agent-shared/agent-shared.js";
+import { PlainList } from "../plain-list/plain-list.js";
 
 export type { AgentUploadProgress } from "../agent-attachment/agent-attachment.js";
 
@@ -132,9 +133,9 @@ export function AgentComposerAttachments({
     if (control.ownerDocument.activeElement === control) next?.focus();
   };
   return (
-    <ul
-      aria-label={label}
-      className="mbk-agent-attachments mbk-agent-composer-attachments mbk-reset"
+    <PlainList
+      className="mbk-agent-attachments mbk-agent-composer-attachments"
+      label={label}
     >
       {filled(lead) && (
         <li className="mbk-agent-attachment-item mbk-reset">{lead}</li>
@@ -195,7 +196,7 @@ export function AgentComposerAttachments({
           </li>
         );
       })}
-    </ul>
+    </PlainList>
   );
 }
 

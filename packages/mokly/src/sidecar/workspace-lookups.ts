@@ -8,6 +8,8 @@ import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
 import { PhysicalInputs } from "./physical-inputs.js";
+import { recordFolder, WorkspaceFiles } from "./workspace-files.js";
+import type { LayoutFile } from "./workspace-layouts.js";
 import type { WorkspaceSourceFiles } from "./workspace-sources.js";
 
 type Probe =
@@ -15,16 +17,22 @@ type Probe =
 
 /** Keep file probes on the selected side and observe them before resolving. */
 export class WorkspaceLookups implements WorkspaceSourceFiles {
-  readonly absences = new Set<string>();
   private capture = new PhysicalInputs();
   private readonly probed = new Map<string, Probe>();
   private readonly directories = new Map<string, boolean>();
   private readonly digests = new Map<string, string>();
   private readonly observed = new Set<string>();
-  private readonly metadataFiles = new Set<string>();
+  private readonly metadataFiles = new Map<string, boolean>();
   private readonly buildFiles = new Set<string>();
+  private readonly files: WorkspaceFiles;
 
-  constructor(private readonly paths: ModulePaths) {}
+  constructor(private readonly paths: ModulePaths) {
+    this.files = new WorkspaceFiles(paths);
+  }
+
+  get configurationDirectory(): string {
+    return this.paths.configurationDirectory;
+  }
 
   recordInto(capture: PhysicalInputs): void {
     this.capture = capture;
@@ -41,11 +49,26 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
             this.capture.identityInputs.get(probe.real),
         ];
     }
+    yield* this.files.installed;
   }
 
-  regular(file: string): string | undefined {
-    const result = this.observeFile(file);
-    return result.kind === "file" ? result.real : undefined;
+  configuration(file: string): LayoutFile | undefined {
+    const located = this.files.locate(file);
+    if (located.kind !== "source")
+      return this.files.read(located, this.capture);
+    if (located.selected !== located.file)
+      this.capture.canonicalFile(located.selected);
+    if (this.folder(located.file)) return undefined;
+    const result = this.observeFile(located.file);
+    if (result.kind !== "file") return undefined;
+    return {
+      directory: path.dirname(result.real),
+      text: this.read(result.real),
+    };
+  }
+
+  present(file: string): boolean {
+    return this.observe(file).kind === "file";
   }
 
   /** Record the manifest digest or absence when the caller needs lookup evidence. */
@@ -94,11 +117,31 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     return result;
   }
 
-  metadata(file: string): void {
-    if (this.metadataFiles.has(file)) return;
-    this.metadataFiles.add(file);
-    if (this.observeFile(file).kind !== "unavailable")
-      this.paths.lookupFiles.add(file);
+  metadata(written: string): void {
+    const located = this.files.locate(written);
+    if (located.kind === "outside") return;
+    const { file } = located;
+    if (located.kind !== "source") {
+      if (this.files.installed.has(file)) this.paths.lookups.file(file);
+      return;
+    }
+    let available = this.metadataFiles.get(file);
+    if (available === undefined) {
+      available =
+        !this.folder(file) && this.observeFile(file).kind !== "unavailable";
+      this.metadataFiles.set(file, available);
+    }
+    if (available) this.paths.lookups.file(file);
+  }
+
+  /** Record a folder of this side in the place of a configuration file. */
+  private folder(file: string): boolean {
+    if (this.probe(file).kind !== "unavailable" || !this.confined(file))
+      return false;
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.isDirectory())
+      return false;
+    recordFolder(file, this.capture);
+    return true;
   }
 
   private observeFile(file: string): Probe {
@@ -165,8 +208,8 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
   private observeCandidate(file: string): Probe {
     const result = this.observe(file);
     if (result.kind !== "unavailable")
-      this.paths.lookupDirectories.add(path.dirname(file));
-    if (result.kind === "absent") this.absences.add(file);
+      this.paths.lookups.directory(path.dirname(file));
+    if (result.kind === "absent") this.paths.lookups.absence(file);
     return result;
   }
 
@@ -186,7 +229,7 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     return confined;
   }
 
-  read(file: string): string {
+  private read(file: string): string {
     try {
       return this.contents(file);
     } finally {

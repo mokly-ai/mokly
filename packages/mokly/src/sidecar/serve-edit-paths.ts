@@ -90,8 +90,8 @@ export class ServeEditPaths {
       return false;
     }
     for (const directory of this.directories)
-      this.paths.lookupDirectories.add(directory);
-    for (const file of this.files) this.paths.lookupFiles.add(file);
+      this.paths.lookups.directory(directory);
+    for (const file of this.files) this.paths.lookups.file(file);
     return true;
   }
 }

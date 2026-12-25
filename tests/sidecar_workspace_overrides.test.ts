@@ -111,14 +111,15 @@ test("workspace layouts select JavaScript and CSS per file on the head and base"
   await sidecar.call("shutdown");
 });
 
-test("a missing workspace build recovers only when export targets agree through the layout order", async (context) => {
+test("a missing workspace build recovers only when main fields agree through the layout order", async (context) => {
   const root = await nativeRoot(context);
   const directory = path.join(root, pkg);
   await write(
     path.join(directory, "package.json"),
     JSON.stringify({
       name,
-      exports: { import: "./esm/value.js", require: "./cjs/value.cjs" },
+      main: "./cjs/value.cjs",
+      module: "./esm/value.js",
     }),
   );
   await write(

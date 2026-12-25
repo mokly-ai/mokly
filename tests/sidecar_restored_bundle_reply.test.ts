@@ -193,6 +193,7 @@ test("size-check evidence replacement keeps the full restored bundle reply", asy
     modules: first.modules,
     unmappedDependencyDirectories:
       first.compiled.unmappedDependencyDirectories ?? [],
+    reused: true,
   });
   assert.deepEqual(reductions, [true]);
   assert.deepEqual(operations, []);
