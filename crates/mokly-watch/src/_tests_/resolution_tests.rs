@@ -193,3 +193,26 @@ fn repository_resolution_membership_keeps_configuration_rescan_precedence() {
         Some(Action::Config)
     );
 }
+
+#[test]
+fn a_later_listing_of_a_directory_cannot_hide_a_change_between_the_listings() {
+    let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
+    for names in [vec!["kept.css"], vec!["kept.css", "new.css"]] {
+        let names = names.into_iter().map(String::from).collect();
+        plan.resolution(
+            &BTreeSet::new(),
+            &BTreeMap::from([("styles".into(), names)]),
+            &BTreeMap::new(),
+            None,
+            None,
+        );
+    }
+    let written = |name: &str| {
+        plan.classify(&Event {
+            path: Path::new("/repo/styles").join(name),
+            kind: Kind::File,
+        })
+    };
+    assert_eq!(written("kept.css"), None);
+    assert_eq!(written("new.css"), Some(Action::Rebuild));
+}

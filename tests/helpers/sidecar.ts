@@ -109,7 +109,6 @@ export function bundleParams(
     repositoryRoots: [],
     moduleResolution: {
       aliases: {},
-      conditions: [],
       loaders: {},
       mainFields: [],
       packageRoots: [path.resolve(".")],

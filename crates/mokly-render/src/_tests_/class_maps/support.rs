@@ -63,6 +63,7 @@ pub(super) fn compiled(root: &StylesheetRoot) -> Compilation {
         capture,
         bundle: Bundle {
             resolution_files: BTreeSet::from([root.path.clone()]),
+            resolution_directories: BTreeMap::new(),
             resolution_roots: BTreeMap::new(),
             read_evidence: Default::default(),
             route: format!("styles/{}", root.path),

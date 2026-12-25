@@ -723,9 +723,9 @@ view after the edit and counts real process starts and hello calls.
   [folder graph rules](../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
   A root of the one graph of a single setup names no owner. It caches each
   result and its dotenv inputs by that owner and stylesheet path.
-  `record_inputs` adds the dotenv inputs and the `storybook_setups` probes of
-  each result to the stamp of the compilation, and each probed folder to its
-  resolution files.
+  `record_inputs` adds the dotenv inputs, the file names in each lookup
+  directory, and the `storybook_setups` probes of each result to the stamp of
+  the compilation, and each probed folder to its resolution files.
 - [`src/stylesheet_capture.rs`](./src/stylesheet_capture.rs) defines
   `RecordingTree`, the source tree of one compilation, which keeps each read
   digest and projection. It also defines `Capture`, the stamp entries and the
@@ -740,8 +740,8 @@ view after the edit and counts real process starts and hello calls.
   `SideInputs::watch_candidates` lists the candidates of one path, and
   [`watch_candidate::optional`](./src/watch_candidate.rs) ignores a failed
   projection, but it still returns a cancellation. Each stylesheet delivery,
-  also a cache hit, reaches it through `CapturingCompiler::watch_files`. Without
-  watch mapping, that method returns no paths.
+  also a cache hit, reaches it through `CapturingCompiler::watch_files` and
+  `watch_directories`. Without watch mapping, these methods return no paths.
 - [`src/bundle_watch.rs`](./src/bundle_watch.rs) gives the resolution files
   and directories of each bundle delivery to that mapping. Without watch
   mapping, it keeps the logical names.

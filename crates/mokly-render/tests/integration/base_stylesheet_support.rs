@@ -145,7 +145,7 @@ impl Fixture {
                     })
                     .collect(),
                     aliases: authored.aliases.unwrap_or_default(),
-                    conditions: authored.conditions.unwrap_or_default(),
+                    conditions: authored.conditions,
                     main_fields: authored.main_fields.unwrap_or_default(),
                     resolve_extensions: authored.resolve_extensions.unwrap_or_default(),
                     ..Default::default()
