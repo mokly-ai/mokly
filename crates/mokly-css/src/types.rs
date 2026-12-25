@@ -122,7 +122,9 @@ impl From<&str> for InputOrigin {
 pub struct Bundle {
     /// Exact watch candidates, mapped to physical paths by the runtime before delivery.
     pub resolution_files: BTreeSet<String>,
-    /// Delivery-only admitting dependency folders for exact physical watch candidates.
+    /// Delivery-only file names in each physical directory where a new file can change a lookup.
+    pub resolution_directories: BTreeMap<String, BTreeSet<String>>,
+    /// Delivery-only admitting dependency folders for physical watch inputs.
     pub resolution_roots: BTreeMap<String, PathBuf>,
     /// Consumed-byte witnesses and explicitly incomplete late baselines.
     pub read_evidence: ReadEvidence,

@@ -38,6 +38,8 @@ struct Transformed {
     stylesheet: Arc<Stylesheet>,
     env: Vec<ViteEnvInput>,
     storybook_setups: BTreeMap<String, Option<String>>,
+    /// The names in each directory where a new file can change a lookup.
+    directories: BTreeMap<String, Vec<String>>,
 }
 
 impl ViteStylesheets {
@@ -53,7 +55,8 @@ impl ViteStylesheets {
         }
     }
 
-    /// Retain the selected transforms' environment, missing inputs, and folder probes.
+    /// Retain the selected transforms' environment, missing inputs, lookup directories, and
+    /// folder probes.
     pub(crate) fn record_inputs(&self, root: &StylesheetRoot, compilation: &mut Compilation) {
         let owner = owner(root.vite_folder.as_ref());
         let transformed = self
@@ -80,6 +83,12 @@ impl ViteStylesheets {
                 if let Some(current) = stamp.files.insert(self.root.join(path), None) {
                     compilation.capture.consistent &= current.is_none();
                 }
+            }
+            for (path, names) in &result.directories {
+                let names = Some(names.iter().map(PathBuf::from).collect());
+                let current = stamp.memberships.get(&self.root.join(path));
+                compilation.capture.consistent &= current.is_none_or(|current| *current == names);
+                stamp.memberships.insert(self.root.join(path), names);
             }
             for (path, target) in &result.storybook_setups {
                 stamp.storybook_setups.insert(
@@ -178,6 +187,7 @@ impl Transform for RootStylesheets<'_> {
                 stylesheet: stylesheet.clone(),
                 env: result.env_inputs.unwrap_or_default(),
                 storybook_setups: result.storybook_setups,
+                directories: result.metadata_directories,
             },
         );
         Ok(stylesheet)

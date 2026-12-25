@@ -41,9 +41,9 @@ export function viteLookupImporters(
   const candidates = [file, path.join(selected, path.basename(file))];
   for (const root of paths.dependencyRoots) {
     const pkg = path.join(root, packageName(source));
-    paths.lookupDirectories.add(root);
-    paths.lookupDirectories.add(pkg);
-    paths.lookupFiles.add(path.join(pkg, "package.json"));
+    paths.lookups.directory(root);
+    paths.lookups.directory(pkg);
+    paths.lookups.file(path.join(pkg, "package.json"));
     candidates.push(path.join(pkg, "package.json"));
   }
   const importers = [...new Set(candidates)];
@@ -90,6 +90,45 @@ function withinRoots(paths: ModulePaths, real: string): boolean {
     if (error instanceof OutsideRootsError) return false;
     throw error;
   }
+}
+
+/** Whether a lookup input can be reported: a path of the source or of a selected installation. */
+export function viteLookupInput(paths: ModulePaths, file: string): boolean {
+  return (
+    inside(paths.sourceRoot, file) ||
+    paths.dependencyDirectory(file) !== undefined
+  );
+}
+
+/**
+ * Record where a new file can win the next lookup of `target`, a path that the
+ * importer at `from` names. A path that names a file exactly has no such place.
+ * Else a file can appear beside it, with an extension or a prefix, or in the
+ * folder at the path.
+ */
+export async function recordVitePath(
+  paths: ModulePaths,
+  target: string,
+  from: string,
+  selected: string | undefined,
+): Promise<void> {
+  const named = viteFile(target);
+  // A virtual module, a `#` import, and a URL name no path.
+  if (target.includes("\0") || (!named && /^(?:#|[a-z]+:)/i.test(target)))
+    return;
+  const local = path.resolve(
+    path.dirname(from),
+    named ?? target.replace(/[?#].*$/, ""),
+  );
+  const parent = path.dirname(local);
+  if (local === selected || !viteLookupInput(paths, local)) return;
+  const file = await fs.stat(local).catch((error: unknown) => {
+    if (!missingFile(error)) throw error;
+  });
+  if (file?.isFile()) return;
+  if (viteLookupInput(paths, parent)) paths.lookups.directory(parent);
+  if (selected === undefined || path.dirname(selected) !== parent)
+    paths.lookups.directory(local);
 }
 
 export function viteLookupImporter(

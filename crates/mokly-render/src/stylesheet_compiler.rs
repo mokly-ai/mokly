@@ -1,6 +1,6 @@
 //! Each root gets a recording tree and resolver while PostCSS keeps its attempt state.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -37,12 +37,22 @@ pub(crate) struct DeferredCompiler {
     pub(crate) usage: Arc<BufferedUsage>,
 }
 
-#[cfg_attr(test, unimock::unimock(api = [CompileRoot, WatchFiles, DeferRoot]))]
+#[cfg_attr(test, unimock::unimock(api = [CompileRoot, WatchFiles, WatchDirectories, DeferRoot]))]
 pub(crate) trait RootCompiler: Send + Sync {
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation>;
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
         Ok(WatchInputs {
             files: files.clone(),
+            ..WatchInputs::default()
+        })
+    }
+    /// Map the lookup directories of a stylesheet, with the file names in each.
+    fn watch_directories(
+        &self,
+        directories: BTreeMap<String, BTreeSet<String>>,
+    ) -> Result<WatchInputs> {
+        Ok(WatchInputs {
+            directories,
             ..WatchInputs::default()
         })
     }
@@ -109,6 +119,22 @@ impl RootCompiler for CapturingCompiler {
             .into()),
         }
     }
+
+    fn watch_directories(
+        &self,
+        directories: BTreeMap<String, BTreeSet<String>>,
+    ) -> Result<WatchInputs> {
+        let Some(sources) = &self.watch_sources else {
+            return Ok(WatchInputs::default());
+        };
+        match watch_mapping::directories(&directories, &self.root, &self.side, sources.as_ref()) {
+            Ok(inputs) => Ok(inputs),
+            Err(source) => Err(InternalError::Provider {
+                source: Box::new(source),
+            }
+            .into()),
+        }
+    }
 }
 
 pub(crate) struct ViteRootCompiler {
@@ -126,6 +152,13 @@ impl RootCompiler for ViteRootCompiler {
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
         self.base.watch_files(files)
+    }
+
+    fn watch_directories(
+        &self,
+        directories: BTreeMap<String, BTreeSet<String>>,
+    ) -> Result<WatchInputs> {
+        self.base.watch_directories(directories)
     }
 }
 

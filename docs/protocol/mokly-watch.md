@@ -15,7 +15,7 @@ reference. Each input maps to the render graph node it feeds:
 | entry modules, stories files, the renderer module of each part, and every module the sidecar's `bundle` reports                                                    | bundle generation, render inputs  |
 | the [inputs of a Vite compile](./mokly-vite-adapter-inputs.md#inputs-and-serve) under the Vite adapter                                                             | bundle generation, render inputs  |
 | the PostCSS module of each part and the file and directory dependencies `processCss` reports                                                                       | stylesheet bundle                 |
-| configured stylesheets, imported CSS, their nested imports, the assets they reference, and the files and candidates, present or absent, that resolve those imports | stylesheet bundle                 |
+| configured stylesheets, imported CSS, their nested imports, the assets they reference, and the files, the candidates, and the directories that resolve the imports | stylesheet bundle                 |
 | fonts, images, embedded documents, and other files in the public closure of a composed document                                                                    | the documents that reference them |
 | paths named by a `watch.rules` entry of the [configuration contract](./mokly-configuration.md)                                                                     | the rule's action                 |
 

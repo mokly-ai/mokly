@@ -1,6 +1,6 @@
 //! Captured logical inputs become exact physical watch paths on the selected side.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use mokly_catalogue::config::relative;
@@ -23,6 +23,25 @@ pub(crate) fn inputs<'n>(
     sources: &dyn SourceTree,
 ) -> Result<WatchInputs> {
     visit(logical, root, side, sources, &mut |_, _| {})
+}
+
+/// The watch paths of each logical lookup directory, with the file names in the directory.
+pub(crate) fn directories(
+    logical: &BTreeMap<String, BTreeSet<String>>,
+    root: &Path,
+    side: &SideInputs,
+    sources: &dyn SourceTree,
+) -> Result<WatchInputs> {
+    let mut watched = WatchInputs::default();
+    for (directory, names) in logical {
+        let mapped = inputs([directory], root, side, sources)?;
+        watched.dependency_roots.extend(mapped.dependency_roots);
+        for path in mapped.files {
+            let physical = watched.directories.entry(path).or_default();
+            physical.extend(names.iter().cloned());
+        }
+    }
+    Ok(watched)
 }
 
 /// The same paths, with the real path that each one has now, or none for an absent path. A

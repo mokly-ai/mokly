@@ -8,9 +8,11 @@ import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
 import type { CanonicalCandidate } from "./resolution-inputs.js";
+import { LookupRecord, recordLookups } from "./resolution-lookups.js";
 import { bareSpecifier } from "./specifier.js";
 import { ViteConfiguredTargets } from "./vite-configured-targets.js";
 import {
+  recordVitePath,
   viteLookupImporters,
   viteExistingImporter,
   viteKeepsResult,
@@ -40,7 +42,11 @@ export class ViteLookup {
   private fetch: DevEnvironment["fetchModule"] | undefined;
   aliases: readonly Alias[] = [];
   ownerAliases: ViteOwnerAliases | undefined;
-  ownerAliasManifests = new Map<string, string | null>();
+  /**
+   * The lookups of the config modules. Node keeps those modules, so no later
+   * request repeats the lookups.
+   */
+  setupLookups = new LookupRecord();
   mockPackages: ReadonlySet<string> = new Set();
   mockFiles: ReadonlySet<string> = new Set();
   readonly configuredTargets = new ViteConfiguredTargets();
@@ -49,13 +55,6 @@ export class ViteLookup {
     public paths: ModulePaths,
     readonly directory: string,
   ) {}
-
-  updatePaths(paths: ModulePaths): void {
-    for (const file of this.paths.lookupFiles) paths.lookupFiles.add(file);
-    for (const directory of this.paths.lookupDirectories)
-      paths.lookupDirectories.add(directory);
-    this.paths = paths;
-  }
 
   bind(
     vite: Awaited<ReturnType<typeof loadVite>>["api"],
@@ -127,6 +126,13 @@ export class ViteLookup {
       )
         continue;
       if (file && selected) {
+        if (!bareSpecifier(target))
+          await recordVitePath(
+            this.paths,
+            target,
+            candidates.importers[0]!,
+            file,
+          );
         const confined = await this.resolveFile(
           file,
           target,
@@ -238,6 +244,16 @@ export class ViteLookup {
   }
 
   sync(
+    source: string,
+    importer: string,
+    resolve: (specifier: string, parent: string) => string,
+  ): string {
+    return recordLookups(this.setupLookups, () =>
+      this.confinedTarget(source, importer, resolve),
+    );
+  }
+
+  private confinedTarget(
     source: string,
     importer: string,
     resolve: (specifier: string, parent: string) => string,

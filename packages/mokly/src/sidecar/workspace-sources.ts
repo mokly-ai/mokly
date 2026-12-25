@@ -21,6 +21,12 @@ interface WorkspacePackage {
   selfReference: boolean;
 }
 
+interface PackageScope {
+  package: WorkspacePackage | null;
+  /** The manifests that decide the package, in lookup order. */
+  manifests: readonly string[];
+}
+
 interface LayoutOptions {
   outDir?: string | undefined;
   rootDir?: string | undefined;
@@ -41,7 +47,7 @@ const defaultExtensions = [".tsx", ".ts", ".jsx", ".js"];
 export class WorkspaceSources {
   /** The source that replaced each built file. */
   readonly remapped = new Map<string, string>();
-  private readonly packages = new Map<string, WorkspacePackage | null>();
+  private readonly packages = new Map<string, PackageScope>();
   private readonly layouts = new Map<string, PackageLayout>();
   private readonly overrides: readonly Record<string, SourcePackage>[];
 
@@ -149,25 +155,29 @@ export class WorkspaceSources {
 
   package(file: string): WorkspacePackage | null {
     return this.repositoryFile(file)
-      ? this.packageRoot(path.dirname(file))
+      ? this.packageScope(path.dirname(file)).package
       : null;
   }
 
-  private packageRoot(directory: string): WorkspacePackage | null {
+  private packageScope(directory: string): PackageScope {
     const cached = this.packages.get(directory);
-    if (cached !== undefined) return cached;
-    const manifest = this.files.manifest(
-      path.join(directory, "package.json"),
-      true,
-    );
-    let pkg: WorkspacePackage | null = null;
+    if (cached !== undefined) {
+      for (const file of cached.manifests) this.files.metadata(file);
+      return cached;
+    }
+    const file = path.join(directory, "package.json");
+    const manifest = this.files.manifest(file, true);
+    let scope: PackageScope = { package: null, manifests: [file] };
     if (manifest === undefined) {
       const parent = path.dirname(directory);
-      if (directory !== this.root && parent !== directory)
-        pkg = this.packageRoot(parent);
-    } else if (manifest !== null) pkg = this.namedPackage(directory, manifest);
-    this.packages.set(directory, pkg);
-    return pkg;
+      if (directory !== this.root && parent !== directory) {
+        const above = this.packageScope(parent);
+        scope = { ...above, manifests: [file, ...above.manifests] };
+      }
+    } else if (manifest !== null)
+      scope.package = this.namedPackage(directory, manifest);
+    this.packages.set(directory, scope);
+    return scope;
   }
 
   private namedPackage(

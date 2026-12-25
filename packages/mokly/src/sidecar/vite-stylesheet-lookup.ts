@@ -1,9 +1,17 @@
+import fs from "node:fs/promises";
 import path from "node:path";
 
-import { inside } from "./path-scope.js";
+import { missingFile } from "./file-digests.js";
+import type { ModulePaths } from "./module-paths.js";
+import { packageDirectories } from "./package-lookup.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
-import { bareSpecifier } from "./specifier.js";
-import { viteKeepsResult, viteLookupImporter } from "./vite-lookup-paths.js";
+import {
+  recordVitePath,
+  viteKeepsResult,
+  viteLookupImporter,
+  viteLookupInput,
+} from "./vite-lookup-paths.js";
+import { namedPackage } from "./vite-owner-aliases.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -23,7 +31,10 @@ export async function resolveViteStylesheet(
   const { paths } = lookup;
   source = await lookup.withOwnerAlias(source, importer);
   const from = viteLookupImporter(lookup.directory, importer);
+  const target = await lookup.aliased(source, importer);
   const preferred = await preferRelative(source, from);
+  // A bare name also selects a local file, which wins over the package.
+  await recordVitePath(paths, target, from, preferred && viteFile(preferred));
   if (preferred) {
     const file = viteFile(preferred);
     if (!file) return preferred;
@@ -31,14 +42,7 @@ export async function resolveViteStylesheet(
     if (!packageId || viteFile(packageId) !== file)
       return (await paths.resolve(file)) + preferred.slice(file.length);
   }
-  if (bareSpecifier(source)) {
-    // A new file or index file here wins over the package.
-    const local = path.join(path.dirname(from), source);
-    for (const directory of [local, path.dirname(local)])
-      if (inside(paths.sourceRoot, directory))
-        paths.lookupDirectories.add(directory);
-  }
-  const target = await lookup.aliased(source, importer);
+  await recordNearerPackages(paths, target, path.dirname(from));
   const candidates = lookup.importers(target, importer);
   for (const [index, candidate] of candidates.importers.entries()) {
     const resolved =
@@ -52,5 +56,25 @@ export async function resolveViteStylesheet(
     const confined = await lookup.resolveFile(file, target, selected);
     await paths.dependencyUsage.resolved(source, path.dirname(from), confined);
     return confined + resolved.slice(file.length);
+  }
+}
+
+/** A package that appears in a nearer `node_modules` wins the next lookup. */
+async function recordNearerPackages(
+  paths: ModulePaths,
+  target: string,
+  directory: string,
+): Promise<void> {
+  const name = namedPackage(target);
+  if (!name) return;
+  for (const candidate of packageDirectories(paths, name, directory)) {
+    if (!viteLookupInput(paths, candidate)) continue;
+    paths.lookups.file(path.join(candidate, "package.json"));
+    try {
+      await fs.stat(candidate);
+      return;
+    } catch (error) {
+      if (!missingFile(error)) throw error;
+    }
   }
 }
