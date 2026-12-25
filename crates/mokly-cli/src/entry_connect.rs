@@ -35,7 +35,9 @@ use {
     mokly_cli::connect::runner::settings::{ClaudeLookup, PathClaude, RunnerInputs},
     mokly_cli::connect::runner::supervisor::ComposedRunner,
     mokly_cli::connect::serve::launch::SystemLauncher,
-    mokly_cli::connect::serve::select::{INSTALL_DONE_VARIABLE, SelectedCli, SystemProbe},
+    mokly_cli::connect::serve::select::{
+        INSTALL_DONE_VARIABLE, SelectedCli, SystemProbe, WAIT_FOR_INSTALL_VARIABLE,
+    },
     mokly_cli::connect::settings::{Settings, SystemHostName},
     mokly_cli::connect::signals::SystemSignals,
     mokly_cli::connect::state::{self, MachineIds, StateFolder},
@@ -135,6 +137,8 @@ pub(super) fn run(
             groups,
             package_roots,
             install_done: env::var_os(INSTALL_DONE_VARIABLE).map(PathBuf::from),
+            wait_for_install: env::var_os(WAIT_FOR_INSTALL_VARIABLE)
+                .is_some_and(|value| value == "1"),
         },
         runner: &ComposedRunner::default(),
         mcp: &SystemMcpFile,

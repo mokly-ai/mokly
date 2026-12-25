@@ -25,6 +25,9 @@ const CLI_PATH: &str = "node_modules/.bin/mokly";
 /// The optional host-supplied path of the install completion marker.
 pub const INSTALL_DONE_VARIABLE: &str = "MOKLY_SERVE_INSTALL_DONE";
 
+/// The host variable that keeps Serve starting until the install selection ends.
+pub const WAIT_FOR_INSTALL_VARIABLE: &str = "MOKLY_SERVE_WAIT_FOR_INSTALL";
+
 /// The CLI to start and the value to report when it becomes ready.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SelectedCli {
@@ -53,6 +56,10 @@ pub trait CliProbe: Send + Sync {
     async fn install_finished(&self) {
         pending().await
     }
+    /// Whether Serve readiness must wait for the selection after the install.
+    fn wait_for_install(&self) -> bool {
+        false
+    }
 }
 
 /// Probe the installed executable in its own child tree.
@@ -63,6 +70,8 @@ pub struct SystemProbe {
     pub package_roots: Vec<String>,
     /// Absolute path of the optional install completion marker.
     pub install_done: Option<PathBuf>,
+    /// Whether the host asks Serve readiness to wait for the install.
+    pub wait_for_install: bool,
 }
 
 #[async_trait]
@@ -101,16 +110,26 @@ impl CliProbe for SystemProbe {
     }
 
     async fn install_finished(&self) {
-        let Some(marker) = self.install_done.as_ref().filter(|path| path.is_absolute()) else {
+        let Some(marker) = self.install_marker() else {
             return pending().await;
         };
         while !marker.is_file() {
             tokio::time::sleep(INSTALL_CHECK).await;
         }
     }
+
+    fn wait_for_install(&self) -> bool {
+        self.wait_for_install && self.install_marker().is_some()
+    }
 }
 
 impl SystemProbe {
+    fn install_marker(&self) -> Option<&Path> {
+        self.install_done
+            .as_deref()
+            .filter(|path| path.is_absolute())
+    }
+
     async fn output(
         &self,
         executable: &Path,

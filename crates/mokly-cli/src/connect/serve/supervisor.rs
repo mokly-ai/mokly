@@ -1,6 +1,5 @@
 //! Publish the serve state and keep one live loopback address for requests.
 
-use std::future::{Future, pending};
 use std::net::SocketAddr;
 use std::path::Path;
 use std::pin::{Pin, pin};
@@ -8,6 +7,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use futures_util::FutureExt;
+use futures_util::future::FusedFuture;
 use mokly_link::wire::status::ServeState;
 use mokly_model::host_origin::HostOrigin;
 use tokio::time::Instant;
@@ -23,7 +23,7 @@ use super::select::{CliProbe, SelectedCli, select};
 
 const HEALTHY: Duration = Duration::from_secs(60);
 
-type Reselection<'a> = Pin<&'a mut (dyn Future<Output = SelectedCli> + Send)>;
+type Reselection<'a> = Pin<&'a mut (dyn FusedFuture<Output = SelectedCli> + Send)>;
 
 enum ServeEnd {
     Exited(Option<Duration>),
@@ -109,7 +109,9 @@ impl Supervisor<'_> {
                     retry_in_seconds,
                 });
             }
-            (self.publish)(ServeState::Stopped { retry_in_seconds });
+            if !self.probe.wait_for_install() || refresh.is_terminated() {
+                (self.publish)(ServeState::Stopped { retry_in_seconds });
+            }
             tokio::select! {
                 biased;
                 _ = stop.cancelled() => break,
@@ -134,6 +136,13 @@ impl Supervisor<'_> {
         .await
     }
 
+    fn publish_ready(&self, cli: &SelectedCli) {
+        (self.publish)(ServeState::Ready {
+            source: cli.source,
+            version: cli.version.clone(),
+        });
+    }
+
     async fn serve_once(
         &self,
         cli: &SelectedCli,
@@ -156,14 +165,13 @@ impl Supervisor<'_> {
                     process.stop().await;
                     return Ok(ServeEnd::Cancelled);
                 }
-                selected = async {
-                    let selected = refresh.as_mut().await;
+                selected = refresh.as_mut() => {
                     if &selected == cli {
-                        pending().await
-                    } else {
-                        selected
+                        if self.probe.wait_for_install() && ready.is_some() {
+                            self.publish_ready(cli);
+                        }
+                        continue;
                     }
-                } => {
                     self.address.set(None);
                     (self.publish)(ServeState::Starting);
                     process.stop().await;
@@ -172,10 +180,9 @@ impl Supervisor<'_> {
                 event = process.event() => match event {
                     ServeEvent::Ready(address) if address.ip().is_loopback() && ready.is_none() => {
                         self.address.set(Some(address));
-                        (self.publish)(ServeState::Ready {
-                            source: cli.source,
-                            version: cli.version.clone(),
-                        });
+                        if !self.probe.wait_for_install() || refresh.is_terminated() {
+                            self.publish_ready(cli);
+                        }
                         ready = Some(Instant::now());
                     }
                     ServeEvent::Ready(_) => {}

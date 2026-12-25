@@ -31,6 +31,7 @@ async fn connect_probes_the_first_executable_in_the_work_tree() {
             groups: Arc::new(SystemProcessGroups),
             package_roots: vec!["packages/cli".into()],
             install_done: None,
+            wait_for_install: false,
         };
         let reporter = Arc::new(Reporter::new(
             Arc::new(Recorded::default()),
@@ -75,12 +76,34 @@ async fn connect_waits_for_the_host_install_marker() {
         groups: Arc::new(SystemProcessGroups),
         package_roots: Vec::new(),
         install_done: Some(marker.clone()),
+        wait_for_install: false,
     };
     let mut finished = pin!(probe.install_finished());
     assert_eq!(poll!(&mut finished), Poll::Pending);
+    for _ in 0..3 {
+        advance(Duration::from_secs(1)).await;
+        assert_eq!(poll!(&mut finished), Poll::Pending);
+    }
     fs::write(marker, []).unwrap();
     advance(Duration::from_secs(1)).await;
     assert_eq!(poll!(&mut finished), Poll::Ready(()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn connect_ignores_an_existing_relative_install_marker() {
+    let marker = PathBuf::from("Cargo.toml");
+    assert!(marker.is_file());
+    let probe = SystemProbe {
+        groups: Arc::new(SystemProcessGroups),
+        package_roots: Vec::new(),
+        install_done: Some(marker),
+        wait_for_install: true,
+    };
+    assert!(!probe.wait_for_install());
+    let mut finished = pin!(probe.install_finished());
+    assert_eq!(poll!(&mut finished), Poll::Pending);
+    advance(Duration::from_secs(1)).await;
+    assert_eq!(poll!(&mut finished), Poll::Pending);
 }
 
 const OPTIONS: &str = "      --host-origin <ORIGIN>";

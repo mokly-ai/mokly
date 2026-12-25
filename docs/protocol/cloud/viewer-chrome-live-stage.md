@@ -131,10 +131,11 @@ the agent reads serve's errors through its Mokly MCP server
   link is offline. When serve stops or the sandbox stops running, the stage
   shows the stored screens of that commit again, keeps the prop edits, and
   Props offers Try again.
-- Decision: the live screens wait for `running`, because the
-  [serve state](./view-sandboxes.md#the-read) does not say which catalogue
-  serve shows, and the install of the commit ends before `running`. Serve
-  can be ready on the catalogue of the template before then.
+- Decision: the live screens wait for `running` and a ready Serve. The
+  sandbox can run before [Connect selects the CLI after the install](../mokly-connect.md#serve).
+  Until that selection ends, Connect reports `starting`. On an older
+  template that does not replace Serve after the install, its first `ready`
+  is final.
 
 ## The Newest Commit
 
