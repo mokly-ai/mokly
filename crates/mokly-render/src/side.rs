@@ -201,21 +201,9 @@ impl SideInputs {
         sources: &dyn SourceTree,
         root: &Path,
     ) -> Result<BTreeSet<Candidate>> {
-        let dependency = if path == "node_modules" {
-            Some((0, ""))
-        } else {
-            path.strip_prefix("node_modules/").and_then(|rest| {
-                if let Some(rest) = rest.strip_prefix(".mokly-roots/") {
-                    let (index, rest) = rest.split_once('/').unwrap_or((rest, ""));
-                    Some((index.parse::<usize>().ok()?, rest))
-                } else {
-                    Some((0, rest))
-                }
-            })
-        };
         let mut candidates = BTreeSet::new();
         let dependency_root;
-        if let Some((index, rest)) = dependency
+        if let Some((index, rest)) = source_paths::installed(path)
             && let Some(selected) = self.dependency_roots.get(index)
         {
             dependency_root = Some(selected.clone());

@@ -9,10 +9,12 @@ import type { BundleResult } from "../generated/sidecar/BundleResult.js";
 import type { CompiledGeneration } from "../generated/sidecar/CompiledGeneration.js";
 import type { Module } from "../generated/sidecar/Module.js";
 import type { ResolutionPlan } from "../generated/sidecar/ResolutionPlan.js";
+import type { RestoredBundle } from "../generated/sidecar/RestoredBundle.js";
 
 import type { Generation } from "./bundle.js";
 import { currentFileInputs, everyInput } from "./file-digests.js";
 import { sideRequire } from "./importer-resolution.js";
+import { OutsideRootsError } from "./module-path-errors.js";
 import { ModulePaths } from "./module-paths.js";
 import {
   currentEvidence,
@@ -114,14 +116,22 @@ export function restore(
   };
 }
 
+/** What one request adds to the reply beside the retained compilation. */
+export interface ReplyExtras {
+  /** Only a new compile has a plan. */
+  plan?: ResolutionPlan | undefined;
+  readStates?: Record<string, string> | undefined;
+}
+
 export function bundleResult(
   generation: Generation,
-  plan?: ResolutionPlan,
+  { plan, readStates }: ReplyExtras = {},
   encoding?: Map<object, string>,
   checkSize = checkRecipeSize,
 ): BundleResult {
   const result: BundleResult = {
     ...(plan ? { plan } : {}),
+    ...(readStates ? { readStates } : {}),
     generation: generation.id,
     unmappedDependencyDirectories:
       generation.compiled.unmappedDependencyDirectories ?? [],
@@ -132,6 +142,18 @@ export function bundleResult(
   return result;
 }
 
+/** The short form of a result that reuses the unchanged compilation of a restored generation. */
+export function restoredResult(
+  source: Generation,
+  { generation, readStates }: BundleResult,
+): RestoredBundle {
+  return {
+    generation,
+    restoredGeneration: source.id,
+    ...(readStates ? { readStates } : {}),
+  };
+}
+
 /** The input that differed in the last reuse check of this process. */
 let lastFailedInput: string | undefined;
 
@@ -140,7 +162,7 @@ export async function reuse(
   generations: Iterable<Generation>,
   params: BundleParams,
   capture: BundleCapture = "full",
-  selected?: (source: Generation) => void,
+  selected?: (source: Generation, readStates: Record<string, string>) => void,
 ): Promise<Generation | undefined> {
   if (params.vite && capture === "full") return;
   const paths = await ModulePaths.create(params);
@@ -173,6 +195,7 @@ export async function reuse(
         JSON.stringify(paths.dependencyRoots)
     )
       continue;
+    const states = new Map<string, string>();
     const current =
       (await storybookSetupsCurrent(
         paths.sourceRoot,
@@ -188,6 +211,7 @@ export async function reuse(
         generation.compiled.inputs,
         likelyChanged(generation, peers),
         (file) => (lastFailedInput = file),
+        states,
       )) &&
       (await everyInput(
         generation.compiled.vite?.envInputs ?? [],
@@ -207,12 +231,37 @@ export async function reuse(
             generation.compiled.reuseEvidence,
           ));
     if (current) {
-      selected?.(generation);
+      selected?.(generation, moduleStates(generation, paths, states));
       return generation.id ===
         generationId(generation.compiled.identity, params.evaluation)
         ? generation
         : restore(params, generation.compiled, generation.modules);
     }
+  }
+}
+
+/** The checked `states` of the modules, by their logical names. */
+function moduleStates(
+  { modules }: Generation,
+  paths: ModulePaths,
+  states: ReadonlyMap<string, string>,
+): Record<string, string> {
+  const names = new Set(modules.map((module) => module.path));
+  const named: Record<string, string> = {};
+  for (const [file, state] of states) {
+    const name = knownName(paths, file);
+    if (name !== undefined && names.has(name)) named[name] = state;
+  }
+  return named;
+}
+
+/** The logical name of a file, or none for an input outside every root, such as a setting. */
+function knownName(paths: ModulePaths, file: string): string | undefined {
+  try {
+    return paths.name(file);
+  } catch (error) {
+    if (error instanceof OutsideRootsError) return undefined;
+    throw error;
   }
 }
 

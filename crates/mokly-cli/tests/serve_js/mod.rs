@@ -2,6 +2,7 @@
 
 mod html_dependency_tests;
 mod lifecycle_tests;
+mod module_link_tests;
 mod module_watch_tests;
 mod preparation_warning_tests;
 mod support;
@@ -12,4 +13,5 @@ mod fixture;
 mod postcss_restart_tests;
 mod startup_edit_tests;
 mod startup_tests;
+mod stylesheet_install_tests;
 mod stylesheet_resolution_tests;

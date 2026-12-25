@@ -60,6 +60,7 @@ pub(super) fn result(
     evidence: Arc<ReuseEvidence>,
 ) -> results::Bundle {
     results::Bundle {
+        read_states: None,
         plan,
         generation: "generation".into(),
         epoch: 1,
