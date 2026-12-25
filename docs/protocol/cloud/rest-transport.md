@@ -1,7 +1,5 @@
 # REST Requests And Responses
 
-Status: The attachment upload does not exist yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 9 (`plans/message-attachments.md#milestone-9-attachment-storage-and-routes`).
-
 This is the transport sub-contract of [REST API](./rest-api.md).
 
 JSON objects reject unknown fields. Invalid JSON, path IDs, cursors, body

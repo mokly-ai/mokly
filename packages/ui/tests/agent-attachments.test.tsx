@@ -4,8 +4,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 
 import {
+  AgentComposer,
   AgentComposerAttachments,
   type AgentDraftAttachment,
 } from "../src/agent-composer/agent-composer.js";
@@ -14,6 +16,8 @@ import {
   AgentPromptAttachments,
   type AgentSentAttachment,
 } from "../src/agent-log/agent-log.js";
+
+import { assertSameElement } from "./dom-assertions.js";
 
 const THUMBNAIL = <img alt="" src="data:image/png;base64,AA==" />;
 
@@ -102,6 +106,61 @@ test("each composer chip gives its file and size, or its cause, with Try again o
   );
   fireEvent.click(screen.getByRole("button", { name: "Remove hero.png" }));
   assert.deepEqual([retried, removed], [["trace"], ["shot"]]);
+});
+
+/** A composer that uploads a failed file again and removes a file. */
+function LiveComposer() {
+  const [files, setFiles] = useState(DRAFT.slice(1, 3));
+  return (
+    <AgentComposer
+      attach={<button type="button">Attach files</button>}
+      attachments={
+        <AgentComposerAttachments
+          attachments={files}
+          label="Attachments"
+          onRemove={(key) =>
+            setFiles((held) => held.filter((file) => file.key !== key))
+          }
+          onRetry={(key) =>
+            setFiles((held) =>
+              held.map((file) =>
+                file.key === key ? { ...file, state: DRAFT[1]!.state } : file,
+              ),
+            )
+          }
+          removeGlyph={<svg />}
+          retryGlyph={<svg />}
+        />
+      }
+      field={<textarea aria-label="Message Claude" />}
+    />
+  );
+}
+
+test("a control that goes with its press gives its focus to the next control, and the last one to the clip", () => {
+  render(<LiveComposer />);
+  const focused = () =>
+    document.activeElement?.getAttribute("aria-label") ??
+    document.activeElement?.textContent;
+  const press = (name: string) => {
+    const control = screen.getByRole("button", { name });
+    control.focus();
+    fireEvent.click(control);
+  };
+  press("Upload trace.txt again");
+  assert.equal(focused(), "Remove trace.txt");
+  press("Remove trace.txt");
+  assert.equal(focused(), "Remove console.log");
+  press("Remove console.log");
+  assert.equal(focused(), "Attach files");
+});
+
+test("a press on Remove that does not hold the focus leaves the focus in the field", () => {
+  render(<LiveComposer />);
+  const field = screen.getByRole("textbox", { name: "Message Claude" });
+  field.focus();
+  fireEvent.click(screen.getByRole("button", { name: "Remove trace.txt" }));
+  assertSameElement(document.activeElement, field);
 });
 
 test("a composer whose files cannot change disables every control of its chips", () => {

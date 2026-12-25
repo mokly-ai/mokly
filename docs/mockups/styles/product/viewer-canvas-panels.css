@@ -342,3 +342,17 @@
 [data-color-scheme] .fo-agent-picture-body {
   --cv-surface-muted: var(--mk-color-surface-muted);
 }
+/* The picture keeps its shape inside the dialog's width and most of the
+   window's height, also while its small copy stands in for it. */
+[data-color-scheme] .fo-agent-picture-image {
+  max-width: 100%;
+  height: auto;
+  max-height: 68vh;
+  object-fit: contain;
+}
+/* The picture of a chip's file fills the chip's tile, which cuts it. */
+[data-color-scheme] .fo-agent-chip-picture {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
