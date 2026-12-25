@@ -40,8 +40,8 @@ export function registerExampleFrameNavigation(
       await chooseViewport(page, viewport);
       const iframe = page.locator(canvasFrame(viewport));
       const frame = iframe.contentFrame();
-      // The frame keeps its element between two screens, so the address of
-      // the document that it shows names the route, not its `src`.
+      // The check reads the address of the document that the frame shows,
+      // so it names the page in view, not only the page that `src` opened.
       const expectFrameRoute = (entry: string, fragment = "") =>
         expect
           .poll(() =>

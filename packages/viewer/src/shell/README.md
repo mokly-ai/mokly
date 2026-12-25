@@ -232,9 +232,10 @@ Current while another tab is. Component sibling navigation keeps that owner
 mounted. The workspace reads the same shown mode, so Props and highlighting
 are read-only only while Changes shows a compare.
 `views.tsx` keys the workspace with `workspaceIdentity`. Every current
-screen shares one key, so the workspace, its stage and each frame's
-`<iframe>` stay mounted between two screens, and a frame keeps its old page
-until the new page paints. A component keys with `workspaceKey`, the parent
+screen shares one key, so the workspace, its stage and each frame cell stay
+mounted between two screens, and the old `<iframe>` does not move.
+`frame_picture.ts` gives the handoff: the new page loads in a new `<iframe>`,
+and the old one stays only as a picture until the new page paints. A component keys with `workspaceKey`, the parent
 the lookup resolves, so a removed variant of a moved or case-renamed parent
 opens in its siblings' workspace and keeps their mode, and every row's
 generation. A removed entry keys with its own path. The state of one entry
