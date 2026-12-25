@@ -391,8 +391,8 @@ routes shell and frame keydowns through the same table. It also routes the
 six fixed values from earlier frame probes. `host_keys.ts` checks and adds
 the embedded viewer's host commands. The key matcher and the rules for
 text fields and activation controls come from `@mokly/frame/internal`.
-`shell_frame_keys.ts` derives the frame key list from the current commands
-and the switch. `shell_key_sheet.tsx` holds the
+`shell_frame_keys.ts` derives the frame key list from the current commands,
+the switch and the host's tabs. `shell_key_sheet.tsx` holds the
 [key sheet](../../../../docs/protocol/mokly-shell-key-sheet.md) and the
 Single-key shortcuts switch. The standalone shell stores the switch as
 `mokly:single-key-shortcuts` in the origin's storage. `embedded_key_state.ts`
@@ -1265,7 +1265,11 @@ the smallest rectangle of its boxes, from the frame's listed layers.
 reader and to the hover outline. Both readers share the reading type
 `BoxReading` and the core of `frame_box_reader.ts`, which measures again after
 each `geometry` event, coalesces the requests, and rejects stale session
-results.
+results. A rectangle of boxes needs a boundary list, which measures the whole
+page. `frame_boundary_lists.ts` holds the latest list of each mounted frame. The
+box readers and the instance scheduler take it when it started after the change
+that they answer, so several outlines, the markers and the labels of one frame
+measure its page once for each change.
 The registry has one geometry scheduler for each boundary kind. Workspace masks
 and labels, public instance inspection, and instance markers share the
 scheduler of instance targets. Host element markers and element highlights

@@ -64,13 +64,13 @@ function StartControl({
 /**
  * The dialog's top row: the branch control with its Start from list, the new
  * branch, and the project at the row's end. While the branch control waits
- * for its read, the row is the waiting region: the control is a placeholder
- * of its own box until a read names the start branch. After a failed read, the
- * control says Start from alone until a read names the start branch, also
- * while the list's Try again reads, so the open list keeps its anchor,
- * Escape the control that it gives the focus back to, and the list alone
- * names that read. The list stands beside the row, not in it, so it stays
- * mounted when the row's wait ends.
+ * for the first read, the row is the waiting region: the control is a
+ * placeholder of its own box until that read answers. From then on the control
+ * stays, also while the list's search or its Try again reads, so the open list
+ * keeps its anchor, Escape the control that it gives the focus back to, and
+ * the list alone names that read. After a failed read, the control says Start
+ * from alone until a read names the start branch. The list stands beside the
+ * row, not in it, so it stays mounted when the row's wait ends.
  */
 export function NewBranchTop({
   project,
@@ -91,12 +91,11 @@ export function NewBranchTop({
 }) {
   const anchor = useRef<View>(null);
   const [open, setOpen] = useState(false);
-  // Only a failed read offers Try again, so a retry means that a read failed.
-  const [retried, setRetried] = useState(false);
-  const retry = useCallback(() => {
-    setRetried(true);
-    onRetry();
-  }, [onRetry]);
+  // The reads of the list's search and of its Try again come after the first
+  // answer, so no later wait takes the control away.
+  const [answered, setAnswered] = useState(false);
+  if (!answered && (start !== undefined || rows.status === "error"))
+    setAnswered(true);
   const close = useCallback(() => {
     setOpen(false);
     onQuery("");
@@ -114,19 +113,18 @@ export function NewBranchTop({
     },
     [onPick, dismiss],
   );
-  const startWaits = start === undefined && rows.status !== "error" && !retried;
   const row = (
     <div className="fo-new-branch-top">
       <span className="fo-new-branch-start">
-        {startWaits ? (
-          <ControlPlaceholder size="sm" width={160} />
-        ) : (
+        {answered ? (
           <StartControl
             start={start}
             open={open}
             onOpen={() => setOpen((current) => !current)}
             anchor={anchor}
           />
+        ) : (
+          <ControlPlaceholder size="sm" width={160} />
         )}
       </span>
       <span className="fo-new-branch-name">
@@ -138,7 +136,7 @@ export function NewBranchTop({
   );
   return (
     <>
-      {startWaits ? <BranchesWait>{row}</BranchesWait> : row}
+      {answered ? row : <BranchesWait>{row}</BranchesWait>}
       <StartFromList
         anchor={anchor}
         open={open}
@@ -149,7 +147,7 @@ export function NewBranchTop({
         onPick={pick}
         query={query}
         onQuery={onQuery}
-        onRetry={retry}
+        onRetry={onRetry}
       />
     </>
   );

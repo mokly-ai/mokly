@@ -3,6 +3,10 @@ import path from "node:path";
 
 export const pnpFileNames = [".pnp.data.json", ".pnp.cjs", ".pnp.js"];
 
+export function regularFile(file: string): boolean {
+  return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
+}
+
 /** Native PnP discovery stops at the first regular state file, including absent higher priorities. */
 export function* pnpFiles(
   directory: string,
@@ -10,8 +14,7 @@ export function* pnpFiles(
   for (;;) {
     for (const name of pnpFileNames) {
       const file = path.join(directory, name);
-      const present =
-        fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
+      const present = regularFile(file);
       yield { file, present };
       if (present) return;
     }

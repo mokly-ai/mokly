@@ -1,5 +1,10 @@
 import type { EarlierCanvasKeyEvent, FrameEvent } from "../frame_adapter.js";
-import { frameKeyStroke, matchesFrameKey } from "../keyboard.js";
+import {
+  canonicalKeyNames,
+  frameKeyStroke,
+  matchesFrameKey,
+  type CanonicalKeyName,
+} from "../keyboard.js";
 import { externalUrl } from "../navigation/external.js";
 import type { ProbeMetadata } from "../probe/metadata.js";
 import type { Message } from "../probe/schema.js";
@@ -7,13 +12,16 @@ import type { ProbeEventType } from "../probe/values.js";
 
 import { knownKey } from "./frame_usage.js";
 
-const earlierKeys: Record<EarlierCanvasKeyEvent["key"], readonly string[]> = {
-  "zoom-in": ["+"],
-  "zoom-out": ["-"],
-  "zoom-100": ["Shift+0"],
-  fit: ["Shift+1"],
-  escape: ["Escape"],
-  search: ["Mod+k", "/"],
+const earlierKeys: Record<
+  EarlierCanvasKeyEvent["key"],
+  readonly CanonicalKeyName[]
+> = {
+  "zoom-in": canonicalKeyNames(["+"]),
+  "zoom-out": canonicalKeyNames(["-"]),
+  "zoom-100": canonicalKeyNames(["Shift+0"]),
+  fit: canonicalKeyNames(["Shift+1"]),
+  escape: canonicalKeyNames(["Escape"]),
+  search: canonicalKeyNames(["Mod+k", "/"]),
 };
 
 /**
@@ -101,7 +109,7 @@ export function deliveredFrameEvent(
   session: {
     listening: boolean;
     allowed: readonly ProbeEventType[];
-    canvasKeys: readonly string[];
+    canvasKeys: readonly CanonicalKeyName[];
     usage: ProbeMetadata;
     frameOrigin: string;
   },
@@ -129,7 +137,7 @@ export function deliveredFrameEvent(
 
 function listedKey(
   message: Extract<Message, { type: "canvas-key" }>,
-  names: readonly string[],
+  names: readonly CanonicalKeyName[],
 ): boolean {
   if ("code" in message) {
     const input = frameKeyStroke(message);

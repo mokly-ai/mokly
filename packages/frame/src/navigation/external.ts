@@ -1,5 +1,6 @@
 /** External web links: the rules that both frame transports share. No React. */
 
+import { closestToTarget } from "../dom_methods.js";
 import type { FrameEvent, FrameNavigation } from "../frame_adapter.js";
 
 import { frameLinkActivation } from "./activation.js";
@@ -40,9 +41,7 @@ export function externalLinkActivation(
   doc: Document,
 ): string | undefined {
   if (!event.isTrusted) return;
-  const link = (event.target as Element | null)?.closest?.(
-    "a[href], area[href]",
-  );
+  const link = closestToTarget(event, "a[href], area[href]");
   if (
     !link ||
     link.ownerDocument !== doc ||

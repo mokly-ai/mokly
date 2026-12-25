@@ -1,3 +1,4 @@
+import { closestToTarget, elementMethods } from "./dom_methods.js";
 import type { CanvasKeyEvent } from "./frame_adapter.js";
 import type { WireVersion } from "./probe/schema.js";
 
@@ -23,7 +24,12 @@ function keyParts(name: string) {
   return { mod, ctrl, shift, key: shift ? unmodified.slice(6) : unmodified };
 }
 
-function canonicalKeyName(name: unknown): string | undefined {
+declare const canonical: unique symbol;
+
+/** The one spelling that stands for all names of the same key binding. */
+export type CanonicalKeyName = string & { readonly [canonical]: true };
+
+function canonicalKeyName(name: unknown): CanonicalKeyName | undefined {
   if (typeof name !== "string") return undefined;
   const { mod, ctrl, shift, key } = keyParts(name);
   if (
@@ -32,7 +38,14 @@ function canonicalKeyName(name: unknown): string | undefined {
   )
     return undefined;
   const modifier = mod ? "Mod+" : ctrl ? "Ctrl+" : "";
-  return `${modifier}${shift && !SHIFT_INSENSITIVE.has(key) ? "Shift+" : ""}${key}`;
+  return `${modifier}${shift && !SHIFT_INSENSITIVE.has(key) ? "Shift+" : ""}${key}` as CanonicalKeyName;
+}
+
+/** The bindings of the valid names in a list, for comparison with each other. */
+export function canonicalKeyNames(
+  names: readonly string[],
+): readonly CanonicalKeyName[] {
+  return names.flatMap((name) => canonicalKeyName(name) ?? []);
 }
 
 /** Mod and Ctrl overlap on Control, so a host command cannot claim both. */
@@ -195,10 +208,13 @@ export function isActivationKeyName(name: string): boolean {
 export function ownsActivationKey(event: KeyEventPath): boolean {
   const path = event.composedPath();
   if (path.length > 0)
-    return path.some((node: EventTarget & Partial<Pick<Element, "matches">>) =>
-      node.matches?.(ACTIVATION_CONTROLS),
+    return (path as Node[]).some(
+      (node) =>
+        node.nodeType === 1 &&
+        elementMethods(node.ownerDocument!).matches.call(
+          node,
+          ACTIVATION_CONTROLS,
+        ),
     );
-  const element: (EventTarget & Partial<Pick<Element, "closest">>) | null =
-    event.target;
-  return Boolean(element?.closest?.(ACTIVATION_CONTROLS));
+  return !!closestToTarget(event, ACTIVATION_CONTROLS);
 }
