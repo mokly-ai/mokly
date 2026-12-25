@@ -48,7 +48,10 @@ rule, and an omitted field and an empty list give different render keys.
 Node loads some packages itself: the React, Storybook, and Emotion modules that
 the sidecar calls, and the packages of a PostCSS module. The default `module`
 condition does not apply to their lookups, because Node does not select that
-target. Authored conditions apply to them. Rejected: the default for these
+target. Authored conditions apply where Mokly selects the file itself, such as
+a peer of the catalogue or a plugin that a PostCSS module imports or names in a
+record. A lookup that runs in Node, such as a computed `require`, uses only
+Node's conditions. Rejected: the default for these
 lookups too, because a `module` target can hold code that only a bundler loads.
 
 ## Source Packages
