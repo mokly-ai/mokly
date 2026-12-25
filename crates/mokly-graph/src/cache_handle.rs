@@ -9,7 +9,7 @@ use crate::key::NodeKey;
 #[derive(Clone)]
 pub struct RenderCacheHandle {
     cache: Arc<dyn RenderCache>,
-    build_base: bool,
+    base: bool,
 }
 
 /// A document read carries its origin through validation before retention.
@@ -35,19 +35,16 @@ impl RenderRead {
 }
 
 impl RenderCacheHandle {
-    /// Use ordinary cache entries for the head or a generation of Serve.
+    /// Use the ordinary cache entries of a head.
     pub fn new(cache: Arc<dyn RenderCache>) -> Self {
-        Self {
-            cache,
-            build_base: false,
-        }
+        Self { cache, base: false }
     }
 
-    /// Reuse head renders and keep separate entries for builds' base renders.
-    pub fn for_build_base(&self) -> Self {
+    /// Reuse head renders and keep separate entries for base renders.
+    pub fn for_base(&self) -> Self {
         Self {
             cache: self.cache.clone(),
-            build_base: true,
+            base: true,
         }
     }
 
@@ -61,7 +58,7 @@ impl RenderCacheHandle {
         held_head: Option<&Arc<Artifact>>,
     ) -> Option<RenderRead> {
         let plain = self.cache.get(key);
-        if !self.build_base {
+        if !self.base {
             return plain.map(RenderRead::local);
         }
         if let Some(artifact) = plain {
@@ -86,12 +83,20 @@ impl RenderCacheHandle {
     }
 
     pub(crate) fn insert(&self, key: NodeKey, artifact: Arc<Artifact>) {
-        let key = if self.build_base { base_key(&key) } else { key };
-        self.cache.insert(key, artifact);
+        self.cache.insert(self.entry_key(&key), artifact);
+    }
+
+    /// The entry that keeps this side's own render of a key.
+    pub(crate) fn entry_key(&self, key: &NodeKey) -> NodeKey {
+        if self.base {
+            base_key(key)
+        } else {
+            key.clone()
+        }
     }
 
     pub(crate) fn contains(&self, key: &NodeKey) -> bool {
-        self.cache.contains(key) || self.build_base && self.cache.contains(&base_key(key))
+        self.cache.contains(key) || self.base && self.cache.contains(&base_key(key))
     }
 
     pub(crate) fn stylesheet(&self, output_key: &NodeKey) -> Option<Arc<Artifact>> {

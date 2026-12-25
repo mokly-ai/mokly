@@ -49,7 +49,7 @@ pub(super) fn setup(
     if let Err(source) = modules::validate(&viewer) {
         return Err(BuildError::Static { source });
     }
-    let mut services = match one_shot_services(
+    let services = match one_shot_services(
         tree,
         cwd,
         &config.repo_root,
@@ -70,9 +70,6 @@ pub(super) fn setup(
             });
         }
     };
-    if pinned.is_some() {
-        Arc::make_mut(&mut services.runtime).enable_build_cache_sharing();
-    }
     Ok(Setup {
         services,
         viewer,
