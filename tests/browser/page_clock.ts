@@ -36,8 +36,10 @@ export function runClock(page: Page): Promise<void> {
 
 /**
  * Run `run` with the running clock of `runClock` paused, and then let the
- * clock run again. The pause starts a little ahead of the page's time, so no
- * page timer fires while `run` runs.
+ * clock run again. The pause starts a quarter of a second ahead of the
+ * page's time, because each frame of the page keeps its own clock and a
+ * frame's clock can be a little ahead of the page's. No page timer fires
+ * while `run` runs.
  */
 export async function pausedWhile<T>(
   page: Page,

@@ -130,9 +130,11 @@ export interface PaintedSwitch {
  * frame paints the old page unchanged, over the new page's element. Then
  * the frame shows the new page, the picture goes, and no picture that the
  * page painted in between is blank. The page's clock, which `runClock`
- * installs, is paused from the switch until the comparison ends, so the
- * frame does not become late while the test reads it. Then it runs again
- * before the held read goes through, so the handoff keeps the page's pace.
+ * installs, pauses as soon as the picture shows, a few frames after the
+ * switch, and stays paused until the comparison ends, so the frame does not
+ * become late while the test waits for the held read and reads the frame.
+ * Then it runs again before the held read goes through, so the handoff
+ * keeps the page's pace.
  */
 export async function expectPaintedSwitch(
   page: Page,
@@ -146,17 +148,10 @@ export async function expectPaintedSwitch(
   const before = await page.screenshot({ clip });
   const held = await hold(page, pattern);
   const pictures = await recordPaint(page, async (paused) => {
+    await act();
+    await expect(page.locator(PICTURES).first()).toBeAttached();
     await pausedWhile(page, async () => {
-      await act();
-      // A link in a frame starts its switch in a zero-delay timer, so the
-      // paused clock moves in small steps until the held read starts.
-      await expect
-        .poll(async () => {
-          if (!held.length) await page.clock.runFor(16);
-          return held.length;
-        })
-        .toBeGreaterThan(0);
-      await expect(page.locator(PICTURES).first()).toBeAttached();
+      await expect.poll(() => held.length).toBeGreaterThan(0);
       const during = await paused(() => page.screenshot({ clip }));
       expect(await changedPixels(page, before, during)).toBe(0);
     });
