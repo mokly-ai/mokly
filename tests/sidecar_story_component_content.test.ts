@@ -66,6 +66,10 @@ const extraCases = [
   ["fieldContent", ["children-0"], ["FieldTabs", "FieldTab"]],
   ["shadow", [], ["ShadowTab"]],
   ["inherited", [], ["InheritedTab"]],
+  ["assignedRender", ["children-0"], ["AssignedTab"]],
+  ["willMountRender", [], ["WillMountTab"]],
+  ["boundRender", ["children-0"], ["BoundTab"]],
+  ["wrappedRender", ["children-0"], ["WrappedTab"]],
 ] as const;
 
 const typeSwaps = [

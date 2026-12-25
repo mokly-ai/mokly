@@ -4,6 +4,12 @@ import type { IgnoredParameter } from "../generated/sidecar/IgnoredParameter.js"
 
 type Globals = Record<string, unknown>;
 
+const fields = ["contentSlots", "viewports", "colorSchemes"] as const;
+const views = {
+  viewports: { names: ["mobile", "desktop"], unknown: "unknown-viewport" },
+  colorSchemes: { names: ["light", "dark"], unknown: "unknown-color-scheme" },
+} as const;
+
 export function readStoryParameters(value: unknown) {
   const ignoredParameters: IgnoredParameter[] = [];
   const result = {
@@ -18,39 +24,42 @@ export function readStoryParameters(value: unknown) {
     return result;
   }
 
-  for (const [field, mapping] of Object.entries(value)) {
-    const path = `mokly.${field.toWellFormed()}`;
+  const ignore = (path: string, reason: IgnoredParameter["reason"]) =>
+    ignoredParameters.push({ path, reason });
+  for (const [field, mapping] of supportedEntries(value, fields, (name) =>
+    ignore(`mokly.${name}`, "unknown-field"),
+  )) {
+    const path = `mokly.${field}`;
     if (field === "contentSlots") {
       if (typeof mapping === "boolean") result.contentSlots = mapping;
-      else ignoredParameters.push({ path, reason: "not-a-boolean" });
-      continue;
-    }
-    if (field !== "viewports" && field !== "colorSchemes") {
-      ignoredParameters.push({ path, reason: "unknown-field" });
+      else ignore(path, "not-a-boolean");
       continue;
     }
     if (!isPlainObject(mapping)) {
-      ignoredParameters.push({ path, reason: "not-an-object" });
+      ignore(path, "not-an-object");
       continue;
     }
-    const names =
-      field === "viewports" ? ["mobile", "desktop"] : ["light", "dark"];
-    for (const [name, globals] of Object.entries(mapping)) {
-      const valuePath = `${path}.${name.toWellFormed()}`;
-      if (!names.includes(name)) {
-        ignoredParameters.push({
-          path: valuePath,
-          reason:
-            field === "viewports" ? "unknown-viewport" : "unknown-color-scheme",
-        });
-      } else if (!isPlainObject(globals)) {
-        ignoredParameters.push({ path: valuePath, reason: "not-an-object" });
-      } else {
-        result[field].set(name, globals);
-      }
-    }
+    const { names, unknown } = views[field];
+    for (const [name, globals] of supportedEntries(mapping, names, (name) =>
+      ignore(`${path}.${name}`, unknown),
+    ))
+      if (isPlainObject(globals)) result[field].set(name, globals);
+      else ignore(`${path}.${name}`, "not-an-object");
   }
   return result;
+}
+
+/** Reads each value only after its name is known, so an authored getter of an ignored name never runs. */
+function* supportedEntries<Name extends string>(
+  value: Record<string, unknown>,
+  names: readonly Name[],
+  ignore: (name: string) => void,
+): Generator<[Name, unknown]> {
+  for (const key of Object.keys(value)) {
+    const name = names.find((candidate) => candidate === key);
+    if (name === undefined) ignore(key.toWellFormed());
+    else yield [name, value[name]];
+  }
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

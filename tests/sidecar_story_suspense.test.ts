@@ -83,6 +83,30 @@ for (const vite of [false, true]) {
         });
       },
     );
+    for (const scenario of [
+      "encodedText",
+      "encodedAttribute",
+      "encodedTextarea",
+      "encodedDuplicate",
+    ])
+      await context.test(
+        `a nested wrapper token that leaks as character references fails: ${scenario}`,
+        async () => {
+          await assert.rejects(recorded.screen({ scenario }), {
+            code: "render-failed",
+            message: /render dropped a Mokly marker/u,
+          });
+        },
+      );
+    await context.test(
+      "character references outside Unicode keep their output",
+      async () => {
+        const result = await recorded.screen({
+          scenario: "outOfRangeReferences",
+        });
+        assert.equal(result.html, "<p>&#x110000;&#99999999999;</p>");
+      },
+    );
     await context.test(
       "an abandoned ignore with the same authored id does not drop a kept ignore",
       async () => {

@@ -1,6 +1,6 @@
 # Story Component Uses
 
-Status: A component that finds supplied content by identity, such as through a `Map` key, a `Set` member, or a value that two props share, does not find it yet, because Mokly copies the containers of the content. The content identity item (`plans/follow-ups/story-content-identity-keys.md`) decides how the content keeps its identity. A slot name that holds a control character other than NUL, tab, line feed, and form feed, or a Unicode noncharacter, stops the build. The slot marker item (`plans/follow-ups/slot-marker-free-text.md`) decides how the marker carries the name. A class component that reads its content outside `render`, such as in its constructor or in a later callback, renders that content outside its slot. The class initialization item (`plans/follow-ups/story-class-initialization-slots.md`) decides how each class phase gets the slots. A component that a call returns at the top level of a repository-owned module does not keep its whole identity yet. A static method of such a function or class gets Mokly's wrapper as `this`, so a static method that reads a private static field throws a `TypeError`. For such a function, `new X().constructor === X` is false, and `new` on such a class gives a React element, not an instance. A copy of the static fields of such a `memo`, `forwardRef`, or class result, such as an object spread or `hoist-non-react-statics`, misses them. A component that `require` loads under a capitalized name differs from the same component that an `import` loads. A subclass of such a class that Mokly does not compile, such as one that an installed package creates, does not render. The factory binding identity item (`plans/follow-ups/factory-binding-original-identity.md`) keeps the original object of each such function component that a repository-owned module creates, also through `memo` and `forwardRef`. A forwarded-ref use with an unchanged `NaN` prop records nothing yet, and a clone that changes `0` to `-0` still records the use. The ref number equality item (`plans/follow-ups/story-ref-number-equality.md`) compares the props with `Object.is`.
+Status: A component that finds supplied content by identity, such as through a `Map` key, a `Set` member, or a value that two props share, does not find it yet, because Mokly copies the containers of the content. The content identity item (`plans/follow-ups/story-content-identity-keys.md`) decides how the content keeps its identity. A slot name that holds a control character other than NUL, tab, line feed, and form feed, or a Unicode noncharacter, stops the build. The slot marker item (`plans/follow-ups/slot-marker-free-text.md`) decides how the marker carries the name. A class component that reads its content outside `render`, such as in its constructor or in a later callback, renders that content outside its slot. The class initialization item (`plans/follow-ups/story-class-initialization-slots.md`) decides how each class phase gets the slots. A component that a call returns at the top level of a repository-owned module does not keep its whole identity yet. A static method of such a function or class gets Mokly's wrapper as `this`, so a static method that reads a private static field throws a `TypeError`. For such a function, `new X().constructor === X` is false, and `new` on such a class gives a React element, not an instance. A copy of the static fields of such a `memo`, `forwardRef`, or class result, such as an object spread or `hoist-non-react-statics`, misses them. A component that `require` loads under a capitalized name differs from the same component that an `import` loads. A subclass of such a class that Mokly does not compile, such as one that an installed package creates, does not render. The factory binding identity item (`plans/follow-ups/factory-binding-original-identity.md`) keeps the original object of each such function component that a repository-owned module creates, also through `memo` and `forwardRef`.
 
 This page continues the [instance contract](./mokly-instances.md). It defines
 the uses of story components, how they render, and the slots that each use
@@ -108,13 +108,14 @@ render was rejected, because it would change the order of the render's hooks.
 
 Apart from an element with an explicit `ref`, a use of a class component that
 Mokly compiles records its instance, whether the class supplies `render` as a
-method, as a class field, or through its base class. When an instance already
-has its own `render` accessor, or its own `render` that is neither
-configurable nor writable, as its class fields initialize, Mokly leaves the
-instance unchanged. Such an instance renders as in the product, and its use
-records nothing. Decision: such a use records nothing, because Mokly cannot
-replace that `render` without an error. A failed render was rejected, because
-a screen that renders in the product would then fail.
+method, as a class field, through its base class, or by an assignment in its
+constructor or a later method. An assignment to an inherited accessor or a
+non-configurable property records nothing. When an instance already has its own
+`render` accessor, or its own `render` that is neither configurable nor
+writable, as its class fields initialize, Mokly leaves the instance unchanged.
+Such an instance renders as in the product without a record. Decision: Mokly
+cannot replace that `render` without an error. A failed render was rejected,
+because a screen that renders in the product would then fail.
 
 ## Rendering
 

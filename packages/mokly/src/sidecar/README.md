@@ -124,7 +124,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/story-parameters.ts`](./story-parameters.ts) holds
   `readStoryParameters`, which reads a story's `mokly` parameter into the
   globals of each viewport and colour scheme, and into the ignored values with
-  their paths and reasons.
+  their paths and reasons. It reads no value under an unknown name.
 - [`src/sidecar/story-setup.ts`](./story-setup.ts) holds
   `previewSetupHooks`, which reads `beforeAll` hooks from the core annotations
   first. For a `definePreview` preview, it then reads the addons and the
@@ -159,7 +159,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `checkMarkerTokens`, which checks the tokens of a render after the markup
   walk. A marker pair whose two tokens never reach the output passes. A pair
   that lost one token, and a recorded token anywhere else in the output, fail
-  the render under the
+  the render, also when numeric character references write the token, under the
   [marker rules](../../../../docs/protocol/mokly-sidecar-render-records.md#results).
 - [`src/sidecar/render-usage.ts`](./render-usage.ts) holds `renderedUsage`,
   which `renderMarkup` calls. It keeps the instance records whose instance
@@ -1531,6 +1531,11 @@ the catalogue has stories files.
   the class of the instance from its prototype, wraps each render function
   once, and prepares the use of each instance once. The private field that
   the transform adds to each top-level class calls it through `classRender`.
+  It gives the instance an own `render` accessor, whose setter wraps each
+  function that the class assigns later. A wrapped render that runs inside
+  another one of the same instance, such as a bound copy, calls through. An
+  own `render` that is only writable or only configurable, and an inherited
+  accessor, get a wrapped value in place of the accessor.
   It attaches nothing to an instance whose own `render` is an accessor, or is
   neither configurable nor writable, because it cannot replace such a
   `render`. Such an instance renders as in the product and records no use.
@@ -1604,7 +1609,8 @@ the catalogue has stories files.
   `StoryUseRefs`, which finds the use of a `forwardRef` render with an
   explicit `ref`. React gives that render neither the hidden prop nor the
   `ref` in its props. So `record` keeps each such use by its ref value, and
-  `match` takes the one use whose props equal the props of the render. No
+  `match` takes the one use whose props equal the props of the render, each
+  under `Object.is`. No
   match, or more than one, gives no use. In one render session, `match` keeps
   its first answer for each props object, so a render that React calls again
   gets the same answer.
