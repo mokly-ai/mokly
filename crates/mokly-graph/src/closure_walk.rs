@@ -15,10 +15,14 @@ use crate::closure_seeds;
 use crate::closure_target;
 use crate::error::{Result, invalid};
 use crate::head_validation::{ValidationRead, ValidationRecorder};
+use crate::reference_index::ReferenceEdge;
 use crate::references::{ResourceReference, collect_with};
 use crate::resource_reach::{ReachedResource, ResourceReach};
 use crate::urls::local_target;
 use crate::viewer_fonts::ViewerFonts;
+
+/// Each resource by its path, owner path, and ignore regions.
+type Reached = BTreeMap<(String, String, BTreeSet<String>), EvidenceOwner>;
 
 pub(crate) fn collect(
     walker: &Walker,
@@ -38,17 +42,22 @@ pub(crate) fn collect(
     let mut queue: VecDeque<_> = references
         .iter()
         .cloned()
-        .map(|reference| (source.clone(), reference))
+        .map(|reference| (source.clone(), None, reference, false))
         .collect();
     let (seeded, warnings) = closure_seeds::queue(route, seeds);
-    queue.extend(seeded);
+    queue.extend(
+        seeded
+            .into_iter()
+            .map(|(base, reference)| (base, Some(source.clone()), reference, false)),
+    );
     result.warnings.extend(warnings);
     closure_prefetch::prefetch(walker, &source, &references)?;
-    let mut edges: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut edges: BTreeMap<String, Vec<ReferenceEdge>> = BTreeMap::new();
     let mut visited = BTreeSet::new();
     let mut evidence = BTreeMap::new();
-    while let Some((source, reference)) = queue.pop_front() {
-        let target = match local_target(&source, &reference.url) {
+    let mut hints = BTreeMap::new();
+    while let Some((base, declared_by, reference, nested_hint)) = queue.pop_front() {
+        let target = match local_target(&base, &reference.url) {
             Ok(target) => target,
             Err(source) => {
                 return Err(invalid(
@@ -85,17 +94,24 @@ pub(crate) fn collect(
             EvidenceOwner::Entry => String::new(),
             EvidenceOwner::Component { path } => path.clone(),
         };
-        if !reference.speculative {
-            evidence.insert(
+        let named = if reference.speculative {
+            nested_hint.then_some(&mut hints)
+        } else {
+            Some(&mut evidence)
+        };
+        if let Some(named) = named {
+            named.insert(
                 (target.clone(), owner_key.clone(), reference.ignores.clone()),
                 reference.owner.clone(),
             );
+        }
+        if !reference.speculative {
             result.references.push(ResourceReach {
                 path: target.clone(),
                 owner: reference.owner.clone(),
                 instance_key: reference.instance_key.clone(),
                 ignores: reference.ignores.clone(),
-                source: source.clone(),
+                source: declared_by.unwrap_or(base),
                 url: reference.url.clone(),
             });
         }
@@ -104,14 +120,15 @@ pub(crate) fn collect(
             owner_key,
             reference.instance_key.clone(),
             reference.speculative,
+            nested_hint,
             reference.ignores.clone(),
         )) {
             continue;
         }
-        let urls = if let Some(cached) = edges.get(&target) {
+        let children = if let Some(cached) = edges.get(&target) {
             cached.clone()
         } else {
-            let Some(urls) = closure_target::read(
+            let Some(children) = closure_target::read(
                 walker,
                 route,
                 &target,
@@ -122,30 +139,39 @@ pub(crate) fn collect(
             else {
                 continue;
             };
-            edges.insert(target.clone(), urls.clone());
-            urls
+            edges.insert(target.clone(), children.clone());
+            children
         };
-        for url in urls {
+        for child in children {
             queue.push_back((
                 target.clone(),
+                None,
                 ResourceReference {
-                    url,
+                    url: child.url,
                     owner: reference.owner.clone(),
-                    speculative: reference.speculative,
+                    speculative: reference.speculative || child.speculative,
                     ignores: reference.ignores.clone(),
                     instance_key: reference.instance_key.clone(),
                 },
+                nested_hint || (child.speculative && !reference.speculative),
             ));
         }
     }
-    result.edges = edges;
-    result.evidence = evidence
+    result.edges = edges
         .into_iter()
-        .map(|((path, _, ignores), owner)| ReachedResource {
-            path,
-            owner,
-            ignores,
-        })
+        .map(|(path, edges)| (path, edges.into_iter().map(|edge| edge.url).collect()))
         .collect();
+    let [evidence, hints] = [evidence, hints].map(|named: Reached| {
+        named
+            .into_iter()
+            .map(|((path, _, ignores), owner)| ReachedResource {
+                path,
+                owner,
+                ignores,
+            })
+            .collect()
+    });
+    result.evidence = evidence;
+    result.hints = hints;
     Ok(result)
 }
