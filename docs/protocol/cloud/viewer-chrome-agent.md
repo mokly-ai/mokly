@@ -186,7 +186,8 @@ beside the branch selector and the New branch dialog.
 - The thread's line wraps a long description rather than shorten it.
   Reason: a phone shows no tooltip (call 2816).
 - While a message waits for its turn, as while the sandbox starts, the log ends
-  with "Working" and the time since that message, which goes on in the turn.
+  with "Working" and the time since that message, which goes on in the turn. A
+  screen reader hears "Working" once when that work starts, never the time.
   Decision: no steps of the start (Calum, 2026-12-22), rather than one start
   line or the message alone, so that the log looks the same until the reply.
 - The composer's field says "Message Claude", which names the field. While a

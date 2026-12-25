@@ -112,7 +112,7 @@ pub(super) fn result(dependency_root: &str, react: &str) -> results::Bundle {
         epoch: 0,
         already_described: false,
         cache: None,
-        compile_count: 1,
+        reused: false,
         compiled: Arc::new(CompiledGeneration {
             toolchain: "fixture".into(),
             metadata_identity: None,

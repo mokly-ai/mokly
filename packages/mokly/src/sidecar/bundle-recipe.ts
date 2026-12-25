@@ -275,7 +275,7 @@ export async function bundleRecipe(
     retainedPlan = capturedPlan(namedPlan, reuseEvidence);
   }
   const encoding = new Map<object, string>();
-  const extras = { plan: retainedPlan, readStates };
+  const extras = { plan: retainedPlan, readStates, reused: false };
   const result = bundleResult(generation, extras, encoding);
   if (reusable && !compilation.reuseEvidence.complete) {
     delete compilation.metadataIdentity;

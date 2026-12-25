@@ -64,7 +64,7 @@ export function jsxSourcesPlugin(
         contents: jsxModuleSource(
           params.sourceRoot,
           params.configurationDirectory,
-          true,
+          "stories",
           wrappers.get(args.path)!.mode,
           original,
         ),

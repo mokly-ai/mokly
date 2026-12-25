@@ -100,7 +100,7 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
                 read_states: None,
                 plan: None,
                 cache: None,
-                compile_count: 1,
+                reused: false,
                 unmapped_dependency_directories: None,
                 epoch: 0,
                 already_described: false,
