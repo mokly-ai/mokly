@@ -67,14 +67,12 @@ with the `jsxImportSource` option of the Vite React plugin. The selected
 runtime still creates each element and applies its styling.
 
 An element from a `createElement` call is not a use, and neither is JSX that
-an installed package ships compiled. An element whose `key` follows a spread,
-such as `<Card {...item} key={item.id} />`, is not a use either, because the
-compilers turn it into a `createElement` call. With the `key` before the
-spread, the element is a use. Decision: only compiled JSX gives uses, because
-the [JSX development shim](./mokly-sidecar.md#bundling) sees it on both
-compile paths.
+an installed package ships compiled. JSX is a use also when its `key` follows a
+spread, such as `<Card {...item} key={item.id} />`. Decision: only compiled JSX
+gives uses, because the [JSX development shim](./mokly-sidecar.md#bundling)
+sees it on both compile paths.
 
-An element of these three kinds still becomes a use when another use receives
+An element of these two kinds still becomes a use when another use receives
 it as [content](#content) and Mokly [compiles](#rendering) its story component.
 An element that records no use gets no instance region. So its output stays in
 the comparison of the screen or the component that renders it.
