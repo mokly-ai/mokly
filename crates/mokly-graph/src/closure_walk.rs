@@ -21,6 +21,9 @@ use crate::resource_reach::{ReachedResource, ResourceReach};
 use crate::urls::local_target;
 use crate::viewer_fonts::ViewerFonts;
 
+/// Each resource by its path, owner path, and ignore regions.
+type Reached = BTreeMap<(String, String, BTreeSet<String>), EvidenceOwner>;
+
 pub(crate) fn collect(
     walker: &Walker,
     route: &str,
@@ -52,6 +55,7 @@ pub(crate) fn collect(
     let mut edges: BTreeMap<String, Vec<ReferenceEdge>> = BTreeMap::new();
     let mut visited = BTreeSet::new();
     let mut evidence = BTreeMap::new();
+    let mut hints = BTreeMap::new();
     while let Some((source, reference, nested_hint)) = queue.pop_front() {
         let target = match local_target(&source, &reference.url) {
             Ok(target) => target,
@@ -90,14 +94,18 @@ pub(crate) fn collect(
             EvidenceOwner::Entry => String::new(),
             EvidenceOwner::Component { path } => path.clone(),
         };
-        if nested_hint {
-            result.hints.insert(target.clone());
-        }
-        if !reference.speculative {
-            evidence.insert(
+        let named = if reference.speculative {
+            nested_hint.then_some(&mut hints)
+        } else {
+            Some(&mut evidence)
+        };
+        if let Some(named) = named {
+            named.insert(
                 (target.clone(), owner_key.clone(), reference.ignores.clone()),
                 reference.owner.clone(),
             );
+        }
+        if !reference.speculative {
             result.references.push(ResourceReach {
                 path: target.clone(),
                 owner: reference.owner.clone(),
@@ -152,13 +160,17 @@ pub(crate) fn collect(
         .into_iter()
         .map(|(path, edges)| (path, edges.into_iter().map(|edge| edge.url).collect()))
         .collect();
-    result.evidence = evidence
-        .into_iter()
-        .map(|((path, _, ignores), owner)| ReachedResource {
-            path,
-            owner,
-            ignores,
-        })
-        .collect();
+    let [evidence, hints] = [evidence, hints].map(|named: Reached| {
+        named
+            .into_iter()
+            .map(|((path, _, ignores), owner)| ReachedResource {
+                path,
+                owner,
+                ignores,
+            })
+            .collect()
+    });
+    result.evidence = evidence;
+    result.hints = hints;
     Ok(result)
 }

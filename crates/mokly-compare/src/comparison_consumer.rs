@@ -70,7 +70,7 @@ impl ViewConsumer for Consumer<'_> {
         } = prepared;
         let [before_document, after_document] = comparison_documents::documents(&artifacts);
         if self.moved {
-            resources.pair(self.memo)?;
+            resources.pair(self.memo, self.paths)?;
         }
         result
             .warnings

@@ -188,7 +188,7 @@ fn a_declared_move_lists_only_the_edited_rule_of_its_stylesheet() {
 fn a_declared_move_lists_the_changed_images_of_its_view_and_its_frame() {
     let page = |folder: &str| {
         format!(
-            "<img src=\"../../{folder}/c.png\">{}",
+            "<img src=\"../../{folder}/c.png\"><img src=\"../../{folder}/d.png\">{}",
             frame(&format!("{folder}/frame.html"))
         )
     };
@@ -198,10 +198,12 @@ fn a_declared_move_lists_the_changed_images_of_its_view_and_its_frame() {
             ("old/a.svg", "one"),
             ("old/b.svg", "two"),
             ("old/c.png", "before"),
+            ("old/d.png", "same"),
             ("new/frame.html", TWO_IMAGES),
             ("new/a.svg", "three"),
             ("new/b.svg", "one"),
             ("new/c.png", "after"),
+            ("new/d.png", "same"),
         ],
         &page("old"),
         &page("new"),

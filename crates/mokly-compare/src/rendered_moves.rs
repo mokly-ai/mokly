@@ -178,7 +178,7 @@ impl MoveEvidence for RenderedMoves<'_> {
             let ignored =
                 material::paired_ignores([Some(&left_document.tree), Some(&right_document.tree)]);
             let mut resources = Resources::join(closures, &ignored);
-            let complete = resources.pair(self.memo.as_ref())?;
+            let equal = resources.pair(self.memo.as_ref(), paths)?;
             let before_source = namespace::generated(&left_plan.route);
             let after_source = namespace::generated(&right_plan.route);
             let comparison = view_material::compare(
@@ -204,10 +204,7 @@ impl MoveEvidence for RenderedMoves<'_> {
                     .as_deref()
                     .unwrap_or(&after.metadata.path),
             );
-            if !complete || comparison.changed || owned.changes_owner(owner) {
-                return Ok(false);
-            }
-            if !resources.equal(self.memo.as_ref())? {
+            if !equal || comparison.changed || owned.changes_owner(owner) {
                 return Ok(false);
             }
         }

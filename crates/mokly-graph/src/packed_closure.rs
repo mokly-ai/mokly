@@ -34,7 +34,7 @@ impl PackedClosure {
             files,
             edges,
             evidence: evidence.into_iter().map(EvidenceRecord::from).collect(),
-            hints,
+            hints: hints.into_iter().map(EvidenceRecord::from).collect(),
             references: references.into_iter().map(ReachRecord::from).collect(),
         })?;
         Ok(Self {
@@ -57,7 +57,7 @@ impl PackedClosure {
             files,
             edges,
             evidence: evidence.into_iter().map(ReachedResource::from).collect(),
-            hints,
+            hints: hints.into_iter().map(ReachedResource::from).collect(),
             references: references.into_iter().map(ResourceReach::from).collect(),
         })
     }
@@ -75,7 +75,7 @@ struct ClosureRecords {
     files: BTreeSet<String>,
     edges: BTreeMap<String, Vec<String>>,
     evidence: Vec<EvidenceRecord>,
-    hints: BTreeSet<String>,
+    hints: Vec<EvidenceRecord>,
     references: Vec<ReachRecord>,
 }
 

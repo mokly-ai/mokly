@@ -4,14 +4,23 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_graph::closure::Closure;
-use mokly_graph::resource_reach::{ReachedResource, ResourceReach};
+use mokly_graph::resource_reach::ResourceReach;
+use mokly_model::evidence::EvidenceOwner;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::error::Result;
 use crate::resource_memo::ResourceMemo;
 
-/// A current and a base path, in the order of the evidence.
-pub(crate) type Pair = (String, String);
+/// One place where both views load a file behind the same references.
+#[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) struct Occurrence {
+    pub(crate) before: String,
+    pub(crate) after: String,
+    /// The component that supplies the reference in each view, or none for the entry.
+    pub(crate) owners: [Option<String>; 2],
+    /// The HTML document that loads the file in the current view.
+    pub(crate) document: String,
+}
 
 /// The counterparts of the files of a moved view. An entry that did not move has none.
 #[derive(Default)]
@@ -19,139 +28,71 @@ pub(crate) struct ResourcePairs {
     /// Each base file with the one current file that replaces it. Addresses map through
     /// these pairs, so the map holds only references of the paired view.
     pub(crate) aliases: BTreeMap<String, String>,
-    /// Each pair that two files with equal bytes name by one address, with those two files.
-    /// A file can be in more than one of these pairs.
-    pub(super) named: BTreeMap<Pair, BTreeSet<Pair>>,
-    /// The files with no alias, each with any file of the other view that has equal bytes.
-    pub(super) copies: BTreeSet<Pair>,
+    /// Each place where both views load a file. One file can have more than one.
+    pub(crate) occurrences: BTreeSet<Occurrence>,
 }
 
 impl ResourcePairs {
-    /// The current and the base path of each comparison, in the order of the current path. A
-    /// file in no pair compares with its own path.
-    pub(crate) fn compared<'a>(
-        &'a self,
-        [before, after]: [&'a Closure; 2],
-    ) -> BTreeSet<(&'a str, &'a str)> {
-        let [before, after] = [before, after].map(evidence_paths);
-        let mut pairs: BTreeSet<_> = self
-            .aliases
+    /// The files that an occurrence holds, each with the component that supplies it.
+    pub(crate) fn covered(&self) -> BTreeSet<(ReviewSide, &str, Option<&str>)> {
+        self.occurrences
             .iter()
-            .map(|(before, after)| (after.as_str(), before.as_str()))
-            .chain(
-                self.named
-                    .keys()
-                    .chain(&self.copies)
-                    .map(|(after, before)| (after.as_str(), before.as_str())),
-            )
-            .collect();
-        let (paired_after, paired_before): (BTreeSet<_>, BTreeSet<_>) =
-            pairs.iter().copied().unzip();
-        pairs.extend(
-            before
-                .union(&after)
-                .filter(
-                    |path| match (before.contains(*path), after.contains(*path)) {
-                        (true, false) => !paired_before.contains(*path),
-                        (false, true) => !paired_after.contains(*path),
-                        _ => true,
-                    },
-                )
-                .map(|path| (*path, *path)),
-        );
-        pairs
+            .flat_map(|occurrence| {
+                let [before, after] = &occurrence.owners;
+                [
+                    (
+                        ReviewSide::Before,
+                        occurrence.before.as_str(),
+                        before.as_deref(),
+                    ),
+                    (
+                        ReviewSide::After,
+                        occurrence.after.as_str(),
+                        after.as_deref(),
+                    ),
+                ]
+            })
+            .collect()
     }
+}
 
-    /// Compare one of the `compared` pairs. Equal bytes write the same addresses, and the
-    /// files that they name are pairs of their own.
-    pub(crate) fn equal(&self, memo: &dyn ResourceMemo, before: &str, after: &str) -> Result<bool> {
-        Ok(before != after && equal_bytes(memo, before, after)?
-            || memo.equal(before, after, &self.aliases)?)
-    }
+/// Compare the files of one occurrence. Equal bytes write the same addresses, and the files
+/// that they name have occurrences of their own.
+pub(crate) fn equal(
+    memo: &dyn ResourceMemo,
+    before: &str,
+    after: &str,
+    aliases: &BTreeMap<String, String>,
+) -> Result<bool> {
+    Ok(equal_bytes(memo, before, after)? || memo.equal(before, after, aliases)?)
+}
 
-    /// Whether the files that name a pair by one address decide which documents compare it.
-    pub(crate) fn is_named(&self, before: &str, after: &str) -> bool {
-        self.named.contains_key(&(after.into(), before.into()))
-    }
-
-    /// Whether the difference of a pair reaches `resource`, which one side holds. A reference
-    /// of a file that names a pair belongs to that pair only.
-    pub(crate) fn supplies(
-        &self,
-        (after, before): (&str, &str),
-        side: ReviewSide,
-        closure: &Closure,
-        resource: &ReachedResource,
-    ) -> bool {
-        if own(after, before, side) != resource.path {
-            return false;
-        }
-        let mut references = closure.references.iter().filter(|reference| {
-            reference.path == resource.path
-                && reference.owner == resource.owner
-                && reference.ignores == resource.ignores
-        });
-        let named_by = |sources: &BTreeSet<Pair>, reference: &ResourceReach| {
-            sources
-                .iter()
-                .any(|(after, before)| own(after, before, side) == reference.source)
+/// The address map of one occurrence of two files. An address that both files write maps to
+/// the file that the current one loads, when the two targets are equal.
+pub(crate) fn address_map<'a>(
+    aliases: &'a BTreeMap<String, String>,
+    memo: &dyn ResourceMemo,
+    closures: [&Closure; 2],
+    before: &str,
+    after: &str,
+) -> Result<Cow<'a, BTreeMap<String, String>>> {
+    let [left, right] = [(closures[0], before), (closures[1], after)]
+        .map(|(closure, source)| addresses(&closure.references, source));
+    let mut map = Cow::Borrowed(aliases);
+    for (url, before) in left {
+        let Some(after) = right.get(url).copied() else {
+            continue;
         };
-        if let Some(sources) = self.named.get(&(after.to_owned(), before.to_owned()))
-            && references
-                .clone()
-                .any(|reference| named_by(sources, reference))
+        if aliases.get(before).map_or(before, String::as_str) != after
+            && equal_bytes(memo, before, after)?
         {
-            return true;
+            map.to_mut().insert(before.into(), after.into());
         }
-        if before != after && self.aliases.get(before).is_none_or(|path| path != after) {
-            return false;
-        }
-        let named: Vec<_> = self
-            .named
-            .iter()
-            .filter(|((after, before), _)| own(after, before, side) == resource.path)
-            .map(|(_, sources)| sources)
-            .collect();
-        named.is_empty()
-            || references.any(|reference| !named.iter().any(|sources| named_by(sources, reference)))
     }
-
-    /// The address map for the rules of one stylesheet pair. An address that both stylesheets
-    /// write maps to the current file of this pair when both of its files are equal.
-    pub(crate) fn style_aliases(
-        &self,
-        memo: &dyn ResourceMemo,
-        closures: [&Closure; 2],
-        before: &str,
-        after: &str,
-    ) -> Result<Cow<'_, BTreeMap<String, String>>> {
-        let mut aliases = Cow::Borrowed(&self.aliases);
-        if !self.is_named(before, after) {
-            return Ok(aliases);
-        }
-        let [left, right] = [(closures[0], before), (closures[1], after)]
-            .map(|(closure, source)| addresses(closure, source));
-        for (url, before) in left {
-            let Some(after) = right.get(url).copied() else {
-                continue;
-            };
-            if equal_bytes(memo, before, after)? {
-                aliases.to_mut().insert(before.into(), after.into());
-            }
-        }
-        Ok(aliases)
-    }
+    Ok(map)
 }
 
-/// The file of one side of a pair.
-fn own<'a>(after: &'a str, before: &'a str, side: ReviewSide) -> &'a str {
-    match side {
-        ReviewSide::Before => before,
-        ReviewSide::After => after,
-    }
-}
-
-pub(super) fn evidence_paths(closure: &Closure) -> BTreeSet<&str> {
+pub(crate) fn evidence_paths(closure: &Closure) -> BTreeSet<&str> {
     closure
         .evidence
         .iter()
@@ -159,16 +100,26 @@ pub(super) fn evidence_paths(closure: &Closure) -> BTreeSet<&str> {
         .collect()
 }
 
-fn addresses<'a>(closure: &'a Closure, source: &str) -> BTreeMap<&'a str, &'a str> {
-    closure
-        .references
+/// The target of each address that one file writes.
+pub(crate) fn addresses<'a>(
+    references: &'a [ResourceReach],
+    source: &str,
+) -> BTreeMap<&'a str, &'a str> {
+    references
         .iter()
         .filter(|reference| reference.source == source)
         .map(|reference| (reference.url.as_str(), reference.path.as_str()))
         .collect()
 }
 
-pub(super) fn equal_bytes(memo: &dyn ResourceMemo, before: &str, after: &str) -> Result<bool> {
+pub(crate) fn component(owner: &EvidenceOwner) -> Option<&str> {
+    match owner {
+        EvidenceOwner::Entry => None,
+        EvidenceOwner::Component { path } => Some(path),
+    }
+}
+
+pub(crate) fn equal_bytes(memo: &dyn ResourceMemo, before: &str, after: &str) -> Result<bool> {
     let digest = memo.fact(ReviewSide::Before, before)?.digest;
     Ok(digest.is_some() && digest == memo.fact(ReviewSide::After, after)?.digest)
 }

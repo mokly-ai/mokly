@@ -13,10 +13,16 @@ use engine_support::{Fixture, entry};
 mod copy_tests;
 #[path = "move_engine_tests/frame_tests.rs"]
 mod frame_tests;
+#[path = "move_engine_tests/moved_hint_tests.rs"]
+mod moved_hint_tests;
 #[path = "move_engine_tests/moved_screen.rs"]
 mod moved_screen;
+#[path = "move_engine_tests/owner_tests.rs"]
+mod owner_tests;
 #[path = "move_engine_tests/style_tests.rs"]
 mod style_tests;
+#[path = "move_engine_tests/unreadable_tests.rs"]
+mod unreadable_tests;
 
 #[test]
 fn declared_edited_moves_and_case_only_names_keep_the_correct_sides() {

@@ -42,7 +42,11 @@ fn packed_closures_restore_exact_resources_and_evidence_order() {
                 ignores: ["clock".into(), "notice".into()].into(),
             },
         ],
-        hints: ["assets/next.png".into()].into(),
+        hints: vec![ReachedResource {
+            path: "assets/next.png".into(),
+            owner: EvidenceOwner::Entry,
+            ignores: ["clock".into()].into(),
+        }],
         references: vec![
             ResourceReach {
                 path: "assets/main.css".into(),
@@ -63,13 +67,24 @@ fn packed_closures_restore_exact_resources_and_evidence_order() {
         ],
     };
     let packed = PackedClosure::pack(before.clone()).unwrap();
-    let after = packed.unpack().unwrap();
+    let Closure {
+        warnings,
+        files,
+        edges,
+        evidence,
+        hints,
+        references,
+    } = packed.unpack().unwrap();
 
-    assert_eq!(after.files, before.files);
-    assert_eq!(after.edges, before.edges);
-    assert_eq!(after.evidence, before.evidence);
-    assert_eq!(reference_fields(&after), reference_fields(&before));
-    assert_eq!(after.warnings, before.warnings);
+    assert_eq!(files, before.files);
+    assert_eq!(edges, before.edges);
+    assert_eq!(evidence, before.evidence);
+    assert_eq!(hints, before.hints);
+    assert_eq!(
+        reference_fields(&references),
+        reference_fields(&before.references)
+    );
+    assert_eq!(warnings, before.warnings);
 }
 
 type ReferenceFields<'a> = (
@@ -81,9 +96,8 @@ type ReferenceFields<'a> = (
     &'a str,
 );
 
-fn reference_fields(closure: &Closure) -> Vec<ReferenceFields<'_>> {
-    closure
-        .references
+fn reference_fields(references: &[ResourceReach]) -> Vec<ReferenceFields<'_>> {
+    references
         .iter()
         .map(|record| {
             (

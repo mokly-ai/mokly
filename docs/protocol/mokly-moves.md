@@ -91,15 +91,14 @@ an edit. These aliases affect comparison only, never Serve or snapshot routes.
 Two frames or stylesheets with equal bytes write the same addresses. So the
 files that both name by one address correspond, and each such pair needs the
 proof. A file can correspond to more than one file. The difference of a pair
-supplies evidence only to the frames, stylesheets, and components that name it
-in the view.
+supplies evidence only to the component or entry, and to the documents, that
+load the file at that place in the view.
 
 Views are identical only when the other view loads equal bytes for each file
 that only one view loads. For this proof, such a file never compares with its
 own path in the other commit, because the other view does not load that path. A
 file that cannot be read gets no counterpart from an address. A speculative hint
-needs no counterpart, but the addresses of its two files are equal only when
-their bytes are equal.
+inside a frame is no evidence, so its file needs no counterpart.
 
 Inventoried source paths relocated under accepted defining-module moves also
 share logical identity for ownership metadata. Confined base and head reads

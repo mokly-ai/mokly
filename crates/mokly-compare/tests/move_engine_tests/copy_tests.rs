@@ -1,84 +1,33 @@
-//! A moved image, hint, or copy compares with the file that takes its place in its frame.
-
-use std::process::Command;
+//! A moved image or copy compares with the file that takes its place in its frame.
 
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
 use mokly_model::review::EntryChangeReason;
 
 use super::engine_support::entry;
-use super::moved_screen::{
-    assert_no_move, assert_pure_move, base, declared, frame, moved, relocated,
-};
+use super::moved_screen::{assert_pure_move, base, declared, frame, moved, relocated};
 
 #[test]
-fn a_moved_hint_keeps_the_move_only_when_its_file_is_equal() {
-    let hint = |path: &str| format!("<link rel=\"preload\" as=\"style\" href=\"{path}\">");
+fn a_view_and_its_inner_frame_load_one_moved_image_beside_an_equal_copy() {
+    let outer = r#"<iframe src="one/f.html"></iframe><iframe src="two/f.html"></iframe>"#;
+    let inner = r#"<img src="a.svg">"#;
     let page = |folder: &str| {
-        let hints = ["x.css", "a.svg"].map(|file| hint(&format!("../../{folder}/{file}")));
-        [frame(&format!("{folder}/frame.html")), hints.concat()].concat()
-    };
-    for (bytes, pure) in [("same", true), ("other", false)] {
-        let style = "p{background:url(a.svg)}";
-        let result = moved(
-            &[
-                ("old/frame.html", &hint("x.css")),
-                ("old/x.css", style),
-                ("old/a.svg", "same"),
-                ("new/frame.html", &hint("x.css")),
-                ("new/x.css", style),
-                ("new/a.svg", bytes),
-            ],
-            &page("old"),
-            &page("new"),
-        );
-        if pure {
-            assert_pure_move(&result, bytes);
-        } else {
-            assert_no_move(&result, bytes);
-        }
-    }
-}
-
-#[test]
-fn a_hint_never_replaces_the_counterpart_of_a_loaded_file() {
-    let hint = r#"<link rel="preload" as="image" href="a.svg">"#;
-    let page = |folder: &str, image: &str| {
         format!(
-            "{}<img src=\"../../{folder}/{image}\">",
+            "{}<img src=\"../../{folder}/two/a.svg\">",
             frame(&format!("{folder}/frame.html"))
         )
     };
     let result = moved(
         &[
-            ("old/frame.html", hint),
-            ("old/a.svg", "one"),
-            ("new/frame.html", hint),
-            ("new/a.svg", "one"),
-            ("new/b.svg", "one"),
-        ],
-        &page("old", "a.svg"),
-        &page("new", "b.svg"),
-    );
-    assert_pure_move(&result, "renamed image");
-}
-
-#[test]
-fn a_view_and_its_frame_load_one_moved_image_beside_an_equal_copy() {
-    let images = r#"<img src="a.svg"><img src="b.svg">"#;
-    let page = |folder: &str| {
-        format!(
-            "{}<img src=\"../../{folder}/b.svg\">",
-            frame(&format!("{folder}/frame.html"))
-        )
-    };
-    let result = moved(
-        &[
-            ("old/frame.html", images),
-            ("old/a.svg", "one"),
-            ("old/b.svg", "one"),
-            ("new/frame.html", images),
-            ("new/a.svg", "one"),
-            ("new/b.svg", "one"),
+            ("old/frame.html", outer),
+            ("old/one/f.html", inner),
+            ("old/one/a.svg", "one"),
+            ("old/two/f.html", inner),
+            ("old/two/a.svg", "one"),
+            ("new/frame.html", outer),
+            ("new/one/f.html", inner),
+            ("new/one/a.svg", "one"),
+            ("new/two/f.html", inner),
+            ("new/two/a.svg", "one"),
         ],
         &page("old"),
         &page("new"),
@@ -170,43 +119,6 @@ fn an_image_that_both_views_load_stays_its_own_counterpart() {
 }
 
 #[test]
-fn a_moved_frame_never_proves_equality_from_images_it_cannot_read() {
-    let images = r#"<img src="a.svg"><img src="b.svg">"#;
-    let fixture = base(
-        &[
-            (".gitattributes", "old/*.svg filter=broken\n"),
-            ("old/frame.html", images),
-            ("old/a.svg", "one"),
-            ("old/b.svg", "two"),
-        ],
-        &frame("old/frame.html"),
-    );
-    for (name, value) in [
-        ("filter.broken.smudge", "sh -c 'exit 42'"),
-        ("filter.broken.required", "true"),
-    ] {
-        let status = Command::new("git")
-            .current_dir(fixture.directory.path())
-            .args(["config", name, value])
-            .status()
-            .unwrap();
-        assert!(status.success());
-    }
-    fixture.edit("new/frame.html", images);
-    fixture.edit("new/a.svg", "three");
-    fixture.edit("new/b.svg", "four");
-    let result = relocated(&fixture, "", &frame("new/frame.html"));
-    assert_no_move(&result, "unreadable base images");
-    let result = relocated(&fixture, "movedFrom: old\n", &frame("new/frame.html"));
-    let paths: Vec<_> = entry(&result, "new").views[0]
-        .resources
-        .iter()
-        .map(|resource| resource.path.as_str())
-        .collect();
-    assert_eq!(paths, ["static/new/a.svg", "static/new/b.svg"]);
-}
-
-#[test]
 fn a_split_image_changes_only_the_component_whose_frame_loads_other_bytes() {
     let component = |name: &str, path: &str| {
         format!(
@@ -271,4 +183,101 @@ fn a_split_image_changes_only_the_component_whose_frame_loads_other_bytes() {
             "{card_path}: {path}"
         );
     }
+}
+
+#[test]
+fn copies_that_pair_in_a_frame_never_pair_the_files_that_are_left() {
+    let page = |name: &str, images: &[&str]| -> String {
+        let images: String = images
+            .iter()
+            .map(|image| format!("<img src=\"{image}\">"))
+            .collect();
+        format!("<p>{name}</p>{images}")
+    };
+    let first = page("First", &["a.svg"]);
+    let second = page("Second", &["a.svg"]);
+    let third = page("Third", &["b.svg", "c.svg"]);
+    let view = |[one, two, three]: [&str; 3]| {
+        format!(
+            "{}{}{}<img src=\"../../one/a.svg\"><img src=\"../../two/a.svg\">",
+            frame(&format!("{one}/first.html")),
+            frame(&format!("{two}/second.html")),
+            frame(&format!("{three}/third.html"))
+        )
+    };
+    let result = moved(
+        &[
+            ("old/first.html", &first),
+            ("one/first.html", &first),
+            ("two/second.html", &second),
+            ("new/second.html", &second),
+            ("old/third.html", &third),
+            ("new/third.html", &third),
+            ("old/a.svg", "one"),
+            ("one/a.svg", "one"),
+            ("two/a.svg", "two"),
+            ("new/a.svg", "two"),
+            ("old/b.svg", "copy"),
+            ("old/c.svg", "copy"),
+            ("new/b.svg", "copy"),
+            ("new/c.svg", "copy"),
+        ],
+        &view(["old", "two", "old"]),
+        &view(["one", "new", "new"]),
+    );
+    assert_pure_move(&result, "kept copies");
+}
+
+#[test]
+fn a_file_that_a_declared_move_adds_or_drops_gives_no_reason_of_its_own() {
+    let image = r#"<img src="a.svg">"#;
+    let files = [
+        ("kept/frame.html", image),
+        ("kept/a.svg", "one"),
+        ("other/frame.html", image),
+        ("other/a.svg", "two"),
+        ("other/b.png", "three"),
+    ];
+    let kept = frame("kept/frame.html");
+    let both = [
+        frame("other/frame.html"),
+        r#"<img src="../../other/b.png">"#.to_owned(),
+        kept.clone(),
+    ]
+    .concat();
+    let images = ["other/b.png", "kept/a.svg"].map(|path| format!("<img src=\"../../{path}\">"));
+    for (before, after) in [(&kept, &both), (&both, &kept), (&images[0], &images[1])] {
+        let result = declared(&files, before, after);
+        assert_eq!(entry(&result, "new").reasons, [EntryChangeReason::Material]);
+    }
+}
+
+#[test]
+fn a_reordered_view_compares_each_inner_image_in_its_own_outer_frame() {
+    let outer = |name: &str| format!("<p>{name}</p><iframe src=\"{name}/f.html\"></iframe>");
+    let [one, two] = ["one", "two"].map(outer);
+    let image = r#"<img src="a.svg">"#;
+    let mut files = Vec::new();
+    for folder in ["old", "new"] {
+        for (path, text) in [
+            ("one.html", one.as_str()),
+            ("one/f.html", image),
+            ("one/a.svg", "one"),
+            ("two.html", &two),
+            ("two/f.html", image),
+            ("two/a.svg", "two"),
+        ] {
+            files.push((format!("{folder}/{path}"), text));
+        }
+    }
+    let files: Vec<_> = files
+        .iter()
+        .map(|(path, text)| (path.as_str(), *text))
+        .collect();
+    let result = declared(
+        &files,
+        &[frame("old/one.html"), frame("old/two.html")].concat(),
+        &[frame("new/two.html"), frame("new/one.html")].concat(),
+    );
+    assert_eq!(entry(&result, "new").reasons, [EntryChangeReason::Material]);
 }

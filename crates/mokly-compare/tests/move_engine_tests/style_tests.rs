@@ -4,7 +4,7 @@ use mokly_compare::comparison_types::ComparisonResult;
 use mokly_model::evidence::RuleStatus;
 
 use super::engine_support::entry;
-use super::moved_screen::{declared, frame};
+use super::moved_screen::{base, declared, frame, relocated};
 
 /// The stylesheet and the selector of each rule that matches in a view.
 fn matched(result: &ComparisonResult) -> Vec<(&str, &str)> {
@@ -61,6 +61,114 @@ fn a_rule_of_one_split_stylesheet_never_matches_in_the_other_frame() {
         ],
         &[frame("old/one.html"), frame("old/two.html")].concat(),
         &[frame("left/one.html"), frame("right/two.html")].concat(),
+    );
+    assert!(matched(&result).is_empty());
+}
+
+#[test]
+fn a_rule_never_matches_in_a_document_that_loads_the_stylesheet_at_another_place() {
+    let sheet = |path: &str, body: &str| format!("<link rel=\"stylesheet\" href=\"{path}\">{body}");
+    let inner_frame = |path: &str| format!("<iframe src=\"{path}\"></iframe>");
+    let outer = [
+        inner_frame("inner/frame.html"),
+        inner_frame("../new/inner/frame.html"),
+    ]
+    .concat();
+    let inner = sheet("x.css", "<q>Quote</q>");
+    let [before, after] =
+        ["Before", "After"].map(|text| sheet("../new/inner/x.css", &format!("<p>{text}</p>")));
+    let page = |folder: &str| {
+        [
+            frame(&format!("{folder}/outer.html")),
+            frame(&format!("{folder}/other.html")),
+        ]
+        .concat()
+    };
+    let result = declared(
+        &[
+            ("old/outer.html", &outer),
+            ("old/inner/frame.html", &inner),
+            ("old/inner/x.css", "p{color:red}"),
+            ("old/other.html", &before),
+            ("new/outer.html", &outer),
+            ("new/inner/frame.html", &inner),
+            ("new/inner/x.css", "p{color:blue}"),
+            ("new/other.html", &after),
+        ],
+        &page("old"),
+        &page("new"),
+    );
+    assert!(matched(&result).is_empty());
+}
+
+#[test]
+fn a_changed_import_matches_in_the_frame_that_loads_it() {
+    let page = r#"<link rel="stylesheet" href="x.css"><p>Text</p>"#;
+    let result = declared(
+        &[
+            ("old/frame.html", page),
+            ("old/x.css", "@import \"y.css\";"),
+            ("old/y.css", "p{color:red}"),
+            ("new/frame.html", page),
+            ("new/x.css", "@import \"y.css\";"),
+            ("new/y.css", "p{color:blue}"),
+        ],
+        &frame("old/frame.html"),
+        &frame("new/frame.html"),
+    );
+    assert_eq!(matched(&result), [("static/new/y.css", "p")]);
+}
+
+#[test]
+fn an_edited_frame_of_a_moved_component_matches_the_rules_of_each_view() {
+    let component = |declaration: &str, folder: &str| {
+        format!(
+            "---\ntitle: Card\n{declaration}element: ui-card\npropSchema: {{type: object, additionalProperties: false, properties: {{}}}}\n---\n{}",
+            frame(&format!("{folder}/frame.html"))
+        )
+    };
+    let page = |body: &str| format!("<link rel=\"stylesheet\" href=\"x.css\">{body}");
+    let [text, quote] = ["<p>Text</p>", "<q>Quote</q>"].map(page);
+    let rules = ["p{color:red}b{color:red}", "b{color:red}"];
+    for ([before, after], [old, new]) in [
+        ([&text, &quote], rules),
+        ([&quote, &text], [rules[1], rules[0]]),
+    ] {
+        let view = "<ui-card></ui-card>";
+        let fixture = base(
+            &[
+                ("specs/card.component.html", &component("", "old")),
+                ("old/frame.html", before),
+                ("old/x.css", old),
+                ("new/frame.html", after),
+                ("new/x.css", new),
+            ],
+            view,
+        );
+        fixture.remove("specs/card.component.html");
+        fixture.edit(
+            "specs/tile.component.html",
+            &component("movedFrom: card\n", "new"),
+        );
+        let result = relocated(&fixture, "movedFrom: old\n", view);
+        assert_eq!(matched(&result), [("static/new/x.css", "p")], "{old}");
+    }
+}
+
+#[test]
+fn a_rule_of_an_inline_frame_never_matches_in_the_view_around_it() {
+    let page = |folder: &str| {
+        format!(
+            "<p>Text</p><iframe srcdoc='<link rel=\"stylesheet\" href=\"../../{folder}/x.css\"><q>Quote</q>'></iframe>"
+        )
+    };
+    let result = declared(
+        &[
+            ("old/x.css", "p{color:red}"),
+            ("new/x.css", "p{color:blue}"),
+        ],
+        &page("old"),
+        &page("new"),
     );
     assert!(matched(&result).is_empty());
 }

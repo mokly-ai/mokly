@@ -48,16 +48,18 @@ pub struct Closure {
     pub evidence: Vec<ReachedResource>,
     /// Files that a speculative hint inside a followed file names. They are no evidence, but
     /// a move compares their addresses.
-    pub hints: BTreeSet<String>,
+    pub hints: Vec<ReachedResource>,
     /// Exact instance and referring edge for comparison-only implementation proof.
     pub references: Vec<ResourceReach>,
 }
 
 impl Closure {
-    /// Drop the evidence and the references inside each ignore region of `ignored`. The files
+    /// Drop the evidence, the hints, and the references inside each ignore region of `ignored`. The files
     /// and edges stay, because delivery needs them.
     pub fn without_ignored(mut self, ignored: &BTreeSet<String>) -> Self {
         self.evidence
+            .retain(|resource| resource.ignores.is_disjoint(ignored));
+        self.hints
             .retain(|resource| resource.ignores.is_disjoint(ignored));
         self.references
             .retain(|reference| reference.ignores.is_disjoint(ignored));
