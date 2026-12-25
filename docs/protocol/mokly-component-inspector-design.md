@@ -1,6 +1,6 @@
 # Component Inspector Design
 
-Status: A new selection can miss its scroll of the details to Selection after a restored selection, which the follow-up item for a skipped reveal (`plans/follow-ups/inspect-reveal-skipped-after-restore.md`) fixes. The tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which the follow-up item for the strip's reveal (`plans/follow-ups/panel-strip-reveal-misses-cases.md`) fixes. While a host holds the selected tab through `panelTab`, a second arrow key does not move past the next tab, which the follow-up item for the strip's arrow keys (`plans/follow-ups/panel-strip-arrow-keys.md`) fixes. A saved view shows no line where an element's holding component is used, until the use line item (`plans/follow-ups/saved-views-lose-component-use-line.md`) restores it.
+Status: A new selection can miss its scroll of the details to Selection after a restored selection, which the follow-up item for a skipped reveal (`plans/follow-ups/inspect-reveal-skipped-after-restore.md`) fixes. A saved view shows no line where an element's holding component is used, until the use line item (`plans/follow-ups/saved-views-lose-component-use-line.md`) restores it.
 
 ## Right Panel
 
@@ -35,8 +35,11 @@ pages, so they say "the Browse tab" for the tab.
 
 The selected tab is ink at weight 600 over a 2px signal rule on the head's
 hairline. Every label keeps the width of its bold form, so a change of tab
-moves nothing. The strip is a tab list: ArrowLeft and ArrowRight move between
-the tabs and wrap, and Home and End move to the first and the last tab.
+moves nothing. The strip is a tab list: ArrowLeft and ArrowRight move to the
+next tab on their side and wrap, also in a right-to-left page, and Home and End
+move to the first and the last tab. Each key starts from the tab that has the
+focus, also while a host holds another tab through `panelTab`, and the strip
+scrolls the least distance that shows the tab that the key focuses.
 
 When the tabs pass the strip's width, as two host tabs can at each panel
 width and in the phone's panel sheet, the strip scrolls sideways with no
