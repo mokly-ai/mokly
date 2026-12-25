@@ -5,7 +5,7 @@
  * arrives, the frame shows the new page with no blank picture between. This
  * holds at a first and a second visit, at Back and Forward, for a link in a
  * frame, for a variant, and in the compact layout. The page's clock runs,
- * and it pauses only while the new page's read waits.
+ * and no frame becomes late while the new page's read waits.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";

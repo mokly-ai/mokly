@@ -13,7 +13,7 @@ import {
   type Page,
 } from "@playwright/test";
 
-import { hold, pausedWhile } from "./page_clock.js";
+import { hold, holdLateFrames } from "./page_clock.js";
 import {
   changedPixels,
   frameClip,
@@ -129,12 +129,10 @@ export interface PaintedSwitch {
  * Switch while a read of the new page waits. Until it goes through, the
  * frame paints the old page unchanged, over the new page's element. Then
  * the frame shows the new page, the picture goes, and no picture that the
- * page painted in between is blank. The page's clock, which `runClock`
- * installs, pauses as soon as the picture shows, a few frames after the
- * switch, and stays paused until the comparison ends, so the frame does not
- * become late while the test waits for the held read and reads the frame.
- * Then it runs again before the held read goes through, so the handoff
- * keeps the page's pace.
+ * page painted in between is blank. The page's late timer does not start, so
+ * the frame does not become late while the test waits for the held read and
+ * reads the frame, at any run speed. The page's clock, which `runClock`
+ * installs, runs through the switch, so the handoff keeps the page's pace.
  */
 export async function expectPaintedSwitch(
   page: Page,
@@ -147,14 +145,13 @@ export async function expectPaintedSwitch(
   const clip = await frameClip(frame);
   const before = await page.screenshot({ clip });
   const held = await hold(page, pattern);
+  await holdLateFrames(page);
   const pictures = await recordPaint(page, async (paused) => {
     await act();
     await expect(page.locator(PICTURES).first()).toBeAttached();
-    await pausedWhile(page, async () => {
-      await expect.poll(() => held.length).toBeGreaterThan(0);
-      const during = await paused(() => page.screenshot({ clip }));
-      expect(await changedPixels(page, before, during)).toBe(0);
-    });
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    const during = await paused(() => page.screenshot({ clip }));
+    expect(await changedPixels(page, before, during)).toBe(0);
     for (const route of held.splice(0)) await route.continue();
     await page.unroute(pattern);
     for (const route of held.splice(0)) await route.continue();
