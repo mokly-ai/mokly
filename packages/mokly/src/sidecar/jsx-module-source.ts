@@ -77,8 +77,8 @@ export function jsxModuleSource(
         import { resolve } from "node:path";
         ${edited ? 'import runtime from "mokly:runtime";\n        export const moklyStory = runtime.storyUses;' : ""}
         ${original || mode === "production" ? `export * from ${runtime}; export default factory.default;` : ""}
-        export const Fragment = factory.Fragment;
-        const wrapper = type => type && type[Symbol.for("mokly.component")];
+        ${original && !recordStoryUses ? "" : "export const Fragment = factory.Fragment;"}
+        function wrapper(type) { return type && type[Symbol.for("mokly.component")]; }
         const locate = source => ({...source, fileName: resolve(${JSON.stringify(path.resolve(root, configurationDirectory))}, source.fileName)});
         const located = source => source && typeof source.fileName === "string" ? locate(source) : undefined;
         ${
