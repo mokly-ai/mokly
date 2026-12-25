@@ -33,8 +33,17 @@ impl SideTree {
             && let Ok(relative) = physical.strip_prefix(&self.root)
         {
             let digest = tree.digest(&physical)?;
-            let ranges_valid = range_evidence::verify(tree, &physical, baselines, &digest);
+            let mut pinned = BTreeSet::new();
             for baseline in baselines {
+                match self.installed_witness(baseline, &physical) {
+                    Some(file) => self.dependencies.observe_input(file, baseline)?,
+                    None => {
+                        pinned.insert(baseline.clone());
+                    }
+                }
+            }
+            let ranges_valid = range_evidence::verify(tree, &physical, &pinned, &digest);
+            for baseline in &pinned {
                 let identity_valid = baseline.identity().is_none_or(|identity| {
                     identity_evidence::matches(
                         self.dependencies.as_ref(),
@@ -59,5 +68,12 @@ impl SideTree {
             return Ok(());
         }
         tree.observe_inputs(&physical, baselines)
+    }
+
+    /// The file that a base witness read through an installed workspace link. The link leads
+    /// to the repository of the installation, whose copy of the source is another file.
+    fn installed_witness<'a>(&self, baseline: &'a ReadBaseline, source: &Path) -> Option<&'a Path> {
+        let file = baseline.identity()?.canonical.as_deref()?;
+        (self.source_alias(file).as_deref() == Some(source)).then_some(file)
     }
 }
