@@ -1,7 +1,7 @@
 //! Validate both resource closures, prove relocation aliases, and collect rule evidence.
 
 use mokly_css::attribution::{PageObservation, observe};
-use mokly_css::rules;
+use mokly_css::rules::RuleDiff;
 use mokly_graph::closure::Closure;
 use mokly_graph::comparison_input::RetainedComparisonInput;
 use mokly_graph::types::RenderGeneration;
@@ -11,11 +11,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::comparison_error::CompareResult;
 use crate::comparison_read_limit::{self, SideReadLimit};
-use crate::css_documents::matching::DocumentCss;
+use crate::css_documents::matching::{DocumentCss, DocumentPair, LoadedSheet};
 use crate::error::Result;
 use crate::material::mapped;
 use crate::resource_memo::ResourceMemo;
-use crate::resource_walk::ResourcePairs;
+use crate::resource_pairing::ResourcePairs;
 use crate::{material_urls, resource_pairing, resource_walk};
 
 /// Per-pair closure evidence that counts, outside the ignore regions of both sides.
@@ -141,6 +141,7 @@ pub(crate) fn evidence(
         .iter()
         .map(|(before, after)| (after, before))
         .collect();
+    let placed = observe_places(&resources.pairs, css, observation)?;
     let mut output = Vec::new();
     for path in candidates {
         let before_path = inverse.get(&path).copied().unwrap_or(&path);
@@ -151,26 +152,30 @@ pub(crate) fn evidence(
             continue;
         }
         if path.ends_with(".css") {
+            let sheets = [before_path.as_str(), &path];
+            let mut contexts = css.contexts(sheets);
+            contexts.retain(|context| {
+                !css.loaded(*context, sheets)
+                    .iter()
+                    .all(|loaded| placed.contains(loaded))
+            });
+            if contexts.is_empty() {
+                continue;
+            }
             let diff = css
                 .memo
                 .diff(before_path, &path, &resources.pairs.aliases)?;
-            if matches!(diff.as_ref(), rules::RuleDiff::Resolved { added, removed, changed } if added.is_empty() && removed.is_empty() && changed.is_empty())
-            {
-                continue;
-            }
-            for context in css.contexts(&path) {
-                let matches = css.matching(&context, &diff);
-                let [left, right] = css.trees(&context);
-                observation
-                    .rules
-                    .extend(observe(&path, &matches, left, right));
-            }
+            observe_rules(&path, contexts, &diff, css, observation);
         } else {
-            for (side, paths) in [
-                (&resources.before.evidence, input.paths),
-                (&resources.after.evidence, &BTreeMap::new()),
+            for (side, evidence, paths) in [
+                (ReviewSide::Before, &resources.before.evidence, input.paths),
+                (
+                    ReviewSide::After,
+                    &resources.after.evidence,
+                    &BTreeMap::new(),
+                ),
             ] {
-                for reference in side.iter().filter(|reference| {
+                for reference in evidence.iter().filter(|reference| {
                     resources
                         .pairs
                         .aliases
@@ -178,16 +183,14 @@ pub(crate) fn evidence(
                         .unwrap_or(&reference.path)
                         == &path
                 }) {
-                    let owner = match &reference.owner {
-                        EvidenceOwner::Entry => EvidenceOwner::Entry,
-                        EvidenceOwner::Component { path } => EvidenceOwner::Component {
-                            path: mapped(path, paths),
-                        },
+                    let component = match &reference.owner {
+                        EvidenceOwner::Entry => None,
+                        EvidenceOwner::Component { path } => Some(mapped(path, paths)),
                     };
-                    output.push(ResourceEvidence {
-                        path: path.clone(),
-                        owner,
-                    });
+                    let usage = (side, reference.path.clone(), component);
+                    if !resources.pairs.placed.contains(&usage) {
+                        output.push(row(&path, usage.2));
+                    }
                 }
             }
         }
@@ -196,18 +199,71 @@ pub(crate) fn evidence(
     Ok(output)
 }
 
-/// Add the files that differ behind one address of two equal files.
+/// Observe the changed rules of each stylesheet in the documents that load it at one place. Give
+/// each stylesheet that such a document loads.
+fn observe_places(
+    pairs: &ResourcePairs,
+    css: &mut DocumentCss<'_>,
+    observation: &mut PageObservation,
+) -> Result<BTreeSet<LoadedSheet>> {
+    let mut placed = BTreeSet::new();
+    for (place, targets) in &pairs.styles {
+        let sheets = [place.before.as_str(), &place.after];
+        let contexts = css.placed(place);
+        for context in &contexts {
+            placed.extend(css.loaded(*context, sheets));
+        }
+        let Some(targets) = targets else {
+            continue;
+        };
+        if !css.memo.equal(sheets[0], sheets[1], targets)? {
+            let diff = css.memo.diff(sheets[0], sheets[1], targets)?;
+            observe_rules(sheets[1], contexts, &diff, css, observation);
+        }
+    }
+    Ok(placed)
+}
+
+fn observe_rules(
+    path: &str,
+    contexts: BTreeSet<DocumentPair>,
+    diff: &RuleDiff,
+    css: &mut DocumentCss<'_>,
+    observation: &mut PageObservation,
+) {
+    if matches!(diff, RuleDiff::Resolved { added, removed, changed } if added.is_empty() && removed.is_empty() && changed.is_empty())
+    {
+        return;
+    }
+    for context in contexts {
+        let matches = css.matching(context, diff);
+        let [left, right] = css.trees(context);
+        observation
+            .rules
+            .extend(observe(path, &matches, left, right));
+    }
+}
+
+fn row(path: &str, component: Option<String>) -> ResourceEvidence {
+    ResourceEvidence {
+        path: path.into(),
+        owner: component.map_or(EvidenceOwner::Entry, |path| EvidenceOwner::Component {
+            path,
+        }),
+    }
+}
+
+/// Add the images and documents that differ at one place.
 pub(crate) fn with_changes(
     mut evidence: Vec<ResourceEvidence>,
     pairs: &ResourcePairs,
 ) -> Vec<ResourceEvidence> {
-    evidence.extend(pairs.changes.iter().map(|place| ResourceEvidence {
-        path: place.after.clone(),
-        owner: match &place.component {
-            None => EvidenceOwner::Entry,
-            Some(path) => EvidenceOwner::Component { path: path.clone() },
-        },
-    }));
+    evidence.extend(
+        pairs
+            .changes
+            .iter()
+            .map(|place| row(&place.after, place.component.clone())),
+    );
     sort(&mut evidence);
     evidence
 }

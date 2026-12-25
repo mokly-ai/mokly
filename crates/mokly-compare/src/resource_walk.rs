@@ -1,6 +1,7 @@
 //! Walk the references of both views of a move together, and compare the files at each place.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use mokly_graph::closure::Closure;
 use mokly_graph::resource_reach::ResourceReach;
@@ -10,33 +11,7 @@ use mokly_model::review_affected::ReviewSide;
 use crate::error::Result;
 use crate::material::mapped;
 use crate::resource_memo::ResourceMemo;
-
-/// The files of a moved view next to the files that take their place in the other view. An
-/// entry that did not move has none.
-#[derive(Default)]
-pub(crate) struct ResourcePairs {
-    /// Each base file with the one current file that replaces it.
-    pub(crate) aliases: BTreeMap<String, String>,
-    /// The aliases and the equal files behind one address of two paired files. The two views
-    /// compare their references through this map.
-    pub(crate) addresses: BTreeMap<String, String>,
-    /// Whether both views load equal files at each place. A file with unknown bytes gives no
-    /// difference, so this alone never proves a move.
-    pub(crate) equal: bool,
-    /// The files that differ behind one address of two equal files, and that no alias pairs.
-    pub(crate) changes: BTreeSet<Place>,
-}
-
-/// One place that both views load a file from.
-#[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
-pub(crate) struct Place {
-    pub(crate) before: String,
-    pub(crate) after: String,
-    /// The current path of the component that supplies the reference, or none for the entry.
-    pub(crate) component: Option<String>,
-    /// The instance of the component in each view.
-    pub(crate) instances: [Option<String>; 2],
-}
+use crate::resource_pairing::{self, DocumentPlace, Place, ResourcePairs, StylePlace};
 
 /// Pair the references that the two views write, through the address map. Files with equal bytes
 /// write the same addresses, so the files behind one address take the same place.
@@ -78,10 +53,12 @@ pub(crate) fn pairs(
     let walked = walk.compare(pending)?;
     let equal = walked.equal && walk.covers(&walked.visited, &files)?;
     Ok(ResourcePairs {
+        placed: resource_pairing::placed(&walked.visited, &aliases),
         aliases,
         addresses,
         equal,
         changes: walked.changes,
+        styles: walked.styles,
     })
 }
 
@@ -89,6 +66,7 @@ struct Walked {
     equal: bool,
     changes: BTreeSet<Place>,
     visited: BTreeSet<Place>,
+    styles: BTreeMap<StylePlace, Option<BTreeMap<String, String>>>,
 }
 
 struct Walk<'a> {
@@ -140,6 +118,7 @@ impl Walk<'_> {
             equal: true,
             changes: BTreeSet::new(),
             visited: BTreeSet::new(),
+            styles: BTreeMap::new(),
         };
         let none = BTreeMap::new();
         while let Some(place) = pending.pop() {
@@ -159,30 +138,64 @@ impl Walk<'_> {
                 paired && self.memo.equal(before, after, self.addresses)?
             };
             walked.equal &= equal;
-            if !same_addresses
-                && !paired
-                && !after.ends_with(".css")
-                && self.readable(before, after)?
-            {
+            if !same_addresses && !paired && !stylesheet(after) && self.readable(before, after)? {
                 walked.changes.insert(place.clone());
             }
-            for (url, before) in left {
-                let after = if same_addresses {
-                    right.get(url).copied()
-                } else {
-                    let after = self.counterpart(before);
-                    right.values().copied().find(|path| *path == after)
+            let children = if same_addresses {
+                left.iter()
+                    .filter_map(|(url, before)| Some((*before, *right.get(url)?)))
+                    .collect()
+            } else {
+                self.counterparts(left, right)
+            };
+            for (before, after) in &children {
+                pending.push(Place {
+                    before: (*before).into(),
+                    after: (*after).into(),
+                    documents: stylesheet(after).then(|| {
+                        place
+                            .documents
+                            .clone()
+                            .unwrap_or_else(|| Arc::new(document(&place)))
+                    }),
+                    ..place.clone()
+                });
+            }
+            if let Some(documents) = place.documents {
+                let targets = (!same_addresses).then(|| {
+                    children
+                        .into_iter()
+                        .map(|(before, after)| (before.into(), after.into()))
+                        .collect()
+                });
+                let style = StylePlace {
+                    before: place.before,
+                    after: place.after,
+                    documents,
                 };
-                if let Some(after) = after {
-                    pending.push(Place {
-                        before: (*before).into(),
-                        after: after.into(),
-                        ..place.clone()
-                    });
-                }
+                walked.styles.insert(style, targets);
             }
         }
         Ok(walked)
+    }
+
+    /// Pair the files that two different files name. A file without a counterpart takes the file
+    /// behind its own address, when that file is no counterpart of another one.
+    fn counterparts<'b>(
+        &self,
+        left: &BTreeMap<&str, &'b str>,
+        right: &BTreeMap<&str, &'b str>,
+    ) -> Vec<(&'b str, &'b str)> {
+        let named: BTreeSet<_> = right.values().copied().collect();
+        let taken: BTreeSet<_> = left.values().map(|path| self.counterpart(path)).collect();
+        left.iter()
+            .filter_map(|(url, before)| {
+                let after = named
+                    .get(self.counterpart(before))
+                    .or_else(|| right.get(url).filter(|after| !taken.contains(**after)))?;
+                Some((*before, *after))
+            })
+            .collect()
     }
 
     fn readable(&self, before: &str, after: &str) -> Result<bool> {
@@ -224,6 +237,10 @@ fn roots<'a>(
         .filter(|reference| !files.contains(reference.source.as_str()))
 }
 
+fn stylesheet(path: &str) -> bool {
+    path.ends_with(".css")
+}
+
 fn component(reference: &ResourceReach) -> Option<&str> {
     match &reference.owner {
         EvidenceOwner::Entry => None,
@@ -237,6 +254,22 @@ fn place(before: &ResourceReach, after: &ResourceReach) -> Place {
         after: after.path.clone(),
         component: component(after).map(str::to_owned),
         instances: [before, after].map(|reference| reference.instance_key.clone()),
+        documents: stylesheet(&after.path).then(|| Arc::new(view(before, after))),
+    }
+}
+
+/// The two views as documents, by a reference that each one writes.
+fn view(before: &ResourceReach, after: &ResourceReach) -> DocumentPlace {
+    DocumentPlace {
+        routes: [before, after].map(|reference| reference.source.clone()),
+        component: None,
+    }
+}
+
+fn document(place: &Place) -> DocumentPlace {
+    DocumentPlace {
+        routes: [place.before.clone(), place.after.clone()],
+        component: place.component.clone(),
     }
 }
 
@@ -246,6 +279,7 @@ fn entry_place(before: &str, after: &str) -> Place {
         after: after.into(),
         component: None,
         instances: [None, None],
+        documents: None,
     }
 }
 

@@ -1,6 +1,7 @@
 //! Find the one current file that replaces each base file of a moved view.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use mokly_graph::closure::Closure;
 use mokly_model::review_affected::ReviewSide;
@@ -8,6 +9,60 @@ use mokly_model::review_affected::ReviewSide;
 use crate::error::Result;
 use crate::resource_memo::ResourceMemo;
 use crate::resource_walk::{equal_bytes, references};
+
+/// The files of a moved view next to the files that take their place in the other view. An
+/// entry that did not move has none.
+#[derive(Default)]
+pub(crate) struct ResourcePairs {
+    /// Each base file with the one current file that replaces it.
+    pub(crate) aliases: BTreeMap<String, String>,
+    /// The aliases and the equal files behind one address of two paired files. The two views
+    /// compare their references through this map.
+    pub(crate) addresses: BTreeMap<String, String>,
+    /// Whether both views load equal files at each place. A file with unknown bytes gives no
+    /// difference, so this alone never proves a move.
+    pub(crate) equal: bool,
+    /// The images and documents that differ at one place, and that no alias pairs.
+    pub(crate) changes: BTreeSet<Place>,
+    /// The stylesheets of each place. A stylesheet with other bytes has the current file of each
+    /// base file that it names at the place.
+    pub(crate) styles: BTreeMap<StylePlace, Option<BTreeMap<String, String>>>,
+    /// The files, by view and component, that each place compares with another file than their
+    /// alias or their own path.
+    pub(crate) placed: BTreeSet<Usage>,
+}
+
+/// A file of one view, and the current path of the component that supplies the reference.
+pub(crate) type Usage = (ReviewSide, String, Option<String>);
+
+/// Two documents that take the same place in both views.
+#[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) struct DocumentPlace {
+    pub(crate) routes: [String; 2],
+    /// The current path of the component that loads the documents. The views have none.
+    pub(crate) component: Option<String>,
+}
+
+/// Two stylesheets behind one address, and the two documents that load them there.
+#[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) struct StylePlace {
+    pub(crate) before: String,
+    pub(crate) after: String,
+    pub(crate) documents: Arc<DocumentPlace>,
+}
+
+/// One place that both views load a file from.
+#[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) struct Place {
+    pub(crate) before: String,
+    pub(crate) after: String,
+    /// The current path of the component that supplies the reference, or none for the entry.
+    pub(crate) component: Option<String>,
+    /// The instance of the component in each view.
+    pub(crate) instances: [Option<String>; 2],
+    /// The two documents that load a stylesheet, through its imports too. Another file has none.
+    pub(crate) documents: Option<Arc<DocumentPlace>>,
+}
 
 /// The file kinds whose only removed and only added file pair with no other proof.
 const KINDS: [&str; 14] = [
@@ -76,6 +131,25 @@ pub(crate) fn addresses(
         }
     }
     Ok(result)
+}
+
+/// The files that no place compares with their alias or their own path.
+pub(crate) fn placed(
+    visited: &BTreeSet<Place>,
+    aliases: &BTreeMap<String, String>,
+) -> BTreeSet<Usage> {
+    let mut usages = [BTreeSet::new(), BTreeSet::new()];
+    for place in visited {
+        let own = *aliases.get(&place.before).unwrap_or(&place.before) == place.after;
+        for (side, path) in [
+            (ReviewSide::Before, &place.before),
+            (ReviewSide::After, &place.after),
+        ] {
+            usages[usize::from(own)].insert((side, path.clone(), place.component.clone()));
+        }
+    }
+    let [other, own] = usages;
+    &other - &own
 }
 
 fn only<'a>(paths: &BTreeSet<&'a str>, suffix: &str) -> Option<&'a str> {

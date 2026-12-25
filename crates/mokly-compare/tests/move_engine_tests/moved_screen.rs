@@ -1,6 +1,7 @@
 //! A screen that moves between two commits, with the files that both commits hold.
 
 use mokly_compare::comparison_types::ComparisonResult;
+use mokly_model::evidence::RuleStatus;
 
 use super::engine_support::{Fixture, entry};
 
@@ -34,6 +35,16 @@ pub fn relocated(fixture: &Fixture, declaration: &str, after: &str) -> Compariso
 
 pub fn frame(path: &str) -> String {
     format!("<iframe src=\"../../{path}\"></iframe>")
+}
+
+/// The stylesheet and the selector of each rule that matches in a view.
+pub fn matched(result: &ComparisonResult) -> Vec<(&str, &str)> {
+    entry(result, "new").views[0]
+        .rules
+        .iter()
+        .filter(|rule| rule.status != RuleStatus::Excluded)
+        .map(|rule| (rule.stylesheet.as_str(), rule.selector.as_str()))
+        .collect()
 }
 
 #[track_caller]

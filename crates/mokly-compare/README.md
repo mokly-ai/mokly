@@ -371,8 +371,11 @@ evidence inside each region that pairs by id. For a moved view, the private
 The private `resource_walk` module then walks the references of both views
 together, under the
 [move normalisation rule](../../docs/protocol/mokly-moves.md#normalisation). It
-tells whether the views load equal files at each place, and it gives the files
-that differ behind one address of two equal files.
+tells whether the views load equal files at each place. It gives the images and
+documents that differ at a place, and each pair of stylesheets with the documents
+that load it. `comparison_resources` matches the rules of a changed pair only in
+those documents. It compares a file by its one replacement or its own path only
+when no place holds the file.
 Registry rule ownership stays separate from delivery style groups. Both the
 shared document codec and the head comparison retain these rule records.
 The head comparison names each viewer face by its artifact path on both

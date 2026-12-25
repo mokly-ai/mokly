@@ -90,9 +90,16 @@ an edit. These aliases affect comparison only, never Serve or snapshot routes.
 
 Two frames or stylesheets with equal bytes write the same addresses. So the
 files that both name by one address correspond, and each such pair needs the
-proof. A file can correspond to more than one file. Two different images or
-documents behind one such address are resource evidence for the entry or the
-component that loads them there.
+proof. A file can correspond to more than one file. When the bytes of two
+corresponding frames or stylesheets differ, a file that has no other counterpart
+corresponds to the file behind its own address.
+
+The evidence of a paired entry compares the two files at each place. A different
+image or document is resource evidence for the entry or the component that loads
+it there. A different stylesheet lists its changed rules only in the frames, or
+the view, that load it there, also through an import. A file that corresponds to
+other files never compares with its own path. A file that corresponds to no file
+compares with its own path in the other commit.
 
 Views are identical only when the other view loads equal bytes for each file
 that only one view loads. For this proof, such a file never compares with its
