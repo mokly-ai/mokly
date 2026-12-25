@@ -119,7 +119,9 @@ test("story reasons remove absolute paths and retain their delimiters", async (c
   });
   await sidecar.call("hello");
   const generation = await prepare(sidecar, directory);
-  const source = path.join(sidecarFixture, directory, "src", "data.json");
+  const inside = (...parts: string[]) =>
+    path.join(sidecarFixture, directory, ...parts);
+  const source = inside("src", "data.json");
   const outside = path.resolve(
     path.parse(source).root,
     "elsewhere",
@@ -161,6 +163,49 @@ test("story reasons remove absolute paths and retain their delimiters", async (c
       "Could not open @…",
     ],
     ["Found </div>", "Found </div>"],
+    [
+      `Could not open ${inside("src", "[slug]", "page.ts")}:3:7`,
+      "Could not open src/[slug]/page.ts:3:7",
+    ],
+    [
+      `Could not open [${inside("app", "[[...slug]]", "page.tsx")}]`,
+      "Could not open [app/[[...slug]]/page.tsx]",
+    ],
+    [
+      `at Page (${inside("app", "(marketing)", "page.tsx")}:3:7)`,
+      "at Page (app/(marketing)/page.tsx:3:7)",
+    ],
+    [
+      `Could not open ${path.join(path.dirname(outside), "(a", "[b]", "c")}`,
+      "Could not open …",
+    ],
+    [
+      `Search path ${inside("src", "lib")}:${homeFile}`.replace(
+        "John Smith",
+        "John",
+      ),
+      "Search path src/lib:…",
+    ],
+    [
+      `Search path ${inside("src", "lib")}=${outside}|${source}`,
+      "Search path src/lib=…|src/data.json",
+    ],
+    [
+      `Search path "${inside("src", "my lib")}:${outside}"`,
+      'Search path "src/my lib:…"',
+    ],
+    [
+      `See ${source}:https://example.com/tmp/x`,
+      "See src/data.json:https://example.com/tmp/x",
+    ],
+    [
+      `Directory ${path.dirname(source)}${path.sep} is missing`,
+      "Directory src/ is missing",
+    ],
+    [
+      `Directory ${path.dirname(outside)}${path.sep} is missing`,
+      "Directory … is missing",
+    ],
   ] as const;
   const reasons = [];
   for (const [input] of cases) {

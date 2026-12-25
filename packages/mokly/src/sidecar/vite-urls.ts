@@ -50,9 +50,39 @@ export function viteImporter(
   return result.file ?? result.id;
 }
 
-export function viteName(paths: Pick<ModulePaths, "name">, id: string): string {
+/** The importer that Vite recorded first for each virtual module of a graph. */
+export class ViteVirtualImporters {
+  private readonly importers = new Map<string, string>();
+
+  record(result: ViteFetchResult, importer: string | null | undefined): void {
+    if (!("code" in result) || viteFile(result.id) || !importer) return;
+    const id = viteImporter(result);
+    if (!this.importers.has(id)) this.importers.set(id, importer);
+  }
+
+  /** The file at `id`, or the nearest file that imports the virtual module `id`. */
+  file(id: string | undefined): string | undefined {
+    while (id !== undefined && !viteFile(id)) id = this.importers.get(id);
+    return id;
+  }
+}
+
+/** The fixed label of a module without a file. */
+export function viteVirtualLabel(id: string): string {
+  return viteId(id) === viteEntry ? "entry module" : "virtual module";
+}
+
+/** The logical name of a file, or a label with the file that imports the virtual module. */
+export function viteName(
+  paths: Pick<ModulePaths, "name">,
+  id: string,
+  importer?: string,
+): string {
   const file = viteFile(id);
-  if (!file) return "entry module";
+  if (!file)
+    return importer === undefined
+      ? viteVirtualLabel(id)
+      : `${viteVirtualLabel(id)} imported by ${viteName(paths, importer)}`;
   try {
     return paths.name(file);
   } catch {

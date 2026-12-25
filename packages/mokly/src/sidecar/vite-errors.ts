@@ -1,10 +1,23 @@
 import path from "node:path";
 
+import {
+  pathCharacter,
+  pathEnd,
+  withTrailingSeparator,
+} from "./diagnostic-paths.js";
 import { detail, SidecarError } from "./errors.js";
 import { testedViteRange } from "./load-storybook-main.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
-import { viteFile, viteName } from "./vite-urls.js";
+import { viteFile, viteName, viteVirtualLabel } from "./vite-urls.js";
+
+const virtualId =
+  /\0[^\s"'`<>),;]+|\b(?:virtual:|mokly:)[^\s"'`<>),;]+|\/@id\/[^\s"'`<>),;]+/g;
+/** The start of an absolute path, with a drive whose colon joins no other path. */
+const pathStart = new RegExp(
+  `(?<![\\w@./-])(?:file://)?(?:/?[A-Za-z]:[\\\\/]|/)(?=${pathCharacter.source})`,
+  "g",
+);
 
 /** Ask the pool to start the request with empty Node module caches. */
 export class FreshViteWorker extends SidecarError {
@@ -13,12 +26,16 @@ export class FreshViteWorker extends SidecarError {
   }
 }
 
-/** Keep plugin diagnostics in logical source space, including their embedded paths. */
+/**
+ * Keep plugin diagnostics in logical source space, including their embedded paths.
+ * `importingFile` gives the file that imports a virtual module.
+ */
 export function viteFailure(
   error: unknown,
   paths: Pick<ModulePaths, "name">,
   id: string,
   version?: string,
+  importingFile?: (id: string) => string | undefined,
 ): SidecarError {
   if (error instanceof SidecarError) return error;
   const data = error && typeof error === "object" ? error : {};
@@ -27,7 +44,7 @@ export function viteFailure(
   const message = viteDetail(paths, detail(error));
   return new SidecarError(
     "bundle-failed",
-    `${viteName(paths, source)}: ${plugin}: ${message}${viteVersion(version)}`,
+    `${viteName(paths, source, importingFile?.(source))}: ${plugin}: ${message}${viteVersion(version)}`,
   );
 }
 
@@ -38,7 +55,7 @@ export function viteEvaluationFailure(
   module?: string,
 ): SidecarError {
   if (error instanceof SidecarError) return error;
-  const message = viteDetail(paths, detail(error), "virtual module");
+  const message = viteDetail(paths, detail(error));
   return new SidecarError(
     "bundle-failed",
     module === undefined
@@ -144,21 +161,31 @@ function position(
 function viteDetail(
   paths: Pick<ModulePaths, "name">,
   message: string,
-  logical = "entry module",
+  stylesheet?: string,
 ): string {
-  return message
-    .replace(
-      /\0[^\s"'`<>),;]+|\b(?:virtual:|mokly:)[^\s"'`<>),;]+|\/@id\/[^\s"'`<>),;]+/g,
-      logical,
-    )
-    .replace(
-      /(?<![\w@./-])(?:file:\/\/)?(?:[A-Za-z]:[\\/]|\/)[^\s"'`<>),;]+/g,
-      (file) => {
-        const location = /:\d+(?::\d+)?$/.exec(file);
-        const name = location ? file.slice(0, location.index) : file;
-        return viteName(paths, name) + (location?.[0] ?? "");
-      },
-    );
+  const text = message.replace(
+    virtualId,
+    (id) => stylesheet ?? virtualName(id),
+  );
+  let output = "";
+  let index = 0;
+  for (;;) {
+    pathStart.lastIndex = index;
+    const start = pathStart.exec(text);
+    if (!start) return output + text.slice(index);
+    const end = pathEnd(text, start.index + start[0].length);
+    const value = text.slice(start.index, end);
+    const location = /:\d+(?::\d+)?$/.exec(value)?.[0] ?? "";
+    const file = value.slice(0, value.length - location.length);
+    output += text.slice(index, start.index);
+    output += withTrailingSeparator(viteName(paths, file), file) + location;
+    index = end;
+  }
+}
+
+/** The label of a virtual id in a message, which can end with punctuation. */
+function virtualName(id: string): string {
+  return viteVirtualLabel(id.replace(/[.:]+$/, ""));
 }
 
 function viteVersion(version: string | undefined): string {

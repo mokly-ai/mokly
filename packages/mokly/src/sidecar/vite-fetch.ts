@@ -27,6 +27,7 @@ import {
   viteId,
   viteImporter,
   viteUrl,
+  ViteVirtualImporters,
 } from "./vite-urls.js";
 
 export type ViteFetch = (
@@ -75,6 +76,7 @@ export function createViteFetch(
   deferredRenderers: ReadonlyMap<string, string> = new Map(),
 ): ViteFetch {
   const environment = server.environments.ssr!;
+  const virtualImporters = new ViteVirtualImporters();
   const retain = (file: string) => {
     if (input.files.has(file)) return;
     const bytes = retainedFiles.get(file);
@@ -149,6 +151,7 @@ export function createViteFetch(
           }
         }
       }
+      virtualImporters.record(result, importer);
       if ("code" in result) {
         const physical = viteFile(result.id);
         const file = physical && (await input.paths.resolve(physical));
@@ -195,9 +198,27 @@ export function createViteFetch(
       }
       return result;
     } catch (error) {
-      throw viteFailure(error, input.paths, importer ?? url, version);
+      throw viteFailure(
+        error,
+        input.paths,
+        importer ?? url,
+        version,
+        (id) =>
+          virtualImporters.file(id) ??
+          fetchedFile(environment.moduleGraph, url) ??
+          virtualImporters.file(importer),
+      );
     }
   };
+}
+
+/** The file at `url`, whose own load or transform can ask a plugin for a virtual module. */
+function fetchedFile(
+  graph: EnvironmentModuleGraph,
+  url: string,
+): string | undefined {
+  const id = graph.urlToModuleMap.get(viteId(url))?.id;
+  return id ? viteFile(id) : undefined;
 }
 
 /**

@@ -1,6 +1,6 @@
 # Vite Adapter
 
-Status: A Vite diagnostic still cuts a path at a `)`, and it can keep an absolute path that `:`, `=`, or `|` joins to a path under a known root. The path boundary item (`plans/follow-ups/story-reason-path-boundaries.md`) gives the rewrite one path-end rule. CI tests the supported range `^8.1.7` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range.
+Status: CI tests the supported range `^8.1.7` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range.
 
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite
@@ -140,9 +140,12 @@ imports at evaluation. A package that a preview
 outside the source root and the selected dependency roots fail closed under the
 [confinement rules](./mokly-sidecar-modules.md#source-and-dependency-files). The
 diagnostic of a transform or resolution failure names the logical module, the
-plugin, and the plugin's message. A failure to load the setup names the Vite
+plugin, and the plugin's message. A failure in a virtual module, also during
+evaluation, reads `virtual module imported by {file}`, with the nearest file
+that reaches the module through its importers, so that the author can open it.
+A failure to load the setup names the Vite
 config file or the config import that failed. No Vite diagnostic or `diagnostic`
-event shows an absolute path or a virtual module.
+event shows an absolute path or the id of a virtual module.
 
 ## Evaluation And One React Runtime
 
