@@ -147,6 +147,10 @@ product's module layout. Mokly supplies no application-specific aliases.
 React and React DOM resolve from the consumer. CSS imports use Mokly's delivery
 rules.
 
+Without `conditions`, esbuild applies its default `module` export condition. A
+list replaces that default, so add `"module"` to your list to keep it. An empty
+list removes it.
+
 For loader settings, see [Loader choices](/docs/authoring/styles/#loader-choices).
 
 Set `compiler` to `"vite"` to compile JavaScript with the project's Vite

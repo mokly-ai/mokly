@@ -102,6 +102,34 @@ can then stay unseen. It sends the same event for a config import through a
 TypeScript configuration whose `extends` chain it cannot read. A new file that
 takes over that import can then stay unseen.
 
+A `bundle` or `transformViteCss` request has as lookup inputs only the files
+and directories that the lookups of its own imports probe, and the lookups of
+its setup. A module that Vite keeps from an earlier request counts with the
+lookups of its transform. So the inputs of a request do not depend on the
+requests before it: an edit to a `package.json` that only JavaScript imports
+read does not transform a stylesheet again. A lookup directory is an input
+through the names of its files. It is each directory where a new file can win
+the lookup:
+
+- for a path that names no file exactly, such as `@/base` or a folder with an
+  index file, the directory that holds the path, and the directory at the path
+  when the file is not next to it;
+- for a stylesheet import of a package, the same directories of the local path
+  that wins over the package. The `package.json` of the package in each nearer
+  `node_modules` directory that Vite searches is also an input, present or
+  absent. A package root counts only when the lookup gets to it.
+
+A place that a link puts outside the allowed roots, or that cannot be read, is
+not a lookup input and fails no request. A package that a plugin loads during a
+request counts as a lookup of the setup, because the plugin can keep the
+package for later requests.
+
+Decision: each request keeps its own lookup inputs. Rejected: one list for all
+requests of a setup, because an input of one request then renders the results
+of the others again, and the inputs depend on the request order. Rejected: no
+directories for a stylesheet, because Serve then keeps the old CSS after a new
+local file takes over a package import.
+
 Equal setup inputs use equal render identities on both sides. Their logical
 names and digests determine identity independently of the physical read paths.
 

@@ -19,13 +19,13 @@ export function nativeLoaders(
 export function resolutionOptions(root: string, settings: ModuleResolution) {
   return {
     alias: settings.aliases,
-    conditions: settings.conditions,
     nodePaths: settings.packageRoots.map((directory) => {
       const absolute = path.resolve(root, directory);
       return path.basename(absolute) === "node_modules"
         ? absolute
         : path.join(absolute, "node_modules");
     }),
+    ...(settings.conditions && { conditions: settings.conditions }),
     ...(settings.mainFields.length ? { mainFields: settings.mainFields } : {}),
     ...(settings.resolveExtensions.length
       ? { resolveExtensions: settings.resolveExtensions }

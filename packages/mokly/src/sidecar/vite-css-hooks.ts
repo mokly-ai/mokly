@@ -5,6 +5,7 @@ import { stripVTControlCharacters } from "node:util";
 
 import type { Plugin, ResolvedConfig } from "vite";
 
+import { recordLookups } from "./resolution-lookups.js";
 import {
   viteCssModule,
   viteCssPath,
@@ -12,6 +13,7 @@ import {
   viteStylesheetValue,
 } from "./vite-css-paths.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
+import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { resolveViteStylesheet } from "./vite-stylesheet-lookup.js";
@@ -76,12 +78,14 @@ export function configureViteCss(
       if (!current || aliasOnly)
         return original(source, importer, aliasOnly, ssr);
       const file = source.startsWith("file:") ? fileURLToPath(source) : source;
-      const resolved = await resolveViteStylesheet(
-        lookup,
-        file,
-        importer,
-        (target, from) => original(target, from, aliasOnly, ssr),
-        (target, from) => packages(target, from, aliasOnly, ssr),
+      const resolved = await recordLookups(current.lookups, () =>
+        resolveViteStylesheet(
+          lookup,
+          file,
+          importer,
+          (target, from) => original(target, from, aliasOnly, ssr),
+          (target, from) => packages(target, from, aliasOnly, ssr),
+        ),
       );
       if (resolved) await current.read(resolved, importer);
       return resolved;
@@ -94,6 +98,7 @@ export function configureViteCss(
 export function hookViteCss(
   plugins: Plugin[],
   css: ViteCssTransform,
+  reports: VitePluginReports,
   input: () => ViteInputs,
 ): void {
   hook(
@@ -116,6 +121,7 @@ export function hookViteCss(
             id,
             this.environment.getTopLevelConfig(),
             input(),
+            reports.transformLookups(this.environment, id),
             async ({ urls, reported }) => {
               this.addWatchFile = (file) => {
                 if (urls.owns(file)) return;

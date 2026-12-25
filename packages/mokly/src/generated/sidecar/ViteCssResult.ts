@@ -33,6 +33,10 @@ importedBy: { [key in string]: string },
  */
 metadataInputs: { [key in string]: string | null },
 /**
+ * The file names in each directory where a new file can change a lookup.
+ */
+metadataDirectories?: { [key in string]: Array<string> },
+/**
  * Storybook setup candidates and the directories they selected for standalone CSS.
  */
 storybookSetups?: { [key in string]: string | null },
