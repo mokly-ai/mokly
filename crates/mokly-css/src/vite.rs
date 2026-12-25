@@ -180,6 +180,7 @@ fn import_error(path: &str, reference: &syntax::Reference) -> CssError {
         CssError::Import {
             stylesheet: path.into(),
             specifier: reference.value.clone(),
+            lookups: None,
         }
     }
 }

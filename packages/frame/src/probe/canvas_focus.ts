@@ -1,3 +1,4 @@
+import { elementMethods } from "../dom_methods.js";
 import type { FrameEvent } from "../frame_adapter.js";
 
 type CanvasFocus = Extract<
@@ -32,7 +33,8 @@ export function canvasFocus(
       if (!pending) return;
       pending = false;
       const visible = doc.hasFocus()
-        ? (doc.activeElement?.matches(":focus-visible") ?? false)
+        ? !!doc.activeElement &&
+          elementMethods(doc).matches.call(doc.activeElement, ":focus-visible")
         : null;
       if (visible === last) return;
       last = visible;

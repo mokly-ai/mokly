@@ -5,6 +5,7 @@ pub mod compiler;
 pub mod delivery_record;
 pub mod dependencies;
 pub mod error;
+pub mod import_lookups;
 pub mod import_names;
 pub mod modules;
 pub mod names;

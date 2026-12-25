@@ -38,8 +38,12 @@ core supplies configured package roots as ordered logical dependency
 directories. Imports inside a logical dependency root try package-local
 `node_modules`, then siblings at that root, then the mapped authored
 ancestors. This keeps package CSS and JavaScript on the same copy.
-`package_exports` selects the target of a package export with esbuild's rules
-from the ordered entries that `Package` reads.
+`Package` reads each package manifest with esbuild's rules. It removes a
+leading byte order mark, takes the first value of a repeated field, and counts
+an empty main field as absent. It decodes only the fields that a lookup asks
+for. `package_exports` selects the target of a
+package export with esbuild's rules from the ordered entries that `Package`
+keeps.
 Workspace package stylesheets can resolve to sources in the selected tree.
 See [workspace package sources](../../docs/protocol/mokly-comparison-packages.md#workspace-package-sources).
 `Resolution.source_packages` carries the `sourcePackages` entries of each
@@ -245,6 +249,14 @@ also fails when that exception no longer differs.
   `SourceResolver`, which resolve imports through the injected source tree.
   `ImportResolver::workspace_source` names the source that replaces a built
   file of a workspace package.
+- [`src/package.rs`](./src/package.rs) defines `Package`, the reader of a
+  package's `name`, main fields, and `exports`. Only the `extends` lookup in
+  `workspace_extends.rs` reads a manifest without it, because it follows the
+  sidecar's rule that the last value of a repeated field counts.
+- [`src/import_lookups.rs`](./src/import_lookups.rs) defines `ImportLookups`,
+  the watch paths that `CssError::Import` and `CssError::WorkspaceImport` can
+  carry. `mokly-render` adds them, and Serve watches them until the next good
+  candidate.
 - [`src/import_names.rs`](./src/import_names.rs) defines `ImportNames`, which
   renames selected imports before a stylesheet processor runs and restores the
   authored names after it.
