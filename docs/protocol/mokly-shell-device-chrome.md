@@ -75,28 +75,25 @@ side by side, at one zoom.
   picture. The old page's highlights, markers and selection clear at once.
 - **Late frame** — a canvas frame is late when its page is not ready one second
   after the switch, or after a later load of it starts. A wait before the load,
-  such as a deployment check, counts. A late frame dims the page that it shows,
-  such as its old page, under the veil of a
+  such as a deployment check, counts. In every layout and while active, a late
+  frame dims the page that it shows, if any, under the veil of a
   [dimmed frame](./mokly-shell-canvas-active-frame.md#dimmed-frames), with a
-  small `Loading…` note in its middle in the style of the frame's error note.
-  With no earlier page, the note stands alone. This holds in every layout and
-  for the active frame. While a shown frame is late, the stage has one status
-  for screen readers, `Loading preview…`, and the notes are hidden from
-  assistive technology. A loading or late frame takes no input, under
-  [Page Without Input](./mokly-shell-canvas-active-frame.md#page-without-input).
+  small `Loading…` note in its middle in the style of its error note. While a
+  shown frame is late, the stage has one status, `Loading preview…`, and the
+  notes are hidden from assistive technology. A late frame takes no input, as
+  [Page Without Input](./mokly-shell-canvas-active-frame.md#page-without-input) says.
 
 Decision by Cal on 2026-12-25: the new page loads in a second iframe behind the
 old one, because one iframe paints blank until the new page's stylesheets
 arrive. Rejected: one reused iframe, the stylesheets inside each page, and a
 browser snapshot, which stayed blank in Firefox. Decision by Cal on 2026-12-24:
 a late frame dims under a note, so the reader does not take the old page for the
-new screen. Rejected: `Loading…` in the frame's label, which leaves the old page
-clear and has no room beside a narrow mobile frame's name; a moving placeholder,
-which changes the frame twice; `Loading…` in the section head, which does not
-say which frame is late; and the note over a clear old page, which reads more
-like the new screen. The limit is one second, because a shorter limit brings
-back a flash on a normal connection. The stage has one status, because four
-frames would announce the same words four times.
+new screen. Rejected: `Loading…` in the label, which leaves the old page clear
+and does not fit beside a mobile frame's name; a moving placeholder, which
+changes the frame twice; `Loading…` in the section head, which does not name the
+late frame; and the note over a clear old page, which reads more like the new
+screen. The limit is one second, because a shorter one brings back a flash on a
+normal connection. One status, so that four frames do not repeat it.
 
 ## Responsive Behavior
 
