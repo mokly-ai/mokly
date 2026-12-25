@@ -125,6 +125,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `readStoryParameters`, which reads a story's `mokly` parameter into the
   globals of each viewport and colour scheme, and into the ignored values with
   their paths and reasons. It reads no value under an unknown name.
+- [`src/sidecar/story-parameter-merge.ts`](./story-parameter-merge.ts) holds
+  `composeMoklyParameter`. Storybook's merge reads each value of the `mokly`
+  parameter when two levels set it, also under an unknown name. When the
+  project, the meta, or the story holds a getter under an unknown name, this
+  function hides the parameter of the project and the meta from Storybook. It
+  then merges the levels with Storybook's `combineParameters`, with `null` in
+  place of each such getter, so that the name stays for the warning. Without
+  such a getter, or with one level, the story gets what Storybook gives. The
+  check reads property descriptors only. So it does not find a getter that
+  another getter returns, or a getter inside the value of an unknown name. A
+  story of a `definePreview` preview merges its parameters while its module
+  loads, before this function runs.
 - [`src/sidecar/story-setup.ts`](./story-setup.ts) holds
   `previewSetupHooks`, which reads `beforeAll` hooks from the core annotations
   first. For a `definePreview` preview, it then reads the addons and the
@@ -1539,6 +1551,7 @@ the catalogue has stories files.
   It attaches nothing to an instance whose own `render` is an accessor, or is
   neither configurable nor writable, because it cannot replace such a
   `render`. Such an instance renders as in the product and records no use.
+  A call of the wrapper without a receiver runs the original function.
 - [`src/sidecar/story-use-instance.ts`](./story-use-instance.ts) holds
   `prepareStoryUse`, which prepares one use in a render session. It selects
   the stories entry of the use, and it gives the use its id and its placement.
