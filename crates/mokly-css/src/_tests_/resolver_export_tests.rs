@@ -26,6 +26,12 @@ fn style_exports_follow_the_key_and_path_rules_of_esbuild() {
             "/x/y/a.css",
             Some("a.css"),
         ),
+        (r#"{"./f/":"./x/"}"#, "/f/", Some("x/index.css")),
+        (r#"{"./f/":"./x/"}"#, "/f//a.css", Some("x/a.css")),
+        (r#"{"./f/":"./"}"#, "/f/", None),
+        (r#"{"./f/*":"./x/*"}"#, "/f/a.css/", None),
+        (r#""./x//a.css""#, "", Some("x/a.css")),
+        (r#""./x/""#, "", None),
         (r#""./%61.css""#, "", Some("a.css")),
         (r#""./a%20b.css""#, "", Some("a b.css")),
         (r#""./x%2fa.css""#, "", None),
@@ -63,6 +69,18 @@ fn style_exports_follow_the_key_and_path_rules_of_esbuild() {
         ),
         (r#"{"./y":"./a.css","default":"./b.css"}"#, "/y", None),
         (r#"{"node":{"./y":"./a.css"}}"#, "/y", None),
+        (
+            r#"{"style":{"./y":"./a.css","default":"./b.css"}}"#,
+            "",
+            None,
+        ),
+        (
+            r#"[{"./y":"./a.css","style":"./a.css"},"./b.css"]"#,
+            "",
+            Some("b.css"),
+        ),
+        (r#"{"./*":"./*.css"}"#, "/a*b", None),
+        (r#""./a.css","exports":"./b.css""#, "", Some("a.css")),
     ] {
         let manifest = format!(r#"{{"name":"theme","exports":{exports}}}"#);
         let resolver = resolver_with_files(
@@ -75,6 +93,9 @@ fn style_exports_follow_the_key_and_path_rules_of_esbuild() {
                 ("node_modules/theme/a%.css", ""),
                 ("node_modules/theme/x%2fa.css", ""),
                 ("node_modules/theme/x/a.css", ""),
+                ("node_modules/theme/x/index.css", ""),
+                ("node_modules/theme/index.css", ""),
+                ("node_modules/theme/a*b.css", ""),
             ],
             &[],
         );
@@ -94,6 +115,7 @@ fn a_nearer_package_without_the_requested_stylesheet_keeps_the_outer_copy() {
         r#"{"./new.css":"./new.css"}"#,
         r#"{"./old.css":"./absent.css"}"#,
         r#"{"./old.css":"./dist%2fold.css"}"#,
+        r#"{"style":null}"#,
     ] {
         let manifest = format!(r#"{{"name":"theme","exports":{exports}}}"#);
         let resolver = resolver_with_files(

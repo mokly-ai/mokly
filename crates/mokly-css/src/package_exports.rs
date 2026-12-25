@@ -25,10 +25,8 @@ pub(crate) enum Selection {
 
 pub(crate) fn select(exports: &Json, subpath: &str, settings: &Resolution) -> Selection {
     let (value, matched) = match exports {
+        Json::Map(entries) if mixed(entries) => return Selection::Invalid,
         Json::Map(entries) if entries.iter().any(|(key, _)| key.starts_with('.')) => {
-            if entries.iter().any(|(key, _)| !key.starts_with('.')) {
-                return Selection::Invalid;
-            }
             match entry(entries, subpath) {
                 Some(entry) => entry,
                 None => return Selection::Unmatched,
@@ -38,6 +36,12 @@ pub(crate) fn select(exports: &Json, subpath: &str, settings: &Resolution) -> Se
         _ => return Selection::Unmatched,
     };
     target(value, &matched, settings)
+}
+
+/// esbuild rejects an object with both path keys and conditions, at every depth.
+fn mixed(entries: &[(String, Json)]) -> bool {
+    entries.iter().any(|(key, _)| key.starts_with('.'))
+        && entries.iter().any(|(key, _)| !key.starts_with('.'))
 }
 
 /// An exact key wins. Then the longest text before the star or of the folder wins, a
@@ -93,6 +97,7 @@ fn target(value: &Json, matched: &Match<'_>, settings: &Resolution) -> Selection
                 Selection::Unmatched
             }
         }
+        Json::Map(conditions) if mixed(conditions) => Selection::Blocked,
         Json::Map(conditions) => conditions
             .iter()
             .filter(|(condition, _)| active(condition, settings))
@@ -119,7 +124,9 @@ fn mapped(path: &str, matched: &Match<'_>) -> Selection {
     }
     let path = match matched {
         Match::Exact => decoded(path),
-        Match::Folder(rest) if inside_package(rest) => decoded(&format!("{path}{rest}")),
+        Match::Folder(rest) if inside_package(rest) => {
+            decoded(format!("{path}{rest}").trim_end_matches('/'))
+        }
         Match::Pattern(capture) if inside_package(capture) => decoded(&path.replace('*', capture)),
         Match::Folder(_) | Match::Pattern(_) => None,
     };
@@ -133,7 +140,8 @@ fn inside_package(path: &str) -> bool {
         .all(|segment| !matches!(segment, "." | ".." | "node_modules"))
 }
 
-/// Decode a path as a URL path. An escaped separator or a malformed escape is not valid.
+/// Decode a path as a URL path, where a repeated separator counts once. An escaped separator,
+/// a malformed escape, a folder, and the package root are not valid.
 fn decoded(path: &str) -> Option<String> {
     let mut parts = path.split('%');
     let mut bytes = parts.next()?.as_bytes().to_vec();
@@ -146,7 +154,8 @@ fn decoded(path: &str) -> Option<String> {
         bytes.extend_from_slice(&part.as_bytes()[2..]);
     }
     let path = String::from_utf8(bytes).ok()?;
-    (!path.ends_with('/')).then_some(path)
+    let segments: Vec<_> = path.split('/').filter(|part| !part.is_empty()).collect();
+    (!path.ends_with('/') && segments != ["."]).then(|| segments.join("/"))
 }
 
 fn active(condition: &str, settings: &Resolution) -> bool {
