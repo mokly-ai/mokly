@@ -7,7 +7,6 @@
 
 import type { InstanceBoundary, MountedFrame } from "@mokly/frame";
 
-import { adoptedMount } from "./frame_readiness.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -59,5 +58,21 @@ export class FrameBoundaryLists {
       if (this.lists.get(mounted) === list) this.lists.delete(mounted);
     });
     return list.boundaries;
+  }
+}
+
+/**
+ * The mount of a session once its adapter applied the latest usage, because a
+ * list from before that has the boxes of the usage that it replaced.
+ */
+async function adoptedMount(session: ShellFrameSession): Promise<MountedFrame> {
+  for (;;) {
+    const { ready } = session;
+    try {
+      const mounted = await ready;
+      if (ready === session.ready) return mounted;
+    } catch (error) {
+      if (ready === session.ready) throw error;
+    }
   }
 }

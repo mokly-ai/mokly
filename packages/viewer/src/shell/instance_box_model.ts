@@ -14,7 +14,6 @@
 
 import { FrameBoxReader, type BoxReading } from "./frame_box_reader.js";
 import { frameHasInstance, readyFrameRanges } from "./frame_instances.js";
-import { adoptedMount } from "./frame_readiness.js";
 import type { ShellFrameSession } from "./frame_registry.js";
 import { boundaryBox, instanceBoxSizes } from "./instance_box_sizes.js";
 import { copiesOf, keptCopy } from "./instance_copies.js";
@@ -24,6 +23,16 @@ interface InstanceTarget {
   key: string;
   copy: string | undefined;
 }
+
+/**
+ * Whether the adapter applied the latest usage of a session. Before that, the
+ * frame measures the usage that it replaced, or rejects a new instance.
+ */
+const appliedUsage = ({
+  appliedUsageRevision: applied,
+  usageRevision,
+}: ShellFrameSession): boolean =>
+  applied === undefined || applied === usageRevision;
 
 /** Serialize the measurements of a selected instance with its chosen copy. */
 export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
@@ -51,19 +60,19 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
     return left.key === right.key && left.copy === right.copy;
   }
 
+  protected override evidence(session: ShellFrameSession): unknown {
+    return appliedUsage(session);
+  }
+
   protected async measureTarget(
     session: ShellFrameSession,
     mounted: NonNullable<ShellFrameSession["mounted"]>,
     { copy, key }: InstanceTarget,
     apply: (reading: BoxReading | undefined) => void,
   ): Promise<void> {
-    if (!frameHasInstance(session, key)) return;
+    if (!appliedUsage(session) || !frameHasInstance(session, key)) return;
     const copies = copiesOf(readyFrameRanges(session), key);
     const chosen = copies.length > 1 ? keptCopy(copies, copy) : undefined;
-    // A frame rejects an instance that only the usage it waits for has.
-    const { appliedUsageRevision: applied, usageRevision } = session;
-    if (applied !== undefined && applied !== usageRevision)
-      await adoptedMount(session);
     const model =
       chosen === undefined
         ? await this.registry.elements.inspect(
@@ -75,6 +84,7 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
       apply({ box: model.box, model, sizes: instanceBoxSizes(model) });
       return;
     }
+    if (!appliedUsage(session)) return;
     const boundaries = await this.registry.geometry.lists.read(
       session,
       this.since,

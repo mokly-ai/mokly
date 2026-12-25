@@ -165,6 +165,60 @@ test("an outline asks for no box model before the adapter applied new usage", as
   assert.deepEqual(reader.read(selected, firstKey)?.box, model.box);
 });
 
+test("an outline measures a ready frame while another frame applies new usage", async (t) => {
+  const { reader, registry, requests, selected, session } =
+    boxModelReaderFixture(t);
+  const ready = session();
+  registry.add(ready);
+  const applied = deferred<void>();
+  selected.mounted!.updateUsage = () => applied.promise;
+  const adopted = adopt(registry, selected);
+  reader.select(selected, firstKey);
+  await setImmediate();
+  reader.select(ready, secondKey);
+  await setImmediate();
+  assert.deepEqual(
+    requests.map(({ key }) => key),
+    [secondKey],
+  );
+  requests[0]!.result.resolve(model);
+  applied.resolve();
+  await adopted;
+  await setImmediate();
+  assert.deepEqual(reader.read(ready, secondKey)?.box, model.box);
+  assert.equal(requests.length, 1);
+});
+
+test("an outline that waits for new usage does not hold the outline of the next frame", async (t) => {
+  const { reader, registry, requests, selected, session } =
+    boxModelReaderFixture(t);
+  const ready = session();
+  registry.add(ready);
+  reader.select(selected, firstKey);
+  await setImmediate();
+  const applied = deferred<void>();
+  selected.mounted!.updateUsage = () => applied.promise;
+  const adopted = adopt(registry, selected);
+  reader.select(ready, secondKey);
+  requests[0]!.result.resolve(null);
+  await setImmediate();
+  assert.deepEqual(
+    requests.map(({ key }) => key),
+    [firstKey, secondKey],
+  );
+  applied.resolve();
+  await adopted;
+});
+
+test("an outline asks nothing of a mount that new usage replaces", async (t) => {
+  const { reader, registry, requests, selected } = boxModelReaderFixture(t);
+  const adopted = adopt(registry, selected);
+  reader.select(selected, firstKey);
+  await adopted;
+  await setImmediate();
+  assert.equal(requests.length, 0);
+});
+
 test("the outlines and the markers of a frame take no shared list from before the adapter applied new usage", async (t) => {
   const { boxes, lists, registry, select, selected } = outlines(t, repeated);
   const frames = animationFrames();

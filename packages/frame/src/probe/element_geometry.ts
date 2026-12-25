@@ -72,7 +72,7 @@ export function scrollFirstBox(
     const element: Element = parent;
     const style = styleOf(element);
     parent = element === doc.documentElement ? null : outer(element, style);
-    if (!holds(element, style, escape)) continue;
+    if (!holds(doc, element, style, escape)) continue;
     escape = escapeOf(style);
     const box = first();
     if (!box) return;

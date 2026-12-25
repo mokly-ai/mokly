@@ -228,7 +228,7 @@ export function nodeClipper(doc: Document, bounds: Edges) {
       const shape = shapeOf(element, entry);
       const clips = shape ? [shape] : [];
       pending.push([clips, entry, escape]);
-      if (holds(element, entry.style, escape)) {
+      if (holds(doc, element, entry.style, escape)) {
         if (entry.overflow === undefined)
           entry.overflow = overflowBounds(doc, element, entry.style, bounds);
         if (entry.overflow) clips.push(entry.overflow);

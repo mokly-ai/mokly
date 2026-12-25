@@ -151,11 +151,15 @@ test("a form whose controls have the names of DOM properties reads as one with o
       const { frameEvents, mounted } = window as unknown as FrameTestWindow;
       const doc =
         document.querySelector<HTMLIFrameElement>("#frame")!.contentDocument!;
-      const form = doc.querySelector("form")!;
+      const [form, unpositioned] = [...doc.querySelectorAll("form")] as [
+        HTMLFormElement,
+        HTMLFormElement,
+      ];
       const inputs = [...doc.querySelectorAll("input")];
       await mounted.canvasKeys!(["k"]);
       const read = async () => {
         form.scrollTo(0, 0);
+        unpositioned.scrollTo(0, 0);
         const { layers } = await mounted.listElements!();
         const elements = layers.map(({ element }) => element);
         const boundaries = await mounted.listInstanceBoundaries();
@@ -174,7 +178,7 @@ test("a form whose controls have the names of DOM properties reads as one with o
           ["click", "canvas-key"].includes(type),
         );
         await mounted.scrollTo(keys[1]!);
-        const { scrollTop } = form;
+        await mounted.scrollToElement!(elements.at(-1)!);
         return {
           layers,
           boundaries,
@@ -182,36 +186,51 @@ test("a form whose controls have the names of DOM properties reads as one with o
           models,
           content,
           events,
-          scrollTop,
+          scrolls: [form.scrollTop, unpositioned.scrollTop],
         };
       };
       const plain = await read();
-      inputs.forEach((input, index) => (input.name = names[index]!));
+      // A control can also have the members of the node that its name hides.
+      inputs.forEach((input, index) =>
+        Object.assign(input, {
+          name: names[index],
+          scrollingElement: input.form,
+        }),
+      );
       return [plain, await read()];
     },
     {
       keys: ["outer", "inner"].map(
         (name) => nested.usage.instances.find(({ id }) => id === name)!.key,
       ),
-      names: PROPERTIES,
+      names: [...PROPERTIES, "ownerDocument"],
     },
   );
   expect(plain!.events.map(({ type }) => type)).toEqual([
     "click",
     "canvas-key",
   ]);
-  expect(plain!.scrollTop).toBeGreaterThan(0);
+  expect(plain!.scrolls).toEqual([expect.any(Number), 0]);
+  expect(plain!.scrolls[0]).toBeGreaterThan(0);
+  // The label stands outside the form that does not hold it.
+  expect(plain!.boxes.at(-1)!.boxes).toHaveLength(1);
   expect(hidden).toEqual(plain);
 });
 
-/** A scaled form that scrolls, clips, and holds a component. */
+/**
+ * A scaled form that scrolls, clips, and holds a component, and a form without
+ * a position, whose label stands outside it.
+ */
 async function nestedForm() {
   const nested = await crossOriginFixture({
     body: `<pane.Component moklyInstance="outer"><form tabIndex={0} style={{position:"absolute",left:24,top:24,width:120,height:40,border:"3px solid",overflow:"auto",clipPath:"inset(calc(1% + 1px))",transform:"scale(1.5)",transformOrigin:"0 0"}}>
       Text ${PROPERTIES.map((_, index) => `<input type="hidden" name="field-${index}" />`).join("")}
       <div style={{height:200}} />
       <action.Component moklyInstance="inner" label="inner" />
-    </form></pane.Component><p>After</p>`,
+    </form></pane.Component>
+    <div style={{position:"absolute",left:24,top:200}}><form style={{width:50,height:20,overflow:"hidden"}}>
+      <input type="hidden" name="field" /><div style={{height:200}} /><b style={{position:"absolute",left:100,top:60,width:40,height:14}} />
+    </form></div>`,
   });
   return { ...nested, [Symbol.asyncDispose]: () => nested.close() };
 }

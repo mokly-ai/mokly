@@ -3,8 +3,6 @@
 import type { MountedFrame } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
-import type { ShellFrameSession } from "./frame_registry.js";
-
 interface InitialFrameReadiness {
   promise: Promise<MountedFrame>;
   reject(error: unknown): void;
@@ -51,23 +49,4 @@ export function adoptedFrameReadiness(
     );
   });
   return { promise, reject: rejectReady };
-}
-
-/**
- * The mount of a session once its adapter applied the latest usage. Before
- * that, a measurement has the boxes of the usage that it replaced, or fails
- * for an instance that only the latest usage has.
- */
-export async function adoptedMount(
-  session: ShellFrameSession,
-): Promise<MountedFrame> {
-  for (;;) {
-    const { ready } = session;
-    try {
-      const mounted = await ready;
-      if (ready === session.ready) return mounted;
-    } catch (error) {
-      if (ready === session.ready) throw error;
-    }
-  }
 }

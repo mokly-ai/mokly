@@ -70,6 +70,7 @@ const transforms = [
 
 /** Whether an ancestor holds a box with this escape, so that its overflow applies. */
 export function holds(
+  doc: Document,
   element: Element,
   style: CSSStyleDeclaration,
   escape: Escape,
@@ -79,8 +80,7 @@ export function holds(
     !escape ||
     element.localName === "foreignObject" ||
     (escape === 1 &&
-      (style.position !== "static" ||
-        element === element.ownerDocument.scrollingElement))
+      (style.position !== "static" || element === doc.scrollingElement))
   )
     return true;
   const hinted = (pattern: string) =>
