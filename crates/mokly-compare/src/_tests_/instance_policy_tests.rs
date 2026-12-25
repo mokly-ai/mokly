@@ -14,7 +14,6 @@ use mokly_model::usage::{
     ComponentRangeTarget, ComponentSlotRecord,
 };
 
-use crate::comparison_resources::Resources;
 use crate::projection_tests::support::entry;
 use crate::{comparison_documents, instance_policy, view_material};
 
@@ -169,11 +168,7 @@ fn equal_documents_check_the_story_status_of_an_unplaced_use() {
     });
     let view = comparison_documents::prepare(
         [Some(artifact.clone()), Some(artifact)],
-        Resources {
-            before: Default::default(),
-            after: Default::default(),
-            aliases: BTreeMap::new(),
-        },
+        Default::default(),
         [None, None],
         &BTreeMap::new(),
         false,

@@ -165,7 +165,10 @@ other stdout line with a newline. So a reader that applies carriage returns
 shows one line for each phase. A count line then prints at most once every 3
 seconds, only when its count changed, and the first one 3 seconds after its
 pass starts. Before it writes a line to stderr, the CLI ends an open redraw line
-with a newline, so that the stderr line shows below it.
+with a newline, so that the stderr line shows below it. When stdout is a
+terminal, the text that replaces an open redraw line begins with `\x1b[2K`
+(ANSI erase-line), so a shorter line replaces every character of a longer one,
+and each line that ends with a carriage return is cut to the terminal width.
 
 Decision: plain output redraws only with the variable. Rejected: redraws by
 default, because scripts read plain stdout line by line.

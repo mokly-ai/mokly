@@ -19,8 +19,11 @@ pub struct ResourceReference {
     pub url: String,
     /// Nearest component or supplying entry owner.
     pub owner: EvidenceOwner,
-    /// Ignored references require delivery but supply no change evidence.
-    pub ignored: bool,
+    /// A speculative hint requires delivery but supplies no change evidence.
+    pub speculative: bool,
+    /// Ids of the ignore regions around this reference. A reader that knows both
+    /// comparison sides decides which of them hide it.
+    pub ignores: BTreeSet<String>,
     /// Exact logical supplier instance, absent on an entry or own component root.
     pub instance_key: Option<String>,
 }
@@ -43,7 +46,6 @@ pub(crate) fn collect_with(
         nodes,
         &EvidenceOwner::Entry,
         None,
-        false,
         &instances,
         styles,
         &mut output,
@@ -65,19 +67,20 @@ impl NodeRef<'_> {
 }
 
 enum Step<'a> {
-    Node(NodeRef<'a>, EvidenceOwner, Option<String>, bool),
+    Node(NodeRef<'a>, EvidenceOwner, Option<String>),
     Reference(ResourceReference),
+    LeaveIgnore(String),
 }
 
 fn walk(
     nodes: &[Node],
     owner: &EvidenceOwner,
     instance_key: Option<&str>,
-    ignored: bool,
     instances: &BTreeMap<String, String>,
     styles: &dyn Fn(&str) -> Arc<[Reference]>,
     output: &mut Vec<ResourceReference>,
 ) {
+    let mut ignores = BTreeSet::new();
     let mut pending: Vec<_> = nodes
         .iter()
         .rev()
@@ -86,19 +89,23 @@ fn walk(
                 NodeRef::Borrowed(node),
                 owner.clone(),
                 instance_key.map(str::to_owned),
-                ignored,
             )
         })
         .collect();
     while let Some(step) = pending.pop() {
-        let (node, mut owner, mut instance_key, mut ignored) = match step {
+        let (node, mut owner, mut instance_key) = match step {
             Step::Reference(reference) => {
                 output.push(reference);
                 continue;
             }
-            Step::Node(node, owner, instance_key, ignored) => (node, owner, instance_key, ignored),
+            Step::LeaveIgnore(id) => {
+                ignores.remove(&id);
+                continue;
+            }
+            Step::Node(node, owner, instance_key) => (node, owner, instance_key),
         };
         let mut next = Vec::new();
+        let mut leave = None;
         match node.as_ref() {
             Node::Region { region, .. } => {
                 owner = match &region.kind {
@@ -126,15 +133,17 @@ fn walk(
                     RegionKind::Slot { .. } => None,
                     _ => instance_key,
                 };
-                ignored |= matches!(region.kind, RegionKind::Ignore { .. });
+                if let RegionKind::Ignore { id, .. } = &region.kind {
+                    ignores.insert(id.clone());
+                    leave = Some(Step::LeaveIgnore(id.clone()));
+                }
             }
             Node::Element(element) => {
-                ignored |= speculative(element);
                 element_references(
                     element,
                     &owner,
                     instance_key.as_deref(),
-                    ignored,
+                    &ignores,
                     styles,
                     &mut next,
                 );
@@ -144,8 +153,9 @@ fn walk(
         next.extend(
             children(node)
                 .into_iter()
-                .map(|node| Step::Node(node, owner.clone(), instance_key.clone(), ignored)),
+                .map(|node| Step::Node(node, owner.clone(), instance_key.clone())),
         );
+        next.extend(leave);
         pending.extend(next.into_iter().rev());
     }
 }
@@ -165,15 +175,17 @@ fn element_references(
     element: &Element,
     owner: &EvidenceOwner,
     instance_key: Option<&str>,
-    ignored: bool,
+    ignores: &BTreeSet<String>,
     styles: &dyn Fn(&str) -> Arc<[Reference]>,
     output: &mut Vec<Step<'_>>,
 ) {
+    let speculative = speculative(element);
     let reference = |url| {
         Step::Reference(ResourceReference {
             url,
             owner: owner.clone(),
-            ignored,
+            speculative,
+            ignores: ignores.clone(),
             instance_key: instance_key.map(str::to_owned),
         })
     };
@@ -193,7 +205,6 @@ fn element_references(
                             NodeRef::Owned(Box::new(node)),
                             owner.clone(),
                             instance_key.map(str::to_owned),
-                            ignored,
                         )
                     }),
             ),

@@ -219,7 +219,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   The worker keeps each distinct whole-file digest that it observes. It takes
   the digest of each repository file that the load opens for reading, from the descriptor
   before the caller reads, and it returns the resolved name of a read through
-  a link beside the authored name. A loader failure names the file, the
+  a link beside the authored name. The request names the one field that the
+  worker reads, `stories` or `framework`. Storybook selects the file once, and
+  the worker checks, loads, and reports that file. A loader failure names it, the
   installed Storybook version, and the tested range. The result gives the
   `@storybook/react` entry of each folder, which the compiled recipe keeps as
   `storybookReact`, and the dependency directories that the loads used, which
