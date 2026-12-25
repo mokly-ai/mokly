@@ -373,7 +373,8 @@ in a tab that is not selected moves nothing. `request` calls its `serve` at
 once where the scroller has a box, and otherwise when the scroller gets one.
 It calls it once, with the scroller, and a new request takes the place of one
 that still waits. `cancel` drops the request that waits. The Layers tree's
-marked row and the viewer's scroll of the details to Selection use it.
+marked row, the viewer's scroll of the details to Selection, and its scroll of
+the catalogue to the current row use it.
 
 ```tsx
 const details = useRef<HTMLDivElement>(null);
