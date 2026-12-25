@@ -5,7 +5,7 @@ CSS custom properties and `@firna/ui` control themes. The catalogue, application
 and static site import this private npm workspace package. Canvas is the default
 family. Its shared colors and sans and mono font stacks come from
 `@mokly/ui/palette`, with no copied values. The focus color is the Canvas accent
-ink, `signalDeep`. The package owns the status, paper, art and window colors,
+ink, `signalDeep`. The package owns the status, notice, paper, art and window colors,
 the display serif, and the other token tables.
 
 The contract is [Design tokens](../../docs/protocol/cloud/design-tokens.md)
@@ -19,7 +19,7 @@ with its [color tables](../../docs/protocol/cloud/design-tokens-color.md).
   the paper family of Design components.
 - Emit every `--mk-*` property on the document root, or the caller's selector,
   with the paper scope rule.
-- Derive live, static, primary-action, header-pill and muted-surface control themes from the same tokens.
+- Derive live, static, primary-action, header-pill, muted-surface and notice control themes from the same tokens.
 - Map each status tone to its Firna tone in one place, `statusTones`, so every dot and badge of the app and the mockups takes one colour per state.
 
 The package ships no stylesheet. The styles under `docs/mockups/styles` use
@@ -86,12 +86,20 @@ badges. Product code draws no solid Firna badge because its dark fills cannot
 support the white label at 4.5:1.
 
 `quietOnMutedUiTheme(base: SharedUiTheme): SharedUiTheme` scopes a quiet
-Button that stands on the muted surface, such as the publication pill's. The
-plain hover and press washes are `soft` and `bg2`, which the mapping binds to
+Button that fills a frame on the muted surface, such as the publication
+pill's. The plain hover and press washes are `soft` and `bg2`, which the mapping binds to
 that same surface. The theme sets them to the base `ink` at 5% and at 7% over
 the base `soft`, mixed in sRGB, so a hover shows on the muted surface and
-muted text keeps 4.5:1 on the press wash. Other colors, fonts and radii stay
+muted text keeps 4.5:1 on the press wash. It sets `focusIndicator: "none"`, so
+the frame must draw the keyboard's focus. Other colors, fonts and radii stay
 unchanged.
+
+`noticeUiTheme(inverse: SharedUiTheme, color?: string): SharedUiTheme` scopes
+the quiet Close of the operator's notice bar. A neutral or unknown color keeps
+`inverse`, the theme of the other scheme. For `blue`, `green`, `amber` and
+`red`, the glyph takes the `ink` of `color.notice`, the hover and press washes
+are that ink at 12% and at 18% over its `fill`, and `focusIndicator` is
+`"outline"`, because the translucent ring has less than 3:1 on the fills.
 
 Each theme sets `scrim`, the backdrop of every Firna dialog, panel and sheet,
 to the scrim of the Overlay role: `text` at 24% in light and `background` at
@@ -144,7 +152,7 @@ table above aligned with the theme module. The catalogue policy test reads it.
 - `src/tokens.ts` — `tokens` imports Canvas values and font stacks, adds semantic accent names, and holds the token-owned tables.
 - `src/palettes.ts` — `DocumentPalette`, `documentPalettes` and `paletteColors` select default Canvas or paper surface roles.
 - `src/token-css.ts` — `cssVariables` flattens token trees, including people colors. `tokenCss` and `responsiveTokenCss` emit root tokens and the paper scope.
-- `src/shared-ui-theme.ts` — `sharedUiColors`, `sharedUiRadii`, `sharedUiThemes`, `paletteUiTheme`, `staticUiTheme` and `pillUiTheme` derive the Firna themes. `primaryActionUiTheme` keeps a primary Button's hover fill equal to its resting fill, and `quietOnMutedUiTheme` gives a quiet Button on the muted surface its hover and press washes.
+- `src/shared-ui-theme.ts` — `sharedUiColors`, `sharedUiRadii`, `sharedUiThemes`, `paletteUiTheme`, `staticUiTheme` and `pillUiTheme` derive the Firna themes. `primaryActionUiTheme` keeps a primary Button's hover fill equal to its resting fill, and `quietOnMutedUiTheme` gives a quiet Button in a frame on the muted surface its hover and press washes, and leaves its focus to the frame.
 
 ### Related Docs
 
