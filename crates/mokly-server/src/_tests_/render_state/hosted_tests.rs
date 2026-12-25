@@ -23,6 +23,9 @@ use crate::warnings::{RenderWarnings, RenderWarningsMock};
 
 use super::{ROUTE, diagnostic, plans, text};
 
+#[path = "shared_record_tests.rs"]
+mod shared_record_tests;
+
 fn warning() -> Warning {
     Warning {
         code: "marker-in-raw-text",
@@ -34,6 +37,17 @@ fn warning() -> Warning {
 }
 
 fn artifact() -> Arc<Artifact> {
+    document(
+        &[("data-mokly-frame-probe-link", "0")],
+        CatalogueUsage::Ready {
+            instances: vec![],
+            slots: vec![],
+            ranges: vec![],
+        },
+    )
+}
+
+fn document(attributes: &[(&str, &str)], usage: CatalogueUsage) -> Arc<Artifact> {
     Arc::new(Artifact {
         bytes: Vec::new(),
         fragment: None,
@@ -41,13 +55,9 @@ fn artifact() -> Arc<Artifact> {
         document: Some(Composed {
             tree: vec![
                 tree::element("head", &[], vec![]),
-                tree::element("main", &[("data-mokly-frame-probe-link", "0")], vec![]),
+                tree::element("main", attributes, vec![]),
             ],
-            usage: CatalogueUsage::Ready {
-                instances: vec![],
-                slots: vec![],
-                ranges: vec![],
-            },
+            usage,
             warnings: vec![warning()],
             resources: vec![],
             components: vec![],
