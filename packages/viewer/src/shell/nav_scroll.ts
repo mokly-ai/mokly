@@ -19,7 +19,7 @@ import type { ShellStore } from "./store_context.js";
  * closed sheet, and a folder reveal takes its place.
  */
 export function useNavigationScroll(
-  store: ShellStore,
+  store: Pick<ShellStore, "interactive" | "state">,
   sections: readonly NavigationSection[],
 ) {
   const currentRow = useRef<HTMLAnchorElement>(null);

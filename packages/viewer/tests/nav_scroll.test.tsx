@@ -12,7 +12,6 @@ import { render } from "@testing-library/react";
 import type { NavigationSection } from "@mokly/ui/catalogue-tree";
 
 import { useNavigationScroll } from "../src/shell/nav_scroll.js";
-import type { ShellStore } from "../src/shell/store_context.js";
 import type { ShellState } from "../src/shell/store_state.js";
 
 import { registerDom } from "./canvas_frame_fixture.js";
@@ -43,17 +42,23 @@ const SECTIONS: readonly NavigationSection[] = [
   },
 ];
 
+interface CatalogueProps {
+  /** The current row's name. Another name gives the row another element. */
+  row: string;
+  shown: boolean;
+  state: ShellState;
+}
+
 /** The catalogue's scroller, with a folder's row and the current row. */
-function Catalogue({ shown, state }: { shown: boolean; state: ShellState }) {
-  const store = { interactive: true, state } as ShellStore;
+function Catalogue({ row, shown, state }: CatalogueProps) {
   const { currentRowRef, scrollRef, summaryRef } = useNavigationScroll(
-    store,
+    { interactive: true, state },
     SECTIONS,
   );
   return (
     <div hidden={!shown} ref={scrollRef}>
       <summary data-row="folder" ref={summaryRef(FOLDER)} />
-      <a data-row="current" href="/" ref={currentRowRef} />
+      <a data-row={row} href="/" key={row} ref={currentRowRef} />
     </div>
   );
 }
@@ -105,7 +110,8 @@ test("a new route's row waits while the catalogue hides, and a folder reveal tak
     },
   );
   let state = initialState(baseModel(), "/");
-  const view = render(<Catalogue shown state={state} />);
+  let row = "home";
+  const view = render(<Catalogue row={row} shown state={state} />);
   const step = (
     name: string,
     shown: boolean,
@@ -114,21 +120,27 @@ test("a new route's row waits while the catalogue hides, and a folder reveal tak
   ) => {
     scrolled.length = 0;
     state = { ...state, ...change };
-    view.rerender(<Catalogue shown={shown} state={state} />);
+    view.rerender(<Catalogue row={row} shown={shown} state={state} />);
     reportSizes();
     assert.deepEqual(scrolled, expected, name);
   };
-  const route = () => ({ routeInstallation: state.routeInstallation + 1 });
+  const route = (next: string) => {
+    row = next;
+    return { routeInstallation: state.routeInstallation + 1 };
+  };
   const reveal = () => ({
     revealedFolder: { key: FOLDER, selection: state.selection },
   });
 
-  step("a route while the catalogue shows", true, route(), ["current"]);
-  step("a route while the catalogue hides", false, route(), []);
-  step("the catalogue shows", true, {}, ["current"]);
+  step("a route while the catalogue shows", true, route("first"), ["first"]);
+  step("a route while the catalogue hides", false, route("second"), []);
+  step("a later route while the catalogue hides", false, route("third"), []);
+  row = "third, published again";
+  step("a publication replaces the row's element", false, {}, []);
+  step("the catalogue shows", true, {}, [row]);
   step("the catalogue hides", false, {}, []);
   step("the catalogue shows again", true, {}, []);
-  step("another route while the catalogue hides", false, route(), []);
+  step("another route while the catalogue hides", false, route("fourth"), []);
   step("a folder reveal shows the catalogue", true, reveal(), ["folder"]);
   step("the catalogue hides after the reveal", false, {}, []);
   step("the catalogue shows after the reveal", true, {}, []);

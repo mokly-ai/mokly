@@ -48,12 +48,23 @@ test("on a phone, the catalogue opens at the row of an entry that a link opened 
   await expect(row).toContainText("Toolbar");
   await expect(row).toBeInViewport({ ratio: 1 });
 
-  // The reader's own scroll then holds through a close and an open.
-  const first = catalogue.getByRole("link", { name: /^Overview/u });
-  await first.scrollIntoViewIfNeeded();
+  // The reader's own scroll then holds through a close and an open. The
+  // scroller is the nearest ancestor of the row that scrolls.
+  const offset = () =>
+    row.evaluate((element) => {
+      let box = element.parentElement;
+      while (box && getComputedStyle(box).overflowY !== "auto")
+        box = box.parentElement;
+      return box!.scrollTop;
+    });
+  const details = catalogue.getByRole("link", { name: /^Details/u });
+  await details.evaluate((element) => element.scrollIntoView());
   await expect(row).not.toBeInViewport({ ratio: 1 });
+  const scrolled = await offset();
+  expect(scrolled).toBeGreaterThan(0);
+  await closeOpenSheet(page);
   await openCatalogueSheet(page);
-  await expect(first).toBeInViewport();
+  await expect(details).toBeInViewport();
   await passRenderingUpdates(page);
-  await expect(row).not.toBeInViewport({ ratio: 1 });
+  expect(await offset()).toBe(scrolled);
 });
