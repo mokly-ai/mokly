@@ -52,7 +52,7 @@ pub(super) fn process(
                         epoch: 0,
                         already_described: false,
                         cache: None,
-                        compile_count: 1,
+                        reused: false,
                         compiled: Arc::new(compiled(&params.params.entry_files[0])),
                         modules: Default::default(),
                         unmapped_dependency_directories: None,

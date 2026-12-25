@@ -24,7 +24,7 @@ fn a_bundle_result_rejects_import_indices_outside_its_path_table() {
             &json!({
                 "id": 1,
                 "result": {
-                    "generation": "g", "modules": [], "compiled": compiled("g"),
+                    "generation": "g", "modules": [], "reused": false, "compiled": compiled("g"),
                     "plan": {
                         "paths": ["/repo/entry.ts", "/repo/value.ts"],
                         "imports": [[importer, "./value.ts", "import-statement", target, true]]
@@ -65,7 +65,7 @@ fn a_bundle_result_rejects_invalid_directory_selectors() {
     ] {
         let response: Response = serde_json::from_value(json!({
             "id": 1, "result": {
-                "generation": "g", "modules": [], "compiled": compiled("g"),
+                "generation": "g", "modules": [], "reused": false, "compiled": compiled("g"),
                 "plan": {"paths": ["/repo"], "imports": [], "candidates": candidates}
             }
         }))

@@ -129,7 +129,7 @@ impl Fixture {
                                 epoch: 0,
                                 already_described: false,
                                 cache: None,
-                                compile_count: 1,
+                                reused: false,
                                 modules: Default::default(),
                                 unmapped_dependency_directories: None,
                             }))
