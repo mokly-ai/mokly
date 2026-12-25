@@ -51,6 +51,13 @@ async function painted(frame: Locator): Promise<void> {
   await frame.page().clock.runFor(100);
 }
 
+/** The failure note of each frame of the stage. */
+const frameFailures = (page: Page) =>
+  page
+    .locator("[data-mokly-stage]")
+    .getByRole("status")
+    .filter({ hasText: "This preview could not be loaded." });
+
 /** The catalogue's link to the screen at `href`. */
 const catalogueLink = (page: Page, href: string) =>
   page.locator(`a[href="${href}"]`).first();
@@ -247,7 +254,7 @@ test("quick switches end at the last screen, and the page of a screen in between
       (live) => live.parentElement?.querySelectorAll(":scope > iframe").length,
     ),
   ).toBe(2);
-  await expect(page.locator("[data-mokly-stage] [role=alert]")).toHaveCount(0);
+  await expect(frameFailures(page)).toHaveCount(0);
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "loading");
   expect(await shownHeading(element)).toBe(WELCOME_HEADING);
   await expect(frame.contentFrame().locator("h1")).toHaveCount(0);
@@ -256,7 +263,7 @@ test("quick switches end at the last screen, and the page of a screen in between
   await painted(frame);
   await expectShown(frame, "Workspace settings");
   await expectReplaced(frame, element);
-  await expect(page.locator("[data-mokly-stage] [role=alert]")).toHaveCount(0);
+  await expect(frameFailures(page)).toHaveCount(0);
 });
 
 test("after a quick switch past a held page, Back ends the frame on that page", async ({
