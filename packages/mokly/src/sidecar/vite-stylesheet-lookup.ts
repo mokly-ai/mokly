@@ -1,16 +1,13 @@
 import path from "node:path";
 
-import { packageDirectories } from "./package-lookup.js";
-import { inside } from "./path-scope.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
 import {
   recordPackageRoots,
+  recordVitePackage,
   recordVitePath,
   viteKeepsResult,
   viteLookupImporter,
-  viteProbe,
 } from "./vite-lookup-paths.js";
-import { namedPackage } from "./vite-owner-aliases.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -42,7 +39,7 @@ export async function resolveViteStylesheet(
     if (!packageId || viteFile(packageId) !== file)
       return (await paths.resolve(file)) + preferred.slice(file.length);
   }
-  await recordNearerPackages(lookup, target, path.dirname(from), chosen);
+  recordVitePackage(lookup, target, from, chosen, true);
   const candidates = lookup.importers(target, importer, false);
   for (const [index, candidate] of candidates.importers.entries()) {
     if (index === 1) recordPackageRoots(paths, target);
@@ -57,28 +54,5 @@ export async function resolveViteStylesheet(
     const confined = await lookup.resolveFile(file, target, selected);
     await paths.dependencyUsage.resolved(source, path.dirname(from), confined);
     return confined + resolved.slice(file.length);
-  }
-}
-
-/**
- * A package that appears in a nearer `node_modules` wins the next lookup. Vite
- * passes each folder without a valid manifest up to the package that it
- * chooses, and it looks for a deduped package from its root.
- */
-async function recordNearerPackages(
-  { paths, root, dedupe }: ViteLookup,
-  target: string,
-  directory: string,
-  chosen: string | undefined,
-): Promise<void> {
-  const name = namedPackage(target);
-  if (!name) return;
-  if (dedupe.includes(name)) directory = root;
-  for (const candidate of packageDirectories(paths, name, directory)) {
-    const manifest = path.join(candidate, "package.json");
-    if (await viteProbe(paths, manifest)) paths.lookups.file(manifest);
-    const real = await viteProbe(paths, candidate);
-    if (chosen && real && (inside(real, chosen) || inside(candidate, chosen)))
-      return;
   }
 }

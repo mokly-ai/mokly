@@ -124,7 +124,11 @@ export async function changedViteInputs(
         !snapshot.ownerAliasManifests.has(file) &&
         (snapshot.reports.has(file) || stylesheetDependencies.has(file))
           ? await currentViteReportDigest(file)
-          : await fileDigest(file);
+          : await fileDigest(file).catch((error: unknown) => {
+              // Only a chosen file must be readable, not an absent candidate.
+              if (digest === null) return null;
+              throw error;
+            });
       if (current !== digest) metadata = true;
     }
     for (const [directory, before] of snapshot.directories) {

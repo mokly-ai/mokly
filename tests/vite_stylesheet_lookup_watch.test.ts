@@ -90,3 +90,20 @@ test("Serve publishes a new local stylesheet of a catalogue without JavaScript",
     assert.match(await read(stylesheet), /color:\s*navy/u);
   });
 });
+
+test("Serve publishes a new public stylesheet that wins over a source file", async (context) => {
+  const root = await consumer(context, {
+    "mokly.config.json": stylesheetConfig(["styles/site.css"]),
+    "vite.config.ts": 'export default { root: "subroot" };',
+    "subroot/assets/colors.css": ".source { color: teal }",
+    "styles/site.css": '@import "/assets/colors";',
+    "src/home.screen.html": htmlScreen,
+  });
+  await withSetupWatch(context, root, async ({ publish, read, write }) => {
+    assert.match(await read(stylesheet), /color:\s*teal/u);
+    await publish(() =>
+      write("subroot/public/assets/colors", ".public { color: maroon }"),
+    );
+    assert.match(await read(stylesheet), /color:\s*maroon/u);
+  });
+});

@@ -21,6 +21,7 @@ mod delivery;
 mod module_checks;
 mod module_integrity;
 mod package;
+mod package_exports;
 mod rename;
 mod rename_animations;
 mod rename_output;
