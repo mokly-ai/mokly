@@ -10,8 +10,13 @@ import type * as StorybookCommon from "storybook/internal/common";
 import { detail } from "./errors.js";
 import { missingFile } from "./file-digests.js";
 import { isRecord } from "./load-storybook-main.js";
-import type { MainRequest, MainResult } from "./load-storybook-main.js";
+import type {
+  MainField,
+  MainRequest,
+  MainResults,
+} from "./load-storybook-main.js";
 import { ModulePaths } from "./module-paths.js";
+import { inside } from "./path-scope.js";
 import { readEvidence } from "./postcss-evidence.js";
 import { fileIdentity } from "./postcss-file-identity.js";
 import { observeDescriptors } from "./postcss-read-descriptors.js";
@@ -54,9 +59,9 @@ function moduleDigest(file: string): string | null {
 }
 
 async function read(
-  { common, base, stories }: MainRequest,
+  { common, base, field }: MainRequest,
   paths: ModulePaths,
-): Promise<MainResult> {
+): Promise<MainResults[MainField]> {
   const inputs: StorybookInputs = new Map();
   const record = (file: string) =>
     observeStorybookInput(inputs, file, moduleDigest(file));
@@ -89,35 +94,34 @@ async function read(
     }
   });
   observeFileReads();
-  let result: Omit<MainResult, "inputs">;
+  let result:
+    | Omit<MainResults["stories"], "inputs">
+    | Omit<MainResults["framework"], "inputs">;
+  let main: string | undefined;
   let unreadableMain: string | undefined;
   try {
     const loader: typeof StorybookCommon = await import(
       pathToFileURL(common).href
     );
-    const main = loader.getInterpretedFile(base);
-    if (main) {
-      const candidate = await readMainCandidate(main, moduleDigest);
-      if (candidate.kind === "unreadable") {
-        unreadableMain = main;
-        throw candidate.error;
-      }
-      observeStorybookInput(
-        inputs,
-        main,
-        candidate.kind === "readable" ? candidate.digest : null,
-      );
+    main = loader.getInterpretedFile(base);
+    if (!main) throw new Error("no main file found");
+    if (!inside(paths.sourceRoot, await fs.promises.realpath(main)))
+      throw new Error("source is outside sourceRoot");
+    const candidate = await readMainCandidate(main, moduleDigest);
+    if (candidate.kind === "unreadable") {
+      unreadableMain = main;
+      throw candidate.error;
     }
-    const config: unknown = await loader.serverRequire(base);
-    const framework = isRecord(config) ? config.framework : undefined;
-    const name = isRecord(framework) ? framework.name : framework;
-    const entries = stories
-      ? readStories(loader, config, path.dirname(base), paths.sourceRoot)
-      : {};
-    result = {
-      ...(typeof name === "string" ? { framework: name } : {}),
-      ...entries,
-    };
+    observeStorybookInput(
+      inputs,
+      main,
+      candidate.kind === "readable" ? candidate.digest : null,
+    );
+    const config: unknown = await loader.importModule(main);
+    result =
+      field === "stories"
+        ? readStories(loader, config, path.dirname(base), paths.sourceRoot)
+        : readFramework(config);
   } catch (error) {
     result = {
       error: detail(error),
@@ -132,6 +136,7 @@ async function read(
   }
   return {
     ...result,
+    ...(main !== undefined && { main }),
     inputs: new Map(
       [...inputs].sort(([left], [right]) =>
         left < right ? -1 : left > right ? 1 : 0,
@@ -140,12 +145,18 @@ async function read(
   };
 }
 
+function readFramework(config: unknown): { framework?: string } {
+  const framework = isRecord(config) ? config.framework : undefined;
+  const name = isRecord(framework) ? framework.name : framework;
+  return typeof name === "string" ? { framework: name } : {};
+}
+
 function readStories(
   loader: typeof StorybookCommon,
   config: unknown,
   configDir: string,
   workingDir: string,
-): Pick<MainResult, "entries" | "storiesError"> {
+): Pick<MainResults["stories"], "entries" | "storiesError"> {
   try {
     return {
       entries: normalizeEntries(
@@ -165,7 +176,7 @@ function normalizeEntries(
   stories: unknown,
   configDir: string,
   workingDir: string,
-): NonNullable<MainResult["entries"]> {
+): NonNullable<MainResults["stories"]["entries"]> {
   if (!Array.isArray(stories)) throw new Error("expected a stories array");
   return Array.from(stories, (value: unknown, index) => {
     try {

@@ -10,12 +10,13 @@ use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_graph::cache::Artifact;
 use mokly_graph::closure::{Closure, GeneratedResourcesMock};
 use mokly_graph::key::{NodeKind, key};
+use mokly_graph::resource_reach::ReachedResource;
 use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock, RenderSummary};
 use mokly_html::composition::Composed;
 use mokly_html::parse;
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry};
-use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::evidence::EvidenceOwner;
 use mokly_model::usage::CatalogueUsage;
 use mokly_model::{material, namespace};
 use serde_json::json;
@@ -129,9 +130,10 @@ pub(super) fn generation(
                     .iter()
                     .map(|route| namespace::generated(route))
                     .chain([asset])
-                    .map(|path| ResourceEvidence {
+                    .map(|path| ReachedResource {
                         path,
                         owner: EvidenceOwner::Entry,
+                        ignores: [].into(),
                     })
                     .collect(),
                 ..Default::default()

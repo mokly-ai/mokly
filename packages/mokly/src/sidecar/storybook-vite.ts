@@ -6,7 +6,7 @@ import type { InlineConfig, PluginOption, UserConfig } from "vite";
 
 import { detail } from "./errors.js";
 import { isRecord, testedStorybookRange } from "./load-storybook-main.js";
-import type { MainResult } from "./load-storybook-main.js";
+import type { MainResults } from "./load-storybook-main.js";
 import { confinedFile } from "./paths.js";
 import { storybookCandidates } from "./storybook-folders.js";
 import { withStorybookIo } from "./storybook-load.js";
@@ -46,7 +46,7 @@ import type { ViteEnv } from "./vite-working-env.js";
 interface StorybookSetup {
   config: UserConfig;
   main: string;
-  mainResult: MainResult;
+  mainResult: MainResults["framework"];
 }
 
 /** Build the Vite setup with the installed Storybook preset chain. */

@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use mokly_graph::closure::Closure;
-use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_graph::resource_reach::ReachedResource;
+use mokly_model::evidence::EvidenceOwner;
 use mokly_model::review_affected::ReviewSide;
 use unimock::{MockFn, Unimock, matching};
 
@@ -13,9 +14,10 @@ pub(super) fn closure(file: &str) -> Closure {
     Closure {
         files: [file.into()].into(),
         evidence: ["static/theme.css", "static/image.svg"]
-            .map(|path| ResourceEvidence {
+            .map(|path| ReachedResource {
                 path: path.into(),
                 owner: EvidenceOwner::Entry,
+                ignores: [].into(),
             })
             .into(),
         ..Default::default()

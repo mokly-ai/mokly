@@ -31,7 +31,9 @@ writes no files.
 - Reconstruct documents, and stylesheet resources outside that kept text, from
   their recipes after they leave the cache.
 - Validate logical anchors across destination views.
-- Compute the referenced authored asset closure with one public policy.
+- Compute the referenced authored asset closure with one public policy. Its
+  evidence names the ignore regions around each reference, and
+  `Closure::without_ignored` drops the evidence of the regions that a caller names.
 - Prove the inputs of comparison reads with content identities.
 
 ## What This Crate Does

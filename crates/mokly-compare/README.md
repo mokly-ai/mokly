@@ -363,6 +363,10 @@ An ignore region hides its content from that list and from the matching only
 when it pairs by id. To trace a token, `mokly-css` also reads the `style`
 attributes, and it finds the readers of the token among them under
 [CSS token tracing](../../docs/protocol/mokly-css-token-tracing.md).
+Each closure names the ignore regions around its evidence, because one side
+does not know which regions the other side holds. `Resources::join` in the private
+`comparison_resources` module joins the two closures of a view and drops the
+evidence inside each region that pairs by id.
 Registry rule ownership stays separate from delivery style groups. Both the
 shared document codec and the head comparison retain these rule records.
 The head comparison names each viewer face by its artifact path on both

@@ -134,6 +134,54 @@ fn relocated_image_references_require_paired_byte_proof() {
 }
 
 #[test]
+fn a_moved_screen_reads_the_files_of_an_ignore_region_only_when_one_side_lacks_it() {
+    for shared in ["", "<mokly-ignore id=\"both\">Clock</mokly-ignore>"] {
+        let screen = |id: &str, image: &str| {
+            format!(
+                "---\ntitle: Image\n---\n<link rel=\"preload\" href=\"../../{image}\"><mokly-ignore id=\"{id}\"><img src=\"../../{image}\"></mokly-ignore>{shared}<p>Text</p>"
+            )
+        };
+        let fixture = Fixture::new(&[
+            ("specs/old.screen.html", &screen("old", "old.svg")),
+            ("old.svg", "same bytes"),
+        ]);
+        fixture.remove("specs/old.screen.html");
+        for (id, image, bytes, moved) in [
+            ("old", "old.svg", "same bytes", 1),
+            ("old", "old.svg", "different bytes", 1),
+            ("new", "old.svg", "same bytes", 1),
+            ("new", "new.svg", "same bytes", 1),
+            ("new", "old.svg", "different bytes", 0),
+        ] {
+            fixture.edit("new.svg", "same bytes");
+            fixture.edit(image, bytes);
+            fixture.edit("specs/new.screen.html", &screen(id, image));
+            let result = fixture.compare().unwrap();
+            let case = format!("{id}: {image}: {bytes}: {shared}");
+            assert_eq!(result.counts.moved, moved, "{case}");
+        }
+    }
+}
+
+#[test]
+fn an_identical_move_pairs_when_a_region_no_longer_repeats_a_stylesheet_link() {
+    let link = r#"<link rel="stylesheet" href="../../theme.css">"#;
+    let screen = |repeated: &str| format!("---\ntitle: Home\n---\n{link}{repeated}<p>Text</p>");
+    let fixture = Fixture::new(&[
+        (
+            "specs/old.screen.html",
+            &screen(&format!("<mokly-ignore id=\"a\">{link}</mokly-ignore>")),
+        ),
+        ("theme.css", "@import \"theme.css\";"),
+    ]);
+    fixture.remove("specs/old.screen.html");
+    fixture.edit("specs/new.screen.html", &screen(link));
+    let result = fixture.compare().unwrap();
+    assert_eq!(result.counts.moved, 1);
+    assert!(entry(&result, "new").reasons.is_empty());
+}
+
+#[test]
 fn pure_moved_references_do_not_propagate_screen_reasons_into_a_flow() {
     let fixture = Fixture::new(&[
         (

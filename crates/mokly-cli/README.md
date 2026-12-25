@@ -798,6 +798,8 @@ changed.
   terminal and [`src/serve_keyboard_keys.rs`](./src/serve_keyboard_keys.rs)
   decodes its keys. On Windows, `serve_controls.rs` reads Crossterm key events.
   Its `open` finds the browser opener with `mokly_platform::programs::find`.
+  On Unix, `browser_command` gives the opener of Serve and of the login its own
+  process group.
 - [`src/build.rs`](./src/build.rs) defines `BuildService` and
   `CatalogueBuild`, which validate and render the catalogue before static
   output.
@@ -814,7 +816,8 @@ changed.
   [`src/one_shot/counts.rs`](./src/one_shot/counts.rs) formats counts for the
   spinner and schedules plain updates. [`src/one_shot/mode.rs`](./src/one_shot/mode.rs)
   selects the mode. [`src/one_shot/redraw.rs`](./src/one_shot/redraw.rs)
-  ends an open redraw line before each stderr write.
+  ends an open redraw line before each stderr write. On a terminal, it also
+  erases each row that it replaces and cuts each open line to the width.
   [`src/one_shot/output.rs`](./src/one_shot/output.rs) writes the durable
   results and the recovery paths.
 - [`src/publication/mod.rs`](./src/publication/mod.rs) holds the

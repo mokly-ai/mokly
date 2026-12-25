@@ -16,13 +16,13 @@ use mokly_graph::collection_input::EncodedComparisonDocument;
 use mokly_graph::document_codec::EncodedView;
 use mokly_graph::packed_closure::PackedClosure;
 use mokly_graph::packed_view::PackedView;
-use mokly_graph::resource_reach::ResourceReach;
+use mokly_graph::resource_reach::{ReachedResource, ResourceReach};
 use mokly_graph::types::{
     ComparisonDocument, RenderGeneration, RenderGenerationMock, RenderSummary,
 };
 use mokly_html::composition::Composed;
 use mokly_html::links::Reference;
-use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::evidence::EvidenceOwner;
 use mokly_model::message_text::MessageText;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 use mokly_model::wire_props::{ComponentWireValue, StringTag};
@@ -214,14 +214,16 @@ fn closure() -> Closure {
         }],
         files: ["assets/card.css".into(), "assets/card.svg".into()].into(),
         edges: [("assets/card.css".into(), vec!["assets/card.svg".into()])].into(),
-        evidence: vec![ResourceEvidence {
+        evidence: vec![ReachedResource {
             path: "assets/card.svg".into(),
             owner: owner.clone(),
+            ignores: [].into(),
         }],
         references: vec![ResourceReach {
             path: "assets/card.svg".into(),
             owner,
             instance_key: Some("card-1".into()),
+            ignores: [].into(),
             source: "assets/card.css".into(),
             url: "./card.svg".into(),
         }],
