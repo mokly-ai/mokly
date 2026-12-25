@@ -4,10 +4,12 @@
  * A canvas frame is late when its page is not ready `LATE_FRAME_DELAY_MS`
  * after its load starts: at a switch, at a first page load, at a later load
  * of the same frame, and while the frame waits before its load, such as for
- * a deployment check. Each switch starts the time again, also while the
- * frame still loads the page of the switch before. The late state ends at
- * once when the page is ready, when it fails, and when the frame goes away.
- * No time limit fails a slow frame. A late frame keeps its earlier page under
+ * a deployment check. The time belongs to the page that the frame waits for:
+ * a new element for the same page, such as after the check or a change of
+ * the page's document key, keeps it. Each switch starts the time again,
+ * also while the frame still loads the page of the switch before. The late
+ * state ends at once when the page is ready, when it fails, and when the
+ * frame goes away. No time limit fails a slow frame. A late frame keeps its earlier page under
  * the veil: the picture of the old page at a switch, also when a second switch
  * comes before the first new page paints, or the page that its element showed
  * before a later load. One with no earlier page shows the note alone.
@@ -92,7 +94,6 @@ export interface LateFrameInput {
 
 /** One stretch of time in which a frame's page is not ready. */
 interface PendingStretch {
-  generation: number;
   target: string | undefined;
 }
 
@@ -122,13 +123,12 @@ export function useFrameLate(
   const kept = useKeptPage(frame.status, frame.generation);
   // Each stretch of time in which the frame's page is not ready has its own
   // identity, so the timer of an earlier stretch makes no later one late. A
-  // switch to another document, or a new element, starts a new stretch.
+  // switch to another document starts a new stretch. A new element for the
+  // same document keeps it, because the reader still waits for that page.
   const stretch = useRef<PendingStretch | undefined>(undefined);
-  const { generation, target } = frame;
-  const previous = stretch.current;
+  const { target } = frame;
   if (!pending) stretch.current = undefined;
-  else if (previous?.target !== target || previous?.generation !== generation)
-    stretch.current = { generation, target };
+  else if (stretch.current?.target !== target) stretch.current = { target };
   const current = stretch.current;
   const [lateStretch, setLateStretch] = useState<PendingStretch>();
   useEffect(() => {

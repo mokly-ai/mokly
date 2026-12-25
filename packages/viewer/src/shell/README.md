@@ -499,8 +499,9 @@ state, usage or event of the old page counts for the new one. `frame_late.ts` de
 the [late frame rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames):
 `useFrameLate` starts a timer of `LATE_FRAME_DELAY_MS` when the frame's page
 stops being ready or the frame starts to wait, starts it again at each switch
-to another document, and ends the late state at once when the page is ready,
-fails, or the frame unmounts. A frame that
+to another document, keeps it when a new element loads the same document,
+and ends the late state at once when the page is ready, fails, or the frame
+unmounts. A frame that
 shows an earlier page, in the same `<iframe>` or as a picture, is late over
 that page; other frames show the note alone. Each shown late frame counts in the
 `LateFrames` of its `canvas_stage.tsx`, which gives the canvas its one

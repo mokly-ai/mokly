@@ -173,7 +173,7 @@ test("a frame that waits for a deployment check is late after one second", async
   const stage = view.container.querySelector("[data-mokly-stage]")!;
   const shown = () =>
     stage.querySelector<HTMLElement>(".mbk-canvas-cell:not([hidden]) figure")!;
-  // The frame keeps its element, with the old page, while it waits.
+  // The frame shows the old page as a picture while it waits.
   assert.equal(shown().querySelector("iframe") === null, false);
   await act(async () => {
     t.mock.timers.tick(LATE_FRAME_DELAY_MS);
@@ -185,3 +185,61 @@ test("a frame that waits for a deployment check is late after one second", async
     "Loading preview…",
   );
 });
+
+for (const reply of [600, LATE_FRAME_DELAY_MS + 400])
+  test(`a deployment check that replies ${reply < LATE_FRAME_DELAY_MS ? "before" : "after"} one second, while the new page waits, keeps the deadline of the switch and one late state`, async (t) => {
+    registerShellDocument(t, `${HOME_URL}?viewport=desktop`);
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const source = new FakeDataSource(false, true);
+    const { adapter, mounts } = heldAdapter(true);
+    const { view } = await renderPublicationShell(
+      indexFixture((raw) => (raw.deploymentId = "a".repeat(64))),
+      [],
+      [],
+      source,
+      adapter,
+    );
+    await act(async () => {
+      source.detail(HOME).resolve(detailFileFixture({ path: HOME }));
+      for (const mount of mounts) mount.resolve();
+      await flush();
+    });
+    await act(async () => {
+      fireEvent.click(view.getByRole("link", { name: "Empty" }));
+      await flush();
+    });
+    const shown = () =>
+      view.container.querySelector<HTMLElement>(
+        "[data-mokly-stage] .mbk-canvas-cell:not([hidden]) figure",
+      )!;
+    // Each tick records whether the shown frame is late.
+    const lateAt: boolean[] = [];
+    const tick = async (ms: number) => {
+      for (let at = 0; at < ms; at += 100) {
+        await act(async () => {
+          t.mock.timers.tick(Math.min(100, ms - at));
+          await flush();
+        });
+        lateAt.push(shown().dataset.late !== undefined);
+      }
+    };
+    await tick(reply);
+    const held = mounts.length;
+    await act(async () => {
+      source.deployment().resolve({
+        schemaVersion: 1,
+        deploymentId: "a".repeat(64),
+      });
+      await flush();
+    });
+    // The new page loads after the check and waits.
+    assert.ok(mounts.length > held);
+    await tick(LATE_FRAME_DELAY_MS * 2 - reply);
+    // Late from one second after the click on, with no gap.
+    const first = lateAt.indexOf(true);
+    assert.equal(first, LATE_FRAME_DELAY_MS / 100 - 1);
+    assert.deepEqual(
+      lateAt.slice(first),
+      lateAt.slice(first).map(() => true),
+    );
+  });
