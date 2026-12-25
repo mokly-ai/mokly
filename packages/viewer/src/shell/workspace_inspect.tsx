@@ -74,8 +74,8 @@ export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
   useLayoutEffect(() => {
     if (reveal <= requested.current) return;
     requested.current = reveal;
-    held.request(() => {
-      if (section.current) scrollToStartWithin(section.current);
+    held.request((scroller) => {
+      if (section.current) scrollToStartWithin(scroller, section.current);
     });
   }, [held, reveal]);
   return (

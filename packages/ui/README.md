@@ -367,16 +367,16 @@ and the grip turns accent while hovered, focused, or dragged.
 scroller until the scroller has a box, because a scroll in a closed sheet or
 in a tab that is not selected moves nothing. `request` calls its `serve` at
 once where the scroller has a box, and otherwise when the scroller gets one.
-It calls it once, and a new request takes the place of one that still waits.
-`cancel` drops the request that waits. The Layers tree's marked row and the
-viewer's scroll of the details to Selection use it.
+It calls it once, with the scroller, and a new request takes the place of one
+that still waits. `cancel` drops the request that waits. The Layers tree's
+marked row and the viewer's scroll of the details to Selection use it.
 
 ```tsx
 const details = useRef<HTMLDivElement>(null);
 const held = useHeldReveal(details);
 useLayoutEffect(() => {
-  held.request(() => {
-    if (details.current) details.current.scrollTop = 0;
+  held.request((scroller) => {
+    scroller.scrollTop = 0;
   });
 }, [held, selected]);
 ```

@@ -5,7 +5,7 @@
  */
 
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 
 import { render } from "@testing-library/react";
 
@@ -15,12 +15,12 @@ import { registerDom } from "./canvas_frame_fixture.js";
 import { layersInput } from "./layers_input_fixture.js";
 
 /**
- * Inspect inside a scroller and its tab's body, which hides while another tab
- * is selected, with the request count and the shown flag.
+ * Inspect in the panel's scroller, which hides as its tab's body does while
+ * another tab is selected, with the request count and the shown flag.
  */
 function inspect(reveal: number, shown: boolean) {
   return (
-    <div data-scroller="" hidden={!shown} style={{ overflowY: "auto" }}>
+    <div data-panel="" hidden={!shown} style={{ overflowY: "auto" }}>
       <WorkspaceInspect
         model={{
           layers: layersInput(undefined),
@@ -34,15 +34,60 @@ function inspect(reveal: number, shown: boolean) {
   );
 }
 
+/** The details, which scroll apart from the Layers tree. */
+const DETAILS = ".mbk-inspect-details";
+
+/** Record each write of an element's scroll offset. */
+function recordScrolls(element: Element): number[] {
+  const writes: number[] = [];
+  let offset = 0;
+  Object.defineProperty(element, "scrollTop", {
+    get: () => offset,
+    set: (value: number) => {
+      offset = value;
+      writes.push(value);
+    },
+  });
+  return writes;
+}
+
+/**
+ * Observe sizes, which happy-dom does not do. The returned function reports
+ * each observed element, as the browser does before it paints.
+ */
+function observeSizes(t: TestContext): () => void {
+  const observing = new Set<() => void>();
+  const saved = globalThis.ResizeObserver;
+  t.after(() => {
+    globalThis.ResizeObserver = saved;
+  });
+  globalThis.ResizeObserver = class implements ResizeObserver {
+    private readonly run: () => void;
+    constructor(callback: ResizeObserverCallback) {
+      this.run = () => callback([], this);
+    }
+    observe() {
+      observing.add(this.run);
+    }
+    unobserve() {}
+    disconnect() {
+      observing.delete(this.run);
+    }
+  };
+  return () => {
+    for (const run of [...observing]) run();
+  };
+}
+
 test("a request waits while Inspect hides, scrolls Selection once when Inspect shows, and a new request scrolls again", (t) => {
   registerDom(t);
-  // The scroller's top stands at y 100 and Selection's at y 300, so each
+  // The top of the details' scroller stands at y 100 and Selection's at y 300, so each
   // scroll to Selection moves the scroller's offset by 200.
   t.mock.method(
     Element.prototype,
     "getBoundingClientRect",
     function (this: Element) {
-      const top = this.hasAttribute("data-scroller") ? 100 : 300;
+      const top = this.matches(DETAILS) ? 100 : 300;
       return { top, bottom: top + 50, left: 0, right: 100, height: 50 };
     },
   );
@@ -54,29 +99,28 @@ test("a request waits while Inspect hides, scrolls Selection once when Inspect s
       return this.closest("[hidden]") ? 0 : 50;
     },
   );
+  const reportSizes = observeSizes(t);
   const view = render(inspect(0, true));
-  const scroller =
-    view.container.querySelector<HTMLElement>("[data-scroller]")!;
-  // Each write of the scroller's offset, which a scroll to Selection makes.
-  const writes: number[] = [];
-  let offset = 0;
-  Object.defineProperty(scroller, "scrollTop", {
-    get: () => offset,
-    set: (value: number) => {
-      offset = value;
-      writes.push(value);
-    },
-  });
+  // Each write of a scroller's offset, which a scroll to Selection makes.
+  const writes = recordScrolls(view.container.querySelector(DETAILS)!);
+  const panelWrites = recordScrolls(
+    view.container.querySelector("[data-panel]")!,
+  );
   const steps: [string, number, boolean, number][] = [
     ["a request while Inspect hides", 1, false, 0],
     ["Inspect shows", 1, true, 1],
     ["Inspect hides", 1, false, 1],
     ["Inspect shows again", 1, true, 1],
     ["a new request while Inspect shows", 2, true, 2],
+    ["another request while Inspect hides", 3, false, 2],
+    ["Inspect shows in the render of a later request", 4, true, 3],
   ];
   for (const [step, reveal, shown, scrolls] of steps) {
     view.rerender(inspect(reveal, shown));
+    reportSizes();
     assert.equal(writes.length, scrolls, step);
   }
+  assert.deepEqual(writes, [200, 400, 600]);
+  assert.deepEqual(panelWrites, []);
   view.unmount();
 });

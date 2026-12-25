@@ -96,7 +96,7 @@ export function useKeptMarkedRow(
   };
 
   const keep = (rowsChanged: boolean) => {
-    const reader = rowsChanged && disclosed.current;
+    let reader = rowsChanged && disclosed.current;
     if (rowsChanged) disclosed.current = false;
     const id = latest.current.find((row) => row.marked)?.id;
     if (id === undefined) {
@@ -105,6 +105,8 @@ export function useKeptMarkedRow(
     } else if (kept.current?.id !== id) {
       kept.current = { id, shown: true, layout: undefined, scroll: undefined };
       reveal.request(() => bring(reader));
+      // A disclosure acts on this change alone, not on a scroll that waits.
+      reader = false;
     } else if (kept.current.layout !== undefined) bring(reader);
   };
 
