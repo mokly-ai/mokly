@@ -1,11 +1,14 @@
+import { elementMethods } from "../dom_methods.js";
 import type { Box } from "../frame_adapter.js";
 
 import { boundedPixel, nodeClipper, viewport } from "./clipping.js";
 import { combineEdges, edges, type Edges } from "./edges.js";
 import { cutPieces, inside, outermost, visible } from "./pieces.js";
+import { rectsOf } from "./reference_boxes.js";
+
 export const hasText = (text: Text): boolean => /[^\t\n\f\r ]/.test(text.data);
 export const nodeRects = (doc: Document, node: Node): DOMRectList => {
-  if (node.nodeType === 1) return (node as Element).getClientRects();
+  if (node.nodeType === 1) return rectsOf(node as Element);
   const range = doc.createRange();
   range.selectNodeContents(node);
   return range.getClientRects();
@@ -13,6 +16,7 @@ export const nodeRects = (doc: Document, node: Node): DOMRectList => {
 const GRID = 16;
 /** Read actual element/text rectangles, clipping each node's own ancestors. */
 const clippedGeometry = (doc: Document) => {
+  const { contains } = elementMethods(doc);
   const frame = viewport(doc);
   frame.forEach((value) => boundedPixel(value));
   const { clip: clipOf, paints } = nodeClipper(doc, frame);
@@ -31,7 +35,7 @@ const clippedGeometry = (doc: Document) => {
   // One list reads the rectangles of each element once.
   const read = new Map<Node, Edges[]>();
   for (const node of doc.querySelectorAll("body *")) {
-    const rects = [...node.getClientRects()].map(edges);
+    const rects = [...rectsOf(node)].map(edges);
     read.set(node, rects);
     for (const box of rects) {
       const shown = combineEdges(box, frame);
@@ -85,8 +89,8 @@ const clippedGeometry = (doc: Document) => {
     const cover = occluders[index]![0];
     hit = false;
     for (const element of stack) {
-      if (element.contains(node) || node.contains(element)) break;
-      if (cover.contains(element) && paints(element)) {
+      if (contains.call(element, node) || contains.call(node, element)) break;
+      if (contains.call(cover, element) && paints(element)) {
         hit = true;
         break;
       }
@@ -172,13 +176,15 @@ export const geometry = (doc: Document) => {
 };
 
 export const elementGeometry = (doc: Document) => {
+  const { contains } = elementMethods(doc);
   const measure = clippedGeometry(doc);
   return (element: Element): Box[] => {
     const result: Edges[] = [];
     measure(
       element,
       (candidate) =>
-        !element.contains(candidate) && !candidate.contains(element),
+        !contains.call(element, candidate) &&
+        !contains.call(candidate, element),
       result,
     );
     return result.map(boxFromEdges);
