@@ -33,6 +33,12 @@
   margin: 0;
 }
 
+/* A frame whose size the host does not know yet shows nothing. Its document
+   keeps its layout, so the host can measure it. */
+.mbk-canvas-frame[data-unsized] {
+  visibility: hidden;
+}
+
 /* The label: the glyph and the name, then the size tag at the right edge.
    The label holds one line, so a size tag that does not fit beside the name
    wraps out of sight, and a name too long for the frame ends in an

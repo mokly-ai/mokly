@@ -686,8 +686,12 @@ so the reader's pointer, keys, and focus do not reach the page, and the
 canvas's own wheel and pinch act over the frame. A route's fragment
 opens the routed entry's frames at it, and not the other rows of a variant
 set. Once each document of
-a component frame is ready, the mount hook's `onReady` hears of it, and the
-frame asks the mounted frame's `contentBox` once; `componentFrameSize` of
+a component frame is ready, the mount hook's `onReady` hears of it, and
+`canvas_frame_measure.ts` asks the mounted frame's `contentBox` once, while
+the canvas shows the frame. A document in a hidden frame has no layout, so the
+measurement of a frame that loaded hidden waits until the frame first shows,
+and `CanvasFrame`'s `unsized` keeps the frame out of sight until the answer.
+`componentFrameSize` of
 `canvas_frame_size.ts` turns the box into the frame's size, the document's
 own size with its fractions, which the size tag rounds. An adapter
 without the measurement, a failed measurement, and a document without

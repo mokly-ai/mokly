@@ -1236,8 +1236,10 @@ override the desktop layout rules.
   as the canvas selection, unclipped over the frame. `dimmed` lays a veil of
   the canvas colour over the document, under the overlay and the marks, and
   keeps the label and the description clear; the veil takes no input.
+  `unsized` hides a frame whose size the host does not know yet, and keeps its
+  document's layout, so the host can measure it.
   `wheelPans` marks a frame whose wheel pans the canvas, which the canvas's
-  wheel shield reads. Its rules
+  wheel shield reads. The rules of `dimmed`
   are in
   [`src/canvas-frame-dimmed/canvas-frame-dimmed.css`](./src/canvas-frame-dimmed/canvas-frame-dimmed.css)
 - [`src/canvas-frame/frame-box.tsx`](./src/canvas-frame/frame-box.tsx) — the

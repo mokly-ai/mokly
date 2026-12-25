@@ -9,6 +9,7 @@ import {
   DESKTOP_FRAME_SIZE,
   type CanvasFrameSize,
 } from "../src/shell/canvas_frame_size.js";
+import { CanvasFrameShownContext } from "../src/shell/canvas_frame_shown.js";
 import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
 import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
 
@@ -26,24 +27,33 @@ const BUTTON: Box = { x: 24, y: 24, width: 160, height: 40 };
 /** The size that the button's frame takes: its box with the same margins. */
 const BUTTON_FRAME: CanvasFrameSize = { width: 208, height: 88 };
 
-/** One canvas frame in a live shell whose frames mount through `adapter`. */
+/**
+ * One canvas frame in a live shell whose frames mount through `adapter`. The
+ * canvas shows the frame unless `shown` is false.
+ */
 function mountFrame(
   adapter: FrameAdapter,
   plan: CanvasFramePlan,
   sizes: [string, CanvasFrameSize][],
+  shown = true,
 ) {
-  const frame = (shown: CanvasFramePlan) => (
-    <CanvasLiveFrame
-      hasDarkFragments={false}
-      onSize={(key, size) => sizes.push([key, size])}
-      plan={shown}
-      size={DESKTOP_FRAME_SIZE}
-    />
+  const frame = (next: CanvasFramePlan, visible: boolean) => (
+    <CanvasFrameShownContext value={visible}>
+      <CanvasLiveFrame
+        hasDarkFragments={false}
+        onSize={(key, size) => sizes.push([key, size])}
+        plan={next}
+        size={DESKTOP_FRAME_SIZE}
+      />
+    </CanvasFrameShownContext>
   );
-  const view = renderInShell(adapter, plan.entry.path, frame(plan));
+  const view = renderInShell(adapter, plan.entry.path, frame(plan, shown));
   return {
-    rerender: (shown: CanvasFramePlan) => view.rerender(frame(shown)),
+    rerender: (next: CanvasFramePlan, visible = true) =>
+      view.rerender(frame(next, visible)),
     unmount: () => view.unmount(),
+    /** Whether the frame shows nothing because its size is not known. */
+    unsized: () => view.container.querySelector("[data-unsized]") !== null,
   };
 }
 
@@ -116,6 +126,43 @@ test("a measurement that ends after the frame loads another document is dropped"
     pending[1]!(BUTTON);
     await act(flush);
     assert.deepEqual(sizes, [[light.key, BUTTON_FRAME]]);
+  } finally {
+    frame.unmount();
+  }
+});
+
+test("a component frame that loads while the canvas hides it is measured once, when it first shows, and shows nothing until then", async (t) => {
+  registerDom(t);
+  const [plan] = canvasPlans("components/action");
+  assert.ok(plan);
+  const pending: ((box: Box) => void)[] = [];
+  const { adapter, calls } = fakeAdapter(
+    () => new Promise<Box>((resolve) => pending.push(resolve)),
+  );
+  const sizes: [string, CanvasFrameSize][] = [];
+  const frame = mountFrame(adapter, plan, sizes, false);
+  try {
+    await act(flush);
+    assert.deepEqual(calls, { measures: 0, mounts: 1 });
+    frame.rerender(plan);
+    assert.equal(calls.measures, 1);
+    assert.equal(frame.unsized(), true);
+    // A frame that hides again before its answer is measured at its next show.
+    frame.rerender(plan, false);
+    pending[0]!({ x: 0, y: 0, width: 0, height: 0 });
+    await act(flush);
+    assert.deepEqual(sizes, []);
+    frame.rerender(plan);
+    pending[1]!(BUTTON);
+    await act(flush);
+    assert.deepEqual(sizes, [[plan.key, BUTTON_FRAME]]);
+    assert.equal(frame.unsized(), false);
+    // Its document has its size, so a later show measures nothing again.
+    frame.rerender(plan, false);
+    frame.rerender(plan);
+    await act(flush);
+    assert.deepEqual(calls, { measures: 2, mounts: 1 });
+    assert.equal(frame.unsized(), false);
   } finally {
     frame.unmount();
   }

@@ -3,8 +3,9 @@
  * frame's document through its adapter, as the one-frame stage does, and
  * `@mokly/ui/canvas-frame` draws the bare frame with its label and size tag.
  * The frame shows the view of its own scheme, whatever the appearance. A
- * component frame measures its document's content once after each load, and
- * its workspace then gives it the size that the content needs. The frame's
+ * component frame measures its document's content once after each load, when
+ * the canvas shows it, and its workspace then gives it the size that the
+ * content needs, under `canvas_frame_measure.ts`. The frame's
  * document forwards its canvas input to the canvas that holds the frame.
  * While the frame's page takes no input, while the frame loads in any tab
  * or until its mount applies the Inspect state, the document takes no input
@@ -20,14 +21,11 @@ import { PreviewIframe } from "@mokly/ui/preview-frame";
 
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
 import { useFrameAway } from "./canvas_frame_shown.js";
-import {
-  measuredFrameSize,
-  type CanvasFrameSize,
-} from "./canvas_frame_size.js";
+import { useFrameMeasure } from "./canvas_frame_measure.js";
+import type { CanvasFrameSize } from "./canvas_frame_size.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { FrameStageContext } from "./frame_layout_context.js";
-import type { FrameReadyListener } from "./frame_mount_hook.js";
 import { useShellRoot } from "./root_context.js";
 import { useViewFrame, viewSources } from "./stage_frame.js";
 import { generatedView } from "./stage_sources.js";
@@ -54,22 +52,6 @@ function frameSources(
   );
 }
 
-/**
- * The listener that sizes a component frame: it measures each document once
- * its session is ready, and drops the size when the frame has loaded
- * another document by then.
- */
-function sizeListener(
-  key: string,
-  onSize: (key: string, size: CanvasFrameSize) => void,
-): FrameReadyListener {
-  return (mounted, signal) => {
-    void measuredFrameSize(mounted).then((size) => {
-      if (!signal.aborted) onSize(key, size);
-    });
-  };
-}
-
 export function CanvasLiveFrame({
   fragment,
   hasDarkFragments,
@@ -94,17 +76,19 @@ export function CanvasLiveFrame({
   const input = useCanvasFrameInput(plan.key, plan.selected);
   const away = useFrameAway(plan);
   const { entry, scheme, viewport } = plan;
+  // A screen's frames keep the size of their viewport.
+  const measure = useFrameMeasure(
+    plan.kind === "component" && onSize
+      ? (size) => onSize(plan.key, size)
+      : undefined,
+  );
   const frame = useViewFrame({
     away,
     entry,
     forwardScroll: input.forwardScroll,
     fragment,
     onCanvasInput: input.listener,
-    // A screen's frames keep the size of their viewport.
-    onReady:
-      plan.kind === "component" && onSize
-        ? sizeListener(plan.key, onSize)
-        : undefined,
+    onReady: measure.onReady,
     preview: plan.preview,
     sources: hasDarkFragments ? frameSources(plan, fragment) : [],
     stage,
@@ -131,6 +115,7 @@ export function CanvasLiveFrame({
       retry={{ onClick: retry }}
       scheme={scheme}
       selected={plan.selected}
+      unsized={measure.unsized}
       width={size.width}
       wheelPans={input.forwardScroll}
     >
