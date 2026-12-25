@@ -1,16 +1,20 @@
-//! Foreground work finishes while a base capture waits at the real admission gate.
+//! Foreground work finishes while base work waits at the real admission gate.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
-use std::thread;
+use std::thread::{self, ThreadId};
 
 use mokly_graph::cache::Artifact;
 use mokly_graph::capture_window::CaptureConsumerMock;
-use mokly_graph::workers::{ArtifactWorkerMock, ComparisonTaskMock, RenderWorkers, ThreadWorkers};
+use mokly_graph::closure::Closure;
+use mokly_graph::error::Result;
+use mokly_graph::workers::{
+    ArtifactWorker, ArtifactWorkerMock, ComparisonTaskMock, RenderWorkers, ThreadWorkers,
+};
 use mokly_server::changes::ChangeToken;
 use mokly_server::foreground::Foreground;
 use mokly_sidecar::methods::Call;
-use mokly_sidecar::pool::PoolMock;
+use mokly_sidecar::pool::{PoolMock, SidecarPool};
 use mokly_sidecar::wire::MethodResult;
 use unimock::{MockFn, Unimock, matching};
 
@@ -113,6 +117,105 @@ fn a_base_capture_at_admission_does_not_take_the_foreground_render_worker() {
     capture.0.take().unwrap().join().unwrap();
     assert!(finished.load(Ordering::SeqCst));
     assert_eq!(*events.lock().unwrap(), ["/head", "/base"]);
+}
+
+#[test]
+fn a_base_closure_at_admission_does_not_take_the_foreground_render_worker() {
+    foreground_finishes_during_a_base_read(|workers, job| {
+        workers.closure("base", job).unwrap();
+    });
+}
+
+#[test]
+fn a_base_document_at_admission_does_not_take_the_foreground_render_worker() {
+    foreground_finishes_during_a_base_read(|workers, job| {
+        workers.document("base", job).unwrap();
+    });
+}
+
+/// Hold one HTTP request open while `read` waits for sidecar admission on the base side.
+/// The one shared render worker must still run the render of that request.
+fn foreground_finishes_during_a_base_read(read: fn(&dyn RenderWorkers, &dyn ArtifactWorker)) {
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let recorded = events.clone();
+    let inner = Unimock::new(
+        PoolMock::request
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, call| {
+                let Call::ProcessCss(params) = call else {
+                    panic!("expected sidecar request")
+                };
+                recorded.lock().unwrap().push(params.source_root);
+                Ok(MethodResult::Empty)
+            })),
+    );
+    let scheduler = Arc::new(ServePool::new(Arc::new(inner.clone()), capacity(1)));
+    let shared: Arc<dyn RenderWorkers> = Arc::new(ThreadWorkers::new(1).unwrap());
+    let workers = serve_capture_workers::workers(shared.clone(), scheduler.clone()).unwrap();
+    let threads = Arc::new(Mutex::new(Vec::new()));
+    let base = Read {
+        pool: scheduler.pool(Some(Arc::new(ChangeToken::default()))),
+        root: "/base",
+        threads: threads.clone(),
+    };
+    let head = Read {
+        pool: scheduler.pool(None),
+        root: "/head",
+        threads: Arc::default(),
+    };
+    let id = Arc::new(Mutex::new(None));
+    let recorded_id = id.clone();
+    let identify = Unimock::new(ComparisonTaskMock::run.each_call(matching!(_)).answers_arc(
+        Arc::new(move |_, _| *recorded_id.lock().unwrap() = Some(thread::current().id())),
+    ));
+    shared.comparison_tasks(1, &identify);
+    let mut waiting = Join(None);
+    {
+        let _foreground = scheduler.enter();
+        waiting.0 = Some(thread::spawn(move || read(workers.as_ref(), &base)));
+        {
+            let mut state = scheduler.gate.state.lock().unwrap();
+            while state.waiting_base != 1 {
+                state = scheduler.gate.changed.wait(state).unwrap();
+            }
+        }
+        assert_ne!(
+            threads.lock().unwrap()[0],
+            id.lock().unwrap().unwrap(),
+            "the base admission wait must hold no foreground worker"
+        );
+        shared.document("foreground", &head).unwrap();
+        assert_eq!(*events.lock().unwrap(), ["/head"]);
+    }
+    waiting.0.take().unwrap().join().unwrap();
+    assert_eq!(*events.lock().unwrap(), ["/head", "/base"]);
+}
+
+/// A render worker job that makes one sidecar call on its own side.
+struct Read {
+    pool: Arc<dyn SidecarPool>,
+    root: &'static str,
+    threads: Arc<Mutex<Vec<ThreadId>>>,
+}
+
+impl ArtifactWorker for Read {
+    fn artifact(&self, _route: &str) -> Result<Arc<Artifact>> {
+        self.threads.lock().unwrap().push(thread::current().id());
+        assert!(matches!(
+            self.pool.request(css(self.root, 0)).unwrap(),
+            MethodResult::Empty
+        ));
+        Ok(Arc::new(Artifact {
+            bytes: Vec::new(),
+            document: None,
+            fragment: None,
+            content_type: "text/html".into(),
+        }))
+    }
+    fn closure_job(&self, route: &str) -> Result<Closure> {
+        self.artifact(route)?;
+        Ok(Closure::default())
+    }
 }
 
 struct Join(Option<thread::JoinHandle<()>>);
