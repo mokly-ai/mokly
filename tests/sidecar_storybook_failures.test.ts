@@ -191,9 +191,22 @@ test("story reasons remove absolute paths and retain their delimiters", async (c
       "Search path src/lib=…|src/data.json",
     ],
     [
+      `Could not open ${source}[${outside}] or ${source}(${outside})`,
+      "Could not open src/data.json[…] or src/data.json(…)",
+    ],
+    [
       `Search path "${inside("src", "my lib")}:${outside}"`,
       'Search path "src/my lib:…"',
     ],
+    [
+      `Search path "${inside("src", "icons,", "index.ts")}"`,
+      'Search path "src/icons,/index.ts"',
+    ],
+    [
+      `Search path ${source}=C://Users/John/x.json`,
+      "Search path src/data.json=…",
+    ],
+    [`Could not open ${vite}[product]/x.json`, `Could not open ${vite}…`],
     [
       `See ${source}:https://example.com/tmp/x`,
       "See src/data.json:https://example.com/tmp/x",

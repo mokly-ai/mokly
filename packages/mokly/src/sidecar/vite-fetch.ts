@@ -198,27 +198,21 @@ export function createViteFetch(
       }
       return result;
     } catch (error) {
+      // A load error has no id, so a virtual module that Vite fetched gives its own.
+      const id = environment.moduleGraph.urlToModuleMap.get(viteId(url))?.id;
+      const file = id ? viteFile(id) : undefined;
       throw viteFailure(
         error,
         input.paths,
-        importer ?? url,
+        id && !file ? id : (importer ?? url),
         version,
-        (id) =>
-          virtualImporters.file(id) ??
-          fetchedFile(environment.moduleGraph, url) ??
+        (failed) =>
+          virtualImporters.file(failed) ??
+          file ??
           virtualImporters.file(importer),
       );
     }
   };
-}
-
-/** The file at `url`, whose own load or transform can ask a plugin for a virtual module. */
-function fetchedFile(
-  graph: EnvironmentModuleGraph,
-  url: string,
-): string | undefined {
-  const id = graph.urlToModuleMap.get(viteId(url))?.id;
-  return id ? viteFile(id) : undefined;
 }
 
 /**

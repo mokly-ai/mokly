@@ -44,7 +44,14 @@ for (const [scenario, entry, hooks, plugin, broken] of [
     "virtual module",
   ],
   [
-    "a load failure without a module id",
+    "a load failure",
+    'import "virtual:broken";',
+    'load: (id) => (id === "\\0virtual:broken" ? fail(id) : modules[id.slice(1)]),',
+    "vite",
+    "virtual module",
+  ],
+  [
+    "a load failure of a file that a virtual module imports",
     'import "virtual:set";',
     `load(id) {
       if (id.endsWith("broken.ts")) fail(id);

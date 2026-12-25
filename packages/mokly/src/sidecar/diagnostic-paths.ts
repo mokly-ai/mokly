@@ -6,16 +6,17 @@ export const pathStart = /(?:file:(?=\/|[a-z]:[\\/])|[a-z]:[\\/]|\\\\|\/)/;
 export const pathPrefix = new RegExp(
   `${pathStart.source}(?:[\\\\/]*[a-z]:(?=[\\\\/]))?`,
 );
-export const urlStart = /\b(?!file:)[a-z][a-z\d+.-]*:\/\//;
+/** The start of another URL. A scheme of one letter is a drive. */
+export const urlStart = /\b(?!file:)[a-z][a-z\d+.-]+:\/\//;
 /** A character that can start the rest of a path. */
-export const pathCharacter = /[^\s"'`<>[\]«»),;]/;
+export const pathCharacter = /[^\s"'`<>\]«»),;]/;
 
 const terminator = /[\s"'`<>«»,;]/u;
 const joinedStart = `(?=${pathStart.source}|${urlStart.source})`;
-/** A separator that joins an absolute path or a URL to the path before it. */
-export const pathJoin = new RegExp(`[:=|]${joinedStart}`);
+/** A character that joins an absolute path or a URL to the path before it. */
+export const pathJoin = new RegExp(`[:=|([]${joinedStart}`);
 const joined = new RegExp(pathJoin.source, "iuy");
-const quotedJoin = new RegExp(`[:=|,;]${joinedStart}`, "giu");
+const quotedJoin = new RegExp(pathJoin.source, "giu");
 const partners: Record<string, string> = { ")": "(", "]": "[" };
 
 /**
@@ -27,10 +28,9 @@ export function pathEnd(text: string, from: number): number {
   for (let index = from; index < text.length; index++) {
     const character = text[index]!;
     if (terminator.test(character)) return index;
-    if (":=|".includes(character)) {
-      joined.lastIndex = index;
-      if (joined.test(text)) return index;
-    } else if ("([".includes(character)) open.push(character);
+    joined.lastIndex = index;
+    if (joined.test(text)) return index;
+    if ("([".includes(character)) open.push(character);
     else if (character in partners) {
       const partner = open.lastIndexOf(partners[character]!);
       if (partner < 0) return index;
@@ -46,8 +46,9 @@ export function quotedPathEnd(text: string, from: number): number {
   return quotedJoin.exec(text)?.index ?? text.length;
 }
 
-/** Keep the trailing separator of `file` on its logical name. */
-export function withTrailingSeparator(name: string, file: string): string {
+/** The logical name of `file` in a text: `.` for a root, with its trailing separator. */
+export function printedName(name: string, file: string): string {
   const separated = file.endsWith("/") || file.endsWith(path.sep);
-  return separated && name && !name.endsWith("/") ? `${name}/` : name;
+  const printed = name || ".";
+  return separated && !printed.endsWith("/") ? `${printed}/` : printed;
 }

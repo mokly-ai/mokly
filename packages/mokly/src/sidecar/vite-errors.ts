@@ -1,21 +1,23 @@
 import path from "node:path";
 
-import {
-  pathCharacter,
-  pathEnd,
-  withTrailingSeparator,
-} from "./diagnostic-paths.js";
+import { pathCharacter, pathEnd, printedName } from "./diagnostic-paths.js";
 import { detail, SidecarError } from "./errors.js";
 import { testedViteRange } from "./load-storybook-main.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
-import { viteFile, viteName, viteVirtualLabel } from "./vite-urls.js";
+import {
+  viteEntry,
+  viteFile,
+  viteId,
+  viteName,
+  viteVirtualLabel,
+} from "./vite-urls.js";
 
 const virtualId =
   /\0[^\s"'`<>),;]+|\b(?:virtual:|mokly:)[^\s"'`<>),;]+|\/@id\/[^\s"'`<>),;]+/g;
 /** The start of an absolute path, with a drive whose colon joins no other path. */
 const pathStart = new RegExp(
-  `(?<![\\w@./-])(?:file://)?(?:/?[A-Za-z]:[\\\\/]|/)(?=${pathCharacter.source})`,
+  `(?:(?<![\\w@./-])(?:file://)?(?:/?[A-Za-z]:[\\\\/]|/)|(?<!\\\\)\\\\\\\\(?=[\\w.$-]+\\\\[^\\\\/]))(?=${pathCharacter.source})`,
   "g",
 );
 
@@ -178,14 +180,22 @@ function viteDetail(
     const location = /:\d+(?::\d+)?$/.exec(value)?.[0] ?? "";
     const file = value.slice(0, value.length - location.length);
     output += text.slice(index, start.index);
-    output += withTrailingSeparator(viteName(paths, file), file) + location;
+    output += printedName(pathName(paths, file), file) + location;
     index = end;
   }
 }
 
 /** The label of a virtual id in a message, which can end with punctuation. */
 function virtualName(id: string): string {
-  return viteVirtualLabel(id.replace(/[.:]+$/, ""));
+  const name = viteId(id);
+  const entry =
+    name.startsWith(viteEntry) && /^[.:]*$/.test(name.slice(viteEntry.length));
+  return viteVirtualLabel(entry ? viteEntry : id);
+}
+
+/** The name of an absolute path in a message, which can be a path of another platform. */
+function pathName(paths: Pick<ModulePaths, "name">, file: string): string {
+  return viteFile(file) ? viteName(paths, file) : path.win32.basename(file);
 }
 
 function viteVersion(version: string | undefined): string {

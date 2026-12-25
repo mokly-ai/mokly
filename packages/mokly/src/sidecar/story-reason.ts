@@ -11,9 +11,9 @@ import {
   pathJoin,
   pathPrefix,
   pathStart,
+  printedName,
   quotedPathEnd,
   urlStart,
-  withTrailingSeparator,
 } from "./diagnostic-paths.js";
 import { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
@@ -235,11 +235,9 @@ function logicalPath(
       paths = ModulePaths.createSync(generation.params);
       names.set(generation, paths);
     }
-    return withTrailingSeparator(paths.name(file) || ".", file);
+    return printedName(paths.name(file), file);
   } catch {
     const root = knownRoot ?? generation.params.sourceRoot;
-    return inside(root, file)
-      ? withTrailingSeparator(logical(root, file) || ".", file)
-      : "…";
+    return inside(root, file) ? printedName(logical(root, file), file) : "…";
   }
 }
