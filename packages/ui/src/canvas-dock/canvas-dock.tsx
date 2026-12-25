@@ -4,8 +4,7 @@
  * Catalogue opens the catalogue sheet. The right panel's current tab, which
  * names what a tap on a frame does, opens the panel sheet: Browse with an
  * open eye, Inspect with a pointer, Changes with a split frame, or a host's
- * own tab, which the dock names by the host's glyph and label. A host's label
- * that is too long for the dock ends in an ellipsis. Fit refits the
+ * own tab, which the dock names by the host's glyph and label. Fit refits the
  * shown frame. The Keyboard shortcuts button ends the dock on a device whose
  * primary pointer is fine. The dock shows below the layout breakpoint only,
  * where it takes the zoom pill's place. In a static depiction that runs no script,

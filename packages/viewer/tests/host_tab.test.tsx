@@ -19,14 +19,6 @@ import {
 
 const home = { screenPath: HOME, viewport: "desktop" } as const;
 
-/** A link that host content draws at the end of the page, as a menu does. */
-function MenuLink() {
-  return createPortal(
-    <a href="/view/components/action/">Open in a menu</a>,
-    document.body,
-  );
-}
-
 test("the host tab follows Browse, Inspect and Changes, and panelTab shows its content in the hostTab slot", async (t) => {
   const heard: ViewerPanelTab[] = [];
   const viewer = await renderHostedViewer(t, {
@@ -188,6 +180,14 @@ test("the host tab stays current through in-shell navigation", async (t) => {
   assert.deepEqual(panel(viewer.container).selected, ["Agent"]);
   assert.deepEqual(heard, ["agent"]);
 });
+
+/** A link that host content draws at the end of the page, as a menu does. */
+function MenuLink() {
+  return createPortal(
+    <a href="/view/components/action/">Open in a menu</a>,
+    document.body,
+  );
+}
 
 test("a link in the host tab's content stays the host's, also through a portal", async (t) => {
   const proposed: ViewerSelection[] = [];

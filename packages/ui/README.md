@@ -655,14 +655,14 @@ layout's dock, a group named `Canvas controls` with Catalogue, the right
 panel's current tab, and Fit, each from its callback, and gives Catalogue and
 the tab to the host's refs. The tab is Browse with an open eye, Inspect, or
 Changes, or a host's own tab, which the dock names by the host's `icon` and
-`label`; a label that is too long for the dock ends in an ellipsis.
-`EntryBar` draws the compact layout's entry bar: the title tag, the
+`label`. `EntryBar` draws the compact layout's entry bar: the title tag, the
 `Component` kind tag, the status slot, the host's `slot` in the `statusEnd`
 container of `HostSlot`, which it gives to `slotRef` and draws only for
 content, an optional `quietLabel`, such as
 "Showing previous version", and the frame picker, a native select named
 `Frame` of the `picker`'s frames. The dock and the entry bar show below the
-layout breakpoint only.
+layout breakpoint only. A host tab's label that is too long for the dock ends
+in an ellipsis there.
 
 `CanvasSection` draws the section: the box of a screen, a document or a use
 case, or the dashed outline of a component's variant set, its head with the
