@@ -78,7 +78,7 @@ for (const target of ["instance", "element"] as const)
   test(`another owner's claim during the wait ends a waiting ${target} pick, and the usage that arrives later takes no frame`, async (t) => {
     const { desktop, host, mobile } = await waitingHost(t);
     let outcome: "started" | "failed" | undefined;
-    const pick = host
+    void host
       .handle()
       .startPick(target)
       .then(
@@ -104,7 +104,10 @@ for (const target of ["instance", "element"] as const)
     const { desktop, host } = await waitingHost(t);
     await act(() => host.handle().highlightInstance(instance));
     assert.deepEqual(desktop.calls, ["highlight"]);
-    const pick = host.handle().startPick(target).catch(() => undefined);
+    const pick = host
+      .handle()
+      .startPick(target)
+      .catch(() => undefined);
     await act(flush);
     desktop.calls.length = 0;
     host.handle().cancelPick();
