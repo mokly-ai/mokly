@@ -56,7 +56,7 @@ import { useHeldEdits } from "./component_live_start.js";
 import { useComponentPreviewExpiration } from "./component_preview_expiration.js";
 import type { ControlTarget } from "./control_values.js";
 import {
-  useInstalledCatalogue,
+  useLiveDeployment,
   useLiveEditingStart,
   useViewerCapabilities,
 } from "./data_context.js";
@@ -108,7 +108,7 @@ export function useComponentControls({
   const latestPreviews = useRef(previews);
   latestPreviews.current = previews;
   const scope = `${target?.path ?? "none"}/${comparing}`;
-  const deployment = useInstalledCatalogue()?.index.deploymentId;
+  const deployment = useLiveDeployment();
   const [stored, setStored] = useState(() => noEdits(scope, deployment));
   const edits =
     stored.scope === scope
