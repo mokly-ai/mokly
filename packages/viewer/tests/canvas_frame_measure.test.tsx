@@ -5,11 +5,11 @@ import { act } from "@testing-library/react";
 
 import type { Box, FrameAdapter } from "@mokly/frame";
 
+import { CanvasFrameShownContext } from "../src/shell/canvas_frame_shown.js";
 import {
   DESKTOP_FRAME_SIZE,
   type CanvasFrameSize,
 } from "../src/shell/canvas_frame_size.js";
-import { CanvasFrameShownContext } from "../src/shell/canvas_frame_shown.js";
 import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
 import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
 

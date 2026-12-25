@@ -687,8 +687,8 @@ canvas's own wheel and pinch act over the frame. A route's fragment
 opens the routed entry's frames at it, and not the other rows of a variant
 set. Once each document of
 a component frame is ready, the mount hook's `onReady` hears of it, and
-`canvas_frame_measure.ts` asks the mounted frame's `contentBox` once, while
-the canvas shows the frame. A document in a hidden frame has no layout, so the
+`useFrameMeasure` of `canvas_live_frame.tsx` asks the mounted frame's
+`contentBox` once, while the canvas shows the frame. A document in a hidden frame has no layout, so the
 measurement of a frame that loaded hidden waits until the frame first shows,
 and `CanvasFrame`'s `unsized` keeps the frame out of sight until the answer.
 `componentFrameSize` of

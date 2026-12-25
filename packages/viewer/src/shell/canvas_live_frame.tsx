@@ -5,7 +5,7 @@
  * The frame shows the view of its own scheme, whatever the appearance. A
  * component frame measures its document's content once after each load, when
  * the canvas shows it, and its workspace then gives it the size that the
- * content needs, under `canvas_frame_measure.ts`. The frame's
+ * content needs. The frame's
  * document forwards its canvas input to the canvas that holds the frame.
  * While the frame's page takes no input, while the frame loads in any tab
  * or until its mount applies the Inspect state, the document takes no input
@@ -14,18 +14,28 @@
  * button that selects it.
  */
 
-import { useContext, type ReactNode } from "react";
+import {
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
+import type { MountedFrame } from "@mokly/frame";
 import { CanvasFrame } from "@mokly/ui/canvas-frame";
 import { PreviewIframe } from "@mokly/ui/preview-frame";
 
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
-import { useFrameAway } from "./canvas_frame_shown.js";
-import { useFrameMeasure } from "./canvas_frame_measure.js";
-import type { CanvasFrameSize } from "./canvas_frame_size.js";
+import { CanvasFrameShownContext, useFrameAway } from "./canvas_frame_shown.js";
+import {
+  measuredFrameSize,
+  type CanvasFrameSize,
+} from "./canvas_frame_size.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { FrameStageContext } from "./frame_layout_context.js";
+import type { FrameReadyListener } from "./frame_mount_hook.js";
 import { useShellRoot } from "./root_context.js";
 import { useViewFrame, viewSources } from "./stage_frame.js";
 import { generatedView } from "./stage_sources.js";
@@ -50,6 +60,57 @@ function frameSources(
     generatedView(previews, plan.variantPath, plan.viewport, "dark"),
     fragment,
   );
+}
+
+/** A ready document that has no measurement yet. */
+interface UnmeasuredDocument {
+  /** Whether the canvas hid the frame when the document became ready. */
+  hidden: boolean;
+  mounted: MountedFrame;
+  signal: AbortSignal;
+}
+
+/**
+ * The measurement that sizes a component frame, if `onSize` hears of it. Each
+ * document is measured once, when its session is ready and the canvas shows
+ * the frame. A document in a hidden frame has no layout, so its measurement
+ * waits, without a timer or an observer, until the frame shows. A size that
+ * arrives after the frame loaded another document, or after the canvas hid
+ * it again, is dropped.
+ */
+function useFrameMeasure(
+  onSize: ((size: CanvasFrameSize) => void) | undefined,
+): {
+  /** Hears of each document of the frame once its session is ready. */
+  onReady: FrameReadyListener | undefined;
+  /**
+   * Whether the canvas shows a frame that loaded while it was hidden, and
+   * whose size is not known yet, so the frame must not show another size.
+   */
+  unsized: boolean;
+} {
+  const shown = useContext(CanvasFrameShownContext);
+  const [waiting, setWaiting] = useState<UnmeasuredDocument>();
+  const latestSize = useRef(onSize);
+  latestSize.current = onSize;
+  useLayoutEffect(() => {
+    if (!shown || !waiting) return;
+    let ended = false;
+    void measuredFrameSize(waiting.mounted).then((size) => {
+      if (ended) return;
+      if (!waiting.signal.aborted) latestSize.current?.(size);
+      setWaiting((current) => (current === waiting ? undefined : current));
+    });
+    return () => {
+      ended = true;
+    };
+  }, [shown, waiting]);
+  return {
+    onReady: onSize
+      ? (mounted, signal) => setWaiting({ hidden: !shown, mounted, signal })
+      : undefined,
+    unsized: shown && waiting?.hidden === true,
+  };
 }
 
 export function CanvasLiveFrame({

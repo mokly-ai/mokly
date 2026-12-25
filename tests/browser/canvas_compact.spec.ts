@@ -1,8 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
-import { useCaseStep, useCaseSteps } from "./use_case_steps.js";
 import { variantRow } from "./panel_parts.js";
+import { useCaseStep, useCaseSteps } from "./use_case_steps.js";
 import { canvasFrame, openPanelSheet } from "./workspace_actions.js";
 
 test.use({ viewport: { width: 390, height: 844 } });
