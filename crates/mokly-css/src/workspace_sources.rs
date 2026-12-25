@@ -7,7 +7,7 @@ use mokly_source_interface::tree::{FileKind, SourceTree};
 use serde::Deserialize;
 
 use crate::resolution::Resolution;
-use crate::workspace_tsconfig;
+use crate::workspace_tsconfig::{self, Follow};
 
 /// Select a source file and retain build target probes for configured layouts.
 pub(crate) fn source(
@@ -37,24 +37,27 @@ pub(crate) fn source(
         }
     }
 
-    let (build, source) = match workspace_tsconfig::folders(tree, repo_root, package) {
-        Some(folders) => folders,
-        None => {
+    let detected = |folders: Option<(PathBuf, PathBuf)>| {
+        let (build, source) = folders.or_else(|| {
             let top = relative.iter().next()?;
-            if !["dist", "lib", "build", "out"]
+            ["dist", "lib", "build", "out"]
                 .iter()
                 .any(|folder| top == *folder)
-            {
-                return None;
-            }
-            (package.join(top), package.join("src"))
+                .then(|| (package.join(top), package.join("src")))
+        })?;
+        let suffix = target.strip_prefix(build).ok()?;
+        if suffix.as_os_str().is_empty() {
+            return None;
         }
+        source_file(tree, repo_root, &source.join(suffix), settings)
     };
-    let suffix = target.strip_prefix(build).ok()?;
-    if suffix.as_os_str().is_empty() {
-        return None;
+    let read = |follow| workspace_tsconfig::read(tree, repo_root, package, settings, follow);
+    let layout = read(Follow::Shared);
+    let source = detected(layout.folders);
+    if source.is_none() && layout.shared {
+        return detected(read(Follow::Local).folders);
     }
-    source_file(tree, repo_root, &source.join(suffix), settings)
+    source
 }
 
 fn override_path(
