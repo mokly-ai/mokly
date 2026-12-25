@@ -5,6 +5,9 @@ import type { Middleware } from "openapi-fetch";
 
 import { api } from "../../api/client";
 import {
+  everyBranch,
+  everyPullRequest,
+  followKeyedPages,
   followPages,
   listScreens,
   readyPublicationAt,
@@ -42,7 +45,7 @@ function paged(
 
 test("a list shorter than one page is read once", async () => {
   const list = paged(3, 50);
-  assert.deepEqual(await followPages(list.read), {
+  assert.deepEqual(await followKeyedPages(list.read, String), {
     items: [0, 1, 2],
     truncated: false,
   });
@@ -51,7 +54,7 @@ test("a list shorter than one page is read once", async () => {
 
 test("the cursor is followed until the list is exhausted", async () => {
   const list = paged(61, 50);
-  const { items, truncated } = await followPages(list.read);
+  const { items, truncated } = await followKeyedPages(list.read, String);
   assert.equal(items.length, 61);
   // The order the API returned the rows in is the order the panel shows them.
   assert.deepEqual(items.slice(0, 2), [0, 1]);
@@ -64,7 +67,7 @@ test("an exhausted list is not asked one more time", async () => {
   // The last page carries no cursor, so a loop that asked again would read a
   // page the API never offered.
   const list = paged(100, 50);
-  await followPages(list.read);
+  await followKeyedPages(list.read, String);
   assert.deepEqual(list.asked(), [undefined, "50"]);
 });
 
@@ -76,7 +79,10 @@ test("a list that never ends stops at the documented cap and says so", async () 
       return Promise.resolve({ items: [endless.asked], nextCursor: "more" });
     },
   };
-  const { items, truncated } = await followPages(() => endless.read());
+  const { items, truncated } = await followKeyedPages(
+    () => endless.read(),
+    String,
+  );
   assert.equal(endless.asked, referencePageLimit);
   assert.equal(items.length, referencePageLimit);
   // The whole reason the shape is not a bare array: a capped read that
@@ -88,9 +94,101 @@ test("a list that ends exactly on the cap is not called truncated", async () => 
   // The last page carries no cursor, so the walk ended because the list did,
   // even though it used every page it was allowed.
   const list = paged(referencePageLimit * 50, 50);
-  const { items, truncated } = await followPages(list.read);
+  const { items, truncated } = await followKeyedPages(list.read, String);
   assert.equal(items.length, referencePageLimit * 50);
   assert.equal(truncated, false);
+});
+
+const moves = [
+  {
+    list: "a pull request that closes",
+    read: () => everyPullRequest("project"),
+    pages: [
+      [
+        { number: 9, state: "open" },
+        { number: 8, state: "open" },
+      ],
+      [
+        { number: 7, state: "open" },
+        { number: 9, state: "closed" },
+        { number: 6, state: "closed" },
+      ],
+    ],
+    once: [
+      { number: 8, state: "open" },
+      { number: 7, state: "open" },
+      { number: 9, state: "closed" },
+      { number: 6, state: "closed" },
+    ],
+  },
+  {
+    list: "a branch that stops being the default",
+    read: () => everyBranch("project"),
+    pages: [
+      [
+        { name: "release", updatedAt: "2026-12-01T00:00:00Z" },
+        { name: "alpha", updatedAt: "2026-12-01T00:00:00Z" },
+      ],
+      [
+        { name: "beta", updatedAt: "2026-12-01T00:00:00Z" },
+        { name: "release", updatedAt: "2026-12-02T00:00:00Z" },
+        { name: "topic", updatedAt: "2026-12-01T00:00:00Z" },
+      ],
+    ],
+    once: [
+      { name: "alpha", updatedAt: "2026-12-01T00:00:00Z" },
+      { name: "beta", updatedAt: "2026-12-01T00:00:00Z" },
+      { name: "release", updatedAt: "2026-12-02T00:00:00Z" },
+      { name: "topic", updatedAt: "2026-12-01T00:00:00Z" },
+    ],
+  },
+];
+
+for (const { list, read, pages, once } of moves) {
+  test(`${list} between two page reads is listed once, as the later page gives it`, async () => {
+    const interceptor: Middleware = {
+      onRequest({ request }) {
+        const later = new URL(request.url).searchParams.has("cursor");
+        return Response.json({
+          items: pages[later ? 1 : 0],
+          nextCursor: later ? null : "later",
+        });
+      },
+    };
+    api.use(interceptor);
+    try {
+      assert.deepEqual(await read(), { items: once, truncated: false });
+    } finally {
+      api.eject(interceptor);
+    }
+  });
+}
+
+test("a row with an id that moves to a later page is listed once", async () => {
+  const pages: Record<string, Page<{ id: string; role: string }>> = {
+    first: {
+      items: [
+        { id: "w1", role: "owner" },
+        { id: "w2", role: "owner" },
+      ],
+      nextCursor: "later",
+    },
+    later: {
+      items: [
+        { id: "w1", role: "member" },
+        { id: "w3", role: "member" },
+      ],
+      nextCursor: null,
+    },
+  };
+  const listed = await followPages((cursor = "first") =>
+    Promise.resolve(pages[cursor]),
+  );
+  assert.deepEqual(listed.items, [
+    { id: "w2", role: "owner" },
+    { id: "w1", role: "member" },
+    { id: "w3", role: "member" },
+  ]);
 });
 
 for (const total of [
