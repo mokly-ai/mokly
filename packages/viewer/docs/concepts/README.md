@@ -37,9 +37,10 @@ supplies newer data by replacing `index`. The
 defines which details the viewer accepts and how it recovers from a revision
 mismatch.
 
-Keep the `index` object, the URL value, the `detail` function, and the frame
-adapter identities stable while the viewer is mounted. Replacing one remounts
-the viewer and cancels pending work.
+An index object, detail function, or frame adapter changes by identity. A URL
+or Serve origin changes by value. The viewer keeps the shell while a new
+source loads, or if that load fails. When a new source installs, the viewer
+keeps the panel, selection and prop edits, and stops the old pick.
 
 You can replace `transport` without remounting the viewer. The viewer keeps
 its state and accepted documents. Each later read uses the current transport.
@@ -232,10 +233,6 @@ Saved props must satisfy their schema. A saved value outside its narrower
 editing bounds remains visible. The build reports a warning, while live edits
 must satisfy the complete merged props and control bounds.
 
-The Props tab derives its controls from the entry's prop schema. The
-standalone shell of `mokly serve` and an embedded viewer with an active
-`live` source send temporary edits through Serve's render route. Both
-follow the event stream of publications. The static output and an embedded
-viewer without an active live source show read-only saved props. A temporary
-edit stays out of the index, entry details, URLs, and browser storage.
-[Controls contract](../../../../docs/protocol/mokly-component-controls.md#rendering-boundary)
+The [rendering boundary](../../../../docs/protocol/mokly-component-controls.md#rendering-boundary)
+defines when Props is editable. A temporary edit stays out of the index,
+entry details, URLs, and browser storage.

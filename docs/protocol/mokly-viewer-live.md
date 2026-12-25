@@ -44,8 +44,8 @@ stop updates after a proxy close, a Serve restart, or a credential renewal.
 A stream message, index refresh, or detail fence can show that another
 Serve deployment answers. The viewer then reads the index again and mounts
 the new catalogue with the same bound record and route fragment or instance.
-It restores a comparison mode when the entry still supports it. It reports
-no catalogue error for the replacement.
+It restores a comparison mode when the entry still supports it. A successful
+replacement reports no catalogue error.
 [Selection rules](./mokly-viewer-selection.md#selection-events-and-imperative-use)
 
 Decision: the viewer mounts the replacement deployment itself. Requiring the
@@ -54,8 +54,9 @@ host to replace `index` was rejected because the URL keeps its address.
 ## Without Live Delivery
 
 An embedded viewer opens the stream only when it has a live source and the
-index advertises live delivery. Otherwise it reads pinned comparisons and
-shows read-only Props controls, unless the host gives a live start.
+index advertises live delivery. Otherwise it reads pinned comparisons. The
+[rendering boundary](./mokly-component-controls.md#rendering-boundary) defines
+when Props is editable.
 
 ## Live Start Over A Stored Source
 
