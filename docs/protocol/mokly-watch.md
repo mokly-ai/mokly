@@ -169,10 +169,12 @@ removals in a consumed-module directory invalidate compilation reuse. The other
 compilation, such as `jsconfig.json` candidates, `extends` targets, and peer
 manifests, also invalidates compilation reuse. It is not a watch input and
 moves no render input key, so a change to it takes effect at the next bundle.
-A Serve edit compilation records none of this other evidence. Of these
-inputs, only its consumed files, its resolution metadata, and the membership
-of its consumed-module directories and of its
-[mapped target folders](./mokly-sidecar-recipes.md#reuse-and-identity)
+A Serve edit compilation records of this other evidence only its private
+lookup files, such as the
+[base files](./mokly-sidecar-extends.md#serve-edit-checks) of its
+configurations. Of these inputs, only those files, its consumed files, its
+resolution metadata, and the membership of its consumed-module directories and
+of its [mapped target folders](./mokly-sidecar-recipes.md#reuse-and-identity)
 invalidate its reuse.
 Linux renews a registration after its directory is replaced. Vanished directories
 are skipped. A new matching file in a watched directory causes one rebuild.

@@ -55,7 +55,7 @@ export class PackageFolderLookups {
   constructor(
     private readonly paths: ModulePaths,
     private readonly configuration: string,
-    cachedScope: (directory: string) => PathSettings | undefined,
+    cachedScope: (directory: string) => PathSettings[] | undefined,
     private readonly order: FolderOrder,
   ) {
     this.folders = new PackageFolders(
