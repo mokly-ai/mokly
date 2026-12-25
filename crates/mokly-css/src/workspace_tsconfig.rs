@@ -1,45 +1,82 @@
 //! Resolve TypeScript build and source folders in the selected package.
 
 use std::collections::BTreeMap;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::slice;
 
 use jsonc_parser::{ParseOptions, parse_to_serde_value};
 use mokly_source_interface::tree::SourceTree;
 use serde_json::Value;
 
-use crate::workspace_sources::regular_file;
+use crate::resolution::Resolution;
+use crate::workspace_extends;
+use crate::workspace_files::{SideFiles, joined};
+use crate::workspace_sources::{regular_file, repository_path};
 
 type Settings = BTreeMap<&'static str, Option<PathBuf>>;
 
-/// Read both layout settings, including relative configuration extensions.
-pub(crate) fn folders(
+/// The references that a chain follows.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(crate) enum Follow {
+    /// Every reference that Mokly can read.
+    Shared,
+    /// Only relative files in the repository outside `node_modules`.
+    Local,
+}
+
+/// The layout folders of one package chain.
+pub(crate) struct Layout {
+    /// The build folder and its source folder, or nothing when the convention applies.
+    pub(crate) folders: Option<(PathBuf, PathBuf)>,
+    /// Whether the chain has a reference that `Follow::Local` leaves out.
+    pub(crate) shared: bool,
+}
+
+/// Read both layout settings of a package, including the configurations that it extends.
+pub(crate) fn read(
     tree: &dyn SourceTree,
     repo: &Path,
     package: &Path,
-) -> Option<(PathBuf, PathBuf)> {
+    settings: &Resolution,
+    follow: Follow,
+) -> Layout {
     let mut reader = Configurations {
-        tree,
-        repo,
+        files: SideFiles {
+            tree,
+            repo,
+            settings,
+        },
         package,
+        follow,
+        shared: false,
         seen: BTreeMap::new(),
         reading: Vec::new(),
     };
-    let mut settings = reader.read(&package.join("tsconfig.json"))?;
-    let build = settings.remove("outDir")??;
-    let source = settings.remove("rootDir")??;
-    (build.starts_with(package) && source.starts_with(package)).then_some((build, source))
+    let folders = reader.folders();
+    Layout {
+        folders,
+        shared: reader.shared,
+    }
 }
 
 struct Configurations<'a> {
-    tree: &'a dyn SourceTree,
-    repo: &'a Path,
+    files: SideFiles<'a>,
     package: &'a Path,
+    follow: Follow,
+    shared: bool,
     seen: BTreeMap<PathBuf, Settings>,
     reading: Vec<PathBuf>,
 }
 
 impl Configurations<'_> {
+    fn folders(&mut self) -> Option<(PathBuf, PathBuf)> {
+        let mut settings = self.read(&self.package.join("tsconfig.json"))?;
+        let build = settings.remove("outDir")??;
+        let source = settings.remove("rootDir")??;
+        (build.starts_with(self.package) && source.starts_with(self.package))
+            .then_some((build, source))
+    }
+
     fn read(&mut self, file: &Path) -> Option<Settings> {
         if self.reading.len() >= 32 || self.reading.iter().any(|current| current == file) {
             return None;
@@ -56,11 +93,10 @@ impl Configurations<'_> {
     }
 
     fn options(&mut self, file: &Path) -> Option<Settings> {
-        let canonical = regular_file(self.tree, self.repo, file)?;
-        let directory = canonical.parent()?;
-        let bytes = self.tree.read(&canonical).ok()?;
-        let text = str::from_utf8(&bytes).ok()?.trim_start_matches('\u{feff}');
-        let config: Value = parse_to_serde_value(text, &TSCONFIG_SYNTAX).ok()?;
+        let found = self.files.find(file)?;
+        let directory = found.directory.as_path();
+        let text = self.files.text(&found)?;
+        let config: Value = parse_to_serde_value(&text, &TSCONFIG_SYNTAX).ok()?;
         let config = config.as_object()?;
         let references = match config.get("extends") {
             None => &[],
@@ -88,13 +124,57 @@ impl Configurations<'_> {
         Some(result)
     }
 
+    /// Merge the settings of a reference, or nothing when its possible bases differ.
     fn inherited(&mut self, directory: &Path, reference: &Value) -> Option<Settings> {
-        let reference = reference.as_str().filter(|path| path.starts_with('.'))?;
-        let mut target = joined(directory, reference);
-        if regular_file(self.tree, self.repo, &target).is_none() {
-            target.as_mut_os_string().push(".json");
+        let mut bases = self.bases(directory, reference.as_str()?)?.into_iter();
+        let settings = self.read(&bases.next()?)?;
+        bases
+            .all(|base| self.read(&base).as_ref() == Some(&settings))
+            .then_some(settings)
+    }
+
+    fn bases(&mut self, directory: &Path, reference: &str) -> Option<Vec<PathBuf>> {
+        let SideFiles { tree, repo, .. } = self.files;
+        let mut file = joined(directory, reference);
+        let local = match self.follow {
+            Follow::Shared => {
+                (reference.starts_with("./") || reference.starts_with("../"))
+                    && repository_path(repo, &file)
+            }
+            Follow::Local => reference.starts_with('.') && !matches!(reference, "." | ".."),
+        };
+        if local {
+            if regular_file(tree, repo, &file).is_none() {
+                file.as_mut_os_string().push(".json");
+            }
+            return repository_path(repo, &file).then(|| vec![file]);
         }
-        self.read(&target)
+        if self.follow == Follow::Local {
+            return None;
+        }
+        self.shared = true;
+        if !workspace_extends::names_path(reference) && self.plug_and_play(directory) {
+            return None;
+        }
+        workspace_extends::bases(self.files, reference, directory)
+    }
+
+    /// A Yarn PnP registry replaces the folder lookup of packages.
+    fn plug_and_play(&self, directory: &Path) -> bool {
+        let SideFiles {
+            tree,
+            repo,
+            settings,
+        } = self.files;
+        [directory, &repo.join(&settings.config_directory)]
+            .into_iter()
+            .flat_map(Path::ancestors)
+            .filter(|folder| folder.starts_with(repo))
+            .any(|folder| {
+                [".pnp.data.json", ".pnp.cjs", ".pnp.js"]
+                    .iter()
+                    .any(|name| regular_file(tree, repo, &folder.join(name)).is_some())
+            })
     }
 
     fn folder(&self, directory: &Path, value: &str) -> PathBuf {
@@ -104,20 +184,6 @@ impl Configurations<'_> {
             joined(directory, value)
         }
     }
-}
-
-fn joined(directory: &Path, value: &str) -> PathBuf {
-    let mut path = PathBuf::new();
-    for component in directory.join(value).components() {
-        match component {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                path.pop();
-            }
-            component => path.push(component),
-        }
-    }
-    path
 }
 
 const TSCONFIG_SYNTAX: ParseOptions = ParseOptions {

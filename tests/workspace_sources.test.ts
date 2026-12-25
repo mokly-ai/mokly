@@ -15,27 +15,42 @@ test("workspace package targets follow the shared source lookup cases", () => {
     ),
   );
   assert(
-    jsonObject(data) && jsonObject(data.files) && Array.isArray(data.cases),
+    jsonObject(data) &&
+      jsonObject(data.files) &&
+      jsonObject(data.links) &&
+      Array.isArray(data.cases),
   );
   const cases: unknown[] = data.cases;
   const root = path.resolve("workspace");
   const contents = new Map(
     Object.entries(data.files).map(([file, text]) => {
       assert(typeof text === "string");
-      return [path.resolve(root, file), text];
+      return [
+        path.resolve(root, file),
+        text.replaceAll("{root}", root.replaceAll("\\", "/")),
+      ];
     }),
   );
+  const links = Object.entries(data.links).map(([link, target]) => {
+    assert(typeof target === "string");
+    return [path.resolve(root, link), path.resolve(root, target)] as const;
+  });
+  const real = (file: string) => {
+    const link = links.find(([written]) => file.startsWith(written + path.sep));
+    return link ? link[1] + file.slice(link[0].length) : file;
+  };
   const regular = (file: string) => (contents.has(file) ? file : undefined);
   const files = {
-    regular,
     candidate: regular,
+    present: (file: string) => contents.has(file),
     buildTarget: () => true,
     manifest: (file: string) => contents.get(file),
     metadata: () => {},
-    read: (file: string) => {
-      const text = contents.get(file);
-      assert(text !== undefined, file);
-      return text;
+    configuration: (file: string) => {
+      const text = contents.get(real(file));
+      return text === undefined
+        ? undefined
+        : { directory: path.dirname(real(file)), text };
     },
   };
   for (const entry of cases) {
@@ -45,17 +60,22 @@ test("workspace package targets follow the shared source lookup cases", () => {
       target,
       extensions = [],
       sourcePackages = [],
+      configurationDirectory = "",
       expected,
     } = entry;
     assert(typeof name === "string");
     assert(typeof target === "string");
+    assert(typeof configurationDirectory === "string");
     assert(Array.isArray(extensions) && extensions.every(isString));
     assert(expected === null || typeof expected === "string");
     assert(Array.isArray(sourcePackages) && sourcePackages.every(isPackageMap));
     const sources = new WorkspaceSources(
       root,
       extensions,
-      files,
+      {
+        ...files,
+        configurationDirectory: path.resolve(root, configurationDirectory),
+      },
       sourcePackages,
     );
     assert.equal(
