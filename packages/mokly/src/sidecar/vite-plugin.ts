@@ -5,10 +5,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import { cssModulePrefix } from "./css-modules.js";
 import { jsxModuleSource } from "./jsx-module-source.js";
 import type { ModulePaths } from "./module-paths.js";
-import {
-  storyBodySource,
-  transformStoryBodies,
-} from "./story-body-transform.js";
+import { transformViteSource } from "./source-transform.js";
 import { nextFontModulePrefix } from "./storybook-vite-next-fonts.js";
 import {
   authoringModuleSource,
@@ -59,6 +56,8 @@ export interface ViteInputs {
   entry: string;
   entryImports: Map<string, string>;
   files: Map<string, Uint8Array>;
+  /** The state of each file of `files` when the last compile verified its bytes. */
+  states?: Map<string, string>;
   pluginInputs: Map<string, string | null>;
   diagnostic: (line: string) => void;
   cssModules: Set<string>;
@@ -155,14 +154,8 @@ export function moklyVitePlugin(
     enforce: "pre",
     transform(code, id) {
       const { compile, paths } = current();
-      const file = viteFile(id);
-      if (
-        file &&
-        compile.storyUses &&
-        paths.repositoryOwned(file) &&
-        storyBodySource(file)
-      )
-        return transformStoryBodies(code, file, "esm");
+      return transformViteSource(code, viteId(id), paths, compile.storyUses)
+        ?.code;
     },
     async load(id) {
       const input = current();
@@ -175,7 +168,11 @@ export function moklyVitePlugin(
         return jsxModuleSource(
           paths.sourceRoot,
           params.configurationDirectory,
-          id !== viteDependencyJsx && input.compile.storyUses,
+          id === viteDependencyJsx
+            ? "package"
+            : input.compile.storyUses
+              ? "stories"
+              : "repository",
           id === viteProductionJsx ? "production" : "development",
         );
       if (id.startsWith("\0mokly-authoring:"))

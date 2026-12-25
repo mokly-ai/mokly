@@ -36,7 +36,8 @@ or read a palette yourself; a host that embeds a catalogue uses
 
 Each component is a subpath export, such as `@mokly/ui/appearance-selector`,
 and `@mokly/ui/styles.css` is the only stylesheet subpath. `@mokly/ui/palette`
-is the one subpath that is not a component. The package has no root entry.
+and `@mokly/ui/held-reveal` are the subpaths that are not a component. The
+package has no root entry.
 `styles.css` holds the rules of every component; a component's own stylesheet
 leaves out the components it renders, such as the change mark of the
 appearance selector. The viewer bundles `styles.css` into its own `shell.css`
@@ -55,7 +56,11 @@ system. Each component puts the reset class `mbk-reset`
 on every element that it renders, apart from the host slots, whose content
 stays the host's. The class gives the element border-box sizing and the
 reader's reduced motion, resets links and text blocks, and gives a focusable
-element the focus glow. No rule reaches the host page or host slot content. A
+element the focus glow. Safari exposes a list without markers as a group, so
+each list that a component draws without markers is a `PlainList`, or an
+`EvidenceList` in the comparison evidence. Both state the list role. A list
+inside a navigation landmark needs neither, because Safari keeps it a list.
+No rule reaches the host page or host slot content. A
 host that renders a component outside a viewer root puts it inside an element
 with the viewer root class, or declares the tokens itself, as `design.css` of
 the design mockups does.
@@ -362,13 +367,35 @@ body. The resting grip and
 the thin scroll thumbs of the rows and the details take the control edge,
 and the grip turns accent while hovered, focused, or dragged.
 
+`useHeldReveal` of `@mokly/ui/held-reveal` holds one request to scroll a
+scroller until the scroller has a box, because a scroll in a closed sheet or
+in a tab that is not selected moves nothing. `request` calls its `serve` at
+once where the scroller has a box, and otherwise when the scroller gets one.
+It calls it once, with the scroller, and a new request takes the place of one
+that still waits. `cancel` drops the request that waits. The Layers tree's
+marked row, the viewer's scroll of the details to Selection, and its scroll of
+the catalogue to the current row use it.
+
+```tsx
+const details = useRef<HTMLDivElement>(null);
+const held = useHeldReveal(details);
+useLayoutEffect(() => {
+  held.request((scroller) => {
+    scroller.scrollTop = 0;
+  });
+}, [held, selected]);
+```
+
 The Agent tab parts draw a host's tab that holds a branch's agent sessions,
 such as the cloud's. They take every word and every glyph as props, and every
 control that the host draws, such as a button, the message field or a failure
 frame, as a slot, so the host's own controls and icons stand in them. A glyph
 prop stands in a frame that assistive technology skips. `AgentTab` draws the
 tab's column: its `head`, which a hairline closes, a body that scrolls
-between the head and its `foot`, and `AgentTabState`, the glyph, title,
+between the head and its `foot`, and a status that only assistive technology
+reads. The status is always present, so a host that sets `status` when work
+starts has that word announced, and a host leaves it out again so that nobody
+hears it twice. The same part gives `AgentTabState`, the glyph, title,
 optional line and optional action that the body shows where it holds no log.
 `AgentSessionTabs` draws the session tab row, a navigation region named by
 `label`: one tab for each session with its glyph and title, the `current`
@@ -411,9 +438,9 @@ with no control, and whose open state the host holds in the same way;
 Markdown: headings, paragraphs, lists, quotes, code blocks, tables and rules,
 with strong, emphasised, struck and code runs and links, drawn as elements and
 never as host HTML, where only an `http`, `https` or `mailto` link opens;
-`AgentWorking`, the busy line of a running turn or of a message that waits
-for its turn, with its word as a status, which announces it once, and its
-time beside it, outside the status; `AgentTurnFoot`, a
+`AgentWorking`, the line of a running turn or of a message that waits
+for its turn, with its word and its time, which announces neither, because
+the status of `AgentTab` announces the start; `AgentTurnFoot`, a
 finished turn's time and a toggle chip for each changed file with
 `+{added} −{removed}`, or no counts for a file with neither, pressed while
 its diff shows, which asks for its file or, pressed, for none through
@@ -425,8 +452,11 @@ content in the counts' place and in
 one line, a quiet `note` in place of the lines, or a `failure` alert with the
 host's action and details; `AgentNote`, a quiet line; `AgentFailure`, a
 failed turn as an alert with the host's action and details; and
-`AgentStartSteps`, the start of a view sandbox on the stage's card with each
-step done, running or waiting. `AgentPictureView` draws the larger view of a
+`AgentStartSteps`, the start of a view sandbox on the stage's card: its title
+over a `StepList`. `StepList` draws the steps of a start in their order, each
+done, running or waiting, with the host's glyph of the state and the host's
+word for it, which only assistive technology reads, and marks the step that
+runs as the current step. `AgentPictureView` draws the larger view of a
 picture inside the host's dialog: the host's picture, named by its own text,
 on the muted surface. Under the log, `AgentNotice` draws a notice of what stops the next
 message, with its title, an optional line, the host's rows, actions and
@@ -985,6 +1015,10 @@ override the desktop layout rules.
 - [`src/reset/reset.css`](./src/reset/reset.css) — the reset class: border-box
   sizing, the reader's reduced motion, the link and text block resets, and
   the focus glow with its baseline focus rule and forced-colours outline
+- [`src/plain-list/plain-list.tsx`](./src/plain-list/plain-list.tsx) —
+  `PlainList`: a list without markers and without an indent, which keeps its
+  list role in every browser; each list gives the class of its own layout.
+  It is internal to the package
 - [`src/palette/palette.ts`](./src/palette/palette.ts) — `palettes`, the named
   palettes, with the `PaletteColors`, `PaletteFonts`, and `Palette` types;
   `canvas` is the only palette and the source of the generated stylesheets
@@ -1044,8 +1078,8 @@ override the desktop layout rules.
   `strip-scroll.ts` scrolls the strip to the selected tab and marks the edges
   that fade
 - [`src/agent-tab/agent-tab.tsx`](./src/agent-tab/agent-tab.tsx) —
-  `AgentTab` and `AgentTabState`: the Agent tab's column with its head, body
-  and foot, and the state of a body without a log
+  `AgentTab` and `AgentTabState`: the Agent tab's column with its status,
+  head, body and foot, and the state of a body without a log
 - [`src/agent-session-tabs/agent-session-tabs.tsx`](./src/agent-session-tabs/agent-session-tabs.tsx)
   — `AgentSessionTabs`: the session tab row, as buttons, links, or the
   pictures of a static depiction
@@ -1068,6 +1102,8 @@ override the desktop layout rules.
   of its lines
 - [`src/agent-start-steps/agent-start-steps.tsx`](./src/agent-start-steps/agent-start-steps.tsx)
   — `AgentStartSteps`: the start of a view sandbox and its steps
+- [`src/step-list/step-list.tsx`](./src/step-list/step-list.tsx) — `StepList`:
+  the steps of a start, which asks for a glyph and a word for each state
 - [`src/agent-notices/agent-notices.tsx`](./src/agent-notices/agent-notices.tsx)
   — `AgentNotice`, `AgentLine`, `AgentAside`, and `AgentRefusal`: the
   notice, the quiet line over the composer, the aside under the log, and the
@@ -1115,6 +1151,9 @@ override the desktop layout rules.
   of a row into the region in `layers-scroll.ts`, the separator of
   `layers-separator.tsx`, the split of `inspect-split.tsx`, and the records
   of `layers-records.ts`
+- [`src/held-reveal/held-reveal.ts`](./src/held-reveal/held-reveal.ts) —
+  `useHeldReveal`: the one request to scroll a scroller, which waits until the
+  scroller has a box
 - [`src/element-details/element-details.ts`](./src/element-details/element-details.ts)
   — `ELEMENT_DETAILS_LINES`, the internal lines that the Layers head and the
   Selection section show while the listed frame's element details load or

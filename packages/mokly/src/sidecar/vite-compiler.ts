@@ -116,7 +116,14 @@ export class ViteCompiler {
           probes,
         );
         const generation = restore(params, compiled, modules);
-        return { generation, result: bundleResult(generation) };
+        const readStates: Record<string, string> = {};
+        for (const { open } of compiledGraphs)
+          for (const [file, state] of open.input.states ?? [])
+            readStates[open.input.paths.name(file)] = state;
+        return {
+          generation,
+          result: bundleResult(generation, { readStates, reused: false }),
+        };
       });
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;

@@ -1,6 +1,6 @@
 //! Each root gets a recording tree and resolver while PostCSS keeps its attempt state.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -13,6 +13,7 @@ use mokly_css::types::{
 };
 use mokly_css::vite::{self, Transform};
 use mokly_css::watch_inputs::WatchInputs;
+use mokly_source_interface::read_states::ReadStates;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::postcss::PostCss;
@@ -22,7 +23,7 @@ use crate::stylesheet_capture::{Capture, RecordingTree};
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheet_usage::BufferedUsage;
 use crate::vite_stylesheets::ViteStylesheets;
-use crate::watch_mapping;
+use crate::watch_mapping::{self, Reads};
 
 pub(crate) struct Compilation {
     pub(crate) bundle: Bundle,
@@ -37,12 +38,22 @@ pub(crate) struct DeferredCompiler {
     pub(crate) usage: Arc<BufferedUsage>,
 }
 
-#[cfg_attr(test, unimock::unimock(api = [CompileRoot, WatchFiles, DeferRoot]))]
+#[cfg_attr(test, unimock::unimock(api = [CompileRoot, WatchFiles, WatchDirectories, DeferRoot]))]
 pub(crate) trait RootCompiler: Send + Sync {
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation>;
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
         Ok(WatchInputs {
             files: files.clone(),
+            ..WatchInputs::default()
+        })
+    }
+    /// Map the lookup directories of a stylesheet, with the file names in each.
+    fn watch_directories(
+        &self,
+        directories: BTreeMap<String, BTreeSet<String>>,
+    ) -> Result<WatchInputs> {
+        Ok(WatchInputs {
+            directories,
             ..WatchInputs::default()
         })
     }
@@ -66,6 +77,7 @@ pub(crate) struct CapturingCompiler {
     pub(crate) resolution: Resolution,
     pub(crate) postcss: Option<Arc<PostCss>>,
     pub(crate) watch_sources: Option<Arc<dyn SourceTree>>,
+    pub(crate) read_states: Option<Arc<ReadStates>>,
     pub(crate) side: SideInputs,
     /// Plain-CSS forks replace this side tree's usage without changing its snapshots.
     pub(crate) deferred_sources: Option<Arc<SideTree>>,
@@ -86,6 +98,7 @@ impl RootCompiler for CapturingCompiler {
                 resolution: self.resolution.clone(),
                 postcss: None,
                 watch_sources: self.watch_sources.clone(),
+                read_states: self.read_states.clone(),
                 side: self.side.clone(),
                 deferred_sources: None,
             }),
@@ -101,7 +114,29 @@ impl RootCompiler for CapturingCompiler {
         let Some(sources) = &self.watch_sources else {
             return Ok(WatchInputs::default());
         };
-        match watch_mapping::inputs(files, &self.root, &self.side, sources.as_ref()) {
+        let reads = self.read_states.as_deref().map(|states| Reads {
+            states,
+            consumed: None,
+            moved: Vec::new(),
+        });
+        let sources = sources.as_ref();
+        match watch_mapping::inputs(files, &self.root, &self.side, sources, reads.as_ref()) {
+            Ok(inputs) => Ok(inputs),
+            Err(source) => Err(InternalError::Provider {
+                source: Box::new(source),
+            }
+            .into()),
+        }
+    }
+
+    fn watch_directories(
+        &self,
+        directories: BTreeMap<String, BTreeSet<String>>,
+    ) -> Result<WatchInputs> {
+        let Some(sources) = &self.watch_sources else {
+            return Ok(WatchInputs::default());
+        };
+        match watch_mapping::directories(&directories, &self.root, &self.side, sources.as_ref()) {
             Ok(inputs) => Ok(inputs),
             Err(source) => Err(InternalError::Provider {
                 source: Box::new(source),
@@ -126,6 +161,13 @@ impl RootCompiler for ViteRootCompiler {
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
         self.base.watch_files(files)
+    }
+
+    fn watch_directories(
+        &self,
+        directories: BTreeMap<String, BTreeSet<String>>,
+    ) -> Result<WatchInputs> {
+        self.base.watch_directories(directories)
     }
 }
 

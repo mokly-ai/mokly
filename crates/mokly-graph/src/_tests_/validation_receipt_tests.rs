@@ -62,7 +62,7 @@ fn walk_keeps_the_returned_edge_receipt_when_its_own_read_loses_a_parse_race() {
             ReferenceIndexMock::parse_identified
                 .some_call(matching!((path, bytes, _) if *path == "static/theme.css" && *bytes == b"p{color:red}"))
                 .returns(Ok(ReferenceEdges {
-                    urls: vec![],
+                    references: vec![],
                     identity: Some([7; 32]),
                 })),
         ))),

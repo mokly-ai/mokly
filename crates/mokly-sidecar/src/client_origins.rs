@@ -62,7 +62,8 @@ impl Origins {
             epoch: 0,
             already_described: false,
             cache: None,
-            compile_count: 0,
+            read_states: reply.read_states,
+            reused: true,
         }))
     }
 

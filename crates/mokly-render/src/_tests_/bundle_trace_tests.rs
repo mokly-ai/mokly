@@ -35,12 +35,13 @@ fn params() -> Bundle {
 
 fn result(cache: CacheOutcome) -> MethodResult {
     MethodResult::Bundle(Box::new(results::Bundle {
+        read_states: None,
         plan: None,
         generation: "generation".into(),
         epoch: 7,
         already_described: false,
         cache: Some(cache),
-        compile_count: u64::from(!matches!(cache, CacheOutcome::Memory | CacheOutcome::Hit)),
+        reused: matches!(cache, CacheOutcome::Memory | CacheOutcome::Hit),
         modules: Default::default(),
         unmapped_dependency_directories: None,
         compiled: Arc::new(CompiledGeneration {

@@ -28,12 +28,13 @@ fn sharing_code_keeps_different_unmapped_directory_records() {
                     next.to_string()
                 };
                 Ok(MethodResult::Bundle(Box::new(results::Bundle {
+                    read_states: None,
                     plan: None,
                     unmapped_dependency_directories: Some(vec![id.clone()]),
                     epoch: 0,
                     already_described: false,
                     cache: None,
-                    compile_count: 1,
+                    reused: false,
                     generation: id.clone(),
                     modules: Default::default(),
 

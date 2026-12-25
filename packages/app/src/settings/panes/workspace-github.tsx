@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { githubAccountsLabel } from "../../api/labels";
 import type { Workspace } from "../../api/types";
 import { Action } from "../../components/action";
+import type { FactRow } from "../../components/fact";
 import { listInstallations } from "../../data/installations";
 import {
   useInvalidateResources,
@@ -14,27 +15,25 @@ import { useResource } from "../../data/use-resource";
 import { useShellFocus } from "../../navigation/shell-focus";
 
 /**
- * What the GitHub accounts fact reads: the names of the accounts the
- * workspace connects, a suspended one saying so, or "None". A suspension is a
- * state of an installation rather than a failure of this pane, and the
- * accounts are the GitHub accounts pane's to act on, so the fact names them
- * and nothing more; `manage` is the quiet way to that pane, for the readers
- * who can act there. Every member reads the names, because the fact follows
- * workspace-read access.
+ * The GitHub accounts fact of the Workspace pane. It reads the names of the
+ * accounts the workspace connects, a suspended one saying so, or "None". A
+ * suspension is a state of an installation rather than a failure of this pane,
+ * and the accounts are the GitHub accounts pane's to act on, so the fact names
+ * them and nothing more; `manage` is the quiet way to that pane, for the
+ * readers who can act there. Every member reads the names, because the fact
+ * follows workspace-read access.
  *
  * The names come from the installation list, a read of its own, so the fact
  * holds its place while the list loads and offers that read again if it
  * fails, without taking the rest of the pane with it. In the desktop app's
  * window, accounts are added on the web, so the list is read again when the
- * window gets focus back.
+ * window gets focus back. The row holds a control only where it draws Try
+ * again or `manage`.
  */
-export function GitHubAccountsFact({
-  workspace,
-  manage,
-}: {
-  workspace: Workspace;
-  manage?: ReactNode;
-}) {
+export function useGitHubAccountsFact(
+  workspace: Workspace,
+  manage: ReactNode,
+): FactRow {
   const scope = workspaceResourceScope(workspace.id);
   const installations = useResource(
     () => listInstallations(workspace.id),
@@ -46,8 +45,13 @@ export function GitHubAccountsFact({
   const reread = useCallback(() => invalidate([scope]), [invalidate, scope]);
   useShellFocus(reread);
   const state = installations.state;
-  return (
-    <span className="review-inline" data-testid="github-accounts-fact">
+  return [
+    "GitHub accounts",
+    <span
+      className="review-inline"
+      data-testid="github-accounts-fact"
+      key="github-accounts"
+    >
       {state.status === "loading" && (
         <>
           <span className="fo-sr-only">Loading GitHub accounts</span>
@@ -68,8 +72,9 @@ export function GitHubAccountsFact({
       )}
       {state.status === "ready" && githubAccountsLabel(state.value)}
       {manage}
-    </span>
-  );
+    </span>,
+    manage || state.status === "error" ? "control" : undefined,
+  ];
 }
 
 /**

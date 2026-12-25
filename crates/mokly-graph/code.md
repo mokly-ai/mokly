@@ -152,7 +152,9 @@ The [crate README](./README.md) describes the public entry points and usage.
   validation or with its generation.
 - [`src/reference_index.rs`](./src/reference_index.rs) defines
   `ReferenceIndex` and `MemoryReferenceIndex`, the reference edges of each
-  referenced file of one generation and its reads of the style memo.
+  referenced file of one generation and its reads of the style memo. Each
+  `ReferenceEdge` keeps the speculative mark of its element. A hint inside an
+  authored document supplies no evidence, and `Closure::hints` holds its file.
 - [`src/collection.rs`](./src/collection.rs) defines `ComparisonCollector`,
   which consumes encoded comparison inputs in route order. Its `encoder`
   method gives the encoder that the workers use, and its `remaining` method
@@ -189,7 +191,10 @@ The [crate README](./README.md) describes the public entry points and usage.
   stylesheet. `Session::resource` of [`src/evaluation.rs`](./src/evaluation.rs)
   reads this text after a render cache miss and before the stylesheet bundler.
 - [`src/source_snapshot.rs`](./src/source_snapshot.rs) defines
-  `SourceSnapshot`, the generation-scoped source reader.
+  `SourceSnapshot`, the generation-scoped source reader. Its
+  `recording` option records the state of each file in a `ReadStates` before
+  the first read. When a compiler reports only other bytes of a file than the
+  snapshot read, that record counts the file as replaced.
 - [`src/asset_delivery.rs`](./src/asset_delivery.rs) defines `AssetRead`, the
   digest-checked opaque asset stream.
 - [`src/error.rs`](./src/error.rs) defines `GraphError`, which keeps the

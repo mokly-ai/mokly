@@ -182,7 +182,7 @@ fn resolution_watch_files_map_missing_virtual_candidates_to_the_selected_root() 
         &linked,
     );
     let generation = consumer.generation(consumer.prepare().unwrap());
-    let files = generation.stylesheet_resolution_files();
+    let files = generation.stylesheet_resolution().files;
     assert!(
         files.contains("vendor/node_modules/fixture-theme/package.json"),
         "{files:?}"
@@ -200,7 +200,7 @@ fn resolution_watch_files_map_missing_virtual_candidates_to_the_selected_root() 
         BEFORE
     );
     let cached = consumer.generation(consumer.prepare().unwrap());
-    assert_eq!(cached.stylesheet_resolution_files(), files);
+    assert_eq!(cached.stylesheet_resolution().files, files);
     unlink_directory(&linked);
     link_directory(
         &consumer
@@ -211,7 +211,8 @@ fn resolution_watch_files_map_missing_virtual_candidates_to_the_selected_root() 
     assert_eq!(stylesheet(&consumer, &[]), BEFORE);
     let switched = consumer
         .generation(consumer.prepare().unwrap())
-        .stylesheet_resolution_files();
+        .stylesheet_resolution()
+        .files;
     assert!(
         switched.contains("vendor/node_modules/.store/two/fixture-theme/tokens.preferred.css"),
         "{switched:?}"
@@ -253,7 +254,7 @@ fn a_rejected_dependency_candidate_keeps_valid_css_and_its_repair_watch_path() {
             (
                 String::from_utf8(generation.resource("styles/theme.css").unwrap().unwrap())
                     .unwrap(),
-                generation.stylesheet_resolution_files(),
+                generation.stylesheet_resolution().files,
             )
         })
         .map_err(ToString::to_string);

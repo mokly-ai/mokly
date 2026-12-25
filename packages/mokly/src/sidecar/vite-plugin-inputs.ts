@@ -2,9 +2,10 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { Environment, Plugin, Rollup } from "vite";
+import type { DevEnvironment, Environment, Plugin, Rollup } from "vite";
 
 import { fileDigest, missingFile } from "./file-digests.js";
+import { LookupRecord, recordLookups } from "./resolution-lookups.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { candidateLocation } from "./vite-setup-input.js";
 import { viteFile } from "./vite-urls.js";
@@ -14,6 +15,7 @@ type Reports = Map<string, string | null>;
 interface HookReports {
   files: Reports;
   loads: Set<string>;
+  lookups: LookupRecord;
 }
 
 interface ModuleReports {
@@ -23,10 +25,10 @@ interface ModuleReports {
 }
 
 function hookReports(): HookReports {
-  return { files: new Map(), loads: new Set() };
+  return { files: new Map(), loads: new Set(), lookups: new LookupRecord() };
 }
 
-/** Retain the reports of each module while Vite can reuse its transform. */
+/** Retain the reports and lookups of each module while Vite can reuse its transform. */
 export class VitePluginReports {
   private readonly skipped = new Set<string>();
   private readonly environments = new WeakMap<
@@ -39,6 +41,13 @@ export class VitePluginReports {
     return {
       name: "mokly-resolve-reports",
       enforce: "pre",
+      configureServer: {
+        order: "pre",
+        handler: ({ environments }) => {
+          for (const environment of Object.values(environments))
+            this.keepLookups(environment);
+        },
+      },
       resolveId: {
         order: "pre",
         handler(_source, importer, options) {
@@ -58,26 +67,66 @@ export class VitePluginReports {
         order: "pre",
         handler(id) {
           const reports = reportsFor(this.environment, id);
-          const load = hookReports();
-          reports.pendingLoad = load;
-          track(this, current(), id, load);
+          track(this, current(), id, reports.pendingLoad ?? reports.load);
         },
       },
       transform: {
         order: "pre",
         handler(_code, id) {
           const reports = reportsFor(this.environment, id);
-          reports.load = reports.pendingLoad ?? hookReports();
-          delete reports.pendingLoad;
-          reports.transform = hookReports();
           track(this, current(), id, reports.transform, reports.load.files);
         },
       },
     };
   }
 
+  /**
+   * Give the lookups of every load and transform hook of a module to the
+   * record of that module, whatever method starts the lookup.
+   */
+  private keepLookups(environment: DevEnvironment): void {
+    const container = environment.pluginContainer;
+    const load = container.load.bind(container);
+    const transform = container.transform.bind(container);
+    container.load = (id) => {
+      const pending = hookReports();
+      this.module(environment, id).pendingLoad = pending;
+      return recordLookups(pending.lookups, () => load(id));
+    };
+    container.transform = (code, id, options) => {
+      const reports = this.module(environment, id);
+      reports.load = reports.pendingLoad ?? hookReports();
+      delete reports.pendingLoad;
+      reports.transform = hookReports();
+      return recordLookups(reports.transform.lookups, () =>
+        transform(code, id, options),
+      );
+    };
+  }
+
   forModule(environment: Environment, id: string): Reports {
     const collected: Reports = new Map();
+    for (const { files } of this.reachable(environment, id))
+      for (const [file, digest] of files)
+        if (!collected.has(file)) collected.set(file, digest);
+    return collected;
+  }
+
+  /** The lookups behind the transform of a module, which later requests reuse. */
+  lookups(environment: Environment, id: string): LookupRecord[] {
+    return [...this.reachable(environment, id)].map(({ lookups }) => lookups);
+  }
+
+  /** The record of the running transform, for lookups that have no hook context. */
+  transformLookups(environment: Environment, id: string): LookupRecord {
+    return this.module(environment, id).transform.lookups;
+  }
+
+  /** The hooks of a module and of each module that its hooks loaded. */
+  private *reachable(
+    environment: Environment,
+    id: string,
+  ): Generator<HookReports> {
     const modules = this.environments.get(environment);
     const reachable = new Set([id]);
     for (const module of reachable) {
@@ -89,12 +138,10 @@ export class VitePluginReports {
         reports.pendingLoad,
       ]) {
         if (!hook) continue;
-        for (const [file, digest] of hook.files)
-          if (!collected.has(file)) collected.set(file, digest);
+        yield hook;
         for (const loaded of hook.loads) reachable.add(loaded);
       }
     }
-    return collected;
   }
 
   private trackResolve(
@@ -130,7 +177,7 @@ export class VitePluginReports {
     context: Rollup.PluginContext,
     input: ViteInputs,
     id: string,
-    { files, loads }: HookReports,
+    { files, loads }: Pick<HookReports, "files" | "loads">,
     earlier?: Reports,
   ): void {
     const load = context.load.bind(context);

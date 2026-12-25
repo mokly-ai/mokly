@@ -41,7 +41,8 @@ pub struct Plan {
 impl Plan {
     /// Resolution files and direct file membership of modules and stylesheets extend exact
     /// observation only. Each input retains only its own admitting dependency folder. One
-    /// operation on a membership directory or its ancestor can replace every name in it.
+    /// operation on a membership directory or its ancestor can replace every name in it. The
+    /// first names of a directory stay, so a later listing cannot hide a change after them.
     pub fn resolution(
         &mut self,
         files: &BTreeSet<String>,
@@ -67,7 +68,8 @@ impl Plan {
             if let Some((path, root)) = admission.admit(directory) {
                 self.strengthen(path.ancestors(), Action::Rebuild);
                 self.resolution_directories
-                    .insert(path.clone(), names.clone());
+                    .entry(path.clone())
+                    .or_insert_with(|| names.clone());
                 self.dependency_roots.extend(root.map(|root| (path, root)));
             }
         }

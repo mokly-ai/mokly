@@ -7,10 +7,12 @@ use mokly_source_interface::error;
 
 use crate::bundle::BundleState;
 use crate::error::{InternalError, Result};
+use crate::input_stamp::InputStamp;
 use crate::listed_projections::ListedProjections;
+use crate::physical_inputs;
 use crate::runtime::Runtime;
 use crate::side::{SideInputs, dependency_roots};
-use crate::watch_mapping;
+use crate::watch_mapping::{self, Reads};
 
 /// Resolution files, consumed-module directories, and the dependency folder of each.
 pub(crate) struct BundleWatch {
@@ -22,10 +24,12 @@ pub(crate) struct BundleWatch {
 }
 
 /// Map the recorded names for this delivery. A runtime without watch mapping keeps them.
+/// `read_states` holds the states that the sidecar gave with the bundle.
 pub(crate) fn inputs(
     runtime: &Runtime,
     side: &SideInputs,
     bundle: &BundleState,
+    read_states: Option<&BTreeMap<String, String>>,
 ) -> Result<BundleWatch> {
     let files = files(bundle);
     let directories = directories(bundle);
@@ -37,7 +41,22 @@ pub(crate) fn inputs(
             targets: BTreeMap::new(),
         });
     }
-    match mapped(runtime, side, &bundle.repository, &files, &directories) {
+    let reads = runtime.read_states.as_deref().map(|states| Reads {
+        states,
+        consumed: read_states,
+        moved: physical_inputs::moved_links(
+            &bundle.reuse_evidence,
+            runtime.physical_inputs.as_ref(),
+        ),
+    });
+    match mapped(
+        runtime,
+        side,
+        &bundle.repository,
+        &files,
+        &directories,
+        reads.as_ref(),
+    ) {
         Ok(watch) => Ok(watch),
         Err(source) => Err(InternalError::Source { source }.into()),
     }
@@ -49,16 +68,18 @@ fn mapped(
     repository: &Path,
     files: &BTreeSet<String>,
     directories: &BTreeMap<String, BTreeSet<String>>,
+    reads: Option<&Reads<'_>>,
 ) -> error::Result<BundleWatch> {
     let bounds = [repository.into()]
         .into_iter()
         .chain(dependency_roots(side));
     let sources = ListedProjections::new(runtime.inventory_tree.clone(), bounds);
-    let (mapped, mut targets) = watch_mapping::targeted(files, repository, side, &sources)?;
+    let (mapped, mut targets) = watch_mapping::targeted(files, repository, side, &sources, reads)?;
     let mut roots = mapped.dependency_roots;
     let mut physical: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (directory, names) in directories {
-        let (inputs, found) = watch_mapping::targeted([directory], repository, side, &sources)?;
+        let (inputs, found) =
+            watch_mapping::targeted([directory], repository, side, &sources, None)?;
         roots.extend(inputs.dependency_roots);
         targets.extend(found);
         for path in inputs.files {
@@ -94,19 +115,24 @@ fn files(bundle: &BundleState) -> BTreeSet<String> {
 }
 
 fn directories(bundle: &BundleState) -> BTreeMap<String, BTreeSet<String>> {
-    bundle
-        .stamp
-        .memberships
-        .iter()
-        .filter_map(|(path, names)| {
-            let names = names
-                .iter()
-                .flatten()
-                .map(|name| name.to_string_lossy().into_owned())
-                .collect();
-            Some((logical(path, &bundle.repository)?, names))
-        })
-        .collect()
+    bundle.stamp.directory_names(&bundle.repository)
+}
+
+impl InputStamp {
+    /// The logical name of each membership directory, with its recorded file names.
+    pub(crate) fn directory_names(&self, repository: &Path) -> BTreeMap<String, BTreeSet<String>> {
+        self.memberships
+            .iter()
+            .filter_map(|(path, names)| {
+                let names = names
+                    .iter()
+                    .flatten()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .collect();
+                Some((logical(path, repository)?, names))
+            })
+            .collect()
+    }
 }
 
 fn logical(path: &Path, repository: &Path) -> Option<String> {
