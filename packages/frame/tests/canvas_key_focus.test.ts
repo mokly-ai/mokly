@@ -104,6 +104,44 @@ test("Escape and the search keys reach the shell, and only the search keys lose 
   }
 });
 
+test("a held key is reported again and keeps its default action", (t) => {
+  const { runtime, key, events } = canvasInputFixture(t);
+  runtime.__canvasKeys(["Ctrl+f", "F6", "n"]);
+  runtime.__subscribe(["canvas-key"]);
+  for (const [input, report] of [
+    [
+      { key: "f", code: "KeyF", ctrlKey: true },
+      { code: "KeyF", mod: "ctrl" },
+    ],
+    [{ key: "F6", code: "F6" }, { code: "F6" }],
+    [{ key: "n", code: "KeyN" }, { code: "KeyN" }],
+  ] as const) {
+    assert.equal(key(input), true, input.key);
+    assert.equal(key({ ...input, repeat: true }), false, input.key);
+    assert.deepEqual(events.splice(0), [
+      keyReport(input.key, report),
+      keyReport(input.key, { ...report, repeat: true }),
+    ]);
+  }
+});
+
+test("each accepted name of a zoom key is reported before the document's own handling", (t) => {
+  const { runtime, button, key, events } = canvasInputFixture(t);
+  runtime.__subscribe(["canvas-key"]);
+  const plus = { key: "+", code: "Equal", shiftKey: true };
+  const report = keyReport("+", { code: "Equal", shift: true });
+  for (const name of ["+", "Shift++"]) {
+    runtime.__canvasKeys([name]);
+    assert.equal(key(plus, button), false, name);
+    assert.deepEqual(events.splice(0), [report], name);
+    button.addEventListener("keydown", (event) => event.preventDefault(), {
+      once: true,
+    });
+    assert.equal(key(plus, button), true, name);
+    assert.deepEqual(events.splice(0), [report], name);
+  }
+});
+
 test("Escape stays the document's own when its listener or a pick handles it", (t) => {
   const { runtime, button, key, events } = canvasInputFixture(t);
   runtime.__subscribe(["canvas-key", "pick-end"]);
