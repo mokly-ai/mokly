@@ -5,6 +5,10 @@ import type { BuildOptions } from "esbuild";
 
 import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
+import {
+  packageExportTarget,
+  type PackageSelection,
+} from "./package-export-target.js";
 import { PackageJson, parsePackageJson } from "./package-json.js";
 import { ancestorNodeModules, nearestPackage } from "./package-lookup.js";
 import { packageMapTargets, packageTarget } from "./package-map.js";
@@ -135,18 +139,18 @@ export function workspaceRequest(pkg: WorkspacePackage): string {
   return pkg.name + pkg.subpath.slice(1);
 }
 
-/** A failed native lookup can recover when all declared targets agree. */
+/** A failed native lookup can recover the source of the target that it selects. */
 export function workspaceImport(
   paths: ModulePaths,
   pkg: WorkspacePackage,
   name: string,
-  mainFields: readonly string[],
+  selection: PackageSelection,
 ): WorkspaceImport | undefined {
-  const { root, manifest, subpath } = pkg;
+  const { root } = pkg;
   try {
     let source: string | undefined;
     const targets: string[] = [];
-    for (const target of buildTargets(manifest, root, subpath, mainFields)) {
+    for (const target of selectedTargets(pkg, selection)) {
       if (/\.d\.[cm]?ts$/.test(target)) continue;
       if (
         !inside(root, target) ||
@@ -179,7 +183,7 @@ export function workspaceTarget(
   const original = paths.location(real).file;
   try {
     const targets = [
-      ...new Set(buildTargets(pkg.manifest, nativeRoot, pkg.subpath, [])),
+      ...new Set(exportTargets(pkg.manifest, nativeRoot, pkg.subpath)),
     ].filter((target) => inside(nativeRoot, target));
     // The ordinary layout and folder rules record same-side canonical selections.
     if (
@@ -246,22 +250,33 @@ function existingPath(file: string): string | undefined {
   }
 }
 
-function* buildTargets(
+/** The active export, or each declared main field of a package without `exports`. */
+function selectedTargets(
+  { root, manifest, subpath }: WorkspacePackage,
+  { mainFields, conditions }: PackageSelection,
+): string[] {
+  const exports = manifest.values("exports")[0] ?? undefined;
+  if (exports !== undefined) {
+    const target = packageExportTarget(root, exports, subpath, conditions);
+    return target === undefined ? [] : [target];
+  }
+  if (subpath !== ".") return [];
+  return mainFields.flatMap((field) => {
+    const [target] = manifest.values(field);
+    return typeof target === "string" && target
+      ? [path.resolve(root, target)]
+      : [];
+  });
+}
+
+/** Every declared target of the matched export key, also under inactive conditions. */
+function* exportTargets(
   manifest: PackageJson,
   pkg: string,
   subpath: string,
-  mainFields: readonly string[],
 ): Generator<string> {
   const [exports] = manifest.values("exports");
-  if (exports === undefined) {
-    if (subpath === ".")
-      for (const field of mainFields) {
-        const [target] = manifest.values(field);
-        if (typeof target === "string" && target)
-          yield path.resolve(pkg, target);
-      }
-    return;
-  }
+  if (exports === undefined) return;
   const keys =
     exports instanceof PackageJson ? exports.entries.map(([key]) => key) : [];
   if (keys.some((key) => key.startsWith("."))) {

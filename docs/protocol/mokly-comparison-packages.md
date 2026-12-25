@@ -61,13 +61,22 @@ includes local stylesheets named in the configuration.
    target below a subfolder of the package root. An entry of `false`
    suppresses the hint when lookup reaches it.
 
-When lookup for a bundled JavaScript import fails, Mokly tries each target
-of the matched export key. For a package without `exports`, it tries the
-declared main fields for an import of the package root. It skips TypeScript
-declaration targets. The lookup succeeds when the layout order maps all
-remaining targets to the same source file. Otherwise Mokly keeps the native
-error. For requires loaded by Node, a native lookup invokes this recovery
-only after `MODULE_NOT_FOUND`.
+When lookup for a bundled JavaScript import fails, Mokly recovers the source
+of the one export target that esbuild selects. The target follows the order of
+the matched export key under the active conditions: `default`, `node`, `import`
+or `require` for the kind of the import, and the configured
+[conditions](./mokly-configuration-module-resolution.md#conditions), or
+`module` when that field is omitted. An active target that is `null` or invalid
+ends the walk, and an array skips such an entry. For a package without
+`exports`, Mokly tries the declared main fields for an import of the package
+root, and the layout order must map all of them to the same source file. Mokly
+never recovers a TypeScript declaration target. Without a source file, it keeps
+the native error. For a require that Node loads, the recovery starts only after
+`MODULE_NOT_FOUND` and uses the conditions of Node's `require` instead.
+
+Decision: the recovery reads only the active target, so it loads no source that
+the package blocks for the import. Rejected: all declared targets must agree,
+because an inactive target, such as `types`, then stops a valid import.
 
 Under the [Vite adapter](./mokly-vite-adapter.md#replaced-settings), the
 project's Vite setup does the lookup. When the setup, or Mokly's bundle of
