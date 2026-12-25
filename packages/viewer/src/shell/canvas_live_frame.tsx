@@ -14,7 +14,13 @@
  * button that selects it.
  */
 
-import { useContext, useEffect, useRef, type ReactNode } from "react";
+import {
+  useContext,
+  useEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { CanvasFrame } from "@mokly/ui/canvas-frame";
 import { PreviewIframe } from "@mokly/ui/preview-frame";
@@ -22,6 +28,7 @@ import { PreviewIframe } from "@mokly/ui/preview-frame";
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
 import { useFrameAway } from "./canvas_frame_shown.js";
 import {
+  componentFrameSize,
   measuredFrameSize,
   type CanvasFrameSize,
 } from "./canvas_frame_size.js";
@@ -64,6 +71,7 @@ function frameSources(
 function useSizeListener(
   key: string,
   away: boolean,
+  measured: RefObject<boolean>,
   onSize: ((key: string, size: CanvasFrameSize) => void) | undefined,
 ): FrameReadyListener | undefined {
   const waiting = useRef<() => void>(undefined);
@@ -88,12 +96,34 @@ function useSizeListener(
       void measuredFrameSize(mounted).then((size) => {
         if (signal.aborted) return;
         if (latest.current.away) waiting.current = measure;
-        else latest.current.onSize?.(key, size);
+        else {
+          measured.current = true;
+          latest.current.onSize?.(key, size);
+        }
       });
     };
     waiting.current = latest.current.away ? measure : undefined;
     if (!latest.current.away) measure();
   };
+}
+
+/**
+ * Report the size of a component frame whose first load fails, which nothing
+ * measures: it keeps the size that it holds, so what waits for the frame's
+ * size goes on. A measured frame keeps its measured size.
+ */
+function useFailedSize(
+  key: string,
+  failed: boolean,
+  measured: RefObject<boolean>,
+  onSize: ((key: string, size: CanvasFrameSize) => void) | undefined,
+): void {
+  const report = useRef(onSize);
+  report.current = onSize;
+  useEffect(() => {
+    if (failed && !measured.current)
+      report.current?.(key, componentFrameSize());
+  }, [failed, key, measured]);
 }
 
 export function CanvasLiveFrame({
@@ -121,10 +151,13 @@ export function CanvasLiveFrame({
   const away = useFrameAway(plan);
   const { entry, scheme, viewport } = plan;
   // A screen's frames keep the size of their viewport.
+  const report = plan.kind === "component" ? onSize : undefined;
+  const measured = useRef(false);
   const onReady = useSizeListener(
     plan.key,
     away !== undefined,
-    plan.kind === "component" ? onSize : undefined,
+    measured,
+    report,
   );
   const frame = useViewFrame({
     away,
@@ -140,6 +173,8 @@ export function CanvasLiveFrame({
     view: plan.view,
     viewport,
   });
+  const failed = frame.status === "error" || frame.status === "outdated";
+  useFailedSize(plan.key, failed, measured, report);
   const retry = useHeldFrameRetry(frame);
   // The shell root keeps the selected frame's label for the sheet pan.
   const selectedLabel = useShellRoot()?.elements.selectedFrameLabel;

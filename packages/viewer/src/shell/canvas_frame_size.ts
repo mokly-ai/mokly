@@ -57,7 +57,10 @@ export function nominalFrameSize(
   return (plan && measured[plan.key]) ?? componentFrameSize();
 }
 
-/** Whether a frame holds its nominal size, which a component's load measures. */
+/**
+ * Whether a frame holds its nominal size, which a component's load measures,
+ * or which its failed first load leaves as it is.
+ */
 export function frameSized(
   plan: Pick<CanvasFramePlan, "key" | "kind"> | undefined,
   measured: MeasuredFrameSizes,

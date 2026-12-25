@@ -128,6 +128,38 @@ test("a component frame keeps the desktop size when its document has no measurem
   }
 });
 
+test("a component frame whose first load fails reports the size that it keeps, and a later load its measured size", async (t) => {
+  registerDom(t);
+  const [light, dark] = canvasPlans("components/action");
+  assert.ok(light && dark?.preview);
+  const { adapter } = fakeAdapter(async () => BUTTON);
+  let fails = true;
+  const sizes: [string, CanvasFrameSize][] = [];
+  const frame = mountFrame(
+    {
+      mount: (...load) =>
+        fails ? Promise.reject(new Error("load")) : adapter.mount(...load),
+    },
+    light,
+    sizes,
+  );
+  try {
+    await act(flush);
+    assert.deepEqual(sizes, [[light.key, DESKTOP_FRAME_SIZE]]);
+    fails = false;
+    frame.rerender({ ...light, preview: dark.preview });
+    await act(flush);
+    assert.deepEqual(sizes.slice(1), [[light.key, BUTTON_FRAME]]);
+    // A measured frame whose next load fails keeps its measured size.
+    fails = true;
+    frame.rerender(light);
+    await act(flush);
+    assert.equal(sizes.length, 2);
+  } finally {
+    frame.unmount();
+  }
+});
+
 test("a measurement that ends after the frame loads another document is dropped", async (t) => {
   registerDom(t);
   const [light, dark] = canvasPlans("components/action");
