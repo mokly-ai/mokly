@@ -6,7 +6,6 @@ use std::ops::Range;
 
 use cssparser::Token;
 
-use crate::token_grammar::custom_property;
 use crate::token_tree::{Node, Tokens};
 
 /// Names read by a declaration list and the aliases that read each name.
@@ -31,7 +30,9 @@ impl DeclarationReaders {
                     self.declaration(&tokens, start..index);
                     start = remaining.start;
                 }
-                Token::CurlyBracketBlock if !custom_property(&tokens, start..index) => {
+                Token::CurlyBracketBlock
+                    if !header(&tokens, &mut (start..index)).is_some_and(custom_name) =>
+                {
                     start = remaining.start;
                 }
                 _ => {}
@@ -40,21 +41,27 @@ impl DeclarationReaders {
         self.declaration(&tokens, start..remaining.end);
     }
 
-    /// Keep the names of a declaration unless CSS drops it.
+    /// Keep the names of a declaration unless CSS drops it. A `var()` call with no
+    /// first argument can make an `if()` test false and leave the declaration valid.
     fn declaration(&mut self, tokens: &Tokens<'_>, mut range: Range<usize>) {
         let Some(property) = header(tokens, &mut range) else {
             return;
         };
         let mut names = BTreeSet::new();
         let mut unreadable = false;
+        let mut conditional_end = range.start;
         for index in range {
+            if matches!(&tokens.nodes[index].token, Token::Function(name) if name.eq_ignore_ascii_case("if"))
+            {
+                conditional_end = conditional_end.max(tokens.children(index).end);
+            }
             match var_name(tokens, index) {
-                Some(VarName::Missing) => return,
+                Some(VarName::Missing) if index >= conditional_end => return,
                 Some(VarName::Unreadable) => unreadable = true,
                 Some(VarName::Name(name)) => {
                     names.insert(name.to_owned());
                 }
-                Some(VarName::Invalid) | None => {}
+                Some(VarName::Missing | VarName::Invalid) | None => {}
             }
         }
         self.unreadable |= unreadable;
