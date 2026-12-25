@@ -64,10 +64,14 @@ export function TargetStage(props: {
           fragment={props.fragment}
         />
       ) : current.kind === "page" || current.kind === "document" ? (
+        // Another page or document mounts its own reading stage, so the
+        // earlier page never shows under the new title. A fragment or a
+        // scheme of the same entry keeps it.
         <CanvasReadingStage
           catalogue={props.catalogue}
           entry={current}
           fragment={props.fragment}
+          key={current.path}
         />
       ) : null}
     </RetryContent>

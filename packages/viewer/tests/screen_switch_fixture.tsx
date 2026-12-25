@@ -115,7 +115,9 @@ function heldAnimationFrames(t: TestContext) {
  * window's animation frames until `frame()` runs them. `onCommit` hears each
  * commit of the shell, before its effects run. `staticCatalogue` gives the
  * catalogue a deployment that the shell checks, as a static catalogue does,
- * and the test answers each check through `source`.
+ * and the test answers each check through `source`. `withheld` names the
+ * entries whose details the shell does not hold, so a page change to one of
+ * them loads its detail.
  */
 export async function renderSwitchShell(
   t: TestContext,
@@ -127,6 +129,7 @@ export async function renderSwitchShell(
     onCommit,
     path = HOME,
     staticCatalogue = false,
+    withheld = [],
   }: {
     adapter?: FrameAdapter;
     animationFrames?: boolean;
@@ -135,6 +138,7 @@ export async function renderSwitchShell(
     onCommit?: () => void;
     path?: string;
     staticCatalogue?: boolean;
+    withheld?: readonly string[];
   } = {},
 ) {
   registerShellDocument(t, `/view/${path}/?viewport=desktop`);
@@ -149,7 +153,7 @@ export async function renderSwitchShell(
     : new FakeDataSource(true);
   const { view, mounts } = await renderPublicationShell(
     index,
-    switchDetails(),
+    switchDetails().filter(([request]) => !withheld.includes(request.path)),
     [],
     source,
     adapter,

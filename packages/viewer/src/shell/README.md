@@ -809,7 +809,10 @@ comparison: the frame cancels it, and it stops a plain wheel on its window, so
 `comparison_layer_listeners.ts` never acts on it.
 `canvas_reading.tsx` shows a page or a Markdown document as one reading frame,
 named by its source file, through the mount hook of `document_stage_frame.tsx`.
-A Markdown document without a dark render keeps its light document under
+`stages.tsx` keys the reading stage by its entry, so another page or document
+mounts a new stage with a new element, and the earlier page never shows under
+the new title. A fragment or a scheme of the same entry keeps the stage and
+its element. A Markdown document without a dark render keeps its light document under
 Dark, and while the catalogue has a dark axis its reading frame's label adds
 `Light only` after the file name. Its canvas is `fixed`: it binds no canvas
 keys, registers no canvas for the dock's Fit, and treats its frame as active.

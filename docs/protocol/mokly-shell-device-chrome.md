@@ -67,9 +67,9 @@ side by side, at one zoom.
   picture, takes no input or focus, and is hidden from assistive technology.
   A frame matches the previous screen's frame of its viewport and scheme.
   Every other frame starts empty, as at a first page load or a switch to or
-  from a component, a use case or a document. A second switch before the new
-  page paints drops that page, and a failed page drops the picture and shows
-  its error. The old page's highlights, markers and selection clear at once.
+  from a component, a use case, a page or a document. A second switch before
+  the new page paints drops that page. A failed page shows its error, with no
+  picture. The old page's highlights, markers and selection clear at once.
 - **Late frame** — a canvas frame is late when its page is not ready one second
   after the switch, or after a later load of it starts. A wait before the load,
   such as a deployment check, counts. A late frame dims the page that it shows,
