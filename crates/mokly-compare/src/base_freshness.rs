@@ -1,6 +1,7 @@
 //! Preparation evidence and cheap checks for one provider-owned historical base.
 
 use std::collections::BTreeMap;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -10,6 +11,7 @@ use mokly_git::identity::RepoPath;
 use mokly_git::source_key::CheckoutIdentity;
 use mokly_git::tree::Limits;
 use mokly_graph::types::RenderGeneration;
+use mokly_model::material::digest;
 
 use crate::base_selection::PinnedBase;
 use crate::base_vite_env::ViteEnvInputs;
@@ -31,6 +33,37 @@ pub struct DependencySelection {
     pub unmapped: Vec<String>,
 }
 
+/// Repository files of the installation that the base read through a link of it.
+#[derive(Clone, Debug, Default)]
+pub struct LinkedReads {
+    /// Each path of a read, with the digest of its bytes. None marks reads that disagreed.
+    pub files: BTreeMap<PathBuf, Option<String>>,
+}
+
+impl LinkedReads {
+    /// Record one read of a file.
+    pub fn insert(&mut self, file: &Path, digest: &str) {
+        self.files
+            .entry(file.into())
+            .and_modify(|prior| {
+                if prior.as_deref() != Some(digest) {
+                    *prior = None;
+                }
+            })
+            .or_insert_with(|| Some(digest.into()));
+    }
+
+    /// Whether each path still gives the bytes that the base read. Plain reads keep an edit
+    /// fast: a torn read differs, which only prepares the base again.
+    fn current(&self) -> bool {
+        self.files.iter().all(|(file, expected)| {
+            expected.is_some()
+                && fs::metadata(file).is_ok_and(|metadata| metadata.is_file())
+                && fs::read(file).is_ok_and(|bytes| Some(digest(&bytes)) == *expected)
+        })
+    }
+}
+
 /// Evidence sampled while the base prepares, never replaced at keep.
 #[derive(Clone, Debug)]
 pub struct PreparationInputs {
@@ -44,6 +77,8 @@ pub struct PreparationInputs {
     pub installed_modules: BTreeMap<String, Option<String>>,
     /// Working dotenv files used by a Vite base.
     pub vite_env: Option<ViteEnvInputs>,
+    /// Working repository files that the PostCSS modules of the base read through a link.
+    pub linked_reads: LinkedReads,
 }
 
 /// Current classification inputs supplied without preparing the base again.
@@ -131,6 +166,7 @@ impl Freshness for FreshnessChecks {
             installations,
             installed_modules,
             vite_env: None,
+            linked_reads: LinkedReads::default(),
         }))
     }
 
@@ -170,6 +206,9 @@ impl Freshness for FreshnessChecks {
             if self.installs.read(root)?.as_ref() != Some(previous) {
                 return Ok(false);
             }
+        }
+        if !inputs.linked_reads.current() {
+            return Ok(false);
         }
         if inputs.installed_modules.is_empty() {
             return Ok(true);

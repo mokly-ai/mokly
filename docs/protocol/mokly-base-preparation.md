@@ -157,6 +157,9 @@ base:
   A tier-2 base reads its own install.
 - For such a base, each installed module that the base bundle and the head
   bundle both read has the same digest on both sides.
+- Each repository file that a PostCSS configuration of such a base read
+  through a link of the install, such as a workspace package, still has the
+  same bytes at the path of the read.
 - Under the Vite adapter, each
   [working-tree env file](./mokly-vite-adapter-inputs.md#the-base-side) that
   the base setup reads is unchanged, present or absent. The working index
@@ -170,6 +173,7 @@ base. The checks do not see these changes:
 
 - A change to a package stylesheet, an asset, or another installed file that
   only the base reads, while the install record and the entry list stay equal.
+  A linked repository file that a PostCSS configuration read is no such file.
 - A Bun install, or a hand edit inside `node_modules`, while the entry lists
   stay equal and the current head bundle shows no change in a module that
   both bundles read.
@@ -183,8 +187,10 @@ the kept base.
 Decision: compare the installed-module digests of the two bundles, with the
 install records and the entry lists. Rejected: the input stamps of the base
 runtime, and a new digest of each installed file that the base read, because
-nobody measured their cost and the stamps still miss inputs. Decision:
-compare the checkout settings before each reuse. Rejected: keep the settings
+nobody measured their cost and the stamps still miss inputs. Decision: read
+each linked repository file of a PostCSS configuration again, because people
+edit these files while Serve runs. A read costs less than 0.05 ms for each small
+file. Decision: compare the checkout settings before each reuse. Rejected: keep the settings
 of the preparation, because a fresh preparation reads with the current
 settings.
 

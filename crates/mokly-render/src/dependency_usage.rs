@@ -1,9 +1,11 @@
 //! Retain only ancestor dependency directories that the current render actually reads.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use std::sync::Mutex;
 
 use mokly_compare::ancestor_roots::dependency_directory;
+use mokly_compare::base_freshness::LinkedReads;
 
 /// Observed dependency reads used when selecting a historical installation.
 #[cfg_attr(test, unimock::unimock(api = DependencyUsageMock))]
@@ -16,12 +18,17 @@ pub trait DependencyUsage: Send + Sync {
     fn unmapped_directories(&self) -> Vec<String>;
     /// Repository-relative node_modules directories used by the current side.
     fn directories(&self) -> Vec<String>;
+    /// Record a repository file of the installation that the base read through a link of it.
+    fn linked_read(&self, file: &Path, digest: &str);
+    /// The files of [`DependencyUsage::linked_read`] with the bytes that the base read.
+    fn linked_reads(&self) -> LinkedReads;
 }
 
 #[derive(Default)]
 pub(crate) struct UsedDependencies {
     mapped: Mutex<BTreeSet<String>>,
     unmapped: Mutex<BTreeSet<String>>,
+    linked: Mutex<LinkedReads>,
 }
 impl DependencyUsage for UsedDependencies {
     fn record(&self, aliases: &BTreeMap<String, String>, path: &str) {
@@ -77,6 +84,18 @@ impl DependencyUsage for UsedDependencies {
             .iter()
             .cloned()
             .collect()
+    }
+    fn linked_read(&self, file: &Path, digest: &str) {
+        self.linked
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .insert(file, digest);
+    }
+    fn linked_reads(&self) -> LinkedReads {
+        self.linked
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .clone()
     }
 }
 

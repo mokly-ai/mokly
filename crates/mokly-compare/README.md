@@ -448,11 +448,17 @@ base reads its own install, so it passes no working roots. `record` returns
 `None` when a file has a `filter` attribute or the install state of a root is
 not available.
 
+The provider adds what only its side trees know: the `ViteEnvInputs` of a Vite
+base, and the `LinkedReads`. `LinkedReads` holds each repository file that a
+PostCSS configuration of the base read through a link of the install, at the
+path of the read, with the digest of its bytes. `current` reads these files
+again with plain reads, which cost less than `SourceTree` reads.
+
 A provider must not keep a base without evidence. `PreparedBase` and
 `KeptBase` carry the evidence of the preparation unchanged.
 `Freshness::current` says whether that evidence still holds for the current
 checkout identity, dependency directories, working inputs, install records,
-and head bundle. The
+linked reads, and head bundle. The
 [freshness checks rule](../../docs/protocol/mokly-base-preparation.md#freshness-checks)
 owns what the checks cover and what they miss.
 
@@ -647,7 +653,7 @@ dependencies, and no test uses the internet.
   classification's access to it with its own cancellation, and the
   release-only capability that frees that exact base.
 - [`src/base_freshness.rs`](./src/base_freshness.rs) defines `Freshness`,
-  `FreshnessChecks`, `PreparationInputs`, `DependencySelection`,
+  `FreshnessChecks`, `PreparationInputs`, `LinkedReads`, `DependencySelection`,
   `FreshnessRequest`, and `InstallInputs`: the evidence of one preparation and
   the check that says whether a kept base is still current.
 - [`src/base_vite_env.rs`](./src/base_vite_env.rs) supplies the pinned link

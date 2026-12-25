@@ -38,7 +38,10 @@ impl SideTree {
             let mut pinned = BTreeSet::new();
             for baseline in baselines {
                 match self.installed_witness(baseline, &physical) {
-                    Some(file) => self.dependencies.observe_input(file, baseline)?,
+                    Some(file) => {
+                        self.linked_read(file, baseline);
+                        self.dependencies.observe_input(file, baseline)?;
+                    }
                     None => {
                         pinned.insert(baseline.clone());
                     }
@@ -69,7 +72,19 @@ impl SideTree {
             }
             return Ok(());
         }
+        if self.linked(path).is_some() {
+            for baseline in baselines {
+                self.linked_read(&physical, baseline);
+            }
+        }
         tree.observe_inputs(&physical, baselines)
+    }
+
+    /// Serve reads such a file again before it reuses a kept base.
+    fn linked_read(&self, file: &Path, baseline: &ReadBaseline) {
+        if let Some(digest) = baseline.whole_digest() {
+            self.usage.linked_read(file, digest);
+        }
     }
 
     /// The path at which the base read a repository file of the installation.
