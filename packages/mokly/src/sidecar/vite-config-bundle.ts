@@ -59,11 +59,12 @@ export async function bundleViteConfig(
   });
   lookup.bind(vite, environment);
   await environment.init();
+  // The check after the load finds an edit between this record and the format read.
+  record.folderSettings(path.dirname(file));
   const format = (await externalType(file)) === "module" ? "esm" : "cjs";
   const runtime = new URL("./vite-config-context.js", import.meta.url).href;
   const optionalApi = fileURLToPath(new URL("../vite.js", import.meta.url));
   const probes = new ConfigImportProbes(record, lookup.paths);
-  record.folderSettings(path.dirname(file));
   let compiled;
   try {
     compiled = await build({
@@ -106,6 +107,12 @@ export async function bundleViteConfig(
                 return { path: args.path, external: true };
               if (pathImport(args.path))
                 probes.relative(args.path, args.resolveDir);
+              if (args.path.startsWith("#"))
+                probes.packageImport(
+                  args.path,
+                  args.resolveDir,
+                  args.kind.startsWith("require") ? "require" : "import",
+                );
               const native =
                 format === "cjs" &&
                 args.kind !== "dynamic-import" &&

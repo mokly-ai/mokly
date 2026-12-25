@@ -108,7 +108,7 @@ const resolveConfigModule: ResolveHookSync = (
       scope.lookup.paths,
       specifier,
       context.parentURL,
-      Array.from(context.conditions).includes("require"),
+      new Set(context.conditions),
     );
   if (
     !scope ||

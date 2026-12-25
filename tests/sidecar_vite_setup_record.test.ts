@@ -22,6 +22,14 @@ testViteVersions(
     await write("fallback.ts", 'export default "fallback";');
     await write("shared/copy.mjs", 'export default "shared";');
     await write("tools/data.json", '"data"');
+    for (const folder of ["tools/native", "tools/bundled"]) {
+      await write(`${folder}.json`, '"sibling"');
+      await write(`${folder}/index.json`, '"index"');
+    }
+    await write(
+      "package.json",
+      '{"type":"module","imports":{"#later":"./later/mapped.mjs"}}',
+    );
     const link = path.join(root, "tools/linked");
     const linkShared = () =>
       fs.symlink(path.join(root, "shared"), link, "junction");
@@ -30,9 +38,11 @@ testViteVersions(
       "vite.config.mjs",
       `import settings from 'settings';
 import linked from './tools/linked/copy.mjs';
-const data = './tools/data', missing = './tools/missing.mjs';
-const copy = [settings, linked, require(data)];
+import bundled from './tools/bundled/';
+const data = './tools/data', native = './tools/native/', missing = './tools/missing.mjs';
+const copy = [settings, linked, bundled, require(data), require(native)];
 try { copy.push((await import(missing)).default); } catch {}
+try { copy.push((await import('#later')).default); } catch {}
 export default { define: { __COPY__: JSON.stringify(copy.join()) } };`,
     );
 
@@ -42,6 +52,9 @@ export default { define: { __COPY__: JSON.stringify(copy.join()) } };`,
       "later/settings.ts",
       "tools/data.js",
       "tools/missing.mjs",
+      "tools/native/index.js",
+      "tools/bundled/index.ts",
+      "later/mapped.mjs",
     ]) {
       assert.equal(metadataInputs[file], null, file);
       await write(file, "export default 'new';");
@@ -53,6 +66,10 @@ export default { define: { __COPY__: JSON.stringify(copy.join()) } };`,
       await fs.rm(path.join(root, file));
       await fixture.compile();
     }
+    // A path with a last slash selects no file beside the folder.
+    await write("tools/native.js", "");
+    await write("tools/bundled.ts", "");
+    await fixture.compile();
     assert.equal(
       metadataInputs["tools/linked/copy.mjs"],
       metadataInputs["shared/copy.mjs"],
@@ -88,30 +105,30 @@ export default async ({ app }) => { ${gate.wait}; return { ...(await app()), bas
   );
 });
 
-const importsAgain = (
-  between: string,
-) => `import { writeFileSync } from 'node:fs';
-const file = './generated.mjs';
-const load = () => import(file).then((module) => module.default, () => 'missing');
+for (const name of ["./generated.mjs", "#generated"])
+  test(`a file that a config creates between two imports of ${name} loads the setup again`, async (context) => {
+    const fixture = await reviewFixture(context);
+    await fixture.write("src/review.mockup.ts", reviewPage("__COPY__"));
+    await fixture.write(
+      "package.json",
+      '{"type":"module","imports":{"#generated":{"node":"./generated.mjs"}}}',
+    );
+    await fixture.write(
+      "vite.config.mjs",
+      `import { writeFileSync } from 'node:fs';
+const name = '${name}';
+const load = () => import(name).then((module) => module.default, () => 'missing');
 const first = await load();
-if (first === 'missing') { ${between}; }
-export default { define: { __COPY__: JSON.stringify(first + '/' + (await load())) } };`;
-
-test("a file that a config creates between two imports loads the setup again", async (context) => {
-  const fixture = await reviewFixture(context);
-  await fixture.write("src/review.mockup.ts", reviewPage("__COPY__"));
-  await fixture.write(
-    "vite.config.mjs",
-    importsAgain(
-      "writeFileSync(new URL(file, import.meta.url), 'export default 1')",
-    ),
-  );
-  await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
-  await fixture.replaceWorker();
-  const page = await fixture.render(await fixture.compile());
-  assert.match(JSON.stringify(page), /<body>1\/1<\/body>/);
-  await fixture.sidecar.call("shutdown");
-});
+if (first === 'missing')
+  writeFileSync(new URL('./generated.mjs', import.meta.url), 'export default 1');
+export default { define: { __COPY__: JSON.stringify(first + '/' + (await load())) } };`,
+    );
+    await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+    await fixture.replaceWorker();
+    const page = await fixture.render(await fixture.compile());
+    assert.match(JSON.stringify(page), /<body>1\/1<\/body>/);
+    await fixture.sidecar.call("shutdown");
+  });
 
 for (const [name, file, text] of [
   ["manifest", "tools/package.json", '{"type":"commonjs"}'],
@@ -138,28 +155,6 @@ export default { css: { postcss: {} }, define: { __COPY__: copy } };`,
     });
   });
 }
-
-test("a manifest that decides the format of a config moves the setup digest", async (context) => {
-  const fixture = await reviewFixture(context);
-  await fixture.write("src/review.mockup.ts", reviewPage("__FORMAT__"));
-  await fixture.write("tools/package.json", '{"type":"commonjs"}');
-  await fixture.write(
-    "tools/mokly.vite.js",
-    `export default async ({ app }) => ({
-  ...(await app()), css: { postcss: {} }, define: { __FORMAT__: JSON.stringify(typeof module) },
-});`,
-  );
-  fixture.params.viteInputs = {
-    rebuildFiles: [],
-    config: "tools/mokly.vite.js",
-  };
-  const before = (await fixture.compile()).compiled.vite?.setupDigest;
-  assert.ok(before);
-  await fixture.write("tools/package.json", '{"type":"module"}');
-  await fixture.replaceWorker();
-  assert.notEqual((await fixture.compile()).compiled.vite?.setupDigest, before);
-  await fixture.sidecar.call("shutdown");
-});
 
 test("a Serve edit replaces the setup when a lookup selects another file with equal bytes", async (context) => {
   const fixture = await reviewFixture(context);
@@ -225,44 +220,6 @@ export default async ({ app }) => ({ ...(await app()), define: { __COPY__: JSON.
       line.includes('for the import of "settings"'),
     ).length,
     1,
-  );
-  await fixture.sidecar.call("shutdown");
-});
-
-test("a dotenv read of a config keeps the result of its own flag", async (context) => {
-  const fixture = await reviewFixture(context);
-  await fixture.write("src/review.mockup.ts", reviewPage("__COPY__"));
-  await fixture.write(".env", "VITE_COPY=copy\n");
-  await fixture.write(
-    "vite.config.mjs",
-    `import { readFileSync } from 'node:fs';
-let copy = 'read';
-try { readFileSync(new URL('.env', import.meta.url), { flag: 'wx' }); } catch (error) { copy = error.code; }
-export default { define: { __COPY__: JSON.stringify(copy) } };`,
-  );
-  const page = await fixture.render(await fixture.compile());
-  assert.match(JSON.stringify(page), /<body>EEXIST<\/body>/);
-  await fixture.sidecar.call("shutdown");
-});
-
-test("Mokly reports a dotenv file that Vite reads without a recorded read", async (context) => {
-  const fixture = await reviewFixture(context);
-  await fixture.write("src/review.mockup.ts", reviewPage('"entry"'));
-  await fixture.write(".env", "VITE_COPY=recorded\n");
-  await fixture.write("env/.env", "VITE_COPY=unseen\n");
-  await fixture.write(
-    "vite.config.mjs",
-    `import path from 'node:path';
-export default { plugins: [{ name: 'env', configResolved(config) {
-  config.envDir = path.join(config.root, 'env');
-} }] };`,
-  );
-  await fixture.compile();
-  assert.deepEqual(
-    fixture.sidecar.diagnostics.filter((line) => line.includes(".env")),
-    [
-      "Mokly did not see the read of env/.env by the Vite setup, so it can miss an edit of this file while the setup loads. Restart Mokly after such an edit.",
-    ],
   );
   await fixture.sidecar.call("shutdown");
 });

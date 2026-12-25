@@ -69,19 +69,18 @@ export class SetupRecord {
     return typeof (this.files.get(file) ?? this.files.get(real)) === "string";
   }
 
-  /** Record the bytes of a lookup setting, and return them on the first read. */
+  /**
+   * Record a setup file before its loader reads it, when Mokly cannot see that
+   * read. The check after the load then finds each later edit.
+   */
+  sample(file: string): void {
+    this.read(file, digestOf(fileBytes(file)));
+  }
+
+  /** Record the bytes of a lookup setting, and return them. */
   setting(file: string): Buffer | null {
-    let bytes: Buffer | null = null;
-    try {
-      if (statSync(file, { throwIfNoEntry: false })?.isFile())
-        bytes = readFileSync(file);
-    } catch (error) {
-      if (!missingFile(error)) throw error;
-    }
-    this.settingRead(
-      file,
-      bytes && createHash("sha256").update(bytes).digest("hex"),
-    );
+    const bytes = fileBytes(file);
+    this.settingRead(file, digestOf(bytes));
     return bytes;
   }
 
@@ -193,6 +192,21 @@ export class SetupRecord {
     else if (prior !== value)
       this.changed ??= logical(this.paths.sourceRoot, file);
   }
+}
+
+function fileBytes(file: string): Buffer | null {
+  try {
+    return statSync(file, { throwIfNoEntry: false })?.isFile()
+      ? readFileSync(file)
+      : null;
+  } catch (error) {
+    if (missingFile(error)) return null;
+    throw error;
+  }
+}
+
+function digestOf(bytes: Buffer | null): string | null {
+  return bytes && createHash("sha256").update(bytes).digest("hex");
 }
 
 /** What a candidate reaches now, or `null` when it does not exist. */

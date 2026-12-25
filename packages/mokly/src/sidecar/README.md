@@ -907,7 +907,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that decides the reuse. After the load, `recordedSetup` compares the record
   with the files. `verifySetup` does the same at the end of each request.
   [`vite-import-probes.ts`](./vite-import-probes.ts) records each candidate that
-  esbuild, Node, or Next.js tries before the file that it selects. In the
+  esbuild, Node, or Next.js tries before the file that it selects.
+  `probeNextConfig` also samples the selected config before Next.js reads it,
+  because Mokly cannot see that read in each Next.js version. For a `#` import,
+  [`package-import-target.ts`](./package-import-target.ts) gives the one file that
+  the active conditions select. In the
   configuration directory and in the root of the setup, it records only the
   names that the config load can read, so an unrelated new file keeps the setup.
   [`vite-setup-input.ts`](./vite-setup-input.ts) digests a candidate, present or absent.

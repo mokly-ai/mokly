@@ -222,12 +222,17 @@ function installHooks(): void {
   syncBuiltinESMExports();
 }
 
-/** Only Node knows the result of a read with another flag. */
+/** Only Node knows the result of a read with another flag or option. */
 function snapshotOptions(value: unknown) {
   const selected = options(value);
   const raw = selected?.raw;
-  const flag = raw && typeof raw === "object" && "flag" in raw && raw.flag;
-  return flag && flag !== "r" ? undefined : selected;
+  if (!raw || typeof raw !== "object") return selected;
+  const ordinary = Object.entries(raw).every(
+    ([name, option]) =>
+      name === "encoding" ||
+      (name === "flag" && (option === undefined || option === "r")),
+  );
+  return ordinary ? selected : undefined;
 }
 
 function absent(file: string): Error {
