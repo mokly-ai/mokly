@@ -19,12 +19,6 @@ const cloudMachine = {
   files: ["viewer/cloud-copy.ts", "viewer/view-sandbox-copy.ts"],
 } as const;
 
-/** The operator's notice bar, whose text is the configuration answer's. */
-const operatorNotice = {
-  region: "notice",
-  files: ["components/operator-notice.tsx"],
-} as const;
-
 export const viewerPanelOwners = {
   "app/viewer/menus/cloud-machine": cloudMachine,
   "app/viewer/menus/cloud-machine/starting": cloudMachine,
@@ -194,22 +188,6 @@ export const viewerPanelOwners = {
   },
   // Likewise the offer a newer publication produces: the chrome writes it, and
   // it appears beside the publication the reader is already on.
-  // The operator's notice: the bar over the viewer writes its own words, and
-  // the text is the configuration answer's.
-  "app/viewer/branch/notice": operatorNotice,
-  "app/viewer/branch/notice/blue": operatorNotice,
-  "app/viewer/branch/notice/green": operatorNotice,
-  "app/viewer/branch/notice/amber": operatorNotice,
-  // The red notice has no Close, so the application writes no word in its bar.
-  // The viewer's bar beneath it, which the notice pushes down, is compared.
-  "app/viewer/branch/notice/red": {
-    region: "bar",
-    files: [
-      "viewer/chrome.tsx",
-      "screens/viewer/slots.tsx",
-      "screens/viewer/more-menu.tsx",
-    ],
-  },
   "app/viewer/branch/latest": {
     region: "bar",
     files: [

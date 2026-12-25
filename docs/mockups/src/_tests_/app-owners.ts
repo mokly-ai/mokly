@@ -25,6 +25,7 @@ import { oauthOwners } from "./owners/oauth";
 import { projectOwners } from "./owners/project";
 import { repositoryStepOwners } from "./owners/repository-step";
 import { viewerCommentsOwners } from "./owners/viewer-comments";
+import { viewerNoticeOwners } from "./owners/viewer-notice";
 import { viewerPanelOwners } from "./owners/viewer-panels";
 import { viewerPresenceOwners } from "./owners/viewer-presence";
 import { viewerStageOwners } from "./owners/viewer-stage";
@@ -47,6 +48,7 @@ const owners = {
   ...viewerStageOwners,
   ...buildOwners,
   ...viewerPanelOwners,
+  ...viewerNoticeOwners,
   ...viewerPresenceOwners,
   ...viewerCommentsOwners,
   ...agentPanelOwners,
