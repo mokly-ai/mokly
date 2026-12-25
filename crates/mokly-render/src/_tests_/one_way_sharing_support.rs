@@ -76,9 +76,9 @@ impl Serve {
     pub(super) fn stop(self, saved: usize) {
         assert_eq!(self.store.stats().queued, saved);
         if saved > 0 {
-            self.states
-                .try_iter()
-                .for_each(|state| drop(state.unwrap()));
+            for state in self.states.try_iter() {
+                state.unwrap();
+            }
             self.store.resume();
             loop {
                 let state = self.states.recv().unwrap().unwrap();
@@ -89,9 +89,9 @@ impl Serve {
         }
         assert_eq!(self.store.stats().writes, saved);
         self.store.shutdown();
-        self.states
-            .try_iter()
-            .for_each(|state| drop(state.unwrap()));
+        for state in self.states.try_iter() {
+            state.unwrap();
+        }
     }
 }
 
