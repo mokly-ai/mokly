@@ -4,10 +4,12 @@ import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
 import { fileDigest, metadataDigest } from "./file-digests.js";
 import { metadataPath } from "./resolution-inputs.js";
+import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
 import { viteMetadata } from "./vite-metadata.js";
+import { keepViteLookups } from "./vite-owner-aliases.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
 import type { ViteSetup } from "./vite-setup.js";
@@ -39,6 +41,8 @@ class InlineStylesheet {
     config: ResolvedConfig,
     private readonly input: ViteInputs,
     stylesheet: string,
+    /** The lookups of its imports, for the module that keeps the text. */
+    readonly lookups: LookupRecord,
   ) {
     this.file = viteCssPath(file);
     this.id = `${this.file}?inline`;
@@ -86,6 +90,7 @@ export class ViteCssTransform {
     id: string,
     config: ResolvedConfig,
     input: ViteInputs,
+    lookups: LookupRecord,
     transform: (stylesheet: InlineStylesheet) => Promise<T>,
   ): Promise<T> {
     const file = await input.paths.resolve(viteFile(id)!);
@@ -94,6 +99,7 @@ export class ViteCssTransform {
       config,
       input,
       input.paths.name(file),
+      lookups,
     );
     const result = await this.exclusive(stylesheet, () =>
       transform(stylesheet),
@@ -142,7 +148,13 @@ export class ViteCssTransform {
   ): Promise<{ result: ViteCssResult; snapshot: ViteStylesheetSnapshot }> {
     const { server } = setup;
     const file = await input.paths.resolve(physical);
-    const active = new InlineStylesheet(file, server.config, input, stylesheet);
+    const active = new InlineStylesheet(
+      file,
+      server.config,
+      input,
+      stylesheet,
+      input.paths.lookups,
+    );
     this.active = active;
     try {
       await recordViteInput(input, file);
@@ -159,6 +171,8 @@ export class ViteCssTransform {
         environment,
         active.id,
       );
+      for (const lookups of setup.pluginReports.lookups(environment, active.id))
+        keepViteLookups(input.paths, lookups);
       const inputs = new Set([
         ...pluginReports.keys(),
         ...active.imports.keys(),
@@ -209,7 +223,7 @@ export class ViteCssTransform {
           file,
           digest: sourceDigest,
           dependencies: dependencyDigests,
-          ownerAliasManifests: input.lookup.ownerAliasManifests,
+          ownerAliasManifests: input.paths.lookups.manifests,
         },
         result: {
           text: active.text,
@@ -218,6 +232,7 @@ export class ViteCssTransform {
           dependencies,
           importedBy,
           metadataInputs: metadata.metadataInputs,
+          metadataDirectories: metadata.lookupDirectories,
           envInputs: setup.state.envInputs,
         },
       };

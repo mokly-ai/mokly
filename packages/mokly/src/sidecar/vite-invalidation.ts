@@ -32,7 +32,7 @@ export async function snapshotViteInputs(
   setup: SetupSnapshot,
 ): Promise<ViteSnapshot> {
   const { paths } = input;
-  const { ownerAliasManifests } = input.lookup;
+  const ownerAliasManifests = new Map(paths.lookups.manifests);
   const setupFiles = new Set([
     ...setup.inputs.map(({ file }) => file),
     ...setup.settings.keys(),

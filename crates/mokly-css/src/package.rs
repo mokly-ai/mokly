@@ -85,7 +85,10 @@ impl Target {
                     || condition == "default"
                     || condition == "node"
                     || condition == "import"
-                    || settings.conditions.contains(condition))
+                    || match &settings.conditions {
+                        Some(conditions) => conditions.contains(condition),
+                        None => condition == "module",
+                    })
                 .then(|| target.resolve(subpath, settings))
                 .flatten()
             }),

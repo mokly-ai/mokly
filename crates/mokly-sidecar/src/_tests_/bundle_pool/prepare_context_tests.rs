@@ -20,7 +20,7 @@ use super::{Events, answer, hit, params, pool};
 fn resolution() -> ModuleResolution {
     ModuleResolution {
         dependency_root: Some("/workspace".into()),
-        conditions: vec!["style".into()],
+        conditions: Some(vec!["style".into()]),
         ..Default::default()
     }
 }

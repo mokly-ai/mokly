@@ -65,6 +65,33 @@ fn workspace_style_exports_match_the_declared_linked_build_folder() {
 }
 
 #[test]
+fn style_exports_follow_the_module_condition_only_when_conditions_are_omitted() {
+    let mut resolver = resolver_with_files(
+        &[
+            (
+                "node_modules/theme/package.json",
+                r#"{"name":"theme","exports":{"custom":"./custom.css","module":"./module.css","default":"./default.css"}}"#,
+            ),
+            ("node_modules/theme/custom.css", ".custom {}"),
+            ("node_modules/theme/module.css", ".module {}"),
+            ("node_modules/theme/default.css", ".default {}"),
+        ],
+        &[],
+    );
+    for (conditions, expected) in [
+        (None, "node_modules/theme/module.css"),
+        (Some(Vec::new()), "node_modules/theme/default.css"),
+        (Some(vec!["custom".into()]), "node_modules/theme/custom.css"),
+    ] {
+        resolver.settings.conditions = conditions;
+        assert_eq!(
+            resolver.resolve("styles/entry.css", "theme").unwrap(),
+            expected
+        );
+    }
+}
+
+#[test]
 fn a_workspace_style_field_resolves_when_only_the_configured_sources_exist() {
     let resolver = resolver_with_files(
         &[

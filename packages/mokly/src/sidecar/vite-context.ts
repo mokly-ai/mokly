@@ -177,6 +177,7 @@ export class ViteContext {
     }
     if (!this.setup) {
       this.setupStarted = true;
+      if (previous) input.lookup.setupLookups = previous.lookup.setupLookups;
       const setup = await viteSetup(
         vite,
         directory,
@@ -207,11 +208,7 @@ export class ViteContext {
     input.styles = setup.styles;
     input.resolutions = setup.resolutions;
     input.lookup = setup.lookup;
-    input.lookup.updatePaths(paths);
-    // Cached JS transforms can keep an earlier owner alias without resolving it again.
-    input.lookup.ownerAliasManifests = new Map(
-      entry === undefined ? undefined : setup.snapshot?.ownerAliasManifests,
-    );
+    input.lookup.paths = paths;
     input.lookup.bind(vite, setup.server.environments.ssr!);
     if (entry !== undefined) {
       input.external = viteExternalResolver(vite, setup.server, input.lookup);
