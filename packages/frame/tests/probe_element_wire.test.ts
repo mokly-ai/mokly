@@ -5,17 +5,19 @@ import { validFrameMessage } from "../dist/probe/frame_messages.js";
 
 import { probeDocument, probeWire } from "./probe_element_wire_fixture.js";
 
-function probe(t: TestContext) {
+function probe(
+  t: TestContext,
+  shown = '<a href="#details" style="border:2px solid;padding:6px 12px">Details</a>',
+) {
   const { doc, win } = probeDocument(t);
-  doc.body.innerHTML =
-    '<a href="#details" style="border:2px solid;padding:6px 12px">Details</a><a hidden>Hidden</a>';
+  doc.body.innerHTML = `${shown}<a hidden>Hidden</a>`;
   const root = doc.scrollingElement!;
   Object.defineProperties(root, {
     clientWidth: { value: 100 },
     clientHeight: { value: 100 },
   });
   const scroll = t.mock.method(root, "scrollBy", () => {});
-  const target = doc.querySelector("a")!;
+  const target = doc.body.firstElementChild!;
   doc.querySelector("[hidden]")!.getClientRects = () =>
     Object.assign([], { item: () => null });
   let y = 20;
@@ -153,6 +155,24 @@ test("the probe sends element hover and click and stops a picked link", (t) => {
     { type: "ack", requestId: 4 },
   );
   assert.equal(fixture.pointer("click"), false);
+});
+
+test("the built probe sends the click on a form whose control hides its closest method", (t) => {
+  const fixture = probe(t, '<form><input name="closest"></form>');
+  const { assertReply, doc, report, reports } = fixture;
+  // Happy DOM gives a form no property for the name of its control.
+  Object.defineProperty(doc.querySelector("form"), "closest", {
+    value: doc.querySelector("input"),
+  });
+  assertReply(
+    { type: "subscribe", requestId: 1, events: ["click"] },
+    { type: "ack", requestId: 1 },
+  );
+  reports.length = 0;
+  fixture.pointer("click");
+  assert.deepEqual(reports, [
+    report({ type: "click", key: null, boxes: [], element: 1 }),
+  ]);
 });
 
 test("the built probe applies and acknowledges Inspect even with no usable map", (t) => {

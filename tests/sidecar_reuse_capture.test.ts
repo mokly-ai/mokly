@@ -191,7 +191,7 @@ test("a grown directory rejects reuse before resolving an excess link", async (c
       inputs: {
         [directoryKey]: {
           kind: "directory",
-          entries: [{ name: "alias", kind: "link", target: selected }],
+          entries: [{ name: "alias", kind: "directoryLink", target: selected }],
         },
       },
     }),

@@ -17,6 +17,7 @@ import {
   packageTarget,
 } from "./package-map.js";
 import { rendererFiles } from "./part-renderers.js";
+import { PathSpellings } from "./path-spellings.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { PlanCandidates } from "./plan-candidates.js";
 import { PnpInputs } from "./pnp-inputs.js";
@@ -41,7 +42,11 @@ export class ResolutionEvidence {
     durability?: CaptureDurability,
   ) {
     this.candidates = new PlanCandidates(paths.settings);
-    this.physical = new PhysicalInputs(durability, this.candidates);
+    this.physical = new PhysicalInputs(
+      durability,
+      this.candidates,
+      new PathSpellings(),
+    );
     this.configs = new ConfigInputs(this.physical, paths);
     this.aliases = Object.entries(paths.settings.aliases).sort(
       ([a], [b]) => b.length - a.length,

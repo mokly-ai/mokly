@@ -2,8 +2,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { missingFile } from "./file-digests.js";
+import { recordLookupPlace } from "./lookup-places.js";
 import { OutsideRootsError } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
+import { recordNearerPackages } from "./nearer-packages.js";
 import { importerDirectory } from "./package-directory.js";
 import { inside } from "./path-scope.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
@@ -166,6 +168,55 @@ export async function recordVitePath(
   }
   for (const directory of [parent, local])
     if (await viteProbe(paths, directory)) paths.lookups.directory(directory);
+}
+
+/**
+ * Record the file of the public directory that Vite takes before each lookup of
+ * a path from the root. Return whether it exists. Vite compares the exact path
+ * with its list of public files. The setup never reads the file, so it stays out
+ * of the setup inputs.
+ */
+export function recordVitePublicFile(
+  { paths }: ViteLookup,
+  source: string,
+  publicDir: string,
+): boolean {
+  const name = source.replace(/[?#].*$/, "");
+  if (
+    !publicDir ||
+    !name.startsWith("/") ||
+    path.posix.normalize(name) !== name
+  )
+    return false;
+  const file = recordLookupPlace(paths, path.join(publicDir, name));
+  // A disk without case can find a file that the list names in another case.
+  return !!file?.endsWith(path.normalize(name));
+}
+
+/** Record where a nearer copy of the package `target` can win its next lookup. */
+export function recordVitePackage(
+  { paths, root, dedupe }: ViteLookup,
+  target: string,
+  from: string,
+  selected: string | undefined,
+  unplaced?: boolean,
+): void {
+  // Vite looks for a deduped package from its root.
+  const directory = dedupe.includes(packageName(target))
+    ? root
+    : path.dirname(from);
+  recordNearerPackages(paths, target, directory, selected, unplaced);
+}
+
+/** Record where a new file can win the lookup of a module import. */
+export async function recordViteImport(
+  lookup: ViteLookup,
+  target: string,
+  from: string,
+  selected: string,
+): Promise<void> {
+  if (bareSpecifier(target)) recordVitePackage(lookup, target, from, selected);
+  else await recordVitePath(lookup, target, from, selected);
 }
 
 export function viteLookupImporter(
