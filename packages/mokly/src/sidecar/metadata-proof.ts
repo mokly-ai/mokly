@@ -45,6 +45,24 @@ export class MetadataProof {
     }
   }
 
+  /** Use a path that can be absent. Its highest absent path shows that it stayed absent. */
+  usePath(file: string): void {
+    let absent: string | undefined;
+    for (let current = file; ; current = path.dirname(current))
+      try {
+        const regular = this.runtime.stat(current).isFile();
+        this.use([
+          absent === undefined
+            ? { file: current, regular }
+            : { file: absent, regular: false },
+        ]);
+        return;
+      } catch (error) {
+        if (!missingFile(error) || absent === current) throw error;
+        absent = current;
+      }
+  }
+
   /** Run after the last scope read; age proves stability without precompile pairs. */
   current(): boolean {
     if (!this.complete) return false;

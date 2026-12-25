@@ -217,7 +217,12 @@ export class WorkspaceSources {
     if (!candidate(config)) return {};
     const configs = new ConfigChain(
       {
-        regular: (file) => candidate(file) !== undefined,
+        bases: (extension, directory) => {
+          if (!extension.startsWith("."))
+            throw new Error("unsupported configuration extends");
+          const file = path.resolve(directory, extension);
+          return [candidate(file) === undefined ? file + ".json" : file];
+        },
         read: (file) => {
           const real = candidate(file);
           if (!real) throw new Error("missing workspace configuration");
@@ -231,8 +236,8 @@ export class WorkspaceSources {
       { rootDir: undefined, outDir: undefined },
     );
     try {
-      const options = configs.read(config);
-      if (options.rootDir === undefined || options.outDir === undefined)
+      const [options] = configs.read(config);
+      if (options?.rootDir === undefined || options.outDir === undefined)
         return {};
       const rootDir = configPath(options.rootDir, root);
       const outDir = configPath(options.outDir, root);
