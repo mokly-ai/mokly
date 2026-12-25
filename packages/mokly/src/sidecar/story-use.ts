@@ -1,3 +1,5 @@
+import { types } from "node:util";
+
 import type { ReactNode } from "react";
 
 import { withAuthoringErrors } from "../authoring/errors.js";
@@ -8,12 +10,13 @@ import type { StorySite } from "./story-body-edits.js";
 import { StoryClassRenders } from "./story-class-renders.js";
 import { storyComponentType } from "./story-components.js";
 import {
+  bindingProxy,
   BodyBindings,
   classBase,
   mirrorStatics,
   reactClass,
-  readBindingStatic,
   refComponentKind,
+  type Body,
 } from "./story-use-bindings.js";
 import {
   prepareStoryUse,
@@ -32,7 +35,6 @@ import {
 import { StoryUseRefs } from "./story-use-refs.js";
 import { WrapperKeys, type JsxSource } from "./wrapper-keys.js";
 
-type Body = (...args: unknown[]) => ReactNode;
 type Constructor = abstract new (...args: unknown[]) => object;
 
 type SiteColumns = [fileName: string, columns: Map<string, number>];
@@ -93,6 +95,14 @@ export class StoryUses {
     this.declare(type, file, binding, offset);
   }
 
+  /** Mark a function that `make` creates, and give its hook the function. */
+  created<T extends object>(make: (self: { type?: T }) => T): T {
+    const self: { type?: T } = {};
+    self.type = make(self);
+    this.bodies.created(self.type);
+    return self.type;
+  }
+
   private declare(
     type: object,
     file: string,
@@ -135,23 +145,10 @@ export class StoryUses {
     offset?: number,
   ): unknown {
     const bound = this.bodies.binding(value, (original) => {
-      if (typeof original === "function" && !reactClass(original)) {
-        const proxy: Body = new Proxy(original as Body, {
-          apply: (target, receiver: unknown, args: unknown[]) =>
-            this.body(proxy, receiver, args, target),
-          get: (target, key, receiver: unknown): unknown =>
-            receiver === proxy
-              ? readBindingStatic(target, key)
-              : Reflect.get(target, key, receiver),
-          construct: (target, args: unknown[], constructor) =>
-            Reflect.construct(
-              target,
-              args,
-              constructor === proxy ? target : constructor,
-            ),
-        });
-        return proxy;
-      }
+      if (typeof original === "function" && !reactClass(original))
+        return bindingProxy(original as Body, (proxy, receiver, args, target) =>
+          this.body(proxy, receiver, args, target),
+        );
       const type = original as Element["type"];
       const run = this.body.bind(this);
       const render: Body = (input) => this.jsx()(type, input as Props);
@@ -227,7 +224,10 @@ export class StoryUses {
   ): ReactNode {
     const input = Array.from(args);
     if (constructor) return Reflect.construct(original, input, constructor);
-    const use = this.forBody(self, input[0], input[1]);
+    // React gives a component plain props, and a proxy can reject the read.
+    const use = types.isProxy(input[0])
+      ? undefined
+      : this.forBody(self, input[0], input[1]);
     if (!use) return Reflect.apply(original, receiver, input);
     const React = this.scope.runtime.react;
     const state = React.useRef<PreparedStoryUse | null>(null);

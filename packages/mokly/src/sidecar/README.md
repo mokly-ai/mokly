@@ -1608,7 +1608,17 @@ and its location in development JSX.
   edits text in place and adds no line. It puts its own statement at the first
   statement of the module, so leading comments, such as a `@jsxImportSource`
   pragma, stay first. It gives the runtime the authored column of each JSX
-  tag, and it passes each opening tag to `passSpreadKeys`.
+  tag, and it passes each opening tag to `passSpreadKeys`. It gives each
+  function that it does not mark in this way to `CreatedFunctions`.
+- [`src/sidecar/story-created-functions.ts`](./story-created-functions.ts)
+  holds `CreatedFunctions`, which hooks the functions that a module creates in
+  other places, such as in the body of a factory. A function gets the hook when
+  it, or a function in it, holds JSX, a React call that creates an element, or a
+  hook call. So a function whose text goes into an inline script stays as it is.
+  A generator, a method, a class field, a function that is called in place, and
+  a function under a computed key get no hook. A function keeps the `name` that
+  its place gives it. The transform then loads the runtime before the imports
+  of the module, so that a circular import can call a hooked function.
 - [`src/sidecar/story-body-values.ts`](./story-body-values.ts) holds
   `componentValue`, which classifies one top-level value for the transform
   after `runtimeExpression` removes the TypeScript-only syntax around it:
@@ -1617,11 +1627,12 @@ and its location in development JSX.
   class expression is a class value. A call, an optional call, or a tagged
   template is a binding value. It also tells whether a function or a class is
   anonymous, so that the transform restores only a standard `name`.
-- [`src/sidecar/story-body-functions.ts`](./story-body-functions.ts) holds
-  the hook of one definition. `instrumentFunction` runs the body of a
-  function through `body` of the runtime, with its parameters, its `this`,
-  and `new.target`. `instrumentClass` adds a private field that gives each new
-  instance to `classRender` of the runtime.
+- [`src/sidecar/story-body-functions.ts`](./story-body-functions.ts) holds the
+  hook of one definition. `instrumentFunction` runs the body of a function
+  through `body` of the runtime, with its parameters, its `this`, and
+  `new.target`, and it can put more text around the function. `instrumentClass`
+  adds a private field that gives each new instance to `classRender` of the
+  runtime.
 - [`src/sidecar/story-spread-keys.ts`](./story-spread-keys.ts) holds
   `spreadKeys`, which finds the keys of an element that has one after a spread,
   and `passSpreadKeys`. Compilers send an element whose `key` follows a spread to
@@ -1637,36 +1648,38 @@ and its location in development JSX.
   wrapper its key and its authored location there. A text check for a spread and
   a later `key` skips the parse of nearly all other modules.
 - [`src/sidecar/story-body-edits.ts`](./story-body-edits.ts) holds
-  `StoryBodyEdits`, which applies the edits of a transform. It also maps the
+  `StoryBodyEdits`, which applies the edits of a transform. `wrap` puts text
+  around a node, outside the wraps of the nodes in it. It also maps the
   compiled column of each JSX tag to its authored column. `authoredColumn` maps
   any compiled column, so that `bundleDetail` of
   [`src/sidecar/bundle-errors.ts`](./bundle-errors.ts) gives an esbuild error
   its authored position.
-- [`src/sidecar/story-use.ts`](./story-use.ts) holds `StoryUses`, the story
-  use runtime. Evaluation makes one for each graph. The JSX shims and the
+- [`src/sidecar/story-use.ts`](./story-use.ts) holds `StoryUses`, the story use
+  runtime. Evaluation makes one for each graph. The JSX shims and the
   transformed modules call it as `moklyStory`. `element` takes each element
   that a JSX shim creates, with the factory that the shim selects. After
-  `describe` has registered the story components, an element whose type is
-  not a story component stays unchanged. An element of a story component that
-  Mokly compiles keeps its type and carries its use in a hidden prop. When the
-  factory copies the props without that prop, the runtime keeps the use for
-  the copy. When the factory replaces the type, such as for Emotion's `css`
-  prop, the element records no use. A use of a story component that Mokly
-  does not compile renders through a Mokly element of its own. JSX that runs
-  before the registration, such as module-level JSX, cannot tell a story
-  component yet. Then an element of any component that Mokly does not compile
-  renders through a Mokly element, also when no stories entry names the
-  component. An element of a compiled component keeps its pending use under
-  its props object, where `body` finds it. `body` runs the render of a marked
-  function, and `classRender` gives each class instance to
-  `StoryClassRenders`. Both find the use of the render, prepare it once for
-  each component instance, and put the output in its instance and slot
-  regions. `mark` keeps each component that the transform marks. `mark` and
-  `binding` give the defining module, the binding name, and the position of a
-  `let` or `var` value of a component to `StoryComponents`. `binding` gives a
-  marked wrapper to a component that Mokly does not compile. It keeps
-  non-React classes and non-React functions with prototype members unchanged.
-  A function proxy uses the original function for direct static accessor reads
+  `describe` has registered the story components, an element whose type is not
+  a story component stays unchanged. An element of a story component that Mokly
+  compiles keeps its type and carries its use in a hidden prop. When the
+  factory copies the props without that prop, the runtime keeps the use for the
+  copy. When the factory replaces the type, such as for Emotion's `css` prop,
+  the element records no use. A use of a story component that Mokly does not
+  compile renders through a Mokly element of its own. JSX that runs before the
+  registration, such as module-level JSX, cannot tell a story component yet.
+  Then an element of any component that Mokly does not compile renders through
+  a Mokly element, also when no stories entry names the component. An element
+  of a compiled component keeps its pending use under its props object, where
+  `body` finds it. `body` runs the render of a marked function, and
+  `classRender` gives each class instance to `StoryClassRenders`. Both find the
+  use of the render, prepare it once for each component instance, and put the
+  output in its instance and slot regions. `mark` keeps each component that the
+  transform marks. `mark` and `binding` give the defining module, the binding
+  name, and the position of a `let` or `var` value of a component to
+  `StoryComponents`. `binding` gives a marked wrapper to a component that Mokly
+  does not compile. `created` marks a function that `CreatedFunctions` hooks,
+  so `binding` returns the original function or `memo` object. `binding` keeps
+  non-React classes and non-React functions with prototype members unchanged. A
+  function proxy uses the original function for direct static accessor reads
   and `instanceof` checks. Inherited accessor reads keep the subclass as the
   receiver. `sites` and `source` give an invocation source its authored column.
 - [`src/sidecar/story-class-renders.ts`](./story-class-renders.ts) holds
@@ -1734,12 +1747,15 @@ and its location in development JSX.
   [`src/sidecar/registry-paths.ts`](./registry-paths.ts) for each graph serves
   every registration.
 - [`src/sidecar/story-use-bindings.ts`](./story-use-bindings.ts) holds
-  `BodyBindings`, which keeps the marked components and the binding wrappers
-  of a graph. It tells whether Mokly compiles a type, also through `memo` and
-  `forwardRef`. `mirrorStatics` makes the type of a Mokly element, which sends
-  each read of a static field to the original type. `mirroredType` gives that
-  original type. `refComponentKind` tells a `forwardRef` component from a
-  class component.
+  `BodyBindings`, which keeps the marked components and the binding wrappers of
+  a graph. It tells whether Mokly compiles a type, also through `memo` and
+  `forwardRef`. A created function inside `forwardRef` does not count, because
+  React drops the use of such an element with a ref, and the wrapper keeps it.
+  A created function with the prototype of a React class does not count either.
+  `bindingProxy` makes the wrapper of a function. `mirrorStatics` makes the
+  type of a Mokly element, which sends each read of a static field to the
+  original type. `mirroredType` gives that original type. `refComponentKind`
+  tells a `forwardRef` component from a class component.
 - [`src/sidecar/story-use-invocation.ts`](./story-use-invocation.ts) holds
   `storyInvocation`, the Symbol key of the hidden prop. That prop carries an
   `Invocation`: the type, the key, the invocation source, and the slots of a

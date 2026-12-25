@@ -17,6 +17,7 @@ export function instrumentFunction(
   fn: ComponentFunction,
   self: string,
   helper: string,
+  around = { open: "", close: "" },
 ): void {
   let count = 0;
   for (const param of fn.params) {
@@ -31,11 +32,11 @@ export function instrumentFunction(
   );
   if (fn.type === "ArrowFunctionExpression") {
     const rest = [...parameters, `...${helper}Rest`].join(",");
-    edits.insert(
-      fn.start!,
-      `(${rest})=>${helper}.body(${self},void 0,[${rest}],`,
+    edits.wrap(
+      fn,
+      `${around.open}(${rest})=>${helper}.body(${self},void 0,[${rest}],`,
+      `)${around.close}`,
     );
-    edits.insert(fn.end!, ")");
     return;
   }
   const head =
@@ -46,7 +47,7 @@ export function instrumentFunction(
     head,
     `(${parameters.join(",")}){return ${helper}.body(${self},this,arguments,${inner} `,
   );
-  edits.insert(fn.end!, ",new.target);}");
+  edits.wrap(fn, around.open, `,new.target);}${around.close}`);
 }
 
 export function instrumentClass(

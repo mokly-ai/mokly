@@ -1,5 +1,5 @@
 import traverseModule from "@babel/traverse";
-import type { Program } from "@babel/types";
+import type { Node, Program } from "@babel/types";
 
 import {
   parseModule,
@@ -10,6 +10,7 @@ import {
 import { StoryBodyEdits, type EditedModule } from "./story-body-edits.js";
 import { instrumentClass, instrumentFunction } from "./story-body-functions.js";
 import { componentValue, runtimeExpression } from "./story-body-values.js";
+import { CreatedFunctions } from "./story-created-functions.js";
 import { passSpreadKeys } from "./story-spread-keys.js";
 
 const traverse = traverseModule.default;
@@ -68,8 +69,24 @@ export function transformStoryBodies(
   const helper = uniqueName(source, "__moklyStory");
   const defaultName = uniqueName(source, "__moklyDefault");
   const edits = new StoryBodyEdits(source, ast.tokens ?? []);
+  const created = new CreatedFunctions();
+  const taken = new Set<Node>();
+  const instrument = (
+    node: Parameters<typeof instrumentFunction>[1],
+    self: string,
+  ) => {
+    taken.add(node);
+    instrumentFunction(edits, node, self, helper);
+  };
   traverse(ast, {
     noScope: true,
+    Function: {
+      enter: (path) => created.enter(path),
+      exit: () => created.exit(),
+    },
+    CallExpression: ({ node }) => created.call(node.callee),
+    JSXElement: created.renders,
+    JSXFragment: created.renders,
     TSModuleDeclaration(path) {
       if (path.node.declare) path.skip();
     },
@@ -120,10 +137,10 @@ export function transformStoryBodies(
     } else if (offset !== undefined) {
       const captured = uniqueName(source, `${helper}Binding${captures.length}`);
       captures.push(captured);
-      instrumentFunction(edits, value.node, `${captured}??${name}`, helper);
+      instrument(value.node, `${captured}??${name}`);
       save = `;${captured}=${name};`;
     } else {
-      instrumentFunction(edits, value.node, name, helper);
+      instrument(value.node, name);
     }
     edits.insert(
       end,
@@ -160,7 +177,7 @@ export function transformStoryBodies(
           edits.token("function", node.start!, node.body.start!).end,
           ` ${name}`,
         );
-      instrumentFunction(edits, node, name, helper);
+      instrument(node, name);
       declarations.push(mark(name, defaultExport ? "default" : name, !node.id));
     } else if (node.type === "ClassDeclaration") {
       const name = node.id?.name ?? defaultName;
@@ -217,11 +234,13 @@ export function transformStoryBodies(
       edits.insert(statement.end!, `;export default ${defaultName};`);
     }
   }
+  const createdMarks = created.instrument(edits, helper, taken);
   if (!edits.changed) return;
   const captureBindings = captures.length ? `let ${captures.join(",")};` : "";
   return registeredEdits(source, edits, program, form, {
     helper,
     before: captureBindings,
-    after: declarations.join(""),
+    after: declarations.join("") + createdMarks,
+    importFirst: created.any,
   });
 }
