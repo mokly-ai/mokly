@@ -63,7 +63,7 @@ export function Suspension({
               )
             )}
           </span>,
-          "control",
+          list.status === "error" || suspended ? "control" : undefined,
         ],
       ]}
     />

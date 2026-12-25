@@ -103,7 +103,9 @@ export function WorkspaceForm({
                       role={role}
                       read={accounts}
                     />,
-                    "control",
+                    role === "member" && accounts !== "failed"
+                      ? undefined
+                      : "control",
                   ],
                 ]
           }

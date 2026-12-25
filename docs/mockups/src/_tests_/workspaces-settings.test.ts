@@ -222,6 +222,9 @@ test("a fact's control is in a group that the fact's label names", () => {
         "app/account/install-app/suspended-unreadable",
         [["App", ["Try again"]]],
       ],
+      // A fact that holds no control is plain text beside its label.
+      ["app/settings/workspace/plan-member", [["Slug", ["Change"]]]],
+      ["app/account/install-app/suspended-loading", []],
     ] as const)
       assert.deepEqual(factGroups(drawnPage(id, viewport)), groups, id);
 });

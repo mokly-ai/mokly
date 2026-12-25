@@ -23,7 +23,10 @@ import { PaneLink } from "../pane-link";
 import { useWrite } from "../write";
 
 import { SlugEditor } from "./slug-editor";
-import { GitHubAccountsFact, GitHubAccountsFactWait } from "./workspace-github";
+import {
+  GitHubAccountsFactWait,
+  useGitHubAccountsFact,
+} from "./workspace-github";
 import {
   Projects,
   ProjectsSection,
@@ -76,6 +79,10 @@ export function WorkspacePane({ workspace }: { workspace: Workspace }) {
     name.trim().length > 0 && name.trim() !== workspace.name,
   );
   const administers = workspace.role === "owner" || workspace.role === "admin";
+  const accounts = useGitHubAccountsFact(
+    workspace,
+    administers && <PaneLink label="Manage" to="github" tone="quiet" />,
+  );
 
   const save = useCallback(
     () =>
@@ -154,19 +161,7 @@ export function WorkspacePane({ workspace }: { workspace: Workspace }) {
           </span>,
           administers ? "control" : undefined,
         ],
-        [
-          "GitHub accounts",
-          <GitHubAccountsFact
-            key="github-accounts"
-            workspace={workspace}
-            manage={
-              administers ? (
-                <PaneLink label="Manage" to="github" tone="quiet" />
-              ) : undefined
-            }
-          />,
-          "control",
-        ],
+        accounts,
         ["Your role", roleLabel(workspace.role)],
       ]}
       save={

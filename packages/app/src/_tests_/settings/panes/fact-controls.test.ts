@@ -8,7 +8,7 @@ import { render, screen, within } from "@testing-library/react";
 import { createElement } from "react";
 import type { ReactElement } from "react";
 
-import { ApiError } from "../../../api/errors";
+import { transportError } from "../../../api/errors";
 import type { Role, Workspace } from "../../../api/types";
 import type { SettingsContextValue } from "../../../settings/context";
 import { answers, failures } from "../../resource-doubles";
@@ -39,11 +39,7 @@ afterEach(() => {
   failures.clear();
 });
 
-const unread = new ApiError({
-  code: "unavailable",
-  reason: "unavailable",
-  message: "The accounts could not be read.",
-});
+const unread = transportError("accounts-read");
 
 function workspace(role: Role): Workspace {
   return {
@@ -91,12 +87,13 @@ test("the Workspace pane's Change, Try again and Manage are in groups named by t
   assert.deepEqual(controls("GitHub accounts"), ["Try again", "Manage"]);
 });
 
-test("a member's Workspace pane draws no group around a slug that holds no control", async () => {
+test("a member's Workspace pane draws no group around a fact that holds no control", async () => {
   const { WorkspacePane } =
     await import("../../../settings/panes/workspace-pane");
   await draw(createElement(WorkspacePane, { workspace: workspace("member") }));
-  assert.equal(screen.queryByRole("group", { name: "Slug" }), null);
   assert.ok(screen.getByText("Slug"));
+  assert.ok(screen.getByText("GitHub accounts"));
+  assert.deepEqual(screen.queryAllByRole("group"), []);
 });
 
 test("the Project pane's Change is in a group named Slug", async () => {
@@ -117,4 +114,17 @@ test("the install step's Try again is in a group named App", async () => {
     }),
   );
   assert.deepEqual(controls("App"), ["Try again"]);
+});
+
+test("the install step draws no group around App while the link's read runs", async () => {
+  const { Suspension } =
+    await import("../../../screens/account/install-suspension");
+  render(
+    createElement(Suspension, {
+      list: { status: "loading" },
+      onRetry: () => undefined,
+    }),
+  );
+  assert.ok(screen.getByText("App"));
+  assert.deepEqual(screen.queryAllByRole("group"), []);
 });

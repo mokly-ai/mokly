@@ -73,7 +73,7 @@ function Suspension({ link }: { link: LinkRead }) {
               />
             )}
           </span>,
-          "control",
+          link === "loading" ? undefined : "control",
         ],
       ]}
     />
