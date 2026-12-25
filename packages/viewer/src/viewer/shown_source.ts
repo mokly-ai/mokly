@@ -40,6 +40,7 @@ export interface ViewerSource {
   /** The load identity of the index, which a retry or a reload renews. */
   key: object;
   sourceKey: object;
+  tag: object | undefined;
   loaded: LoadedIndex;
   index: IndexSource;
   detail: DetailSource | undefined;
@@ -94,6 +95,7 @@ export function useRequestedSource(input: {
     return {
       key,
       sourceKey,
+      tag: input.props.sourceTag,
       loaded,
       index,
       detail,

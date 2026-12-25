@@ -278,6 +278,8 @@ type ViewerCommonProps = SelectionProps &
     slots?: ViewerSlots;
     ref?: Ref<MoklyViewerHandle>;
     liveStart?: ViewerLiveStart;
+    /** An opaque host tag, captured when this source loads. */
+    sourceTag?: object;
   };
 
 export type MoklyViewerProps = SourceProps &

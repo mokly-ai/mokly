@@ -32,6 +32,8 @@ import {
   type ViewerInspectionPresentation,
 } from "./inspection_layer.js";
 import { Picking } from "./picking.js";
+import type { ViewerSource } from "./shown_source.js";
+import { useSourceSnapshot } from "./source_snapshot.js";
 
 interface HostBridgeProps {
   callbacks: RefObject<ViewerEvents>;
@@ -40,6 +42,7 @@ interface HostBridgeProps {
   navigationEnd: MutableRefObject<(() => void) | undefined>;
   replaced(): boolean;
   root: RefObject<HTMLElement | null>;
+  source?: ViewerSource;
 }
 
 /** Translate registry sessions into the stable public viewer contract. */
@@ -50,6 +53,7 @@ export function ViewerHostBridge({
   navigationEnd,
   replaced,
   root,
+  source,
 }: HostBridgeProps) {
   const registry = useOptionalShellFrameRegistry();
   const inspection = useOptionalShellInspectionController();
@@ -225,6 +229,9 @@ export function ViewerHostBridge({
     registry,
     replaced,
   });
+  useSourceSnapshot(source, callbacks, () =>
+    picking.end({ reason: "source-change" }),
+  );
 
   const highlightInstances = useHostBridgeHighlight({
     cancellation,

@@ -11,12 +11,14 @@ export function useSourceFailure({
   failure,
   invalidMode,
   key,
+  retained,
   retry,
 }: {
   callbacks: { current: ViewerEvents };
   failure: { cause: unknown } | undefined;
   invalidMode: boolean;
   key: object;
+  retained: boolean;
   retry(): void;
 }) {
   const reported = useRef<{ key: object; cause: unknown; invalid: boolean }>(
@@ -55,7 +57,12 @@ export function useSourceFailure({
           };
     callbacks.current.onError?.(error);
     if (!invalidMode)
-      callbacks.current.onSourceChange?.({ kind: "failed", error, retry });
-  }, [callbacks, failure, invalidMode, key, retry, version]);
+      callbacks.current.onSourceChange?.({
+        kind: "failed",
+        error,
+        retained,
+        retry,
+      });
+  }, [callbacks, failure, invalidMode, key, retained, retry, version]);
   return version;
 }

@@ -259,6 +259,7 @@ function MountedViewer(
                 navigationEnd={navigationEnd}
                 replaced={props.replaced}
                 root={root}
+                source={shownSource}
               />
             ) : undefined
           }

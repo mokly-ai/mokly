@@ -61,7 +61,9 @@ for (const failure of ["version", "catalogue"] as const)
       await flush();
     });
     assert.deepEqual(
-      events.map((event) => [event.kind, event.error.code]),
+      events.flatMap((event) =>
+        event.kind === "failed" ? [[event.kind, event.error.code]] : [],
+      ),
       [["failed", failure]],
     );
     assert.ok(stage.shell() === shell);

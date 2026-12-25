@@ -1,6 +1,7 @@
 import {
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useRef,
   useSyncExternalStore,
@@ -58,6 +59,7 @@ interface MountedSource {
   frameAdapter: FrameAdapter;
   onError: (error: ViewerError) => void;
   onSourceFailure?: (error: ViewerError) => void;
+  tag?: object;
 }
 
 /**
@@ -199,10 +201,20 @@ export function ViewerHost(props: ViewerHostProps) {
           frameAdapter,
           onError: error,
           onSourceFailure: live?.onSourceFailure,
+          tag: props.sourceTag,
         }
       : undefined;
   if (opened || status !== "loading") held.current = opened;
   const mounted = held.current;
+  const { onSourceChange, onSourceClear } = props;
+  const active = mounted !== undefined && !holdReady;
+  useLayoutEffect(() => {
+    if (!active) onSourceClear?.();
+  }, [active, onSourceClear]);
+  const reportSource = (event: ViewerSourceChange) => {
+    onSourceChange?.(event);
+    if (event.kind === "failed") mounted?.onSourceFailure?.(event.error);
+  };
   if (!mounted) return <PlaceholderViewer {...props} />;
   if (holdReady) {
     return (
@@ -227,9 +239,8 @@ export function ViewerHost(props: ViewerHostProps) {
           selection={packaged}
           onSelectionChange={change}
           onError={mounted.onError}
-          onSourceChange={(event: ViewerSourceChange) =>
-            mounted.onSourceFailure?.(event.error)
-          }
+          sourceTag={mounted.tag}
+          onSourceChange={reportSource}
           slots={composed}
           ref={handleRef}
           remoteCursors={canvas.cursors}

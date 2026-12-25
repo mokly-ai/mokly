@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import type {
-  DetailSource,
   MarkerState,
   PickEnd,
   StageViewEvent,
   ViewerHostTab,
   ViewerMarker,
+  ViewerSourceSnapshot,
 } from "@mokly/viewer";
 
 import type { Project, PullRequest, Session } from "../../api/types";
@@ -78,7 +78,8 @@ export function useViewerComments(input: {
   /** The catalogue's entries, by their path. */
   entries: CommentEntries;
   /** The shown screens' entry details, for the picked instance. */
-  detail: DetailSource | undefined;
+  detail: ViewerSourceSnapshot["readDetail"] | undefined;
+  ownsDetail?: () => boolean;
   /** Whether the bar draws its compact composition, as on a phone. */
   compact: boolean;
   pathname: string;
@@ -128,6 +129,7 @@ export function useViewerComments(input: {
     handle: panel.handle,
     commit,
     detail: input.detail,
+    ownsDetail: input.ownsDetail,
     titles,
     scope,
   });

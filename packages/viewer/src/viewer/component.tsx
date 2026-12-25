@@ -204,6 +204,7 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
     failure,
     invalidMode,
     key: source.key,
+    retained: shown !== undefined && !failed,
     retry: source.retry,
   });
   if (bridgeFailure?.drained) throw bridgeFailure.error;

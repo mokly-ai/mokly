@@ -184,8 +184,9 @@ for (const failedRead of ["index", "detail"] as const)
     const errors: string[] = [];
     let starts = 0;
     const start = () => starts++;
-    const onSourceChange = (event: ViewerSourceChange) =>
-      errors.push(event.error.code);
+    const onSourceChange = (event: ViewerSourceChange) => {
+      if (event.kind === "failed") errors.push(event.error.code);
+    };
     const stage = await mountSource(t, serve, stored, {
       liveStart: { state: "idle", start },
       onSourceChange,

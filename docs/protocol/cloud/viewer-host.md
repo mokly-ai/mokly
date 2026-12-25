@@ -18,11 +18,9 @@ It is controlled: the route supplies the complete selection and writes every
 `onSelectionChange` proposal back to the address. The package owns Browse,
 Changes, its catalogue, frames and their loading, empty and unavailable
 presentation. The cloud owns stage selection, the access exchange, routing
-and the chrome placed in the package slots. The cloud reads the index and
-details for a publication. The package reads the index and details for an
-agent branch's live screens. A ready publication or confirmed live screens
-mount a catalogue. Other stage states show one cloud-owned card beneath the
-same slot bar.
+and the chrome placed in the package slots. A ready publication or confirmed
+live access can mount the catalogue. Other stage states show a cloud card
+beneath the same slot bar.
 
 The host passes the package a complete selection: an optional entry path, the
 optional snapshot identity of a removed record, the view, the viewport, the
@@ -34,8 +32,7 @@ omitted, because the package refuses a selection with a key it does not know.
 The mapping between the address and the package selection is lossless in both
 directions. [Viewer address state](./viewer-address-state.md) defines the URL
 grammar and the history rules, and [Viewer catalogue](./viewer-catalogue.md)
-defines the index and the details. The package takes no root identifier, so
-the host passes none.
+defines the index and the details.
 
 The package draws its own top bar, catalogue and stage chrome around the
 cloud slots, so its interface follows the app chrome. The app's scheme is the
@@ -150,6 +147,13 @@ the selection.
   a new viewer. Decision: one store for each address, rather than one for each
   source, so that a change of source keeps what the reader did.
 
+The host tags a source with its reference and commit. It uses the installed
+snapshot from `onSourceChange` for comment entries and picks, palette rows and
+presence titles. The old snapshot stays while a candidate opens. The package
+reports a new snapshot after each source change, live revision or Serve reload.
+The snapshot's detail reader accepts only details that match its index. The app
+does not read a second copy of the live index.
+
 ### Package Presentation
 
 Link the public `@mokly/viewer/styles.css` export once, and serve the font
@@ -168,9 +172,6 @@ filled button is the cloud's Share, as
 [Viewer compositions](./folio-viewer.md#compositions) defines. At compact
 widths Share sits in **More**, and the cloud does not promote another action
 to fill that budget. The app does not deep-import package rendering code.
-
-The host uses the package's `onSourceChange` failure report to return to the
-stored source. It uses the documented `onError` codes for other errors.
 
 ### Host Keys
 

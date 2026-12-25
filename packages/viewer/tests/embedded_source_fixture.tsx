@@ -38,7 +38,7 @@ type SourceProps =
 
 type HostProps = Pick<
   MoklyViewerProps,
-  "liveStart" | "onError" | "onSourceChange"
+  "liveStart" | "onError" | "onSourceChange" | "sourceTag"
 >;
 
 export function storedSource(serve: EmbeddedServe): StoredProps {

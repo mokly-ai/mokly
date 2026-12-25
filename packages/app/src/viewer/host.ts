@@ -18,6 +18,7 @@ import type {
   ViewerLiveStart,
   ViewerLiveTransport,
   ViewerMarker,
+  ViewerSourceChange,
   ViewerTransport,
 } from "@mokly/viewer";
 
@@ -218,6 +219,9 @@ export interface ViewerHostProps {
   onMarkerChange?: (states: readonly MarkerState[]) => void;
   onPickStart?: () => void;
   onPickEnd?: (event: PickEnd) => void;
+  sourceTag?: object;
+  onSourceChange?: (event: ViewerSourceChange) => void;
+  onSourceClear?: () => void;
   /** Hears each view of the stage, beside the presence's report. */
   onStageView?: (event: StageViewEvent) => void;
   /** Hears each selection of the stage, beside the presence's report. */

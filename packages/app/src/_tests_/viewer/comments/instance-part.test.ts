@@ -58,18 +58,20 @@ function picked(key: string): ThreadAnchor {
  */
 test("a picked element's holder is named from the decoded detail", async () => {
   const { instancePart } = await import("../../../viewer/comments/pick");
+  const { decodeEntryDetail } = await import("@mokly/viewer");
+  const detail = decodeEntryDetail(family).find(
+    ({ entry }) => entry.path === "order",
+  );
+  assert.ok(detail);
+  const read = async () => detail;
   const titles = new Map([["box", "Box"]]);
-  const found = await instancePart(picked(innerKey), () => family, titles);
+  const found = await instancePart(picked(innerKey), read, titles);
   assert.deepEqual(found?.part, {
     kind: "instance",
     key: innerKey,
     title: "Box",
     instanceId: "inner",
   });
-  const unknown = await instancePart(
-    picked("f".repeat(64)),
-    () => family,
-    titles,
-  );
+  const unknown = await instancePart(picked("f".repeat(64)), read, titles);
   assert.equal(unknown, undefined);
 });
