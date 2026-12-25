@@ -77,6 +77,34 @@ if (!existsSync(join(import.meta.dirname, "working.txt"))) writeFileSync(theme, 
     );
 }
 
+#[test]
+fn a_linked_file_that_changes_after_only_the_base_read_it_stops_the_build() {
+    let root = fixture(
+        LAYOUT,
+        r#"
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+if (!existsSync(join(import.meta.dirname, "working.txt"))) {
+  const data = createRequire(import.meta.url).resolve("@acme/ui/data.txt");
+  writeFileSync(data, `${readFileSync(data, "utf8")} changed`);
+}
+"#,
+    );
+    write(root.path(), "app/working.txt", "");
+    write(root.path(), "packages/ui/data.txt", "data");
+    let exports = r#""exports":{"./data.txt":"./data.txt","#;
+    let manifest = manifest("1.0.0").replace(r#""exports":{"#, exports);
+    write(root.path(), MANIFEST, &manifest);
+    let output = build(root.path());
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(output.status.code(), Some(1), "{stderr}");
+    assert!(
+        stderr.contains("Inputs changed during the build") && stderr.contains("data.txt"),
+        "{stderr}"
+    );
+}
+
 fn fixture(layout: &str, statements: &str) -> TempDir {
     let module = format!(
         r#"{statements}

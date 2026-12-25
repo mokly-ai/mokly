@@ -482,6 +482,10 @@ view after the edit and counts real process starts and hello calls.
   compares whole directories. It does not read the `durable` flag of the
   evidence. Its `matches_candidates` method defaults to the whole comparison
   for readers without a candidate implementation.
+- [`src/physical_entries.rs`](./src/physical_entries.rs) reads the kind and the
+  link target of a directory member. Its `spellings_match` checks the entries
+  that share a name with a part of an import path, under the
+  [path evidence rules](../../docs/protocol/mokly-sidecar-path-evidence.md).
 - [`src/plan_inputs.rs`](./src/plan_inputs.rs) holds `current`, the plan
   check that `bundle_attempt.rs` runs before a Serve edit. It selects
   candidate comparisons for the recorded directories that have candidate

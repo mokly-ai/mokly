@@ -12,7 +12,7 @@ import type { PackageJson } from "./package-json.js";
 import { packageMapTargets } from "./package-map.js";
 import type { CapturedMetadata } from "./physical-input-reader.js";
 import type { PhysicalInputs } from "./physical-inputs.js";
-import { pnpFiles } from "./pnp-files.js";
+import { pnpFiles, regularFile } from "./pnp-files.js";
 import { PnpLocations } from "./pnp-locations.js";
 import { resolutionRequest } from "./resolution-request.js";
 import { bareSpecifier, packageName } from "./specifier.js";
@@ -22,8 +22,7 @@ export class PnpInputs {
   readonly locations: PnpLocations;
   private readonly captured = new Set<string>();
   private readonly verified = new Set<string>();
-  private discovery = false;
-  private inspectNative = false;
+  private readonly inspectNative: boolean;
 
   constructor(
     private readonly inputs: PhysicalInputs,
@@ -33,7 +32,13 @@ export class PnpInputs {
   ) {
     this.locations = new PnpLocations(this.inputs, this.configuration, paths);
     this.locations.read();
-    this.inspectNative = this.locations.file !== undefined;
+    let present = this.locations.file !== undefined;
+    for (const { file, present: regular } of pnpFiles(this.configuration)) {
+      // A state file that appears before its entry is recorded still needs its digest.
+      if (!regular && this.inputs.entry(file) && !regularFile(file)) continue;
+      if (this.inputs.file(file)?.kind === "file") present = true;
+    }
+    this.inspectNative = present;
   }
 
   capture(
@@ -67,10 +72,7 @@ export class PnpInputs {
           this.inputs.complete = false;
           return;
         }
-        if (!reachable) {
-          this.discover();
-          continue;
-        }
+        if (!reachable) continue;
         const canonical = this.inputs.canonicalFile(file);
         if (canonical) this.captured.add(canonical);
         observe(pkg, manifest);
@@ -90,16 +92,7 @@ export class PnpInputs {
     return this.inputs.complete;
   }
 
-  private discover(): void {
-    if (!this.discovery) {
-      this.discovery = true;
-      for (const { file } of pnpFiles(this.configuration))
-        if (this.inputs.file(file)?.kind === "file") this.inspectNative = true;
-    }
-  }
-
   covered(pkg: string): void {
-    this.discover();
     const file = this.inputs.canonicalFile(path.join(pkg, "package.json"));
     if (file) this.captured.add(file);
   }
