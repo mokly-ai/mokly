@@ -72,6 +72,8 @@ export type ViewSandboxEntry = {
   reference: PublicationRef;
   /** The pinned commit, or null for a view sandbox that follows the head. */
   commit: string | null;
+  /** The reference head when the entry resolved, before there is a checkout. */
+  observedHead?: string;
   sandbox: ViewSandboxStage;
   /** Start the view sandbox again after a refused or failed start. */
   onRetry?: () => void;

@@ -114,6 +114,7 @@ export async function withoutReady(
       kind: "view-sandbox",
       reference,
       commit,
+      ...(commit === null && row?.headSha ? { observedHead: row.headSha } : {}),
       sandbox: starting,
     } as const;
     if (viewSandbox) return live;

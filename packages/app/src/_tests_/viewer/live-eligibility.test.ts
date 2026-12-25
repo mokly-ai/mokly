@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canStartLive } from "../../viewer/live-eligibility";
+import {
+  readerCanStartLive,
+  referenceCanStartLive,
+} from "../../viewer/live-eligibility";
 
 import { branchRow, pullRow } from "./build-fixtures";
 
@@ -14,41 +17,29 @@ import { branchRow, pullRow } from "./build-fixtures";
 const project = { repositoryConnected: true, publishingAllowed: true };
 const branch = { kind: "branch", name: "topic" } as const;
 const pull = { kind: "pull-request", number: 14 } as const;
-const allowed = {
-  viewSandbox: true,
-  project,
-  reference: branch,
-  row: branchRow("topic"),
-};
-
 test("a branch of a connected project that publishes can start live screens", () => {
-  assert.equal(canStartLive(allowed), true);
-  assert.equal(canStartLive({ ...allowed, row: undefined }), true);
+  assert.equal(readerCanStartLive(true, project), true);
+  assert.equal(referenceCanStartLive(branch, branchRow("topic")), true);
+  assert.equal(referenceCanStartLive(branch, undefined), true);
 });
 
 test("no live start without the deployment's view sandboxes, a connected repository, a plan that publishes, or a reference", () => {
   for (const viewSandbox of [false, undefined])
-    assert.equal(canStartLive({ ...allowed, viewSandbox }), false);
+    assert.equal(readerCanStartLive(viewSandbox, project), false);
   assert.equal(
-    canStartLive({
-      ...allowed,
-      project: { ...project, repositoryConnected: false },
-    }),
+    readerCanStartLive(true, { ...project, repositoryConnected: false }),
     false,
   );
   assert.equal(
-    canStartLive({
-      ...allowed,
-      project: { ...project, publishingAllowed: false },
-    }),
+    readerCanStartLive(true, { ...project, publishingAllowed: false }),
     false,
   );
-  assert.equal(canStartLive({ ...allowed, reference: undefined }), false);
+  assert.equal(referenceCanStartLive(undefined, undefined), false);
 });
 
 test("a pull request starts only when its read row is open and not from a fork", () => {
   const at = (row: ReturnType<typeof pullRow> | undefined) =>
-    canStartLive({ ...allowed, reference: pull, row });
+    referenceCanStartLive(pull, row);
   assert.equal(at(pullRow()), true);
   assert.equal(at(undefined), false, "unread");
   assert.equal(at(pullRow({ number: 15 })), false, "another pull request");
