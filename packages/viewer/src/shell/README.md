@@ -99,6 +99,9 @@ links to it, a visible folder without one becomes a button that
 store's `revealFolder` opens them, clears only a hiding filter, opens the
 catalogue's sheet in the compact layout, and asks `nav_scroll.ts` to focus
 the folder row.
+`nav_scroll.ts` also scrolls the catalogue to the row of a new route. While the
+catalogue hides, such as in a closed sheet, that scroll waits until it shows,
+and a folder reveal takes its place.
 An embedded reveal proposes the cleared query as a whole; `nav_scroll.ts`
 keeps the reveal pending until the host commits a selection that shows the
 row, and gives up when a commit leaves it hidden.

@@ -191,6 +191,21 @@ test("a marked row that the reader scrolled away from stays where the reader lef
   assert.equal(screen.getAllByRole("treeitem").length, 13);
 });
 
+test("a marked row that the reader scrolls back to its exact place is kept in view again", (t) => {
+  layOut(t, { height: 96, width: 200 });
+  const { container, update } = renderTree(page());
+  update(page(10));
+  const rows = region(container);
+  for (const top of [0, ROW_10_IN_VIEW]) {
+    rows.scrollTop = top;
+    fireEvent.scroll(rows);
+  }
+  // Four rows join above the marked row.
+  const joined = [20, 21, 22, 23].map((index) => element(index));
+  update([...joined, ...page(10)]);
+  assert.equal(rows.scrollTop, ROW_10_IN_VIEW + joined.length * 24);
+});
+
 test("a scroll event that reads the next height of a shrinking region still lets that size change keep the row's room", (t) => {
   const view = { height: 240, width: 200 };
   const resize = layOut(t, view);
