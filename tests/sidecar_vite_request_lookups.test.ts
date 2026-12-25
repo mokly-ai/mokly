@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
-import path from "node:path";
 import test from "node:test";
-import type { TestContext } from "node:test";
 
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
-import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/ViteCssResult.js";
 
 import { app, appStory } from "./fixtures/storybook_folder_graphs.js";
 import {
@@ -16,48 +13,12 @@ import {
   testViteVersions,
   viteFixtureWorker,
 } from "./fixtures/vite/support.js";
-import type { ViteTestPackage } from "./fixtures/vite/support.js";
-import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
+import { lookupFixture } from "./fixtures/vite_lookups.js";
+import { reviewPage } from "./fixtures/vite_review.js";
 import { entry, pkg, probe, workspace } from "./fixtures/vite_workspace.js";
 import { write } from "./helpers/static_changes.js";
 
 const page = "src/review.mockup.ts";
-
-async function lookupFixture(context: TestContext, vite: ViteTestPackage) {
-  const fixture = await reviewFixture(context, "head", vite);
-  await fixture.write(
-    "vite.config.ts",
-    `import { resolve } from "node:path";
-    export default { resolve: { alias: { "@": resolve(import.meta.dirname, "src/aliased") } } };`,
-  );
-  const installed = async (directory: string, name: string, color: string) => {
-    await fixture.write(
-      `${directory}/node_modules/${name}/package.json`,
-      JSON.stringify({
-        name,
-        type: "module",
-        exports: { ".": "./index.js", "./theme": "./theme.css" },
-      }),
-    );
-    await fixture.write(
-      `${directory}/node_modules/${name}/index.js`,
-      `export default "${name}";`,
-    );
-    await fixture.write(
-      `${directory}/node_modules/${name}/theme.css`,
-      `.${name} { color: ${color} }`,
-    );
-  };
-  return Object.assign(fixture, {
-    installed,
-    transform: (stylesheet: string) =>
-      fixture.sidecar.call<ViteCssResult>("transformViteCss", {
-        setup: fixture.params,
-        stylesheet,
-        file: path.join(fixture.root, stylesheet),
-      }),
-  });
-}
 
 const inputs = ({ compiled }: BundleResult) => ({
   metadataInputs: compiled.metadataInputs,

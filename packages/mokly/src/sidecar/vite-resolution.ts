@@ -41,6 +41,8 @@ export class ViteLookup {
   private inline: ViteResolve = async () => null;
   private fetch: DevEnvironment["fetchModule"] | undefined;
   aliases: readonly Alias[] = [];
+  root = "";
+  dedupe: readonly string[] = [];
   ownerAliases: ViteOwnerAliases | undefined;
   /**
    * The lookups of the config modules. Node keeps those modules, so no later
@@ -66,6 +68,8 @@ export class ViteLookup {
     };
     const alias = vite.createIdResolver(config);
     this.aliases = config.resolve.alias;
+    this.root = config.root;
+    this.dedupe = config.resolve.dedupe;
     this.alias = (source, importer) =>
       alias(environment, source, importer, true);
     this.module = viteContainerResolver(environment);
@@ -127,12 +131,7 @@ export class ViteLookup {
         continue;
       if (file && selected) {
         if (!bareSpecifier(target))
-          await recordVitePath(
-            this.paths,
-            target,
-            candidates.importers[0]!,
-            file,
-          );
+          await recordVitePath(this, target, candidates.importers[0]!, file);
         const confined = await this.resolveFile(
           file,
           target,

@@ -1,15 +1,12 @@
-import fs from "node:fs/promises";
 import path from "node:path";
 
-import { missingFile } from "./file-digests.js";
-import type { ModulePaths } from "./module-paths.js";
 import { packageDirectories } from "./package-lookup.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
 import {
   recordVitePath,
   viteKeepsResult,
   viteLookupImporter,
-  viteLookupInput,
+  viteProbe,
 } from "./vite-lookup-paths.js";
 import { namedPackage } from "./vite-owner-aliases.js";
 import type { ViteLookup } from "./vite-resolution.js";
@@ -27,6 +24,7 @@ export async function resolveViteStylesheet(
   importer: string | undefined,
   preferRelative: StylesheetResolve,
   resolvePackage: StylesheetResolve,
+  index = true,
 ): Promise<string | undefined> {
   const { paths } = lookup;
   source = await lookup.withOwnerAlias(source, importer);
@@ -34,7 +32,13 @@ export async function resolveViteStylesheet(
   const target = await lookup.aliased(source, importer);
   const preferred = await preferRelative(source, from);
   // A bare name also selects a local file, which wins over the package.
-  await recordVitePath(paths, target, from, preferred && viteFile(preferred));
+  await recordVitePath(
+    lookup,
+    target,
+    from,
+    preferred && viteFile(preferred),
+    index,
+  );
   if (preferred) {
     const file = viteFile(preferred);
     if (!file) return preferred;
@@ -42,7 +46,7 @@ export async function resolveViteStylesheet(
     if (!packageId || viteFile(packageId) !== file)
       return (await paths.resolve(file)) + preferred.slice(file.length);
   }
-  await recordNearerPackages(paths, target, path.dirname(from));
+  await recordNearerPackages(lookup, target, path.dirname(from));
   const candidates = lookup.importers(target, importer);
   for (const [index, candidate] of candidates.importers.entries()) {
     const resolved =
@@ -59,22 +63,24 @@ export async function resolveViteStylesheet(
   }
 }
 
-/** A package that appears in a nearer `node_modules` wins the next lookup. */
+/**
+ * A package that appears in a nearer `node_modules` wins the next lookup. Vite
+ * passes a folder with no manifest, and looks for a deduped package from its
+ * root.
+ */
 async function recordNearerPackages(
-  paths: ModulePaths,
+  { paths, root, dedupe }: ViteLookup,
   target: string,
   directory: string,
 ): Promise<void> {
   const name = namedPackage(target);
   if (!name) return;
+  if (dedupe.includes(name)) directory = root;
   for (const candidate of packageDirectories(paths, name, directory)) {
-    if (!viteLookupInput(paths, candidate)) continue;
-    paths.lookups.file(path.join(candidate, "package.json"));
-    try {
-      await fs.stat(candidate);
-      return;
-    } catch (error) {
-      if (!missingFile(error)) throw error;
-    }
+    const manifest = path.join(candidate, "package.json");
+    const probe = await viteProbe(paths, manifest);
+    if (!probe) continue;
+    paths.lookups.file(manifest);
+    if (!probe.missing) return;
   }
 }

@@ -1364,7 +1364,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `recordVitePath` records the directories where a new file can win over the
   selected file, and `ViteLookup` uses it for the path imports of JavaScript.
   A package import also records the manifest candidate of the package in each
-  nearer `node_modules` directory.
+  nearer `node_modules` directory that Vite searches. `viteProbe` leaves out a
+  place that a link puts outside the allowed roots, because the metadata check
+  rejects such an input.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
   class map and the inline CSS. A late `@import` that Vite drops is a failure.
