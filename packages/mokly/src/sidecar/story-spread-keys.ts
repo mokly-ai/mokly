@@ -1,50 +1,52 @@
-import type { Comment, JSXElement, Node } from "@babel/types";
+import type { JSXAttribute, JSXOpeningElement } from "@babel/types";
 
 import type { StoryBodyEdits } from "./story-body-edits.js";
-import type { JsxSource } from "./story-use-sites.js";
 
-/** The classic runtime sends every element to `createElement`, so a module records all of its JSX or none. */
-export function classicJsx(
-  comments: readonly Comment[] | null | undefined,
-): boolean {
-  return !!comments?.some(({ value }) =>
-    /@jsxRuntime\s+classic\b/u.test(value),
-  );
+/** The expression for the property that marks props whose key came from `passSpreadKeys`. */
+export const spreadKeyMark = 'globalThis.Symbol.for("mokly.spread-key")';
+
+function plainKey(attribute: JSXAttribute): boolean {
+  const { value } = attribute;
+  return value?.type === "StringLiteral"
+    ? value.loc!.start.line === value.loc!.end.line
+    : value?.type === "JSXExpressionContainer" &&
+        value.expression.type !== "JSXEmptyExpression";
 }
 
-/** Compilers send an element with a key after a spread to `createElement`, past the JSX shim. */
-function keyAfterSpread({ openingElement }: JSXElement): boolean {
-  let spread = false;
-  for (const attribute of openingElement.attributes) {
-    if (attribute.type === "JSXSpreadAttribute") spread = true;
-    else if (spread && attribute.name.name === "key") return true;
-  }
-  return false;
-}
-
-/** Give such an element to the story use runtime with its authored location. */
-export function recordSpreadKey(
+/**
+ * Compilers send an element with a key after a spread to `createElement`, past
+ * the JSX shim. Turn its keys into spreads at the same place, so that the
+ * element reaches the shim, and a later key still wins.
+ */
+export function passSpreadKeys(
   edits: StoryBodyEdits,
-  node: JSXElement,
-  parent: Node,
-  helper: string,
-  file: string,
+  { attributes }: JSXOpeningElement,
 ): void {
-  if (!keyAfterSpread(node)) return;
-  const child =
-    parent.type === "JSXElement" ||
-    parent.type === "JSXFragment" ||
-    parent.type === "JSXAttribute";
-  const { line, column } = node.loc!.start;
-  const source: JsxSource = {
-    fileName: file,
-    lineNumber: line,
-    columnNumber: column + 1,
-  };
-  edits.wrap(
-    node.start!,
-    node.end!,
-    `${child ? "{" : ""}${helper}.keyed(`,
-    `,${JSON.stringify(source)})${child ? "}" : ""}`,
-  );
+  const keys: JSXAttribute[] = [];
+  let spread = false;
+  let follows = false;
+  for (const attribute of attributes) {
+    if (attribute.type === "JSXSpreadAttribute") spread = true;
+    else if (attribute.name.name === "key") {
+      keys.push(attribute);
+      follows ||= spread;
+    }
+  }
+  if (!follows || !keys.every(plainKey)) return;
+  for (const { name, value } of keys) {
+    const assign = edits.token("=", name.end!, value!.start!);
+    edits.replace(name.start!, name.end!, "{...{key");
+    edits.replace(assign.start, assign.end, ":(");
+    const close = `),[${spreadKeyMark}]:true}}`;
+    if (value!.type === "StringLiteral") {
+      edits.replace(
+        value!.start!,
+        value!.end!,
+        JSON.stringify(value!.value) + close,
+      );
+    } else {
+      edits.replace(value!.start!, value!.start! + 1, "");
+      edits.replace(value!.end! - 1, value!.end!, close);
+    }
+  }
 }

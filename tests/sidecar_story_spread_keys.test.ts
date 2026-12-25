@@ -13,6 +13,7 @@ const components = `
 import { createRef, forwardRef } from "react";
 export const boxRef = createRef();
 export function Card({ title, icon, children }) { return <b>{title}{icon}{children}</b>; }
+Card.defaultProps = { title: "Default" };
 export const Field = forwardRef(function FieldBody({ title }, ref) {
   return <i data-ref={ref === boxRef ? "box" : "other"}>{title}</i>;
 });
@@ -31,6 +32,9 @@ const cases = {
   list: () => <ul>{items.map((item) => <Card {...item} key={item.id} />)}</ul>,
   order: () => <Card title="Before" {...plain} key="order" />,
   override: () => <Card {...plain} key="override" title="After" />,
+  defaults: () => <Card {...{}} key="defaults" />,
+  nullable: () => <Card {...plain} id="named" key={null} />,
+  cleared: () => <Card key="first" {...plain} key={undefined} />,
   children: () => <Card {...plain} key="children"><p>First</p> and {"text"}</Card>,
   fragment: () => <><React.Fragment {...{}} key="f"><Card {...plain} key="a" /></React.Fragment><Card {...plain} key="b" /></>,
   nested: () => <Card {...plain} key="outer"><Card {...plain} key="inner" /><Card key="plain" title="Inner" /></Card>,
@@ -71,6 +75,13 @@ const cases: [feature: string, uses: Uses, html: string][] = [
     [["Card-override", '<Card {...plain} key="override"']],
     "<b>After</b>",
   ],
+  [
+    "defaults",
+    [["Card-defaults", '<Card {...{}} key="defaults"']],
+    "<b>Default</b>",
+  ],
+  ["nullable", [["Card-named", '<Card {...plain} id="named"']], "<b>Plain</b>"],
+  ["cleared", [["Card", '<Card key="first"']], "<b>Plain</b>"],
   [
     "children",
     [["Card-children", '<Card {...plain} key="children"']],

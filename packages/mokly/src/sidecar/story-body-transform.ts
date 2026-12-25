@@ -6,7 +6,7 @@ import type { ModulePaths } from "./module-paths.js";
 import { StoryBodyEdits } from "./story-body-edits.js";
 import { instrumentClass, instrumentFunction } from "./story-body-functions.js";
 import { componentValue, runtimeExpression } from "./story-body-values.js";
-import { classicJsx, recordSpreadKey } from "./story-spread-keys.js";
+import { passSpreadKeys } from "./story-spread-keys.js";
 
 const traverse = traverseModule.default;
 
@@ -111,7 +111,6 @@ export function transformStoryBodies(
   const locations = unique("__moklySites");
   const defaultName = unique("__moklyDefault");
   const edits = new StoryBodyEdits(source, ast.tokens ?? []);
-  const classic = classicJsx(ast.comments);
   traverse(ast, {
     noScope: true,
     TSModuleDeclaration(path) {
@@ -123,8 +122,8 @@ export function transformStoryBodies(
       edits.insert(base.start!, `${helper}.classBase((`);
       edits.insert(base.end!, "))");
     },
-    JSXElement({ node, parent }) {
-      if (!classic) recordSpreadKey(edits, node, parent, helper, file);
+    JSXOpeningElement({ node }) {
+      passSpreadKeys(edits, node);
     },
   });
   const declarations: string[] = [];

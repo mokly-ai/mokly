@@ -67,10 +67,9 @@ with the `jsxImportSource` option of the Vite React plugin. The selected
 runtime still creates each element and applies its styling.
 
 An element from a `createElement` call is not a use, and neither is JSX that
-an installed package ships compiled. JSX whose `key` follows a spread, such as
-`<Card {...item} key={item.id} />`, is a use with its invocation source, also
-when the compilers turn it into a `createElement` call. Decision: only compiled
-JSX gives uses, because the [JSX development shim](./mokly-sidecar.md#bundling)
+an installed package ships compiled. JSX is a use also when its `key` follows a
+spread, such as `<Card {...item} key={item.id} />`. Decision: only compiled JSX
+gives uses, because the [JSX development shim](./mokly-sidecar.md#bundling)
 sees it on both compile paths.
 
 An element of these two kinds still becomes a use when another use receives

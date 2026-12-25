@@ -114,13 +114,8 @@ for (const { name, vite, forceProductionJsx } of [
       [24, 9],
       [25, 9],
       [7, 15],
+      [28, 9],
     ];
-    const spreadKey = result.instances.pop();
-    assert.deepEqual(spreadKey?.source, {
-      path: "usage/screen.mockup.tsx",
-      line: 28,
-      column: 9,
-    });
     assert.deepEqual(
       result.instances.map(({ source }) => source),
       sites.map(([line, column]) =>

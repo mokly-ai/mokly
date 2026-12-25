@@ -16,8 +16,6 @@ export type StorySite = [line: number, compiled: number, authored: number];
 
 export class StoryBodyEdits {
   private edits: Edit[] = [];
-  private readonly opened: Edit[] = [];
-  private readonly closed: Edit[] = [];
 
   constructor(
     private readonly source: string,
@@ -25,7 +23,7 @@ export class StoryBodyEdits {
   ) {}
 
   get changed(): boolean {
-    return this.edits.length > 0 || this.opened.length > 0;
+    return this.edits.length > 0;
   }
 
   token(label: string, from: number, before: number): Token {
@@ -52,14 +50,8 @@ export class StoryBodyEdits {
     this.edits.push({ start, end, text });
   }
 
-  /** Put text directly around a range, inside every insertion at its ends. */
-  wrap(start: number, end: number, before: string, after: string): void {
-    this.opened.push({ start, end: start, text: before });
-    this.closed.push({ start: end, end, text: after });
-  }
-
   finish(): { code: string; sites: StorySite[] } {
-    const edits = [...this.closed, ...this.edits, ...this.opened].sort(
+    const edits = this.edits.sort(
       (left, right) => left.start - right.start || left.end - right.end,
     );
     const code: string[] = [];

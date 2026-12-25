@@ -1347,9 +1347,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   runtime, only a `defineComponent` wrapper reads the location, so the shim
   resolves it for those elements alone. The shim moves a `key` that a spread supplies
   into the key argument, and it gives the location and the `key` to a
-  `defineComponent` wrapper. When the generation records story uses, it maps
-  the compiled column of each location to the authored column, and it passes
-  each element to `moklyStory.element`. It creates each element with React's
+  `defineComponent` wrapper. For props that `passSpreadKeys` marked, it removes
+  the mark and fills the `defaultProps` of the type, as `createElement` does,
+  and it gives a wrapper no `key` and no location. When the generation records
+  story uses, it maps the compiled column of each location to the authored
+  column, and it passes each element to `moklyStory.element`. It creates each element with React's
   factory, or with the factory of the installed JSX runtime that it wraps.
   `jsxRuntimeMode` tells a `jsx-dev-runtime` import from a `jsx-runtime`
   import.
@@ -1494,12 +1496,11 @@ the catalogue has stories files.
   assignments stay apart. A mark restores the `name` `default` only on an
   anonymous default function or class that the transform named, so it adds no
   `name` to a default-exported `memo` or `forwardRef` object. The transform
-  only inserts text and adds no line. It puts its own statement at the first
+  edits text in place and adds no line. It puts its own statement at the first
   statement of the module, so leading comments, such as a `@jsxImportSource`
   pragma, stay first. It gives the runtime the authored column of each JSX
-  tag, and it passes each JSX element to `recordSpreadKey`, unless
-  `classicJsx` finds a classic runtime pragma in the module. Its required
-  module form argument tells whether a CommonJS script loads the runtime with
+  tag, and it passes each opening tag to `passSpreadKeys`. Its required module
+  form argument tells whether a CommonJS script loads the runtime with
   `require`. `transformEsbuildStoryBodies` applies it with
   the source form in the load callback of `consumerPlugins`, and the
   `transform` hook of `moklyVitePlugin` applies it with the ES module form
@@ -1518,22 +1519,17 @@ the catalogue has stories files.
   and `new.target`. `instrumentClass` adds a private field that gives each new
   instance to `classRender` of the runtime.
 - [`src/sidecar/story-spread-keys.ts`](./story-spread-keys.ts) holds
-  `recordSpreadKey`. Compilers turn JSX whose `key` follows a spread into a
-  `createElement` call, which passes no JSX shim. So this function wraps such
-  an element in a call to `keyed` of the runtime, with its authored location.
-  Other `createElement` calls stay as they are. `classicJsx` finds the
-  `@jsxRuntime classic` pragma. All JSX of such a module becomes
-  `createElement` calls, so the transform wraps none of it.
+  `passSpreadKeys`. Compilers send an element whose `key` follows a spread to
+  `createElement`, which reaches no JSX shim. So this function turns each
+  `key` of such an element into a spread at the same place, with a symbol that
+  marks it. The element then reaches the shim, and the later value still wins.
 - [`src/sidecar/story-body-edits.ts`](./story-body-edits.ts) holds
-  `StoryBodyEdits`, which applies the insertions of the transform. `wrap`
-  puts text around a range, inside the other insertions at its ends. The class
-  also maps the compiled column of each JSX tag to its authored column.
+  `StoryBodyEdits`, which applies the insertions of the transform. It also
+  maps the compiled column of each JSX tag to its authored column.
 - [`src/sidecar/story-use.ts`](./story-use.ts) holds `StoryUses`, the story
   use runtime. Evaluation makes one for each graph. The JSX shims and the
   transformed modules call it as `moklyStory`. `element` takes each element
-  that a JSX shim creates, with the factory that the shim selects. `keyed`
-  gives `element` an element that `createElement` made from JSX whose `key`
-  follows a spread, and returns the same element when it records no use. After
+  that a JSX shim creates, with the factory that the shim selects. After
   `describe` has registered the story components, an element whose type is
   not a story component stays unchanged. An element of a story component that
   Mokly compiles keeps its type and carries its use in a hidden prop. When the
@@ -1557,9 +1553,6 @@ the catalogue has stories files.
   A function proxy uses the original function for direct static accessor reads
   and `instanceof` checks. Inherited accessor reads keep the subclass as the
   receiver. `sites` and `source` give an invocation source its authored column.
-- [`src/sidecar/story-use-sites.ts`](./story-use-sites.ts) holds
-  `StoryUseSites`, which keeps the authored columns that the transform gives
-  for the JSX tags of each module.
 - [`src/sidecar/story-class-renders.ts`](./story-class-renders.ts) holds
   `StoryClassRenders`, which wraps the render function that a React class
   instance exposes: a method, a field, or a `render` of a base class. It reads
