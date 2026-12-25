@@ -92,19 +92,20 @@ async function reveal(page: Page, name: string) {
 }
 
 /**
- * Whether an element of the tree stands in the catalogue's view, whatever
+ * Whether an element of the tree shows and stands in the catalogue's view, whatever
  * part of the viewer the host shows, and the host page's own offset.
  */
 async function places(page: Page, element = row(page)) {
   await passRenderingUpdates(page);
   return element.evaluate((target) => {
     const pane = target.closest(".mbk-nav-scroll")!;
+    const rendered = target.checkVisibility();
     const top =
       target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
     const bottom = top + target.getBoundingClientRect().height;
     return {
       // The browser rounds an offset to a whole pixel.
-      shown: top >= -1 && bottom <= pane.clientHeight + 1,
+      shown: rendered && top >= -1 && bottom <= pane.clientHeight + 1,
       host: window.scrollY,
     };
   });
@@ -186,4 +187,23 @@ test("an entry that the host opens while a folder reveal waits shows its own row
   await expect(row(page)).toContainText(FAR);
   await expect.poll(() => places(page)).toEqual({ shown: true, host: 0 });
   await expect(folder(page, "a")).not.toBeFocused();
+});
+
+test("an entry whose row the host's filter hides leaves the catalogue at the reader's place", async ({
+  page,
+}) => {
+  // The folders that match the search keep the catalogue longer than its view.
+  const search = "entry";
+  await openClipped(
+    page,
+    { ...WIDE, clipped: 0 },
+    { screenPath: "m-0/entry", search },
+  );
+  const pane = page.locator("#one .mbk-nav-scroll");
+  await pane.evaluate((element) => (element.scrollTop = 200));
+  await commit(page, { screenPath: FAR });
+  await expect(page.locator("#one h2").first()).toContainText(FAR);
+  await expect(row(page)).toBeHidden();
+  await passRenderingUpdates(page);
+  expect(await pane.evaluate((element) => element.scrollTop)).toBe(200);
 });

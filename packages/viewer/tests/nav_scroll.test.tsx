@@ -127,20 +127,33 @@ test("a new route's row waits while the catalogue hides, and a folder reveal tak
   let state = initialState(baseModel(), "/");
   let row = 100;
   const view = render(<Catalogue row={row} shown state={state} />);
-  const catalogue = view.container.querySelector("[data-catalogue]")!;
+  const writes: number[] = [];
+  let offset = 0;
+  Object.defineProperty(
+    view.container.querySelector("[data-catalogue]"),
+    "scrollTop",
+    {
+      get: () => offset,
+      set: (top: number) => {
+        offset = top;
+        writes.push(top);
+      },
+    },
+  );
   // Each step starts with the catalogue at the reader's place below every
   // row, so a scroll to a row brings its top to the top of the view.
   const step = (
     name: string,
     shown: boolean,
     change: Partial<ShellState>,
-    expected: number,
+    expected: readonly number[],
   ) => {
-    catalogue.scrollTop = READER;
+    offset = READER;
+    writes.length = 0;
     state = { ...state, ...change };
     view.rerender(<Catalogue row={row} shown={shown} state={state} />);
     reportSizes();
-    assert.equal(catalogue.scrollTop, expected, name);
+    assert.deepEqual(writes, expected, name);
   };
   const route = (next: number) => {
     row = next;
@@ -150,17 +163,17 @@ test("a new route's row waits while the catalogue hides, and a folder reveal tak
     revealedFolder: { key: FOLDER, selection: state.selection },
   });
 
-  step("a route while the catalogue shows", true, route(200), 200);
-  step("a route while the catalogue hides", false, route(300), READER);
-  step("a later route while the catalogue hides", false, route(400), READER);
+  step("a route while the catalogue shows", true, route(200), [200]);
+  step("a route while the catalogue hides", false, route(300), []);
+  step("a later route while the catalogue hides", false, route(400), []);
   row = 500;
-  step("a publication replaces the row's element", false, {}, READER);
-  step("the catalogue shows", true, {}, 500);
-  step("the catalogue hides", false, {}, READER);
-  step("the catalogue shows again", true, {}, READER);
-  step("another route while the catalogue hides", false, route(600), READER);
-  step("a folder reveal shows the catalogue", true, reveal(), FOLDER_TOP);
-  step("the catalogue hides after the reveal", false, {}, READER);
-  step("the catalogue shows after the reveal", true, {}, READER);
+  step("a publication replaces the row's element", false, {}, []);
+  step("the catalogue shows", true, {}, [500]);
+  step("the catalogue hides", false, {}, []);
+  step("the catalogue shows again", true, {}, []);
+  step("another route while the catalogue hides", false, route(600), []);
+  step("a folder reveal shows the catalogue", true, reveal(), [FOLDER_TOP]);
+  step("the catalogue hides after the reveal", false, {}, []);
+  step("the catalogue shows after the reveal", true, {}, []);
   view.unmount();
 });

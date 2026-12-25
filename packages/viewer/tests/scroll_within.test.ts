@@ -20,6 +20,8 @@ interface Case {
   from: number;
   to: number;
   margin?: string;
+  /** The scale at which a host draws the scroller. */
+  scale?: number;
   padding?: string;
 }
 
@@ -50,6 +52,16 @@ const CASES: readonly Case[] = [
     margin: "5px",
     padding: "15px",
   },
+  {
+    name: "after the view, drawn at half its size",
+    at: 400,
+    length: 20,
+    from: 200,
+    to: 340,
+    margin: "5px",
+    padding: "15px",
+    scale: 0.5,
+  },
 ];
 
 for (const axis of ["vertical", "sideways"] as const)
@@ -72,9 +84,15 @@ for (const axis of ["vertical", "sideways"] as const)
         vertical ? "clientHeight" : "clientWidth",
         () => VIEW,
       );
-      scroller.getBoundingClientRect = () => box(PLACE, VIEW);
+      t.mock.getter(
+        scroller,
+        vertical ? "offsetHeight" : "offsetWidth",
+        () => VIEW,
+      );
+      const { scale = 1 } = item;
+      scroller.getBoundingClientRect = () => box(PLACE, VIEW * scale);
       element.getBoundingClientRect = () =>
-        box(PLACE + item.at - scroller[offset], item.length);
+        box(PLACE + (item.at - scroller[offset]) * scale, item.length * scale);
       for (const side of [start, end]) {
         if (item.margin)
           element.style.setProperty(`scroll-margin-${side}`, item.margin);
@@ -85,3 +103,21 @@ for (const axis of ["vertical", "sideways"] as const)
       assert.equal(scroller[offset], item.to, item.name);
     }
   });
+
+test("an element out of view in both directions scrolls in one call, and one without a box does not scroll", (t) => {
+  registerDom(t);
+  const scroller = document.createElement("div");
+  const element = document.createElement("div");
+  scroller.append(element);
+  const scrolls = t.mock.method(scroller, "scrollBy", () => {});
+  let boxes = [new DOMRect(-30, -40, 10, 10)];
+  t.mock.method(element, "getClientRects", () => boxes);
+  t.mock.method(element, "getBoundingClientRect", () => boxes[0]);
+  scrollToNearestWithin(scroller, element);
+  boxes = [];
+  scrollToNearestWithin(scroller, element);
+  assert.deepEqual(
+    scrolls.mock.calls.map((call) => call.arguments),
+    [[{ left: -20, top: -30 }]],
+  );
+});

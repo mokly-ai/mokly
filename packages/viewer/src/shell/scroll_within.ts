@@ -26,27 +26,48 @@ export function scrollToStartWithin(scroller: Element, element: Element): void {
 /**
  * Scroll `scroller`, which holds the element, the least distance that brings
  * the element into view, as `scrollIntoView` with `block: "nearest"` does. The
- * element's `scroll-margin` and the scroller's `scroll-padding` keep their
- * room. No other scroller and no page scroll moves.
+ * element's `scroll-margin` and the scroller's `scroll-padding`, in pixels,
+ * keep their room. An element without a box, such as a hidden row, scrolls
+ * nothing. No other scroller and no page scroll moves.
  */
 export function scrollToNearestWithin(
-  scroller: Element,
+  scroller: HTMLElement,
   element: Element,
 ): void {
+  if (element.getClientRects().length === 0) return;
   const box = element.getBoundingClientRect();
   const pane = scroller.getBoundingClientRect();
   const margin = sides(element, "scroll-margin");
   const padding = sides(scroller, "scroll-padding");
-  const top = pane.top + scroller.clientTop;
-  const left = pane.left + scroller.clientLeft;
-  scroller.scrollTop += nearest(
-    box.top - margin.top - (top + padding.top),
-    box.bottom + margin.bottom - (top + scroller.clientHeight - padding.bottom),
+  // A host can draw the viewer at a scale, which a scroll offset does not have.
+  const scaleX =
+    scroller.offsetWidth > 0 ? pane.width / scroller.offsetWidth : 1;
+  const scaleY =
+    scroller.offsetHeight > 0 ? pane.height / scroller.offsetHeight : 1;
+  const left = nearest(
+    (box.left - pane.left) / scaleX -
+      scroller.clientLeft -
+      margin.left -
+      padding.left,
+    (box.right - pane.left) / scaleX -
+      scroller.clientLeft -
+      scroller.clientWidth +
+      margin.right +
+      padding.right,
   );
-  scroller.scrollLeft += nearest(
-    box.left - margin.left - (left + padding.left),
-    box.right + margin.right - (left + scroller.clientWidth - padding.right),
+  const top = nearest(
+    (box.top - pane.top) / scaleY -
+      scroller.clientTop -
+      margin.top -
+      padding.top,
+    (box.bottom - pane.top) / scaleY -
+      scroller.clientTop -
+      scroller.clientHeight +
+      margin.bottom +
+      padding.bottom,
   );
+  // One call, because a second one ends a smooth scroll of the first.
+  if (left !== 0 || top !== 0) scroller.scrollBy({ left, top });
 }
 
 /**
