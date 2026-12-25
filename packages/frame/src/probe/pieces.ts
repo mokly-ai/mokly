@@ -1,4 +1,4 @@
-import { combineEdges, type Edges } from "./clipping.js";
+import { combineEdges, type Edges } from "./edges.js";
 
 export const visible = (box: Edges) => box[2] > box[0] && box[3] > box[1];
 
