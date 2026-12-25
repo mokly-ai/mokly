@@ -24,9 +24,11 @@ it:
 
 `past_due` keeps
 Team and shows the payment-failed state, whose one action opens the Portal.
-`cancel_at_period_end` shows the date Team ends. Stripe's own emails carry
-receipts, trial-ending and failed-payment notices; the cloud sends no billing
-mail.
+A subscription with a scheduled end shows the date Team ends. Stripe names that
+end in `cancel_at`, or sets `cancel_at_period_end` for the end of the period. A
+cancellation in the Customer Portal can use either one. Stripe's own emails
+carry receipts, trial-ending and failed-payment notices; the cloud sends no
+billing mail.
 
 ### Trial
 
@@ -81,7 +83,8 @@ field, a second `mokly://` address and an operating-system prompt.
 
 `GET /v1/workspaces/{workspaceId}/billing` (owner, admin) returns the
 plan, both seat kinds' counts in use with their verified unit amounts, the
-subscription facts (status, trial end, the items' current period end, ending),
+subscription facts (status, trial end, the items' current period end, and
+`endsAt`, the time when the subscription ends, null while no end is scheduled),
 the current `agentPool`, whether the caller can manage billing, and
 `checkoutAvailable`. Every value
 comes from the database or the verified catalogue; the pane computes the
