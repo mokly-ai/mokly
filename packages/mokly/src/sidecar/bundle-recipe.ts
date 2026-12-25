@@ -19,6 +19,7 @@ import { bundleResult, generationId, restore } from "./compiled.js";
 import { metadataDigest } from "./file-digests.js";
 import type { Measurements } from "./measurements.js";
 import type { ModulePaths } from "./module-paths.js";
+import { recordBundlePackages } from "./nearer-packages.js";
 import type { ConsumerRequire } from "./paths.js";
 import type { BundleInputs } from "./plugins.js";
 import { prepareRecipeEncoding } from "./recipe-encoding.js";
@@ -160,14 +161,23 @@ export async function bundleRecipe(
     ))
       throw error;
   }
-  const directories = await measurements.run("sidecar.bundle.resolution", () =>
-    resolutionInputs(
-      paths,
-      physical.values(),
-      physicalInputs,
-      metadataInputs,
-      editImports?.listed,
-    ),
+  const directories = await measurements.run(
+    "sidecar.bundle.resolution",
+    async () => {
+      await recordBundlePackages(
+        compiled.metafile!,
+        paths,
+        path.resolve(params.sourceRoot, params.configurationDirectory),
+        peers,
+      );
+      return resolutionInputs(
+        paths,
+        physical.values(),
+        physicalInputs,
+        metadataInputs,
+        editImports?.listed,
+      );
+    },
   );
   const coherent =
     folderEvidence &&

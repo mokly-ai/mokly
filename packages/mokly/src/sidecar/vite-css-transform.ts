@@ -63,6 +63,8 @@ export class ViteCssTransform {
   readonly values = new ViteStylesheetValues();
   /** The stylesheet whose native transform runs now, for its lookups. */
   current: InlineStylesheet | undefined;
+  /** A lookup found a public file that is newer than the list of the setup. */
+  stalePublicFiles = false;
   private turn: Promise<unknown> = Promise.resolve();
 
   /**

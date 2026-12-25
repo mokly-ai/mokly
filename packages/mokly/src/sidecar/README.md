@@ -673,6 +673,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   one request. `recordLookups` also gives each lookup of a callback to a
   second record, which can outlive the request.
 
+- [`src/sidecar/nearer-packages.ts`](./nearer-packages.ts) records where a
+  nearer copy of a package can win its next lookup. `recordNearerPackages` adds
+  the manifest candidate of the package in each `node_modules` folder up to the
+  folder that supplied the selected file. `recordBundlePackages` calls it for
+  each package import and each peer of an esbuild bundle. The Vite lookups call
+  it for each import.
+
 ### Package Folder and PnP Evidence
 
 - [`src/sidecar/package-map.ts`](./package-map.ts) is the one package-map
@@ -1377,10 +1384,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   relative file. Only a package import gets the workspace source step.
   `recordVitePath` records the directories where a new file can win over the
   selected file, and `ViteLookup` uses it for the path imports of JavaScript.
-  A package import also records the manifest candidate of the package in each
-  nearer `node_modules` directory that Vite searches, up to the package that
-  Vite chose. `viteProbe` leaves out a place that a link puts outside the
-  allowed roots or that cannot be read, so such a place fails no request.
+  For a package import, both use `recordVitePackage`, which calls
+  `recordNearerPackages`. `viteProbe` leaves out a place that a link puts
+  outside the allowed roots or that cannot be read, so such a place fails no
+  request. For Vite's plain CSS resolver, `recordVitePublicFile` records the
+  public file of a path from the root. Vite asks this resolver only for a path
+  that its list of public files lacks. So when the file exists in a kept setup,
+  the hook sets `ViteCssTransform.stalePublicFiles`, and `ViteCompiler` sends
+  `fresh-worker-required`.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
   class map and the inline CSS. A late `@import` that Vite drops is a failure.

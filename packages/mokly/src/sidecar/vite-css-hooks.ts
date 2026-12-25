@@ -13,6 +13,7 @@ import {
   viteStylesheetValue,
 } from "./vite-css-paths.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
+import { recordVitePublicFile } from "./vite-lookup-paths.js";
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { ViteLookup } from "./vite-resolution.js";
@@ -54,6 +55,7 @@ export function configureViteCss(
             },
     };
   }
+  const setupPaths = lookup.paths;
   const createResolver = config.createResolver.bind(config);
   const resolver: ResolvedConfig["createResolver"] = (options) => {
     const original = createResolver(options);
@@ -73,20 +75,29 @@ export function configureViteCss(
       };
     if (!options.mainFields?.includes("style")) return original;
     const packages = createResolver({ ...options, preferRelative: false });
+    // Vite's Sass and Less lookups never read the public directory.
+    const plain = options.extensions?.join() === ".css";
     return async (source, importer, aliasOnly, ssr) => {
       const { current } = css;
       if (!current || aliasOnly)
         return original(source, importer, aliasOnly, ssr);
       const file = source.startsWith("file:") ? fileURLToPath(source) : source;
-      const resolved = await recordLookups(current.lookups, () =>
-        resolveViteStylesheet(
+      const resolved = await recordLookups(current.lookups, async () => {
+        // Vite lists the public files once, so a kept setup misses a new one.
+        if (
+          plain &&
+          (await recordVitePublicFile(lookup, source, config.publicDir)) &&
+          lookup.paths !== setupPaths
+        )
+          css.stalePublicFiles = true;
+        return resolveViteStylesheet(
           lookup,
           file,
           importer,
           (target, from) => original(target, from, aliasOnly, ssr),
           (target, from) => packages(target, from, aliasOnly, ssr),
-        ),
-      );
+        );
+      });
       if (resolved) await current.read(resolved, importer);
       return resolved;
     };

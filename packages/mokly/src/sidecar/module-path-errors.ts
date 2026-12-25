@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import type { ModulePaths } from "./module-paths.js";
 import { bareSpecifier } from "./specifier.js";
 import type { WorkspaceSources } from "./workspace-sources.js";
 
@@ -34,4 +35,22 @@ export function missingModulePath(
       ? message
       : `${message}; set moduleResolution.sourcePackages for ${pkg}`,
   );
+}
+
+/**
+ * Whether the boundary check of `ModulePaths.location` accepts a real path:
+ * inside the source root, the repository mapping, or a selected dependency
+ * root.
+ */
+export function withinRoots(
+  paths: Pick<ModulePaths, "location">,
+  real: string,
+): boolean {
+  try {
+    paths.location(real);
+    return true;
+  } catch (error) {
+    if (error instanceof OutsideRootsError) return false;
+    throw error;
+  }
 }

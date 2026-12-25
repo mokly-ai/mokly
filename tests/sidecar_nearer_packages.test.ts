@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import path from "node:path";
+import test from "node:test";
+
+import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
+
+import { testViteVersions } from "./fixtures/vite/support.js";
+import { lookupFixture } from "./fixtures/vite_lookups.js";
+import { reviewPage } from "./fixtures/vite_review.js";
+import {
+  nativeParams,
+  nativeRoot,
+  write,
+} from "./helpers/native_resolution.js";
+import { startSidecar } from "./helpers/sidecar.js";
+
+/** The recorded `package.json` of one package in each `node_modules` folder. */
+function manifests({ compiled }: BundleResult, name: string) {
+  const end = `node_modules/${name}/package.json`;
+  return Object.entries(compiled.metadataInputs)
+    .filter(([file]) => file.endsWith(end))
+    .map(([file, digest]) => [file, digest === null ? "absent" : "present"])
+    .sort();
+}
+
+test("a bundle records the nearer places of its imports and its peers", async (context) => {
+  const root = await nativeRoot(context);
+  for (const name of ["shared", "@emotion/cache"]) {
+    const folder = path.join(root, "middle/node_modules", name);
+    await write(path.join(folder, "package.json"), JSON.stringify({ name }));
+    await write(path.join(folder, "index.js"), "module.exports = 1;");
+  }
+  await write(
+    path.join(root, "middle/near/entry.mjs"),
+    'export { default } from "shared";',
+  );
+  const sidecar = startSidecar(context);
+  await sidecar.call("hello");
+  const result = await sidecar.call<BundleResult>("bundle", {
+    ...nativeParams(root),
+    entryFiles: ["middle/near/entry.mjs"],
+    configurationDirectory: "middle/near",
+  });
+  for (const name of ["shared", "@emotion/cache"])
+    assert.deepEqual(manifests(result, name), [
+      [`middle/near/node_modules/${name}/package.json`, "absent"],
+      [`middle/node_modules/${name}/package.json`, "present"],
+    ]);
+  await sidecar.call("shutdown");
+});
+
+testViteVersions(
+  "a Vite bundle records the nearer places of a package file that it compiles",
+  async (context, vite) => {
+    const fixture = await lookupFixture(context, vite);
+    await fixture.installed("src", "themed", "teal");
+    await fixture.write("src/near/style.ts", 'import "themed/theme";');
+    await fixture.write(
+      "src/review.mockup.ts",
+      reviewPage('"page"', 'import "./near/style";'),
+    );
+    const recorded = manifests(await fixture.compile(), "themed");
+    // Each lookup also records the package root of the installation.
+    const nearer = recorded.filter(([file]) => file!.startsWith("src/"));
+    assert.deepEqual(nearer, [
+      ["src/near/node_modules/themed/package.json", "absent"],
+      ["src/node_modules/themed/package.json", "present"],
+    ]);
+    await fixture.sidecar.call("shutdown");
+  },
+);

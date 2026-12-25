@@ -104,8 +104,11 @@ export class ViteCompiler {
         const toolchain = await viteToolchain(version, vite.root);
         if (!(await storybookSetupsCurrent(params.sourceRoot, probes)))
           throw new FreshViteWorker();
-        for (const { open } of compiledGraphs)
+        for (const { plan, open } of compiledGraphs) {
+          if (this.contexts.context(plan.setup).css.stalePublicFiles)
+            throw new FreshViteWorker();
           await verifyOwnerAliasManifests(open.input.lookup);
+        }
         const { compiled, modules } = viteRecipe(
           params,
           compiledGraphs,
@@ -169,6 +172,7 @@ export class ViteCompiler {
           input.lookup,
           () => css.run(setup, input, request.stylesheet, request.file),
         );
+        if (css.stalePublicFiles) throw new FreshViteWorker();
         for (const [candidate, graph] of opened) {
           await verifySetup(graph.setup, graph.input.paths);
           if (candidate === graphSetup.key) continue;

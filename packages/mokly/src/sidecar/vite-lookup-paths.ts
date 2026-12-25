@@ -2,8 +2,9 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { missingFile } from "./file-digests.js";
-import { OutsideRootsError } from "./module-path-errors.js";
+import { withinRoots } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
+import { recordNearerPackages } from "./nearer-packages.js";
 import { importerDirectory } from "./package-directory.js";
 import { inside } from "./path-scope.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
@@ -95,21 +96,6 @@ export function viteKeepsResult(
     : withinRoots(paths, real());
 }
 
-/**
- * Whether the boundary check of `ModulePaths.location` accepts a real path:
- * inside the source root, the repository mapping, or a selected dependency
- * root.
- */
-function withinRoots(paths: ModulePaths, real: string): boolean {
-  try {
-    paths.location(real);
-    return true;
-  } catch (error) {
-    if (error instanceof OutsideRootsError) return false;
-    throw error;
-  }
-}
-
 /** Whether a lookup input can be reported: a path of the source or of a selected installation. */
 export function viteLookupInput(paths: ModulePaths, file: string): boolean {
   return (
@@ -166,6 +152,49 @@ export async function recordVitePath(
   }
   for (const directory of [parent, local])
     if (await viteProbe(paths, directory)) paths.lookups.directory(directory);
+}
+
+/**
+ * Record the file of the public directory that Vite takes before each lookup of
+ * a path from the root. Return whether it exists. The setup never reads it, so
+ * it stays out of the setup inputs.
+ */
+export async function recordVitePublicFile(
+  { paths }: ViteLookup,
+  source: string,
+  publicDir: string,
+): Promise<boolean> {
+  if (!publicDir || !source.startsWith("/")) return false;
+  const file = path.join(publicDir, source.replace(/[?#].*$/, ""));
+  if (!inside(publicDir, file) || !(await viteProbe(paths, file))) return false;
+  paths.lookups.file(file);
+  return !!(await fs.stat(file).catch(() => undefined))?.isFile();
+}
+
+/** Record where a nearer copy of the package `target` can win its next lookup. */
+export function recordVitePackage(
+  { paths, root, dedupe }: ViteLookup,
+  target: string,
+  from: string,
+  selected: string | undefined,
+  unplaced?: boolean,
+): void {
+  // Vite looks for a deduped package from its root.
+  const directory = dedupe.includes(packageName(target))
+    ? root
+    : path.dirname(from);
+  recordNearerPackages(paths, target, directory, selected, unplaced);
+}
+
+/** Record where a new file can win the lookup of a module import. */
+export async function recordViteImport(
+  lookup: ViteLookup,
+  target: string,
+  from: string,
+  selected: string,
+): Promise<void> {
+  if (bareSpecifier(target)) recordVitePackage(lookup, target, from, selected);
+  else await recordVitePath(lookup, target, from, selected);
 }
 
 export function viteLookupImporter(
