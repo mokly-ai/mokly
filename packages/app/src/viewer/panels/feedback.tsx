@@ -9,6 +9,7 @@ import {
   AgentDropZone,
 } from "@mokly/ui/agent-composer";
 
+import { canRetry } from "../../api/form-error";
 import { Action } from "../../components/action";
 import { ToneLabel } from "../../components/action-label";
 import { AgentIcon } from "../../components/agent-icons";
@@ -23,7 +24,7 @@ import { feedbackCopy } from "./feedback-copy";
 import { useFileDrop } from "./feedback-drop";
 import { accepted, pastedFiles, sizeWords } from "./feedback-files";
 import type { JudgedFile } from "./feedback-files";
-import { canRetry, feedbackCause, useFeedback } from "./feedback-state";
+import { feedbackCause, useFeedback } from "./feedback-state";
 import type { FeedbackState } from "./feedback-state";
 
 /**

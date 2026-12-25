@@ -17,7 +17,7 @@ import { withAttachments, withContext } from "./message-context";
 import type { SentMessage } from "./message-context";
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
-import { noteSpent, sendRefusal } from "./refusals";
+import { forgetSettled, noteSpent, sendRefusal } from "./refusals";
 import { draftKey, noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
@@ -55,8 +55,8 @@ export interface AgentTabState {
   /**
    * The messages of a failed turn that a retry of the session has still to
    * send, the first of them refused when a refusal stopped it, or nothing.
-   * They stay until they went or the session sends another message, also
-   * while a notice or a pause stands in the composer's way.
+   * They stay until they went or met a refusal that no retry can pass, also
+   * through a notice, a pause and a send from another place.
    */
   rest: (session: AgentSession) => readonly SentMessage[] | undefined;
   /** The context that each send of the composer gives, and its chip. */
@@ -118,8 +118,10 @@ export function useAgentTab(input: {
   );
 
   const setRest = useCallback(
-    (key: string, rest: readonly SentMessage[] | undefined) =>
-      change(scope, (tab) => ({ rests: { ...tab.rests, [key]: rest } })),
+    (key: string, rest: readonly SentMessage[] = []) =>
+      change(scope, (tab) => ({
+        rests: { ...tab.rests, [key]: rest.length > 0 ? rest : undefined },
+      })),
     [change, scope],
   );
 
@@ -170,7 +172,6 @@ export function useAgentTab(input: {
       const files = filesOf(key);
       if (message.trim().length === 0 || files.held) return;
       change(scope, () => ({ sentKey: key }));
-      setRest(key, undefined);
       const { model: chosen, effort } = model;
       const given = { ...withContext(shown), ...withAttachments(files.ids) };
       void send.run(async () => {
@@ -221,7 +222,6 @@ export function useAgentTab(input: {
       texts,
       filesOf,
       change,
-      setRest,
       scope,
       model,
       send,
@@ -249,8 +249,9 @@ export function useAgentTab(input: {
       change(scope, () => ({ sentKey: key }));
       setRest(key, messages);
       void send.run(() =>
-        toSession(session.id, messages, (rest) =>
-          setRest(key, rest.length > 0 ? rest : undefined),
+        forgetSettled(
+          toSession(session.id, messages, (rest) => setRest(key, rest)),
+          () => setRest(key),
         ),
       );
     },

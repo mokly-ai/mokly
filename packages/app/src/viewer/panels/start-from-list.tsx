@@ -158,55 +158,60 @@ export function StartFromList({
     open,
   });
   return (
-    <DropdownPortal
-      anchorRef={anchor}
-      minWidth={listWidth}
-      maxWidth={listWidth}
-      maxHeight={listHeight}
-      onClose={onClose}
-      open={open}
-    >
-      {(placement) => (
-        <div style={{ display: "contents" }} onMouseDown={keepFocus}>
-          <DropdownList
-            label={newBranchCopy.startFrom}
-            listId={listId}
-            activeId={navigation.activeId}
-            onActiveIdChange={navigation.setActiveId}
-            highlightVariant="ringFill"
-            maxHeight={placement.maxHeight}
-            onClose={onClose}
-            entries={entries}
-            header={rows.status === "error" ? <ReadFailed /> : undefined}
-            search={
-              <InputFrame
-                inputRef={search}
-                accessibilityLabel={newBranchCopy.search}
-                placeholder={newBranchCopy.search}
-                prefixIcon={Search}
-                size="sm"
-                value={query}
-                onChangeText={onQuery}
-                onKeyPress={onKeyPress}
-                autoFocus
-                {...comboboxInputA11y({
-                  activeDescendant: dropdownRowDomId(
-                    listId,
-                    navigation.activeId,
-                  ),
-                  controls: listId,
-                  open,
-                })}
-              />
-            }
-          />
-          {rows.status === "loading" && (
-            <BranchesWait>
-              <DropdownRowPlaceholder />
-            </BranchesWait>
-          )}
-        </div>
-      )}
-    </DropdownPortal>
+    // The portal's own padding is above its content, so the handler stands
+    // around the portal, whose events reach it through the React tree.
+    <div style={{ display: "contents" }} onMouseDown={keepFocus}>
+      <DropdownPortal
+        testID="start-from-list"
+        anchorRef={anchor}
+        minWidth={listWidth}
+        maxWidth={listWidth}
+        maxHeight={listHeight}
+        onClose={onClose}
+        open={open}
+      >
+        {(placement) => (
+          <>
+            <DropdownList
+              label={newBranchCopy.startFrom}
+              listId={listId}
+              activeId={navigation.activeId}
+              onActiveIdChange={navigation.setActiveId}
+              highlightVariant="ringFill"
+              maxHeight={placement.maxHeight}
+              onClose={onClose}
+              entries={entries}
+              header={rows.status === "error" ? <ReadFailed /> : undefined}
+              search={
+                <InputFrame
+                  inputRef={search}
+                  accessibilityLabel={newBranchCopy.search}
+                  placeholder={newBranchCopy.search}
+                  prefixIcon={Search}
+                  size="sm"
+                  value={query}
+                  onChangeText={onQuery}
+                  onKeyPress={onKeyPress}
+                  autoFocus
+                  {...comboboxInputA11y({
+                    activeDescendant: dropdownRowDomId(
+                      listId,
+                      navigation.activeId,
+                    ),
+                    controls: listId,
+                    open,
+                  })}
+                />
+              }
+            />
+            {rows.status === "loading" && (
+              <BranchesWait>
+                <DropdownRowPlaceholder />
+              </BranchesWait>
+            )}
+          </>
+        )}
+      </DropdownPortal>
+    </div>
   );
 }

@@ -245,7 +245,7 @@ test("while a search reads after a failed read, the branch control stays, only t
 // Catches a press that moves the focus out of the search: the browser moves
 // it at `mousedown`, unless that event's default is canceled. The press in
 // the search itself keeps its default, which places the caret.
-test("a press on the Start from list's cause, its Try again or its placeholder row leaves the focus in the search, and Try again takes it back from its row", async () => {
+test("a press on the Start from list's cause, its padding, its Try again or its placeholder row leaves the focus in the search, and Try again takes it back from its row", async () => {
   const { asked, redraw } = await drawTop({
     start: undefined,
     rows: failed,
@@ -257,10 +257,11 @@ test("a press on the Start from list's cause, its Try again or its placeholder r
   assert.deepEqual(
     {
       cause: keepsFocus(screen.getByRole("alert")),
+      padding: keepsFocus(screen.getByTestId("start-from-list")),
       retry: keepsFocus(retry),
       search: keepsFocus(search),
     },
-    { cause: true, retry: true, search: false },
+    { cause: true, padding: true, retry: true, search: false },
   );
   // Assistive technology can move the focus onto the row before it presses.
   retry.focus();

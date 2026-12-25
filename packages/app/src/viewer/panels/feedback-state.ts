@@ -2,7 +2,7 @@ import { useToast } from "@firna/ui/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ApiError } from "../../api/errors";
-import { formError, nonRetryable } from "../../api/form-error";
+import { formError } from "../../api/form-error";
 import { sendFeedback } from "../../data/feedback";
 import { removeQueryKeys } from "../../navigation/query";
 import { useWrite } from "../../settings/write";
@@ -51,11 +51,6 @@ export function feedbackCause(error: ApiError): string {
     error.retryAfterSeconds !== undefined
     ? feedbackCopy.limit(waitWords(error.retryAfterSeconds))
     : formError(error, {}).message;
-}
-
-/** Whether the same message could go through on another try. */
-export function canRetry(error: ApiError): boolean {
-  return error.reason !== "unrecognized" && !nonRetryable.has(error.reason);
 }
 
 /** What the dialog holds, and what its controls do. */
