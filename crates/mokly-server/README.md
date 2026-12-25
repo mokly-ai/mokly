@@ -101,12 +101,12 @@ ASCII. The comparison with the request `Origin` uses the same serialized form.
 The composition root sets `Application.host_origin` and gives the same
 `HostHeaders` to `GraphDocuments::with_host_origin`. After routing,
 `Application` adds `Access-Control-Allow-Origin` to every response. It also
-adds the `frame-ancestors` policy to every HTML response. The render route
-answers the preflight of the host origin. It accepts a render call from that
-origin when the call has the render token. `GraphDocuments` adds the frame
-probe of `mokly-static` to each current document and to the HTML document of
-each temporary preview. A current document that cannot take the probe is a
-failed render of its view, under the
+adds the `frame-ancestors` policy to every HTML response and to the 304 of an
+HTML file. The render route answers the preflight of the host origin. It
+accepts a render call from that origin when the call has the render token.
+`GraphDocuments` adds the frame probe of `mokly-static` to each current
+document and to the HTML document of each temporary preview. A current document
+that cannot take the probe is a failed render of its view, under the
 [frame probe rules](../../docs/protocol/mokly-serve-host.md#frame-probe), as
 the build state paragraph below says. Without a host origin, Serve adds none
 of these headers, checks no document for the probe, and adds no probe.

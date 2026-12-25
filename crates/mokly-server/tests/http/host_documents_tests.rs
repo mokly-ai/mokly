@@ -14,16 +14,21 @@ use serde_json::{Value, json};
 use super::support::Harness;
 use super::support::host_fixture::{
     DOCUMENT, SNAPSHOT_BODY, add_reserved_attribute, build_state, get, hosted, preview,
-    refused_view, render, snapshot,
+    refused_view, render, snapshot, url,
 };
 use super::support::host_output::Event;
 
 const PROBE: &str = "<template data-mokly-frame-probe=\"\">";
 const PROBE_SCRIPT: &str = "<script src=\"/mokly-viewer/client/frame-probe.js\"></script>";
 const AUTHORED: &str = "<p>Authored document</p>";
+const AUTHORED_IMAGE: &str = r#"<svg xmlns="http://www.w3.org/2000/svg"/>"#;
 
 fn framing(response: &Response, expected: Option<&str>, path: &str) {
     assert_eq!(response.status(), 200, "{path}");
+    policy(response, expected, path);
+}
+
+fn policy(response: &Response, expected: Option<&str>, path: &str) {
     assert_eq!(
         response
             .headers()
@@ -49,9 +54,24 @@ async fn hosted_html_has_frame_ancestors_and_other_responses_do_not() {
     ] {
         framing(&get(&harness, &path).await, csp, &path);
     }
-    let authored = get(&harness, "static/specs/assets/authored.html").await;
-    framing(&authored, csp, "authored document");
-    assert_eq!(authored.text().await.unwrap(), AUTHORED);
+    for (path, expected, body) in [
+        ("static/specs/assets/authored.html", csp, AUTHORED),
+        ("static/specs/assets/authored.svg", None, AUTHORED_IMAGE),
+    ] {
+        let stored = get(&harness, path).await;
+        framing(&stored, expected, path);
+        let unchanged = harness
+            .client
+            .get(url(&harness, path))
+            .header("if-none-match", &stored.headers()["etag"])
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(unchanged.status(), 304, "{path}");
+        policy(&unchanged, expected, &format!("unchanged {path}"));
+        assert_eq!(unchanged.headers().get("content-type"), None, "{path}");
+        assert_eq!(stored.text().await.unwrap(), body);
+    }
     for path in [viewer("index.json"), viewer("client/frame-probe.js")] {
         framing(&get(&harness, &path).await, None, &path);
     }
@@ -60,9 +80,10 @@ async fn hosted_html_has_frame_ancestors_and_other_responses_do_not() {
 
 fn add_authored_document(root: &Path) {
     fs::write(root.join("specs/assets/authored.html"), AUTHORED).unwrap();
+    fs::write(root.join("specs/assets/authored.svg"), AUTHORED_IMAGE).unwrap();
     let path = root.join("specs/home.screen.html");
     let html = fs::read_to_string(&path).unwrap();
-    let reference = r#"<iframe src="../../specs/assets/authored.html"></iframe></main>"#;
+    let reference = r#"<iframe src="../../specs/assets/authored.html"></iframe><img src="../../specs/assets/authored.svg" alt=""></main>"#;
     fs::write(path, html.replace("</main>", reference)).unwrap();
 }
 
