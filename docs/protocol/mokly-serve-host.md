@@ -95,9 +95,9 @@ origins. These routes stay outside the
 
 ## Frame Ancestors
 
-With a host origin, every response with the media type `text/html` carries
-the `Content-Security-Policy` directive `frame-ancestors 'self' {origin}`, with
-the host origin as `{origin}`. The Browse shell pages carry it too. Serve's
+With a host origin, every `text/html` response and every 304 for an HTML file
+carry the `Content-Security-Policy` directive `frame-ancestors 'self' {origin}`,
+with the host origin as `{origin}`. The Browse shell pages carry it too. Serve's
 own Browse shell keeps framing its documents, and no other origin can frame
 them, except the secure forms that CSP matching adds:
 
