@@ -34,7 +34,6 @@
   margin: 6px 0 0 6px;
   padding: 0 0 0 12px;
   border-left: 1px solid var(--cv-border);
-  list-style: none;
 }
 
 /* A step: a tool call, or a message between the calls. Both keep one line,

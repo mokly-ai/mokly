@@ -22,7 +22,10 @@ import { PaneLink } from "../pane-link";
 import { useWrite } from "../write";
 
 import { SlugEditor } from "./slug-editor";
-import { GitHubAccountsFact, GitHubAccountsFactWait } from "./workspace-github";
+import {
+  GitHubAccountsFactWait,
+  useGitHubAccountsFact,
+} from "./workspace-github";
 import {
   Projects,
   ProjectsSection,
@@ -45,7 +48,7 @@ function WorkspaceLayout({
   projects,
 }: {
   name: ReactNode;
-  facts: readonly (readonly [string, ReactNode])[];
+  facts: ReactNode;
   save: ReactNode;
   projects: ReactNode;
 }) {
@@ -54,7 +57,7 @@ function WorkspaceLayout({
       <section className="fo-section fo-section-flush">
         <div className="fo-form">
           {name}
-          <Facts rows={facts} />
+          {facts}
           {save}
         </div>
       </section>
@@ -63,9 +66,60 @@ function WorkspaceLayout({
   );
 }
 
+/**
+ * The workspace's facts. They are a part of their own, so the accounts' read
+ * runs only while they show, and not under the address editor.
+ */
+function WorkspaceFacts({
+  workspace,
+  administers,
+}: {
+  workspace: Workspace;
+  administers: boolean;
+}) {
+  const { openPaneView } = useSettings();
+  const accounts = useGitHubAccountsFact(
+    workspace,
+    administers && <PaneLink label="Manage" to="github" tone="quiet" />,
+  );
+  return (
+    <Facts
+      rows={[
+        // Every member reads the plan here, including the ones the Billing
+        // pane is not shown to.
+        ["Plan", planLabel(workspace.plan)],
+        [
+          "Slug",
+          <span className="review-inline" key="workspace-slug">
+            <code>{workspace.slug}</code>
+            {administers && (
+              <Action
+                label="Change"
+                tone="quiet"
+                size="sm"
+                onPress={() =>
+                  openPaneView({
+                    id: "slug",
+                    pane: "workspace",
+                    title: "Workspace address",
+                  })
+                }
+                testID="change-workspace-slug"
+              />
+            )}
+          </span>,
+          administers ? "control" : undefined,
+        ],
+        accounts,
+        ["Your role", roleLabel(workspace.role)],
+      ]}
+    />
+  );
+}
+
 /** Name, plan, address, GitHub accounts and the workspace's projects. */
 export function WorkspacePane({ workspace }: { workspace: Workspace }) {
-  const { reload, paneView, openPaneView } = useSettings();
+  const { reload, paneView } = useSettings();
   const [name, setName] = useDraft(
     draftKey("workspace", workspace.id, "name"),
     workspace.name,
@@ -127,45 +181,7 @@ export function WorkspacePane({ workspace }: { workspace: Workspace }) {
           error={failure.on("name")}
         />
       }
-      facts={[
-        // Every member reads the plan here, including the ones the Billing
-        // pane is not shown to.
-        ["Plan", planLabel(workspace.plan)],
-        [
-          "Slug",
-          <span className="review-inline" key="workspace-slug">
-            <code>{workspace.slug}</code>
-            {administers && (
-              <Action
-                label="Change"
-                tone="quiet"
-                size="sm"
-                onPress={() =>
-                  openPaneView({
-                    id: "slug",
-                    pane: "workspace",
-                    title: "Workspace address",
-                  })
-                }
-                testID="change-workspace-slug"
-              />
-            )}
-          </span>,
-        ],
-        [
-          "GitHub accounts",
-          <GitHubAccountsFact
-            key="github-accounts"
-            workspace={workspace}
-            manage={
-              administers ? (
-                <PaneLink label="Manage" to="github" tone="quiet" />
-              ) : undefined
-            }
-          />,
-        ],
-        ["Your role", roleLabel(workspace.role)],
-      ]}
+      facts={<WorkspaceFacts workspace={workspace} administers={administers} />}
       save={
         administers &&
         failure.around(
@@ -206,26 +222,30 @@ export function WorkspaceWait() {
           waiting
         />
       }
-      facts={[
-        factPlaceholder("Plan", "3em"),
-        [
-          "Slug",
-          <span className="review-inline" key="workspace-slug">
-            <code>
-              <TextBar width="7em" />
-            </code>
-            <ControlPlaceholder size="sm" width={changeWidth} />
-          </span>,
-        ],
-        [
-          "GitHub accounts",
-          <GitHubAccountsFactWait
-            key="github-accounts"
-            manage={<ControlPlaceholder size="sm" width={manageWidth} />}
-          />,
-        ],
-        factPlaceholder("Your role", "3.5em"),
-      ]}
+      facts={
+        <Facts
+          rows={[
+            factPlaceholder("Plan", "3em"),
+            [
+              "Slug",
+              <span className="review-inline" key="workspace-slug">
+                <code>
+                  <TextBar width="7em" />
+                </code>
+                <ControlPlaceholder size="sm" width={changeWidth} />
+              </span>,
+            ],
+            [
+              "GitHub accounts",
+              <GitHubAccountsFactWait
+                key="github-accounts"
+                manage={<ControlPlaceholder size="sm" width={manageWidth} />}
+              />,
+            ],
+            factPlaceholder("Your role", "3.5em"),
+          ]}
+        />
+      }
       save={
         <div className="review-inline">
           <ControlPlaceholder size="md" width={saveWidth} />

@@ -13,6 +13,7 @@
 import type { ReactNode } from "react";
 
 import { AgentGlyph } from "../agent-shared/agent-shared.js";
+import { PlainList } from "../plain-list/plain-list.js";
 
 export {
   AgentDiff,
@@ -99,7 +100,7 @@ export function AgentTurnFoot({
     <div className="mbk-agent-turn-foot mbk-reset">
       <span className="mbk-agent-time mbk-reset">{time}</span>
       {files.length > 0 && (
-        <ul className="mbk-agent-files mbk-reset">
+        <PlainList className="mbk-agent-files">
           {files.map((file) => (
             <li className="mbk-reset" key={file.key}>
               <FileChip
@@ -110,7 +111,7 @@ export function AgentTurnFoot({
               />
             </li>
           ))}
-        </ul>
+        </PlainList>
       )}
     </div>
   );

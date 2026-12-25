@@ -231,9 +231,6 @@ h3.mbk-inspect-section-head > .mbk-inspect-count {
 .mbk-inspect-variants {
   display: grid;
   gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .mbk-inspect-variant {
