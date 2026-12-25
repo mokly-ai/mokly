@@ -7,10 +7,12 @@
  * host gives every word and glyph, and hears each press through `onRetry`
  * and `onRemove`. A static depiction passes no callback: the controls stay
  * buttons that do nothing. A composer whose files cannot change now, such as
- * while its message goes out, disables them.
+ * while its message goes out, disables them. A press that takes its own
+ * control away moves the focus that the control held to the next control.
  */
 
-import type { ReactNode } from "react";
+import { createContext, useContext } from "react";
+import type { MouseEvent, ReactNode, RefObject } from "react";
 
 import { AttachmentFace } from "../agent-attachment/agent-attachment.js";
 import type { AgentUploadProgress } from "../agent-attachment/agent-attachment.js";
@@ -51,6 +53,10 @@ export interface AgentDraftAttachment {
   state: AgentDraftAttachmentState;
 }
 
+/** The attach clip of the composer around the chips, once it is drawn. */
+export const ComposerClip =
+  createContext<RefObject<HTMLSpanElement | null> | null>(null);
+
 /** A quiet glyph control at a chip's end, named by its label. */
 function ChipControl({
   disabled,
@@ -61,20 +67,29 @@ function ChipControl({
   disabled: boolean;
   glyph: ReactNode;
   label: string;
-  onPress: (() => void) | undefined;
+  onPress: ((control: HTMLButtonElement) => void) | undefined;
 }) {
   return (
     <button
       aria-label={label}
       className="mbk-agent-attachment-control mbk-reset"
       disabled={disabled}
-      onClick={onPress}
+      onClick={
+        onPress &&
+        (({ currentTarget }: MouseEvent<HTMLButtonElement>) =>
+          onPress(currentTarget))
+      }
       title={label}
       type="button"
     >
       <AgentGlyph>{glyph}</AgentGlyph>
     </button>
   );
+}
+
+/** The control at the end of a chip, which is its Remove. */
+function lastControl(chip: Element | null | undefined) {
+  return [...(chip?.querySelectorAll("button") ?? [])].at(-1);
 }
 
 /**
@@ -107,8 +122,20 @@ export function AgentComposerAttachments({
   /** The host's glyph of Try again. */
   retryGlyph: ReactNode;
 }) {
+  const clip = useContext(ComposerClip);
+  // Only the control that holds the focus gives it on, so a press that left
+  // the focus elsewhere, such as in the field, moves nothing.
+  const giveFocus = (
+    control: HTMLButtonElement,
+    next: HTMLElement | null | undefined,
+  ) => {
+    if (control.ownerDocument.activeElement === control) next?.focus();
+  };
   return (
-    <ul aria-label={label} className="mbk-agent-attachments mbk-reset">
+    <ul
+      aria-label={label}
+      className="mbk-agent-attachments mbk-agent-composer-attachments mbk-reset"
+    >
       {filled(lead) && (
         <li className="mbk-agent-attachment-item mbk-reset">{lead}</li>
       )}
@@ -137,14 +164,32 @@ export function AgentComposerAttachments({
                   disabled={disabled}
                   glyph={retryGlyph}
                   label={state.retry}
-                  onPress={onRetry && (() => onRetry(attachment.key))}
+                  onPress={
+                    onRetry &&
+                    ((control) => {
+                      giveFocus(control, lastControl(control.closest("li")));
+                      onRetry(attachment.key);
+                    })
+                  }
                 />
               )}
               <ChipControl
                 disabled={disabled}
                 glyph={removeGlyph}
                 label={attachment.remove}
-                onPress={onRemove && (() => onRemove(attachment.key))}
+                onPress={
+                  onRemove &&
+                  ((control) => {
+                    const chip = control.closest("li");
+                    giveFocus(
+                      control,
+                      lastControl(chip?.nextElementSibling) ??
+                        lastControl(chip?.previousElementSibling) ??
+                        clip?.current?.querySelector("button"),
+                    );
+                    onRemove(attachment.key);
+                  })
+                }
               />
             </span>
           </li>

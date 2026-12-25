@@ -11,7 +11,9 @@ import {
 import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 import type { Write } from "../../settings/write";
 
-import { withContext } from "./message-context";
+import { cleanTab } from "./branch-tab";
+import type { BranchTab } from "./branch-tab";
+import { withAttachments, withContext } from "./message-context";
 import type { SentMessage } from "./message-context";
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
@@ -20,6 +22,8 @@ import { draftKey, noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
 import type { FootPlace, PlacedRefusal, Spent } from "./state";
+import { useDraftFiles } from "./use-draft-files";
+import type { ComposerFiles } from "./use-draft-files";
 import type { MessageContextState } from "./use-message-context";
 
 /**
@@ -35,11 +39,13 @@ export interface AgentTabState {
   closeDraft: () => void;
   text: (place: FootPlace) => string;
   setText: (place: FootPlace, next: string) => void;
+  /** The files of the place's message. */
+  files: (place: FootPlace) => ComposerFiles;
   model: ModelChoice;
   setModel: (next: ModelChoice) => void;
   /** The send of the place that the tab shows. */
   send: Write;
-  /** Send this place's text. */
+  /** Send this place's text with its files. */
   sendFrom: (place: FootPlace) => void;
   /**
    * Send the messages that started a failed turn of the session again,
@@ -57,26 +63,6 @@ export interface AgentTabState {
   refusal: PlacedRefusal | undefined;
   /** The key of the place whose send the last refusal or failure belongs to. */
   sentKey: string | undefined;
-}
-
-/** The state of the tab that belongs to one branch, which a change resets. */
-interface BranchTab {
-  /** The project and the branch that the state belongs to. */
-  scope: string;
-  choice: TabChoice;
-  texts: Readonly<Record<string, string>>;
-  sentKey: string | undefined;
-  again: readonly SentMessage[] | undefined;
-}
-
-function cleanTab(scope: string): BranchTab {
-  return {
-    scope,
-    choice: noChoice,
-    texts: {},
-    sentKey: undefined,
-    again: undefined,
-  };
 }
 
 export function useAgentTab(input: {
@@ -101,6 +87,7 @@ export function useAgentTab(input: {
   const [stored, setStored] = useState(() => cleanTab(scope));
   const held = stored.scope === scope ? stored : cleanTab(scope);
   const shownScope = useRef(scope);
+  const filesOf = useDraftFiles(projectId, scope);
   const [model, setModel] = useState(defaultModelChoice);
   // Send refuses a blank message itself, so the write can always be sent.
   const send = useWrite(nothingToDo, alwaysSendable);
@@ -147,11 +134,13 @@ export function useAgentTab(input: {
       bodies: readonly SentMessage[],
       sent?: (rest: readonly SentMessage[]) => void,
     ) => {
-      for (const [index, { body, context: given }] of bodies.entries()) {
+      for (const [index, message] of bodies.entries()) {
+        const { body, context: given, attachments = [] } = message;
         const event = await noteSpent(
           sendAgentSessionMessage(projectId, sessionId, {
             body,
             ...withContext(given),
+            ...withAttachments(attachments.map((one) => one.attachmentId)),
             model: model.model,
             effort: model.effort,
           }),
@@ -170,13 +159,19 @@ export function useAgentTab(input: {
     (place: FootPlace) => {
       const key = placeKey(place);
       const message = texts[key] ?? "";
-      if (message.trim().length === 0) return;
+      const files = filesOf(key);
+      if (message.trim().length === 0 || files.held) return;
       change(scope, () => ({ sentKey: key, again: undefined }));
       const { model: chosen, effort } = model;
-      const given = withContext(shown);
+      const given = { ...withContext(shown), ...withAttachments(files.ids) };
       void send.run(async () => {
         if (place.kind === "session") {
-          await toSession(place.session.id, [{ body: message, ...given }]);
+          const attachments = files.ids.map((attachmentId) => ({
+            attachmentId,
+          }));
+          await toSession(place.session.id, [
+            { body: message, context: shown, attachments },
+          ]);
         } else if (place.kind === "draft") {
           if (branchId === undefined) return;
           const session = await noteSpent(
@@ -209,11 +204,13 @@ export function useAgentTab(input: {
           );
         }
         change(scope, (tab) => ({ texts: { ...tab.texts, [key]: "" } }));
+        files.sent();
         contextSent();
       });
     },
     [
       texts,
+      filesOf,
       change,
       scope,
       model,
@@ -275,6 +272,7 @@ export function useAgentTab(input: {
     ),
     text: (place) => texts[placeKey(place)] ?? "",
     setText,
+    files: (place) => filesOf(placeKey(place)),
     model,
     setModel,
     send,

@@ -25,7 +25,7 @@ export function offersRetry(end: { error: AgentTurnError | null }): boolean {
 }
 
 /**
- * The messages that started a turn, each with its context, in the order of
+ * The messages that started a turn, each with its context and files, in the order of
  * its `turn` event, which is oldest first, or nothing when the event names no
  * message or a message that the log does not hold.
  */
@@ -37,7 +37,12 @@ export function turnMessages(
   for (const id of ids) {
     const message = bodies.get(id);
     if (message === undefined) return undefined;
-    messages.push({ body: message.body, context: message.context });
+    const { body, context, attachments = [] } = message;
+    messages.push({
+      body,
+      context,
+      ...(attachments.length > 0 ? { attachments } : {}),
+    });
   }
   return messages.length > 0 ? messages : undefined;
 }

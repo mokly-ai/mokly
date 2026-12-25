@@ -9,17 +9,6 @@ export interface SetupInput {
   digest: string | null;
 }
 
-export class ConfigReads {
-  readonly files = new Map<string, Set<string | null>>();
-  readonly probes = new Map<string, boolean>();
-
-  record(file: string, digest?: string | null): void {
-    const digests = this.files.get(file) ?? new Set<string | null>();
-    if (digest !== undefined) digests.add(digest);
-    this.files.set(file, digests);
-  }
-}
-
 export function setupChanged(name: string): never {
   throw new Error(`Vite setup changed during compilation at ${name}`);
 }

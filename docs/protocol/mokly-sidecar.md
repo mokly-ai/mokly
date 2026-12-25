@@ -236,6 +236,6 @@ counts as JavaScript.
 ## Related Docs
 
 - [Sidecar security](./mokly-sidecar-security.md), [Sidecar head bundle affinity](./mokly-sidecar-head-bundle-affinity.md)
-- [Sidecar restored reuse](./mokly-sidecar-restored-reuse.md)
+- [Sidecar restored reuse](./mokly-sidecar-restored-reuse.md), [Extended configurations](./mokly-sidecar-extends.md)
 - [Entry props and variants](./mokly-entry-props.md), [Rust core architecture](../architecture/rust-core.md)
 - [HTML screens](./mokly-html-screens.md), [Rendering and document assembly](./mokly-rendering.md)

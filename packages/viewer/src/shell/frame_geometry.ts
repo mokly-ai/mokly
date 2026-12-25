@@ -12,6 +12,7 @@ export type ShellGeometryResult<Boundary> =
 
 export interface ShellGeometrySnapshot<Boundary = InstanceBoundary> {
   pending: boolean;
+  /** The cycle that measured `result`, also while a later cycle measures. */
   cycle: number;
   result?: ShellGeometryResult<Boundary>;
 }
@@ -29,7 +30,10 @@ interface GeometryEntry<Boundary> {
   session: ShellFrameSession;
   generation: number;
   requested: number;
+  /** The cycle of the latest request. */
   cycle: number;
+  /** The cycle that measured `result`. */
+  resultCycle: number;
   dirty: boolean;
   running: boolean;
   pending: boolean;
@@ -80,7 +84,7 @@ export class ShellFrameGeometry<Boundary> {
     return entry
       ? {
           pending: entry.pending,
-          cycle: entry.cycle,
+          cycle: entry.resultCycle,
           ...(entry.result ? { result: entry.result } : {}),
         }
       : { pending: false, cycle: this.cycle, result: { kind: "unavailable" } };
@@ -143,6 +147,7 @@ export class ShellFrameGeometry<Boundary> {
       generation: 0,
       requested: 0,
       cycle: this.cycle,
+      resultCycle: this.cycle,
       dirty: false,
       running: false,
       pending: false,
@@ -218,6 +223,7 @@ export class ShellFrameGeometry<Boundary> {
     }
     entry.pending = false;
     entry.result = result;
+    entry.resultCycle = cycle;
     const waiters = entry.waiters;
     entry.waiters = [];
     for (const waiter of waiters) {

@@ -20,6 +20,8 @@ interface StorybookPresetSetup {
   loadDotenv<T>(load: () => Promise<T>): Promise<T>;
   /** The process values that each copy of `@next/env` keeps for its next load. */
   nextInitialEnvs: Set<NodeJS.ProcessEnv>;
+  /** Record each file that can give the config of a Next.js project. */
+  probeNextConfig(directory: string): void;
   repairPostcss(config: InlineConfig): Promise<InlinePostcss | undefined>;
 }
 
@@ -77,6 +79,7 @@ export function refreshNextEnv(
 ): void {
   const setup = active.getStore();
   if (!setup) return;
+  setup.probeNextConfig(directory);
   const require = createRequire(plugin);
   const pluginEnv: typeof NextEnv = require("@next/env");
   const requireNext = createRequire(

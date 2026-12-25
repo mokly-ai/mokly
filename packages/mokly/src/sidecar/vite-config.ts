@@ -1,11 +1,9 @@
-import fs from "node:fs/promises";
 import path from "node:path";
 
 import type { ConfigEnv, UserConfig } from "vite";
 
 import type { MoklyViteLoaders } from "../vite.js";
 
-import { missingFile } from "./file-digests.js";
 import { confinedFile } from "./paths.js";
 import { bundleViteConfig } from "./vite-config-bundle.js";
 import { viteConfigError } from "./vite-config-errors.js";
@@ -13,7 +11,7 @@ import { viteFailure } from "./vite-errors.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteSetupEnvironment } from "./vite-setup-environment.js";
-import type { ConfigReads } from "./vite-setup-input.js";
+import type { SetupRecord } from "./vite-setup-record.js";
 
 export const viteConfigFiles = ["js", "mjs", "ts", "cjs", "mts", "cts"].map(
   (extension) => `vite.config.${extension}`,
@@ -24,15 +22,15 @@ export async function loadViteConfig(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
   directory: string,
   lookup: ViteLookup,
-  reads: ConfigReads,
+  record: SetupRecord,
   named?: string,
 ) {
   const file =
     named === undefined
-      ? await configFile(directory, reads)
+      ? configFile(directory, record)
       : path.resolve(directory, named);
   if (!file) return null;
-  return loadConfig(vite, directory, file, lookup, reads, {
+  return loadConfig(vite, directory, file, lookup, record, {
     ...viteSetupEnvironment,
   });
 }
@@ -42,10 +40,10 @@ export async function loadOptionalViteConfig(
   directory: string,
   file: string,
   lookup: ViteLookup,
-  reads: ConfigReads,
+  record: SetupRecord,
   loaders: MoklyViteLoaders,
 ): Promise<UserConfig> {
-  return loadConfig(vite, directory, file, lookup, reads, loaders);
+  return loadConfig(vite, directory, file, lookup, record, loaders);
 }
 
 async function loadConfig(
@@ -53,7 +51,7 @@ async function loadConfig(
   directory: string,
   file: string,
   lookup: ViteLookup,
-  reads: ConfigReads,
+  record: SetupRecord,
   argument: ConfigEnv | MoklyViteLoaders,
 ) {
   let locate = (error: unknown) => viteConfigError(error, file);
@@ -62,14 +60,15 @@ async function loadConfig(
     const selected = optional
       ? await confinedFile(lookup.paths.sourceRoot, file)
       : file;
-    reads.record(file);
+    record.candidate(file);
+    record.probe(file);
     const loaded = await bundleViteConfig(
       vite,
       directory,
       selected,
       lookup,
-      (file, digest) => reads.record(file, digest),
-      { optional, probe: (file) => probeConfig(file, reads) },
+      record,
+      { optional },
     );
     locate = loaded.locate;
     const exported = loaded.exported;
@@ -92,26 +91,8 @@ function isConfig(value: unknown): value is UserConfig {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-async function configFile(directory: string, reads: ConfigReads) {
-  for (const name of viteConfigFiles) reads.record(path.join(directory, name));
-  for (const name of viteConfigFiles) {
-    const file = path.join(directory, name);
-    if (await probeConfig(file, reads)) return file;
-  }
-}
-
-async function probeConfig(file: string, reads: ConfigReads) {
-  const present = await configPresent(file);
-  reads.probes.set(file, present);
-  return present;
-}
-
-export async function configPresent(file: string): Promise<boolean> {
-  try {
-    await fs.access(file);
-    return true;
-  } catch (error) {
-    if (missingFile(error)) return false;
-    throw error;
-  }
+function configFile(directory: string, record: SetupRecord) {
+  const files = viteConfigFiles.map((name) => path.join(directory, name));
+  for (const file of files) record.candidate(file);
+  return files.find((file) => record.probe(file) !== null);
 }

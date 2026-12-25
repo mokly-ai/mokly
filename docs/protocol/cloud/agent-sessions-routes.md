@@ -1,7 +1,5 @@
 # Agent Sessions: Routes
 
-Status: The hosted server does not take the `attachments` of the starts and of the message route yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds that server work in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
-
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
 [Agent sessions: turns](./agent-sessions-turns.md), which owns the turns. This
