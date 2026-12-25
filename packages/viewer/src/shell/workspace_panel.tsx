@@ -20,7 +20,7 @@ import type { GeneratedComponentView } from "../components/views.js";
 import type { Catalogue } from "./catalogue.js";
 import { ChangesTab } from "./changes_tab.js";
 import { useCompareModes } from "./compare_modes.js";
-import type { ComponentControlsResult } from "./component_controls.js";
+import type { ComponentControlsResult } from "./component_controls_state.js";
 import type { ControlTarget } from "./control_values.js";
 import type { DetailDelivery } from "./data_requests.js";
 import type {

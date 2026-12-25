@@ -8,6 +8,7 @@ import type {
   ComponentRenderSuccess,
 } from "../components/render_types.js";
 
+import type { ShellDataSnapshot } from "./data_commit.js";
 import type { DetailDelivery } from "./data_requests.js";
 import type { ExtraDetails, ShellDataStore } from "./data_store.js";
 
@@ -50,6 +51,9 @@ interface RouteDeliveryContextValue {
 const ExtraDetailsContext = createContext<ExtraDetails | undefined>(undefined);
 const RenderContext = createContext<RenderContextValue>({});
 const RouteDeliveryContext = createContext<RouteDeliveryContextValue>({});
+const InstalledCatalogue = createContext<ShellDataSnapshot | undefined>(
+  undefined,
+);
 
 /** Provide one shell root's detail delivery and live capability. */
 export function ShellDataBoundary({
@@ -104,11 +108,17 @@ export function ShellDataBoundary({
     <RenderContext value={renderValue}>
       <RouteDeliveryContext value={routeValue}>
         <ExtraDetailsContext value={store.extra}>
-          {children}
+          <InstalledCatalogue value={store.snapshot}>
+            {children}
+          </InstalledCatalogue>
         </ExtraDetailsContext>
       </RouteDeliveryContext>
     </RenderContext>
   );
+}
+
+export function useInstalledCatalogue(): ShellDataSnapshot | undefined {
+  return useContext(InstalledCatalogue);
 }
 
 /** The render capability of a viewer that follows Serve. */

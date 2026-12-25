@@ -7,11 +7,11 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type RefObject,
-  type ReactNode,
 } from "react";
 
 import type { GeneratedComponentView } from "../components/views.js";
@@ -28,9 +28,9 @@ import {
   controlViewKey,
   restartEditing,
   shownProps,
-  useInstalledPreviews,
   withPreviews,
   withRenderFailure,
+  type ComponentControlsResult,
 } from "./component_controls_state.js";
 import {
   acceptedRender,
@@ -42,6 +42,7 @@ import {
   editorState,
   hasEdits,
   noEdits,
+  onDeployment,
   withAccepted,
   withField,
   withoutField,
@@ -54,7 +55,11 @@ import { useInstanceTarget } from "./component_instance_target.js";
 import { useHeldEdits } from "./component_live_start.js";
 import { useComponentPreviewExpiration } from "./component_preview_expiration.js";
 import type { ControlTarget } from "./control_values.js";
-import { useLiveEditingStart, useViewerCapabilities } from "./data_context.js";
+import {
+  useInstalledCatalogue,
+  useLiveEditingStart,
+  useViewerCapabilities,
+} from "./data_context.js";
 import {
   ENTRY_EDIT,
   requestOverrides,
@@ -63,30 +68,13 @@ import {
   type EditOverrides,
 } from "./edit_overrides.js";
 import { useFocusAfter } from "./focus_after.js";
-import { editedLayers, type EditedLayers } from "./layers_edited.js";
+import { editedLayers } from "./layers_edited.js";
 import {
   useNamedRetryContent,
   useRetryFocus,
   type RetryFocus,
 } from "./retry_focus.js";
 import type { WorkspaceData } from "./workspace_data.js";
-
-/** Control output consumed by the stage, the Layers tree, and the Props panel. */
-export interface ComponentControlsResult {
-  /** The targets that hold an edit, which their Layers rows mark. */
-  edited: EditedLayers;
-  /**
-   * The form of the selected component, or none when Props only lists its
-   * props: outside Serve, and for a component without controls.
-   */
-  instancePanel: ReactNode;
-  panel: ReactNode;
-  /** A render of the edits is in flight; the preview says so. */
-  pending: boolean;
-  /** The status region of an edit's render, outside the busy preview. */
-  previewStatus: ReactNode;
-  previewViews: readonly GeneratedComponentView[];
-}
 
 /** Own the edit lifecycle of the shown screen, component or variant. */
 export function useComponentControls({
@@ -120,14 +108,17 @@ export function useComponentControls({
   const latestPreviews = useRef(previews);
   latestPreviews.current = previews;
   const scope = `${target?.path ?? "none"}/${comparing}`;
-  const [stored, setStored] = useState(() => noEdits(scope));
-  const initial = useMemo(() => noEdits(scope), [scope]);
-  const edits = stored.scope === scope ? stored : initial;
+  const deployment = useInstalledCatalogue()?.index.deploymentId;
+  const [stored, setStored] = useState(() => noEdits(scope, deployment));
+  const edits =
+    stored.scope === scope
+      ? onDeployment(stored, deployment)
+      : noEdits(scope, deployment);
+  if (edits !== stored) setStored(edits);
   // The edits that the next change starts from, also before the next commit.
   const latest = useRef(edits);
   latest.current = edits;
-  const installed = useInstalledPreviews(edits.previews, previews);
-  const heldPreviews = installed.shown;
+  const heldPreviews = edits.previews;
   const [lifecycle] = useState(() => new EditLifecycle());
   const focus = useFocusAfter<ControlsFocus>("heading");
   const controlsRetry = useRetryFocus();
@@ -137,7 +128,10 @@ export function useComponentControls({
     controlsRetry,
   );
   const pageIds = useRef(new Map<string, string>());
-  const drop = useCallback(() => setStored(noEdits(scope)), [scope]);
+  const drop = useCallback(
+    () => setStored(noEdits(scope, deployment)),
+    [scope, deployment],
+  );
   const held = useHeldEdits(previews !== undefined, drop);
   const editing = previews ? "ready" : (start?.status ?? held.editing);
   const current = target !== undefined && !target.removed;
@@ -158,8 +152,12 @@ export function useComponentControls({
 
   const update = useCallback(
     (change: (edits: ComponentEdits) => ComponentEdits) =>
-      setStored((kept) => (kept.scope === scope ? change(kept) : kept)),
-    [scope],
+      setStored((kept) =>
+        kept.scope === scope && kept.deploymentId === deployment
+          ? change(kept)
+          : kept,
+      ),
+    [scope, deployment],
   );
   const render = useCallback(
     async (overrides: EditOverrides) => {
@@ -193,10 +191,9 @@ export function useComponentControls({
         if (
           live.deploymentId === latestPreviews.current?.deploymentId &&
           acceptedRender(results, latestPreviews.current)
-        ) {
-          installed.renderedBy(live);
+        )
           update((kept) => withAccepted(kept, overrides, results));
-        } else update((kept) => ({ ...kept, notice: undefined }));
+        else update((kept) => ({ ...kept, notice: undefined }));
       } catch (error) {
         if (operation.current())
           update((kept) => withRenderFailure(kept, error));
@@ -223,11 +220,7 @@ export function useComponentControls({
     [cancel, editable, held, lifecycle, render],
   );
 
-  useEffect(() => {
-    if (stored.scope === scope) return;
-    cancel();
-    setStored(initial);
-  }, [cancel, initial, scope, stored.scope]);
+  useLayoutEffect(() => cancel(), [cancel, deployment, scope]);
   useEffect(() => () => cancel(), [cancel]);
   const expire = useCallback(
     () => update((kept) => ({ ...withoutPreviews(kept), notice: "expired" })),

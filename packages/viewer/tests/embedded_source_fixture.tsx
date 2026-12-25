@@ -116,9 +116,13 @@ export async function mountSource(
       viewer
         .getAllByRole("tab", { selected: true })
         .map((tab) => tab.getAttribute("aria-label") ?? tab.textContent),
-    async select(screenPath: string) {
+    async select(
+      selection: string | Parameters<MoklyViewerHandle["select"]>[0],
+    ) {
       await act(async () => {
-        ref.current?.select({ screenPath });
+        ref.current?.select(
+          typeof selection === "string" ? { screenPath: selection } : selection,
+        );
         await flush();
       });
     },

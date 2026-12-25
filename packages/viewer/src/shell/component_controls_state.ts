@@ -1,6 +1,6 @@
 /** Shared state and scope helpers for temporary prop editing. */
 
-import { useRef } from "react";
+import type { ReactNode } from "react";
 
 import { decodeProps } from "../components/codec.js";
 import {
@@ -11,34 +11,20 @@ import type { GeneratedComponentView } from "../components/views.js";
 
 import type { EditingStatus } from "./component_live_start.js";
 import { WHOLE_PROPS_ERROR, type ControlTarget } from "./control_values.js";
-import type { LiveEditingStart, TemporaryPreviews } from "./data_context.js";
+import type { LiveEditingStart } from "./data_context.js";
+import type { EditedLayers } from "./layers_edited.js";
 
-const NO_PREVIEWS: ReadonlyMap<string, ComponentRenderSuccess> = new Map();
-
-/**
- * The previews of the edits while the Serve that rendered them is installed,
- * and the call that names the Serve of an accepted render. After a change of
- * source the frames show the new source, and the edits stay until a render
- * of the new Serve shows them again.
- */
-export function useInstalledPreviews(
-  previews: ReadonlyMap<string, ComponentRenderSuccess>,
-  installed: TemporaryPreviews | undefined,
-): {
-  shown: ReadonlyMap<string, ComponentRenderSuccess>;
-  renderedBy(live: TemporaryPreviews): void;
-} {
-  const rendered = useRef<string>(undefined);
-  return {
-    shown:
-      rendered.current !== undefined &&
-      rendered.current === installed?.deploymentId
-        ? previews
-        : NO_PREVIEWS,
-    renderedBy: (live) => {
-      rendered.current = live.deploymentId;
-    },
-  };
+/** Control output consumed by the stage, the Layers tree, and the Props panel. */
+export interface ComponentControlsResult {
+  /** The targets that hold an edit, which their Layers rows mark. */
+  edited: EditedLayers;
+  instancePanel: ReactNode;
+  panel: ReactNode;
+  /** A render of the edits is in flight; the preview says so. */
+  pending: boolean;
+  /** The status region of an edit's render, outside the busy preview. */
+  previewStatus: ReactNode;
+  previewViews: readonly GeneratedComponentView[];
 }
 
 /** Start live editing again after its start failed, with focus on the notice. */

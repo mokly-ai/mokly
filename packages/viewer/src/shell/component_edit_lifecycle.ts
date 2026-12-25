@@ -87,7 +87,7 @@ export function editContextKey(
 ): string {
   return `${contexts.map(controlViewKey).join("|")}\u0000${
     previews?.generation ?? ""
-  }/${previews?.revision ?? ""}`;
+  }/${previews?.revision ?? ""}/${previews?.deploymentId ?? ""}`;
 }
 
 /**
