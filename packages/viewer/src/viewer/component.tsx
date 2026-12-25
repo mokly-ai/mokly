@@ -94,13 +94,12 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   const focus = useRetryFocus();
   const [adapter] = useState(sameOriginAdapter);
   const [scrollTogether] = useState(memoryScrollTogether);
-  const selectedAdapter = props.frameAdapter ?? adapter;
+  const shownRef = useRef<ViewerSource>(undefined);
+  const installed = shownRef.current;
   const identity = useSourceIdentity(
-    props.index,
-    props.baseUrl,
-    liveSource,
-    props.detail,
-    selectedAdapter,
+    props,
+    props.frameAdapter ?? adapter,
+    installed?.identity,
   );
   const source = useIndexSource(
     identity.indexKey,
@@ -111,6 +110,7 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
       const current = callbacks.current;
       return "live" in current ? current.transport : undefined;
     },
+    installed?.identity.indexKey === identity.indexKey ? installed : undefined,
   );
   const bridgeOwner = useRef({});
   const [bridgeFailure, setBridgeFailure] = useState<
@@ -141,12 +141,11 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   const [route, setRoute] = useState<ShellRoute>();
   const requested = useRequestedSource({
     key: source.key,
-    sourceKey: identity.sourceKey,
-    index: identity.index,
+    identity,
+    installed,
     loaded: source.loaded,
     props,
     live: liveSource,
-    adapter: selectedAdapter,
     resume: source.resume,
     events: sourceEvents,
   });
@@ -180,7 +179,6 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   const failed =
     cannotRender ||
     (failure && (!shown || (!hasFallback && (shownVersion || source.resume))));
-  const shownRef = useRef(shownSource);
   shownRef.current = shownSource;
   const replaced = useCallback(
     () => shownRef.current !== shownSource,
@@ -189,7 +187,7 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   const reload = source.reload;
   const onLiveDeploymentChanged = useCallback(
     (resume: LiveViewerResume) => {
-      if (!replaced() && shownSource?.sourceKey === identity.sourceKey)
+      if (!replaced() && shownSource?.identity.sourceKey === identity.sourceKey)
         reload(resume);
     },
     [identity.sourceKey, reload, replaced, shownSource],

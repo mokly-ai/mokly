@@ -11,11 +11,7 @@ import type { FrameAdapter } from "@mokly/frame";
 
 import type { DetailRequest } from "../catalogue/detail_fences.js";
 import type { HeldDetailFile } from "../catalogue/held_details.js";
-import type {
-  DetailSource,
-  IndexSource,
-  LoadedIndex,
-} from "../catalogue/sources.js";
+import type { LoadedIndex } from "../catalogue/sources.js";
 import { DeliveryFetchError } from "../catalogue/sources.js";
 import type { ViewerLiveSource } from "../host/live_source.js";
 import type { MoklyLiveViewerProps, MoklyViewerProps } from "../host/types.js";
@@ -25,7 +21,7 @@ import type { ShellDataSource } from "../shell/data_source.js";
 import type { LiveViewerResume } from "../shell/live_selection.js";
 import type { ShellRoute } from "../shell/routes.js";
 
-import { embeddedDataSource } from "./index_source.js";
+import { embeddedDataSource, type SourceIdentity } from "./index_source.js";
 
 type ViewerProps = MoklyViewerProps | MoklyLiveViewerProps;
 
@@ -39,11 +35,8 @@ export interface SourceEvents {
 export interface ViewerSource {
   /** The load identity of the index, which a retry or a reload renews. */
   key: object;
-  sourceKey: object;
-  tag: object | undefined;
+  identity: SourceIdentity;
   loaded: LoadedIndex;
-  index: IndexSource;
-  detail: DetailSource | undefined;
   live: ViewerLiveSource | undefined;
   adapter: FrameAdapter;
   /** The last props that named this source; its reads use their transport. */
@@ -61,19 +54,19 @@ export interface ShownSource {
 /** Make the source that the current props name, once its index loaded. */
 export function useRequestedSource(input: {
   key: object;
-  sourceKey: object;
-  index: IndexSource;
+  identity: SourceIdentity;
+  installed: ViewerSource | undefined;
   loaded: LoadedIndex | undefined;
   props: ViewerProps;
   live: ViewerLiveSource | undefined;
-  adapter: FrameAdapter;
   resume: LiveViewerResume | undefined;
   events: RefObject<SourceEvents>;
 }): ViewerSource | undefined {
-  const { key, sourceKey, index, loaded, live, adapter, resume, events } =
-    input;
-  const { detail } = input.props;
+  const { key, identity, installed, loaded, live, resume, events } = input;
+  const { adapter, detail, index, sourceKey } = identity;
   const requested = useMemo(() => {
+    if (installed?.key === key && installed.identity.sourceKey === sourceKey)
+      return installed;
     if (!loaded) return undefined;
     const props = { current: input.props };
     const data = embeddedDataSource(
@@ -94,11 +87,8 @@ export function useRequestedSource(input: {
     );
     return {
       key,
-      sourceKey,
-      tag: input.props.sourceTag,
+      identity,
       loaded,
-      index,
-      detail,
       live,
       adapter,
       props,

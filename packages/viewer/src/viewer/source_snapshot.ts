@@ -25,8 +25,8 @@ export function useSourceSnapshot(
     const held = { details: data?.details };
     const snapshot: ViewerSourceSnapshot = {
       index,
-      source: source.sourceKey,
-      tag: source.tag,
+      source: source.identity.sourceKey,
+      tag: source.identity.tag,
       async readDetail(
         path,
         snapshotId,
