@@ -613,7 +613,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ConfigChain` merges the chain, once for each possible base file, and
   `ExtendsBases` in [`src/sidecar/config-extends.ts`](./config-extends.ts)
   finds and records those files. Its `extendsCandidates` lists what esbuild
-  can select for an `extends` value and needs only a manifest reader. Its
+  can select for an `extends` value and needs only a manifest reader. The
+  workspace layout reader uses it too. Its
   `located` forms each name as esbuild does, and it throws for a form that
   Node can read in another way. Each value resolves from the canonical folder
   of the configuration that declares it. That folder is also the base for
@@ -653,8 +654,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   under the
   [workspace package source rule](../../../../docs/protocol/mokly-comparison-packages.md#workspace-package-sources).
   It takes the `sourcePackages` maps of the request in layout order. It tries
-  the entry of each map for the package `name`, and then the detected layout,
-  for which it uses `ConfigChain` to read `rootDir` and `outDir`.
+  the entry of each map for the package `name`, and then the detected layouts.
+  `WorkspaceLayouts` in [`src/sidecar/workspace-layouts.ts`](./workspace-layouts.ts)
+  reads `rootDir` and `outDir` for them with `ConfigChain` and
+  `extendsCandidates`. It gives a second layout, without the shared
+  configurations, for a chain that has some.
+  [`src/sidecar/workspace-files.ts`](./workspace-files.ts) holds
+  `WorkspaceFiles`, which locates each configuration file on the side: in the
+  sources, in the selected installation, or behind a link to a workspace
+  package. The CSS reader in `crates/mokly-css` follows the same rules, and
+  `tests/fixtures/workspace-sources.json` holds the cases of both.
   [`src/sidecar/workspace-lookups.ts`](./workspace-lookups.ts) holds
   `WorkspaceLookups`, which records the candidate files and directories that
   can change that choice. It records each `package.json` probe that

@@ -76,37 +76,51 @@ for (const mode of ["bundle", "stylesheet"] as const) {
   });
 }
 
-test("Vite stylesheet-only worker reloads after a workspace rootDir edit", async (context) => {
-  const fixture = await workspace(context, probe);
-  const setup = { ...fixture.params("head"), entryFiles: [] };
-  const layout = `${pkg}/tsconfig.json`;
-  await fixture.write("head", "vite.config.mjs", config);
-  await fixture.write("head", `${pkg}/src/value.ts`, teal);
-  await fixture.write("head", `${pkg}/replacement/value.ts`, purple);
-  await fixture.write("head", stylesheet, ".site { color: __COLOR__ }");
-  const original = '{"compilerOptions":{"outDir":"dist","rootDir":"src"}}';
-  await fixture.write("head", layout, original);
-  const worker = await viteFixtureWorker(context, setup.sourceRoot);
-  const read = () =>
-    worker.sidecar.call<ViteCssResult>("transformViteCss", {
-      setup,
-      stylesheet,
-      file: path.join(setup.sourceRoot, stylesheet),
-    });
-  const first = await read();
-  assert.equal(first.text, ".site { color: teal }");
+for (const [edit, layout] of [
+  ["a workspace rootDir edit", `${pkg}/tsconfig.json`],
+  [
+    "a rootDir edit in an installed configuration",
+    "node_modules/@acme/layout/tsconfig.json",
+  ],
+] as const)
+  test(`Vite stylesheet-only worker reloads after ${edit}`, async (context) => {
+    const fixture = await workspace(context, probe);
+    const setup = { ...fixture.params("head"), entryFiles: [] };
+    await fixture.write("head", "vite.config.mjs", config);
+    await fixture.write("head", `${pkg}/src/value.ts`, teal);
+    await fixture.write("head", `${pkg}/replacement/value.ts`, purple);
+    await fixture.write("head", stylesheet, ".site { color: __COLOR__ }");
+    await fixture.write(
+      "head",
+      `${pkg}/tsconfig.json`,
+      '{"extends":"@acme/layout/tsconfig.json"}',
+    );
+    const folders = (rootDir: string) =>
+      JSON.stringify({
+        compilerOptions: {
+          outDir: "${configDir}/dist",
+          rootDir: "${configDir}/" + rootDir,
+        },
+      });
+    const original = folders("src");
+    await fixture.write("head", layout, original);
+    const worker = await viteFixtureWorker(context, setup.sourceRoot);
+    const read = () =>
+      worker.sidecar.call<ViteCssResult>("transformViteCss", {
+        setup,
+        stylesheet,
+        file: path.join(setup.sourceRoot, stylesheet),
+      });
+    const first = await read();
+    assert.equal(first.text, ".site { color: teal }");
 
-  await fixture.write(
-    "head",
-    layout,
-    '{"compilerOptions":{"outDir":"dist","rootDir":"replacement"}}',
-  );
-  await assert.rejects(read(), { code: "fresh-worker-required" });
-  assert.equal(
-    first.metadataInputs[layout],
-    createHash("sha256").update(original).digest("hex"),
-  );
-  await worker.replaceWorker();
-  assert.equal((await read()).text, ".site { color: purple }");
-  await worker.sidecar.call("shutdown");
-});
+    await fixture.write("head", layout, folders("replacement"));
+    await assert.rejects(read(), { code: "fresh-worker-required" });
+    assert.equal(
+      first.metadataInputs[layout],
+      createHash("sha256").update(original).digest("hex"),
+    );
+    await worker.replaceWorker();
+    assert.equal((await read()).text, ".site { color: purple }");
+    await worker.sidecar.call("shutdown");
+  });
