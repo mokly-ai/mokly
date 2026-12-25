@@ -134,7 +134,7 @@ fn replacements(value: &str, route: &str) -> Vec<Replacement> {
         if paths::portable(&asset_route, true) {
             changes.push(Replacement {
                 range: offset + start..value.len() - rest.len(),
-                url: routes::relative(route, &asset_route),
+                url: routes::relative_url(route, &asset_route),
             });
         }
     }
