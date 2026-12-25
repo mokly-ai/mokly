@@ -1,11 +1,11 @@
 //! A per-view generation wrapper records every comparison input read.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
 use std::sync::{Arc, Weak};
 
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_css::dependencies::DirectoryDependency;
+use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::cache::Artifact;
 use mokly_graph::closure::{Closure, GeneratedResources};
 use mokly_graph::collection::ComparisonCollector;
@@ -133,11 +133,8 @@ impl RenderGeneration for RecordingGeneration<'_> {
     fn stylesheet_directories(&self) -> &[DirectoryDependency] {
         self.inner.stylesheet_directories()
     }
-    fn stylesheet_resolution_files(&self) -> BTreeSet<String> {
-        self.inner.stylesheet_resolution_files()
-    }
-    fn stylesheet_resolution_roots(&self) -> BTreeMap<String, PathBuf> {
-        self.inner.stylesheet_resolution_roots()
+    fn stylesheet_resolution(&self) -> WatchInputs {
+        self.inner.stylesheet_resolution()
     }
     fn public_files(&self) -> BTreeSet<String> {
         self.inner.public_files()

@@ -82,8 +82,8 @@ from the step of the newest read:
 | `starting-screens` or `installing` | Installing dependencies |
 | null                               | Starting live screens   |
 
-The steps before it are done, and the steps after it wait. In the status, each
-step also says its state to assistive technology, as "Done", "Running" or
+The steps before it are done, and the steps after it wait. In both, each step
+also says its state to assistive technology, as "Done", "Running" or
 "Waiting", and the one that runs is the current step. Reason: the sandbox
 connects before it installs, so the read names `starting-screens` before
 `installing`, and it names no step while the live screens build. With one step

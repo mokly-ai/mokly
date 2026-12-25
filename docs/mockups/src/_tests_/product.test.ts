@@ -113,7 +113,16 @@ test("all 576 inventory pages render both widths and schemes with their stable i
           (repeat) => repeat.screen + "/" + repeat.state === id,
         );
         if ((state === "loading" || state === "pending") && !repeats)
-          assert.ok(html.includes('aria-busy="true"'), id);
+          assert.ok(
+            html.includes(
+              // This page waits for a turn, not for its content, so the
+              // line of the turn says so.
+              id === "app/viewer/branch/agent/loading"
+                ? 'class="mbk-agent-working-label mbk-reset" role="status">Working<'
+                : 'aria-busy="true"',
+            ),
+            id,
+          );
         assert.equal(
           html.includes(exampleKey),
           id === "app/settings/project-keys/create/reveal" ||

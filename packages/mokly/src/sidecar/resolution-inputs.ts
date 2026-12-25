@@ -57,7 +57,7 @@ export async function resolutionInputs(
 ) {
   const ancestors = new Set<string>();
   const directories = new Set<string>();
-  for (const directory of paths.lookupDirectories) {
+  for (const directory of paths.lookups.directories) {
     const file = await metadataPath(paths, directory);
     recorded?.set(directory, file);
     directories.add(file);
@@ -78,12 +78,12 @@ export async function resolutionInputs(
     const pause = cooperativeYield();
     if (pause) await pause;
   }
-  for (const lookup of [...paths.lookupFiles].sort()) {
+  for (const lookup of [...paths.lookups.files].sort()) {
     const file = await metadataPath(paths, lookup);
     metadataInputs[paths.metadataName(file)] = inputs[file] =
       await metadataDigest(file, inputs);
   }
-  for (const lookup of [...paths.workspaceLookups.absences].sort()) {
+  for (const lookup of [...paths.lookups.absences].sort()) {
     const file = await metadataPath(paths, lookup);
     if (inputs[file] === undefined)
       metadataInputs[paths.metadataName(file)] = inputs[file] = null;

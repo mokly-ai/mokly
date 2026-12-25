@@ -30,6 +30,6 @@ export const elementRequests = (
   boxModel: (element: number) => measureBoxModel(find(element)),
   scroll(element: number): void {
     const node = find(element);
-    scrollFirstBox(doc, () => node.getClientRects()[0], node.parentElement);
+    scrollFirstBox(doc, () => node.getClientRects()[0], node);
   },
 });

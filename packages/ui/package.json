@@ -276,6 +276,10 @@
       "types": "./dist/shell-layout/shell-layout.d.ts",
       "import": "./dist/shell-layout/shell-layout.js"
     },
+    "./step-list": {
+      "types": "./dist/step-list/step-list.d.ts",
+      "import": "./dist/step-list/step-list.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./swipe-divider": {
       "types": "./dist/swipe-divider/swipe-divider.d.ts",
