@@ -109,6 +109,8 @@ test.describe("on a phone", () => {
   }) => {
     await page.goto(fixture.host.url);
     await page.waitForFunction(() => Boolean(window.viewerHarness));
+    // A rule of the host page for its own elements wraps no label.
+    await page.addStyleTag({ content: "span { white-space: normal; }" });
     const dock = page
       .locator("#one")
       .getByRole("group", { name: "Canvas controls" });
@@ -128,11 +130,16 @@ test.describe("on a phone", () => {
       await expect(button).toBeVisible();
       return button.getByText(label).evaluate((text) => ({
         cut: text.scrollWidth > text.clientWidth,
+        inside: text.clientHeight <= text.parentElement!.clientHeight,
         overflow: getComputedStyle(text).textOverflow,
       }));
     };
     const long = "Accessibility review and approval";
-    expect(await control(long)).toEqual({ cut: true, overflow: "ellipsis" });
+    expect(await control(long)).toEqual({
+      cut: true,
+      inside: true,
+      overflow: "ellipsis",
+    });
     const fit = dock.getByRole("button", { name: "Fit", exact: true });
     await expect(fit).toBeInViewport({ ratio: 1 });
     // A label that fits keeps its whole width.

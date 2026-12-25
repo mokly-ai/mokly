@@ -134,3 +134,14 @@ test("a press on a link whose route names an instance, as a Used by link does, r
     );
   }
 });
+
+test("an embedded press on a viewer link that leaves the page during its click still requests its route", (t) => {
+  registerDom(t);
+  const { elements, inside } = links();
+  elements.root.current = document.createElement("div");
+  document.body.append(elements.root.current);
+  inside.remove();
+  const root = embedded(elements);
+  root.press(inside);
+  assert.deepEqual(root.requested(), [VARIANT]);
+});

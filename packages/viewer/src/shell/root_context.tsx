@@ -136,13 +136,16 @@ export class ShellElements {
   /**
    * Whether a node is host content: it stands in a slot or in the marker
    * layer, or it stands outside the shell's root, where only a portal that
-   * host content draws can put it, because the shell draws no portal.
+   * host content draws can put it, because the shell draws no portal. A node
+   * that left the page during its click tells nothing, so it is the shell's.
    */
   inHostSlot(target: Node): boolean {
     return Boolean(
       this.slots.contains(target) ||
       this.markers.current?.contains(target) ||
-      (this.root.current && !this.root.current.contains(target)),
+      (target.isConnected &&
+        this.root.current &&
+        !this.root.current.contains(target)),
     );
   }
 }

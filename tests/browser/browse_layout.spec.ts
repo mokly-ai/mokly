@@ -267,8 +267,10 @@ test("in forced colors the panel's lone tab shows its whole focus outline and it
   await page.keyboard.press("Tab");
   await expect(tab).toBeFocused();
   await expect(tab).toHaveCSS("outline-style", "solid");
+  await expect(tab).toHaveCSS("outline-width", "2px");
   const marks = await tab.evaluate((element) => {
     const style = getComputedStyle(element);
+    const rule = getComputedStyle(element, "::after");
     const reach =
       Number.parseFloat(style.outlineWidth) +
       Number.parseFloat(style.outlineOffset);
@@ -282,11 +284,13 @@ test("in forced colors the panel's lone tab shows its whole focus outline and it
         box.right + reach - clip.right,
         box.bottom + reach - clip.bottom,
       ].map((distance) => Math.max(0, distance)),
-      rule: getComputedStyle(element, "::after").backgroundColor,
+      rule: rule.backgroundColor,
+      ruleHeight: rule.height,
       outline: style.outlineColor,
     };
   });
   expect(marks.past).toEqual([0, 0, 0, 0]);
   // The rule takes the outline's system highlight, not the panel's colour.
   expect(marks.rule).toBe(marks.outline);
+  expect(marks.ruleHeight).toBe("2px");
 });
