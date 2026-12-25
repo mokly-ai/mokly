@@ -692,7 +692,10 @@ a component frame is ready, the mount hook's `onReady` hears of it, and
 document in a hidden
 frame, or under a comparison's state, has no layout, so the
 measurement of a frame that loaded hidden waits until the frame first shows,
-and `CanvasFrame`'s `unsized` keeps the frame out of sight until the answer.
+and `CanvasFrame`'s `unsized` keeps the frame out of sight until the answer,
+or for five seconds when no answer comes. When the frame appears, the hook
+refreshes the registry's geometry, so the highlight and the markers draw over
+it also when its size stays the same.
 `componentFrameSize` of
 `canvas_frame_size.ts` turns the box into the frame's size, the document's
 own size with its fractions, which the size tag rounds. An adapter

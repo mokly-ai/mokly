@@ -36,6 +36,7 @@ import type { CanvasFramePlan } from "./canvas_frames.js";
 import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import type { FrameReadyListener } from "./frame_mount_hook.js";
+import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { useShellRoot } from "./root_context.js";
 import { useViewFrame, viewSources } from "./stage_frame.js";
 import { generatedView } from "./stage_sources.js";
@@ -62,6 +63,12 @@ function frameSources(
   );
 }
 
+/**
+ * How long a frame stays out of sight while its size is not known, because an
+ * adapter may never answer. A built-in adapter ends its request as late.
+ */
+const SIZE_LIMIT = 5_000;
+
 /** A ready document that has no measurement yet. */
 interface UnmeasuredDocument {
   /** Whether the canvas hid the frame when the document became ready. */
@@ -79,6 +86,12 @@ interface UnmeasuredDocument {
  * that the frame replaced is not measured. A size that arrives after the
  * canvas hid the frame again is dropped too, because the document can have
  * lost its layout before it was read, so the next show measures it again.
+ *
+ * A frame that loaded while hidden stays out of sight until its size is known,
+ * or until `SIZE_LIMIT` passes. It then shows at the size that it has, and a
+ * later answer still sizes it. What the canvas draws over a frame, such as the
+ * highlight, does not draw while the frame is out of sight, and a frame can
+ * appear without a change of size, so its appearance refreshes the geometry.
  */
 function useFrameMeasure(
   shown: boolean,
@@ -88,16 +101,21 @@ function useFrameMeasure(
   onReady: FrameReadyListener | undefined;
   /**
    * Whether the canvas shows a frame that loaded while it was hidden, and
-   * whose size is not known yet, so the frame must not show another size.
+   * whose size it still waits for, so the frame must not show another size.
    */
   unsized: boolean;
 } {
   const [waiting, setWaiting] = useState<UnmeasuredDocument>();
+  const [overdue, setOverdue] = useState<UnmeasuredDocument>();
+  const registry = useOptionalShellFrameRegistry();
   const latestSize = useRef(onSize);
   latestSize.current = onSize;
   useLayoutEffect(() => {
     if (!shown || !waiting || waiting.signal.aborted) return;
     let ended = false;
+    const limit = waiting.hidden
+      ? setTimeout(() => setOverdue(waiting), SIZE_LIMIT)
+      : undefined;
     void measuredFrameSize(waiting.mounted).then((size) => {
       if (ended) return;
       if (!waiting.signal.aborted) latestSize.current?.(size);
@@ -105,13 +123,23 @@ function useFrameMeasure(
     });
     return () => {
       ended = true;
+      clearTimeout(limit);
     };
   }, [shown, waiting]);
+  const unsized =
+    shown &&
+    waiting?.hidden === true &&
+    waiting !== overdue &&
+    !waiting.signal.aborted;
+  useLayoutEffect(() => {
+    if (!unsized) return;
+    return () => registry?.refreshGeometry();
+  }, [registry, unsized]);
   return {
     onReady: onSize
       ? (mounted, signal) => setWaiting({ hidden: !shown, mounted, signal })
       : undefined,
-    unsized: shown && waiting?.hidden === true && !waiting.signal.aborted,
+    unsized,
   };
 }
 
