@@ -20,7 +20,6 @@ test("the live viewer reads its index, detail, descriptor and stream with the se
     [
       ["HEAD", "include"],
       ["GET", "include"],
-      ["GET", "include"],
     ],
   );
   for (const path of [detail, descriptor, events]) {
@@ -117,7 +116,7 @@ test("a live detail 401 renews the cookie and repeats the read once", async (t) 
     host.order.filter((path) => [detail, exchange, "grant"].includes(path)),
     ["grant", exchange, detail, "grant", exchange, detail],
   );
-  assert.equal(host.order.filter((path) => path === index).length, 3);
+  assert.equal(host.order.filter((path) => path === index).length, 2);
   assert.ok(
     stage.container.querySelector("iframe"),
     "The viewer accepted the detail",

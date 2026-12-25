@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 
@@ -46,6 +47,11 @@ const nobody: ReturnType<ViewerPresence["canvas"]> = {
 };
 const noOne = () => nobody;
 
+interface SourceFrame {
+  origin: string;
+  adapter: FrameAdapter;
+}
+
 /** The source of the mounted viewer, with the frame boundary of its origin. */
 interface MountedSource {
   sourceProps:
@@ -56,10 +62,10 @@ interface MountedSource {
         detail: DetailSource;
         transport?: ViewerTransport;
       };
-  frameAdapter: FrameAdapter;
+  frame: SourceFrame;
   onError: (error: ViewerError) => void;
   onSourceFailure?: (error: ViewerError) => void;
-  tag?: object;
+  tag: object;
 }
 
 /**
@@ -90,6 +96,8 @@ export function ViewerHost(props: ViewerHostProps) {
   } = props;
   const fallback = useRef({ status, stageMessage: props.stageMessage });
   const held = useRef<MountedSource>(undefined);
+  const installedFrame = useRef<SourceFrame>(undefined);
+  const [sourceFrames] = useState(() => new WeakMap<object, SourceFrame>());
   // The switch lives above the package, so it survives a remount of it.
   const singleKeys = useSingleKeySwitch();
   const sources = useContext(CatalogueSourceContext);
@@ -119,13 +127,13 @@ export function ViewerHost(props: ViewerHostProps) {
     [root, liveTransport],
   );
   const frameOrigin = root?.origin;
-  const frameAdapter = useMemo(
-    () =>
-      frameOrigin === undefined
-        ? undefined
-        : postMessageAdapter({ frameOrigin }),
-    [frameOrigin],
-  );
+  const frame = useMemo(() => {
+    if (frameOrigin === undefined) return undefined;
+    const installed = installedFrame.current;
+    return installed?.origin === frameOrigin
+      ? installed
+      : { origin: frameOrigin, adapter: postMessageAdapter({ frameOrigin }) };
+  }, [frameOrigin]);
   const packaged = useMemo(() => toPackageSelection(selection), [selection]);
   const composed = useMemo(() => packageSlots(slots), [slots]);
   const stage = presence?.stage;
@@ -195,23 +203,29 @@ export function ViewerHost(props: ViewerHostProps) {
         }
       : liveSources;
   const opened =
-    status === "ready" && sourceProps && frameAdapter
+    status === "ready" && sourceProps && frame
       ? {
           sourceProps,
-          frameAdapter,
+          frame,
           onError: error,
           onSourceFailure: live?.onSourceFailure,
-          tag: props.sourceTag,
+          tag: props.sourceTag ?? frame,
         }
       : undefined;
+  if (opened) sourceFrames.set(opened.tag, opened.frame);
   if (opened || status !== "loading") held.current = opened;
   const mounted = held.current;
   const { onSourceChange, onSourceClear } = props;
   const active = mounted !== undefined && !holdReady;
   useLayoutEffect(() => {
-    if (!active) onSourceClear?.();
+    if (!active) {
+      installedFrame.current = undefined;
+      onSourceClear?.();
+    }
   }, [active, onSourceClear]);
   const reportSource = (event: ViewerSourceChange) => {
+    if (event.kind === "installed" && event.snapshot.tag)
+      installedFrame.current = sourceFrames.get(event.snapshot.tag);
     onSourceChange?.(event);
     if (event.kind === "failed") mounted?.onSourceFailure?.(event.error);
   };
@@ -234,7 +248,7 @@ export function ViewerHost(props: ViewerHostProps) {
         <MoklyViewer
           {...mounted.sourceProps}
           liveStart={props.liveStart}
-          frameAdapter={mounted.frameAdapter}
+          frameAdapter={mounted.frame.adapter}
           theme={theme}
           selection={packaged}
           onSelectionChange={change}
