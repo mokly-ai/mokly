@@ -2,8 +2,8 @@
 //! dependency root.
 
 use std::collections::BTreeSet;
-use std::io;
 use std::sync::Arc;
+use std::{fs, io};
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
 use mokly_catalogue::discovery::Discoverer;
@@ -11,6 +11,7 @@ use mokly_catalogue::preparation::{Builder, CatalogueBuilder};
 use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_render::runtime::Runtime;
+use mokly_sidecar::methods::{BundleCapture, Call};
 use mokly_sidecar::operations::Operation;
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::tree::{SourceTree, SourceTreeMock};
@@ -134,11 +135,35 @@ fn two_deliveries(consumer: &Consumer) -> [JavaScriptGeneration; 2] {
         ] {
             assert_eq!(delivery.resolution_roots.get(path), Some(&root), "{path}");
         }
+        let installed = consumer.repository().join("install-two/fixture-native");
+        for (path, target) in [
+            (
+                "vendor-a/node_modules/fixture-native",
+                Some(installed.clone()),
+            ),
+            ("install-two/fixture-native", Some(installed.clone())),
+            (
+                "vendor-a/node_modules/fixture-native/child.mjs",
+                Some(installed.join("child.mjs")),
+            ),
+            (
+                "install-two/fixture-native/child.mjs",
+                Some(installed.join("child.mjs")),
+            ),
+            ("app/specs/package.json", None),
+        ] {
+            assert_eq!(
+                delivery.resolution_targets.get(path),
+                Some(&target),
+                "{path}"
+            );
+        }
     }
     let [first, second] = &deliveries;
     assert_eq!(first.resolution_files, second.resolution_files);
     assert_eq!(first.resolution_directories, second.resolution_directories);
     assert_eq!(first.resolution_roots, second.resolution_roots);
+    assert_eq!(first.resolution_targets, second.resolution_targets);
     deliveries
 }
 
@@ -152,7 +177,48 @@ fn javascript_watch_inputs_keep_every_alias_and_real_file_on_compile_and_reuse()
 
 #[test]
 fn vite_watch_inputs_keep_every_alias_and_real_file_on_each_delivery() {
-    two_deliveries(&consumer("vite"));
+    let mut consumer = consumer("vite");
+    Arc::make_mut(&mut consumer.runtime).bundle_capture = BundleCapture::ServeEdit;
+    let screen = fs::read_to_string(consumer.root().join("app/specs/home.mockup.tsx")).unwrap();
+    consumer.write(
+        "app/specs/home.mockup.tsx",
+        &format!("import theme from './theme.css?inline';\n{screen}")
+            .replace("<p>{label}</p>", "<p title={theme}>{label}</p>"),
+    );
+    consumer.write("app/specs/theme.css", "@import 'palette/colors.css';");
+    consumer.write(
+        "app/specs/palette",
+        "A regular file, so the package supplies the import.",
+    );
+    consumer.write(
+        "app/specs/node_modules/palette/package.json",
+        r#"{"name":"palette","version":"1.0.0"}"#,
+    );
+    consumer.write(
+        "app/specs/node_modules/palette/colors.css",
+        ".palette { color: teal }",
+    );
+    let [first, reused] = two_deliveries(&consumer);
+    let absent = "vendor-a/node_modules/react";
+    for path in [absent, "app/specs/palette", "app/specs/palette/colors.css"] {
+        assert_eq!(
+            first.resolution_directories.get(path),
+            Some(&BTreeSet::new()),
+            "{path}: {:?}",
+            first.resolution_directories.keys()
+        );
+    }
+    assert_eq!(reused.id, first.id);
+    let requests = consumer.pool.calls.lock().unwrap().clone();
+    let bundles = |call: &&Call| matches!(call, Call::Bundle(_));
+    assert_eq!(requests.iter().filter(bundles).count(), 1);
+
+    consumer.write("install-two/react/package.json", r#"{"name":"react"}"#);
+    let installed = generation(&consumer);
+    assert_eq!(
+        installed.resolution_directories.get(absent),
+        Some(&BTreeSet::from(["package.json".into()]))
+    );
 }
 
 #[test]
@@ -195,7 +261,8 @@ fn a_rejected_resolution_candidate_keeps_the_bundle_and_its_repair_watch_path() 
         .with_tree(Arc::new(WorkingTree))
         .with_stylesheet_watching(),
     );
-    let files = generation(&consumer).resolution_files;
+    let generation = generation(&consumer);
+    let files = generation.resolution_files;
     for root in [
         "vendor-a/node_modules",
         "vendor-b/node_modules",
@@ -203,5 +270,6 @@ fn a_rejected_resolution_candidate_keeps_the_bundle_and_its_repair_watch_path() 
     ] {
         let path = format!("{root}/{CANDIDATE}");
         assert!(files.contains(&path), "missing {path}: {files:?}");
+        assert_eq!(generation.resolution_targets.get(&path), None, "{path}");
     }
 }
