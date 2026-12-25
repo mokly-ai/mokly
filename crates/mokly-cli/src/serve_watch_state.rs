@@ -1,0 +1,118 @@
+//! The active watch, and what a failed stylesheet import adds to it until the next good build.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::SystemTime;
+
+use mokly_compare::locations::{Locations, SystemLocations};
+use mokly_css::import_lookups::ImportLookups;
+use mokly_css::watch_inputs::WatchInputs;
+use mokly_graph::types::RenderGeneration;
+use mokly_watch::event::{Event, Kind};
+use mokly_watch::observer::Observer;
+use mokly_watch::plan::Plan;
+
+use crate::serve_watch_plan::PlanRecord;
+
+pub(super) struct State {
+    /// The inputs of the adopted generation.
+    pub(super) plan: Plan,
+    pub(super) generation: Option<Arc<dyn RenderGeneration>>,
+    pub(super) observer: Arc<dyn Observer>,
+    pub(super) pending: BTreeSet<String>,
+    pub(super) refresh: bool,
+    pub(super) failed: bool,
+    pub(super) attach_reported: bool,
+    pub(super) closed: bool,
+    /// When the latest preparation began.
+    pub(super) started: SystemTime,
+    /// The inputs, plan, and targets of the adopted candidate.
+    pub(super) record: Option<Arc<PlanRecord>>,
+    /// The lookups of the last failed import since the adopted candidate.
+    pub(super) repairs: Option<Repairs>,
+}
+
+impl State {
+    /// The plan that the observer follows now.
+    pub(super) fn active_plan(&self) -> Plan {
+        let mut plan = self.plan.clone();
+        if let Some(repairs) = &self.repairs {
+            repairs.extend(&mut plan);
+        }
+        plan
+    }
+}
+
+/// The watch paths of a failed import, and the cache locations that no plan admits.
+pub(super) struct Repairs {
+    inputs: WatchInputs,
+    cache_root: Option<PathBuf>,
+    cache_namespace: Option<PathBuf>,
+}
+
+impl Repairs {
+    fn new(inputs: WatchInputs, repository: &Path) -> Self {
+        Self {
+            inputs,
+            cache_root: SystemLocations.cache_root().ok().flatten(),
+            cache_namespace: SystemLocations.repository(repository).ok(),
+        }
+    }
+
+    fn extend(&self, plan: &mut Plan) {
+        plan.resolution(
+            &self.inputs.files,
+            &self.inputs.directories,
+            &self.inputs.dependency_roots,
+            self.cache_root.as_deref(),
+            self.cache_namespace.as_deref(),
+        );
+    }
+}
+
+/// Keep the adopted plan after a failed rebuild. The lookups of a failed import replace those
+/// of an earlier failure, and another failure keeps them. A lookup file that changed after its
+/// read, in a directory without a watch, replays.
+pub(super) fn failed(state: &Mutex<State>, lookups: Option<&ImportLookups>) {
+    lock(state).failed = true;
+    let Some(lookups) = lookups else { return };
+    let (plan, observer) = {
+        let mut state = lock(state);
+        let repairs = Repairs::new(lookups.inputs.clone(), &state.plan.repository);
+        state.repairs = Some(repairs);
+        (state.active_plan(), state.observer.clone())
+    };
+    let unobserved: Vec<_> = lookups
+        .inputs
+        .files
+        .iter()
+        .map(|file| plan.repository.join(file))
+        .filter(|path| plan.exact.contains_key(path))
+        .filter(|path| {
+            !path
+                .parent()
+                .is_some_and(|parent| observer.observes(parent))
+        })
+        .collect();
+    if observer.replace(&plan).is_err() {
+        lock(state).refresh = true;
+    }
+    let events: Vec<_> = unobserved
+        .into_iter()
+        .filter(|path| lookups.reads.changed(path))
+        .map(|path| {
+            Ok(Event {
+                path,
+                kind: Kind::File,
+            })
+        })
+        .collect();
+    if !events.is_empty() {
+        observer.replay(events);
+    }
+}
+
+fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
+    state.lock().unwrap_or_else(|error| error.into_inner())
+}
