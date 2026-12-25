@@ -1,8 +1,9 @@
 /**
- * Helpers for the switch between two screens: a screen's frames keep their
- * `<iframe>` elements, so a test holds the element of a frame before the
- * switch and checks that the frame still has it, and reads the heading of the
- * page that the element shows, also while the new page waits.
+ * Helpers for the switch between two screens. A frame loads the new page in
+ * a new `<iframe>` element behind the old page's element, which stays as a
+ * picture until the new page paints. A test reads the painted pixels of the
+ * frame during the switch, holds a read of the new page, and reads the
+ * heading of the page that an element shows.
  */
 
 import {
@@ -12,6 +13,14 @@ import {
   type Page,
   type Route,
 } from "@playwright/test";
+
+import {
+  changedPixels,
+  frameClip,
+  inkIn,
+  nextPaint,
+  recordPaint,
+} from "./screen_switch_pixels.js";
 
 /** Hold each read of `pattern` until the test lets it through. */
 export async function hold(
@@ -70,57 +79,100 @@ export function historyLength(page: Page): Promise<number> {
 }
 
 /**
- * Expect `frame` to keep `element`, ready, with the page whose heading is
- * `heading`.
+ * Expect `frame` to show its page whose heading is `heading`, ready, with no
+ * picture of an earlier page over it.
  */
 export async function expectShown(
   frame: Locator,
-  element: ElementHandle<HTMLIFrameElement>,
   heading: string,
 ): Promise<void> {
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
-  expect(await sameElement(frame, element)).toBe(true);
-  await expect.poll(() => shownHeading(element)).toBe(heading);
+  await expect(frame.contentFrame().locator("h1").first()).toHaveText(heading);
+  await expect(frame.page().locator(PICTURES)).toHaveCount(0);
 }
 
 /**
- * The count of pixels that differ between two PNG pictures of one size by
- * more than an edge blend: a raster of a frame's layer can blend the edge
- * pixels of a shape a few levels differently, which is no change on screen.
- * A blank page differs over most of its pixels.
+ * Expect `frame` to find a new element, with `element`, the element of an
+ * earlier page, gone from the page.
  */
-export async function changedPixels(
+export async function expectReplaced(
+  frame: Locator,
+  element: ElementHandle<HTMLIFrameElement>,
+): Promise<void> {
+  expect(await sameElement(frame, element)).toBe(false);
+  await expect
+    .poll(() => element.evaluate((old) => old.isConnected))
+    .toBe(false);
+}
+
+/** Whether `element` is a picture that the stage shows over a new page. */
+export function isPicture(
   page: Page,
-  before: Buffer,
-  after: Buffer,
-): Promise<number> {
-  const blank = await page.context().newPage();
-  try {
-    return await blank.evaluate(
-      async ([first, second]) => {
-        const pixels = async (data: string) => {
-          const image = await createImageBitmap(
-            await (await fetch(`data:image/png;base64,${data}`)).blob(),
-          );
-          const canvas = new OffscreenCanvas(image.width, image.height);
-          const context = canvas.getContext("2d")!;
-          context.drawImage(image, 0, 0);
-          return context.getImageData(0, 0, image.width, image.height).data;
-        };
-        const [a, b] = await Promise.all([pixels(first), pixels(second)]);
-        if (a.length !== b.length) return Number.POSITIVE_INFINITY;
-        let changed = 0;
-        for (let index = 0; index < a.length; index += 4)
-          for (let channel = 0; channel < 4; channel += 1)
-            if (Math.abs(a[index + channel]! - b[index + channel]!) > 24) {
-              changed += 1;
-              break;
-            }
-        return changed;
-      },
-      [before.toString("base64"), after.toString("base64")] as const,
+  element: ElementHandle<HTMLIFrameElement>,
+): Promise<boolean> {
+  return page
+    .locator(PICTURES)
+    .evaluateAll(
+      (pictures, element) =>
+        pictures.includes(element) &&
+        element.getAttribute("aria-hidden") === "true" &&
+        element.hasAttribute("inert") &&
+        element.tabIndex === -1 &&
+        !element.hasAttribute("title") &&
+        element.getAttributeNames().every((name) => !name.startsWith("data-")),
+      element,
     );
-  } finally {
-    await blank.close();
-  }
+}
+
+/** The pictures of the stage that a frame shows over its new page. */
+export const PICTURES = "[data-mokly-stage] .mbk-frag-picture";
+
+/** What `expectPaintedSwitch` does and waits for. */
+export interface PaintedSwitch {
+  /** The switch, such as a click on a link or Back. */
+  act: () => Promise<unknown>;
+  /** The read of the new page that waits during the switch. */
+  held: string | RegExp;
+  /** The heading of the new page. */
+  heading: string;
+}
+
+/**
+ * Switch while a read of the new page waits. Until it goes through, the
+ * frame paints the old page unchanged, over the new page's element. Then
+ * the frame shows the new page, the picture goes, and no picture that the
+ * page painted in between is blank.
+ */
+export async function expectPaintedSwitch(
+  page: Page,
+  frame: Locator,
+  { act, held: pattern, heading }: PaintedSwitch,
+): Promise<void> {
+  await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
+  await expect(page.locator(PICTURES)).toHaveCount(0);
+  await nextPaint(page);
+  const clip = await frameClip(frame);
+  const before = await page.screenshot({ clip });
+  const held = await hold(page, pattern);
+  const pictures = await recordPaint(page, async (paused) => {
+    await act();
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    await expect(page.locator(PICTURES).first()).toBeAttached();
+    const during = await paused(() => page.screenshot({ clip }));
+    expect(await changedPixels(page, before, during)).toBe(0);
+    for (const route of held.splice(0)) await route.continue();
+    await page.unroute(pattern);
+    for (const route of held.splice(0)) await route.continue();
+    await expect(frame.contentFrame().locator("h1").first()).toHaveText(
+      heading,
+    );
+    await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
+    await expect(page.locator(PICTURES)).toHaveCount(0);
+    await nextPaint(page);
+  });
+  const ink = (await inkIn(page, pictures, clip)).filter(
+    (count) => !Number.isNaN(count),
+  );
+  expect(ink.length).toBeGreaterThan(0);
+  expect(ink.filter((count) => count < 40)).toEqual([]);
 }

@@ -715,7 +715,13 @@ its `src` or `srcDoc`, its `key`, and its data attributes in their order, and
 it loads and reads the frame's document; no component reads it. With
 `inert`, no press, click, hover, key, wheel, swipe, or move of focus by the
 reader reaches the document, and the pointer's input over the frame reaches
-what lies under it.
+what lies under it. With `picture`, the element only shows the page that it
+already holds, as the picture of an earlier page over the element that loads
+the new one: the `.mbk-frag-picture` layer lies over its sibling at the same
+place, and the element is inert, hidden from assistive technology, out of the
+tab order, and has no `title`, `ref` or data attributes. The host keeps the
+element's `key`, `src` and `sandbox`, so the element neither moves nor loads
+again.
 
 `StageFailure` and `PreviewNotCaptured` draw the states of a preview that has
 not arrived. `EmptyState` draws the quiet state of a
@@ -1305,7 +1311,8 @@ override the desktop layout rules.
   that a selection names, and the slot of a Layers row
 - [`src/preview-frame/preview-frame.tsx`](./src/preview-frame/preview-frame.tsx)
   — `FrameUnavailable`, `FrameFailure`, and `PreviewIframe`: the lines of an
-  unavailable or a failed preview, and the `<iframe>` element
+  unavailable or a failed preview, and the `<iframe>` element, also as the
+  picture of an earlier page
 - [`src/preview-state/preview-state.tsx`](./src/preview-state/preview-state.tsx)
   — the loading, failed, and missing states of a preview
 - [`src/empty-state/empty-state.tsx`](./src/empty-state/empty-state.tsx) —

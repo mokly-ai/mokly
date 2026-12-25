@@ -7,10 +7,10 @@
  * a deployment check. Each switch starts the time again, also while the
  * frame still loads the page of the switch before. The late state ends at
  * once when the page is ready, when it fails, and when the frame goes away.
- * No time limit fails a slow frame. A late frame whose element showed a page
- * earlier keeps that page under the veil, also when a second switch comes
- * before the first new page paints. One with no earlier page shows the note
- * alone.
+ * No time limit fails a slow frame. A late frame keeps its earlier page under
+ * the veil: the picture of the old page at a switch, also when a second switch
+ * comes before the first new page paints, or the page that its element showed
+ * before a later load. One with no earlier page shows the note alone.
  *
  * While at least one shown frame of a stage is late, the stage holds one
  * status for assistive technology. A frame that the canvas leaves out, such
@@ -110,11 +110,13 @@ function useKeptPage(status: ShellFrameStatus, generation: number): boolean {
 
 /**
  * The late state of one canvas frame, which `shown` counts for its stage's
- * status while the canvas shows the frame.
+ * status while the canvas shows the frame. `picture` says that the picture
+ * of an earlier page lies over the frame.
  */
 export function useFrameLate(
   frame: LateFrameInput,
   shown: boolean,
+  picture = false,
 ): CanvasFrameLate | undefined {
   const pending = frame.status === "loading" || frame.waiting;
   const kept = useKeptPage(frame.status, frame.generation);
@@ -145,5 +147,5 @@ export function useFrameLate(
     if (frames && counted) return frames.add(identity);
   }, [counted, frames, identity]);
   if (!late) return undefined;
-  return kept ? "kept" : "empty";
+  return kept || picture ? "kept" : "empty";
 }

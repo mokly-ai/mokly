@@ -75,15 +75,20 @@ for (const { name, reply, document, replacements } of [
       await flush();
     });
     // The section shows at once, and its frames keep the old page in their
-    // element while they wait for the check.
+    // one element while they wait for the check.
+    const elements = () =>
+      view.container.querySelectorAll(
+        '[data-mokly-stage] figure[data-canvas-frame="desktop"] iframe',
+      ).length;
     assert.deepEqual(
       {
         checks: source.deployments.length,
+        elements: elements(),
         frames: frames(),
         kept: preview() === home,
         shown: shown(),
       },
-      { checks: 1, frames: 2, kept: true, shown: homeDocument },
+      { checks: 1, elements: 1, frames: 2, kept: true, shown: homeDocument },
     );
 
     await act(async () => {
@@ -93,8 +98,14 @@ for (const { name, reply, document, replacements } of [
       await flush();
     });
     // A replaced catalogue keeps the section, and its frames keep the old
-    // page. Otherwise the same element loads the new page.
-    assert.equal(preview() === home, true);
+    // page. Otherwise a new element loads the new page, and the old page
+    // stays over it as a picture until the new page paints.
+    assert.equal(preview() === home, document === homeDocument);
+    if (document !== homeDocument)
+      assert.equal(
+        !home.isConnected || home.getAttribute("aria-hidden") === "true",
+        true,
+      );
     assert.equal(shown(), document);
     assert.equal(frames(), 2);
     assert.equal(source.deploymentChanges, replacements);

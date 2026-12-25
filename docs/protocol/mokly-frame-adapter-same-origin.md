@@ -64,23 +64,9 @@ ends it, under the [later load rules](./mokly-frame-mount-lifecycle.md#later-loa
 A load of the assigned resource keeps the mount, and the runtime of the new
 document takes the mount's [Inspect state](./mokly-frame-inspect-state.md#state).
 A load of any other document ends the mount, also while the frame's `src`
-still names the assignment, such as after a native link.
-
-Before the mount settles, a load of another document does not end it when the
-mount navigated the frame itself. A first mount that did not navigate keeps
-waiting only while the frame's `src` still names the assignment. The mount's
-own navigation decides, not `src`, because a frame that stays between two
-screens keeps the `src` of its first page. Such a frame can still finish an
-earlier navigation after the mount navigated it, such as the page that the
-browser restores at Back. At the first such load, the mount navigates to its
-assignment once more, with a history-replacing navigation. After that, a load
-of another document starts the five-second wait for an accepted document, so
-a redirect or a login page cannot loop.
-
-Decision on 2026-12-24: one more navigation, because the restored page
-and the mount's navigation race on one element, and the later navigation wins.
-Rejected: a new element at Back, which shows an empty frame where the page can
-stay, and more than one navigation, which can loop on a redirect.
+still names the assignment, such as after a native link. Before the mount
+settles, a load of another document does not end it while the frame's `src`
+still names the assignment.
 
 ## Sandbox And Viewer-Owned Documents
 

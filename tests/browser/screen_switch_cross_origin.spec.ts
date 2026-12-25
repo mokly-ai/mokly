@@ -1,11 +1,12 @@
 /**
  * The switch between two screens in an embedded viewer whose catalogue is on
- * another origin, with the `postMessage` adapter. A switch of a settled frame
- * keeps its `<iframe>` element and loads the new screen's page in it. The
- * adapter cannot check which document a load brought, so a frame takes a new
- * element when a second navigation can still run: at a route that the host
- * sets without the viewer's request, as at the host's Back and Forward, and
- * at a switch while the frame's page still loads.
+ * another origin, with the `postMessage` adapter. Each frame loads the new
+ * screen's page in a new `<iframe>` element behind the old page's element,
+ * which stays as a picture until the new page paints. This holds for a
+ * switch that the viewer asks for, at the host's Back and Forward, and at a
+ * quick switch past a page that still loads. While the new page's
+ * stylesheet or document waits, the frame paints the old page, and the new
+ * page then shows with no blank picture between.
  */
 
 import { expect, type Page } from "@playwright/test";
@@ -13,20 +14,34 @@ import { expect, type Page } from "@playwright/test";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
-import { frameElement, hold, sameElement } from "./screen_switch_actions.js";
+import {
+  expectPaintedSwitch,
+  frameElement,
+  hold,
+  PICTURES,
+  sameElement,
+  type PaintedSwitch,
+} from "./screen_switch_actions.js";
+import { NARROW_WINDOW } from "./workspace_actions.js";
 import type {} from "./viewer_harness.js";
 
 let fixture: Awaited<ReturnType<typeof viewerFixture>>;
 
+/** A page with a large heading and a link to Other, which links its styles. */
+const screen = (title: string) =>
+  `<main><h1>${title}</h1><action.Component label="Visible" /><MockLink to="other">Open Other</MockLink></main>`;
+
 test.beforeAll(async () => {
   fixture = await viewerFixture({
-    body: '<h1>Home</h1><action.Component label="Visible" />',
+    body: screen("Home"),
     extra: ["Other", "Third"]
       .map(
         (title) =>
-          `export const ${title.toLowerCase()} = defineScreen({...metadata, path: "${title.toLowerCase()}", title: "${title}", props: {}, render: () => <main><h1>${title}</h1><action.Component label="Visible" /></main>});`,
+          `export const ${title.toLowerCase()} = defineScreen({...metadata, path: "${title.toLowerCase()}", title: "${title}", props: {}, render: () => ${screen(title)}});`,
       )
       .join("\n"),
+    screenVariants: '[{slug: "empty", title: "Empty", props: {}}]',
+    styles: "h1 { color: rgb(20, 20, 20); font-size: 96px; }",
   });
 });
 
@@ -81,7 +96,7 @@ function select(page: Page, screenPath: string) {
   );
 }
 
-test("a switch between two screens keeps each cross-origin frame's element and loads the new page in it", async ({
+test("a switch between two screens loads each cross-origin page in a new element behind the old page's picture", async ({
   page,
 }) => {
   await openViewer(page);
@@ -94,12 +109,9 @@ test("a switch between two screens keeps each cross-origin frame's element and l
   await select(page, "other");
   await expect(heading).toHaveText("Other");
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
-  expect(await sameElement(frame, element)).toBe(true);
-
-  await select(page, "home");
-  await expect(heading).toHaveText("Home");
-  await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
-  expect(await sameElement(frame, element)).toBe(true);
+  await expect(page.locator(PICTURES)).toHaveCount(0);
+  expect(await sameElement(frame, element)).toBe(false);
+  expect(await element.evaluate((old) => old.isConnected)).toBe(false);
 });
 
 test("at the host's Back and Forward, each cross-origin frame takes a new element and ends on the entry's page", async ({
@@ -112,16 +124,16 @@ test("at the host's Back and Forward, each cross-origin frame takes a new elemen
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
   const home = await frameElement(frame);
 
-  // A switch that the viewer asks for, of a settled frame, keeps the element.
   await openFromCatalogue(page, "other");
   await expect(heading).toHaveText("Other");
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
-  expect(await sameElement(frame, home)).toBe(true);
+  expect(await sameElement(frame, home)).toBe(false);
+  const other = await frameElement(frame);
 
   await page.goBack();
   await expect(heading).toHaveText("Home");
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
-  expect(await sameElement(frame, home)).toBe(false);
+  expect(await sameElement(frame, other)).toBe(false);
   const back = await frameElement(frame);
 
   await page.goForward();
@@ -130,7 +142,7 @@ test("at the host's Back and Forward, each cross-origin frame takes a new elemen
   expect(await sameElement(frame, back)).toBe(false);
 });
 
-test("a quick switch past a cross-origin page that still loads ends on the last screen in a new element", async ({
+test("a quick switch past a cross-origin page that still loads keeps the old page's picture and ends on the last screen", async ({
   page,
 }) => {
   await openViewer(page);
@@ -146,10 +158,106 @@ test("a quick switch past a cross-origin page that still loads ends on the last 
 
   await select(page, "other");
   await expect.poll(() => held.length).toBe(1);
-  expect(await sameElement(frame, home)).toBe(true);
   await select(page, "third");
+  const picture = page.locator(`${PICTURES}`).first();
+  expect(
+    await picture.evaluate((element, home) => element === home, home),
+  ).toBe(true);
   await held[0]!.continue();
   await expect(heading).toHaveText("Third");
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
-  expect(await sameElement(frame, home)).toBe(false);
+  await expect(page.locator(PICTURES)).toHaveCount(0);
+  expect(await home.evaluate((old) => old.isConnected)).toBe(false);
 });
+
+/** The read of the new page of `path` that a test holds. */
+const heldRead = (held: "stylesheet" | "document", path: string) =>
+  held === "stylesheet"
+    ? "**/styles/specs/index.mockup.tsx.css"
+    : new RegExp(`/static/mokly-generated/${path}/index\\.desktop\\.html`, "u");
+
+const CASES: Record<
+  string,
+  (page: Page, held: "stylesheet" | "document") => Promise<PaintedSwitch>
+> = {
+  "a first visit": async (page, held) => ({
+    act: () => openFromCatalogue(page, "other"),
+    held: heldRead(held, "other"),
+    heading: "Other",
+  }),
+  "a second visit": async (page, held) => {
+    await openFromCatalogue(page, "other");
+    await settled(page, "Other");
+    return {
+      act: () => openFromCatalogue(page, "home"),
+      held: heldRead(held, "home"),
+      heading: "Home",
+    };
+  },
+  "a link in a frame": async (page, held) => ({
+    act: () =>
+      page.locator(FRAME).contentFrame().getByText("Open Other").click(),
+    held: heldRead(held, "other"),
+    heading: "Other",
+  }),
+  "a variant": async (page, held) => ({
+    act: () => select(page, "home/empty"),
+    held: heldRead(held, "home/empty"),
+    heading: "Home",
+  }),
+};
+
+/** Wait until the frame shows the page of `heading` with no picture. */
+async function settled(page: Page, heading: string) {
+  const frame = page.locator(FRAME);
+  await expect(frame.contentFrame().locator("h1")).toHaveText(heading);
+  await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
+  await expect(page.locator(PICTURES)).toHaveCount(0);
+}
+
+for (const held of ["stylesheet", "document"] as const) {
+  for (const [name, setUp] of Object.entries(CASES))
+    test(`${name}: while the new cross-origin page's ${held} waits, the frame paints the old page, and then the new page with no blank picture`, async ({
+      page,
+    }) => {
+      await openViewer(page);
+      await settled(page, "Home");
+      await expectPaintedSwitch(
+        page,
+        page.locator(FRAME),
+        await setUp(page, held),
+      );
+    });
+
+  for (const direction of ["Back", "Forward"] as const)
+    test(`${direction}: while the new cross-origin page's ${held} waits, the frame paints the old page, and then the new page with no blank picture`, async ({
+      page,
+    }) => {
+      await openViewer(page, true);
+      await settled(page, "Home");
+      await openFromCatalogue(page, "other");
+      await settled(page, "Other");
+      if (direction === "Forward") {
+        await page.goBack();
+        await settled(page, "Home");
+      }
+      await expectPaintedSwitch(page, page.locator(FRAME), {
+        act: () => (direction === "Back" ? page.goBack() : page.goForward()),
+        held: heldRead(held, direction === "Back" ? "home" : "other"),
+        heading: direction === "Back" ? "Home" : "Other",
+      });
+    });
+
+  test(`the compact layout: while the new cross-origin page's ${held} waits, the picked frame paints the old page, and then the new page with no blank picture`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(NARROW_WINDOW);
+    await openViewer(page);
+    await settled(page, "Home");
+    await expectPaintedSwitch(page, page.locator(FRAME), {
+      act: () => select(page, "other"),
+      held: heldRead(held, "other"),
+      heading: "Other",
+    });
+  });
+}

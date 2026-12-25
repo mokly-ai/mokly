@@ -47,28 +47,22 @@ export function useShellBrowser(input: BrowserStoreInput): ShellBrowserActions {
   const installedDocumentKey = useRef<string | undefined>(undefined);
   const pendingFocus = useRef(false);
 
-  const install = useCallback(
-    (url: URL, push: boolean, focusMain = true, traversal = false) => {
-      const win = window;
-      const { catalogue, sections, setState } = latest.current;
-      const route = routeFromUrl(catalogue, url);
-      if (push) {
-        win.history.pushState(null, "", url);
-      } else if (win.location.href !== url.href) {
-        win.history.replaceState(win.history.state, "", url);
-      }
-      installedDocumentKey.current = routeDocumentKey(url);
-      if (focusMain) pendingFocus.current = true;
-      setState((state) => ({
-        ...withRoute(state, route, catalogue, sections),
-        routeTraversal: traversal,
-      }));
-    },
-    [],
-  );
+  const install = useCallback((url: URL, push: boolean, focusMain = true) => {
+    const win = window;
+    const { catalogue, sections, setState } = latest.current;
+    const route = routeFromUrl(catalogue, url);
+    if (push) {
+      win.history.pushState(null, "", url);
+    } else if (win.location.href !== url.href) {
+      win.history.replaceState(win.history.state, "", url);
+    }
+    installedDocumentKey.current = routeDocumentKey(url);
+    if (focusMain) pendingFocus.current = true;
+    setState((state) => withRoute(state, route, catalogue, sections));
+  }, []);
 
   const transition = useCallback(
-    async (requested: URL, push: boolean, traversal = false) => {
+    async (requested: URL, push: boolean) => {
       if (!latest.current.interactive) return;
       const win = window;
       const requestedRoute = routeFromUrl(latest.current.catalogue, requested);
@@ -92,7 +86,7 @@ export function useShellBrowser(input: BrowserStoreInput): ShellBrowserActions {
         if (sequence.current === controller) sequence.current = undefined;
         return;
       }
-      install(canonical, push, true, traversal);
+      install(canonical, push);
       if (sequence.current === controller) sequence.current = undefined;
     },
     [install],
@@ -102,7 +96,7 @@ export function useShellBrowser(input: BrowserStoreInput): ShellBrowserActions {
     [transition],
   );
   const navigateHistory = useCallback(
-    (url: URL) => transition(url, false, true),
+    (url: URL) => transition(url, false),
     [transition],
   );
 

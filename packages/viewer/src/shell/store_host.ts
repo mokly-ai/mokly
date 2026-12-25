@@ -113,13 +113,8 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
           ...next,
           liveSelectionRequest: request ?? selectedEntry(selection),
         };
-      // A route that the host of a controlled viewer sets without the
-      // viewer's request can be the host's Back or Forward.
       if (displayChanged)
-        next = {
-          ...withHostRoute(next, route, input.sections, input.catalogue),
-          routeTraversal: environment.controlled && pending === undefined,
-        };
+        next = withHostRoute(next, route, input.sections, input.catalogue);
       if (rawQuery !== undefined) next = { ...next, query: rawQuery };
       stateRef.current = next;
       input.setState(next);

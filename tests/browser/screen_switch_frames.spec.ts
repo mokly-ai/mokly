@@ -1,13 +1,14 @@
 /**
- * The switch between two screens on the example Serve host. Each frame keeps
- * its `<iframe>` element and shows the old page, with no change on screen and
- * no input, until the new page is ready. A switch from the catalogue, from a
- * link in a frame, to a variant, and through Back and Forward each adds one
- * entry to the history or moves in it. The page's clock is paused, so no
- * frame becomes late while a test holds a page.
+ * The switch between two screens on the example Serve host. Each frame loads
+ * the new page in a new `<iframe>` element behind the old page's element,
+ * which stays as a picture, with no change on screen and no input, until the
+ * new page is ready and painted. Then the old element goes. A switch from the
+ * catalogue, from a link in a frame, to a variant, and through Back and
+ * Forward each adds one entry to the history or moves in it. The page's clock
+ * is paused, so no frame becomes late while a test holds a page.
  */
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import {
@@ -17,15 +18,17 @@ import {
 } from "./canvas_selection_actions.js";
 import { chooseLayer, markedLayer } from "./layers_actions.js";
 import {
-  changedPixels,
+  expectReplaced,
   expectShown,
   frameElement,
   historyLength,
   hold,
+  isPicture,
   sameElement,
   shownAddress,
   shownHeading,
 } from "./screen_switch_actions.js";
+import { changedPixels } from "./screen_switch_pixels.js";
 import {
   canvasFrame,
   chooseScheme,
@@ -44,16 +47,27 @@ async function pauseClock(page: Page): Promise<void> {
   await page.clock.pauseAt(1_000);
 }
 
+/**
+ * Wait until `frame` is ready, then move the paused clock past the animation
+ * frames after which the stage takes the frame's page as painted. The move
+ * stays far below the delay after which a frame is late.
+ */
+async function painted(frame: Locator): Promise<void> {
+  await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
+  await frame.page().clock.runFor(100);
+}
+
 /** The catalogue's link to the screen at `href`. */
 const catalogueLink = (page: Page, href: string) =>
   page.locator(`a[href="${href}"]`).first();
 
-test("a frame keeps its element and paints the old page, with no input, until the new screen's page is ready, and Back and Forward reuse it", async ({
+test("a frame paints the old page as a picture, with no input, over a new element until the new screen's page is ready, and Back and Forward do the same", async ({
   page,
 }) => {
   await pauseClock(page);
   await openWelcome(page, "Browse");
   const frame = page.locator(canvasFrame("desktop"));
+  await painted(frame);
   const element = await frameElement(frame);
   expect(await shownHeading(element)).toBe(WELCOME_HEADING);
   // The page inside the frame's edge, whose last pixel blends with the
@@ -73,8 +87,10 @@ test("a frame keeps its element and paints the old page, with no input, until th
   await catalogueLink(page, DETAILS).click();
   await expect(page).toHaveURL(new RegExp(`${DETAILS}$`, "u"));
   await expect.poll(() => held.length).toBe(1);
-  // The same element still paints the old page, as before the click.
-  expect(await sameElement(frame, element)).toBe(true);
+  // The old element is now a picture of the old page, as before the click,
+  // over the new page's element.
+  expect(await isPicture(page, element)).toBe(true);
+  expect(await sameElement(frame, element)).toBe(false);
   expect(await shownHeading(element)).toBe(WELCOME_HEADING);
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "loading");
   expect(await frame.boundingBox()).toEqual(box);
@@ -82,9 +98,12 @@ test("a frame keeps its element and paints the old page, with no input, until th
     await changedPixels(page, before, await page.screenshot({ clip })),
   ).toBe(0);
   // A press on a link of the old page goes nowhere.
-  const link = frame
-    .contentFrame()
-    .getByRole("link", { name: "Read the handbook", exact: true });
+  const old = await element.contentFrame();
+  if (!old) throw new Error("No old page");
+  const link = old.getByRole("link", {
+    name: "Read the handbook",
+    exact: true,
+  });
   const target = await link.boundingBox();
   if (!target) throw new Error("No link box");
   await page.mouse.click(
@@ -98,24 +117,32 @@ test("a frame keeps its element and paints the old page, with no input, until th
 
   await held[0]!.continue();
   await page.unrouteAll();
-  await expectShown(frame, element, DETAILS_HEADING);
+  await painted(frame);
+  await expectShown(frame, DETAILS_HEADING);
+  await expectReplaced(frame, element);
   expect(await historyLength(page)).toBe(entries + 1);
 
+  const details = await frameElement(frame);
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`${WELCOME}$`, "u"));
-  await expectShown(frame, element, WELCOME_HEADING);
+  await painted(frame);
+  await expectShown(frame, WELCOME_HEADING);
+  await expectReplaced(frame, details);
+  const welcome = await frameElement(frame);
   await page.goForward();
   await expect(page).toHaveURL(new RegExp(`${DETAILS}$`, "u"));
-  await expectShown(frame, element, DETAILS_HEADING);
+  await painted(frame);
+  await expectShown(frame, DETAILS_HEADING);
+  await expectReplaced(frame, welcome);
   expect(await historyLength(page)).toBe(entries + 1);
 });
 
-test("a link in a frame and a variant switch each keep the frame's element and add one history entry", async ({
+test("a link in a frame and a variant switch each load the new page in a new element and add one history entry", async ({
   page,
 }) => {
   await openWelcome(page, "Browse");
   const frame = page.locator(canvasFrame("desktop"));
-  const element = await frameElement(frame);
+  const welcome = await frameElement(frame);
   const entries = await historyLength(page);
 
   await frame
@@ -123,21 +150,26 @@ test("a link in a frame and a variant switch each keep the frame's element and a
     .getByRole("link", { name: "Open the details screen", exact: true })
     .click();
   await expect(page).toHaveURL(/\/view\/example\/screens\/details\//u);
-  await expectShown(frame, element, DETAILS_HEADING);
+  await expectShown(frame, DETAILS_HEADING);
+  await expectReplaced(frame, welcome);
+  const details = await frameElement(frame);
   await frame
     .contentFrame()
     .getByRole("link", { name: "Return to welcome", exact: true })
     .last()
     .click();
   await expect(page).toHaveURL(new RegExp(`${WELCOME}$`, "u"));
-  await expectShown(frame, element, WELCOME_HEADING);
+  await expectShown(frame, WELCOME_HEADING);
+  await expectReplaced(frame, details);
+  const back = await frameElement(frame);
   await page.locator(`a[href="${WELCOME}empty/"]`).first().click();
   await expect(page).toHaveURL(new RegExp(`${WELCOME}empty/$`, "u"));
-  await expectShown(frame, element, "Create your first workspace");
+  await expectShown(frame, "Create your first workspace");
+  await expectReplaced(frame, back);
   expect(await historyLength(page)).toBe(entries + 3);
 });
 
-test("in the compact layout, the picked frame stays picked and keeps its element at a switch", async ({
+test("in the compact layout, the picked frame stays picked and loads the new page in a new element at a switch", async ({
   page,
 }) => {
   await page.setViewportSize(NARROW_WINDOW);
@@ -153,7 +185,8 @@ test("in the compact layout, the picked frame stays picked and keeps its element
     .click();
   await expect(page).toHaveURL(/\/view\/example\/screens\/details\//u);
   await expect(frame).toBeVisible();
-  await expectShown(frame, element, "Details");
+  await expectShown(frame, "Details");
+  await expectReplaced(frame, element);
 });
 
 test("the Inspect selection and the live edits of one screen go at the click that opens another", async ({
@@ -197,6 +230,7 @@ test("quick switches end at the last screen, and the page of a screen in between
   await pauseClock(page);
   await openWelcome(page, "Browse");
   const frame = page.locator(canvasFrame("desktop"));
+  await painted(frame);
   const element = await frameElement(frame);
   const details = await hold(page, `**${SCREENS}/details/index.desktop.html`);
   const settings = await hold(
@@ -210,13 +244,24 @@ test("quick switches end at the last screen, and the page of a screen in between
   await expect(page).toHaveURL(new RegExp(`${SETTINGS}$`, "u"));
   await expect.poll(() => settings.length).toBe(1);
   await details[0]!.continue();
-  expect(await sameElement(frame, element)).toBe(true);
+  // The picture is still the first page's element, and the page of the
+  // screen in between has no element of its own any more: the frame holds
+  // the picture and the last screen's element only.
+  expect(await isPicture(page, element)).toBe(true);
+  expect(
+    await frame.evaluate(
+      (live) => live.parentElement?.querySelectorAll(":scope > iframe").length,
+    ),
+  ).toBe(2);
   await expect(page.locator("[data-mokly-stage] [role=alert]")).toHaveCount(0);
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "loading");
-  expect(await shownHeading(element)).not.toBe(DETAILS_HEADING);
+  expect(await shownHeading(element)).toBe(WELCOME_HEADING);
+  await expect(frame.contentFrame().locator("h1")).toHaveCount(0);
 
   await settings[0]!.continue();
-  await expectShown(frame, element, "Workspace settings");
+  await painted(frame);
+  await expectShown(frame, "Workspace settings");
+  await expectReplaced(frame, element);
   await expect(page.locator("[data-mokly-stage] [role=alert]")).toHaveCount(0);
 });
 
@@ -231,11 +276,12 @@ test("after a quick switch past a held page, Back ends the frame on that page", 
   await catalogueLink(page, DETAILS).click();
   await expect.poll(() => details.length).toBe(1);
   await catalogueLink(page, SETTINGS).click();
-  await expectShown(frame, element, "Workspace settings");
+  await expectShown(frame, "Workspace settings");
+  await expectReplaced(frame, element);
   await details[0]!.continue();
   await page.unrouteAll();
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`${DETAILS}$`, "u"));
-  await expectShown(frame, element, DETAILS_HEADING);
+  await expectShown(frame, DETAILS_HEADING);
 });

@@ -42,7 +42,6 @@ export function installShellRoute(
       : undefined,
     route,
     routeInstallation: state.routeInstallation + 1,
-    routeTraversal: false,
     sheet,
     sheetExpanded: sheet === undefined ? false : state.sheetExpanded,
     tagPickerOpen: false,

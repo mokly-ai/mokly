@@ -46,63 +46,84 @@ interface HeldMount {
   frame: HTMLIFrameElement;
   receive: ((event: FrameEvent) => void) | undefined;
   url: string;
+  /** Whether the shell disposed of the mounted document. */
+  disposed: boolean;
   resolve(): void;
+  reject(error: Error): void;
 }
 
-/**
- * An adapter whose mounts wait for the test. With `opens`, it opens each
- * element, as an adapter of another origin does, so it cannot check which
- * document a load brought.
- */
-export function heldAdapter(opens = false) {
+/** An adapter whose mounts wait for the test. */
+export function heldAdapter() {
   const mounts: HeldMount[] = [];
-  const mounted = (): MountedFrame => ({
-    dispose: () => undefined,
-    highlight: async () => undefined,
-    listInstanceBoundaries: async () => [],
-    scrollTo: async () => undefined,
-    subscribe: () => () => undefined,
-    updateUsage: async () => undefined,
-  });
   const adapter: FrameAdapter = {
-    ...(opens
-      ? {
-          opening: (url: URL) => ({
-            sandbox: "allow-same-origin allow-scripts" as const,
-            src: url.href,
-          }),
-        }
-      : {}),
     mount: (frame, view) =>
-      new Promise((resolve) => {
-        mounts.push({
+      new Promise((resolve, reject) => {
+        const mount: HeldMount = {
+          disposed: false,
           frame,
           receive: view.onEvent,
           url: view.url.href,
-          resolve: () => resolve(mounted()),
-        });
+          reject,
+          resolve: () =>
+            resolve({
+              dispose: () => {
+                mount.disposed = true;
+              },
+              highlight: async () => undefined,
+              listInstanceBoundaries: async () => [],
+              scrollTo: async () => undefined,
+              subscribe: () => () => undefined,
+              updateUsage: async () => undefined,
+            } satisfies MountedFrame),
+        };
+        mounts.push(mount);
       }),
   };
   return { adapter, mounts };
+}
+
+/** The animation frames of the window, which run when the test says so. */
+function heldAnimationFrames(t: TestContext) {
+  const frames = new Map<number, FrameRequestCallback>();
+  let next = 0;
+  t.mock.method(
+    window,
+    "requestAnimationFrame",
+    (run: FrameRequestCallback) => {
+      frames.set((next += 1), run);
+      return next;
+    },
+  );
+  t.mock.method(window, "cancelAnimationFrame", (id: number) =>
+    frames.delete(id),
+  );
+  return () => {
+    const due = [...frames.values()];
+    frames.clear();
+    for (const run of due) run(0);
+  };
 }
 
 /**
  * Render the shell on `path` at the desktop viewport. Without `comparisons`
  * the catalogue has no comparison address. An `adapter` mounts the frames
  * in place of the recording adapter. `fakeTimers` puts `setTimeout` on the
- * test's mock timers before the shell renders. `onCommit` hears each
+ * test's mock timers before the shell renders. `animationFrames` holds the
+ * window's animation frames until `frame()` runs them. `onCommit` hears each
  * commit of the shell, before its effects run.
  */
 export async function renderSwitchShell(
   t: TestContext,
   {
     adapter,
+    animationFrames = false,
     comparisons = true,
     fakeTimers = false,
     onCommit,
     path = HOME,
   }: {
     adapter?: FrameAdapter;
+    animationFrames?: boolean;
     comparisons?: boolean;
     fakeTimers?: boolean;
     onCommit?: () => void;
@@ -111,6 +132,7 @@ export async function renderSwitchShell(
 ) {
   registerShellDocument(t, `/view/${path}/?viewport=desktop`);
   if (fakeTimers) t.mock.timers.enable({ apis: ["setTimeout"] });
+  const runFrames = animationFrames ? heldAnimationFrames(t) : () => {};
   const index = indexFixture((raw) => {
     if (!comparisons) raw.comparisonUrl = null;
   });
@@ -136,6 +158,14 @@ export async function renderSwitchShell(
       container.querySelector<HTMLIFrameElement>(
         `[data-mokly-stage] iframe[data-workspace-frame="${viewport}"]`,
       ),
+    /** Every iframe element of the stage's frame at `viewport`, in order. */
+    elements: (viewport: "desktop" | "mobile" = "desktop") => [
+      ...container.querySelectorAll<HTMLIFrameElement>(
+        `[data-mokly-stage] figure[data-canvas-frame="${viewport}"] iframe`,
+      ),
+    ],
+    /** Run the animation frames that wait, as the window's next frame does. */
+    nextFrame: () => step(runFrames),
     /** The document that the newest mount on `frame` loads. */
     documentOf: (frame: HTMLIFrameElement | null) =>
       mounts.findLast((mount) => mount.frame === frame)?.url ?? null,

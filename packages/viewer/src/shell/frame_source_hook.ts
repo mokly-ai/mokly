@@ -11,53 +11,30 @@ import { resolvedFrameSource } from "./stage_sources.js";
 export interface FrameGeneration {
   source: string | undefined;
   documentKey: string | undefined;
-  /** The entry whose document the element loads, when the caller names it. */
-  entry?: string | undefined;
+  /** The screen whose page the element loads, when the caller names one. */
+  page?: string | undefined;
   generation: number;
-}
-
-/** What decides whether a switch to another entry replaces the element. */
-export interface FrameRenewal {
-  /** The entry whose document the frame loads. */
-  entry: string;
-  /**
-   * Whether the frame's adapter cannot tell which document a load brought,
-   * as an adapter of another origin, which opens the element, cannot.
-   */
-  unverified: boolean;
-  /** Whether the route came from Back or Forward. */
-  traversal: boolean;
-  /** Whether the frame's last load ended: its page is ready or failed. */
-  settled: boolean;
 }
 
 /**
  * The generation of one frame element advances when the document the frame
  * shows keeps its source but its `documentKey` changes, so the shell replaces
- * only that frame's element and loads the new bytes. A source change, such as
- * a scheme swap or a switch to another screen, keeps the element and the
- * adapter navigates it.
- *
- * One case replaces the element at a switch to another entry: an adapter
- * that cannot check its document, while a second navigation of the element
- * can still run. That is at Back and Forward, when the browser can restore
- * an earlier document in the frame, and while the frame's last load has not
- * ended. A load of that other document would answer as the new page, so the
- * frame starts empty in a new element. A same-origin adapter checks each
- * load and keeps the element.
+ * only that frame's element and loads the new bytes. It also advances at a
+ * switch to another screen's `page`, whose page then loads in a new element
+ * behind the old one, under `frame_picture.ts`. Another source of the same
+ * page, such as a scheme swap, keeps the element and the adapter navigates
+ * it.
  */
 export function nextFrameGeneration(
   current: FrameGeneration,
   source: string | undefined,
   documentKey: string | undefined,
-  renewal?: FrameRenewal,
+  page?: string,
 ): FrameGeneration {
-  const entry = renewal?.entry ?? current.entry;
   const next = (generation: number): FrameGeneration => ({
-    ...current,
     source,
     documentKey,
-    ...(entry === undefined ? {} : { entry }),
+    ...(page === undefined ? {} : { page }),
     generation,
   });
   if (
@@ -68,19 +45,18 @@ export function nextFrameGeneration(
   )
     return next(current.generation + 1);
   if (
-    renewal?.unverified &&
-    (renewal.traversal || !renewal.settled) &&
     current.source !== undefined &&
     source !== undefined &&
     current.source !== source &&
-    current.entry !== undefined &&
-    current.entry !== renewal.entry
+    current.page !== undefined &&
+    page !== undefined &&
+    current.page !== page
   )
     return next(current.generation + 1);
   if (
     current.source !== source ||
     current.documentKey !== documentKey ||
-    current.entry !== entry
+    current.page !== page
   )
     return next(current.generation);
   return current;
@@ -90,20 +66,15 @@ export function nextFrameGeneration(
 export function useFrameGeneration(
   source: string | undefined,
   documentKey: string | undefined,
-  renewal?: FrameRenewal,
+  page?: string,
 ): number {
   const state = useRef<FrameGeneration>({
     source,
     documentKey,
-    entry: renewal?.entry,
+    ...(page === undefined ? {} : { page }),
     generation: 0,
   });
-  state.current = nextFrameGeneration(
-    state.current,
-    source,
-    documentKey,
-    renewal,
-  );
+  state.current = nextFrameGeneration(state.current, source, documentKey, page);
   return state.current.generation;
 }
 

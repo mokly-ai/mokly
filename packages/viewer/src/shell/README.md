@@ -498,8 +498,8 @@ the [late frame rule](../../../../docs/protocol/mokly-shell-device-chrome.md#can
 stops being ready or the frame starts to wait, starts it again at each switch
 to another document, and ends the late state at once when the page is ready,
 fails, or the frame unmounts. A frame that
-showed a ready page in the same `<iframe>` is late over that page; other
-frames show the note alone. Each shown late frame counts in the
+shows an earlier page, in the same `<iframe>` or as a picture, is late over
+that page; other frames show the note alone. Each shown late frame counts in the
 `LateFrames` of its `canvas_stage.tsx`, which gives the canvas its one
 status. The live, step and reading frames are late frames. A removed
 entry's frames and the compared frames of Changes stand on the canvas only
@@ -525,14 +525,19 @@ supplies. The element generation of `frame_source_hook.ts` advances
 when a frame's `documentKey` changes from one key to another at the same
 source, so a publication reloads only the frames whose document changed, and
 the first key, which the detail brings to a mounted frame, reloads nothing.
-It also advances at a switch to another entry when the frame's adapter opens
-its element, as `postMessageAdapter` does, and so cannot check which document
-a load brought, while a second navigation can still run: at a route with the
-store's `routeTraversal`, which a popstate of the standalone shell sets and a
-controlled host's route without the viewer's request sets, and while the
-frame's last load has not ended. The frame then starts empty in a new
-element. `sameOriginAdapter` checks each load, so its frames keep the
-element. Saved component view records
+It also advances at a switch between two screens, when the frame's `page`,
+the screen whose page it loads, changes and so does its source. The new
+element then loads the new page behind the old one, under the
+[loading rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames).
+`useFramePicture` of `frame_picture.ts` keeps the old element as a picture,
+which `canvas_live_frame.tsx` renders with the `picture` prop of
+`@mokly/ui/preview-frame`, until the new page is ready and two animation
+frames have passed. It keeps a picture only of a page that painted, so at a
+second switch before the new page paints, that page goes and the earlier
+picture stays. A failed, outdated or unavailable page, and a frame that the
+canvas leaves out, drop the picture at once. A load of the same screen
+shows no picture: a live edit or a fragment keeps the element, and a
+publication reload of the screen takes a new element at once. Saved component view records
 supplied by prop controls keep the `documentKey` that the entry detail holds
 for their view. Only a temporary render URL bypasses that key.
 `useFrameOpening` of the same module gives each new element the `src` and the

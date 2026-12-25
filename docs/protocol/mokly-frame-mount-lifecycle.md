@@ -69,9 +69,7 @@ own. These options were rejected:
 A ready same-origin document may be reused only after mount-scoped authentication
 accepts it. A superseded same-origin load may arrive during that handoff; it
 cannot fail or be adopted by the current mount, which remains pending for the
-exact assigned resource. At the first such load, a mount that navigated the
-frame navigates it once more, under the
-[same-origin rule](./mokly-frame-adapter-same-origin.md#document-authentication). A view or scheme swap, disposal, or a load that ends
+exact assigned resource. A view or scheme swap, disposal, or a load that ends
 the mount under the [later load rules](#later-loads) invalidates the old
 session and its pending work; responses from it never update a new mount.
 The React shell supplies `onEvent` before calling `mount`. A conforming adapter

@@ -3,8 +3,9 @@
  * one entry resets by the entry's path: the canvas selection clears at the
  * click, before the new page is ready, also when the new screen holds an
  * instance with the same key, and a click in the old page selects nothing.
- * The right panel's disclosures start again. The right panel's tab stays,
- * as it did when the workspace mounted again.
+ * The right panel's disclosures start again, and the entry bar mounts
+ * again. The right panel's tab stays, as it did when the workspace mounted
+ * again.
  */
 
 import assert from "node:assert/strict";
@@ -49,8 +50,9 @@ test("the Inspect selection of one screen clears at the click that opens another
   const held = mounts.length;
 
   await shell.go("/view/product/browse/home/empty/");
-  // The new page waits, in the same element, and nothing stays selected.
-  assert.equal(shell.frame() === element, true);
+  // The new page waits in a new element under the old page's picture, and
+  // nothing stays selected.
+  assert.equal(shell.frame() !== element && element?.isConnected, true);
   assert.equal(mounts.length > held, true);
   assert.deepEqual(selected(), { frames: 0, layers: 0, tab: "inspect" });
   // A click in the old page, which still shows, selects nothing.
@@ -85,4 +87,13 @@ test("a Layers row that the reader collapsed on one screen shows open on the nex
   assert.deepEqual(rows(), ["false"]);
   await shell.go("/view/product/browse/home/empty/");
   assert.deepEqual(rows(), ["true", null]);
+});
+
+test("the entry bar mounts again at a switch, as it did when the workspace mounted again", async (t) => {
+  const shell = await renderSwitchShell(t);
+  const bar = () => shell.container.querySelector("[data-entry-bar]");
+  const home = bar();
+  assert.ok(home);
+  await shell.go("/view/product/browse/details/");
+  assert.equal(bar() !== null && bar() !== home, true);
 });

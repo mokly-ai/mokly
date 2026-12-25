@@ -82,7 +82,6 @@ export function createInitialShellState(
     revealedFolder: undefined,
     route,
     routeInstallation: 0,
-    routeTraversal: false,
     selection,
     sheet: undefined,
     sheetExpanded: false,
