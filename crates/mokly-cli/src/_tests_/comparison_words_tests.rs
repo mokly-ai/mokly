@@ -7,7 +7,9 @@ use mokly_graph::error::GraphError;
 use mokly_html::error::HtmlError;
 use mokly_model::diagnostic::{Diagnostic, DiagnosticCode};
 use mokly_model::error::ModelError;
-use mokly_model::message_text::MessageText;
+use mokly_model::escaped_input::Escape;
+use mokly_model::message_text::{MessagePart, MessageText};
+use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use crate::build::BuildError;
 
@@ -23,6 +25,20 @@ fn props(path: &str) -> GraphError {
             path: path.into(),
             message: MessageText::new(),
         }),
+    })
+}
+
+/// A failure whose text `a b` leaves out the second of two white space
+/// characters.
+fn spaced() -> GraphError {
+    html(HtmlError::Runtime {
+        source: RuntimeDiagnostic {
+            code: RuntimeCode::Protocol,
+            message: MessageText::new()
+                .escaped_input("a\t", Escape::Attribute)
+                .left_out(MessagePart::Input(" ".into()))
+                .escaped_input("b", Escape::Attribute),
+        },
     })
 }
 
@@ -78,6 +94,19 @@ fn a_secret_across_the_words_of_a_failed_comparison_is_hidden() {
             ),
             "second: [mokly-html/runtime] [mokly-model/runtime] again\n[mokly-graph/build-invalid] [mokly-graph/build-invalid] [mokly-html/build-invalid] [mokly-html] third: [mokly-html/runtime] [mokly-model/runtime] ken",
             "[mokly/build-invalid] comparison against base ref \"main\" failed: again\\u000a[redacted] end\n",
+        ),
+        (
+            "a secret across the raw white space of a repeated failure",
+            comparison(
+                "main",
+                attempt(vec![
+                    routed("first", "a b"),
+                    spaced(),
+                    routed("third", "ken end"),
+                ]),
+            ),
+            "\t b\nken",
+            "[mokly/build-invalid] comparison against base ref \"main\" failed: a b\\u000a[redacted] end\n",
         ),
         (
             "a secret across the text of a failed Git read",

@@ -19,6 +19,7 @@ use mokly_css::error::CssError;
 use mokly_graph::error::GraphError;
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
@@ -126,16 +127,16 @@ pub(crate) fn diagnostics(error: &GraphError) -> Vec<Diagnostic> {
     output
 }
 
-/// Add the diagnostic of each failure once for each subject and printed text.
-/// The key of a policy failure is its joined text without its leading route.
-/// No line prints the key. `before` is the text since the last diagnostic,
-/// which does not print: the tags of the failures around it, and a repeated
-/// failure.
+/// Add the diagnostic of each failure once for each subject, category, and
+/// printed text. The key of a policy failure is its joined text without its
+/// leading route. No line prints the key. `before` is the text since the last
+/// diagnostic, which does not print: the tags of the failures around it, and a
+/// repeated failure, as its raw parts and as its joined text.
 fn collect(
     error: &GraphError,
     entry: &str,
     before: &mut MessageText,
-    seen: &mut BTreeSet<(String, PrintedKey)>,
+    seen: &mut BTreeSet<(String, Fixed, PrintedKey)>,
     output: &mut Vec<Diagnostic>,
 ) {
     match error {
@@ -162,23 +163,28 @@ fn collect(
                 }
                 _ => (entry, presentation(error, Unprinted::Drop)),
             };
-            if seen.insert((subject.into(), detail.printed_key())) {
-                let source = match error {
-                    GraphError::Runtime { source }
-                    | GraphError::Css {
-                        source: CssError::Runtime { source },
-                    } => Some(source),
-                    GraphError::Html { source } => source.runtime_diagnostic(),
-                    _ => None,
-                };
+            let source = match error {
+                GraphError::Runtime { source }
+                | GraphError::Css {
+                    source: CssError::Runtime { source },
+                } => Some(source),
+                GraphError::Html { source } => source.runtime_diagnostic(),
+                _ => None,
+            };
+            let code = source.map_or(codes::Code::BuildInvalid, runtime_code);
+            let (category, ..) = code.presentation();
+            if seen.insert((subject.into(), category, detail.printed_key())) {
                 output.push(Diagnostic {
-                    code: source.map_or(codes::Code::BuildInvalid, runtime_code),
+                    code,
                     message: Message::new()
                         .left_out_text(&mem::take(before))
                         .append(presentation(error, Unprinted::Keep)),
                 });
             } else {
-                *before = mem::take(before).input(error).fixed(fixed!("\n"));
+                *before = mem::take(before)
+                    .append(error.text())
+                    .input(error)
+                    .fixed(fixed!("\n"));
             }
         }
     }
