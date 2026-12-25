@@ -35,9 +35,20 @@ pub(crate) fn facts(entry: &DirEntry) -> io::Result<(PhysicalEntryKind, Option<S
 /// The lowercase that esbuild compares, as `foldedName` of the sidecar gives it.
 fn folded(name: &str) -> String {
     name.chars()
-        .flat_map(|letter| match letter {
-            '\u{130}' => 'i'.to_lowercase(),
-            _ => letter.to_lowercase(),
+        .map(|letter| match letter {
+            '\u{130}' => "i".to_owned(),
+            // Capital letters newer than the Unicode tables of esbuild stay as they are.
+            '\u{1c89}'
+            | '\u{a7cb}'
+            | '\u{a7cc}'
+            | '\u{a7ce}'
+            | '\u{a7d2}'
+            | '\u{a7d4}'
+            | '\u{a7da}'
+            | '\u{a7dc}'
+            | '\u{10d50}'..='\u{10d65}'
+            | '\u{16ea0}'..='\u{16eb8}' => letter.to_string(),
+            _ => letter.to_lowercase().collect(),
         })
         .collect()
 }

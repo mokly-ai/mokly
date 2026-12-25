@@ -15,14 +15,14 @@ fn a_spellings_record_rejects_only_names_that_esbuild_can_confuse() {
         kind: PhysicalEntryKind::Directory,
         target: None,
     };
-    for name in ["kit", "né"] {
+    for name in ["kit", "né", "\u{1c89}"] {
         fs::create_dir(root.join(name)).unwrap();
     }
     let record = PhysicalInput::Spellings {
-        entries: vec![folder("kit"), folder("né")],
+        entries: vec![folder("kit"), folder("né"), folder("\u{1c89}")],
     };
     let matches = || SystemPhysicalInputs.matches(&root, &record).unwrap();
-    for name in ["kits", "ñit", "n", "néé", "nè"] {
+    for name in ["kits", "ñit", "n", "néé", "nè", "\u{1c8a}"] {
         fs::create_dir(root.join(name)).unwrap();
         assert!(matches(), "{name}");
     }
