@@ -14,6 +14,7 @@
 
 import { FrameBoxReader, type BoxReading } from "./frame_box_reader.js";
 import { frameHasInstance, readyFrameRanges } from "./frame_instances.js";
+import { adoptedMount } from "./frame_readiness.js";
 import type { ShellFrameSession } from "./frame_registry.js";
 import { boundaryBox, instanceBoxSizes } from "./instance_box_sizes.js";
 import { copiesOf, keptCopy } from "./instance_copies.js";
@@ -59,6 +60,10 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
     if (!frameHasInstance(session, key)) return;
     const copies = copiesOf(readyFrameRanges(session), key);
     const chosen = copies.length > 1 ? keptCopy(copies, copy) : undefined;
+    // A frame rejects an instance that only the usage it waits for has.
+    const { appliedUsageRevision: applied, usageRevision } = session;
+    if (applied !== undefined && applied !== usageRevision)
+      await adoptedMount(session);
     const model =
       chosen === undefined
         ? await this.registry.elements.inspect(
