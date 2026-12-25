@@ -70,6 +70,19 @@ function mountFrame(
   };
 }
 
+/** An adapter whose first mount is that of `adapter`, and whose later mounts fail. */
+function failsAfterFirst({
+  adapter,
+  calls,
+}: ReturnType<typeof fakeAdapter>): FrameAdapter {
+  return {
+    mount: (element, view) =>
+      calls.mounts === 0
+        ? adapter.mount(element, view)
+        : Promise.reject(new Error("unavailable")),
+  };
+}
+
 test("a component frame measures its document once after each load and takes the content's size", async (t) => {
   registerDom(t);
   const [light, dark] = canvasPlans("components/action");
@@ -204,15 +217,10 @@ test("a hidden document that a failed one replaced is not measured and does not 
   registerDom(t);
   const [light, dark] = canvasPlans("components/action");
   assert.ok(light && dark?.preview);
-  const { adapter, calls } = fakeAdapter(async () => BUTTON);
-  const failing: FrameAdapter = {
-    mount: (element, view) =>
-      calls.mounts === 0
-        ? adapter.mount(element, view)
-        : Promise.reject(new Error("unavailable")),
-  };
+  const fake = fakeAdapter(async () => BUTTON);
+  const { calls } = fake;
   const sizes: [string, CanvasFrameSize][] = [];
-  const frame = mountFrame(failing, light, sizes, "hidden");
+  const frame = mountFrame(failsAfterFirst(fake), light, sizes, "hidden");
   try {
     await act(flush);
     const replaced = { ...light, preview: dark.preview };
@@ -222,6 +230,29 @@ test("a hidden document that a failed one replaced is not measured and does not 
     assert.equal(frame.unsized(), false);
     await act(flush);
     assert.deepEqual(calls, { measures: 0, mounts: 1 });
+    assert.deepEqual(sizes, []);
+  } finally {
+    frame.unmount();
+  }
+});
+
+test("a measurement that ends after a failed document replaced its own is dropped", async (t) => {
+  registerDom(t);
+  const [light, dark] = canvasPlans("components/action");
+  assert.ok(light && dark?.preview);
+  const pending: ((box: Box) => void)[] = [];
+  const fake = fakeAdapter(
+    () => new Promise<Box>((resolve) => pending.push(resolve)),
+  );
+  const sizes: [string, CanvasFrameSize][] = [];
+  const frame = mountFrame(failsAfterFirst(fake), light, sizes);
+  try {
+    await act(flush);
+    assert.equal(pending.length, 1);
+    frame.rerender({ ...light, preview: dark.preview });
+    await act(flush);
+    pending[0]!(BUTTON);
+    await act(flush);
     assert.deepEqual(sizes, []);
   } finally {
     frame.unmount();

@@ -75,9 +75,10 @@ interface UnmeasuredDocument {
  * document is measured once, when its session is ready and the canvas shows
  * the frame. A document in a hidden frame has no layout, so its measurement
  * waits, without a timer or an observer, until the frame shows. A size that
- * arrives after the frame loaded another document, or after the canvas hid
- * it again, is dropped, and a document that the frame replaced is not
- * measured.
+ * arrives after the frame loaded another document is dropped, and a document
+ * that the frame replaced is not measured. A size that arrives after the
+ * canvas hid the frame again is dropped too, because the document can have
+ * lost its layout before it was read, so the next show measures it again.
  */
 function useFrameMeasure(
   shown: boolean,

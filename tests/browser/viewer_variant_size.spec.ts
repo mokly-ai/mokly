@@ -2,14 +2,15 @@
  * The size of a component variant that a reader opens from the phone's panel
  * sheet, in an embedded viewer whose frames are cross-origin. Such a frame
  * answers its measurement over messages, so the case holds that answer: the
- * frame stays out of sight until its size is known, and the canvas then shows
- * it at the zoom that fits that size.
+ * frame stays out of sight until its size is known. The canvas then shows it
+ * at the zoom that fits that size, and pans it above the sheet.
  */
 
 import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { variantRow } from "./panel_parts.js";
+import { expectOwnTopAtBar } from "./sheet_pan_actions.js";
 import { followupFixture } from "./viewer_followup_fixture.js";
 import type {} from "./viewer_harness.js";
 import { openPanelSheet } from "./workspace_actions.js";
@@ -30,7 +31,7 @@ test.afterAll(async () => fixture?.close());
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test("a variant opened from the phone's sheet stays out of sight until its size is known, then shows at full size", async ({
+test("a variant opened from the phone's sheet stays out of sight until its size is known, then shows at full size with its label at the entry bar", async ({
   page,
 }) => {
   // A user cannot delay the answer, so the page holds the message, in a
@@ -78,6 +79,11 @@ test("a variant opened from the phone's sheet stays out of sight until its size 
   await expect(
     page.locator('#one iframe[data-mokly-frame-state="loading"]'),
   ).toHaveCount(0);
+  // On a viewer this short, the frame does not fit above the sheet, so the
+  // canvas pans it once its size is known.
+  await page.locator("#one").evaluate((viewer) => {
+    viewer.style.height = "340px";
+  });
   await page.evaluate(() => (window as unknown as HeldSizes).holdSizes());
   await openPanelSheet(page);
   await variantRow(page, "Disabled").click();
@@ -99,4 +105,5 @@ test("a variant opened from the phone's sheet stays out of sight until its size 
       })),
     )
     .toEqual({ desktop: false, zoom: 1 });
+  await expectOwnTopAtBar(page);
 });
