@@ -2,9 +2,9 @@
  * The right panel's tab strip: text tabs on the panel head's hairline, a tab
  * list named `Panel`. The selected tab is ink at weight 600 over a 2px signal
  * rule, and every label keeps the width of its bold form, so a change of tab
- * moves nothing. ArrowLeft and ArrowRight select the tab before and after
- * and wrap, and Home and End select the first and the last tab; focus
- * follows. The host holds the selected tab and receives each choice, and it
+ * moves nothing. ArrowLeft and ArrowRight select the tab on their side of
+ * the focused one and wrap, and Home and End select the first and the last
+ * tab; focus follows. The host holds the selected tab and receives each choice, and it
  * can hold a ref of the selected tab's button, such as to move focus there.
  * In a static depiction that runs no script, the strip is a group named
  * `Panel` whose tabs are pictures of themselves, and the selected one is
