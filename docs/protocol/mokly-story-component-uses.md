@@ -134,9 +134,9 @@ syntax must not change the rendered result. Mokly also compiles a function
 that such a module creates elsewhere, such as in a factory, when it holds JSX,
 a React call that creates an element, or a hook call. Decision: any other
 function can belong to an inline script, whose text must stay as authored. A
-component in another form, such as an object method, or a class or a
-`forwardRef` component of a factory, counts as one that Mokly does not compile.
-Mokly runs installed packages as they ship, also when it bundles them.
+component in another form, such as an object method, or a factory's class or
+`forwardRef`, counts as one that Mokly does not compile. Mokly runs installed
+packages as they ship, also when it bundles them.
 
 Two kinds of element render through a Mokly element in their place:
 
