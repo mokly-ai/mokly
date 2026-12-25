@@ -17,9 +17,13 @@ The [crate README](./README.md) describes the public entry points and usage.
   on the ordinary path. `GraphDocuments::with_host_origin` gives a backend the
   host origin, which turns on the frame probe in its documents and previews
   and the probe check in `Renders::settle`.
-- [`src/backend_render.rs`](./src/backend_render.rs) defines `RenderSlot` and
-  `Renders::settle`, the render gate and the only writer of the record of each
-  route, and its doc comments hold the settlement rules.
+  `GraphDocuments::with_replaced` shares the render record of each view whose
+  usage a hosted rebuild reuses.
+- [`src/backend_render.rs`](./src/backend_render.rs) defines
+  `Renders::settle`, the only writer of the record of each route, and its doc
+  comments hold the settlement rules.
+  [`src/render_record.rs`](./src/render_record.rs) defines `RenderSlot` and
+  `RenderRecord`, which holds the render gate and the settled usage.
 - [`src/build_state.rs`](./src/build_state.rs) defines `build_state::capture`,
   which reads the record of `dyn Rebuilds`, the current publication, and the
   record again, and reads again while the two records differ. Each rebuild

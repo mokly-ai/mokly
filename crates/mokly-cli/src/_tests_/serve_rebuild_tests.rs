@@ -216,7 +216,7 @@ async fn serving_is_polled_during_projection_and_a_revision_race_does_not_recrea
     task.await.unwrap().unwrap();
 }
 
-pub(super) fn warning_scopes() -> (Arc<dyn WarningScopes>, Unimock) {
+pub(crate) fn warning_scopes() -> (Arc<dyn WarningScopes>, Unimock) {
     let terminal = Unimock::new(());
     let scopes: Arc<dyn WarningScopes> = Arc::new(ServeWarnings::new(
         Arc::new(ServeCancellation::default()),
