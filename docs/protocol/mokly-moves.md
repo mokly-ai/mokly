@@ -100,6 +100,12 @@ own path in the other commit, because the other view does not load that path. A
 file that cannot be read gets no counterpart from an address. A speculative hint
 inside a frame is no evidence, so its file needs no counterpart.
 
+An identical-content move needs the known bytes of each file that either view
+loads, also of a file that keeps its path. A view with an
+[unavailable base resource](./mokly-comparison.md#resources) never proves one.
+Another signal can still pair the two entries. The file then gives the pair no
+reason.
+
 Inventoried source paths relocated under accepted defining-module moves also
 share logical identity for ownership metadata. Confined base and head reads
 must prove equal bytes before their relocation loses dependency evidence; edits

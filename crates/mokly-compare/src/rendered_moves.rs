@@ -204,7 +204,10 @@ impl MoveEvidence for RenderedMoves<'_> {
                     .as_deref()
                     .unwrap_or(&after.metadata.path),
             );
-            if !resources.pairs.equal || comparison.changed || owned.changes_owner(owner) {
+            if comparison.changed
+                || owned.changes_owner(owner)
+                || !resources.prove_equal(self.memo.as_ref())?
+            {
                 return Ok(false);
             }
         }

@@ -20,7 +20,8 @@ pub(crate) struct ResourcePairs {
     /// The aliases and the equal files behind one address of two paired files. The two views
     /// compare their references through this map.
     pub(crate) addresses: BTreeMap<String, String>,
-    /// Whether both views load equal files at each place.
+    /// Whether both views load equal files at each place. A file with unknown bytes gives no
+    /// difference, so this alone never proves a move.
     pub(crate) equal: bool,
     /// The files that differ behind one address of two equal files, and that no alias pairs.
     pub(crate) changes: BTreeSet<Place>,

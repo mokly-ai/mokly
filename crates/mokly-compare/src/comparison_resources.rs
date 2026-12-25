@@ -50,6 +50,24 @@ impl Resources {
         self.pairs = resource_walk::pairs(closures, memo, aliases, addresses, paths)?;
         Ok(())
     }
+
+    /// Whether both views load equal files at each place, and the bytes of every file are known.
+    pub(crate) fn prove_equal(&self, memo: &dyn ResourceMemo) -> Result<bool> {
+        if !self.pairs.equal {
+            return Ok(false);
+        }
+        for (side, closure) in [
+            (ReviewSide::Before, &self.before),
+            (ReviewSide::After, &self.after),
+        ] {
+            for resource in &closure.evidence {
+                if memo.fact(side, &resource.path)?.unavailable {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
+    }
 }
 
 /// Read the base and head closures in order without computing memo-dependent aliases.
