@@ -17,7 +17,7 @@ use url::Url;
 use crate::BoxFuture;
 use crate::browser::{BrowserCaptureMock, PictureRequest};
 use crate::serve::{ServeError, ServeOrigin, ServeReader};
-use crate::tools::support::{build_reply, no_build_state, origin, tools};
+use crate::tools::support::{build_reply, origin, tools};
 use crate::tools::{McpTools, ToolName, ToolOutput, Tools};
 
 use super::support::{Log, in_turn, live, picture, pictured, pictures, serve};
@@ -94,7 +94,7 @@ async fn a_retry_whose_picture_slot_other_calls_hold_ends_at_120_seconds_without
         let tools = {
             let published = published.clone();
             tools(
-                serve(move || *published.lock().unwrap(), &log, no_build_state()),
+                serve(move || *published.lock().unwrap(), &log, ()),
                 timed_browser(
                     vec![seconds(50), seconds(500), seconds(500), seconds(500)],
                     &log,
@@ -113,7 +113,9 @@ async fn a_retry_whose_picture_slot_other_calls_hold_ends_at_120_seconds_without
         assert_eq!(call.await.unwrap(), past_the_limit(), "{case}");
         assert_eq!(start.elapsed(), seconds(120), "{case}");
         assert_eq!(pictures(&log), 3, "{case}");
-        others.iter().for_each(|other| other.abort());
+        for other in others {
+            assert_eq!(other.await.unwrap(), past_the_limit(), "{case}");
+        }
     }
 }
 

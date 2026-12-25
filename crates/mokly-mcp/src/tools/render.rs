@@ -6,8 +6,9 @@ use std::time::Duration;
 use mokly_model::axes::ColorScheme;
 use mokly_model::public_index::CatalogueReadModel;
 use serde_json::Value;
+use tokio::select;
 use tokio::sync::{AcquireError, SemaphorePermit};
-use tokio::time::{Instant, timeout_at};
+use tokio::time::{Instant, sleep_until};
 
 use crate::browser::{CaptureError, Frame, Picture, PictureRequest};
 use crate::serve::ServeOrigin;
@@ -27,24 +28,28 @@ const PICTURE_LIMIT: Duration = Duration::from_secs(120);
 /// before the picture, or the read fails, take the picture again from the
 /// newer index, within the limit of the pictures. So the picture and its line
 /// show one state of serve. The index read after a picture keeps its own
-/// limit, so a picture that finished in time is not lost.
+/// limit, so a picture that finished in time is not lost. A picture that is not
+/// the answer drops before its retry.
 pub(super) async fn render(context: &Context, arguments: Value) -> Result<ToolOutput, ToolError> {
     let input: RenderInput = set::arguments(ToolName::RenderEntry, arguments)?;
     let origin = context.origin()?;
-    let mut index = context.index(origin).await?;
-    let mut request = checked(context, origin, &input, &index).await?;
+    let index = context.index(origin).await?;
+    let request = checked(context, origin, &input, &index).await?;
     let slot = context.pictures.acquire().await;
     let deadline = Instant::now() + PICTURE_LIMIT;
-    let mut taken = before(deadline, take(context, slot, request.clone())).await?;
+    let mut attempt = before(deadline, take(context, slot, index, request)).await?;
     loop {
-        let after = context.index(origin).await;
-        if let Ok(after) = &after
-            && same_render_inputs(&index, after)
-        {
-            return answer(context, origin, input.path, &request, taken, index.revision).await;
-        }
-        let retry = again(context, origin, &input, after, deadline);
-        (index, request, taken) = before(deadline, retry).await?;
+        let after = {
+            let made = attempt;
+            let after = context.index(origin).await;
+            if let Ok(after) = &after
+                && same_render_inputs(&made.index, after)
+            {
+                return answer(context, origin, input.path, made).await;
+            }
+            after
+        };
+        attempt = before(deadline, again(context, origin, &input, after)).await?;
     }
 }
 
@@ -79,27 +84,21 @@ pub(super) async fn checked(
     })
 }
 
-/// A retry: its index, the checked request of its view, and what the browser
-/// loaded. A read after the picture that failed gives no index, so the retry
-/// reads it again. A slot that comes at the deadline starts no browser.
+/// Take the picture again from the index read after the last one. A read that
+/// failed gives no index, so the retry reads it again.
 async fn again(
     context: &Context,
     origin: &ServeOrigin,
     input: &RenderInput,
     after: Result<CatalogueReadModel, ToolError>,
-    deadline: Instant,
-) -> Result<(CatalogueReadModel, PictureRequest, Taken), ToolError> {
+) -> Result<Attempt, ToolError> {
     let index = match after {
         Ok(index) => index,
         Err(_) => context.index(origin).await?,
     };
     let request = checked(context, origin, input, &index).await?;
     let slot = context.pictures.acquire().await;
-    if Instant::now() >= deadline {
-        return Err(ToolError::TimedOut);
-    }
-    let taken = take(context, slot, request.clone()).await?;
-    Ok((index, request, taken))
+    take(context, slot, index, request).await
 }
 
 /// Whether two reads of the index show the same render inputs: the same run
@@ -120,18 +119,23 @@ async fn answer(
     context: &Context,
     origin: &ServeOrigin,
     path: String,
-    request: &PictureRequest,
-    taken: Taken,
-    revision: u64,
+    made: Attempt,
 ) -> Result<ToolOutput, ToolError> {
-    let picture = match taken {
+    let picture = match made.taken {
         Taken::Picture(picture) => picture,
         Taken::Status(status) => return Err(ToolError::Document { path, status }),
     };
-    let line = caption(&path, request, &picture, revision);
+    let line = caption(&path, &made.request, &picture, made.index.revision);
     let mut output = ToolOutput::picture(picture.png, line);
     context.append_rebuild_line(origin, &mut output).await;
     Ok(output)
+}
+
+/// One picture of a call, with the index and the request that it was made from.
+struct Attempt {
+    index: CatalogueReadModel,
+    request: PictureRequest,
+    taken: Taken,
 }
 
 /// What the browser loaded for a picture.
@@ -150,26 +154,31 @@ type Slot<'a> = Result<SemaphorePermit<'a>, AcquireError>;
 async fn take(
     context: &Context,
     _slot: Slot<'_>,
+    index: CatalogueReadModel,
     request: PictureRequest,
-) -> Result<Taken, ToolError> {
-    match context.capture.capture(request).await {
-        Ok(picture) => Ok(Taken::Picture(picture)),
-        Err(CaptureError::Status { status, .. }) => Ok(Taken::Status(status)),
-        Err(source) => Err(ToolError::Capture { source }),
-    }
+) -> Result<Attempt, ToolError> {
+    let taken = match context.capture.capture(request.clone()).await {
+        Ok(picture) => Taken::Picture(picture),
+        Err(CaptureError::Status { status, .. }) => Taken::Status(status),
+        Err(source) => return Err(ToolError::Capture { source }),
+    };
+    Ok(Attempt {
+        index,
+        request,
+        taken,
+    })
 }
 
-/// Run `work` until the deadline. After the deadline it does not start.
+/// Run `work` until the deadline. The deadline comes first, so work that can
+/// go on only then, such as a picture whose slot frees late, starts no browser.
 async fn before<T>(
     deadline: Instant,
     work: impl Future<Output = Result<T, ToolError>>,
 ) -> Result<T, ToolError> {
-    if Instant::now() >= deadline {
-        return Err(ToolError::TimedOut);
-    }
-    match timeout_at(deadline, work).await {
-        Err(_) => Err(ToolError::TimedOut),
-        Ok(result) => result,
+    select! {
+        biased;
+        () = sleep_until(deadline) => Err(ToolError::TimedOut),
+        result = work => result,
     }
 }
 
