@@ -30,6 +30,7 @@ import {
 import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
+import { noFiles } from "./files-fixture";
 
 /*
  * The reader's own composer while the operator pauses agent messages, in a
@@ -95,6 +96,7 @@ function tabState(error: ApiError | undefined): AgentTabState {
       label: (resting) => resting,
       around: (control) => control,
     },
+    files: () => noFiles,
     sendFrom: nothing,
     sendAgain: nothing,
     again: undefined,

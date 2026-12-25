@@ -1,7 +1,5 @@
 # REST API
 
-Status: No route uploads an attachment yet, so no attachment upload returns `plan-required`, `upload-unavailable` or `upload-timeout`. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds the upload in Milestone 9 (`plans/message-attachments.md#milestone-9-attachment-storage-and-routes`).
-
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`,
 and the OAuth discovery document of [OAuth server](./oauth-server.md#discovery).
 The application and published catalogues are served by other origins; this

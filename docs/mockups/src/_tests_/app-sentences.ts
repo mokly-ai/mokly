@@ -79,6 +79,7 @@ export const sentences: Partial<
   ],
   "app/settings/workspace-agents/member/refused": ["Stopped working"],
   "app/viewer/branch/agent/reviewer": ["Session history"],
+  "app/viewer/branch/agent/attached/reader": ["Session history"],
   "app/viewer/branch/agent/draft/model": [
     "Model",
     "Effort",

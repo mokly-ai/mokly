@@ -23,6 +23,7 @@ import { agentBranch, agentSession } from "../../data/agent-fixtures";
 import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
+import { noFiles } from "./files-fixture";
 
 /*
  * The tab row of the Agent tab in a DOM: the × of the shown tab and the
@@ -117,6 +118,7 @@ function tabState(): AgentTabState {
       label: (resting) => resting,
       around: (control) => control,
     },
+    files: () => noFiles,
     sendFrom: nothing,
     sendAgain: nothing,
     again: undefined,

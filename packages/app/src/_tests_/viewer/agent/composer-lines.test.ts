@@ -20,6 +20,7 @@ import { agentBranch, agentSession } from "../../data/agent-fixtures";
 import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
+import { noFiles } from "./files-fixture";
 
 /*
  * The lines over the reader's own composer, in a DOM: the line of a skipped
@@ -70,6 +71,7 @@ function tabState(selected: string): AgentTabState {
       label: (resting) => resting,
       around: (control) => control,
     },
+    files: () => noFiles,
     sendFrom: nothing,
     sendAgain: nothing,
     again: undefined,
