@@ -44,6 +44,13 @@ interface GeometryEntry<Boundary> {
   waiters: Waiter[];
 }
 
+/**
+ * The latest cycle of every scheduler. A reader of a failure keeps the cycles
+ * that it reported when a new scheduler replaces its own, so no two
+ * schedulers share a number.
+ */
+let latestCycle = 0;
+
 /** One dirty-bit boundary reader per mounted registry session. */
 export class ShellFrameGeometry<Boundary> {
   private entries = new Map<ShellFrameSession, GeometryEntry<Boundary>>();
@@ -51,7 +58,6 @@ export class ShellFrameGeometry<Boundary> {
   private demand: () => readonly ShellFrameSession[] = () => [];
   private readonly resize: ResizeObserver;
   private resizeTargets = new Set<Element>();
-  private cycle = 0;
   private disposed = false;
   private readonly win: Window & typeof globalThis;
 
@@ -91,7 +97,7 @@ export class ShellFrameGeometry<Boundary> {
           cycle: entry.resultCycle,
           ...(entry.result ? { result: entry.result } : {}),
         }
-      : { pending: false, cycle: this.cycle, result: { kind: "unavailable" } };
+      : { pending: false, cycle: latestCycle, result: { kind: "unavailable" } };
   }
 
   sync(sessions: readonly ShellFrameSession[]): void {
@@ -125,7 +131,7 @@ export class ShellFrameGeometry<Boundary> {
     sessions: readonly ShellFrameSession[] = this.demand(),
   ): Promise<void> {
     if (this.disposed) return Promise.reject(new Error("Geometry disposed."));
-    const cycle = ++this.cycle;
+    const cycle = ++latestCycle;
     const demanded = new Set(this.demand());
     const work = [...new Set(sessions)].flatMap((session) => {
       if (!demanded.has(session)) return [];
@@ -151,8 +157,8 @@ export class ShellFrameGeometry<Boundary> {
       generation: 0,
       requested: 0,
       since: 0,
-      cycle: this.cycle,
-      resultCycle: this.cycle,
+      cycle: latestCycle,
+      resultCycle: latestCycle,
       dirty: false,
       running: false,
       pending: false,
