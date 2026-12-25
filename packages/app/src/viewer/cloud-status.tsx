@@ -1,23 +1,16 @@
 import type { ReactNode } from "react";
 
+import { StepList } from "@mokly/ui/step-list";
+
 import { Action } from "../components/action";
-import { AgentIcon } from "../components/agent-icons";
 import { Icon } from "../components/icons";
 
-import { stepWords } from "./build-copy";
 import { Slot } from "./chrome";
 import { cloudCopy } from "./cloud-copy";
 import type { CloudMachine, CloudState } from "./cloud-machine";
 import { MenuBody } from "./menu-list";
 import { MenuPopover, popoverBody } from "./menu-popover";
-import type { SetupStep } from "./setup-steps";
-
-/** The glyph of each state of a setup step, as the stage's start card draws. */
-const stepGlyphs = {
-  done: <AgentIcon name="done" size={13} />,
-  running: <AgentIcon name="running" size={14} />,
-  waiting: <AgentIcon name="next" size={13} />,
-} satisfies Record<SetupStep["state"], ReactNode>;
+import { setupStepStates } from "./setup-step-states";
 
 /** What the status shows: the machine, and whether a message starts it again. */
 export interface CloudStatusInput {
@@ -84,31 +77,6 @@ function Facts({
 }
 
 /**
- * The setup steps of a start, done up to the one that runs. The glyph is a
- * picture, so each step also says its state to assistive technology.
- */
-function Steps({ steps }: { steps: readonly SetupStep[] }) {
-  return (
-    <ol className="fo-cloud-steps">
-      {steps.map(({ label, state }) => (
-        <li
-          key={label}
-          className="fo-cloud-step"
-          data-step={state}
-          aria-current={state === "running" ? "step" : undefined}
-        >
-          <span className="fo-cloud-step-glyph">{stepGlyphs[state]}</span>
-          <span>
-            {label}
-            <span className="fo-sr-only">{", " + stepWords[state]}</span>
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/**
  * The status of the cloud machine: its name and its state, then its setup
  * steps while it starts, or what the stage shows, when it pauses and how it
  * starts again. It holds no action. The popover and More both draw it.
@@ -124,7 +92,7 @@ export function CloudStatus({ machine, canWake }: CloudStatusInput) {
         </span>
       </div>
       {machine.state === "starting" ? (
-        <Steps steps={machine.steps} />
+        <StepList {...setupStepStates} steps={machine.steps} />
       ) : (
         <Facts machine={machine} />
       )}

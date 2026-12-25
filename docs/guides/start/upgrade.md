@@ -222,6 +222,11 @@ subpaths and exports:
   rationale.
 - `AgentPopoverStatus` of `@mokly/ui/agent-composer`, and the `popover` prop
   of `AgentComposer`. The attach clip opens the file picker of the host.
+- `AgentStartStep` and `AgentStepState` of `@mokly/ui/agent-start-steps`.
+  Import `Step` and `StepState` of `@mokly/ui/step-list` instead.
+  `AgentStartSteps` now needs `words`, the word of each state, such as
+  `{ done: "Done", running: "Running", waiting: "Waiting" }`. Assistive
+  technology reads the word after the step.
 - `SearchShortcut` and `TopBarHandle` of `@mokly/ui/top-bar`. The search now
   stands in the catalogue, so `TopBar` no longer takes `onSearch`, `query`,
   `ref`, `searchId`, `searchShortcut`, `searchKeys`, or `tagPicker`. Pass a `search` record to

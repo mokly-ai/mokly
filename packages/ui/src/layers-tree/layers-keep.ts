@@ -3,14 +3,16 @@
  * change of the rows, and at each size change of the region or of the row
  * list, the tree brings the marked row into view with a row of room above
  * and below it, and its start into view sideways. It acts for a new mark,
- * which waits until the region has a box, and for a marked row that stood in
- * view, so rows that join above it or a region that shrinks keep it in view.
- * It leaves the region where the reader scrolled it away from the row, and
- * where a disclosure that the reader made moved the rows. With the same rows
- * and the same size, nothing scrolls.
+ * which waits in `held-reveal.ts` until the region has a box, and for a
+ * marked row that stood in view, so rows that join above it or a region that
+ * shrinks keep it in view. It leaves the region where the reader scrolled it
+ * away from the row, and where a disclosure that the reader made moved the
+ * rows. With the same rows and the same size, nothing scrolls.
  */
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
+
+import { useHeldReveal } from "../held-reveal/held-reveal.js";
 
 import type { LayersTreeRow } from "./layers-records.js";
 import { rowInView, scrollRowIntoView } from "./layers-scroll.js";
@@ -23,12 +25,12 @@ interface Kept {
   id: string;
   /**
    * Whether the row stood in view at its last place or the reader's last
-   * scroll. A new mark counts as shown, so it scrolls once it has a box.
+   * scroll. A new mark counts as shown, so its first scroll brings it there.
    */
   shown: boolean;
   /**
-   * The row's place and the region's size where the rule last saw them,
-   * none before the row first had a box.
+   * The row's place and the region's size where the rule last saw them, none
+   * while the row's first scroll waits for the region's box.
    */
   layout: string | undefined;
   /** The region's scroll offsets after the rule's own last scroll. */
@@ -54,6 +56,7 @@ export function useKeptMarkedRow(
   const disclosed = useRef(false);
   const latest = useRef(rows);
   latest.current = rows;
+  const reveal = useHeldReveal(region);
 
   /** The region, the marked row's element, and its depth, while both have a box. */
   const target = () => {
@@ -73,19 +76,14 @@ export function useKeptMarkedRow(
     return { box, depth, item, layout };
   };
 
-  const keep = (rowsChanged: boolean) => {
-    const reader = rowsChanged && disclosed.current;
-    if (rowsChanged) disclosed.current = false;
-    const id = latest.current.find((row) => row.marked)?.id;
-    if (id === undefined) {
-      kept.current = undefined;
-      return;
-    }
-    if (kept.current?.id !== id)
-      kept.current = { id, shown: true, layout: undefined, scroll: undefined };
-    const now = target();
+  /**
+   * Bring the marked row into view where the rule asks for it. A disclosure
+   * of the reader only notes where the row stands now.
+   */
+  const bring = (reader: boolean) => {
     const mark = kept.current;
-    if (now === undefined) return;
+    const now = target();
+    if (mark === undefined || now === undefined) return;
     const unchanged = mark.layout === now.layout;
     mark.layout = now.layout;
     if (reader) {
@@ -97,6 +95,21 @@ export function useKeptMarkedRow(
     mark.scroll = offsets(now.box);
   };
 
+  const keep = (rowsChanged: boolean) => {
+    let reader = rowsChanged && disclosed.current;
+    if (rowsChanged) disclosed.current = false;
+    const id = latest.current.find((row) => row.marked)?.id;
+    if (id === undefined) {
+      kept.current = undefined;
+      reveal.cancel();
+    } else if (kept.current?.id !== id) {
+      kept.current = { id, shown: true, layout: undefined, scroll: undefined };
+      reveal.request(() => bring(reader));
+      // A disclosure acts on this change alone, not on a scroll that waits.
+      reader = false;
+    } else if (kept.current.layout !== undefined) bring(reader);
+  };
+
   useLayoutEffect(() => keep(true), [rows]);
   useLayoutEffect(() => {
     const box = region.current;
@@ -104,11 +117,14 @@ export function useKeptMarkedRow(
     // A scroll of the reader sets whether the row shows. The rule's own
     // scroll leaves the offsets where the rule put them, and it changes
     // nothing: during a height transition its event can read the next step's
-    // height, which the next size change must still see as a change.
+    // height, which the next size change must still see as a change. A scroll
+    // before the mark's first one, such as the region's return to its old
+    // offsets as it shows, is not the reader's either.
     const onScroll = () => {
       const mark = kept.current;
+      if (mark?.layout === undefined) return;
       const now = target();
-      if (!mark || !now || mark.scroll === offsets(now.box)) return;
+      if (!now || mark.scroll === offsets(now.box)) return;
       mark.shown = rowInView(now.box, now.item, now.depth);
     };
     box.addEventListener("scroll", onScroll, { passive: true });
