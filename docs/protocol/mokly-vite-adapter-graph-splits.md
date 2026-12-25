@@ -1,7 +1,5 @@
 # Vite Adapter Graph Splits
 
-Status: The split clause is missing when the failing value or the registered definition has more than one declaring file, or when an imported helper creates the definition in a module that both graphs share. The split clause item (`plans/follow-ups/vite-split-clause-declaring-files.md`) searches every declaring file and the defining module.
-
 This page continues the
 [Vite adapter folder graph rules](./mokly-vite-adapter-folder-graphs.md).
 
@@ -17,10 +15,12 @@ no warning. These errors can come from a split:
 - A link to a definition fails with
   [`unknown-link-definition`](./mokly-entry-modules.md#diagnostics).
 
-When one of these errors occurs, and an import request that reaches the file
-of the failing value resolves in another graph to the file that declares the
-registered definition, the message of the error also names both files and
-both graphs. The error keeps its code, and its message ends with this clause:
+The files of a definition are each file that declares it, and the file that
+defines it, which can be an imported helper. When one of these errors occurs,
+and an import request that reaches a file of the failing value resolves in
+another graph to a file of a registered definition, the message of the error
+also names both files and both graphs. The error keeps its code, and its
+message ends with this clause:
 
 ```text
 ; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}
@@ -28,10 +28,19 @@ both graphs. The error keeps its code, and its message ends with this clause:
 
 `{specifier}` is the JSON-quoted import specifier. `{file}` and `{folder}` are
 the file and the Storybook folder of the graph of the failing value.
-`{other file}` is the file that declares the registered definition, and
-`{other folder}` is the Storybook folder of its graph. Each path is a
-JSON-quoted repository-relative path. A use of a story component from the
-other file gives no message, because two files are two components.
+`{other file}` is the file of the registered definition, and `{other folder}`
+is the Storybook folder of its graph. Each path is a JSON-quoted
+repository-relative path. A use of a story component from the other file gives
+no message, because two files are two components.
+
+When several requests match, the clause names the first one in this order:
+
+1. The files of the failing value: the declaring files in path order, then the
+   defining file. A defining file that also declares the value comes first.
+2. The other graphs, in the order of their first part in the configuration.
+3. The registered definitions of that graph, by entry module path and then in
+   source order, each with its files in the order of the first rule.
+4. The specifiers, in code unit order.
 
 The clause names the graph of the
 [app setup](./mokly-vite-adapter-setups.md#the-setup-of-each-part) of a part

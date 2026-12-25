@@ -84,3 +84,27 @@ test("a Vite message names only Mokly's virtual entry the entry module", () => {
     "src/a.ts: vite: [entry module and entry module and virtual module",
   );
 });
+
+test("a Vite message labels a virtual id whose NUL character is escaped", () => {
+  const paths = { name: () => "src/a.ts" };
+  const labels = [
+    [String.raw`Received '\x00virtual:missing'`, "Received 'virtual module'"],
+    [
+      String.raw`Received '\x00/home/user/icons.ts?commonjs'`,
+      "Received 'virtual module'",
+    ],
+    [
+      String.raw`{"id":"\u0000mokly-entry"} and "\0icons:close"`,
+      '{"id":"entry module"} and "virtual module"',
+    ],
+    [
+      String.raw`content: "\00a0" "\0A" in [\x00-\x1f] at src\0pages\a.ts`,
+      String.raw`content: "\00a0" "\0A" in [\x00-\x1f] at src\0pages\a.ts`,
+    ],
+  ] as const;
+  for (const [input, expected] of labels)
+    assert.equal(
+      viteFailure(new Error(input), paths, path.resolve("src/a.ts")).message,
+      `src/a.ts: vite: ${expected}`,
+    );
+});

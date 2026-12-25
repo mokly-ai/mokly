@@ -13,8 +13,16 @@ import {
   viteVirtualLabel,
 } from "./vite-urls.js";
 
-const virtualId =
-  /\0[^\s"'`<>),;]+|\b(?:virtual:|mokly:)[^\s"'`<>),;]+|\/@id\/[^\s"'`<>),;]+/g;
+/**
+ * A NUL character that a message spells as an escape, as Node does, before an
+ * id. A path, a CSS escape such as `\0A`, or a range such as `\x00-\x1f` has none.
+ */
+const escapedNul =
+  /(?<![\w.:\\/)\]}-])\\(?:x00|u0000|0(?![\dA-Fa-f]+\b))(?=[\w@/])/;
+const virtualId = new RegExp(
+  `(?:\\0|${escapedNul.source}|\\b(?:virtual:|mokly:)|/@id/)[^\\s"'\`<>),;]+`,
+  "g",
+);
 /** The start of an absolute path, with a drive whose colon joins no other path. */
 const pathStart = new RegExp(
   `(?:(?<![\\w@./-])(?:file://)?(?:(?:/@fs/|/)?[A-Za-z]:[\\\\/]|/)|(?<!\\\\)\\\\\\\\(?=[^\\s"'\x60<>\\\\/]+\\\\[^\\\\/]))(?=${pathCharacter.source})`,
@@ -187,7 +195,7 @@ function viteDetail(
 
 /** The label of a virtual id in a message, which punctuation can follow. */
 function virtualName(id: string): string {
-  const name = viteId(id);
+  const name = viteId(id).replace(escapedNul, "\0");
   const entry =
     name.startsWith(viteEntry) && !/[\w-]/.test(name[viteEntry.length] ?? "");
   return viteVirtualLabel(entry ? viteEntry : id);
