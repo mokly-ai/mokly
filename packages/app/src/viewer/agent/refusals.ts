@@ -1,5 +1,6 @@
 import { asApiError } from "../../api/errors";
 import type { ApiError } from "../../api/errors";
+import { canRetry } from "../../api/form-error";
 
 import type { SendRefusal, Spent } from "./state";
 
@@ -38,6 +39,23 @@ export async function noteSpent<T>(
   } catch (caught) {
     const spent = asApiError(caught)?.dataFor("agent-minutes-spent");
     if (spent) onSpent(spent);
+    throw caught;
+  }
+}
+
+/**
+ * Send the messages of a retry, and forget its unsent rest after a refusal
+ * that the same messages would meet again. The refusal still fails the write.
+ */
+export async function forgetSettled<T>(
+  work: Promise<T>,
+  forget: () => void,
+): Promise<T> {
+  try {
+    return await work;
+  } catch (caught) {
+    const refused = asApiError(caught);
+    if (refused && !canRetry(refused)) forget();
     throw caught;
   }
 }

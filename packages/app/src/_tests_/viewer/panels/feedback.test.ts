@@ -229,3 +229,29 @@ test("a send that ends after the dialog closed says its end and closes nothing",
     assert.equal(closes.length, 0);
   }
 });
+
+// The close undoes the dialog's history entry, and the browser takes the
+// dialog's address away a moment later, so the dialog still stands then.
+// Catches an end that only the leaving dialog shows, and a second close,
+// which would undo one more entry.
+test("a send that ends between the dialog's close and its unmount says its end, and the dialog closes once", async (t) => {
+  reduceMotion(t);
+  const gates: ((answer: Response) => void)[] = [];
+  const gate = () => new Promise<Response>((resolve) => gates.push(resolve));
+  answering(t, [gate, gate]);
+  for (const [answer, words] of [
+    [limited(60), "Your feedback wasn’t sent"],
+    [accept(), "Feedback sent"],
+  ] as const) {
+    const { closes, leave } = await drawDialog();
+    write("A slow one");
+    await press();
+    await waitFor(() => assert.equal(gates.length, 1));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    assert.equal(closes.length, 1);
+    await act(async () => gates.pop()?.(answer));
+    leave();
+    await said(words);
+    assert.equal(closes.length, 1);
+  }
+});

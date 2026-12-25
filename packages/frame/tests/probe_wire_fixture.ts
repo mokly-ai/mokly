@@ -61,6 +61,9 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
       documentListeners.delete(type);
     },
     fonts: { addEventListener() {} },
+    get defaultView() {
+      return win;
+    },
   };
   class Observer {
     observe() {
@@ -69,6 +72,7 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     disconnect() {}
   }
   class Link {
+    nodeType = 1;
     ownerDocument = doc;
     constructor(readonly index: number) {}
     closest() {
@@ -110,6 +114,7 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     AbortController,
     ResizeObserver: Observer,
     MutationObserver: Observer,
+    Element: Link,
   };
   Object.defineProperty(win, "top", {
     get() {

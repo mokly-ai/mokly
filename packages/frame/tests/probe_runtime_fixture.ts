@@ -11,6 +11,8 @@ import type {
   ProbeRuntimeEvent,
 } from "../src/probe/runtime_types.js";
 
+import { followOwnMethods } from "./own_methods.js";
+
 export const outer = "a".repeat(64),
   inner = "b".repeat(64),
   hidden = "c".repeat(64);
@@ -56,6 +58,7 @@ export function runtimeFixture(
   t.after(() => dom.happyDOM.close());
   const win = dom as unknown as Window & typeof globalThis;
   const doc = win.document;
+  followOwnMethods(win);
   Object.defineProperties(doc.scrollingElement!, {
     clientWidth: { get: () => win.innerWidth, configurable: true },
     clientHeight: { get: () => win.innerHeight, configurable: true },

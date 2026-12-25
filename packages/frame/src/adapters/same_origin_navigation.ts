@@ -1,5 +1,6 @@
 /** Pure classification for logical activations in same-origin frames. */
 
+import { closestToTarget } from "../dom_methods.js";
 import type { FrameEvent, FrameNavigation } from "../frame_adapter.js";
 import { frameLinkActivation } from "../navigation/activation.js";
 import { linkEvent } from "../navigation/external.js";
@@ -49,7 +50,7 @@ export function classifyFrameActivation(
 export function classifyLocalActivation(
   event: MouseEvent,
 ): FrameNavigation | undefined {
-  const link = (event.target as Element | null)?.closest?.("[data-mokly-link]");
+  const link = closestToTarget(event, "[data-mokly-link]");
   if (!link || !["a", "area"].includes(link.localName)) return;
   return classifyFrameActivation({
     altKey: event.altKey,

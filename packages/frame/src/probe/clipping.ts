@@ -1,3 +1,4 @@
+import { elementMethods } from "../dom_methods.js";
 import type { Box } from "../frame_adapter.js";
 
 import { clipShape } from "./clip_shapes.js";
@@ -186,8 +187,7 @@ export function nodeClipper(doc: Document, bounds: Edges) {
       box = box.parentElement;
     }
     if (!box) return false;
-    // The control of a form can hide a method of the form behind its name.
-    if (win.Element.prototype.checkVisibility?.call(box) === false) return true;
+    if (elementMethods(doc).checkVisibility?.call(box) === false) return true;
     // The method reports the box itself, not the content that it skips.
     return (
       box !== node &&
