@@ -36,7 +36,8 @@ or read a palette yourself; a host that embeds a catalogue uses
 
 Each component is a subpath export, such as `@mokly/ui/appearance-selector`,
 and `@mokly/ui/styles.css` is the only stylesheet subpath. `@mokly/ui/palette`
-is the one subpath that is not a component. The package has no root entry.
+and `@mokly/ui/held-reveal` are the subpaths that are not a component. The
+package has no root entry.
 `styles.css` holds the rules of every component; a component's own stylesheet
 leaves out the components it renders, such as the change mark of the
 appearance selector. The viewer bundles `styles.css` into its own `shell.css`
@@ -55,7 +56,11 @@ system. Each component puts the reset class `mbk-reset`
 on every element that it renders, apart from the host slots, whose content
 stays the host's. The class gives the element border-box sizing and the
 reader's reduced motion, resets links and text blocks, and gives a focusable
-element the focus glow. No rule reaches the host page or host slot content. A
+element the focus glow. Safari exposes a list without markers as a group, so
+each list that a component draws without markers is a `PlainList`, or an
+`EvidenceList` in the comparison evidence. Both state the list role. A list
+inside a navigation landmark needs neither, because Safari keeps it a list.
+No rule reaches the host page or host slot content. A
 host that renders a component outside a viewer root puts it inside an element
 with the viewer root class, or declares the tokens itself, as `design.css` of
 the design mockups does.
@@ -361,6 +366,24 @@ the tree takes the height of its open rows, up to two fifths of the sheet's
 body. The resting grip and
 the thin scroll thumbs of the rows and the details take the control edge,
 and the grip turns accent while hovered, focused, or dragged.
+
+`useHeldReveal` of `@mokly/ui/held-reveal` holds one request to scroll a
+scroller until the scroller has a box, because a scroll in a closed sheet or
+in a tab that is not selected moves nothing. `request` calls its `serve` at
+once where the scroller has a box, and otherwise when the scroller gets one.
+It calls it once, with the scroller, and a new request takes the place of one
+that still waits. `cancel` drops the request that waits. The Layers tree's
+marked row and the viewer's scroll of the details to Selection use it.
+
+```tsx
+const details = useRef<HTMLDivElement>(null);
+const held = useHeldReveal(details);
+useLayoutEffect(() => {
+  held.request((scroller) => {
+    scroller.scrollTop = 0;
+  });
+}, [held, selected]);
+```
 
 The Agent tab parts draw a host's tab that holds a branch's agent sessions,
 such as the cloud's. They take every word and every glyph as props, and every
@@ -975,6 +998,10 @@ override the desktop layout rules.
 - [`src/reset/reset.css`](./src/reset/reset.css) — the reset class: border-box
   sizing, the reader's reduced motion, the link and text block resets, and
   the focus glow with its baseline focus rule and forced-colours outline
+- [`src/plain-list/plain-list.tsx`](./src/plain-list/plain-list.tsx) —
+  `PlainList`: a list without markers and without an indent, which keeps its
+  list role in every browser; each list gives the class of its own layout.
+  It is internal to the package
 - [`src/palette/palette.ts`](./src/palette/palette.ts) — `palettes`, the named
   palettes, with the `PaletteColors`, `PaletteFonts`, and `Palette` types;
   `canvas` is the only palette and the source of the generated stylesheets
@@ -1105,6 +1132,9 @@ override the desktop layout rules.
   of a row into the region in `layers-scroll.ts`, the separator of
   `layers-separator.tsx`, the split of `inspect-split.tsx`, and the records
   of `layers-records.ts`
+- [`src/held-reveal/held-reveal.ts`](./src/held-reveal/held-reveal.ts) —
+  `useHeldReveal`: the one request to scroll a scroller, which waits until the
+  scroller has a box
 - [`src/element-details/element-details.ts`](./src/element-details/element-details.ts)
   — `ELEMENT_DETAILS_LINES`, the internal lines that the Layers head and the
   Selection section show while the listed frame's element details load or

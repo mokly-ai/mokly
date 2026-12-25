@@ -184,6 +184,10 @@
       "types": "./dist/frames-filter/frames-filter.d.ts",
       "import": "./dist/frames-filter/frames-filter.js"
     },
+    "./held-reveal": {
+      "types": "./dist/held-reveal/held-reveal.d.ts",
+      "import": "./dist/held-reveal/held-reveal.js"
+    },
     "./highlight-label": {
       "types": "./dist/highlight-label/highlight-label.d.ts",
       "import": "./dist/highlight-label/highlight-label.js"
