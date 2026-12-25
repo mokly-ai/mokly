@@ -72,7 +72,7 @@ fn a_seeded_page_that_loads_another_image_ends_the_move() {
         for declaration in ["", "movedFrom: old\n"] {
             for image in ["one", "two"] {
                 let case = format!("{page} {declaration}{image}");
-                let index = r#"<img src="image.svg">"#;
+                let index = r#"<img src="image.svg"><iframe src="index.html"></iframe>"#;
                 let fixture = base(
                     &[
                         ("index.html", index),
