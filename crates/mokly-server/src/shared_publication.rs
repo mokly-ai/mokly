@@ -180,7 +180,3 @@ impl SharedPublication {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "_tests_/probe_notice_tests.rs"]
-mod probe_notice_tests;

@@ -60,12 +60,26 @@ impl RenderRecord {
             .unwrap_or_else(|error| error.into_inner())
     }
 
-    /// Whether a replacement can reuse the usage of this view.
-    pub(crate) fn ready(&self) -> bool {
+    /// The usage that a replacement can reuse, when it is ready.
+    pub(crate) fn ready(&self) -> Option<Arc<CatalogueUsage>> {
+        let settled = self.settled();
+        let usage = &settled.as_ref()?.value;
+        matches!(**usage, CatalogueUsage::Ready { .. }).then(|| usage.clone())
+    }
+
+    /// Whether `usage` is still the value of this record. A probe verdict that changes
+    /// the usage always stores a new value, also when the two values are equal.
+    fn holds(&self, usage: &Arc<CatalogueUsage>) -> bool {
         self.settled()
             .as_ref()
-            .is_some_and(|usage| matches!(*usage.value, CatalogueUsage::Ready { .. }))
+            .is_some_and(|settled| Arc::ptr_eq(&settled.value, usage))
     }
+}
+
+/// A failure without a probe refusal, and the usage that the record held at that time.
+struct LocalFailure {
+    usage: Arc<CatalogueUsage>,
+    diagnostics: Arc<[BuildDiagnostic]>,
 }
 
 /// One route of a generation. Only `Renders::settle` writes it. Readers can check it
@@ -73,18 +87,32 @@ impl RenderRecord {
 #[derive(Default)]
 pub(crate) struct RenderSlot {
     pub(crate) record: Arc<RenderRecord>,
-    /// The errors of the newest render, when it failed without a probe refusal. They
-    /// stay in this generation, because the page describes renders of one catalogue.
-    failure: Mutex<Option<Arc<[BuildDiagnostic]>>>,
+    /// The usage that this generation took from the replaced one.
+    reused: Option<Arc<CatalogueUsage>>,
+    /// The newest render of this generation, when it failed without a probe refusal.
+    /// The other generation that shares the record never reads it.
+    failure: Mutex<Option<LocalFailure>>,
 }
 
 impl RenderSlot {
-    /// Start a route that reuses the usage of a replaced generation.
-    pub(crate) fn sharing(record: Arc<RenderRecord>) -> Self {
-        Self {
+    /// Start a route that reuses the ready usage of a replaced generation.
+    pub(crate) fn reusing(record: Arc<RenderRecord>) -> Option<Self> {
+        Some(Self {
+            reused: Some(record.ready()?),
             record,
             failure: Mutex::default(),
-        }
+        })
+    }
+
+    pub(crate) fn reused(&self) -> Option<Arc<CatalogueUsage>> {
+        self.reused.clone()
+    }
+
+    /// Whether a probe verdict changed the usage after this generation took it.
+    pub(crate) fn reuse_changed(&self) -> bool {
+        self.reused
+            .as_ref()
+            .is_some_and(|usage| !self.record.holds(usage))
     }
 
     pub(crate) fn lock(&self) -> MutexGuard<'_, ()> {
@@ -94,7 +122,7 @@ impl RenderSlot {
             .unwrap_or_else(|error| error.into_inner())
     }
 
-    fn failure(&self) -> MutexGuard<'_, Option<Arc<[BuildDiagnostic]>>> {
+    fn failure(&self) -> MutexGuard<'_, Option<LocalFailure>> {
         self.failure
             .lock()
             .unwrap_or_else(|error| error.into_inner())
@@ -107,8 +135,11 @@ impl RenderSlot {
     /// Store the usage and the newest result as one step for [`Self::state`].
     pub(crate) fn store(&self, usage: SettledUsage, failure: Option<Arc<[BuildDiagnostic]>>) {
         let mut newest = self.failure();
+        *newest = failure.map(|diagnostics| LocalFailure {
+            usage: usage.value.clone(),
+            diagnostics,
+        });
         *self.record.settled() = Some(usage);
-        *newest = failure;
     }
 
     pub(crate) fn has_usage(&self) -> bool {
@@ -126,14 +157,14 @@ impl RenderSlot {
             .map(|usage| usage.value)
     }
 
-    pub(crate) fn probe_refused(&self) -> bool {
-        self.settled().is_some_and(|usage| usage.refused())
-    }
-
+    /// The newest result. A probe verdict that changed the shared usage after a failure
+    /// of this generation is newer than that failure.
     pub(crate) fn state(&self) -> RenderState {
         let failure = self.failure();
-        if let Some(diagnostics) = failure.as_ref() {
-            return RenderState::Failed(diagnostics.clone());
+        if let Some(failure) = failure.as_ref()
+            && self.record.holds(&failure.usage)
+        {
+            return RenderState::Failed(failure.diagnostics.clone());
         }
         match self.settled().map(|usage| usage.source) {
             None => RenderState::Pending,

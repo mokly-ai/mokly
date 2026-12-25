@@ -55,11 +55,11 @@ publications.
 Evidence revisions share the generation's assets, routes, backend, and shell.
 Unchanged family payloads and index bytes also stay shared. Source
 replacements retain published ready usage when its document key is equal. With
-a host origin, the new backend must also share the render record of the route,
-through `GraphDocuments::with_replaced`, and it takes only a record that holds
-ready usage. A probe verdict that either generation settles then reaches both,
-also after the replacement. The record holds no render service, so it keeps no
-replaced generation in memory. Public
+a host origin, the new backend shares the render record of the route, through
+`GraphDocuments::with_replaced`, and the replacement publishes the ready usage
+of that record. A probe verdict that either generation settles then reaches
+both, also after the replacement. The record holds no render service, so it
+keeps no replaced generation in memory. Public
 membership reads that document's shared closure records with the replacement's
 own policy. This includes a render that completes after the replacement is
 prepared. `Snapshot::detail` supplies one typed entry with the matching
@@ -213,8 +213,8 @@ immutable generation files and the `no-store` root and selection.
   current snapshot and its gzip cache.
 - [`src/snapshot.rs`](./src/snapshot.rs) defines `Snapshot`,
   `SnapshotFactory`, and `Projector`, the canonical bytes of one revision.
-  `Snapshot::install_rebuild` checks the reused routes for a probe refusal
-  again before it installs a rebuilt snapshot.
+  `Snapshot::install_rebuild` checks again that no probe verdict changed the
+  usage of a reused route before it installs a rebuilt snapshot.
 - [`src/replacement.rs`](./src/replacement.rs) provides `reuse_usage` and
   `encode_details`, which retain published ready usage and reuse equal
   family files when a rebuild projects a new snapshot.

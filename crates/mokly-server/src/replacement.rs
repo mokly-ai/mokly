@@ -51,9 +51,10 @@ pub(crate) fn reuse_usage(
                 .iter()
                 .find(|old| old.viewport == view.viewport && old.color_scheme == view.color_scheme)
                 && matches!(old.usage, CatalogueUsage::Ready { .. })
-                && shares_verdicts(documents, previous.documents.as_ref(), &route)
+                && let Some(usage) =
+                    reusable(documents, previous.documents.as_ref(), &route, &old.usage)
             {
-                view.usage = old.usage.clone();
+                view.usage = usage;
                 completed.insert(route, Completion::Ready);
             }
         }
@@ -70,16 +71,21 @@ pub(crate) fn reuse_usage(
     completed
 }
 
-/// Reused usage needs the record that a late probe verdict of the replaced generation
-/// changes. Backends without a host origin have no probe verdicts and no such record.
-fn shares_verdicts(documents: &dyn Documents, previous: &dyn Documents, route: &str) -> bool {
-    match (
-        documents.render_record(route),
-        previous.render_record(route),
-    ) {
-        (Some(record), Some(replaced)) => Arc::ptr_eq(&record, &replaced),
-        (None, None) => true,
-        _ => false,
+/// The usage that a replacement can publish for a view with published ready usage. With
+/// a host origin, it is the usage that the new backend took together with its record, so
+/// a later probe verdict of either generation reaches it. Otherwise no verdict exists.
+fn reusable(
+    documents: &dyn Documents,
+    previous: &dyn Documents,
+    route: &str,
+    published: &CatalogueUsage,
+) -> Option<CatalogueUsage> {
+    if previous.render_record(route).is_some() {
+        documents
+            .reused_usage(route)
+            .map(|usage| usage.as_ref().clone())
+    } else {
+        Some(published.clone())
     }
 }
 

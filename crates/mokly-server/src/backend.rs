@@ -63,8 +63,12 @@ pub trait Documents: Send + Sync {
     fn probe_usage(&self, _route: &str) -> Option<Arc<CatalogueUsage>> {
         None
     }
-    /// Whether the current usage record comes from a probe refusal.
-    fn probe_refused(&self, _route: &str) -> bool {
+    /// The usage that this backend took from the replaced one, when hosted.
+    fn reused_usage(&self, _route: &str) -> Option<Arc<CatalogueUsage>> {
+        None
+    }
+    /// Whether a probe verdict changed the usage after this backend took it.
+    fn reused_usage_changed(&self, _route: &str) -> bool {
         false
     }
     /// Pending probe completions, when hosted. A replacement shares them.
@@ -72,7 +76,7 @@ pub trait Documents: Send + Sync {
         None
     }
     /// The settled usage record of a declared document, when hosted. A replacement
-    /// reuses the usage of a view only when it shares this record.
+    /// that reuses the usage of the view shares this record.
     fn render_record(&self, _route: &str) -> Option<Arc<RenderRecord>> {
         None
     }
@@ -164,10 +168,9 @@ impl GraphDocuments {
             if previous.completed.get(route) == Some(&Completion::Ready)
                 && previous.document_keys.get(route) == Some(&plan.key.0)
                 && let Some(record) = previous.documents.render_record(route)
-                && record.ready()
+                && let Some(slot) = RenderSlot::reusing(record)
             {
-                self.slots
-                    .insert(route.clone(), Arc::new(RenderSlot::sharing(record)));
+                self.slots.insert(route.clone(), Arc::new(slot));
             }
         }
         self
@@ -205,12 +208,13 @@ impl Documents for GraphDocuments {
             None
         }
     }
-    fn probe_refused(&self, route: &str) -> bool {
-        self.renders.hosted
-            && self
-                .slots
-                .get(route)
-                .is_some_and(|slot| slot.probe_refused())
+    fn reused_usage(&self, route: &str) -> Option<Arc<CatalogueUsage>> {
+        self.slots.get(route)?.reused()
+    }
+    fn reused_usage_changed(&self, route: &str) -> bool {
+        self.slots
+            .get(route)
+            .is_some_and(|slot| slot.reuse_changed())
     }
     fn probe_completions(&self) -> Option<&Arc<ProbeCompletions>> {
         self.renders.hosted.then_some(&self.renders.probes)

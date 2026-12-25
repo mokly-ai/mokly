@@ -57,7 +57,8 @@ pub enum RebuildInstall {
     Installed,
     /// The publication rejected the install, for example after a revision change.
     Conflict,
-    /// A reused route now holds a probe refusal and needs another projection.
+    /// A probe refusal changed the usage of a reused route after the projection, also when
+    /// a later render passed the probe. The rebuild needs another projection.
     RefusedReuse,
 }
 
@@ -81,7 +82,7 @@ impl Snapshot {
             .probe_completions()
             .map(|probe| probe.lock());
         if self.completed.iter().any(|(route, completion)| {
-            *completion == Completion::Ready && previous.documents.probe_refused(route)
+            *completion == Completion::Ready && self.documents.reused_usage_changed(route)
         }) {
             return RebuildInstall::RefusedReuse;
         }
