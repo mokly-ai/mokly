@@ -40,7 +40,7 @@ export async function importPostcssModule(
     format: "esm",
     mainFields: ["main"],
     ...resolutionOptions(paths.sourceRoot, paths.settings),
-    conditions: ["node", "node-addons", ...paths.settings.conditions],
+    conditions: ["node", "node-addons", ...(paths.settings.conditions ?? [])],
     metafile: true,
     logLevel: "silent",
     plugins: [

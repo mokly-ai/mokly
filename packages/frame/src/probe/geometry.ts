@@ -1,13 +1,7 @@
 import type { Box } from "../frame_adapter.js";
 
-import {
-  boundedPixel,
-  combineEdges,
-  edges,
-  nodeClipper,
-  viewport,
-  type Edges,
-} from "./clipping.js";
+import { boundedPixel, nodeClipper, viewport } from "./clipping.js";
+import { combineEdges, edges, type Edges } from "./edges.js";
 import { cutPieces, outermost, visible } from "./pieces.js";
 export const hasText = (text: Text): boolean => /[^\t\n\f\r ]/.test(text.data);
 export const nodeRects = (doc: Document, node: Node): DOMRectList => {
@@ -21,7 +15,7 @@ const GRID = 16;
 const clippedGeometry = (doc: Document) => {
   const frame = viewport(doc);
   frame.forEach((value) => boundedPixel(value));
-  const { clip: clipOf, hiddenByStyle } = nodeClipper(doc, frame);
+  const { clip: clipOf, paints } = nodeClipper(doc, frame);
   // Every box lies inside the viewport, so only a rectangle that meets the
   // viewport can cut one. A grid over the viewport finds the rectangles that
   // meet a box, in document order.
@@ -80,7 +74,7 @@ const clippedGeometry = (doc: Document) => {
     hit = false;
     for (const element of stack) {
       if (element.contains(node) || node.contains(element)) break;
-      if (cover.contains(element) && !hiddenByStyle(element)) {
+      if (cover.contains(element) && paints(element)) {
         hit = true;
         break;
       }
@@ -117,38 +111,43 @@ const boxFromEdges = ([x, y, right, bottom]: Edges): Box => ({
   height: bottom - y,
 });
 
+/**
+ * The elements and texts of a range. They are one run in document order. The
+ * walk starts at the range start and stops at the first node after the range.
+ */
+export function* rangeNodes(doc: Document, range: Range): Generator<Node> {
+  const root = range.commonAncestorContainer;
+  const start = range.startContainer;
+  const walker = doc.createTreeWalker(root, 5);
+  const first =
+    (range.startOffset && start.childNodes[range.startOffset]) || start;
+  walker.currentNode = first;
+  for (
+    let node =
+      first !== root && (first.nodeType === 1 || first.nodeType === 3)
+        ? first
+        : walker.nextNode();
+    node;
+    node = walker.nextNode()
+  ) {
+    const order = range.comparePoint(node, 0);
+    if (order > 0) return;
+    if (!order) yield node;
+  }
+}
+
 export const geometry = (doc: Document) => {
   const measure = clippedGeometry(doc);
   return (range: Range): Box[] => {
-    const root = range.commonAncestorContainer,
-      start = range.startContainer,
-      walker = doc.createTreeWalker(root, 5),
-      membership = new Map<Element, boolean>(),
-      result: Edges[] = [];
+    const membership = new Map<Element, boolean>();
+    const result: Edges[] = [];
     const outside = (candidate: Element) => {
       let away = membership.get(candidate);
       if (away === undefined)
         membership.set(candidate, (away = !range.intersectsNode(candidate)));
       return away;
     };
-    // The nodes of a range are one run in document order. The walk starts at
-    // the range start and stops at the first node after the range.
-    const first =
-      (range.startOffset && start.childNodes[range.startOffset]) || start;
-    walker.currentNode = first;
-    for (
-      let node =
-        first !== root && (first.nodeType === 1 || first.nodeType === 3)
-          ? first
-          : walker.nextNode();
-      node;
-      node = walker.nextNode()
-    ) {
-      const order = range.comparePoint(node, 0);
-      if (order > 0) break;
-      if (order) continue;
-      measure(node, outside, result);
-    }
+    for (const node of rangeNodes(doc, range)) measure(node, outside, result);
     return outermost(result).map(boxFromEdges);
   };
 };

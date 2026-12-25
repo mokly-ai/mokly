@@ -101,7 +101,7 @@ pub(crate) fn inputs(
     let mut resolution = ModuleResolution {
         dependency_root: Some(config.repo_root.to_string_lossy().into_owned()),
         aliases: authored.aliases.clone().unwrap_or_default(),
-        conditions: authored.conditions.clone().unwrap_or_default(),
+        conditions: authored.conditions.clone(),
         loaders: transport_values::loaders(&authored.loaders.clone().unwrap_or_default()),
         main_fields: authored.main_fields.clone().unwrap_or_default(),
         package_roots: Vec::new(),

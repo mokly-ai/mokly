@@ -70,6 +70,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `endService` values. An omitted `capture` selects `full`. The type check
   fails when the request has a key that is neither a setting nor one of these
   values, so a new request-only value cannot reach the settings.
+- [`src/sidecar/paths.ts`](./paths.ts) holds `consumerRequire`, which resolves
+  the peers that Node loads. When the compile has no `conditions`, it runs the
+  lookups in a nested esbuild build with an empty list, so that esbuild's
+  default `module` condition does not select a peer. That build runs the
+  evidence plugins of the compile, which record the lookups.
 - [`src/sidecar/transport.ts`](./transport.ts) splits and decodes
   the binary's typed requests and limits the size of each response. Its
   `encodeResponse` encodes each response with `jsonText` from
@@ -501,8 +506,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   import with a readable configuration chain, `ServeEditPaths` in
   [`src/sidecar/serve-edit-paths.ts`](./serve-edit-paths.ts) stages the
   folders and the `package.json` candidates of the targets that esbuild tried
-  before its selection. Its `finish` adds them to `lookupDirectories` and
-  `lookupFiles`, which `resolutionInputs` turns into live inputs. In
+  before its selection. Its `finish` adds them to `ModulePaths.lookups`,
+  which `resolutionInputs` turns into live inputs. In
   [`src/sidecar/mapped-paths.ts`](./mapped-paths.ts), `mappedCandidates` gives
   the mapped targets, then the `baseUrl` candidate of a bare request. For an
   alias with an absolute target, it gives the written path after a matched
@@ -652,7 +657,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/workspace-lookups.ts`](./workspace-lookups.ts) holds
   `WorkspaceLookups`, which records the candidate files and directories that
   can change that choice. It records each `package.json` probe that
-  `WorkspaceSources` uses to find the package root, including misses. Its
+  `WorkspaceSources` uses to find the package root, including misses. It
+  answers a repeated probe from memory, but records it for each lookup. Its
   `buildTarget` records the build target of each entry that `WorkspaceSources`
   tries. `marked` keeps the captured kind of each entry. Presence checks keep
   paths. Manifests, layout files, and workspace files loaded by the restored
@@ -660,6 +666,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   also keep digests when the emitted bundle leaves a `require` target unresolved,
   uses the free `require` outside a direct call, imports the Node `module`
   builtin, or references `getBuiltinModule`.
+- [`src/sidecar/resolution-lookups.ts`](./resolution-lookups.ts) holds
+  `LookupRecord`, the files, directories, absent candidates, and manifest
+  digests that module lookups probed. `ModulePaths.lookups` is the record of
+  one request. `recordLookups` also gives each lookup of a callback to a
+  second record, which can outlive the request.
 
 ### Package Folder and PnP Evidence
 
@@ -1027,23 +1038,19 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   package directory with a `package.json` that Node lookup or a dependency
   root finds. Each package directory that it checks, and its parent, become
   lookup directories. It records the `package.json` that it probes in each
-  such directory in `ViteLookup.ownerAliasManifests`, at the requested path
+  such directory in `LookupRecord.manifests`, at the requested path
   and not at the target of a link. The record holds the digest of the file, or
   `null` when it is absent, at the time of the lookup. A later probe of the
-  same path that reads another digest fails the request. A bundle request
-  keeps the records of the last bundle of its setup, because a cached
-  JavaScript transform can keep an owner alias with no new lookup. A
-  stylesheet request starts with no records. `viteMetadata` adds each record
-  to the metadata inputs of the request. Before a bundle builds its recipe,
+  same path that reads another digest fails the request. `keepViteLookups`
+  adds the lookups of a kept result to the record of the request, and fails
+  the request when a manifest digest differs. `viteMetadata` adds each
+  manifest to the metadata inputs of the request. Before a bundle builds its recipe,
   `verifyOwnerAliasManifests` reads each recorded path again. A stylesheet
   transform reads each metadata input again before it returns. A changed file
   fails the request with "changed during Vite compilation". The snapshots of
   the last bundle and of each stylesheet keep the records. At the start of
   each later request, `changedViteInputs` reads each recorded path again. So
   these checks see the removal of a package link also when its target stays.
-  A stylesheet result reports its metadata inputs, but no lookup directories.
-  So the `package.json` is the stylesheet input that changes when the package
-  is added or removed.
 - [`vite-peers.ts`](./vite-peers.ts) runs one esbuild peer lookup for Vite and
   peers other than React, then loads Vite and finds its real package path.
   The lookup itself loads no `main.*`, so the reuse probe and the stylesheet
@@ -1118,14 +1125,22 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   delegates. Resolve reports belong to the original importer. It retains each module's reports and
   load edges while Vite reuses its transform. JavaScript fetches and inline
   stylesheet transforms collect reports from the module and its nested loads.
-  They keep reports for files that the module also imports. Reports outside
-  the selected roots or for existing non-file paths emit a diagnostic.
+  They keep reports for files that the module also imports. `keepLookups` gives
+  the lookups of every load and transform hook of a module to the record of
+  that module, whatever method of Vite starts them. `transformLookups` gives
+  the record of the running transform to a stylesheet value. A later request
+  that reuses the transform takes these lookups from `lookups`, so it reports
+  them without a new lookup. Reports outside the selected roots or for existing
+  non-file paths emit a diagnostic.
 - [`vite-inputs.ts`](./vite-inputs.ts) records consumed bytes, rejects inconsistent
   reads, and verifies the files again after compilation. [`vite-metadata.ts`](./vite-metadata.ts)
   builds digests for setup files, plugin inputs, React manifests, the preview
   candidates of the compile's `PreviewProbe`, Storybook framework fallback
   inputs, package
-  and TypeScript config candidates, and consumed files outside the graph.
+  and TypeScript config candidates, and consumed files outside the graph. It
+  adds `ViteLookup.setupLookups`, the lookups of the config modules, to each
+  request, because Node keeps those modules. Its `lookupDirectories` leave out
+  the directories that only hold a consumed file.
   [`vite-invalidation.ts`](./vite-invalidation.ts) compares the last input snapshot
   with the disk. It invalidates virtual, changed, and unsnapshotted modules, or
   all modules when a directory list changes.
@@ -1349,7 +1364,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   transform. The retained server uses the source digest to report edits to a
   stylesheet even when the catalogue has no JavaScript. The `importedBy` field
   maps each stylesheet input with no plugin report to the logical path of its
-  direct importer.
+  direct importer. The `metadataDirectories` field gives the file names in each
+  lookup directory of the request.
 - [`vite-css-hooks.ts`](./vite-css-hooks.ts) holds the hooks that `viteSetup`
   installs. They set Mokly's scoped names on both CSS transformers. They route
   Vite's stylesheet resolver through `resolveViteStylesheet` of
@@ -1358,6 +1374,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   resolves the authored import with Vite's resolver, and again without the
   relative preference. When the two files differ, it keeps the
   relative file. Only a package import gets the workspace source step.
+  `recordVitePath` records the directories where a new file can win over the
+  selected file, and `ViteLookup` uses it for the path imports of JavaScript.
+  A package import also records the manifest candidate of the package in each
+  nearer `node_modules` directory that Vite searches, up to the package that
+  Vite chose. `viteProbe` leaves out a place that a link puts outside the
+  allowed roots or that cannot be read, so such a place fails no request.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
   class map and the inline CSS. A late `@import` that Vite drops is a failure.

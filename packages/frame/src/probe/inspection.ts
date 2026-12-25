@@ -2,7 +2,7 @@ import type { InstanceBoundary, InstanceBoxModel } from "../frame_adapter.js";
 
 import { boxListBudget, checkBoxEntry } from "./box_budget.js";
 import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
-import { geometry, hasText } from "./geometry.js";
+import { geometry, hasText, nodeRects, rangeNodes } from "./geometry.js";
 import { metadataKeys, type ProbeMetadata } from "./metadata.js";
 import { documentRanges } from "./ranges.js";
 
@@ -134,12 +134,14 @@ export const inspection = (
         (range, index) =>
           metadata.ranges[index]![0] === key && range.getClientRects().length,
       );
-      if (range)
-        scrollFirstBox(
-          doc,
-          () => range.getClientRects()[0],
-          range.commonAncestorContainer as Element,
-        );
+      if (!range) return;
+      for (const node of rangeNodes(doc, range)) {
+        // A range lists no box of an element in which it ends.
+        if (node.contains(range.endContainer)) continue;
+        if (!nodeRects(doc, node).length) continue;
+        scrollFirstBox(doc, () => range.getClientRects()[0], node);
+        return;
+      }
     },
   };
 };

@@ -1,0 +1,42 @@
+import { inlineBox } from "./containing_blocks.js";
+import { edges, type Edges } from "./edges.js";
+
+export type BoxScale = readonly [x: number, y: number];
+
+/** The control of a form can hide a method of the form behind its name. */
+export const boundsOf = (element: Element): DOMRect =>
+  (
+    element.ownerDocument.defaultView as Window & typeof globalThis
+  ).Element.prototype.getBoundingClientRect.call(element);
+
+/** The factors from an element's own pixels to viewport pixels. */
+export function boxScale(element: Element, rect: DOMRect): BoxScale {
+  const factor = (size: number, own: unknown) =>
+    typeof own === "number" && own > 0 ? size / own : 1;
+  const { offsetWidth, offsetHeight } = element as Partial<HTMLElement>;
+  return [factor(rect.width, offsetWidth), factor(rect.height, offsetHeight)];
+}
+
+/** The viewport edges of the box that CSS names, or of the border box. */
+export function boxEdges(
+  element: Element,
+  style: CSSStyleDeclaration,
+  name = "border-box",
+): Edges {
+  const bounds = boundsOf(element);
+  const scale = boxScale(element, bounds);
+  // The boxes of a wrapped inline start from its first line.
+  const rect =
+    (inlineBox(element, style) && element.getClientRects()[0]) || bounds;
+  const width = (property: string) =>
+    parseFloat(style.getPropertyValue(property)) || 0;
+  return edges(rect).map((edge, axis) => {
+    const side = ["left", "top", "right", "bottom"][axis]!;
+    let inset = 0;
+    if (name === "margin-box") inset = -width(`margin-${side}`);
+    if (/padding|content|fill/.test(name))
+      inset = width(`border-${side}-width`);
+    if (/content|fill/.test(name)) inset += width(`padding-${side}`);
+    return edge + (axis < 2 ? inset : -inset) * scale[axis % 2]!;
+  }) as Edges;
+}
