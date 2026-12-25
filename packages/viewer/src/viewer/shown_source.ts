@@ -61,7 +61,9 @@ export type RouteRequests = (
 
 /** Make the source that the current props name, once its index loaded. */
 export function useRequestedSource(input: {
-  key: unknown;
+  key: object;
+  sourceKey: object;
+  index: IndexSource;
   loaded: LoadedIndex | undefined;
   props: ViewerProps;
   live: ViewerLiveSource | undefined;
@@ -69,15 +71,14 @@ export function useRequestedSource(input: {
   resume: LiveViewerResume | undefined;
   events: RefObject<SourceEvents>;
 }): ViewerSource | undefined {
-  const { key, loaded, live, adapter, resume, events } = input;
+  const { key, sourceKey, index, loaded, live, adapter, resume, events } =
+    input;
   const { detail } = input.props;
-  const index = input.props.index;
-  const indexValue = index instanceof URL ? index.href : index;
   const requested = useMemo(() => {
     if (!loaded) return undefined;
     const props = { current: input.props };
     const data = embeddedDataSource(
-      indexValue,
+      index,
       loaded,
       detail,
       {
@@ -95,7 +96,7 @@ export function useRequestedSource(input: {
     return {
       key,
       loaded,
-      index: indexValue,
+      index,
       detail,
       live,
       adapter,
@@ -103,7 +104,7 @@ export function useRequestedSource(input: {
       data,
       resume,
     };
-  }, [key, loaded, detail, live, adapter, resume, events]);
+  }, [key, loaded, sourceKey, resume, events]);
   if (requested) requested.props.current = input.props;
   return requested;
 }

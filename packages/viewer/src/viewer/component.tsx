@@ -49,7 +49,7 @@ import {
   awaitHostBridgeFailureBarrier,
   consumeHostBridgeFailure,
 } from "./host_bridge_failure.js";
-import { useIndexSource } from "./index_source.js";
+import { useIndexSource, useSourceIdentity } from "./index_source.js";
 import { ReadyViewer } from "./ready.js";
 import {
   useRequestedSource,
@@ -69,10 +69,6 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   const liveSource = "live" in props ? props.live : undefined;
   const callbacks = useRef(props);
   callbacks.current = props;
-  const source = useIndexSource(props.index, props.baseUrl, liveSource, () => {
-    const current = callbacks.current;
-    return "live" in current ? current.transport : undefined;
-  });
   const [errors] = useState(hostErrors);
   const hosted = useHostProps(props, errors);
   const slotLayout = useHostSlotLayout(props.slots);
@@ -97,6 +93,23 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   const [adapter] = useState(sameOriginAdapter);
   const [scrollTogether] = useState(memoryScrollTogether);
   const selectedAdapter = props.frameAdapter ?? adapter;
+  const identity = useSourceIdentity(
+    props.index,
+    props.baseUrl,
+    liveSource,
+    props.detail,
+    selectedAdapter,
+  );
+  const source = useIndexSource(
+    identity.indexKey,
+    identity.index,
+    props.baseUrl,
+    identity.liveOrigin,
+    () => {
+      const current = callbacks.current;
+      return "live" in current ? current.transport : undefined;
+    },
+  );
   const bridgeOwner = useRef({});
   const [bridgeFailure, setBridgeFailure] = useState<
     { drained: boolean; error: unknown } | undefined
@@ -126,6 +139,8 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   const routeRequests = useRef<RouteRequests>(undefined);
   const requested = useRequestedSource({
     key: source.key,
+    sourceKey: identity.sourceKey,
+    index: identity.index,
     loaded: source.loaded,
     props,
     live: liveSource,

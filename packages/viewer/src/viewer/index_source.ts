@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import type { FrameAdapter } from "@mokly/frame";
 import type { CatalogueReadModel } from "@mokly/model";
 
 import {
@@ -29,30 +30,34 @@ import {
 import { embeddedLiveSource } from "./embedded_live_source.js";
 import { embeddedReads } from "./environment.js";
 
-/** The identity whose change remounts the shell: object, URL value, or origin. */
-function sourceIdentity(
+export function useSourceIdentity(
   source: IndexSource,
   baseUrl: string | URL | undefined,
-): readonly unknown[] {
+  live: ViewerLiveSource | undefined,
+  detail: DetailSource | undefined,
+  adapter: FrameAdapter,
+) {
+  const index = source instanceof URL ? source.href : source;
   let origin: string | undefined;
   try {
     origin = baseUrl === undefined ? undefined : sourceUrl(baseUrl).origin;
   } catch {
     origin = String(baseUrl);
   }
-  return [source instanceof URL ? source.href : source, origin];
+  const liveOrigin = live?.origin;
+  const indexKey = useMemo(() => ({}), [index, origin, liveOrigin]);
+  const sourceKey = useMemo(() => ({}), [indexKey, detail, adapter]);
+  return { index, indexKey, liveOrigin, sourceKey };
 }
 
 /** One load of an index source, with retry; an object validates at once. */
 export function useIndexSource(
+  identity: object,
   source: IndexSource,
   baseUrl: string | URL | undefined,
-  live: ViewerLiveSource | undefined,
+  liveOrigin: string | undefined,
   getTransport: () => ViewerLiveTransport | undefined,
 ) {
-  const [first, second] = sourceIdentity(source, baseUrl);
-  const liveOrigin = live?.origin;
-  const identity = useMemo(() => ({}), [first, second, liveOrigin]);
   const [attempt, setAttempt] = useState<{
     identity: object;
     resume?: LiveViewerResume;
