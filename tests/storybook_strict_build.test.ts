@@ -127,9 +127,7 @@ export default { initialGlobals: { density: "default" } };
 export const initialGlobals = { density: "named" };
 export const parameters = {
   mokly: {
-    "colourSchemes\ud800": {
-      get dark() { throw new Error("read an ignored preview field"); },
-    },
+    get "colourSchemes\ud800"() { throw new Error("read an ignored preview field"); },
     viewports: { mobile: { density: "compact" } },
   },
 };
@@ -164,9 +162,7 @@ export const InvalidMap = {
   story: {
     parameters: {
       mokly: {
-        "colourSchemes\ud800": {
-          get dark() { throw new Error("read an ignored legacy field"); },
-        },
+        get "colourSchemes\ud800"() { throw new Error("read an ignored legacy field"); },
         colorSchemes: false,
       },
     },

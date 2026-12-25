@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { storyInput } from "../packages/mokly/src/sidecar/story-input.js";
+import {
+  composeStory,
+  setProjectAnnotations,
+  type Meta,
+  type StoryObj,
+} from "@storybook/react";
+import { combineParameters } from "storybook/preview-api";
+
+import { composeMoklyParameter } from "../packages/mokly/src/sidecar/story-parameter-merge.js";
 import { readStoryParameters } from "../packages/mokly/src/sidecar/story-parameters.js";
 
 const unread = {
@@ -42,38 +50,52 @@ test("the mokly parameter ignores unknown names without reading their values", (
   });
 });
 
-test("composition gets a story without an ignored getter unchanged and unread", () => {
-  const settings = { viewports: { mobile: { density: "compact" } }, note: {} };
-  const story = Object.defineProperty(
-    { parameters: { mokly: settings }, story: { parameters: {} } },
-    "beforeEach",
+test("Storybook merges a mokly parameter without reading its ignored getters", () => {
+  const compose = (preview: object, meta: Meta, story: StoryObj) => {
+    const project = setProjectAnnotations([{ parameters: preview }]);
+    const { parameters } = project;
+    const composed = composeMoklyParameter(
+      combineParameters,
+      [project, meta],
+      story,
+      () => composeStory(story, meta, undefined, "Primary"),
+    );
+    assert.equal(project.parameters, parameters);
+    return composed.parameters;
+  };
+  const ignored = Object.defineProperty(
+    { viewports: { mobile: { density: "compact" } }, note: { preview: 1 } },
+    "toString",
     unread,
   );
-  assert.equal(storyInput(story), story);
-  const lazy = Object.defineProperties(
-    {},
-    { parameters: unread, story: unread },
-  );
-  assert.equal(storyInput(lazy), lazy);
-});
-
-test("a story copy without its ignored getters keeps its other annotations", () => {
-  const parameters = {
-    mokly: Object.defineProperty({ viewports: {} }, "layout", unread),
-  };
   const story = {
-    parameters,
-    get name() {
-      return this === story ? "Authored" : "Copied";
+    parameters: {
+      layout: "centered",
+      mokly: {
+        viewports: { desktop: { density: "wide" } },
+        note: { story: 2 },
+      },
     },
-    story: Object.assign(Object.create({ args: { label: "Inherited" } }), {
-      parameters,
-    }) as { args: unknown; parameters: unknown },
   };
-  const copy = storyInput(story) as typeof story;
-  const masked = { mokly: { viewports: {}, layout: null } };
-  assert.deepEqual(copy.parameters, masked);
-  assert.deepEqual(copy.story.parameters, masked);
-  assert.equal(copy.name, "Authored");
-  assert.deepEqual(copy.story.args, { label: "Inherited" });
+  const merged = compose({ docs: "kept", mokly: ignored }, {}, story);
+  assert.deepEqual(merged.mokly, {
+    viewports: { mobile: { density: "compact" }, desktop: { density: "wide" } },
+    note: { preview: 1, story: 2 },
+    toString: null,
+  });
+  assert.deepEqual([merged.docs, merged.layout], ["kept", "centered"]);
+  const alone = compose({}, {}, { parameters: { mokly: ignored } });
+  assert.equal(alone.mokly, ignored);
+  const viewports = Object.defineProperty({}, "tablet", unread);
+  const parameters = { mokly: { viewports } };
+  for (const [level, meta, story] of [
+    ["meta", { parameters }, {}],
+    ["story", {}, { parameters }],
+    ["deprecated story", {}, { story: { parameters } }],
+  ] as const)
+    assert.deepEqual(
+      compose({ mokly: { viewports: {} } }, meta, story).mokly,
+      { viewports: { tablet: null } },
+      level,
+    );
 });

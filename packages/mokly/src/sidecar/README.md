@@ -106,23 +106,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   for each render. So it never composes an excluded story, and a render
   composes only its own story. It keeps Storybook names, tags, descriptions,
   the folder, and the `beforeAll` hooks that `previewSetupHooks` reads. It
-  passes the cache from `describeStoryFile` to `orderedExports`. It gives
-  Storybook the preview parameters through `mergeableParameters`, and the meta
-  and the story through `storyInput`. For a render, it also wraps the
-  `beforeEach` hooks of the project, and it adds a first project loader that
-  gives the render the context that `load()` prepares.
-- [`src/sidecar/story-input.ts`](./story-input.ts) prepares what Storybook
-  composes. `mergeableParameters` prepares the parameters of one level.
-  Storybook reads each value of the `mokly` parameter when two levels set it.
-  So this function puts `null` in place of an authored getter of an unknown
-  name, or inside its value. It keeps the name for the warning. It reads
-  property descriptors only, so it runs no authored code, and it does not
-  look behind a getter. `storyInput` applies it to a meta or a story, and to
-  the annotations under the deprecated `story` property. For a render,
-  `storyInput` also wraps the `beforeEach` hooks, so that each returned cleanup
-  goes to the cleanup list of that render. An object without a change stays
-  the authored object. Stories that a `definePreview` preview creates merge
-  their parameters while their module loads, before Mokly can prepare them.
+  passes the cache from `describeStoryFile` to `orderedExports`. For a render,
+  it wraps the `beforeEach` hooks of the project, the meta, and the story, so
+  that each returned cleanup goes to the cleanup list of that render. It also
+  adds a first project loader that gives the render the context that `load()`
+  prepares.
 - [`src/sidecar/story-ids.ts`](./story-ids.ts) caches published IDs from
   Storybook's source indexer and the first matching stories entry.
 - [`src/sidecar/stories.ts`](./stories.ts) holds `describeStoryFile`,
@@ -137,6 +125,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `readStoryParameters`, which reads a story's `mokly` parameter into the
   globals of each viewport and colour scheme, and into the ignored values with
   their paths and reasons. It reads no value under an unknown name.
+- [`src/sidecar/story-parameter-merge.ts`](./story-parameter-merge.ts) holds
+  `composeMoklyParameter`. Storybook's merge reads each value of the `mokly`
+  parameter when two levels set it, also under an unknown name. When the
+  project, the meta, or the story holds a getter under an unknown name, this
+  function hides the parameter of the project and the meta from Storybook. It
+  then merges the levels with Storybook's `combineParameters`, with `null` in
+  place of each such getter, so that the name stays for the warning. Without
+  such a getter, or with one level, the story gets what Storybook gives. The
+  check reads property descriptors only. So it does not find a getter that
+  another getter returns, or a getter inside the value of an unknown name. A
+  story of a `definePreview` preview merges its parameters while its module
+  loads, before this function runs.
 - [`src/sidecar/story-setup.ts`](./story-setup.ts) holds
   `previewSetupHooks`, which reads `beforeAll` hooks from the core annotations
   first. For a `definePreview` preview, it then reads the addons and the
