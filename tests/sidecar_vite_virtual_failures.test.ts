@@ -35,31 +35,18 @@ async function virtualFixture(
   return fixture;
 }
 
-for (const [scenario, entry, hooks, plugin, broken] of [
+for (const [scenario, entry, hooks, plugin] of [
   [
     "a transform failure",
     'import "virtual:set?light"; import "virtual:set";',
     'transform: (code, id) => (id === "\\0virtual:broken" ? fail(id) : undefined),',
     "icons",
-    "virtual module",
   ],
   [
     "a load failure",
     'import "virtual:broken";',
     'load: (id) => (id === "\\0virtual:broken" ? fail(id) : modules[id.slice(1)]),',
     "vite",
-    "virtual module",
-  ],
-  [
-    "a load failure of a file that a virtual module imports",
-    'import "virtual:set";',
-    `load(id) {
-      if (id.endsWith("broken.ts")) fail(id);
-      if (id === "\\0virtual:set")
-        return "import " + JSON.stringify(import.meta.dirname.replaceAll("\\\\", "/") + "/src/broken.ts");
-    },`,
-    "vite",
-    "src/broken.ts",
   ],
   [
     "a failure of a virtual module that a transform loads",
@@ -69,7 +56,6 @@ for (const [scenario, entry, hooks, plugin, broken] of [
       if (id === "\\0virtual:broken") fail(id);
     },`,
     "icons",
-    "virtual module",
   ],
 ] as const)
   test(`${scenario} names the plugin and the file that reaches the virtual module`, async (context) => {
@@ -85,7 +71,46 @@ for (const [scenario, entry, hooks, plugin, broken] of [
     );
     await assert.rejects(fixture.compile(), {
       code: "bundle-failed",
-      message: `virtual module imported by src/icons.ts: ${plugin}: cannot read ${broken} from entry module (Vite ${viteTestVersion("vite")}; tested range ${testedViteRange})`,
+      message: `virtual module imported by src/icons.ts: ${plugin}: cannot read virtual module from entry module (Vite ${viteTestVersion("vite")}; tested range ${testedViteRange})`,
+    });
+    await fixture.sidecar.call("shutdown");
+  });
+
+for (const [scenario, entry, hooks, failure] of [
+  [
+    "a load failure of a file names the file",
+    'import "./broken.js";',
+    'load: (id) => (id.endsWith("broken.ts") ? fail(id) : undefined),',
+    "src/broken.ts: vite: cannot read src/broken.ts from entry module",
+  ],
+  [
+    "a load failure of a file that a virtual module imports names the file",
+    'import "virtual:set";',
+    `load(id) {
+      if (id.endsWith("broken.ts")) fail(id);
+      if (id === "\\0virtual:set")
+        return "import " + JSON.stringify(import.meta.dirname.replaceAll("\\\\", "/") + "/src/broken.ts");
+    },`,
+    "src/broken.ts: vite: cannot read src/broken.ts from entry module",
+  ],
+  [
+    "a relative import of a missing file names its importer",
+    'import "./missing.js";',
+    "",
+    "src/icons.ts: vite: Failed to load url ./missing.js (resolved id: ./missing.js) in src/icons.ts. Does the file exist?",
+  ],
+  [
+    "a root-relative import of a missing file names its importer",
+    'import "/missing.js";',
+    "",
+    "src/icons.ts: vite: ENOENT: no such file or directory, realpath 'missing.js'",
+  ],
+] as const)
+  test(scenario, async (context) => {
+    const fixture = await virtualFixture(context, entry, {}, hooks);
+    await assert.rejects(fixture.compile(), {
+      code: "bundle-failed",
+      message: `${failure} (Vite ${viteTestVersion("vite")}; tested range ${testedViteRange})`,
     });
     await fixture.sidecar.call("shutdown");
   });

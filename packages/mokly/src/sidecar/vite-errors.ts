@@ -20,6 +20,17 @@ const pathStart = new RegExp(
   `(?:(?<![\\w@./-])(?:file://)?(?:(?:/@fs/|/)?[A-Za-z]:[\\\\/]|/)|(?<!\\\\)\\\\\\\\(?=[^\\s"'\x60<>\\\\/]+\\\\[^\\\\/]))(?=${pathCharacter.source})`,
   "g",
 );
+/**
+ * A NUL character that a message spells as an escape, as Node does, before an
+ * id. No path holds it. In a regular expression class, or as `\0`, which CSS
+ * escapes such as `\0a0` also start with, the id must have a separator.
+ */
+const escapedNul =
+  /(?<![\w.:\\/)\]}-])(?:(?<![[^])\\(?:x00|u0000)(?=[\w@/])|\\(?:x00|u0000|0(?!\d))(?=mokly-|[\w@/][^\s"'`<>()[\],;]*[:/.]))/;
+const pathOrEscapedNul = new RegExp(
+  `(?<nul>${escapedNul.source})|${pathStart.source}`,
+  "g",
+);
 
 /** Ask the pool to start the request with empty Node module caches. */
 export class FreshViteWorker extends SidecarError {
@@ -165,23 +176,28 @@ function viteDetail(
   message: string,
   stylesheet?: string,
 ): string {
-  const text = message.replace(
-    virtualId,
-    (id) => stylesheet ?? virtualName(id),
-  );
+  const label = (id: string) => stylesheet ?? virtualName(id);
+  const text = message.replace(virtualId, label);
   let output = "";
   let index = 0;
   for (;;) {
-    pathStart.lastIndex = index;
-    const start = pathStart.exec(text);
+    pathOrEscapedNul.lastIndex = index;
+    const start = pathOrEscapedNul.exec(text);
     if (!start) return output + text.slice(index);
-    const end = pathEnd(text, start.index + start[0].length);
-    const value = text.slice(start.index, end);
+    output += text.slice(index, start.index);
+    const from = start.index + start[0].length;
+    index = pathEnd(text, from);
+    if (start.groups?.nul) {
+      pathStart.lastIndex = from;
+      const next = pathStart.exec(text)?.index ?? text.length;
+      index = Math.min(index, next);
+      output += label(`\0${text.slice(from, index)}`);
+      continue;
+    }
+    const value = text.slice(start.index, index);
     const location = /:\d+(?::\d+)?$/.exec(value)?.[0] ?? "";
     const file = value.slice(0, value.length - location.length);
-    output += text.slice(index, start.index);
     output += printedName(pathName(paths, file), file) + location;
-    index = end;
   }
 }
 

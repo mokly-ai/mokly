@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -198,13 +199,17 @@ export function createViteFetch(
       }
       return result;
     } catch (error) {
-      // A load error has no id, so a virtual module that Vite fetched gives its own.
+      // Vite adds no id to a load error, so a module that it resolved gives its own.
+      // An import that Vite did not resolve keeps its written specifier as id.
       const id = environment.moduleGraph.urlToModuleMap.get(viteId(url))?.id;
       const file = id ? viteFile(id) : undefined;
+      const resolved = file
+        ? fs.existsSync(file)
+        : viteUrl(url).startsWith("/@id/");
       throw viteFailure(
         error,
         input.paths,
-        id && !file ? id : (importer ?? url),
+        id && resolved ? id : (importer ?? url),
         version,
         (failed) =>
           virtualImporters.file(failed) ??
