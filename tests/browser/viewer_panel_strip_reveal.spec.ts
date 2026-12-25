@@ -93,8 +93,24 @@ test("while the host holds the tab, each arrow key goes on from the focused tab,
   await page.keyboard.press("ArrowRight");
   await expect(tab("Comments")).toBeFocused();
   expect(await requested(page)).toEqual(["inspect", "comments"]);
+  // The host shortens a label while it handles the key, before the browser
+  // reports the scroll.
+  await page.evaluate(() => {
+    const host = window.viewerHarness.get("one");
+    host.props.onPanelTabChange = () => {
+      host.props.slots = {
+        ...host.props.slots,
+        hostTabs: host.props.slots!.hostTabs!.map((item) =>
+          item.id === "agent" ? { ...item, label: "Chat" } : item,
+        ),
+      };
+      host.render();
+    };
+    host.render();
+  });
   await page.keyboard.press("End");
   await expect(tab("Accessibility")).toBeFocused();
+  await expect(tab("Chat")).toBeAttached();
   await expect(tab("Browse")).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => shownWhole(root, "Accessibility")).toBe(true);
 });
@@ -160,6 +176,10 @@ test("a tab that joins in front of the selected tab keeps it whole, and a scroll
     .poll(() => stripPlace(root, "Browse"))
     .toMatchObject({ start: 0 });
   expect(await shownWhole(root, "Review")).toBe(false);
+  // A shorter list shows the tab at the reader's offset, and the hold stays.
+  await setHostTabs(page, tabs);
+  await expect(root.getByRole("tab", { name: "Comments" })).toBeHidden();
+  await expect.poll(() => shownWhole(root, "Review")).toBe(true);
   await setHostTabs(page, [hostTab("Activity"), COMMENTS, ...tabs]);
   await expect(root.getByRole("tab", { name: "Activity" })).toBeAttached();
   expect(await stripPlace(root, "Browse")).toMatchObject({ start: 0 });
@@ -210,7 +230,14 @@ test("the selected tab stays whole when a font changes the tabs' widths in the f
 /** How far the label of a tab stands from the strip's centre, rightward. */
 async function offCentre(root: Locator, label: string): Promise<number> {
   const { start, end } = await labelPlace(root, label);
-  return Math.round((start - end) / 2);
+  return (start - end) / 2;
+}
+
+/** Wait until a label stands `distance` from the centre, within a pixel. */
+async function expectOffCentre(root: Locator, label: string, distance: number) {
+  await expect
+    .poll(async () => Math.abs((await offCentre(root, label)) - distance))
+    .toBeLessThanOrEqual(1);
 }
 
 test("the strip centres the label of a tab wider than the room between the fades, and keeps still while the label shows clear", async ({
@@ -219,11 +246,11 @@ test("the strip centres the label of a tab wider than the room between the fades
   // In a strip of 264px, the long tab is 245px wide and the wide one 217px.
   const root = await openSheet(page, [LONG, REVIEW], { width: 320 });
   await nameTab(page, LONG.id);
-  await expect.poll(() => offCentre(root, LONG.label)).toBe(0);
+  await expectOffCentre(root, LONG.label, 0);
   const wide = hostTab("Accessibility review approval");
   await setHostTabs(page, [wide, REVIEW]);
   await nameTab(page, wide.id);
-  await expect.poll(() => offCentre(root, wide.label)).toBe(0);
+  await expectOffCentre(root, wide.label, 0);
   // While another tab is selected, the reader scrolls the label to 8px left
   // of the centre, clear of both fades. The next selection leaves it there.
   await nameTab(page, "browse");
@@ -232,13 +259,14 @@ test("the strip centres the label of a tab wider than the room between the fades
     .toMatchObject({ start: 0 });
   await root.getByRole("tab", { name: "Browse" }).hover();
   await page.mouse.wheel((await offCentre(root, wide.label)) + 8, 0);
-  await expect.poll(() => offCentre(root, wide.label)).toBe(-8);
+  await expectOffCentre(root, wide.label, -8);
+  const place = await offCentre(root, wide.label);
   await nameTab(page, wide.id);
   await expect(root.getByRole("tab", { name: wide.label })).toHaveAttribute(
     "aria-selected",
     "true",
   );
-  expect(await offCentre(root, wide.label)).toBe(-8);
+  expect(await offCentre(root, wide.label)).toBe(place);
 });
 
 test("a press on a long last tab whose label shows clear at the strip's end moves nothing", async ({

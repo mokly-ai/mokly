@@ -36,12 +36,6 @@ interface Kept {
   width: number;
 }
 
-/** The part of the page in which the strip shows its tabs. */
-function stripView(strip: HTMLElement): Span {
-  const left = strip.getBoundingClientRect().left + strip.clientLeft;
-  return { left, right: left + strip.clientWidth };
-}
-
 /**
  * How far the tabs stand past the strip's left edge, as a distance of 0 or
  * less, and past its right edge, as one of 0 or more. These are also the
@@ -52,7 +46,7 @@ function hiddenTabs(strip: HTMLElement): Span {
   const ends = [tabs[0], tabs[tabs.length - 1]].flatMap((tab) =>
     tab ? [tab.getBoundingClientRect()] : [],
   );
-  const view = stripView(strip);
+  const view = strip.getBoundingClientRect();
   return {
     left: Math.min(0, ...ends.map(({ left }) => left - view.left)),
     right: Math.max(0, ...ends.map(({ right }) => right - view.right)),
@@ -73,7 +67,7 @@ function markEdges(strip: HTMLElement): void {
  * clear of the fades, and else its label goes to the strip's centre.
  */
 function revealDistance(strip: HTMLElement, tab: Element): number {
-  const view = stripView(strip);
+  const view = strip.getBoundingClientRect();
   const hidden = hiddenTabs(strip);
   const within = (distance: number) =>
     Math.min(Math.max(distance, hidden.left), hidden.right);
@@ -92,7 +86,7 @@ function revealDistance(strip: HTMLElement, tab: Element): number {
 }
 
 /** Scroll the strip the least distance that shows the tab whole. */
-export function revealTab(strip: HTMLElement, tab: Element): void {
+function revealTab(strip: HTMLElement, tab: Element): void {
   const distance = revealDistance(strip, tab);
   if (Math.abs(distance) > EDGE) strip.scrollLeft += distance;
 }
@@ -110,29 +104,33 @@ function noteOffset(strip: HTMLElement, kept: Kept): void {
  * without a box, as in a closed sheet, waits until it shows.
  */
 function keepSelected(strip: HTMLElement, kept: Kept): void {
-  const width = strip.clientWidth;
+  const { width } = strip.getBoundingClientRect();
   const tab = strip.querySelector('[role="tab"][aria-selected="true"]');
   const due =
     kept.tab !== tab || kept.width !== width || kept.offset !== undefined;
   kept.tab = tab;
   kept.width = width;
   if (width === 0) return;
-  if (due && tab) revealTab(strip, tab);
-  noteOffset(strip, kept);
+  if (due) {
+    if (tab) revealTab(strip, tab);
+    noteOffset(strip, kept);
+  }
   markEdges(strip);
 }
 
 /**
  * Keep the strip's scroll and its edge marks. `selected` is the selected
  * tab, and `tabs` names the strip's tabs, so the strip follows a change of
- * either.
+ * either. The returned function reveals the tab that a key focuses, as the
+ * reader's own scroll does.
  */
 export function useStripScroll(
   strip: RefObject<HTMLDivElement | null>,
   selected: string,
   tabs: string,
-): void {
+): (tab: Element) => void {
   const kept = useRef<Kept>({ offset: undefined, tab: null, width: 0 });
+  const sizes = useRef<ResizeObserver>(undefined);
   // Before paint, so the strip first shows with the selected tab whole.
   useLayoutEffect(() => {
     if (strip.current) keepSelected(strip.current, kept.current);
@@ -156,10 +154,24 @@ export function useStripScroll(
       keepSelected(element, kept.current),
     );
     resize.observe(element);
-    for (const tab of element.children) resize.observe(tab);
+    sizes.current = resize;
     return () => {
+      sizes.current = undefined;
       resize.disconnect();
       element.removeEventListener("scroll", scroll);
     };
+  }, [strip]);
+  useEffect(() => {
+    const observer = sizes.current;
+    const shown = strip.current?.querySelectorAll('[role="tab"]') ?? [];
+    for (const tab of shown) observer?.observe(tab);
+    return () => {
+      for (const tab of shown) observer?.unobserve(tab);
+    };
   }, [strip, tabs]);
+  return (tab) => {
+    if (!strip.current) return;
+    revealTab(strip.current, tab);
+    noteOffset(strip.current, kept.current);
+  };
 }

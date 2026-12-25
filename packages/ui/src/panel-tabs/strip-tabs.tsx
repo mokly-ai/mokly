@@ -10,7 +10,7 @@ import { useRef, type KeyboardEvent, type Ref } from "react";
 import { useKeyTooltip, type KeyHints } from "../key-tooltip/key-tooltip.js";
 
 import type { PanelStripTab, PanelTabItem } from "./panel-tabs.js";
-import { revealTab, useStripScroll } from "./strip-scroll.js";
+import { useStripScroll } from "./strip-scroll.js";
 import { keyedTab } from "./tab-keys.js";
 
 /** A tab's label, which keeps the width of its bold form. */
@@ -152,7 +152,7 @@ export function InteractiveTabs({
   tabs: readonly PanelTabItem<PanelStripTab>[];
 }) {
   const strip = useRef<HTMLDivElement>(null);
-  useStripScroll(
+  const reveal = useStripScroll(
     strip,
     selected,
     JSON.stringify(tabs.map(({ id, label: name }) => [id, name])),
@@ -178,7 +178,7 @@ export function InteractiveTabs({
       list.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex];
     if (!button) return;
     button.focus({ preventScroll: true });
-    revealTab(list, button);
+    reveal(button);
   };
   return (
     <div
