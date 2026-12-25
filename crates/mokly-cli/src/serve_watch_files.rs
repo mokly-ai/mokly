@@ -79,9 +79,10 @@ pub(super) fn changed(
         .collect()
 }
 
-/// A file changed when its real path is not the mapped one, or when it is a regular file
-/// modified after `started`, up to now. An alias gives no event for a modification when its
-/// real file is observed or checked here too, and reports the change.
+/// A file changed when it does not have the state that the preparation read, when its real path
+/// is not the mapped one, or when it is a regular file modified after `started`, up to now. An
+/// alias gives no event for a modification when its real file is observed or checked here too,
+/// and reports the change.
 fn changed_files<'c>(
     coverage: &'c Coverage<'_>,
     started: SystemTime,
@@ -94,6 +95,9 @@ fn changed_files<'c>(
         .unobserved
         .iter()
         .filter(move |(path, mapped)| {
+            if coverage.reads.is_some_and(|reads| reads.changed(path)) {
+                return true;
+            }
             let modified = files
                 .modified(path)
                 .is_some_and(|time| earliest(started, time) <= time && time <= now);

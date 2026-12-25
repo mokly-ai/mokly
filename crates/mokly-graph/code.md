@@ -189,7 +189,10 @@ The [crate README](./README.md) describes the public entry points and usage.
   stylesheet. `Session::resource` of [`src/evaluation.rs`](./src/evaluation.rs)
   reads this text after a render cache miss and before the stylesheet bundler.
 - [`src/source_snapshot.rs`](./src/source_snapshot.rs) defines
-  `SourceSnapshot`, the generation-scoped source reader.
+  `SourceSnapshot`, the generation-scoped source reader. Its
+  `recording` option records the state of each file in a `ReadStates` before
+  the first read. When a compiler reports only other bytes of a file than the
+  snapshot read, that record counts the file as replaced.
 - [`src/asset_delivery.rs`](./src/asset_delivery.rs) defines `AssetRead`, the
   digest-checked opaque asset stream.
 - [`src/error.rs`](./src/error.rs) defines `GraphError`, which keeps the

@@ -66,6 +66,7 @@ pub(crate) fn record() -> Arc<PlanRecord> {
     ));
     let prepared = PreparedServe {
         recheck_vite_setup: false,
+        read_states: None,
         config: config(),
         generation: Arc::new(generation),
         summary: BuildSummary {
