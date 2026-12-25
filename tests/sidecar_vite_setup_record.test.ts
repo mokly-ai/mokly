@@ -202,7 +202,7 @@ test("Mokly reports a config import whose TypeScript settings it cannot read", a
   await fixture.write("src/review.mockup.ts", reviewPage("__COPY__"));
   await fixture.write(
     "tools/tsconfig.json",
-    '{"extends":"absent-base","compilerOptions":{"paths":{"settings":["./settings.ts"]}}}',
+    '{"extends":5,"compilerOptions":{"paths":{"settings":["./settings.ts"]}}}',
   );
   await fixture.write("tools/settings.ts", 'export default "settings";');
   await fixture.write(
