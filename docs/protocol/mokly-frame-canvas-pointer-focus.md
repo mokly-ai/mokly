@@ -12,12 +12,8 @@ give their types and their subscription.
 document's scroll position. `scrollX` and `scrollY` give the scroll position in
 CSS pixels. `x` and `y` give the pointer's point in the document: CSS pixels
 from the top left of the document before host scaling, which is the viewport
-point plus the scroll position. A drag that started in the document can keep
-the pointer after it leaves the frame's viewport, such as while a control
-captures it. While the document still receives the pointer's moves, the frame
-reports the point, which can then lie outside the shown part of the document.
-Otherwise, `x` and `y` are both null while no mouse or pen pointer is over the
-document. A touch contact gives no point and changes none.
+point plus the scroll position. They are both null while no mouse or pen
+pointer is over the document. A touch contact gives no point and changes none.
 
 The frame reports when the pointer moves over the document, when it leaves the
 document, and when the scroll position changes, so a scroll under a still
