@@ -34,7 +34,7 @@ export class PackageFolders {
     private readonly current = false,
     private readonly cachedScope?: (
       directory: string,
-    ) => PathSettings | undefined,
+    ) => PathSettings[] | undefined,
   ) {
     this.maps = new PackageFolderMaps(
       inputs,
@@ -78,20 +78,24 @@ export class PackageFolders {
     }
     let contained = false;
     if (selected !== undefined) {
-      const config = directory.split(path.sep).includes("node_modules")
-        ? {}
+      const configs = directory.split(path.sep).includes("node_modules")
+        ? [{}]
         : (this.cachedScope?.(directory) ?? this.configs.scope(directory));
       if (!this.inputs.complete) throw new Error("package folder input limit");
-      for (const base of mappedCandidates(config, name)) {
-        const kind = mappedSelection(
-          base,
-          selected,
-          this.paths.settings.resolveExtensions,
-        );
-        if (kind === "file" || kind === "directory")
-          return ordinaryFolderSelection();
-        contained ||= kind === "contained";
-      }
+      const mapped = configs.filter((config) => {
+        for (const base of mappedCandidates(config, name)) {
+          const kind = mappedSelection(
+            base,
+            selected,
+            this.paths.settings.resolveExtensions,
+          );
+          if (kind === "file" || kind === "directory") return true;
+          contained ||= kind === "contained";
+        }
+        return false;
+      });
+      if (mapped.length === configs.length) return ordinaryFolderSelection();
+      contained ||= mapped.length > 0;
     }
     let result: FolderSelection | undefined;
     let unplaced: FolderSelection | undefined;

@@ -146,8 +146,8 @@ Decision: the imports of the virtual entry never follow `paths`, also when a
 were rejected, because the
 [marker rule](./mokly-sidecar-recipes.md#capture-modes) would then have to
 count them. Every Serve edit compile would then lose its marker whenever the
-sidecar cannot tell whether a key matches, as with a package `extends` such as
-`expo/tsconfig.base`.
+sidecar cannot tell whether a key matches, as with an
+[unreadable `extends` chain](./mokly-sidecar-extends.md#unreadable-chains).
 
 ## Authoring And Evaluation
 

@@ -6,6 +6,7 @@ import type { ModulePaths } from "./module-paths.js";
 import { StoryBodyEdits } from "./story-body-edits.js";
 import { instrumentClass, instrumentFunction } from "./story-body-functions.js";
 import { componentValue, runtimeExpression } from "./story-body-values.js";
+import { passSpreadKeys } from "./story-spread-keys.js";
 
 const traverse = traverseModule.default;
 
@@ -120,6 +121,9 @@ export function transformStoryBodies(
       if (!base || (node.type === "ClassDeclaration" && node.declare)) return;
       edits.insert(base.start!, `${helper}.classBase((`);
       edits.insert(base.end!, "))");
+    },
+    JSXOpeningElement({ node }) {
+      passSpreadKeys(edits, node);
     },
   });
   const declarations: string[] = [];
