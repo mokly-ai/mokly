@@ -1,5 +1,7 @@
 # Imported Stylesheet Delivery
 
+Status: Under the Vite adapter, a local `@import` after a style rule does not fail yet with an older supported Vite such as 8.1.7. The late import item (`plans/follow-ups/vite-floor-accepts-late-css-import.md`) makes it fail there too.
+
 ## Delivery
 
 A configured or component-declared local stylesheet, and CSS that an entry module, a stories file,
@@ -12,13 +14,11 @@ stylesheet languages. So `import "./theme.scss"` and
 bundles each delivery root into one stylesheet on `lightningcss`, resolves its
 `@import` chain and `url()` assets, and delivers the stylesheet and its
 verified assets under the `static/mokly-generated/` namespace. A configured HTTP(S) URL is linked
-unchanged and never fetched. The sources stay private. This contract
-extends [imported CSS configuration](./mokly-configuration-imported-styles.md),
-[rendering](./mokly-rendering.md), and
-[source protection](./mokly-source-protection.md).
+unchanged and never fetched. The sources stay private. This contract extends
+[imported CSS configuration](./mokly-configuration-imported-styles.md),
+[rendering](./mokly-rendering.md), and [source protection](./mokly-source-protection.md).
 [Exact diagnostics](./mokly-imported-styles-errors.md) are normative. The
-[CSS Modules](./mokly-imported-styles-modules.md),
-[PostCSS](./mokly-imported-styles-postcss.md),
+[CSS Modules](./mokly-imported-styles-modules.md), [PostCSS](./mokly-imported-styles-postcss.md),
 [assets](./mokly-imported-styles-assets.md), and
 [later graph route](./mokly-imported-styles-graph-routes.md) pages continue it.
 

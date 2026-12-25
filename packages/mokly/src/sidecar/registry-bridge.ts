@@ -47,8 +47,19 @@ function firstMatch(previous: Match | undefined, next: Match): Match {
     : previous;
 }
 
-function preferredKey(keys: ValueKey[], module: string | undefined) {
-  return keys.find((key) => key.module === module) ?? keys[0];
+/**
+ * The modules that declare a definition, in path order, and the module that
+ * defines it. The defining module is first when it is also a declaring module.
+ */
+function definitionModules(
+  keys: readonly ValueKey[],
+  defining: string | undefined,
+): Set<string> {
+  const modules = new Set(keys.map((key) => key.module));
+  if (defining === undefined) return modules;
+  return modules.has(defining)
+    ? new Set([defining, ...modules])
+    : modules.add(defining);
 }
 
 /**
@@ -84,7 +95,7 @@ export class RegistryBridge {
     string,
     Map<string, ViteImportResolution[]>
   >();
-  private readonly declaring = new Map<string, Set<string>>();
+  private readonly registered = new Map<string, Set<string>>();
   private registering: Map<string, WeakMap<object, ValueKey[]>> | undefined;
 
   /** Read the graph's evaluated bindings from the runner as modules complete. */
@@ -103,15 +114,6 @@ export class RegistryBridge {
     } finally {
       this.registering = undefined;
     }
-  }
-
-  /** Pick a declaring export for split diagnostics, preferring the definition's module. */
-  key(graph: string, value: unknown): ValueKey | undefined {
-    const definition = definitionData(value);
-    return preferredKey(
-      this.componentKeys(graph, value),
-      definition?.definingModule ?? definition?.source,
-    );
   }
 
   /** Return all declaring paths of a value and its inner React types. */
@@ -194,12 +196,10 @@ export class RegistryBridge {
       shared.push({ registration, keys });
     }
     this.registrations.add(registration);
-    const module = preferredKey(keys, defining)?.module ?? source;
-    if (module) {
-      let declaring = this.declaring.get(graph);
-      if (!declaring) this.declaring.set(graph, (declaring = new Set()));
-      declaring.add(module);
-    }
+    let registered = this.registered.get(graph);
+    if (!registered) this.registered.set(graph, (registered = new Set()));
+    for (const module of definitionModules(keys, defining ?? source))
+      registered.add(module);
   }
 
   /** Use object identity locally and read registered paths in the live graph. */
@@ -263,26 +263,27 @@ export class RegistryBridge {
 
   /** Explain a failed lookup when another graph's import reaches a registered module. */
   split(graph: string, value: unknown, source?: string): string {
-    const target =
-      this.key(graph, value)?.module ??
-      definitionData(value)?.definingModule ??
-      source;
-    if (!target) return "";
-    const failed = this.resolved.get(graph)?.get(target);
-    if (!failed) return "";
-    for (const [folder, imports] of this.resolved) {
-      if (folder === graph) continue;
-      for (const other of this.declaring.get(folder) ?? []) {
-        if (other === target) continue;
-        for (const request of failed) {
-          const match = imports
-            .get(other)
-            ?.find(
-              (record) =>
-                record.file !== request.file && sameImport(request, record),
-            );
-          if (match)
-            return `; the import ${JSON.stringify(request.specifier)} gives ${JSON.stringify(request.file)} in ${graphName(graph, "the Storybook folder ")} and ${JSON.stringify(match.file)} in ${graphName(folder, "")}`;
+    const definition = definitionData(value);
+    const targets = definitionModules(
+      this.componentKeys(graph, value),
+      definition?.definingModule ?? source,
+    );
+    for (const target of targets) {
+      const failed = this.resolved.get(graph)?.get(target);
+      if (!failed) continue;
+      for (const [folder, imports] of this.resolved) {
+        if (folder === graph) continue;
+        for (const other of this.registered.get(folder) ?? []) {
+          for (const request of failed) {
+            const match = imports
+              .get(other)
+              ?.find(
+                (record) =>
+                  record.file !== request.file && sameImport(request, record),
+              );
+            if (match)
+              return `; the import ${JSON.stringify(request.specifier)} gives ${JSON.stringify(request.file)} in ${graphName(graph, "the Storybook folder ")} and ${JSON.stringify(match.file)} in ${graphName(folder, "")}`;
+          }
         }
       }
     }

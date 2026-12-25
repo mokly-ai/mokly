@@ -89,19 +89,21 @@ impl NativeServeState {
             Ok(policy) => policy.with_document_resources(&model.entries),
             Err(source) => return Err(ServerError::Render { source }),
         };
-        let documents = Arc::new(
-            GraphDocuments::new(
-                prepared.generation.clone(),
-                Arc::new(ConfinedReader {
-                    repo_root: config.repo_root.clone(),
-                    policy: Arc::new(policy),
-                }),
-                warnings.clone(),
-                Arc::new(TemporaryAssets),
-            )
-            .with_host_origin(self.host_origin.clone())
-            .with_failure_text(self.failures.clone()),
-        );
+        let documents = GraphDocuments::new(
+            prepared.generation.clone(),
+            Arc::new(ConfinedReader {
+                repo_root: config.repo_root.clone(),
+                policy: Arc::new(policy),
+            }),
+            warnings.clone(),
+            Arc::new(TemporaryAssets),
+        )
+        .with_host_origin(self.host_origin.clone())
+        .with_failure_text(self.failures.clone());
+        let documents = Arc::new(match previous {
+            Some(previous) => documents.with_replaced(previous),
+            None => documents,
+        });
         let base = self
             .base
             .clone()
@@ -133,3 +135,7 @@ impl NativeServeState {
         Ok(Arc::new(snapshot))
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/serve_state_tests.rs"]
+mod serve_state_tests;
