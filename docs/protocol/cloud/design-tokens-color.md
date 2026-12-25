@@ -52,6 +52,17 @@ The token package holds the status roles itself:
 | `info`            | `#175cd3` | `#9fc3ff` | Informational text and icons     |
 | `infoSoft`        | `#e8f0ff` | `#182f4f` | Informational backgrounds        |
 
+The operator's notice bar has its own fills under `color.notice`, such as
+`--mk-color-notice-blue-fill`. They are the same in both schemes, and each ink
+has 4.5:1 on its fill:
+
+| Key under `color.notice` | `fill`    | `ink`     |
+| ------------------------ | --------- | --------- |
+| `blue`                   | `#175cd3` | `#ffffff` |
+| `green`                  | `#067a45` | `#ffffff` |
+| `amber`                  | `#f2c14e` | `#121214` |
+| `red`                    | `#b42332` | `#ffffff` |
+
 ### The Accent Family
 
 The accent is the signal green of Canvas, the green of the open-source Mokly
