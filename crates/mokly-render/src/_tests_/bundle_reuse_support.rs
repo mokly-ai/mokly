@@ -29,7 +29,7 @@ pub(super) fn fresh(evidence: ReuseEvidence) -> results::Bundle {
         epoch: 9,
         already_described: false,
         cache: None,
-        compile_count: 1,
+        reused: false,
         modules: Default::default(),
         unmapped_dependency_directories: None,
         compiled: Arc::new(CompiledGeneration {
