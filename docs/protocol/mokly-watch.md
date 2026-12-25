@@ -156,31 +156,28 @@ resources that it discovers.
 ## Watch Targets And Readiness
 
 The watcher is constructed before the sidecar evaluates any module, so edits
-during evaluation are buffered and replayed after readiness. Watch targets
-are the roots, the PostCSS directory roots, the rule roots, and the exact
-required files not covered by one of them; a required file with a
-[pruned directory](./mokly-watch-denial.md#denied-directories) between a root
-and itself stays an explicit target. Resolution
-metadata includes missing manifest and tsconfig candidates. It includes the
-direct renderer's manifest candidates when Storybook uses the framework
-fallback. File additions and
-removals in a consumed-module directory invalidate compilation reuse. The other
-[reuse evidence](./mokly-sidecar-recipes.md#reuse-and-identity) of a
-compilation, such as `jsconfig.json` candidates, `extends` targets, and peer
-manifests, also invalidates compilation reuse. It is not a watch input and
-moves no render input key, so a change to it takes effect at the next bundle.
-A Serve edit compilation records of this other evidence only its private
-lookup files, such as the
-[base files](./mokly-sidecar-extends.md#serve-edit-checks) of its
-configurations. Of these inputs, only those files, its consumed files, its
-resolution metadata, and the membership of its consumed-module directories and
-of its [mapped target folders](./mokly-sidecar-recipes.md#reuse-and-identity)
-invalidate its reuse.
-Linux renews a registration after its directory is replaced. Vanished directories
-are skipped. A new matching file in a watched directory causes one rebuild.
-Notifications coalesce by path. A classifier exception is reported once, that
-event is dropped, and later notifications keep flowing. A rescan flag or a
-pathless native event queues a repository-root change and reports one loss
+during evaluation are buffered and replayed after readiness. Watch targets are
+the roots, the PostCSS directory roots, the rule roots, and the exact required
+files not covered by one of them; a required file with a [pruned
+directory](./mokly-watch-denial.md#denied-directories) between a root and itself
+stays an explicit target. Resolution metadata includes missing manifest and
+tsconfig candidates. It includes the direct renderer's manifest candidates when
+Storybook uses the framework fallback. File additions and removals in a
+consumed-module directory invalidate compilation reuse. The other [reuse
+evidence](./mokly-sidecar-recipes.md#reuse-and-identity) of a compilation, such
+as `jsconfig.json` candidates, `extends` targets, and peer manifests, also
+invalidates compilation reuse. It is not a watch input and moves no render input
+key, so a change to it takes effect at the next bundle. A Serve edit compilation
+records of this other evidence only its private lookup files, such as the [base
+files](./mokly-sidecar-extends.md#serve-edit-checks) of its configurations. Of
+these inputs, only those files, its consumed files, its resolution metadata, and
+the membership of its consumed-module directories and of its [mapped target
+folders](./mokly-sidecar-recipes.md#reuse-and-identity) invalidate its reuse.
+Linux renews a registration after its directory is replaced. Vanished
+directories are skipped. A new matching file in a watched directory causes one
+rebuild. Notifications coalesce by path. A classifier exception is reported
+once, that event is dropped, and later notifications keep flowing. A rescan flag
+or a pathless native event queues a repository-root change and reports one loss
 warning per observer. The action rescans registrations and rebuilds inputs.
 
 A preparation can report a watch root that the active watcher lacks, such
