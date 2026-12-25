@@ -1,3 +1,4 @@
+import { closestToTarget, elementMethods } from "./dom_methods.js";
 import type { CanvasKeyEvent } from "./frame_adapter.js";
 import type { WireVersion } from "./probe/schema.js";
 
@@ -195,13 +196,13 @@ export function isActivationKeyName(name: string): boolean {
 export function ownsActivationKey(event: KeyEventPath): boolean {
   const path = event.composedPath();
   if (path.length > 0)
-    return path.some(
-      (node: EventTarget & Partial<Pick<Element, "matches">>) =>
-        // The control of a form can hide this method of the form behind its
-        // name, and a form is no activation control.
-        typeof node.matches === "function" && node.matches(ACTIVATION_CONTROLS),
+    return (path as Node[]).some(
+      (node) =>
+        node.nodeType === 1 &&
+        elementMethods(node.ownerDocument!).matches.call(
+          node,
+          ACTIVATION_CONTROLS,
+        ),
     );
-  const element: (EventTarget & Partial<Pick<Element, "closest">>) | null =
-    event.target;
-  return Boolean(element?.closest?.(ACTIVATION_CONTROLS));
+  return !!closestToTarget(event, ACTIVATION_CONTROLS);
 }

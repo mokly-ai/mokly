@@ -5,8 +5,8 @@
  * asked for it, with the core of `frame_box_reader.ts`. An instance without
  * a box model, or a frame whose adapter has none, takes the smallest
  * rectangle that holds its boxes instead. Those boxes come from the frame's
- * shared boundary list, so all readers of one frame, its host markers, and
- * its highlight labels measure the page once for each change. An instance
+ * shared boundary list, so the selection outlines of one frame, its host
+ * markers, and its highlight labels measure the page once for each change. An instance
  * with more than one copy reads no box model, because the frame measures the
  * box model of a whole key, and takes the smallest rectangle that holds the
  * boxes of the chosen copy's range.

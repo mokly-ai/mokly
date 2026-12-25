@@ -83,7 +83,7 @@ test("a form whose controls have the names of DOM methods reports its clicks, ke
   await mountLocalFrame(page, fixture, undefined, undefined, true);
   // The adapter is the host for this test, so give it the shell's keys.
   await page.evaluate(() =>
-    (window as unknown as FrameTestWindow).mounted.canvasKeys!(["Enter"]),
+    (window as unknown as FrameTestWindow).mounted.canvasKeys!(["Enter", "k"]),
   );
   // The locators of Playwright also call the methods that these names hide.
   const frame = (await page.locator("#frame").boundingBox())!;
@@ -95,6 +95,16 @@ test("a form whose controls have the names of DOM methods reports its clicks, ke
   await waitForFrameEvent(page, "canvas-key", () =>
     page.keyboard.press("Enter"),
   );
+  // A form with the role of a control keeps Enter for itself.
+  await page.evaluate(() =>
+    document
+      .querySelector<HTMLIFrameElement>("#frame")!
+      .contentDocument!.activeElement!.setAttribute("role", "button"),
+  );
+  await waitForFrameEvent(page, "canvas-key", async () => {
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("k");
+  });
   // The focus report waits for an animation frame, so it has no fixed place.
   const events = await page.evaluate(() => {
     const { frameEvents } = window as unknown as FrameTestWindow;
@@ -105,6 +115,9 @@ test("a form whose controls have the names of DOM methods reports its clicks, ke
   expect(events).toEqual([
     [{ type: "canvas-focus", visible: false }],
     [expect.objectContaining({ type: "click", key })],
-    [expect.objectContaining({ type: "canvas-key", key: "Enter" })],
+    [
+      expect.objectContaining({ type: "canvas-key", key: "Enter" }),
+      expect.objectContaining({ type: "canvas-key", key: "k" }),
+    ],
   ]);
 });

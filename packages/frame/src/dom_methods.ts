@@ -10,7 +10,7 @@ export const elementMethods = (doc: Document): Element =>
 
 /** The target of an event, or its nearest ancestor, that matches a selector. */
 export const closestToTarget = (
-  { target }: Event,
+  { target }: Pick<Event, "target">,
   selector: string,
 ): Element | null => {
   const node = target as Node | null;

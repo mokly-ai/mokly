@@ -20,11 +20,16 @@ export class FrameBoundaryLists {
   /** This moment. Only a list that starts later is newer than it. */
   now = (): number => this.started;
 
-  /** The boundaries of a frame, from a list that started after `since`. */
-  read(
+  /**
+   * The boundaries of a frame, from a list that started after `since`. No
+   * list starts inside this call, so each reader that hears the same event,
+   * or that React runs in the same pass, records its moment before the list.
+   */
+  async read(
     mounted: MountedFrame,
     since: number,
   ): Promise<readonly InstanceBoundary[]> {
+    await null;
     const latest = this.lists.get(mounted);
     if (latest && latest.order > since) return latest.boundaries;
     const list: BoundaryList = {

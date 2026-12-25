@@ -14,21 +14,30 @@ import {
   secondKey,
 } from "./instance_box_model_fixture.js";
 
-/** The boundary list of a page whose two instances stand at `x`. */
-const boundariesAt = (x: number): readonly InstanceBoundary[] =>
-  [firstKey, secondKey].map((key, index) => ({
+const once = [firstKey, secondKey];
+const repeated = [firstKey, firstKey, secondKey, secondKey];
+
+/**
+ * The boundary list of a page whose ranges belong to `rangeKeys`. The first
+ * copy of each instance stands at `x`.
+ */
+const boundariesAt = (
+  x: number,
+  rangeKeys: readonly string[] = once,
+): readonly InstanceBoundary[] =>
+  once.map((key, index) => ({
     key,
-    ranges: [
-      {
-        id: `r-${index}`,
-        boxes: [{ x, y: index * 50, width: 40, height: 20 }],
-      },
-    ],
+    ranges: rangeKeys
+      .flatMap((rangeKey, range) => (rangeKey === key ? [range] : []))
+      .map((range, copy) => ({
+        id: `r-${range}`,
+        boxes: [{ x: x + copy * 100, y: index * 50, width: 40, height: 20 }],
+      })),
   }));
 
 /** Two outlines of instances without a box model on one frame, whose lists wait. */
-function outlines(t: TestContext) {
-  const fixture = boxModelReaderFixture(t, false);
+function outlines(t: TestContext, rangeKeys: readonly string[] = once) {
+  const fixture = boxModelReaderFixture(t, false, [], rangeKeys);
   const { mounted, reader: first, registry, selected } = fixture;
   const second = new InstanceBoxModelReader(registry);
   t.after(second.connect());
@@ -58,15 +67,15 @@ const boxesAt = (x: number) => [
   { x, y: 50, width: 40, height: 20 },
 ];
 
-test("the outlines and the markers of a frame share one boundary list for each geometry event", async (t) => {
-  const { boxes, lists, registry, select, selected } = outlines(t);
+const sharesOneList = async (t: TestContext, rangeKeys: readonly string[]) => {
+  const { boxes, lists, registry, select, selected } = outlines(t, rangeKeys);
   const frames = animationFrames();
   t.after(registry.geometry.acquire({}, frames.root, () => [selected]));
   const settle = async (x: number) => {
     await setImmediate();
     frames.flush();
     await setImmediate();
-    lists.at(-1)!.resolve(boundariesAt(x));
+    lists.at(-1)!.resolve(boundariesAt(x, rangeKeys));
     await setImmediate();
   };
 
@@ -81,9 +90,15 @@ test("the outlines and the markers of a frame share one boundary list for each g
   assert.deepEqual(boxes(), boxesAt(30));
   assert.deepEqual(registry.geometry.snapshot(selected).result, {
     kind: "ready",
-    boundaries: boundariesAt(30),
+    boundaries: boundariesAt(30, rangeKeys),
   });
-});
+};
+
+test("the outlines and the markers of a frame share one boundary list for each geometry event", (t) =>
+  sharesOneList(t, once));
+
+test("the outlines of repeated instances share the boundary list that they read at once", (t) =>
+  sharesOneList(t, repeated));
 
 test("an outline takes no shared list from before the latest geometry event or its own selection", async (t) => {
   const { boxes, lists, registry, select, selected } = outlines(t);
@@ -113,10 +128,12 @@ test("a failed shared list leaves the next reader of the same change its own lis
   const since = shared.now();
   const failed = shared.read(selected.mounted!, since);
   const joined = shared.read(selected.mounted!, since);
+  await setImmediate();
   lists[0]!.reject(new Error("limit"));
   await assert.rejects(failed, { message: "limit" });
   await assert.rejects(joined, { message: "limit" });
   const next = shared.read(selected.mounted!, since);
+  await setImmediate();
   lists[1]!.resolve(boundariesAt(10));
   assert.deepEqual(await next, boundariesAt(10));
   assert.equal(lists.length, 2);

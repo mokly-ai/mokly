@@ -178,13 +178,13 @@ Replacement or disposal cancels scheduled work and prevents late results,
 errors or callbacks from reaching the host.
 
 Highlight masks, workspace inspection labels, host markers, and the outlines
-that take an instance's boundary boxes, those of other readers included, share
-one boundary read when they target the same session and answer the same change.
-A read that started before a `geometry` notification never answers it.
-Decision: such an outline shares the read, but it measures after a `geometry`
-notification only, not after each trigger above. A pan, a zoom, or an outer
-scroll does not move an instance in its frame, so a measurement of the page
-would change nothing.
+of selected instances that take boundary boxes, those of other readers
+included, share one instance boundary read when they target the same session
+and answer the same change. A read that started before a `geometry`
+notification never answers it. The outline of a hovered Layers row keeps its
+own read. Decision: a pan, a zoom, an outer scroll, or a `markers` change
+does not measure a selection outline again, because none of them moves an
+instance in its frame.
 
 Validated usage adoption supersedes unresolved work for the prior usage before
 the refresh. A late old success or failure cannot
