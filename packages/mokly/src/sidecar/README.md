@@ -678,7 +678,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the manifest candidate of the package in each `node_modules` folder up to the
   folder that supplied the selected file. `recordBundlePackages` calls it for
   each package import and each peer of an esbuild bundle. The Vite lookups call
-  it for each import.
+  it for each import. [`src/sidecar/lookup-places.ts`](./lookup-places.ts) holds
+  `recordLookupPlace`, which records one such place. An absent place goes to
+  `LookupRecord.vacancies`, which keeps it absent for the request without a
+  second read. An esbuild bundle records its places after the compile.
 
 ### Package Folder and PnP Evidence
 
@@ -1391,7 +1394,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   public file of a path from the root. Vite asks this resolver only for a path
   that its list of public files lacks. So when the file exists in a kept setup,
   the hook sets `ViteCssTransform.stalePublicFiles`, and `ViteCompiler` sends
-  `fresh-worker-required`.
+  `fresh-worker-required`, also when the transform fails.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
   class map and the inline CSS. A late `@import` that Vite drops is a failure.

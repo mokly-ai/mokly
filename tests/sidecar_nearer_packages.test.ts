@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
@@ -55,17 +56,42 @@ testViteVersions(
     const fixture = await lookupFixture(context, vite);
     await fixture.installed("src", "themed", "teal");
     await fixture.write("src/near/style.ts", 'import "themed/theme";');
-    await fixture.write(
-      "src/review.mockup.ts",
-      reviewPage('"page"', 'import "./near/style";'),
-    );
-    const recorded = manifests(await fixture.compile(), "themed");
-    // Each lookup also records the package root of the installation.
-    const nearer = recorded.filter(([file]) => file!.startsWith("src/"));
-    assert.deepEqual(nearer, [
+    const nearer = [
       ["src/near/node_modules/themed/package.json", "absent"],
       ["src/node_modules/themed/package.json", "present"],
-    ]);
+    ];
+    for (const page of ['"first"', '"kept import"']) {
+      await fixture.write(
+        "src/review.mockup.ts",
+        reviewPage(page, 'import "./near/style";'),
+      );
+      // Each lookup also records the package root of the installation.
+      const recorded = manifests(await fixture.compile(), "themed").filter(
+        ([file]) => file!.startsWith("src/"),
+      );
+      assert.deepEqual(recorded, nearer, page);
+    }
     await fixture.sidecar.call("shutdown");
   },
 );
+
+test("a nearer manifest that is no file fails no bundle", async (context) => {
+  const root = await nativeRoot(context);
+  const far = path.join(root, "node_modules/shared");
+  await write(path.join(far, "package.json"), '{"name":"shared"}');
+  await write(path.join(far, "index.js"), "module.exports = 1;");
+  await write(path.join(root, "near/entry.mjs"), 'export * from "shared";');
+  await fs.mkdir(path.join(root, "near/node_modules/shared/package.json"), {
+    recursive: true,
+  });
+  const sidecar = startSidecar(context);
+  await sidecar.call("hello");
+  const result = await sidecar.call<BundleResult>("bundle", {
+    ...nativeParams(root),
+    entryFiles: ["near/entry.mjs"],
+  });
+  assert.deepEqual(manifests(result, "shared"), [
+    ["node_modules/shared/package.json", "present"],
+  ]);
+  await sidecar.call("shutdown");
+});

@@ -86,7 +86,7 @@ export function configureViteCss(
         // Vite lists the public files once, so a kept setup misses a new one.
         if (
           plain &&
-          (await recordVitePublicFile(lookup, source, config.publicDir)) &&
+          recordVitePublicFile(lookup, source, config.publicDir) &&
           lookup.paths !== setupPaths
         )
           css.stalePublicFiles = true;

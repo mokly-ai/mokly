@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 import { testViteVersions } from "./fixtures/vite/support.js";
 import { lookupFixture } from "./fixtures/vite_lookups.js";
@@ -62,6 +64,87 @@ testViteVersions(
     await fixture.replaceWorker();
     const { html } = await fixture.render(await fixture.compile());
     assert.match(html, /color: maroon/u);
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+testViteVersions(
+  "a kept setup finds a new public file that has no source file",
+  async (context, vite) => {
+    for (const transformer of ["postcss", "lightningcss"]) {
+      const fixture = await lookupFixture(context, vite);
+      const requests = [
+        () => fixture.transform(first),
+        () => fixture.compile(),
+      ];
+      await fixture.write(
+        "vite.config.ts",
+        `export default { css: { transformer: "${transformer}" } };`,
+      );
+      await fixture.write(
+        "src/review.mockup.ts",
+        reviewPage("css", 'import css from "./styles/first.css?inline";'),
+      );
+      for (const request of requests) {
+        await fixture.write(first, ".before { color: teal }");
+        await request();
+        await fixture.write("public/only.css", ".public { color: maroon }");
+        await fixture.write(first, '@import "/only.css";');
+        await assert.rejects(
+          request(),
+          { code: "fresh-worker-required" },
+          `${transformer} ${request}`,
+        );
+        await fixture.replaceWorker();
+        await fs.rm(path.join(fixture.root, "public/only.css"));
+      }
+      await fixture.sidecar.call("shutdown");
+    }
+  },
+);
+
+testViteVersions(
+  "a public path that Vite does not select keeps the setup",
+  async (context, vite) => {
+    const fixture = await lookupFixture(context, vite);
+    await fixture.write("assets/colors.css", ".source { color: teal }");
+    await fixture.write(
+      "public/assets/colors.css",
+      ".public { color: maroon }",
+    );
+    await fixture.write("public/assets/folder/keep.txt", "");
+    await fixture.write("assets/folder.css", ".folder { color: navy }");
+    await fixture.write(
+      first,
+      '@import "/assets//colors.css"; @import "/assets/folder";',
+    );
+    for (const request of ["first", "kept"]) {
+      const { text } = await fixture.transform(first);
+      assert.match(text, /color: teal/u, request);
+      assert.match(text, /color: navy/u, request);
+    }
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+testViteVersions(
+  "a public file that appears during a transform fails no request",
+  async (context, vite) => {
+    const fixture = await lookupFixture(context, vite);
+    const file = path.join(fixture.root, "public/colors.css");
+    await fixture.write(
+      "vite.config.ts",
+      `import fs from "node:fs";
+      export default { css: { postcss: { plugins: [{ postcssPlugin: "writer", Once() {
+        fs.mkdirSync(${JSON.stringify(path.dirname(file))}, { recursive: true });
+        fs.writeFileSync(${JSON.stringify(file)}, ".public { color: maroon }");
+      } }] } } };`,
+    );
+    await fixture.write("colors.css", ".source { color: teal }");
+    await fixture.write(first, '@import "/colors.css";');
+    const result = await fixture.transform(first);
+    assert.match(result.text, /color: teal/u);
+    assert.equal(result.metadataInputs["public/colors.css"], null);
     await fixture.sidecar.call("shutdown");
   },
 );

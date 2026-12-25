@@ -12,6 +12,12 @@ export class LookupRecord {
   readonly directories = new Set<string>();
   /** The file candidates that did not exist at the lookup. */
   readonly absences = new Set<string>();
+  /**
+   * The real places with no file at the lookup, where a later file can win. The
+   * request reports them as absent, also when a file appeared since, so the next
+   * check finds that file. They never fail a request.
+   */
+  readonly vacancies = new Set<string>();
   /** The digest, or `null` for no file, of each manifest that decided a lookup. */
   readonly manifests = new Map<string, string | null>();
 
@@ -27,6 +33,10 @@ export class LookupRecord {
     for (const { absences } of this.targets()) absences.add(file);
   }
 
+  vacancy(file: string): void {
+    for (const { vacancies } of this.targets()) vacancies.add(file);
+  }
+
   /** Record a manifest, and return false when an earlier digest is different. */
   manifest(file: string, digest: string | null): boolean {
     const prior = this.manifests.get(file);
@@ -40,6 +50,7 @@ export class LookupRecord {
     for (const file of other.files) this.files.add(file);
     for (const directory of other.directories) this.directories.add(directory);
     for (const file of other.absences) this.absences.add(file);
+    for (const file of other.vacancies) this.vacancies.add(file);
     for (const [file, digest] of other.manifests) {
       const prior = this.manifests.get(file);
       if (prior !== undefined && prior !== digest) return file;

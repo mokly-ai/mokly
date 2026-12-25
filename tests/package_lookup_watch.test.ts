@@ -13,29 +13,67 @@ const script = (folder: string, copy: string) => ({
   [`${folder}/script/index.js`]: `export default ${JSON.stringify(copy)};`,
 });
 
+const layouts = {
+  "an imported package": script("src/node_modules", "far"),
+  "a package with an entry outside its folder": {
+    "src/node_modules/script/package.json":
+      '{"name":"script","main":"../../shared/far.mjs"}',
+    "src/shared/far.mjs": 'export default "far";',
+  },
+};
+
+const card = component(
+  'import value from "./parts/deep/value";',
+  "<p>{value}</p>",
+);
+const value = {
+  "src/parts/deep/value.ts": 'export { default } from "script";',
+};
+
 for (const compiler of ["mokly", "vite"])
-  test(`Serve publishes each nearer install of an imported package with the ${compiler} compiler`, async (context) => {
-    const root = await consumer(context, {
-      "mokly.config.json": stylesheetConfig([], { compiler }),
-      "src/card.mockup.tsx": component(
-        'import value from "./parts/deep/value";',
-        "<p>{value}</p>",
-      ),
-      "src/parts/deep/value.ts": 'export { default } from "script";',
-      ...script("src/node_modules", "far"),
-      ...script("staged/middle", "middle"),
-      ...script("staged/near", "near"),
+  for (const [layout, far] of Object.entries(layouts))
+    test(`Serve publishes each nearer install of ${layout} with the ${compiler} compiler`, async (context) => {
+      const root = await consumer(context, {
+        "mokly.config.json": stylesheetConfig([], { compiler }),
+        "src/card.mockup.tsx": card,
+        ...value,
+        ...far,
+        ...script("staged/middle", "middle"),
+        ...script("staged/near", "near"),
+      });
+      const install = (staged: string, folder: string) =>
+        fs.rename(path.join(root, staged), path.join(root, folder));
+      await withSetupWatch(context, root, async ({ publish, read }) => {
+        const page = () => read("card/index.mobile.html");
+        assert.match(await page(), /<p>far<\/p>/u);
+        await publish(() => install("staged/middle", "src/parts/node_modules"));
+        assert.match(await page(), /<p>middle<\/p>/u);
+        await publish(() =>
+          install("staged/near", "src/parts/deep/node_modules"),
+        );
+        assert.match(await page(), /<p>near<\/p>/u);
+      });
     });
-    const install = (staged: string, folder: string) =>
-      fs.rename(path.join(root, staged), path.join(root, folder));
-    await withSetupWatch(context, root, async ({ publish, read }) => {
-      const card = () => read("card/index.mobile.html");
-      assert.match(await card(), /<p>far<\/p>/u);
-      await publish(() => install("staged/middle", "src/parts/node_modules"));
-      assert.match(await card(), /<p>middle<\/p>/u);
-      await publish(() =>
-        install("staged/near", "src/parts/deep/node_modules"),
-      );
-      assert.match(await card(), /<p>near<\/p>/u);
-    });
+
+test("Serve publishes a nearer install that lands while Vite compiles", async (context) => {
+  const root = await consumer(context, {
+    "mokly.config.json": stylesheetConfig([]),
+    "vite.config.ts": `import fs from "node:fs";
+const at = (file) => new URL(file, import.meta.url);
+export default { ssr: { noExternal: true }, plugins: [{ name: "installer", load(id) {
+  if (id.endsWith("/script/index.js") && fs.existsSync(at("./staged/near")))
+    fs.renameSync(at("./staged/near"), at("./src/parts/deep/node_modules"));
+} }] };`,
+    "src/card.mockup.tsx": component("", "<p>first</p>"),
+    ...value,
+    ...script("src/node_modules", "far"),
+    ...script("staged/near", "near"),
   });
+  await withSetupWatch(context, root, async ({ publish, read, write }) => {
+    const page = () => read("card/index.mobile.html");
+    assert.match(await page(), /<p>first<\/p>/u);
+    await publish(() => write("src/card.mockup.tsx", card));
+    if (/<p>far<\/p>/u.test(await page())) await publish(async () => {});
+    assert.match(await page(), /<p>near<\/p>/u);
+  });
+});

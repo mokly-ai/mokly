@@ -2,7 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { missingFile } from "./file-digests.js";
-import { withinRoots } from "./module-path-errors.js";
+import { recordLookupPlace } from "./lookup-places.js";
+import { OutsideRootsError } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { recordNearerPackages } from "./nearer-packages.js";
 import { importerDirectory } from "./package-directory.js";
@@ -96,6 +97,21 @@ export function viteKeepsResult(
     : withinRoots(paths, real());
 }
 
+/**
+ * Whether the boundary check of `ModulePaths.location` accepts a real path:
+ * inside the source root, the repository mapping, or a selected dependency
+ * root.
+ */
+function withinRoots(paths: ModulePaths, real: string): boolean {
+  try {
+    paths.location(real);
+    return true;
+  } catch (error) {
+    if (error instanceof OutsideRootsError) return false;
+    throw error;
+  }
+}
+
 /** Whether a lookup input can be reported: a path of the source or of a selected installation. */
 export function viteLookupInput(paths: ModulePaths, file: string): boolean {
   return (
@@ -156,19 +172,23 @@ export async function recordVitePath(
 
 /**
  * Record the file of the public directory that Vite takes before each lookup of
- * a path from the root. Return whether it exists. The setup never reads it, so
- * it stays out of the setup inputs.
+ * a path from the root. Return whether it exists. Vite compares the exact path
+ * with its list of public files. The setup never reads the file, so it stays out
+ * of the setup inputs.
  */
-export async function recordVitePublicFile(
+export function recordVitePublicFile(
   { paths }: ViteLookup,
   source: string,
   publicDir: string,
-): Promise<boolean> {
-  if (!publicDir || !source.startsWith("/")) return false;
-  const file = path.join(publicDir, source.replace(/[?#].*$/, ""));
-  if (!inside(publicDir, file) || !(await viteProbe(paths, file))) return false;
-  paths.lookups.file(file);
-  return !!(await fs.stat(file).catch(() => undefined))?.isFile();
+): boolean {
+  const name = source.replace(/[?#].*$/, "");
+  if (
+    !publicDir ||
+    !name.startsWith("/") ||
+    path.posix.normalize(name) !== name
+  )
+    return false;
+  return recordLookupPlace(paths, path.join(publicDir, name));
 }
 
 /** Record where a nearer copy of the package `target` can win its next lookup. */
