@@ -117,9 +117,10 @@ A build file known to be a target of the restored Node `require` when the
 bundle records the lookup also carries a digest. Build files read by a
 synchronous PostCSS `require` carry digests in the stylesheet input evidence.
 Layout files and package manifests used for build targets also enter the
-bundle metadata. The bundle keeps the absent build and source candidates of
-every tried layout as watch inputs. Selected source contents enter through
-the module graph and stylesheet inputs.
+bundle metadata. A layout file behind a link that gives it no logical name
+stays in the private reuse evidence only. The bundle keeps the absent build
+and source candidates of every tried layout as watch inputs. Selected source
+contents enter through the module graph and stylesheet inputs.
 
 Under the [Vite adapter](./mokly-vite-adapter.md#replaced-settings), the rule
 applies to the file that the project's Vite setup selects, on the head and the

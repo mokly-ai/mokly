@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { missingFile } from "./file-digests.js";
+import { OutsideRootsError } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical, sourceFile } from "./path-scope.js";
 import type { PhysicalInputs } from "./physical-inputs.js";
@@ -12,14 +13,22 @@ type LocatedFile =
   /** A repository path on this side, which can be absent, and the path that reaches it. */
   | { kind: "source"; file: string; selected: string }
   /** A present entry of the installation, and its folder on this side. */
-  | { kind: "installed"; file: string; real: string; directory: string }
-  | { kind: "absent"; file: string }
-  /** A path that this side does not hold. */
-  | { kind: "outside" };
+  | {
+      kind: "installed";
+      file: string;
+      real: string;
+      directory: string;
+      named: boolean;
+    }
+  | { kind: "absent"; file: string; named: boolean }
+  /** A path that this side does not hold, and the link that leaves the side. */
+  | { kind: "outside"; link?: string };
+
+type Located<Kind> = Extract<LocatedFile, { kind: Kind }>;
 
 /** Locate files of this side by their written path, also below `node_modules`. */
 export class WorkspaceFiles {
-  /** The digest or the absence of each file that a read found in the installation. */
+  /** The digest or the absence of each installation file that has a logical name. */
   readonly installed = new Map<string, string | null>();
   private readonly located = new Map<string, LocatedFile>();
   private readonly contents = new Map<string, LayoutFile | undefined>();
@@ -29,7 +38,11 @@ export class WorkspaceFiles {
   locate(file: string): LocatedFile {
     let located = this.located.get(file);
     if (!located) {
-      located = this.find(file);
+      try {
+        located = this.find(file);
+      } catch {
+        located = { kind: "outside", link: file };
+      }
       this.located.set(file, located);
     }
     return located;
@@ -41,7 +54,7 @@ export class WorkspaceFiles {
     capture: PhysicalInputs,
   ): LayoutFile | undefined {
     if (located.kind === "outside") {
-      capture.complete = false;
+      if (located.link !== undefined) capture.canonicalFile(located.link);
       return undefined;
     }
     const { file } = located;
@@ -49,33 +62,32 @@ export class WorkspaceFiles {
       this.contents.set(
         file,
         located.kind === "absent"
-          ? this.absent(file, capture)
-          : this.present(file, located.real, located.directory, capture),
+          ? this.absent(located, capture)
+          : this.present(located, capture),
       );
     return this.contents.get(file);
   }
 
-  private absent(file: string, capture: PhysicalInputs): undefined {
-    this.installed.set(file, null);
+  private absent(
+    { file, named }: Located<"absent">,
+    capture: PhysicalInputs,
+  ): undefined {
+    if (named) this.installed.set(file, null);
     if (capture.file(file, true)?.kind !== "absent") capture.complete = false;
   }
 
   private present(
-    file: string,
-    real: string,
-    directory: string,
+    { file, real, directory, named }: Located<"installed">,
     capture: PhysicalInputs,
   ): LayoutFile | undefined {
     if (!fs.statSync(real).isFile()) {
-      // A folder can become a file. A file that it holds shows this change.
-      const manifest = capture.file(path.join(file, "package.json"));
-      if (manifest?.kind !== "file") capture.directory(file);
+      recordFolder(file, capture);
       return undefined;
     }
+    const observed = capture.file(file, true);
     const bytes = fs.readFileSync(real);
     const digest = createHash("sha256").update(bytes).digest("hex");
-    this.installed.set(file, digest);
-    const observed = capture.file(file, true);
+    if (named) this.installed.set(file, digest);
     if (observed?.kind !== "file" || observed.digest !== digest)
       capture.complete = false;
     return { directory, text: bytes.toString("utf8") };
@@ -104,17 +116,21 @@ export class WorkspaceFiles {
         selected,
       };
     const real = realPath(selected);
-    if (real === undefined) return { kind: "absent", file: selected };
     const source = this.source(real);
     if (source !== undefined) return { kind: "source", file: source, selected };
-    return this.allowed(selected, real)
-      ? {
+    const reached = real ?? reachedPath(selected);
+    if (!this.allowed(selected, reached))
+      return { kind: "outside", link: selected };
+    const named = this.named(reached);
+    return real === undefined
+      ? { kind: "absent", file: selected, named }
+      : {
           kind: "installed",
           file: selected,
           real,
           directory: path.dirname(this.side(real)),
-        }
-      : { kind: "outside" };
+          named,
+        };
   }
 
   /** A tracked dependency file of a Git base wins over the selected installation. */
@@ -149,10 +165,24 @@ export class WorkspaceFiles {
     const { sourceRoot, dependencyRoot, dependencyRoots } = this.paths;
     if (dependencyRoot !== sourceRoot && inside(sourceRoot, real)) return true;
     const own = this.paths.dependencyDirectory(selected);
-    const roots = [own === undefined ? undefined : realPath(own)];
+    const roots = [own === undefined ? undefined : reachedPath(own)];
     return [...roots, ...dependencyRoots].some(
       (root) => root !== undefined && inside(root, real),
     );
+  }
+
+  /**
+   * Whether a file can be a named input. A nested `node_modules` folder can be
+   * a link to a folder that has no logical name.
+   */
+  private named(real: string): boolean {
+    try {
+      this.paths.location(real);
+      return true;
+    } catch (error) {
+      if (error instanceof OutsideRootsError) return false;
+      throw error;
+    }
   }
 
   private side(real: string): string {
@@ -163,6 +193,12 @@ export class WorkspaceFiles {
       ? path.resolve(sourceRoot, logical(dependencyRoot, real))
       : real;
   }
+}
+
+/** A folder can become a file. A file that it holds shows this change. */
+export function recordFolder(folder: string, capture: PhysicalInputs): void {
+  const manifest = capture.file(path.join(folder, "package.json"));
+  if (manifest?.kind !== "file") capture.directory(folder);
 }
 
 /** The folder of the innermost package on a path below `node_modules`. */
@@ -181,4 +217,15 @@ function realPath(file: string): string | undefined {
     if (missingFile(error)) return undefined;
     throw error;
   }
+}
+
+/** The real path of a file, or the path that it would have in its nearest existing folder. */
+function reachedPath(file: string): string {
+  const parent = path.dirname(file);
+  return (
+    realPath(file) ??
+    (parent === file
+      ? file
+      : path.join(reachedPath(parent), path.basename(file)))
+  );
 }

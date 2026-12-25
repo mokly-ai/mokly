@@ -8,7 +8,7 @@ import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
 import { PhysicalInputs } from "./physical-inputs.js";
-import { WorkspaceFiles } from "./workspace-files.js";
+import { recordFolder, WorkspaceFiles } from "./workspace-files.js";
 import type { LayoutFile } from "./workspace-layouts.js";
 import type { WorkspaceSourceFiles } from "./workspace-sources.js";
 
@@ -59,6 +59,7 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
       return this.files.read(located, this.capture);
     if (located.selected !== located.file)
       this.capture.canonicalFile(located.selected);
+    if (this.folder(located.file)) return undefined;
     const result = this.observeFile(located.file);
     if (result.kind !== "file") return undefined;
     return {
@@ -122,13 +123,24 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     if (located.kind === "outside") return;
     const { file } = located;
     if (located.kind !== "source") {
-      this.paths.lookupFiles.add(file);
+      if (this.files.installed.has(file)) this.paths.lookupFiles.add(file);
       return;
     }
     if (this.metadataFiles.has(file)) return;
     this.metadataFiles.add(file);
+    if (this.folder(file)) return;
     if (this.observeFile(file).kind !== "unavailable")
       this.paths.lookupFiles.add(file);
+  }
+
+  /** Record a folder of this side in the place of a configuration file. */
+  private folder(file: string): boolean {
+    if (this.probe(file).kind !== "unavailable" || !this.confined(file))
+      return false;
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.isDirectory())
+      return false;
+    recordFolder(file, this.capture);
+    return true;
   }
 
   private observeFile(file: string): Probe {
