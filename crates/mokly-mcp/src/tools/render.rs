@@ -1,14 +1,15 @@
 //! `render_entry`: the picture of one view as serve renders it now.
 
-use std::future::Future;
+use std::future::{Future, poll_fn};
+use std::pin::pin;
+use std::task::Poll;
 use std::time::Duration;
 
 use mokly_model::axes::ColorScheme;
 use mokly_model::public_index::CatalogueReadModel;
 use serde_json::Value;
-use tokio::select;
 use tokio::sync::{AcquireError, SemaphorePermit};
-use tokio::time::{Instant, sleep_until};
+use tokio::time::{Instant, timeout_at};
 
 use crate::browser::{CaptureError, Frame, Picture, PictureRequest};
 use crate::serve::ServeOrigin;
@@ -169,16 +170,23 @@ async fn take(
     })
 }
 
-/// Run `work` until the deadline. The deadline comes first, so work that can
-/// go on only then, such as a picture whose slot frees late, starts no browser.
+/// Run `work` until the deadline. Each step of the work reads the clock first,
+/// so work that can go on only at the deadline, such as a picture whose slot
+/// frees late, starts no browser.
 async fn before<T>(
     deadline: Instant,
     work: impl Future<Output = Result<T, ToolError>>,
 ) -> Result<T, ToolError> {
-    select! {
-        biased;
-        () = sleep_until(deadline) => Err(ToolError::TimedOut),
-        result = work => result,
+    let mut work = pin!(work);
+    let in_time = poll_fn(|cx| {
+        if Instant::now() >= deadline {
+            return Poll::Ready(Err(ToolError::TimedOut));
+        }
+        work.as_mut().poll(cx)
+    });
+    match timeout_at(deadline, in_time).await {
+        Err(_) => Err(ToolError::TimedOut),
+        Ok(result) => result,
     }
 }
 
