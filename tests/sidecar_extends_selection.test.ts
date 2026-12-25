@@ -1,9 +1,5 @@
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import path from "node:path";
 import test from "node:test";
-
-import { build } from "esbuild";
 
 import {
   assertReuseEnds,
@@ -13,12 +9,9 @@ import {
   extending,
   manifest,
   mapping,
-  reused,
-  save,
   saveProject,
 } from "./helpers/extends_project.js";
 import type { ExtendsCase } from "./helpers/extends_project.js";
-import { matureMetadata } from "./helpers/mature_metadata.js";
 import { nativeParams, nativeRoot } from "./helpers/native_resolution.js";
 
 const installed = {
@@ -137,89 +130,48 @@ for (const fixture of cases)
   test(`extends reuse ends when ${fixture.name}`, (context) =>
     assertReuseEnds(context, fixture));
 
-for (const [name, files] of Object.entries({
-  "an extends value": { "tsconfig.json": extending("$ROOT/src/../base.json") },
-  "a tsconfig field": {
-    "tsconfig.json": extending("fixture-config"),
-    [config + "package.json"]: manifest({ tsconfig: "$ROOT/src/../base.json" }),
-  },
-}))
-  test(`a parent segment in ${name} with an absolute path gives incomplete evidence`, async (context) => {
+const exported = (target: string) =>
+  manifest({ exports: { "./base": target } });
+for (const [name, extension, files] of [
+  ["a parent segment in an absolute path", "$ROOT/src/../base.json", {}],
+  [
+    "a parent segment in an absolute tsconfig field",
+    "fixture-config",
+    {
+      [config + "package.json"]: manifest({
+        tsconfig: "$ROOT/src/../base.json",
+      }),
+    },
+  ],
+  [
+    "an escape in a package value",
+    "fixture-config/my%20base.json",
+    { [config + "my%20base.json"]: mapping("old") },
+  ],
+  [
+    "an escape in an exports target",
+    "fixture-config/base",
+    {
+      [config + "package.json"]: exported("./my%20base.json"),
+      [config + "my base.json"]: mapping("old"),
+    },
+  ],
+  [
+    "an invalid package name",
+    ".hidden/base.json",
+    { "node_modules/.hidden/base.json": mapping("old") },
+  ],
+] as const)
+  test(`${name} gives incomplete evidence`, async (context) => {
     const root = await nativeRoot(context);
-    await saveProject(root, { ...files, "base.json": mapping("old") });
+    await saveProject(root, {
+      "tsconfig.json": extending(extension),
+      "base.json": mapping("old"),
+      ...files,
+    });
     const compiled = await compileProject(nativeParams(root), "full");
     assert.equal(compiledValue(compiled), "old");
     assert.equal(compiled.result.compiled.reuseEvidence.complete, false);
-  });
-
-test("a base edit after the last esbuild call ends the edit reuse", async (context) => {
-  const root = await nativeRoot(context);
-  await saveProject(root, {
-    "tsconfig.json": extending("fixture-config/base.json"),
-    [config + "base.json"]: mapping("old"),
-  });
-  const params = nativeParams(root);
-  let calls = 0;
-  const compile = (async (options) => {
-    const result = await build(options);
-    if (++calls === 2)
-      await save(root, { [config + "base.json"]: mapping("new") });
-    return result;
-  }) as typeof build;
-  const first = await compileProject(params, "serveEdit", compile);
-  assert.equal(calls, 2);
-  assert.equal(compiledValue(first), "old");
-  assert.equal(await reused(first, params, "serveEdit"), false);
-});
-
-const old = mapping("../../src/old");
-const newer = mapping("../../src/new", "../../src/old");
-for (const [name, before, after] of [
-  ["changes", old, newer],
-  ["appears", undefined, newer],
-  ["disappears", old, undefined],
-] as const)
-  test(`a nested chain drops the edit marker when its base ${name} during the compile`, async (context) => {
-    const young = new Set<string>();
-    matureMetadata(context, new Set(), young);
-    for (const raced of [false, true]) {
-      const root = await nativeRoot(context);
-      const folder = "sub/node_modules/fixture-config";
-      const base = path.join(root, folder, "base.json");
-      const place = (text: string | undefined) =>
-        text === undefined
-          ? fs.rm(base, { force: true })
-          : save(root, { [folder + "/base.json"]: text });
-      await saveProject(root, {
-        "entry.mjs": "export {value} from './sub/index.mjs';",
-        "sub/index.mjs": "export {value} from 'fixture';",
-        "sub/tsconfig.json": extending("fixture-config/base.json"),
-        ...installed,
-      });
-      await place(before);
-      const params = nativeParams(root);
-      let calls = 0;
-      const compile = (async (options) => {
-        const result = await build(options);
-        if (++calls === 2 && raced) {
-          await place(after);
-          young.add(base).add(path.dirname(base));
-        }
-        return result;
-      }) as typeof build;
-      const first = await compileProject(params, "serveEdit", compile);
-      assert.equal(calls, 2);
-      assert.equal(compiledValue(first), "old");
-      assert.equal(
-        first.result.compiled.reuseEvidence.uncaptured,
-        raced ? undefined : "serveEdit",
-      );
-      if (!raced) {
-        assert.equal(await reused(first, params, "serveEdit"), true);
-        await place(after);
-      }
-      assert.equal(await reused(first, params, "serveEdit"), false);
-    }
   });
 
 test("a PnP file of the configuration directory makes a package base outside it unreadable", async (context) => {

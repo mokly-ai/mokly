@@ -43,8 +43,12 @@ export function* extendsCandidates(
       for (const { target } of packageMapTargets(
         value,
         "." + extension.slice(name.length),
-      ))
+      )) {
+        // esbuild and Node can decode an escape in different ways.
+        if (target.includes("%"))
+          throw new Error("unsupported configuration extends");
         yield { file: packageTarget(pkg, target), certain: false };
+      }
     const fields = (json?.values("tsconfig") ?? [])
       .filter((field) => typeof field === "string" && field !== "")
       .map((field) => located(pkg, String(field)));

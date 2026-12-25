@@ -34,15 +34,20 @@ evidence for the wrong base file.
 
 ## Unreadable Chains
 
-The sidecar cannot read a chain that has one of these:
+These rules also cover a configuration without `extends`. The sidecar cannot
+read a chain that has one of these:
 
-- an `extends` value that is not a string, or a written form that the list does
-  not cover: an invalid package name, or an absolute path with an empty, `.`,
-  or `..` segment;
+- an `extends` value that is not a string;
+- a package value with an invalid package name, a `\`, or a `%`;
+- an `exports` target with a `%` that matches the requested subpath;
+- an absolute path, in `extends` or in the `tsconfig` field, that has an empty,
+  `.`, or `..` segment, or that has no drive on Windows;
 - a package name while a Yarn PnP file exists in a folder above the
   configuration that names it, or above the configuration directory;
-- a package map that it cannot walk, a base file that it cannot parse, or a
-  cycle;
+- a package map that it cannot walk;
+- a configuration that it cannot parse, or whose `compilerOptions`, `baseUrl`,
+  or `paths` value it does not support, such as a `paths` pattern with two `*`;
+- a cycle, or more than 32 configurations;
 - more than 16 possible results.
 
 A `full` compilation of such a chain has incomplete evidence. In a `serveEdit`
@@ -59,16 +64,21 @@ package `extends`.
 
 A marked compilation also keeps the listed files, the package manifests, and
 their links in its private lookup files, for the chain of the configuration
-directory and for each chain that its mapped imports use. The sidecar reads
-the chain of the configuration directory before the compile. A change of one
+directory and for each chain that its mapped imports use. A change of one
 entry, such as a package upgrade that moves a link, ends the reuse. These
 entries move no render input key and are not watch inputs, so the change takes
 effect at the next bundle.
 
+The sidecar reads the chain of the configuration directory before the compile.
+The compilation carries no marker when one of these files changed by the time
+of the record: a listed file of this chain, or a `tsconfig.json` or
+`jsconfig.json` that selected it.
+
 The sidecar reads each other chain after esbuild can have read it. Such a
 compilation carries no marker when a listed file, a folder or link on its path,
 or the nearest present folder of an absent file changed after the compile
-started or directly before it.
+started or directly before it. It also carries no marker when a link on the path
+of an absent file has no target.
 Decision: this age rule covers only the files of an `extends` chain, so it can
 cost the marker only of a compilation that runs while such a file changes. A
 rule that withholds the marker of each chain that the sidecar reads late was

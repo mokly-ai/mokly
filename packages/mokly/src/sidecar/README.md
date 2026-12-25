@@ -527,12 +527,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   one. A chain that Mokly cannot read gives no scope, and such an import adds
   nothing, also for a local `paths` map. Its `marked` adds the base files of
   the chains to the private evidence. The constructor reads the chain of the
-  configuration directory before the compile. For a base file that a later
-  read adds, `marked` asks `MetadataProof` whether the file, or the nearest
-  present folder of an absent one, is older than the compile. A configured selection without a
-  physical file, a selection outside the dependencies that no candidate
-  proves or contains, or staged paths above the 8 MiB `EVIDENCE_LIMIT` make
-  `accept` return false.
+  configuration directory before the compile, and `marked` also checks that
+  the configuration files that selected it did not change. For a base file that a later read
+  adds, `marked` gives the path to `MetadataProof.usePath`, which proves that
+  the file, or the highest absent path to it, did not change since the compile
+  start. A configured selection without a physical file, a selection outside
+  the dependencies that no candidate proves or contains, or staged paths above
+  the 8 MiB `EVIDENCE_LIMIT` make `accept` return false.
 - [`src/sidecar/resolution-plan.ts`](./resolution-plan.ts) holds
   `PlanBuilder`, which interns importer and target paths in one table, and
   `PlanLookup`, which indexes imports by importer position, specifier, and

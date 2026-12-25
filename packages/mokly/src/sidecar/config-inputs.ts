@@ -24,6 +24,8 @@ export function configPath(value: string, directory: string): string {
 export class ConfigInputs {
   readable = true;
   readonly bases: ExtendsBases;
+  /** Each configuration file that selected a scope, present or absent. */
+  readonly files = new Set<string>();
   private readonly scopes = new Map<string, PathSettings[] | undefined>();
   private readonly manifests = new Set<string>();
   private readonly candidates = new Set<string>();
@@ -100,6 +102,7 @@ export class ConfigInputs {
     for (const name of ["tsconfig.json", "jsconfig.json"]) {
       const file = path.join(directory, name);
       const value = this.inputs.file(file, name === "jsconfig.json");
+      this.files.add(file);
       if (value?.kind === "file") {
         return this.configs.read(file).map((settings) => ({
           ...settings,

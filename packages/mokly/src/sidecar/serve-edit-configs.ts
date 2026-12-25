@@ -1,6 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
-
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { ConfigInputs } from "./config-inputs.js";
@@ -16,12 +13,14 @@ interface ConfigReader {
   configs: ConfigInputs;
 }
 
-/** Read each configuration scope of a Serve edit once, and keep its base files as live inputs. */
+/** Read each configuration scope of a Serve edit once, and keep its files as live inputs. */
 export class ServeEditConfigs {
   private readonly scopes = new Map<string, PathSettings[] | undefined>();
   private readonly readers: ConfigReader[] = [];
 
+  /** The base files and the configuration files that the constructor read before the compile. */
   private readonly early: ReadonlySet<string>;
+  private readonly selected: ReadonlySet<string>;
 
   /** Read the chain of `directory` before the compile that began at `started`. */
   constructor(
@@ -31,6 +30,7 @@ export class ServeEditConfigs {
   ) {
     this.scope(directory);
     this.early = new Set(this.files());
+    this.selected = new Set(this.readers[0]?.configs.files);
   }
 
   private files(): string[] {
@@ -52,9 +52,11 @@ export class ServeEditConfigs {
     return this.scopes.get(directory);
   }
 
-  /** Add the base files, or drop the marker when their record is not complete and current. */
+  /** Add the base files, or drop the marker when a file changed since its read or during the compile. */
   marked(evidence: ReuseEvidence): ReuseEvidence | undefined {
     const inputs = { ...evidence.inputs };
+    const first = this.readers[0]?.physical;
+    if (first && !markedFileEvidence(first, this.selected)) return undefined;
     for (const { physical, configs } of this.readers) {
       if (!configs.bases.files.size) continue;
       const bases = markedFileEvidence(physical, configs.bases.files);
@@ -72,18 +74,8 @@ export class ServeEditConfigs {
   private settled(): boolean {
     const proof = new MetadataProof(this.started);
     try {
-      for (const file of this.files()) {
-        if (this.early.has(file)) continue;
-        // The folder that would hold an absent file shows that it stayed absent.
-        let present = file;
-        let stat = fs.statSync(present, { throwIfNoEntry: false });
-        while (!stat && present !== path.dirname(present)) {
-          present = path.dirname(present);
-          stat = fs.statSync(present, { throwIfNoEntry: false });
-        }
-        if (!stat) return false;
-        proof.use([{ file: present, regular: stat.isFile() }]);
-      }
+      for (const file of this.files())
+        if (!this.early.has(file)) proof.usePath(file);
       return proof.current();
     } catch {
       return false;
