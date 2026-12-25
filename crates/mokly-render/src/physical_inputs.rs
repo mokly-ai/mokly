@@ -4,11 +4,11 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind};
 use std::path::Path;
 
-use mokly_sidecar::compiled::{PhysicalEntry, PhysicalEntryKind, PhysicalInput, ReuseEvidence};
+use mokly_sidecar::compiled::{PhysicalEntry, PhysicalInput, ReuseEvidence};
 use mokly_source_interface::error::{Result, SourceError};
 use mokly_source_interface::stream::{OpenedSource, SourceStream};
 
-use crate::plan_directory;
+use crate::{physical_entries, plan_directory};
 
 /// Physical reads used only to decide whether an earlier compilation remains current.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = PhysicalInputsMock))]
@@ -85,31 +85,22 @@ impl SystemPhysicalInputs {
                         return Ok(false);
                     }
                     let entry = entry?;
-                    let kind = entry.file_type()?;
+                    let (kind, target) = physical_entries::facts(&entry)?;
                     actual.push(PhysicalEntry {
                         name: entry
                             .file_name()
                             .to_str()
                             .ok_or(io::Error::from(ErrorKind::InvalidData))?
                             .to_owned(),
-                        kind: if kind.is_symlink() {
-                            PhysicalEntryKind::Link
-                        } else if kind.is_file() {
-                            PhysicalEntryKind::File
-                        } else if kind.is_dir() {
-                            PhysicalEntryKind::Directory
-                        } else {
-                            PhysicalEntryKind::Other
-                        },
-                        target: if kind.is_symlink() {
-                            Some(real_path(&entry.path())?)
-                        } else {
-                            None
-                        },
+                        kind,
+                        target,
                     });
                 }
                 actual.sort_by(|a, b| a.name.cmp(&b.name));
                 Ok(&actual == entries && Path::new(&real_path(path)?) == path)
+            }
+            PhysicalInput::Spellings { entries } => {
+                physical_entries::spellings_match(path, entries)
             }
             PhysicalInput::Link { target } if Path::new(target) == path => skipped_link(path),
             PhysicalInput::Link { target } => {

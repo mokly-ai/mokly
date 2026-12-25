@@ -222,10 +222,10 @@ in the frame, Escape ends it under the
 [pick rule](./mokly-frame-adapter.md#public-interface), and the frame sends
 no `canvas-key` for it.
 
-A forwarded zoom key or Escape keeps its default action. Every other
-forwarded key cancels its default action, such as the browser's find bar
-for `/`. The frame forwards no key without a `canvas-key` subscription, so
-all keys then keep their default action.
+A forwarded zoom key, Escape or repeat keeps its default action. Every other
+forwarded key cancels it, such as the browser's find bar for `/`. Decision: a
+repeat keeps it, because the frame cannot tell whether the host runs it again.
+Without a `canvas-key` subscription, the frame forwards and cancels no key.
 
 The viewer treats a forwarded key from any canvas frame as the same key
 pressed in the shell, under the

@@ -92,7 +92,7 @@ fn plan_directory_checks_preserve_link_errors_and_canonical_identity() {
         entries: vec![
             entry(
                 "ignored",
-                PhysicalEntryKind::Link,
+                PhysicalEntryKind::DirectoryLink,
                 Some(root.join("target").to_str().unwrap().into()),
             ),
             entry("target", PhysicalEntryKind::Directory, None),
