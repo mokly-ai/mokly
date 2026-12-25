@@ -55,9 +55,10 @@ Each tab lists its rows as the options of one listbox, in groups, with the
 switcher's [search and keys](./viewer-chrome-switcher.md#search-and-keys).
 
 - **Branches** is the switcher: branches with the default first, then pull
-  requests, with the states, the empty project, the capped list and the
-  failure that [Viewer chrome](./viewer-chrome.md#chrome-and-publication-identity)
-  gives.
+  requests, whose rows follow the
+  [row rule](./viewer-build-navigation.md#history-and-switcher), with the
+  empty project, the capped list and the failure that
+  [Viewer chrome](./viewer-chrome.md#chrome-and-publication-identity) gives.
 - **History** lists the commits of the open reference by day, as
   [Viewer history](./viewer-history.md#the-history-tab) says. The search
   matches each row's title, author, time and short SHA, and Build failed.
