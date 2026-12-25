@@ -82,8 +82,9 @@ const clippedGeometry = (doc: Document) => {
     known.set(index, hit);
     return hit;
   };
-  // `merge` leaves out each box that a part in the result already holds. No
-  // part of such a box is outermost, so its covers need no search.
+  // `merge` leaves out each box that an early part of the result holds. No part
+  // of such a box is outermost, so its covers need no search. The bound keeps
+  // the check cheap in a range with thousands of parts.
   return (
     node: Node,
     outside: (candidate: Element) => boolean,
@@ -91,7 +92,8 @@ const clippedGeometry = (doc: Document) => {
     merge?: boolean,
   ) => {
     for (const box of boxesOf(node)) {
-      if (merge && result.some((part) => inside(box, part))) continue;
+      if (merge && result.slice(0, 64).some((part) => inside(box, part)))
+        continue;
       const near = new Set<number>();
       span(box, (cell) => cell.forEach((index) => near.add(index)));
       let pieces = [box];
@@ -103,6 +105,7 @@ const clippedGeometry = (doc: Document) => {
         // A hit test costs the most here, so only a cut that can remove a part
         // reads one.
         if (
+          visible(cut) &&
           pieces.some((piece) => visible(combineEdges(piece, cut))) &&
           covers(node, box, index, cut)
         )

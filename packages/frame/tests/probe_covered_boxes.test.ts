@@ -12,14 +12,18 @@ const component = (content: string) =>
   `<!--mokly-instance:start id="r-0" instance="${outer}"-->${content}<!--mokly-instance:end id="r-0"-->`;
 
 /**
- * The listed boxes of the one component of a page, and how many hit stacks
- * the list read. A later element of the page lies over an earlier one.
+ * The listed boxes of the one component of a page and of its element with the
+ * id `raised`, and how many hit stacks the component's list read. A later
+ * element of the page lies over an earlier one, and `raised` over all of them.
  */
 function listComponent(t: TestContext, body: string) {
-  const { doc, runtime, win } = runtimeFixture(t, undefined, {
-    links: [],
-    ranges: [[outer, null]],
-  });
+  const { doc, runtime, win } = runtimeFixture(
+    t,
+    undefined,
+    { links: [], ranges: [[outer, null]] },
+    undefined,
+    true,
+  );
   doc.body.innerHTML = body;
   const drawn = [...doc.querySelectorAll<HTMLElement>("[data-rect]")].map(
     (element) => {
@@ -27,10 +31,16 @@ function listComponent(t: TestContext, body: string) {
         .rect!.split(" ")
         .map(Number);
       const rect = new win.DOMRect(x, y, width, height);
+      // Two fragments of one element can share a place.
+      const rects = element.id === "raised" ? [rect, rect] : [rect];
       element.getClientRects = () =>
-        Object.assign([rect], { item: () => rect });
+        Object.assign(rects, { item: (index: number) => rects[index] ?? null });
       return { element, rect };
     },
+  );
+  drawn.sort(
+    (a, b) =>
+      Number(a.element.id === "raised") - Number(b.element.id === "raised"),
   );
   let reads = 0;
   doc.elementsFromPoint = (x, y) => {
@@ -44,7 +54,16 @@ function listComponent(t: TestContext, body: string) {
       .reverse();
   };
   const [boundary] = runtime.__list();
-  return { boxes: boundary!.ranges[0]!.boxes, reads };
+  const componentReads = reads;
+  const raised = runtime
+    .__listLayers()
+    .layers.filter(([, , , , , id]) => id === "raised")
+    .map(([element]) => element);
+  return {
+    boxes: boundary!.ranges[0]!.boxes,
+    raised: runtime.__listElements(raised).flatMap(({ boxes }) => boxes),
+    reads: componentReads,
+  };
 }
 
 test("a list reads no more hit stacks when a visible part holds more boxes or a cover holds more elements", (t) => {
@@ -71,7 +90,7 @@ test("a list reads no more hit stacks when a visible part holds more boxes or a 
 });
 
 test("a child keeps each visible part that the visible part of its parent does not hold", (t) => {
-  const { boxes } = listComponent(
+  const { boxes, raised } = listComponent(
     t,
     component(
       box(
@@ -82,7 +101,8 @@ test("a child keeps each visible part that the visible part of its parent does n
           box("beside", [60, 120, 80, 40]) +
           box("under-cover", [120, 10, 20, 20]) +
           box("below-cover", [150, 50, 20, 100]) +
-          box("split", [0, 200, 200, 20]),
+          box("split", [0, 200, 200, 20]) +
+          box("raised", [160, 70, 20, 20]),
       ),
     ) +
       box("cover", [100, 0, 100, 100]) +
@@ -96,5 +116,11 @@ test("a child keeps each visible part that the visible part of its parent does n
     { x: 150, y: 100, width: 20, height: 50 },
     { x: 0, y: 200, width: 90, height: 20 },
     { x: 110, y: 200, width: 70, height: 20 },
+    { x: 160, y: 70, width: 20, height: 20 },
+  ]);
+  // The element's own list keeps both of its fragments.
+  assert.deepEqual(raised, [
+    { x: 160, y: 70, width: 20, height: 20 },
+    { x: 160, y: 70, width: 20, height: 20 },
   ]);
 });
