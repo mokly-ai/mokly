@@ -82,6 +82,7 @@ impl Compiler {
             resolutions: BTreeMap::new(),
             result: Bundle {
                 resolution_files: Default::default(),
+                resolution_directories: Default::default(),
                 resolution_roots: Default::default(),
                 read_evidence: Default::default(),
                 route,

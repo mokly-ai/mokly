@@ -97,7 +97,8 @@ test("Working announces its word alone and shows its time beside it, and a faile
   const status = screen.getByRole("status");
   assert.equal(status.textContent, "Working");
   assert.equal(status.parentElement?.textContent, "Working1m 12s");
-  assert.equal(status.parentElement?.getAttribute("aria-busy"), "true");
+  // Assistive technology can ignore a status inside a busy element.
+  assert.ok(!status.closest("[aria-busy]"));
   const failure = screen.getByRole("alert");
   assert.deepEqual(
     [...failure.children].map((part) => part.textContent),

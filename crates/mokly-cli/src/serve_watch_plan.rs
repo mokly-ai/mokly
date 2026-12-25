@@ -11,6 +11,7 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_cli::serve::PreparedServe;
 use mokly_compare::locations::{Locations, SystemLocations};
 use mokly_css::dependencies::DirectoryDependency;
+use mokly_css::watch_inputs::WatchInputs;
 use mokly_server::error::Result;
 use mokly_source_interface::read_states::ReadStates;
 use mokly_watch::observer::Observer;
@@ -39,8 +40,7 @@ pub(super) struct PlanInputs<'a> {
     directories: Cow<'a, [DirectoryDependency]>,
     resources: BTreeSet<String>,
     resolution: Option<Resolution<'a>>,
-    stylesheet_resolution: BTreeSet<String>,
-    stylesheet_resolution_roots: BTreeMap<String, PathBuf>,
+    stylesheet_resolution: WatchInputs,
     cache_root: Option<PathBuf>,
     cache_namespace: Option<PathBuf>,
 }
@@ -54,8 +54,7 @@ impl<'a> PlanInputs<'a> {
             sources: Cow::Borrowed(&catalogue.model.sources),
             directories: Cow::Borrowed(prepared.generation.stylesheet_directories()),
             resources: prepared.generation.watch_files(),
-            stylesheet_resolution: prepared.generation.stylesheet_resolution_files(),
-            stylesheet_resolution_roots: prepared.generation.stylesheet_resolution_roots(),
+            stylesheet_resolution: prepared.generation.stylesheet_resolution(),
             cache_root: SystemLocations.cache_root().ok().flatten(),
             cache_namespace: SystemLocations.repository(&prepared.config.repo_root).ok(),
             resolution: catalogue
@@ -80,7 +79,6 @@ impl<'a> PlanInputs<'a> {
             resources,
             resolution,
             stylesheet_resolution,
-            stylesheet_resolution_roots,
             cache_root,
             cache_namespace,
         } = self;
@@ -90,7 +88,6 @@ impl<'a> PlanInputs<'a> {
             directories: Cow::Owned(directories.into_owned()),
             resources,
             stylesheet_resolution,
-            stylesheet_resolution_roots,
             cache_root,
             cache_namespace,
             resolution: resolution.map(|resolution| Resolution {
@@ -154,9 +151,9 @@ impl PlanRecord {
             );
         }
         plan.resolution(
-            &inputs.stylesheet_resolution,
-            &BTreeMap::new(),
-            &inputs.stylesheet_resolution_roots,
+            &inputs.stylesheet_resolution.files,
+            &inputs.stylesheet_resolution.directories,
+            &inputs.stylesheet_resolution.dependency_roots,
             cache,
             namespace,
         );

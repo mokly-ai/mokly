@@ -165,7 +165,7 @@ export class PackageFolderLookups {
     const evidence = markedFileEvidence(this.inputs, this.files);
     if (!evidence) return undefined;
     for (const directory of this.directories)
-      this.paths.lookupDirectories.add(directory);
+      this.paths.lookups.directory(directory);
     return evidence;
   }
 }

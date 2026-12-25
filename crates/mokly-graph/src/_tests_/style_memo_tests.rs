@@ -101,8 +101,7 @@ fn two_generations_share_the_scans_of_equal_inline_styles() {
             &graph,
             SessionInput {
                 stylesheet_imports: Default::default(),
-                stylesheet_resolution_files: Default::default(),
-                stylesheet_resolution_roots: Default::default(),
+                stylesheet_resolution: Default::default(),
                 stylesheet_text: Default::default(),
                 matchers: Matchers::new(&config).unwrap(),
                 config,

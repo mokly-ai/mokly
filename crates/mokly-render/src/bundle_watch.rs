@@ -7,6 +7,7 @@ use mokly_source_interface::error;
 
 use crate::bundle::BundleState;
 use crate::error::{InternalError, Result};
+use crate::input_stamp::InputStamp;
 use crate::listed_projections::ListedProjections;
 use crate::physical_inputs;
 use crate::runtime::Runtime;
@@ -114,19 +115,24 @@ fn files(bundle: &BundleState) -> BTreeSet<String> {
 }
 
 fn directories(bundle: &BundleState) -> BTreeMap<String, BTreeSet<String>> {
-    bundle
-        .stamp
-        .memberships
-        .iter()
-        .filter_map(|(path, names)| {
-            let names = names
-                .iter()
-                .flatten()
-                .map(|name| name.to_string_lossy().into_owned())
-                .collect();
-            Some((logical(path, &bundle.repository)?, names))
-        })
-        .collect()
+    bundle.stamp.directory_names(&bundle.repository)
+}
+
+impl InputStamp {
+    /// The logical name of each membership directory, with its recorded file names.
+    pub(crate) fn directory_names(&self, repository: &Path) -> BTreeMap<String, BTreeSet<String>> {
+        self.memberships
+            .iter()
+            .filter_map(|(path, names)| {
+                let names = names
+                    .iter()
+                    .flatten()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .collect();
+                Some((logical(path, repository)?, names))
+            })
+            .collect()
+    }
 }
 
 fn logical(path: &Path, repository: &Path) -> Option<String> {
