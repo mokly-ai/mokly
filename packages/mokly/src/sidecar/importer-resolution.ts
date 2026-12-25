@@ -11,6 +11,7 @@ import {
   packageDirectory,
   resolveInPackage,
 } from "./package-directory.js";
+import { bundleSelection } from "./package-export-target.js";
 import { PackageScope } from "./package-scope.js";
 import { inside, logical } from "./path-scope.js";
 import { bareSpecifier } from "./specifier.js";
@@ -104,7 +105,7 @@ export async function resolveImport(
     paths,
     pkg,
     request.name,
-    build.initialOptions.mainFields ?? ["main", "module"],
+    bundleSelection(build.initialOptions, options.kind),
   );
   if (original.errors.length) resolved = original;
   if (source === undefined) return resolved;
@@ -236,7 +237,7 @@ function retryRequire(
       error = failure;
     }
   }
-  const source = workspaceImport(paths, pkg, name, ["main"]);
+  const source = workspaceImport(paths, pkg, name, { mainFields: ["main"] });
   if (source !== undefined) return { file: source.file };
   throw error;
 }

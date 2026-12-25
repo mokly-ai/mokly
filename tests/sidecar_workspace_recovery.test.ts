@@ -89,14 +89,15 @@ test("a clean head and an installed base resolve workspace JavaScript and CSS so
   await sidecar.call("shutdown");
 });
 
-test("a missing workspace build keeps the native error when exports select different sources", async (context) => {
+test("a missing workspace build keeps the native error when main fields select different sources", async (context) => {
   const root = await nativeRoot(context);
   const pkg = path.join(root, "packages/local");
   await write(
     path.join(pkg, "package.json"),
     JSON.stringify({
       name: "workspace-local",
-      exports: { import: "./dist/first.js", require: "./dist/second.js" },
+      main: "./dist/first.js",
+      module: "./dist/second.js",
     }),
   );
   await write(path.join(pkg, "src/first.ts"), 'export const value = "First";');

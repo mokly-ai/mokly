@@ -667,6 +667,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   also keep digests when the emitted bundle leaves a `require` target unresolved,
   uses the free `require` outside a direct call, imports the Node `module`
   builtin, or references `getBuiltinModule`.
+  [`src/sidecar/package-export-target.ts`](./package-export-target.ts) gives the
+  one export target that a failed bundled lookup selects, for the recovery of
+  `workspaceImport` in
+  [`src/sidecar/workspace-imports.ts`](./workspace-imports.ts).
+  `bundleSelection` holds the conditions of an esbuild import. A require that
+  Node loads gives no conditions, so all declared targets must agree.
 - [`src/sidecar/resolution-lookups.ts`](./resolution-lookups.ts) holds
   `LookupRecord`, the files, directories, absent candidates, and manifest
   digests that module lookups probed. `ModulePaths.lookups` is the record of
