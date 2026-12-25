@@ -86,8 +86,7 @@ test("Current, a loaded comparison and Changes show the same facts once", async 
   await expectFacts(evidence, sentences, files);
   expect(requests.count).toBe(0);
 
-  // Side by side compares one frame, whose two versions stand side by side.
-  await showMode(page, "Side by side", 2);
+  await showMode(page, "Side by side", 8);
   await expect(outcomeLines(page)).toHaveText([
     "Desktop · Light · Screen changed",
     "Mobile · Light · Screen changed",
@@ -130,7 +129,7 @@ test("classification evidence arrives first and survives the comparison", async 
       candidate.status() === 200 &&
       SNAPSHOT.test(new URL(candidate.url()).pathname),
   );
-  await showMode(page, "Side by side", 2);
+  await showMode(page, "Side by side", 8);
   await response;
   // Only the Mobile views use the changed style.
   await expect(outcomeLines(page)).toHaveText([

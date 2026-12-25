@@ -166,6 +166,7 @@ export function CanvasEntryStage({
   const fitKey = comparison ? comparison.fitKey(liveKey) : liveKey;
   const frames = withFrameShown(comparison ? comparison.frames(live) : live);
   const covered = comparison?.covered ?? false;
+  const pairs = comparison?.pairs ?? false;
   const canvas = useRef<HTMLDivElement>(null);
   // The frames' stage: the canvas between the floating panels and above
   // the zoom pill, to which the markers clip.
@@ -269,6 +270,7 @@ export function CanvasEntryStage({
                 kind,
                 onCopyPath: (value) =>
                   store.copy(value, `Copied path ${value}`),
+                pairs,
                 path,
                 quietLabel,
                 ...statusEnd,

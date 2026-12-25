@@ -160,8 +160,7 @@ export function compareFrames(
 
 /**
  * A changed screen's frames in Side by side: each frame as a pair, the
- * version before beside the current version. The stage shows the pair of
- * the compared frame.
+ * version before beside the current version.
  */
 export function sideBySideFrames(render: VersionRender): CanvasFrameSpec[] {
   return frameAxes(["light", "dark"]).flatMap(({ scheme, viewport }) =>

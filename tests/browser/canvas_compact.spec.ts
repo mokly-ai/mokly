@@ -165,6 +165,28 @@ test("a variant set shows its whole set until a saved variant picks its frame", 
   await expect(shownFrames(page)).toHaveCount(1);
 });
 
+test("a variant that the picker shows takes its document's size, as on a direct load", async ({
+  page,
+}) => {
+  const sized = page.locator(".mbk-canvas-cell:not([hidden]) figure");
+  const size = () =>
+    sized.evaluate((figure) => {
+      const document = figure.querySelector("iframe")!;
+      return [document.offsetWidth, document.offsetHeight];
+    });
+  await page.goto("/view/example/components/action/disabled/");
+  await expect(shownFrames(page)).toHaveCount(1);
+  await expect.poll(async () => (await size())[0]).toBeLessThan(400);
+  const direct = await size();
+  await page.goto("/view/example/components/action/secondary/");
+  await expect(shownFrames(page)).toHaveCount(1);
+  await picker(page).selectOption({ label: "Disabled · Light" });
+  await expect(page.locator(".mbk-canvas-frame-name:visible")).toHaveText(
+    "Disabled · Light",
+  );
+  await expect.poll(size).toEqual(direct);
+});
+
 test("a use case opens on its first step, and the picker shows each step alone", async ({
   page,
 }) => {

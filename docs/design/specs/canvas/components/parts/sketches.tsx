@@ -20,14 +20,14 @@ import {
 import { COMPACT_SAVED } from "./props.js";
 
 /**
- * The zooms in percent that fit a compared frame's pair in Side by side, in
- * the way that `SET_FITS` fits a set: on the stage of a desktop, and on a
- * phone, where both versions of the picked frame stand 24px apart. Default ·
- * Light's pair takes Default's width, and Compact · Light's the narrower
- * width of its only version.
+ * The zooms in percent that fit Side by side, in the way that `SET_FITS`
+ * fits a set: every pair on the stage of a desktop, and on a phone the picked
+ * frame's pair, whose versions stand 24px apart. The set's pairs take the
+ * width of its widest variant, Default, and Compact's the narrower width of
+ * its only version.
  */
 export const PAIR_FITS = {
-  default: { zoom: 100, phone: 72 },
+  default: { zoom: 75, phone: 72 },
   compact: { zoom: 100, phone: 100 },
 } as const;
 
@@ -82,7 +82,7 @@ export function actionCompareFrames(compare: FrameCompare): CanvasFrameSpec[] {
 /**
  * A variant set's frames in Side by side: each frame as a pair, the version
  * before beside the current version, both at the frame's size and named by
- * its saved variant and scheme. The stage shows the compared frame's pair.
+ * its saved variant and scheme.
  */
 export function sidePairs(
   frames: readonly CanvasFrameSpec[],

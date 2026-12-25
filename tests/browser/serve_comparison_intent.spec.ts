@@ -43,8 +43,8 @@ test("a watched update keeps Current after an Affected link opened Side by side"
   await awaitSelectedComparison(page, () => link.click());
   await expect(page).toHaveURL(/[?&]comparison=side(?:&|$)/u);
   // Honouring the intent selects the Browse tab, and the canvas shows Side
-  // by side: the pair of the first shown frame, Mobile · Light, as the link
-  // names its usage's Mobile view, whose column the canvas shows.
+  // by side: the pairs of Mobile · Light and Mobile · Dark, as the link names
+  // its usage's Mobile view, whose column the canvas shows.
   await expect(browseTab).toHaveAttribute("aria-selected", "true");
   await expect(modeButton(page, "Side by side")).toHaveAttribute(
     "aria-pressed",
@@ -53,7 +53,7 @@ test("a watched update keeps Current after an Affected link opened Side by side"
   await expect(
     comparisonSection(page, "mobile").locator('[data-compare-mode="side"]'),
   ).toHaveCount(2);
-  await expect(comparisonFrames(page)).toHaveCount(2);
+  await expect(comparisonFrames(page)).toHaveCount(4);
   expect(requests).toHaveLength(1);
 
   await chooseMode(page, "Current");

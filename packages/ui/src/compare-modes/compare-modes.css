@@ -1,10 +1,8 @@
 /* The compare modes of the Changes section: one row of five icons on a
-   sunken track; the compared frame's chips in Side by side; and, in a
-   comparison, the Scroll together switch and Refresh. The shown mode is a
-   raised cell with the deep signal edge, and the compared frame's chip takes
-   the soft signal fill and that edge. A link, a button and a picture look
-   alike. The rules weigh two classes, so a container's rule for its links
-   leaves them alone. */
+   sunken track, and, in a comparison, the Scroll together switch and
+   Refresh. The shown mode is a raised cell with the deep signal edge. A
+   link, a button and a picture look alike. The rules weigh two classes, so a
+   container's rule for its links leaves them alone. */
 .mbk-compare-modes {
   display: grid;
   gap: 10px;
@@ -64,60 +62,11 @@ button.mbk-compare-mode {
   }
 }
 
-/* Side by side compares one frame, which its chip names. */
-.mbk-compare-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.mbk-compare-chips > .mbk-compare-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  margin: 0;
-  padding: 0 9px;
-  border: 1px solid var(--chrome-border);
-  border-radius: 13px;
-  background: none;
-  color: var(--cv-text-secondary);
-  font: inherit;
-  font-size: 12px;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-button.mbk-compare-chip {
-  cursor: pointer;
-}
-
-.mbk-compare-chips
-  > :is(a, button).mbk-compare-chip:not(
-    [aria-current="page"],
-    [aria-pressed="true"]
-  ):hover {
-  background: var(--chrome-hover);
-}
-
-.mbk-compare-chips
-  > .mbk-compare-chip:is([aria-current="page"], [aria-pressed="true"]) {
-  border-color: var(--mbk-accent-deep);
-  background: var(--cv-signal-soft);
-  color: var(--cv-text);
-}
-
-.mbk-compare-chip:is([aria-current="page"], [aria-pressed="true"]) > svg {
-  color: var(--cv-signal-deep);
-}
-
 /* Forced colours drop the fill and the signal edge, so there the shown mode
-   and the chosen chip draw their edge in the system highlight. */
+   draws its edge in the system highlight. */
 @media (forced-colors: active) {
   .mbk-compare-row
-    > .mbk-compare-mode:is([aria-current="page"], [aria-pressed="true"]),
-  .mbk-compare-chips
-    > .mbk-compare-chip:is([aria-current="page"], [aria-pressed="true"]) {
+    > .mbk-compare-mode:is([aria-current="page"], [aria-pressed="true"]) {
     border-color: Highlight;
   }
 }

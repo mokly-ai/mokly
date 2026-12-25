@@ -2,9 +2,9 @@
  * The section of the canvas while it compares. In Overlay, Difference and
  * Swipe, each compared frame takes its live frame's cell, and the live frame
  * stays mounted out of the section; a frame whose row has no comparison
- * keeps its live frame. In Side by side, the section holds the compared
- * frame's two versions side by side, each in its own frame, and every live
- * frame stays mounted out of the section.
+ * keeps its live frame. In Side by side, each compared frame's two versions
+ * stand next to each other in the place of its live frame, each in its own
+ * frame, so a live column that holds a pair takes two columns.
  */
 
 import type { CanvasFrameKind } from "@mokly/ui/canvas-frame";
@@ -45,22 +45,23 @@ export type ComparedFrameState =
   | { status: "ready"; after?: PaneDocument; before?: PaneDocument }
   | { status: "failed"; message: string };
 
+/** A frame that compares, with its cell and its state. */
+export interface ComparedCell {
+  cell: ComparisonFrameCell;
+  frame: ComparedFrame;
+  state: ComparedFrameState;
+}
+
 /** What the section of a compare needs. */
 export interface ComparisonSectionInput {
   /** The frames that compare, and the cell and the state of each. */
-  frames: readonly {
-    cell: ComparisonFrameCell;
-    frame: ComparedFrame;
-    state: ComparedFrameState;
-  }[];
+  frames: readonly ComparedCell[];
   /** The mode that the frames show: Side by side when a version is missing. */
   mode: "difference" | "overlay" | "side" | "swipe";
   /** Receives each position that Swipe's grip moves to. */
   onSplit: (position: number) => void;
   /** Try again on a row whose comparison could not be loaded, by its entry id. */
   retry: (entry: string) => void;
-  /** The frame that Side by side compares, by its key. */
-  sideKey: string | undefined;
   split: number;
   /** The scroll controller of each compared frame, by the frame's key. */
   sync: (key: string) => ComparisonScrollSync;
@@ -80,8 +81,7 @@ function comparisonFrameRef(frame: ComparedFrame): FrameRef {
  * whose Try again requests that row again.
  */
 function failedCell(
-  frame: ComparedFrame,
-  cell: ComparisonFrameCell,
+  { cell, frame }: ComparedCell,
   message: string,
   retry: (entry: string) => void,
 ): StageFrame {
@@ -110,15 +110,14 @@ function failedCell(
   };
 }
 
-/** The compared frame's two versions, side by side from the section's start. */
-function sideCells(input: ComparisonSectionInput): StageFrame[] {
-  const compared = input.frames.find(
-    ({ frame }) => frame.key === input.sideKey,
-  );
-  if (!compared || compared.state.status !== "ready") return [];
-  const { cell, frame, state } = compared;
-  return (["before", "after"] as const).map((side, column) => ({
-    column,
+/** A compared frame's two versions next to each other, from `cell.column`. */
+function sideCells(
+  input: ComparisonSectionInput,
+  { cell, frame }: ComparedCell,
+  versions: Extract<ComparedFrameState, { status: "ready" }>,
+): StageFrame[] {
+  return (["before", "after"] as const).map((side, index) => ({
+    column: cell.column + index,
     frame: comparisonFrameRef(frame),
     height: cell.size.height,
     key: `compare:${frame.key}:${side}`,
@@ -126,36 +125,29 @@ function sideCells(input: ComparisonSectionInput): StageFrame[] {
       <SideComparisonFrame
         cell={cell}
         frameKey={`compare:${frame.key}`}
-        document={state[side]}
+        document={versions[side]}
         side={side}
         sync={input.sync(`side:${frame.key}`)}
         wording={input.wording}
       />
     ),
-    row: 0,
+    row: cell.row,
     width: cell.size.width,
   }));
 }
 
-/**
- * A compared frame's stack in the cell of its live frame, at `place`, which
- * the compact layout moves to the section's start.
- */
+/** A compared frame's stack in the cell of its live frame. */
 function stackedCell(
   input: ComparisonSectionInput,
-  compared: ComparisonSectionInput["frames"][number],
+  { cell, frame }: ComparedCell,
   mode: "difference" | "overlay" | "swipe",
-  place: Pick<StageFrame, "column" | "row"> = compared.cell,
+  versions: Extract<ComparedFrameState, { status: "ready" }>,
 ): StageFrame {
-  const { frame, state } = compared;
-  const cell = { ...compared.cell, column: place.column, row: place.row };
-  if (state.status === "failed")
-    return failedCell(frame, cell, state.message, input.retry);
   const node =
-    state.before && state.after ? (
+    versions.before && versions.after ? (
       <StackedComparisonFrame
-        after={state.after}
-        before={state.before}
+        after={versions.after}
+        before={versions.before}
         cell={cell}
         frameKey={`compare:${frame.key}`}
         mode={mode}
@@ -175,30 +167,79 @@ function stackedCell(
   };
 }
 
+/** The frames of one compared frame in the shown mode, or its row's failure. */
+function comparedCells(
+  input: ComparisonSectionInput,
+  compared: ComparedCell,
+): StageFrame[] {
+  const { mode, retry } = input;
+  const { state } = compared;
+  if (state.status === "failed")
+    return [failedCell(compared, state.message, retry)];
+  return mode === "side"
+    ? sideCells(input, compared, state)
+    : [stackedCell(input, compared, mode, state)];
+}
+
+/**
+ * The column of each frame in Side by side. A live column that holds a pair
+ * takes two columns, Before then Current. A frame without a pair, such as a
+ * row that does not compare, stands in the Current column of its live column.
+ */
+function sideColumns(
+  compared: readonly ComparedCell[],
+): (column: number, pair: boolean) => number {
+  const paired = new Set(
+    compared
+      .filter(({ state }) => state.status === "ready")
+      .map(({ cell }) => cell.column),
+  );
+  return (column, pair) =>
+    column +
+    [...paired].filter((each) => each < column).length +
+    (!pair && paired.has(column) ? 1 : 0);
+}
+
 /**
  * The section's frames while the canvas compares, from its live frames. A
  * live frame stays in the list, out of the section, so its document stays
- * loaded for the return to Current.
+ * loaded for the return to Current. A compared frame takes the place of its
+ * live frame, which the compact layout moves to the section's start.
  */
 export function comparisonSectionFrames(
   input: ComparisonSectionInput,
   live: readonly StageFrame[],
 ): StageFrame[] {
-  const away = (frame: StageFrame) => ({ ...frame, hidden: true });
-  const { mode } = input;
-  if (mode === "side") return [...live.map(away), ...sideCells(input)];
-  const byKey = new Map(input.frames.map((each) => [each.frame.key, each]));
-  const placed = live.flatMap((frame) => {
-    const compared = byKey.get(frame.key);
-    if (!compared || frame.hidden) return [frame];
+  const places = new Map(
+    live
+      .filter((frame) => !frame.hidden)
+      .map(({ column, key, row }) => [key, { column, row }]),
+  );
+  const placed = input.frames.map((compared): ComparedCell => {
+    const place = places.get(compared.frame.key);
+    return place
+      ? { ...compared, cell: { ...compared.cell, ...place } }
+      : compared;
+  });
+  const columnOf =
+    input.mode === "side" ? sideColumns(placed) : (column: number) => column;
+  const byKey = new Map(
+    placed.map((each) => {
+      const { cell, frame, state } = each;
+      const column = columnOf(cell.column, state.status === "ready");
+      return [
+        frame.key,
+        comparedCells(input, { ...each, cell: { ...cell, column } }),
+      ];
+    }),
+  );
+  const drawn = live.flatMap((frame) => {
+    if (frame.hidden) return [frame];
+    const cells = byKey.get(frame.key);
+    if (!cells) return [{ ...frame, column: columnOf(frame.column, false) }];
     byKey.delete(frame.key);
-    return [away(frame), stackedCell(input, compared, mode, frame)];
+    return [{ ...frame, hidden: true }, ...cells];
   });
   // A compared frame without a live frame, such as a removed entry's.
-  return [
-    ...placed,
-    ...[...byKey.values()].map((compared) =>
-      stackedCell(input, compared, mode),
-    ),
-  ];
+  return [...drawn, ...[...byKey.values()].flat()];
 }

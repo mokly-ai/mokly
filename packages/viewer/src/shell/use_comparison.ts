@@ -60,8 +60,6 @@ export interface ComparisonController {
 
 /** What a workspace tells its comparison. */
 export interface ComparisonOptions {
-  /** Side by side: the key of the compared frame among `frames`. */
-  comparedFrame?: string;
   effectiveColorScheme?: "dark" | "light";
   eligible: boolean;
   /**
@@ -133,7 +131,6 @@ function useComparisonRows(
 
 /** Keep one request owner across rapid toolbar, viewport, and scheme changes. */
 export function useComparison({
-  comparedFrame,
   effectiveColorScheme,
   eligible,
   eligibilityKnown,
@@ -155,7 +152,6 @@ export function useComparison({
   const demand =
     environment && eligible && mode !== "current"
       ? comparisonDemand({
-          comparedFrame,
           comparisonUrl: model.comparisonUrl,
           entryId,
           frames,

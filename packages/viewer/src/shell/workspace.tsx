@@ -16,7 +16,6 @@ import { usePreviousVersionLabel } from "./canvas_removed_section.js";
 import type { Catalogue } from "./catalogue.js";
 import { branchPoints } from "./catalogue_branch_point.js";
 import { ComparisonCanvas } from "./comparison_canvas.js";
-import { useComparedFrameChoice } from "./comparison_compared_frame.js";
 import {
   comparisonFrames,
   comparisonOffered,
@@ -82,7 +81,6 @@ export function ComponentWorkspace({
     entry,
     mode: () => mode.current,
   });
-  const choice = useComparedFrameChoice();
   const historical = data.removed || variant?.removed === true;
   // A removed entry has no live frames, so its own row compares alone.
   const compared = historical
@@ -102,7 +100,6 @@ export function ComponentWorkspace({
     });
   const tab = useShownPanelTab(workspaceInspectable(data));
   const comparison = useComparison({
-    ...(choice.chosen === undefined ? {} : { comparedFrame: choice.chosen }),
     effectiveColorScheme: resolvedView.colorScheme,
     eligible: offered,
     eligibilityKnown: comparisonEligibilityKnown(
@@ -177,14 +174,12 @@ export function ComponentWorkspace({
   const headStatus =
     data.component?.path === entry.path ? data.status : presentation.status;
   const compare = useWorkspaceComparison({
-    choice,
-    compared,
     comparison,
     data,
+    details: catalogue.publicModel.details,
     frames,
     head,
     status: headStatus,
-    usingChanged: presentation.usingChanged,
     variant,
   });
   const previous = usePreviousVersionLabel(

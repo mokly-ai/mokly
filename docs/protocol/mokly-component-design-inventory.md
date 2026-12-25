@@ -23,7 +23,7 @@ order.
 | ----------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------- | ------- | ----------------- |
 | `app/viewer/components/compare`                       | Component explorer            | The changed Default in Overlay on every frame of its variant set          | Browse  | None              |
 | `app/viewer/components/compare/current`               | Component explorer (variant)  | Default's Changes section in Current                                      | Browse  | Browse            |
-| `app/viewer/components/compare/side-by-side`          | Component explorer (variant)  | Default · Light's two versions side by side, a chip for each frame        | Browse  | None              |
+| `app/viewer/components/compare/side-by-side`          | Component explorer (variant)  | Every frame's two versions side by side                                   | Browse  | None              |
 | `app/viewer/components/compare/difference`            | Component explorer (variant)  | Difference on every frame of the set                                      | Browse  | None              |
 | `app/viewer/components/compare/props`                 | Component explorer (variant)  | Inspect while Overlay stays chosen: the current frames                    | Inspect | Inspect           |
 | `app/viewer/components/usage`                         | Component explorer            | Default in Current: Used by and the affected screens                      | Browse  | Browse            |
@@ -87,9 +87,8 @@ order.
   frames included. Each compared frame holds both versions of its view at one
   size, the larger width and the larger height of the two. On the Action
   branch, no version before is larger than its current version, so each frame
-  keeps the size of its current version. In Side by side, a chip names each
-  frame of a compared row as the frame's label does, the own example's frames
-  first.
+  keeps the size of its current version. In Side by side, each row holds its
+  Light pair before its Dark pair.
 - The changed Default's compare modes link Current to
   `app/viewer/components/compare/current`, Side by side to
   `app/viewer/components/compare/side-by-side`, Overlay to

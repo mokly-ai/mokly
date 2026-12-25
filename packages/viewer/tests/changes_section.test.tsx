@@ -4,9 +4,11 @@ import test from "node:test";
 import { EntryChangesSection } from "../src/shell/changes_section.js";
 import { ChangesStartProvider } from "../src/shell/changes_start.js";
 import { useCompareModes } from "../src/shell/compare_modes.js";
-import type { CanvasComparisonController } from "../src/shell/comparison_compared_frame.js";
 import { useShellRoot, type ShellElements } from "../src/shell/root_context.js";
-import type { ComparisonGenerations } from "../src/shell/use_comparison.js";
+import type {
+  ComparisonController,
+  ComparisonGenerations,
+} from "../src/shell/use_comparison.js";
 import type { WorkspaceComparison } from "../src/shell/workspace_comparison.js";
 
 import {
@@ -69,15 +71,13 @@ test("the Changes section holds the host's content, the modes, then the details,
 function setComparison(
   generations: ComparisonGenerations | undefined,
 ): WorkspaceComparison {
-  const controller: CanvasComparisonController = {
+  const controller: ComparisonController = {
     busy: false,
-    comparedFrame: undefined,
     ...(generations ? { generations } : {}),
     mode: "overlay",
     refresh: () => undefined,
     retry: () => undefined,
     selectMode: () => undefined,
-    setComparedFrame: () => undefined,
   };
   return {
     canvas: {
@@ -86,9 +86,7 @@ function setComparison(
       entryKind: "component",
       frames: [],
       plans: new Map(),
-      sideKey: undefined,
     },
-    compared: [],
     controller,
     outcomes: [],
   };

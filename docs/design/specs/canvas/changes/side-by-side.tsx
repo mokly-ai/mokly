@@ -7,7 +7,7 @@ import { canvasDesignMetadata } from "../parts/metadata.js";
 export const canvasChangesSideBySideScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Side by side compares one frame, which the frame chips choose: the version before beside the current version of Desktop · Light. The mode is chosen in the Changes section of Browse, whose chips, Scroll together, and Refresh follow the row of modes. On a phone, the two versions of Mobile · Light, or of Mobile · Dark in a Dark appearance, stand side by side, and the frame picker shows another frame's pair. Eight frames do not fit a readable zoom, so one pair takes the largest zoom that fits both versions.",
+    "Side by side shows every frame as a pair: the version before beside the current version, in the frame's row. The mode is chosen in the Changes section of Browse, whose Scroll together and Refresh follow the row of modes. The Frames filter chooses the frames, so a reader who hides Mobile or Dark sees the other pairs, which Fit then shows larger. On a phone, the two versions of Mobile · Light, or of Mobile · Dark in a Dark appearance, stand side by side, and the frame picker shows another frame's pair.",
   ...artboards({
     desktop: <WelcomeModeArtboard mode="side-by-side" viewport="desktop" />,
     mobile: <WelcomeModeArtboard mode="side-by-side" viewport="mobile" />,

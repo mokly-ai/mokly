@@ -3,8 +3,9 @@
  * frame's document through its adapter, as the one-frame stage does, and
  * `@mokly/ui/canvas-frame` draws the bare frame with its label and size tag.
  * The frame shows the view of its own scheme, whatever the appearance. A
- * component frame measures its document's content once after each load, and
- * its workspace then gives it the size that the content needs. The frame's
+ * component frame measures its document's content once after each load, or
+ * once the canvas shows the frame, and its workspace then gives it the size
+ * that the content needs. The frame's
  * document forwards its canvas input to the canvas that holds the frame.
  * While the frame's page takes no input, while the frame loads in any tab
  * or until its mount applies the Inspect state, the document takes no input
@@ -13,7 +14,7 @@
  * button that selects it.
  */
 
-import { useContext, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type ReactNode } from "react";
 
 import { CanvasFrame } from "@mokly/ui/canvas-frame";
 import { PreviewIframe } from "@mokly/ui/preview-frame";
@@ -57,16 +58,41 @@ function frameSources(
 /**
  * The listener that sizes a component frame: it measures each document once
  * its session is ready, and drops the size when the frame has loaded
- * another document by then.
+ * another document by then. A frame that the canvas leaves out has no layout
+ * to measure, so its document waits until the frame shows.
  */
-function sizeListener(
+function useSizeListener(
   key: string,
-  onSize: (key: string, size: CanvasFrameSize) => void,
-): FrameReadyListener {
-  return (mounted, signal) => {
-    void measuredFrameSize(mounted).then((size) => {
-      if (!signal.aborted) onSize(key, size);
+  away: boolean,
+  onSize: ((key: string, size: CanvasFrameSize) => void) | undefined,
+): FrameReadyListener | undefined {
+  const waiting = useRef<() => void>(undefined);
+  const latest = useRef({ away, onSize });
+  latest.current = { away, onSize };
+  useEffect(() => {
+    if (away) return undefined;
+    // A frame of another origin gets its layout with the next rendering
+    // updates, not with this commit.
+    let update = requestAnimationFrame(() => {
+      update = requestAnimationFrame(() => {
+        waiting.current?.();
+        waiting.current = undefined;
+      });
     });
+    return () => cancelAnimationFrame(update);
+  }, [away]);
+  if (!onSize) return undefined;
+  return (mounted, signal) => {
+    const measure = () => {
+      if (signal.aborted) return;
+      void measuredFrameSize(mounted).then((size) => {
+        if (signal.aborted) return;
+        if (latest.current.away) waiting.current = measure;
+        else latest.current.onSize?.(key, size);
+      });
+    };
+    waiting.current = latest.current.away ? measure : undefined;
+    if (!latest.current.away) measure();
   };
 }
 
@@ -94,17 +120,19 @@ export function CanvasLiveFrame({
   const input = useCanvasFrameInput(plan.key, plan.selected);
   const away = useFrameAway(plan);
   const { entry, scheme, viewport } = plan;
+  // A screen's frames keep the size of their viewport.
+  const onReady = useSizeListener(
+    plan.key,
+    away !== undefined,
+    plan.kind === "component" ? onSize : undefined,
+  );
   const frame = useViewFrame({
     away,
     entry,
     forwardScroll: input.forwardScroll,
     fragment,
     onCanvasInput: input.listener,
-    // A screen's frames keep the size of their viewport.
-    onReady:
-      plan.kind === "component" && onSize
-        ? sizeListener(plan.key, onSize)
-        : undefined,
+    onReady,
     preview: plan.preview,
     sources: hasDarkFragments ? frameSources(plan, fragment) : [],
     stage,

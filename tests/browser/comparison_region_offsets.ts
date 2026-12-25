@@ -36,11 +36,13 @@ export function regionOffsets(
   section: Locator,
   selector: string,
 ): Promise<Record<Side, Offset>> {
-  return section.evaluate((element, css) => {
+  return section.evaluateAll((figures, css) => {
     const read = (side: Side): Offset => {
-      const frame = element.querySelector<HTMLIFrameElement>(
-        `.mb-pane--${side} iframe`,
-      );
+      const frame = figures
+        .map((figure) =>
+          figure.querySelector<HTMLIFrameElement>(`.mb-pane--${side} iframe`),
+        )
+        .find((found) => found !== null);
       const region = frame?.contentDocument?.querySelector(css);
       if (!region) throw new Error(`No ${css} in the ${side} pane`);
       return { x: region.scrollLeft, y: region.scrollTop };

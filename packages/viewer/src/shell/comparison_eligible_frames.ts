@@ -87,6 +87,28 @@ function shownViews(
   return [...shown.values()];
 }
 
+/** The views of one row: a screen's own, or those of a variant set's row. */
+function rowViews(data: WorkspaceData, path: string): GeneratedComponentView[] {
+  return data.views.filter(
+    (view) => (view.variantPath ?? data.entry.path) === path,
+  );
+}
+
+/**
+ * The axes keys of a row's views whose usage holds a changed component that
+ * the row's own detail names.
+ */
+export function rowUsingChanged(
+  data: WorkspaceData,
+  details: HeldDetails,
+  path: string,
+): ReadonlySet<string> {
+  return viewsUsingComponents(
+    rowViews(data, path),
+    rowFacts(data, details, path)?.related ?? [],
+  );
+}
+
 /** Whether a shown view reads Unmodified while its usage holds one of `components`. */
 function affectedViewShown(
   views: readonly GeneratedComponentView[],
@@ -115,10 +137,7 @@ function rowDecision(
 ): { compares: boolean; historical: boolean } {
   const facts = rowFacts(data, details, path);
   if (!facts) return { compares: false, historical: false };
-  const views = shownViews(
-    data.views.filter((view) => (view.variantPath ?? data.entry.path) === path),
-    frames,
-  );
+  const views = shownViews(rowViews(data, path), frames);
   const states = Object.hasOwn(data.viewStates, path)
     ? data.viewStates[path]
     : undefined;

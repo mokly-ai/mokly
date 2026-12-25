@@ -33,7 +33,6 @@ import {
 } from "./comparison_canvas_parts.js";
 import {
   canvasCompareState,
-  shownComparedFrames,
   shownCompareMode,
 } from "./comparison_canvas_state.js";
 import {
@@ -71,6 +70,7 @@ const COVERED: CanvasComparison = {
   covered: true,
   fitKey: (live) => live,
   frames: (live) => live,
+  pairs: false,
 };
 
 /** A compared frame's versions from its row's presented documents. */
@@ -112,7 +112,6 @@ export function ComparisonCanvas({
   frames,
   plans,
   shown = true,
-  sideKey,
   standalone,
 }: {
   /** The live canvas of the workspace, or the state of an entry without one. */
@@ -126,8 +125,6 @@ export function ComparisonCanvas({
   plans: ReadonlyMap<string, ComparisonFramePlan>;
   /** Whether the canvas shows the compare mode, as it does by default. */
   shown?: boolean;
-  /** The frame that Side by side compares, by its key. */
-  sideKey: string | undefined;
   /** The section head of an entry without live frames, which the compare draws alone. */
   standalone?: StandaloneComparisonHead | undefined;
 }) {
@@ -136,14 +133,12 @@ export function ComparisonCanvas({
   const presented = comparison.presentation?.mode;
   const mode =
     presented === undefined ? undefined : shownCompareMode(presented, frames);
-  const drawn =
-    mode === undefined ? [] : shownComparedFrames(frames, mode, sideKey);
   const rows = useComparisonDocuments(
     active && presented !== undefined ? comparison.generations : undefined,
-    comparedRowDocuments(drawn),
+    comparedRowDocuments(mode === undefined ? [] : frames),
   );
   const state = canvasCompareState({
-    frames: drawn,
+    frames,
     generations: comparison.generations,
     mode,
     rows,
@@ -159,7 +154,7 @@ export function ComparisonCanvas({
   const input = useMemo<ComparisonSectionInput | undefined>(() => {
     if (!ready) return undefined;
     return {
-      frames: drawn.flatMap((frame) => {
+      frames: frames.flatMap((frame) => {
         const plan = plans.get(frame.key);
         if (!plan) return [];
         const cell = {
@@ -183,19 +178,17 @@ export function ComparisonCanvas({
         stage.current?.focus();
         comparison.retry(entry);
       },
-      sideKey,
       split,
       sync,
       wording,
     };
   }, [
     comparison.retry,
-    drawn,
+    frames,
     plans,
     ready,
     rows,
     setSplit,
-    sideKey,
     sizes,
     split,
     sync,
@@ -206,9 +199,9 @@ export function ComparisonCanvas({
     if (!input) return COVERED;
     return {
       covered: false,
-      fitKey: (live) =>
-        input.mode === "side" ? `${live}:side:${input.sideKey ?? ""}` : live,
+      fitKey: (live) => (input.mode === "side" ? `${live}:side` : live),
       frames: (live) => comparisonSectionFrames(input, live),
+      pairs: input.mode === "side",
     };
   }, [active, input]);
   // Every drawn row failed, so Try again requests every row again.

@@ -66,18 +66,21 @@ function linkedColumn(viewport: Viewport, label: string): string[] {
   return screenOutcomes(label, ["Light", "Dark"], [viewportName(viewport)]);
 }
 
+/** Meter's set on the wide canvas: both of its rows use the changed Tally. */
+const METER_ROWS = [
+  ...rowOutcomes("Meter", VARIANT),
+  ...rowOutcomes("default", VARIANT),
+];
+
 export const TALLY_AFFECTED: readonly Destination[] = [
   {
-    // The wide canvas compares the routed row's Light and Dark frames; the
+    // The wide canvas compares both rows of the set, Light and Dark; the
     // compact layout shows one frame at a time, the picked Light frame.
     comparison: "side",
     listed: false,
     path: paths.impactParent,
     shows: (layout) => ({
-      lines:
-        layout === "wide"
-          ? rowOutcomes("Meter", VARIANT)
-          : [`Meter · Light · ${VARIANT}`],
+      lines: layout === "wide" ? METER_ROWS : [`Meter · Light · ${VARIANT}`],
       status: "Unmodified",
     }),
     text: "Meter",
@@ -87,10 +90,7 @@ export const TALLY_AFFECTED: readonly Destination[] = [
     listed: false,
     path: paths.impactVariant,
     shows: (layout) => ({
-      lines:
-        layout === "wide"
-          ? rowOutcomes("default", VARIANT)
-          : [`default · Light · ${VARIANT}`],
+      lines: layout === "wide" ? METER_ROWS : [`default · Light · ${VARIANT}`],
       status: "Unmodified",
     }),
     text: "default",

@@ -59,7 +59,7 @@ test("1280px: copied comparisons read lazily and Refresh re-reads the same immut
     reads = 1,
   ) => {
     await openChanges(page);
-    const views = comparedViewports(1280, viewport, mode);
+    const views = comparedViewports(1280, viewport);
     await expect(comparisonFrames(page)).toHaveCount(views.length * 2);
     await expect(page.locator(`[data-diff-mode="${mode}"]`)).toHaveAttribute(
       "aria-pressed",

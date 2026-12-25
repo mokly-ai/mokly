@@ -75,30 +75,6 @@
   border-radius: 4px;
 }
 
-/* ---- Side by side on a variant set ----------------------------------- */
-
-/* The stage holds the pair of each frame that compares and shows the
-   compared frame's: the version before in the set's first column and the
-   current version in its second, whatever the frame's scheme. */
-.cv-frames[data-cv-kind="component"][data-cv-compare="side-by-side"]
-  .cv-frame[data-cv-side="before"] {
-  grid-column: 1;
-}
-
-.cv-frames[data-cv-kind="component"][data-cv-compare="side-by-side"]
-  .cv-frame[data-cv-side="after"] {
-  grid-column: 2;
-}
-
-.cv-frames[data-cv-chosen="default-light"]
-  .cv-frame:not([data-cv-frame="default-light"]),
-.cv-frames[data-cv-chosen="compact-light"]
-  .cv-frame:not([data-cv-frame="compact-light"]),
-.cv-frames[data-cv-chosen="expanded-light"]
-  .cv-frame:not([data-cv-frame="expanded-light"]) {
-  display: none;
-}
-
 /* ---- Props ----------------------------------------------------------- */
 
 /* Saved props that cannot be edited here: the notice, then Switch to

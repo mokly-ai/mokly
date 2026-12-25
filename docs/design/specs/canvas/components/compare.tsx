@@ -75,13 +75,12 @@ function DefaultCompare({
 }
 
 /**
- * Default on Browse in Side by side: its Light frame's version before
- * beside its current version, at the set's fitted zoom, where the pair fits
- * at full size. The stage holds every frame's pair, and the compact frame
- * picker picks another pair in place. Every frame of the set compares, so
- * the comparison details list the outcome of each on a desktop, and of the
- * compared pair's frame on a phone. A comparison draws no selection. On a
- * phone, the compared pair.
+ * Default on Browse in Side by side: every frame of the set as a pair, its
+ * version before beside its current version, at the zoom that fits them all.
+ * On a phone, Default · Light's pair, which the compact frame picker swaps in
+ * place. Every frame of the set compares, so the comparison details list the
+ * outcome of each on a desktop, and of the picked frame on a phone. A
+ * comparison draws no selection.
  */
 function DefaultSideBySide({ viewport }: { viewport: ArtboardViewport }) {
   const outcomes = frameOutcomes(
@@ -158,7 +157,7 @@ export const canvasExplorerCompareScreen = defineScreen({
       explorerState(
         "side-by-side",
         "Side by side",
-        "Side by side on the set: Default · Light's version before stands beside its current version, at the same frame size, and a chip names each frame of the set by its variant and scheme. On a phone, the frame picker picks the pair.",
+        "Side by side on the set: in each row, every frame's version before stands beside its current version, at the same frame size, Light's pair before Dark's. On a phone, the frame picker picks the pair.",
         (viewport) => <DefaultSideBySide viewport={viewport} />,
       ),
       explorerState(

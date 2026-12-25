@@ -72,7 +72,7 @@ test("Changes and screen browsing stay lazy until a diff is selected", async ({
     "true",
   );
   expect(requests.some((url) => url.includes("/snapshots/"))).toBe(true);
-  await showMode(page, "Side by side", 2);
+  await showMode(page, "Side by side", 4);
   await showMode(page, "Difference", 4);
   // Static Refresh reads the same immutable generation again.
   const sources = () =>
@@ -122,14 +122,14 @@ test("unchanged views omit comparisons while changed views retain all modes", as
     /^Current Desktop · Dark/u,
   ]);
   // Both viewports bring their frames into the compare, which the band
-  // lists, while Side by side still compares one frame.
+  // lists.
   await chooseViewport(page, "both");
   await openChanges(page);
   await expect(outcomeLines(page)).toHaveText([
     /^Desktop · Dark · /u,
     /^Mobile · Dark · /u,
   ]);
-  await expect(comparisonFrames(page)).toHaveCount(2);
+  await expect(comparisonFrames(page)).toHaveCount(4);
   await navRow(page, comparisonPaths.unchanged).click();
   await expect(page.locator("#mb-main h2").first()).toHaveText("Stable screen");
   await awaitRoutedDetail(page, comparisonPaths.unchanged);
@@ -140,7 +140,7 @@ test("unchanged views omit comparisons while changed views retain all modes", as
 test("snapshot panes keep marked links inert", async ({ page }) => {
   await page.goto(`/view/${comparisonPaths.changed}/`);
   await chooseViewport(page, "desktop");
-  await showMode(page, "Side by side", 2);
+  await showMode(page, "Side by side", 4);
   const iframe = paneFrame(comparisonSection(page, "desktop"), "before");
   const source = await iframe.getAttribute("data-mokly-preview-source");
   const before = page.url();

@@ -8,10 +8,7 @@ import {
 } from "../../parts/artboards.js";
 import { COMPARED_FRAMES, ScreenBrowse } from "../parts/browse_screen.js";
 import type { CatalogueView } from "../parts/catalogue.js";
-import {
-  COMPARISON_VIEW,
-  type CompareFrame,
-} from "../parts/changes_sketches.js";
+import { COMPARISON_VIEW } from "../parts/changes_sketches.js";
 import type { CanvasDestination } from "../parts/destinations.js";
 import { CANVAS_ENTRIES, type CanvasEntry } from "../parts/entries.js";
 import { VIEW_OUTCOMES, frameOutcomes } from "../parts/frame_outcomes.js";
@@ -20,6 +17,7 @@ import { DETAILS_VARIANTS } from "../parts/inspect_details.js";
 import type { InspectVariant } from "../parts/inspect_variants.js";
 import { WELCOME_VARIANTS } from "../parts/inspect_welcome.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
+import { useOpeningFrame } from "../parts/picked_frames.js";
 import { CanvasShell, type CanvasSheet } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
@@ -29,11 +27,7 @@ import {
   DIRECT_CHANGES,
   actionBranchAll,
 } from "./parts/branch.js";
-import {
-  ScreenSideChanges,
-  affectedDetails,
-  useAffectedFrame,
-} from "./parts/changes.js";
+import { ScreenSideChanges, affectedDetails } from "./parts/changes.js";
 import { EXPLORER_PAGES as E } from "./parts/destinations.js";
 import { directDetails, directFrames } from "./parts/direct.js";
 import { explorerState } from "./parts/metadata.js";
@@ -56,9 +50,8 @@ const SCREEN_VARIANTS = {
 } as const satisfies Record<AffectedScreen, readonly InspectVariant[]>;
 
 /**
- * A screen on Browse in Side by side, which compares the frame that the
- * artboard shows: Desktop · Light on a desktop, and on a phone the frame that
- * the phone opens on, where the stage shows the compared frame's pair. The
+ * A screen on Browse in Side by side, which shows every frame's pair on a
+ * desktop, and on a phone the pair of the frame that the phone opens on. The
  * Changes section below its head holds the compare modes and the comparison
  * details. A comparison cannot be highlighted.
  */
@@ -79,7 +72,8 @@ function SideBySideScreen({
   /** What the comparison details say. */
   details: ComponentProps<typeof ScreenSideChanges>["details"];
   entry: CanvasEntry;
-  frame: CompareFrame;
+  /** The frame that a phone picks. */
+  frame: string;
   frames: readonly CanvasFrameSpec[];
   /** The panel opens scrolled to the Changes section. */
   initial?: boolean | undefined;
@@ -100,7 +94,6 @@ function SideBySideScreen({
             <ScreenSideChanges
               design={design}
               details={details}
-              frame={frame}
               initial={initial}
             />
           }
@@ -134,7 +127,7 @@ function SideBySideScreen({
  * its Changes section compares it in Side by side, where only its Actions
  * differ. Each compared frame renders the Action, so its outcome reads that
  * the components that the screen uses changed. It has no change stepper. On a
- * phone, the compared frame's pair.
+ * phone, the picked frame's pair.
  */
 function Affected({
   screen,
@@ -144,7 +137,7 @@ function Affected({
   viewport: ArtboardViewport;
 }) {
   const design = AFFECTED_PAGES[screen];
-  const frame = useAffectedFrame(viewport);
+  const frame = useOpeningFrame(screenFramePicks());
   const outcomes = frameOutcomes(
     screenFramePicks(),
     VIEW_OUTCOMES.screenComponents,
@@ -173,7 +166,7 @@ function Affected({
  * details are open, and a phone shows the panel sheet open.
  */
 function DirectChange({ viewport }: { viewport: ArtboardViewport }) {
-  const frame = useAffectedFrame(viewport);
+  const frame = useOpeningFrame(screenFramePicks());
   const outcomes = frameOutcomes(
     screenFramePicks(),
     VIEW_OUTCOMES.screenChanged,
@@ -217,7 +210,7 @@ export const canvasExplorerAffectedScreen = defineScreen({
         ...explorerState(
           "direct",
           "Own prop change",
-          "Welcome on a branch where the Action changed and Welcome also changed the label that it gives its own Action, from Continue to View details. Welcome keeps its own Changes row beside the Action and its three saved variants, five in all, and the change stepper reads Change 1 of 5. Its Changes section compares Desktop · Light in Side by side. Its comparison details, drawn open, read its two reasons, name its Action instance in each view with the props Before and Current, and link the changed Action. On a phone, the panel sheet opens at the Changes section.",
+          "Welcome on a branch where the Action changed and Welcome also changed the label that it gives its own Action, from Continue to View details. Welcome keeps its own Changes row beside the Action and its three saved variants, five in all, and the change stepper reads Change 1 of 5. Its Changes section compares in Side by side. Its comparison details, drawn open, read its two reasons, name its Action instance in each view with the props Before and Current, and link the changed Action. On a phone, the panel sheet opens at the Changes section.",
           (viewport) => <DirectChange viewport={viewport} />,
         ),
       },

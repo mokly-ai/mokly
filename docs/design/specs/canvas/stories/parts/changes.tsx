@@ -3,14 +3,12 @@ import {
   EntryChanges,
   EntryModes,
   WorkspaceDetails,
-  setChips,
 } from "../../parts/changes.js";
 
 import { MENU_STORIES, storyMarked, type MenuStory } from "./branch.js";
 import { STORY_PAGES as S } from "./destinations.js";
-import { expandedFrames } from "./sketches.js";
 
-/** The frame of Expanded that its comparison compares on a desktop. */
+/** The frame of Expanded that a phone picks in its comparison. */
 export const EXPANDED_FRAME = "expanded-light";
 
 /** The comparison that Browse shows of the failed Expanded story. */
@@ -47,9 +45,8 @@ function storyReasons(story: MenuStory) {
  * set, whose changed Expanded row compares, so each page offers the compare
  * modes: also the unmodified Menu's own page, whose comparison details say
  * that nothing changed. The error document is Expanded's new content, so
- * that story reads as an ordinary changed variant. In Side by side, a chip
- * names each of Expanded's frames. No artboard shows Expanded · Dark's pair,
- * or another comparison, so that chip and the other modes are pictures.
+ * that story reads as an ordinary changed variant. No artboard shows another
+ * comparison, so the other modes are pictures.
  */
 export function StoryChanges({
   comparison,
@@ -73,13 +70,6 @@ export function StoryChanges({
                 ? {}
                 : { current }
           }
-          {...(comparison === undefined
-            ? {}
-            : {
-                frame: EXPANDED_FRAME,
-                frames: setChips(expandedFrames()),
-                frameDestination: S.storyFailedSide,
-              })}
         />
       }
       details={

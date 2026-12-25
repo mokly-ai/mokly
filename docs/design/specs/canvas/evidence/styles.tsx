@@ -5,10 +5,7 @@ import {
   type ArtboardViewport,
 } from "../../parts/artboards.js";
 import { COMPARED_FRAMES, ScreenBrowse } from "../parts/browse_screen.js";
-import {
-  COMPARISON_VIEW,
-  type CompareFrame,
-} from "../parts/changes_sketches.js";
+import { COMPARISON_VIEW } from "../parts/changes_sketches.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { VIEW_OUTCOMES, frameOutcomes } from "../parts/frame_outcomes.js";
 import { WELCOME_VARIANTS } from "../parts/inspect_welcome.js";
@@ -71,8 +68,8 @@ const STATES = {
  * Welcome, which a changed stylesheet keeps in Changes, on Browse: in Side by
  * side with the catalogue in the Changes filter, where Welcome is
  * the one change, or in Current with the catalogue in All. Side by side
- * compares Desktop · Light on a desktop and, on a phone, the frame that the
- * phone opens on. Its comparison details list the outcome of each compared
+ * shows every frame's pair on a desktop and, on a phone, the pair of the
+ * frame that the phone opens on. Its comparison details list the outcome of each compared
  * frame, a change in the styles that Welcome uses: all four frames on a
  * desktop, and on a phone the one frame that it shows. A comparison cannot
  * be highlighted; Current can. On a phone, the panel sheet is open at the
@@ -88,9 +85,7 @@ function Styles({
   const { design, facts, mode } = STATES[state];
   const entry = CANVAS_ENTRIES.welcome;
   const side = mode === "side-by-side";
-  const opening = useOpeningFrame(styledWelcomeFrames());
-  const frame: CompareFrame =
-    viewport === "desktop" ? "desktop-light" : opening;
+  const frame = useOpeningFrame(styledWelcomeFrames());
   const zoom = side ? FITS.sideBySide : FITS.welcome;
   const outcomes = side
     ? frameOutcomes(styledWelcomeFrames(), VIEW_OUTCOMES.screenStyles, {
@@ -110,7 +105,6 @@ function Styles({
             <StylesChanges
               design={design}
               facts={facts}
-              frame={side ? frame : undefined}
               mode={mode}
               outcomes={outcomes}
             />
@@ -153,7 +147,7 @@ function stylesState(
 export const canvasEvidenceStylesScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Welcome on a branch that changed two linked stylesheets: generated/styles.css, whose changed styles apply to Welcome, and generated/excluded.css, whose changed styles apply to neither Welcome nor Details. Changes lists Welcome alone, which compares Desktop · Light in Side by side. Its comparison details, drawn open in the Changes section of Browse, name the changed stylesheet once, with the styles that apply to Welcome under it, then list the other stylesheet as examined and excluded. On a phone, the panel sheet opens at the Changes section.",
+    "Welcome on a branch that changed two linked stylesheets: generated/styles.css, whose changed styles apply to Welcome, and generated/excluded.css, whose changed styles apply to neither Welcome nor Details. Changes lists Welcome alone, which compares in Side by side. Its comparison details, drawn open in the Changes section of Browse, name the changed stylesheet once, with the styles that apply to Welcome under it, then list the other stylesheet as examined and excluded. On a phone, the panel sheet opens at the Changes section.",
   ...artboardStates(
     {
       state: "matched",

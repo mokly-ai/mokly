@@ -1,13 +1,13 @@
 /**
  * The compared frames of the canvas, on the copied comparison output, Serve
- * and an embedded viewer. In Overlay, Difference and Swipe every shown frame
- * of a compared row compares its own view: its figure stacks both versions in
- * one shared viewport. A screen is one row, and on a component's variant set
- * every eligible row compares, so a component's kind and scheme can name a
- * frame in each of several rows. Side by side compares one frame, the first
- * shown frame, as a pair of figures, Before and Current, each with its own
- * viewport. A section is what holds one compared frame's versions, and every
- * reader of a version or a viewport takes a section.
+ * and an embedded viewer. In every mode each shown frame of a compared row
+ * compares its own view. In Overlay, Difference and Swipe its figure stacks
+ * both versions in one shared viewport, and in Side by side it is a pair of
+ * figures, Before and Current, each with its own viewport. A screen is one
+ * row, and on a component's variant set every eligible row compares, so a
+ * component's kind and scheme can name a frame in each of several rows. A
+ * section is the figure or the pair that holds one compared frame's versions,
+ * and every reader of a version or a viewport takes a section.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -80,16 +80,14 @@ export async function openComparison(
 /**
  * The versions of one compared frame, by the frame's kind and its own
  * scheme. In Overlay, Difference and Swipe it is the frame's figure, whose
- * one shared viewport stacks both versions. In Side by side it is the canvas
- * section that holds the frame's pair, a Before figure and a Current figure,
- * each with its own viewport; Side by side compares one frame, so only the
- * compared frame has a pair.
+ * one shared viewport stacks both versions. In Side by side it is the frame's
+ * pair, a Before figure and a Current figure, each with its own viewport.
  *
  * On a variant set where several rows compare, `row` names the frame's row
  * by its title, the start of the frame's label: the component's title for its
  * own example, such as `Card`, or a saved variant's title, such as `Featured`
  * for the frame `Featured · Light`. The frame's figure, or in Side by side its
- * Before figure, is then found by its accessible name. Without `row`, every
+ * pair, is then found by its accessible name. Without `row`, every
  * compared frame of the kind and the scheme matches.
  */
 export function comparisonSection(
@@ -103,14 +101,13 @@ export function comparisonSection(
   const stack = stage.locator(
     `figure${frame}:has([data-compare-mode]:not([data-compare-mode="side"]))`,
   );
-  const pair = stage.locator(
-    `[data-canvas-section]:has(figure${frame}[data-canvas-side="before"])`,
-  );
+  const pair = stage.locator(`figure${frame}[data-canvas-side]`);
   if (row === undefined) return stack.or(pair);
   const name = `${row} · ${SCHEME_NAMES[scheme]}`;
   return stack
     .and(namedFigures(stage, name))
-    .or(pair.filter({ has: namedFigures(page, `Before ${name}`) }));
+    .or(pair.and(namedFigures(stage, `Before ${name}`)))
+    .or(pair.and(namedFigures(stage, `Current ${name}`)));
 }
 
 /** The frame that shows one version of a section. */

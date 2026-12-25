@@ -1,13 +1,13 @@
 /**
  * What the canvas shows for the Changes section's compare modes, on the
  * copied comparison output, whose changed screen shows four frames. Side by
- * side names each frame in a chip and compares the chosen chip's frame. The
- * canvas shows the chosen mode only while Browse is the selected tab: Inspect
- * shows the current frames, and a return to Browse shows the mode again
- * without a new comparison request.
+ * side shows a Before and Current pair for each shown frame, which the Frames
+ * filter alone chooses. The canvas shows the chosen mode only while Browse is
+ * the selected tab: Inspect shows the current frames, and a return to Browse
+ * shows the mode again without a new comparison request.
  */
 
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import {
   comparisonDocumentRequests,
@@ -21,43 +21,79 @@ import {
   showMode,
 } from "./comparison_ui.js";
 import { openChanges, openPanelTab } from "./panel_actions.js";
-import { changesSection } from "./panel_parts.js";
+import { setFrames } from "./workspace_actions.js";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-/** The comparison document of one version of one frame, by its title. */
-function versionFrame(page: Page, title: string): Locator {
-  return page.getByTitle(title, { exact: true });
+/** Each shown frame's label, then its row and column by its place on the page. */
+function placedFrames(page: Page): Promise<string[]> {
+  return page
+    .locator("[data-mokly-stage] figure")
+    .filter({ visible: true })
+    .evaluateAll((figures) => {
+      const boxes = figures.map((figure) => figure.getBoundingClientRect());
+      const places = (of: (box: DOMRect) => number) =>
+        [...new Set(boxes.map((box) => Math.round(of(box))))].sort(
+          (first, second) => first - second,
+        );
+      const rows = places((box) => box.top);
+      const columns = places((box) => box.left);
+      return figures.map((figure, index) => {
+        const box = boxes[index]!;
+        const label = figure.querySelector("figcaption")!.textContent;
+        return `${label.replace(/\s*\d+ × \d+$/u, "")} @ ${rows.indexOf(Math.round(box.top))},${columns.indexOf(Math.round(box.left))}`;
+      });
+    });
 }
 
-test("Side by side names each shown frame in a chip, compares the first, and compares a chosen chip's frame", async ({
+test("Side by side shows a pair for each shown frame, and the Frames filter alone chooses the frames", async ({
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.changed}/`);
   await openChanges(page);
-  await modeButton(page, "Side by side").click();
-  const chips = changesSection(page).getByRole("group", {
-    name: "Compared frame",
-  });
-  await expect(chips).toMatchAriaSnapshot(`
-    - group "Compared frame":
-      - /children: equal
-      - button "Desktop · Light" [pressed]
-      - button "Mobile · Light"
-      - button "Desktop · Dark"
-      - button "Mobile · Dark"
-  `);
-  await expect(comparisonFrames(page)).toHaveCount(2);
-  await expect(versionFrame(page, "Before — desktop — light")).toBeVisible();
-  await expect(versionFrame(page, "Current — desktop — light")).toBeVisible();
+  await showMode(page, "Side by side", 8);
+  await expect
+    .poll(() => placedFrames(page))
+    .toEqual([
+      "Before Desktop · Light @ 0,0",
+      "Current Desktop · Light @ 0,1",
+      "Before Mobile · Light @ 0,2",
+      "Current Mobile · Light @ 0,3",
+      "Before Desktop · Dark @ 1,0",
+      "Current Desktop · Dark @ 1,1",
+      "Before Mobile · Dark @ 1,2",
+      "Current Mobile · Dark @ 1,3",
+    ]);
+  for (const frame of await comparisonFrames(page).all())
+    await expect(
+      frame
+        .contentFrame()
+        .getByRole("heading", { name: /^(?:Before|After) screen$/u }),
+    ).toBeVisible();
 
-  await chips.getByRole("button", { name: "Mobile · Dark" }).click();
-  await expect(
-    chips.getByRole("button", { name: "Mobile · Dark" }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await setFrames(page, { desktop: false, light: false });
   await expect(comparisonFrames(page)).toHaveCount(2);
-  await expect(versionFrame(page, "Before — mobile — dark")).toBeVisible();
-  await expect(versionFrame(page, "Current — mobile — dark")).toBeVisible();
+  await expect
+    .poll(() => placedFrames(page))
+    .toEqual(["Before Mobile · Dark @ 0,0", "Current Mobile · Dark @ 0,1"]);
+});
+
+test("a set that opens in Side by side gives a row that does not compare the size of its document", async ({
+  page,
+}) => {
+  const fresh = page
+    .locator("[data-mokly-stage] figure")
+    .filter({ hasText: /^Fresh · Light/u, visible: true });
+  const height = () =>
+    fresh
+      .locator("iframe")
+      .evaluate((frame: HTMLIFrameElement) => frame.offsetHeight);
+  await page.goto(`/view/${comparisonPaths.component}/`);
+  await expect.poll(height).toBeLessThan(400);
+  const current = await height();
+  await page.goto(`/view/${comparisonPaths.component}/?comparison=side`);
+  await expect(comparisonFrames(page)).not.toHaveCount(0);
+  await expect.poll(height).toBe(current);
 });
 
 test("Inspect shows the current frames while Overlay stays chosen, and a return to Browse shows Overlay without a new comparison request", async ({

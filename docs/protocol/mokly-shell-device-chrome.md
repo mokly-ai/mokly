@@ -1,6 +1,6 @@
 # Shell Canvas Frames And Compact Layout
 
-Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a route between the variants of a set in the compact layout, the shown frame still keeps the desktop size 1280 × 800, until the phone variant route item (`plans/follow-ups/phone-variant-route-keeps-desktop-size.md`) measures it. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them. With a long host tab label, the dock's controls spill past its end, so Fit can leave a narrow phone's screen, until the long dock label item (`plans/follow-ups/canvas-dock-long-host-label-overflows.md`) lets the label shrink.
+Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them. With a long host tab label, the dock's controls spill past its end, so Fit can leave a narrow phone's screen, until the long dock label item (`plans/follow-ups/canvas-dock-long-host-label-overflows.md`) lets the label shrink.
 
 ## Canvas Frames
 
@@ -50,7 +50,7 @@ side by side, at one zoom.
 - **Comparison** — in a comparison, each frame of a
   [compared row](./mokly-selected-comparisons.md) holds both versions as its
   compare mode draws them, and a frame whose row does not compare keeps its
-  current version. In Side by side, each of the compared frame's two versions
+  current version. In Side by side, each of a compared frame's two versions
   stands in its own frame, whose label starts with a `Before` or a `Current`
   tag. The [comparison panes](./mokly-comparison-panes.md) fix each mode. A
   screen's frame keeps its nominal size. A component's frame takes the larger
@@ -78,7 +78,8 @@ at **73.75rem (1180px)**:
 ### Compact Layout
 
 Below the layout breakpoint, the shell draws the compact layout, with one
-frame at a time:
+frame at a time, or with a variant set's whole set until a selection picks one
+of its frames:
 
 - The floating panels close. The catalogue and the right panel each open as a
   bottom sheet over the canvas, one at a time, with a grabber and a close

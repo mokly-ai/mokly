@@ -152,7 +152,7 @@ test("in a compare mode a click on a frame selects nothing, and the canvas draws
   await openPanelTab(page, "Inspect");
   await card.click();
   await expect(drawn).toHaveCount(1);
-  await showMode(page, "Side by side", 2);
+  await showMode(page, "Side by side", 8);
   await expect(drawn).toHaveCount(0);
   await openPanelTab(page, "Inspect");
   await page.keyboard.press("Escape");

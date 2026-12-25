@@ -2,7 +2,6 @@ import { mockLink } from "@mokly/mokly";
 
 import {
   CompareModes,
-  type CompareFrame,
   type CompareMode as PackageMode,
 } from "../../../../../packages/ui/src/compare-modes/compare-modes.js";
 
@@ -27,46 +26,19 @@ const MODES: Record<PackageMode, CompareMode> = {
 };
 
 /**
- * A screen's frames, which Side by side compares unless the caller gives a
- * variant set's, as the canvas labels them.
- */
-const SCREEN_FRAMES: readonly CompareFrame[] = [
-  { key: "desktop-light", kind: "desktop", label: "Desktop · Light" },
-  { key: "mobile-light", kind: "mobile", label: "Mobile · Light" },
-  { key: "desktop-dark", kind: "desktop", label: "Desktop · Dark" },
-  { key: "mobile-dark", kind: "mobile", label: "Mobile · Dark" },
-];
-
-/**
  * The shipped compare modes, drawn as a static depiction: one row of icons,
- * each named by its mode; in Side by side, the chips of the frames that it
- * can compare, a screen's four frames unless the caller gives a variant
- * set's; and in every mode other than Current, the Scroll together switch and
- * Refresh. A mode, and the compared frame's chip, link to the artboard that
- * shows them. A mode or a chip without an artboard is a picture of itself, as
- * Refresh is, and the switch is a native control.
+ * each named by its mode, and in every mode other than Current, the Scroll
+ * together switch and Refresh. A mode links to the artboard that shows it. A
+ * mode without an artboard is a picture of itself, as Refresh is, and the
+ * switch is a native control.
  */
 export function CompareModesView({
   destinations,
-  frame,
-  frameDestination,
-  frames,
   mode,
   scrollTogether,
 }: CompareModesProps) {
   return (
     <CompareModes
-      frame={frame}
-      frameHref={(key) =>
-        key === frame && frameDestination !== undefined
-          ? mockLink(frameDestination)
-          : undefined
-      }
-      frames={
-        frames === undefined
-          ? SCREEN_FRAMES
-          : frames.map(({ id, kind, label }) => ({ key: id, kind, label }))
-      }
       interactive={false}
       loaded={mode !== "current"}
       mode={PACKAGE_MODES[mode]}

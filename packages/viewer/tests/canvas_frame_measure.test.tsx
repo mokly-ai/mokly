@@ -75,6 +75,37 @@ test("a component frame measures its document once after each load and takes the
   }
 });
 
+test("a component frame that loads while the canvas leaves it out is measured once it shows", async (t) => {
+  registerDom(t);
+  const [plan] = canvasPlans("components/action");
+  assert.ok(plan);
+  const { adapter, calls } = fakeAdapter(async () => BUTTON);
+  const sizes: [string, CanvasFrameSize][] = [];
+  const frame = mountFrame(adapter, { ...plan, hidden: true }, sizes);
+  const updates = () =>
+    act(async () => {
+      for (let update = 0; update < 3; update += 1)
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      await flush();
+    });
+  try {
+    await updates();
+    assert.deepEqual(calls, { measures: 0, mounts: 1 });
+    frame.rerender({ ...plan, hidden: false });
+    await updates();
+    assert.deepEqual(calls, { measures: 1, mounts: 1 });
+    assert.deepEqual(sizes, [[plan.key, BUTTON_FRAME]]);
+    // Hiding and showing the same document measures nothing again.
+    frame.rerender({ ...plan, hidden: true });
+    await updates();
+    frame.rerender({ ...plan, hidden: false });
+    await updates();
+    assert.deepEqual(calls, { measures: 1, mounts: 1 });
+  } finally {
+    frame.unmount();
+  }
+});
+
 test("a component frame keeps the desktop size when its document has no measurement", async (t) => {
   registerDom(t);
   const [plan] = canvasPlans("components/action");
