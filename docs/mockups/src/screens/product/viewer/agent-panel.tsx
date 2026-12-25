@@ -55,6 +55,7 @@ export function AgentPanel({
   children,
   under,
   sheet = "open",
+  status,
 }: {
   viewport: Viewport;
   /** The tab row and the branch line of an agent branch. */
@@ -63,6 +64,8 @@ export function AgentPanel({
   under: UnderLog;
   /** Whether a phone's sheet is open on the tab or closed. */
   sheet?: "open" | "closed";
+  /** What a screen reader hears at this moment, such as "Working". */
+  status?: string | undefined;
 }) {
   return (
     <RightPanel
@@ -76,6 +79,7 @@ export function AgentPanel({
     >
       <AgentTab
         head={head}
+        status={status}
         foot={
           under.kind === "none" ? undefined : <UnderLogParts under={under} />
         }

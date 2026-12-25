@@ -65,6 +65,10 @@ export function variantInstance(
   };
 }
 
+/**
+ * Open the viewer and wait until every frame that it shows is ready, so a
+ * marker that a test then sets has no earlier `pending` state.
+ */
 export async function openMarkerViewer(
   page: Page,
   fixture: MarkerFixture,
@@ -90,6 +94,26 @@ export async function openMarkerViewer(
     (id) => Boolean(window.viewerHarness.get(id).ref.current),
     id,
   );
+  await expectShownFramesReady(page, id);
+}
+
+/**
+ * Wait until no shown frame loads, then expect each one to be ready: a frame
+ * that failed or that an earlier Mokly built never becomes ready.
+ */
+async function expectShownFramesReady(page: Page, id: string) {
+  const settled = await page.waitForFunction((id) => {
+    const frames = document.querySelectorAll<HTMLIFrameElement>(
+      `#${id} iframe[data-mokly-frame-state]`,
+    );
+    const states = new Set(
+      [...frames]
+        .filter((frame) => frame.checkVisibility())
+        .map((frame) => frame.dataset["moklyFrameState"]),
+    );
+    return states.size > 0 && !states.has("loading") && [...states];
+  }, id);
+  expect(await settled.jsonValue()).toEqual(["ready"]);
 }
 
 export async function setViewerMarkers(
