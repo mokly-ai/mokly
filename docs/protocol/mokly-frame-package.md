@@ -1,7 +1,5 @@
 # Frame Package
 
-Status: The shared clip rules still ignore clip margins and clip at overflow ancestors that do not clip the box in CSS, until the containing blocks item (`plans/follow-ups/frame-clip-edges-follow-containing-blocks.md`) follows the CSS model. They still miss three paint cases of CSS, such as a visible child of a hidden wrapper, until the paint rule item (`plans/follow-ups/frame-paint-rule-misses-css-cases.md`) applies them.
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 
 ## Package And Entries
@@ -54,9 +52,11 @@ runtime removes the drift between the adapters.
 Both built-in adapters measure boxes with one set of clipping rules.
 Viewport-fixed elements and their text escape ordinary overflow ancestors;
 clipping resumes at a fixed-position containing block (including transforms,
-perspective, filters, containment or relevant `will-change`). Inner scrollers
-still clip their own descendants. Ancestor visibility and opacity remain
-effective across a fixed-position escape. This follows the
+perspective, filters, containment or relevant `will-change`). Absolute elements
+and their text escape the overflow ancestors below their containing block in
+the same way, and clipping resumes at that block. Inner scrollers still clip
+their own descendants. Ancestor visibility and opacity remain effective across
+a fixed-position or an absolute escape. This follows the
 [CSS containing-block model](https://www.w3.org/TR/css-position-3/#def-cb).
 
 ## Release
