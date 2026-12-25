@@ -9,7 +9,7 @@ const confirmWindowMs = 30_000;
 /** How often it asks again while it waits. */
 const confirmIntervalMs = 2_000;
 
-/** How long before the limit the final read starts, so that it can answer. */
+/** The last part of the wait, in which the final read starts and can answer. */
 const finalReadMs = 1_000;
 
 function pause(ms: number): Promise<void> {
@@ -36,8 +36,8 @@ function before(
 /**
  * Read billing until a read reports Team or the bounded wait for Stripe's
  * webhook ends. Only the webhook writes the plan, so a reader who comes back
- * from Checkout can be ahead of it. The final read starts shortly before the
- * limit. The wait ends at its limit also while a read is pending, and that
+ * from Checkout can be ahead of it. The final read starts in the last second of
+ * the wait. The wait ends at its limit also while a read is pending, and that
  * read's late answer or failure is dropped. `accept` takes every other read.
  * Answers `true` once a read reports Team, `false` when the wait ends first,
  * and `undefined` when `live` answers `false` after a read or a pause. A
@@ -49,14 +49,16 @@ export async function readUntilTeam(
   live: () => boolean,
 ): Promise<boolean | undefined> {
   const deadline = Date.now() + confirmWindowMs;
+  const finalFrom = deadline - finalReadMs;
   for (;;) {
+    const started = Date.now();
     const value = await before(deadline, read());
     if (!live()) return undefined;
     if (value === ended) return false;
     accept(value);
     if (value.plan === "team") return true;
-    const beforeFinal = deadline - finalReadMs - Date.now();
-    if (beforeFinal <= 0) return false;
+    if (started >= finalFrom) return false;
+    const beforeFinal = Math.max(0, finalFrom - Date.now());
     await pause(Math.min(confirmIntervalMs, beforeFinal));
     if (!live()) return undefined;
     // A pause can run past the limit, for example while the computer sleeps.

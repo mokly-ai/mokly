@@ -208,15 +208,34 @@ test("the wait for Team answers false at thirty seconds while a read is pending"
   assert.deepEqual(answers, [false]);
 });
 
-for (const [plan, writtenAt, answer] of [
-  ["Team", 28_000, true],
-  ["Free", Infinity, false],
-] as const) {
-  test(`one final read finds ${plan} inside the thirty seconds`, async (t) => {
+for (const { name, readMs, writtenAt, lastReads, answer } of [
+  {
+    name: "after a pause finds Team",
+    readMs: 700,
+    writtenAt: 28_000,
+    lastReads: [27_000, 29_000],
+    answer: true,
+  },
+  {
+    name: "right after an earlier read finds Team",
+    readMs: 600,
+    writtenAt: 29_000,
+    lastReads: [28_600, 29_200],
+    answer: true,
+  },
+  {
+    name: "that answers Free ends the wait",
+    readMs: 700,
+    writtenAt: Infinity,
+    lastReads: [27_000, 29_000],
+    answer: false,
+  },
+]) {
+  test(`a final read ${name}`, async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
     const starts: number[] = [];
     const answers: (boolean | undefined)[] = [];
-    // Each read takes 700 ms and answers the plan of the time it started.
+    // Each read answers the plan of the time it started.
     void readUntilTeam(
       () => {
         const start = Date.now();
@@ -224,7 +243,7 @@ for (const [plan, writtenAt, answer] of [
         return new Promise((done) =>
           setTimeout(
             () => done(read(start < writtenAt ? "free" : "team")),
-            700,
+            readMs,
           ),
         );
       },
@@ -235,7 +254,7 @@ for (const [plan, writtenAt, answer] of [
       t.mock.timers.tick(100);
       await settle();
     }
-    assert.deepEqual(starts.slice(-2), [27_000, 29_000]);
+    assert.deepEqual(starts.slice(-2), lastReads);
     assert.deepEqual(answers, [answer]);
   });
 }
