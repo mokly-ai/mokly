@@ -202,7 +202,8 @@ actual-instance `implementation` reason does not alter own view states.
 
 `material` owns the catalogue, historical snapshot, props, instance, and slot digest preimages.
 `routes` owns Rust artifact routes and portable relative URL operations,
-including comparison generations, snapshot sides, and removed previews.
+including comparison generations, snapshot sides, and removed previews. Use
+`relative_url` for a link, and `relative_path` for a path that a message shows.
 
 `inference::infer` builds a closed schema from one list of
 [complete prop sets](../../docs/protocol/mokly-entry-props.md#one-model). A

@@ -39,12 +39,18 @@ pub fn encode(path: &str) -> String {
 }
 
 /// Relative URL from a file route to another file route in the same namespace.
-pub fn relative(source: &str, target: &str) -> String {
+pub fn relative_url(source: &str, target: &str) -> String {
+    encode(&relative_path(source, target))
+}
+
+/// Literal relative path from a file to another file in the same namespace, for
+/// text that is not a URL.
+pub fn relative_path(source: &str, target: &str) -> String {
     let mut from: Vec<_> = source.split('/').collect();
     from.pop();
     let to: Vec<_> = target.split('/').collect();
     let common = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
-    "../".repeat(from.len() - common) + &encode(&to[common..].join("/"))
+    "../".repeat(from.len() - common) + &to[common..].join("/")
 }
 
 /// Resolve a relative POSIX reference within a namespace, refusing an escape.
