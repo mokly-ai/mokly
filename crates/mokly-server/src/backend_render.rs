@@ -1,11 +1,10 @@
-//! Declared document renders and the newest render result of each document.
+//! Declared document renders and the settlement of each result.
 
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::cache::Artifact;
 use mokly_graph::error::GraphError;
-use mokly_model::build_state::BuildDiagnostic;
 use mokly_model::usage::CatalogueUsage;
 use mokly_static::frame_probe;
 
@@ -13,90 +12,7 @@ use crate::backend::GraphDocuments;
 use crate::diagnostics::FailureText;
 use crate::error::{InternalError, Result, ServerError};
 use crate::probe_completion::ProbeCompletions;
-
-/// The render state of one declared document in its generation.
-#[derive(Clone, Debug, PartialEq)]
-pub enum RenderState {
-    /// No render of the document has ended.
-    Pending,
-    /// The newest render of the document passed the checks for delivery.
-    Rendered,
-    /// The newest render or its delivery check failed, with the errors that
-    /// the command's reporter prints for it.
-    Failed(Arc<[BuildDiagnostic]>),
-}
-
-/// A route's render gate and settled record. Only [`Renders::settle`] writes the
-/// record, which stores usage and the newest result together. Readers can check
-/// the record while another render runs.
-#[derive(Default)]
-pub(crate) struct RenderSlot {
-    pub(crate) gate: Mutex<()>,
-    record: Mutex<Option<RenderRecord>>,
-}
-
-struct RenderRecord {
-    usage: SettledUsage,
-    failure: Option<Arc<[BuildDiagnostic]>>,
-}
-
-#[derive(Clone)]
-struct SettledUsage {
-    value: Arc<CatalogueUsage>,
-    source: UsageSource,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum UsageSource {
-    First,
-    ProbeRefusal,
-    ProbeRecovery,
-}
-
-impl RenderSlot {
-    pub(crate) fn lock(&self) -> MutexGuard<'_, ()> {
-        self.gate.lock().unwrap_or_else(|error| error.into_inner())
-    }
-
-    fn record(&self) -> MutexGuard<'_, Option<RenderRecord>> {
-        self.record
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-    }
-
-    pub(crate) fn has_usage(&self) -> bool {
-        self.record().is_some()
-    }
-
-    pub(crate) fn usage(&self) -> Option<CatalogueUsage> {
-        let _route = self.lock();
-        let usage = self.record().as_ref()?.usage.value.clone();
-        Some(usage.as_ref().clone())
-    }
-
-    pub(crate) fn probe_usage(&self) -> Option<Arc<CatalogueUsage>> {
-        let record = self.record();
-        let usage = &record.as_ref()?.usage;
-        (usage.source != UsageSource::First).then(|| usage.value.clone())
-    }
-
-    pub(crate) fn probe_refused(&self) -> bool {
-        self.record()
-            .as_ref()
-            .is_some_and(|record| record.usage.source == UsageSource::ProbeRefusal)
-    }
-
-    pub(crate) fn state(&self) -> RenderState {
-        match self.record().as_ref() {
-            None => RenderState::Pending,
-            Some(RenderRecord { failure: None, .. }) => RenderState::Rendered,
-            Some(RenderRecord {
-                failure: Some(diagnostics),
-                ..
-            }) => RenderState::Failed(diagnostics.clone()),
-        }
-    }
-}
+use crate::render_record::{RenderSlot, SettledUsage, UsageSource};
 
 /// Render settlement settings shared by the backend and its deferred misses.
 #[derive(Clone)]
@@ -104,7 +20,7 @@ pub(crate) struct Renders {
     /// Whether current documents must accept the hosted frame probe.
     pub(crate) hosted: bool,
     pub(crate) probes: Arc<ProbeCompletions>,
-    text: Arc<dyn FailureText>,
+    pub(crate) text: Arc<dyn FailureText>,
 }
 
 impl Renders {
@@ -118,7 +34,9 @@ impl Renders {
 
     /// Each caller holds the route gate from rendering through settlement and delivery.
     /// Settle writes the usage and the newest result before delivery starts.
-    /// A probe usage change also records a completion notice here.
+    /// A probe usage change also records a completion notice here. A generation that
+    /// shares the record reads the usage and a refusal. Every other failure stays in
+    /// the slot of the generation that rendered it.
     pub(crate) fn settle(
         &self,
         route: &str,
@@ -129,17 +47,26 @@ impl Renders {
             Ok(artifact) => self.check_artifact(route, artifact),
             Err(source) => Err(ServerError::Render { source }),
         };
-        let previous = slot.record().as_ref().map(|record| record.usage.clone());
-        let usage = self.settled_usage(previous.clone(), &result);
-        let probe_changed = usage.source != UsageSource::First
-            && previous.is_none_or(|old| !Arc::ptr_eq(&old.value, &usage.value));
-        let failure = result
-            .as_ref()
-            .err()
-            .map(|error| Arc::from(self.text.diagnostics(error)));
-        let store = || {
-            let _previous = slot.record().replace(RenderRecord { usage, failure });
+        let previous = slot.settled();
+        let mut failure = None;
+        let usage = match &result {
+            Ok(artifact) => self.settled_usage(previous.clone(), Some(artifact)),
+            Err(error) => {
+                let diagnostics = Arc::from(self.text.diagnostics(error));
+                if matches!(error, ServerError::FrameProbe { .. }) {
+                    SettledUsage {
+                        value: Arc::new(CatalogueUsage::Unavailable),
+                        source: UsageSource::ProbeRefusal(diagnostics),
+                    }
+                } else {
+                    failure = Some(diagnostics);
+                    self.settled_usage(previous.clone(), None)
+                }
+            }
         };
+        let probe_changed = usage.is_probe_verdict()
+            && previous.is_none_or(|old| !Arc::ptr_eq(&old.value, &usage.value));
+        let store = || slot.store(usage, failure);
         if probe_changed {
             self.probes.record(route, store);
         } else {
@@ -149,31 +76,21 @@ impl Renders {
     }
 
     /// The first render that ends fills usage. A later render keeps it, except for
-    /// a hosted probe verdict. A refusal writes unavailable usage. A pass after
-    /// a refusal writes the document's usage again.
+    /// a hosted probe verdict. A refusal writes unavailable usage in [`Self::settle`].
+    /// A pass after a refusal writes the document's usage again.
     fn settled_usage(
         &self,
         previous: Option<SettledUsage>,
-        result: &Result<Arc<Artifact>>,
+        artifact: Option<&Arc<Artifact>>,
     ) -> SettledUsage {
-        if matches!(result, Err(ServerError::FrameProbe { .. })) {
-            return SettledUsage {
-                value: Arc::new(CatalogueUsage::Unavailable),
-                source: UsageSource::ProbeRefusal,
-            };
-        }
         let source = match previous {
-            Some(old)
-                if self.hosted && old.source == UsageSource::ProbeRefusal && result.is_ok() =>
-            {
+            Some(old) if self.hosted && old.refused() && artifact.is_some() => {
                 UsageSource::ProbeRecovery
             }
             Some(old) => return old,
             None => UsageSource::First,
         };
-        let value = result
-            .as_ref()
-            .ok()
+        let value = artifact
             .and_then(|artifact| artifact.document.as_ref())
             .map_or(CatalogueUsage::Unavailable, |document| {
                 document.usage.clone()

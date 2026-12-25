@@ -27,7 +27,7 @@ fn rebuild_reprojects_when_a_reused_view_is_refused_during_projection() {
     let snapshot = Arc::get_mut(&mut origin).unwrap();
     snapshot.completed.insert(ROUTE.into(), Completion::Ready);
     Arc::make_mut(&mut snapshot.generation).documents = Arc::new(Unimock::new(
-        DocumentsMock::probe_refused
+        DocumentsMock::reused_usage_changed
             .each_call(matching!("home/index.mobile.html"))
             .answers_arc(Arc::new({
                 let refused = refused.clone();

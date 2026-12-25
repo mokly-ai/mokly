@@ -152,7 +152,7 @@ async fn queued_miss_releases_worker_and_usage_lock_then_skips_settled_foregroun
             "a queued miss releases its lookup worker"
         );
         let slot = &documents.slots["view"];
-        assert!(slot.gate.try_lock().is_ok());
+        assert!(slot.record.gate.try_lock().is_ok());
         assert!(!slot.has_usage());
         assert_eq!(entered.load(Ordering::SeqCst), 1);
         assert_eq!(released.load(Ordering::SeqCst), 0);
