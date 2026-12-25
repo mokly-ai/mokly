@@ -1,0 +1,74 @@
+# Extended Configurations
+
+These rules extend the
+[reuse rules](./mokly-sidecar-recipes.md#reuse-and-identity) of compiled
+recipes for a `tsconfig.json` or `jsconfig.json` with an `extends` chain. A
+base file is a file that an `extends` value can name.
+
+## Base Files
+
+The sidecar reads each relative and absolute `extends` value. For a package
+name, such as `expo/tsconfig.base`, it lists every base file that esbuild can
+select:
+
+- each `node_modules` level, from the real folder of the configuration that
+  names the package up to the filesystem root;
+- each `exports` target of the package for the requested subpath, under every
+  condition;
+- each path from the `tsconfig` field of the package manifest, and the
+  written path in the package, each as `tsconfig.json` in a folder of that
+  name, as the exact file, and with a `.json` suffix.
+
+The reuse evidence records each listed file, present or absent, each package
+manifest, and each link on their paths. When none of the listed files is
+present, esbuild reads no base for that value, and the evidence is still
+complete.
+
+The list can hold more than one present base file, and the sidecar does not
+tell which one esbuild selected. It then uses the `paths` and `baseUrl` of
+every possible chain, so a `full` request records the targets of each one.
+Decision: the list is a superset of the esbuild lookup. A difference between
+the two lookups then costs reuse and never gives an old module. An exact copy
+of the lookup was rejected, because one wrong rule in it gives complete
+evidence for the wrong base file.
+
+## Unreadable Chains
+
+The sidecar cannot read a chain that has one of these:
+
+- an `extends` value that is not a string, or a written form that the list does
+  not cover, such as an invalid package name;
+- a package name while a Yarn PnP file exists in a folder above the
+  configuration that names it, or above the configuration directory;
+- a package map that it cannot walk, a base file that it cannot parse, or a
+  cycle;
+- more than 16 possible results.
+
+A `full` compilation of such a chain has incomplete evidence. In a `serveEdit`
+compilation, no `paths` or `baseUrl` of the chain adds a live check, local or
+inherited, and the compilation keeps its marker. A file that then appears at
+an earlier target of such a mapping, or a changed base file, can keep the old
+module until another live input changes.
+Decision: an unreadable chain keeps the marker, because most of these
+compilations select the same modules at the next edit. Withholding the marker
+was rejected, because it removes the edit reuse of every PnP project with a
+package `extends`.
+
+## Serve Edit Checks
+
+A marked compilation also keeps the listed files, the package manifests, and
+their links in its private lookup files, for the chain of the configuration
+directory and for each chain that its mapped imports use. The sidecar reads
+the chain of the configuration directory before the compile. A change of one
+entry, such as a package upgrade that moves a link, ends the reuse. These
+entries move no render input key and are not watch inputs, so the change takes
+effect at the next bundle.
+
+With several possible chains, the
+[mapped folder checks](./mokly-sidecar-recipes.md#reuse-and-identity) apply to
+each one. The compilation carries no marker when one of them cannot place the
+selected module, or when the sidecar cannot record the entries.
+Decision: the base files are private lookup files, as the
+[package folder files](./mokly-sidecar-folder-reuse.md#private-folder-files)
+are. Metadata digests were rejected, because an upgrade of a configuration
+package would then move shared render input keys.

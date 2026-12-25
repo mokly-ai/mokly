@@ -5,13 +5,12 @@ import type { Metafile, Plugin } from "esbuild";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
-import { ConfigInputs } from "./config-inputs.js";
 import { FolderOrder } from "./folder-order.js";
 import type { ModulePaths } from "./module-paths.js";
 import { absoluteSpecifierPattern, substitution } from "./path-pattern.js";
 import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
-import { PhysicalInputs } from "./physical-inputs.js";
 import { resolutionRequest } from "./resolution-request.js";
+import { ServeEditConfigs } from "./serve-edit-configs.js";
 import { serveEditLookups } from "./serve-edit-lookups.js";
 
 /** Classify authored absolute imports without capturing mapped candidates on Serve edits. */
@@ -20,6 +19,7 @@ export class ServeEditImports {
   /** The recorded path of each lookup directory. */
   readonly listed = new Map<string, string>();
   private order: FolderOrder | undefined;
+  private readonly configs: ServeEditConfigs;
   readonly plugin: Plugin;
 
   constructor(
@@ -33,8 +33,9 @@ export class ServeEditImports {
       params.sourceRoot,
       params.configurationDirectory,
     );
-    let physical: PhysicalInputs | undefined;
-    let configs: ConfigInputs | undefined;
+    // The base files are read before the compile, so a later edit ends the reuse.
+    this.configs = new ServeEditConfigs(paths);
+    this.configs.scope(directory);
     this.plugin = {
       name: "mokly-serve-edit-imports",
       setup: (build) => {
@@ -48,12 +49,12 @@ export class ServeEditImports {
           );
           if (request.kind !== "lookup" || !path.isAbsolute(request.name))
             return;
-          physical ??= new PhysicalInputs();
-          configs ??= new ConfigInputs(physical, paths);
-          const config = configs.scope(request.directory);
+          const keys = this.configs
+            .scope(request.directory)
+            ?.flatMap((config) => config.pathKeys ?? []);
           this.reusable =
-            physical.complete &&
-            !config.pathKeys?.some(
+            keys !== undefined &&
+            !keys.some(
               (pattern) =>
                 pattern.includes("${configDir}") ||
                 substitution(pattern, request.name) !== undefined,
@@ -66,12 +67,14 @@ export class ServeEditImports {
   record(metafile: Metafile, paths: ModulePaths): ReuseEvidence | undefined {
     if (!this.reusable) return undefined;
     this.order = new FolderOrder(paths);
-    return serveEditLookups(
+    const evidence = serveEditLookups(
       metafile,
       paths,
       path.resolve(this.params.sourceRoot, this.params.configurationDirectory),
       this.order,
+      this.configs,
     );
+    return evidence && this.configs.marked(evidence);
   }
 
   /**

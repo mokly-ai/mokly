@@ -1,0 +1,134 @@
+import path from "node:path";
+
+import type { PackageJson } from "./package-json.js";
+import { ancestorNodeModules } from "./package-lookup.js";
+import { packageMapTargets, packageTarget } from "./package-map.js";
+import type { PhysicalInputs } from "./physical-inputs.js";
+import { pnpFiles } from "./pnp-files.js";
+import { packageName } from "./specifier.js";
+
+/** A file that an `extends` value can select. esbuild always selects a present file of a certain form. */
+export interface ExtendsCandidate {
+  file: string;
+  certain: boolean;
+}
+
+/**
+ * List every file that esbuild can read for an `extends` value of a
+ * configuration in `directory`, or throw for a value that this list cannot
+ * cover. A package name gives each `node_modules` level, each `exports` target
+ * under each condition, each `tsconfig` field, and each written file name.
+ */
+export function* extendsCandidates(
+  extension: string,
+  directory: string,
+  manifest: (file: string) => PackageJson | undefined,
+): Generator<ExtendsCandidate> {
+  if (namesPath(extension)) {
+    const written = /^\.\.?$/.test(extension)
+      ? extension + "/tsconfig.json"
+      : extension;
+    const file = located(directory, written);
+    yield { file, certain: true };
+    if (!file.endsWith(".json")) yield { file: file + ".json", certain: true };
+    return;
+  }
+  const name = packageName(extension);
+  if (!/^(?:@[^/]*\/[^/]|[^@/.])/.test(name) || /[\\%]/.test(extension))
+    throw new Error("unsupported configuration extends");
+  for (const root of ancestorNodeModules(directory)) {
+    const pkg = path.join(root, name);
+    const json = manifest(path.join(pkg, "package.json"));
+    for (const value of json?.values("exports") ?? [])
+      for (const { target } of packageMapTargets(
+        value,
+        "." + extension.slice(name.length),
+      ))
+        yield { file: packageTarget(pkg, target), certain: false };
+    const fields = (json?.values("tsconfig") ?? [])
+      .filter((field) => typeof field === "string" && field !== "")
+      .map((field) => located(pkg, String(field)));
+    const written = path.join(root, extension);
+    for (const base of [written, ...fields]) {
+      const certain = fields.length
+        ? fields.length === 1 && base === fields[0]
+        : true;
+      yield { file: path.join(base, "tsconfig.json"), certain };
+      yield { file: base, certain };
+      yield { file: base + ".json", certain };
+    }
+  }
+}
+
+function namesPath(extension: string): boolean {
+  return path.isAbsolute(extension) || /^\.\.?(?:\/|$)/.test(extension);
+}
+
+/** Node and esbuild read a Windows path without a drive, and a last slash, in different ways. */
+function located(directory: string, value: string): string {
+  if (
+    path.isAbsolute(value) &&
+    (/[\\/]$/.test(value) || (path.sep === "\\" && /^[\\/]/.test(value)))
+  )
+    throw new Error("unsupported configuration extends");
+  return path.resolve(directory, value);
+}
+
+/** Find the present base files of `extends` values, and record what can change them. */
+export class ExtendsBases {
+  /** Each file whose content or absence can change a base file. */
+  readonly files = new Set<string>();
+
+  constructor(
+    private readonly inputs: PhysicalInputs,
+    private readonly configurationDirectory: string,
+  ) {}
+
+  /** Each present base file, and `undefined` when esbuild can find none. */
+  read(extension: string, directory: string): Array<string | undefined> {
+    if (!namesPath(extension)) this.withoutPnp(directory);
+    const present = new Set<string | undefined>();
+    const directories = new Set<string>();
+    const parents = new Set<string>();
+    let found = false;
+    const regular = (file: string): boolean => {
+      if (this.inputs.canonicalDirectory(file) !== undefined) {
+        this.inputs.directory(file);
+        directories.add(file);
+        return false;
+      }
+      this.files.add(file);
+      const value = this.inputs.file(file);
+      if (!this.inputs.complete)
+        throw new Error("configuration extends evidence limit");
+      if (value?.kind !== "file") return false;
+      this.inputs.file(file, true);
+      parents.add(path.dirname(file));
+      return true;
+    };
+    for (const { file, certain } of extendsCandidates(
+      extension,
+      directory,
+      (file) => (regular(file) ? this.inputs.packageJson(file) : undefined),
+    ))
+      if (regular(file)) {
+        present.add(file);
+        found ||= certain;
+      }
+    // A folder can become a file. A file that it holds shows this change.
+    for (const folder of directories)
+      if (!parents.has(folder)) this.files.add(folder);
+    if (!found) present.add(undefined);
+    return [...present];
+  }
+
+  /** A PnP registry replaces the folder lookup, so its packages stay unlisted. */
+  private withoutPnp(directory: string): void {
+    for (const start of [directory, this.configurationDirectory])
+      for (const { file, present } of pnpFiles(start)) {
+        if (present) throw new Error("unsupported configuration extends");
+        this.files.add(file);
+        this.inputs.file(file);
+      }
+  }
+}

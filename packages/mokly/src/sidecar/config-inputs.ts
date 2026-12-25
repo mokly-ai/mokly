@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import { ExtendsBases } from "./config-extends.js";
 import { jsonObject } from "./config-json.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
@@ -22,12 +23,13 @@ export function configPath(value: string, directory: string): string {
 /** Capture nearest configurations and every supported extends target before resolution. */
 export class ConfigInputs {
   readable = true;
-  private readonly scopes = new Map<string, PathSettings>();
+  readonly bases: ExtendsBases;
+  private readonly scopes = new Map<string, PathSettings[] | undefined>();
   private readonly manifests = new Set<string>();
   private readonly candidates = new Set<string>();
   private readonly configs = new ConfigChain(
     {
-      regular: (file) => this.inputs.file(file, true)?.kind === "file",
+      bases: (extension, directory) => this.bases.read(extension, directory),
       read: (file, inherited) => {
         const json = this.inputs.json(
           file,
@@ -46,22 +48,32 @@ export class ConfigInputs {
     private readonly inputs: PhysicalInputs,
     private readonly paths: ModulePaths,
     private readonly strict = true,
-  ) {}
+  ) {
+    this.bases = new ExtendsBases(inputs, paths.configurationDirectory);
+  }
 
-  scope(directory: string): PathSettings {
-    if (!this.inputs.complete) return {};
-    let result = this.scopes.get(directory);
-    if (!result) {
+  /** Every mapping that esbuild can use for imports of a folder. */
+  scope(directory: string): PathSettings[] {
+    return this.settings(directory) ?? [{}];
+  }
+
+  /** The mappings of a folder, or nothing for a chain that Mokly cannot read. */
+  settings(directory: string): PathSettings[] | undefined {
+    if (!this.inputs.complete) return undefined;
+    if (!this.scopes.has(directory)) {
+      let result: PathSettings[] | undefined;
       try {
         result = this.configuration(directory);
       } catch {
+        // The flags below keep the safe fallback.
+      }
+      if (!result) {
         this.readable = false;
         if (this.strict) this.inputs.complete = false;
-        result = {};
       }
       this.scopes.set(directory, result);
     }
-    return result;
+    return this.scopes.get(directory);
   }
 
   manifest(directory: string): void {
@@ -82,15 +94,14 @@ export class ConfigInputs {
     );
   }
 
-  private configuration(directory: string): PathSettings {
+  private configuration(directory: string): PathSettings[] | undefined {
     this.candidateInputs(directory);
-    if (directory.split(path.sep).includes("node_modules")) return {};
+    if (directory.split(path.sep).includes("node_modules")) return [{}];
     for (const name of ["tsconfig.json", "jsconfig.json"]) {
       const file = path.join(directory, name);
       const value = this.inputs.file(file, name === "jsconfig.json");
       if (value?.kind === "file") {
-        const settings = this.configs.read(file);
-        return {
+        return this.configs.read(file).map((settings) => ({
           ...settings,
           ...(settings.baseUrl === undefined
             ? {}
@@ -110,11 +121,11 @@ export class ConfigInputs {
                 },
               }
             : {}),
-        };
+        }));
       }
     }
     const parent = path.dirname(directory);
-    return parent === directory ? {} : this.scope(parent);
+    return parent === directory ? [{}] : this.settings(parent);
   }
 
   private candidateInputs(directory: string): void {
@@ -135,17 +146,21 @@ export class ConfigInputs {
   }
 }
 
+/** One chain can have several results when a package lookup has several present bases. */
+const VARIANT_LIMIT = 16;
+
 interface ConfigFiles {
-  regular(file: string): boolean;
+  /** Each base file that an `extends` value can select, or `undefined` for none. */
+  bases(extension: string, directory: string): Array<string | undefined>;
   read(
     file: string,
     inherited: boolean,
   ): { json: Record<string, unknown>; directory: string };
 }
 
-/** Merge the requested options in the order and scope of a tsconfig chain. */
+/** Merge the requested options in the order and scope of a tsconfig chain, for each possible base. */
 export class ConfigChain<T extends object> {
-  private readonly configs = new Map<string, Partial<T>>();
+  private readonly configs = new Map<string, Partial<T>[]>();
 
   constructor(
     private readonly files: ConfigFiles,
@@ -156,7 +171,7 @@ export class ConfigChain<T extends object> {
     private readonly unreadableOptions?: Partial<T>,
   ) {}
 
-  read(file: string, chain: string[] = []): Partial<T> {
+  read(file: string, chain: string[] = []): Partial<T>[] {
     if (chain.includes(file) || chain.length >= 32)
       throw new Error("configuration extends cycle or limit");
     let result = this.configs.get(file);
@@ -167,9 +182,9 @@ export class ConfigChain<T extends object> {
     return result;
   }
 
-  private readConfig(file: string, chain: string[]): Partial<T> {
+  private readConfig(file: string, chain: string[]): Partial<T>[] {
     const { json, directory } = this.files.read(file, chain.length > 1);
-    let settings: Partial<T> = {};
+    let variants: Partial<T>[] = [{}];
     const extensions =
       json.extends === undefined
         ? []
@@ -177,36 +192,49 @@ export class ConfigChain<T extends object> {
           ? json.extends
           : [json.extends];
     for (const extension of extensions) {
-      settings = {
-        ...settings,
-        ...this.inherited(extension, directory, chain),
-      };
+      const inherited = this.inherited(extension, directory, chain);
+      variants = distinct(
+        variants.flatMap((settings) =>
+          inherited.map((base) => ({ ...settings, ...base })),
+        ),
+      );
     }
-    if (json.compilerOptions === undefined) return settings;
+    if (json.compilerOptions === undefined) return variants;
     if (!jsonObject(json.compilerOptions))
       throw new Error("unsupported compiler options");
-    return { ...settings, ...this.options(json.compilerOptions, directory) };
+    const options = this.options(json.compilerOptions, directory);
+    return distinct(variants.map((settings) => ({ ...settings, ...options })));
   }
 
   private inherited(
     extension: unknown,
     directory: string,
     chain: string[],
-  ): Partial<T> {
+  ): Partial<T>[] {
     try {
-      if (typeof extension !== "string" || !extension.startsWith("."))
+      if (typeof extension !== "string")
         throw new Error("unsupported configuration extends");
-      const candidate = path.resolve(directory, extension);
-      const target = this.files.regular(candidate)
-        ? candidate
-        : candidate + ".json";
-      this.files.regular(target);
-      return this.read(target, chain);
+      return distinct(
+        this.files
+          .bases(extension, directory)
+          .flatMap((file) =>
+            file === undefined ? [{}] : this.read(file, chain),
+          ),
+      );
     } catch (error) {
-      if (this.unreadableOptions !== undefined) return this.unreadableOptions;
+      if (this.unreadableOptions !== undefined) return [this.unreadableOptions];
       throw error;
     }
   }
+}
+
+function distinct<T extends object>(variants: T[]): T[] {
+  const values = new Map(
+    variants.map((settings) => [JSON.stringify(settings), settings]),
+  );
+  if (values.size > VARIANT_LIMIT)
+    throw new Error("configuration extends variant limit");
+  return [...values.values()];
 }
 
 function pathSettings(
