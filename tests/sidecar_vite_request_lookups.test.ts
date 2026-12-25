@@ -101,6 +101,31 @@ testViteVersions(
 );
 
 testViteVersions(
+  "a kept module keeps each lookup of its plugins",
+  async (context, vite) => {
+    const fixture = await lookupFixture(context, vite);
+    await fixture.write(
+      "vite.config.ts",
+      `export default { plugins: [{ name: "container", async transform(_code, id) {
+        if (!id.endsWith("kept.ts")) return;
+        await this.environment.pluginContainer.resolveId("script", id);
+        return "export const kept = 1;";
+      } }] };`,
+    );
+    await fixture.installed("src", "script", "teal");
+    await fixture.write("src/kept.ts", "export const kept = 0;");
+    const imports = 'import { kept } from "./kept";';
+    await fixture.write(page, reviewPage("kept", imports));
+    const first = inputs(await fixture.compile());
+    const names = Object.keys(first.metadataInputs ?? {});
+    assert.ok(names.some((name) => name.endsWith("/script/package.json")));
+    await fixture.write(page, reviewPage("kept + 1", imports));
+    assert.deepEqual(inputs(await fixture.compile()), first);
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+testViteVersions(
   "a new file in a reported lookup directory changes the stylesheet",
   async (context, vite) => {
     const fixture = await lookupFixture(context, vite);

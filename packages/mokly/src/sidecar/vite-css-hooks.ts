@@ -85,7 +85,6 @@ export function configureViteCss(
           importer,
           (target, from) => original(target, from, aliasOnly, ssr),
           (target, from) => packages(target, from, aliasOnly, ssr),
-          options.tryIndex ?? true,
         ),
       );
       if (resolved) await current.read(resolved, importer);

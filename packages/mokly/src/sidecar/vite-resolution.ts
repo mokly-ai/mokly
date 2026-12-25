@@ -18,7 +18,6 @@ import {
   viteKeepsResult,
   viteMissingImport,
 } from "./vite-lookup-paths.js";
-import type { ViteLookupImporters } from "./vite-lookup-paths.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import { viteContainerResolver } from "./vite-resolve-dispatch.js";
@@ -151,8 +150,9 @@ export class ViteLookup {
     return null;
   }
 
-  importers(source: string, importer?: string): ViteLookupImporters {
-    return viteLookupImporters(this.paths, this.directory, source, importer);
+  importers(source: string, importer?: string, probe?: boolean) {
+    const { paths, directory } = this;
+    return viteLookupImporters(paths, directory, source, importer, probe);
   }
 
   async aliased(source: string, importer?: string): Promise<string> {

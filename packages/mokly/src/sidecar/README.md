@@ -1120,13 +1120,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   delegates. Resolve reports belong to the original importer. It retains each module's reports and
   load edges while Vite reuses its transform. JavaScript fetches and inline
   stylesheet transforms collect reports from the module and its nested loads.
-  They keep reports for files that the module also imports. The same hooks keep
-  the lookups of `this.resolve`, through which Vite resolves the imports of a
-  module, with that module. `transformLookups` gives the record of the running
-  transform to a stylesheet value. A later request that reuses the transform
-  takes these lookups from `lookups`, so it reports them without a new lookup.
-  Reports outside
-  the selected roots or for existing non-file paths emit a diagnostic.
+  They keep reports for files that the module also imports. `keepLookups` gives
+  the lookups of every load and transform hook of a module to the record of
+  that module, whatever method of Vite starts them. `transformLookups` gives
+  the record of the running transform to a stylesheet value. A later request
+  that reuses the transform takes these lookups from `lookups`, so it reports
+  them without a new lookup. Reports outside the selected roots or for existing
+  non-file paths emit a diagnostic.
 - [`vite-inputs.ts`](./vite-inputs.ts) records consumed bytes, rejects inconsistent
   reads, and verifies the files again after compilation. [`vite-metadata.ts`](./vite-metadata.ts)
   builds digests for setup files, plugin inputs, React manifests, the preview
@@ -1372,9 +1372,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `recordVitePath` records the directories where a new file can win over the
   selected file, and `ViteLookup` uses it for the path imports of JavaScript.
   A package import also records the manifest candidate of the package in each
-  nearer `node_modules` directory that Vite searches. `viteProbe` leaves out a
-  place that a link puts outside the allowed roots, because the metadata check
-  rejects such an input.
+  nearer `node_modules` directory that Vite searches, up to the package that
+  Vite chose. `viteProbe` leaves out a place that a link puts outside the
+  allowed roots or that cannot be read, so such a place fails no request.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
   class map and the inline CSS. A late `@import` that Vite drops is a failure.

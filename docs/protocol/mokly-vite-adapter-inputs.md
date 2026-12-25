@@ -112,16 +112,17 @@ through the names of its files. It is each directory where a new file can win
 the lookup:
 
 - for a path that names no file exactly, such as `@/base` or a folder with an
-  index file, the directory that holds the path. When the file is not next to
-  it and the lookup tries index files, the directory at the path counts too;
+  index file, the directory that holds the path, and the directory at the path
+  when the file is not next to it;
 - for a stylesheet import of a package, the same directories of the local path
   that wins over the package. The `package.json` of the package in each nearer
   `node_modules` directory that Vite searches is also an input, present or
-  absent.
+  absent. A package root counts only when the lookup gets to it.
 
-A place that a link puts outside the allowed roots is not a lookup input. A
-package that a plugin loads during a request counts as a lookup of the setup,
-because the plugin can keep the package for later requests.
+A place that a link puts outside the allowed roots, or that cannot be read, is
+not a lookup input and fails no request. A package that a plugin loads during a
+request counts as a lookup of the setup, because the plugin can keep the
+package for later requests.
 
 Decision: each request keeps its own lookup inputs. Rejected: one list for all
 requests of a setup, because an input of one request then renders the results

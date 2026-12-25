@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { Environment, Plugin, Rollup } from "vite";
+import type { DevEnvironment, Environment, Plugin, Rollup } from "vite";
 
 import { fileDigest, missingFile } from "./file-digests.js";
 import { LookupRecord, recordLookups } from "./resolution-lookups.js";
@@ -41,6 +41,13 @@ export class VitePluginReports {
     return {
       name: "mokly-resolve-reports",
       enforce: "pre",
+      configureServer: {
+        order: "pre",
+        handler: ({ environments }) => {
+          for (const environment of Object.values(environments))
+            this.keepLookups(environment);
+        },
+      },
       resolveId: {
         order: "pre",
         handler(_source, importer, options) {
@@ -60,23 +67,40 @@ export class VitePluginReports {
         order: "pre",
         handler(id) {
           const reports = reportsFor(this.environment, id);
-          const load = hookReports();
-          reports.pendingLoad = load;
-          track(this, current(), id, load);
-          keepLookups(this, load.lookups);
+          track(this, current(), id, reports.pendingLoad ?? reports.load);
         },
       },
       transform: {
         order: "pre",
         handler(_code, id) {
           const reports = reportsFor(this.environment, id);
-          reports.load = reports.pendingLoad ?? hookReports();
-          delete reports.pendingLoad;
-          reports.transform = hookReports();
           track(this, current(), id, reports.transform, reports.load.files);
-          keepLookups(this, reports.transform.lookups);
         },
       },
+    };
+  }
+
+  /**
+   * Give the lookups of every load and transform hook of a module to the
+   * record of that module, whatever method starts the lookup.
+   */
+  private keepLookups(environment: DevEnvironment): void {
+    const container = environment.pluginContainer;
+    const load = container.load.bind(container);
+    const transform = container.transform.bind(container);
+    container.load = (id) => {
+      const pending = hookReports();
+      this.module(environment, id).pendingLoad = pending;
+      return recordLookups(pending.lookups, () => load(id));
+    };
+    container.transform = (code, id, options) => {
+      const reports = this.module(environment, id);
+      reports.load = reports.pendingLoad ?? hookReports();
+      delete reports.pendingLoad;
+      reports.transform = hookReports();
+      return recordLookups(reports.transform.lookups, () =>
+        transform(code, id, options),
+      );
     };
   }
 
@@ -190,15 +214,6 @@ export class VitePluginReports {
       return loaded;
     };
   }
-}
-
-/** Keep the lookups of a hook with its module. Vite resolves imports in a hook. */
-function keepLookups(
-  context: Rollup.PluginContext,
-  lookups: LookupRecord,
-): void {
-  const resolve = context.resolve.bind(context);
-  context.resolve = (...args) => recordLookups(lookups, () => resolve(...args));
 }
 
 function reportFile(input: ViteInputs, file: string): string | undefined {
