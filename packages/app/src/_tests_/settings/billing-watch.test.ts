@@ -192,32 +192,53 @@ test("the wait after Checkout ends after thirty seconds while a read is pending"
   });
 });
 
-test("the wait for Team answers false at thirty seconds, in a read or a pause", async (t) => {
+test("the wait for Team answers false at thirty seconds while a read is pending", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
-  const answers: Record<string, boolean | undefined> = {};
-  const slow = Promise.withResolvers<Billing>();
-  const waits = {
-    read: () => new Promise<Billing>(() => undefined),
-    pause: () => slow.promise,
-  };
-  for (const [name, readPlan] of Object.entries(waits)) {
+  const answers: (boolean | undefined)[] = [];
+  void readUntilTeam(
+    () => new Promise<Billing>(() => undefined),
+    () => undefined,
+    () => true,
+  ).then((answer) => void answers.push(answer));
+  t.mock.timers.tick(29_999);
+  await settle();
+  assert.deepEqual(answers, []);
+  t.mock.timers.tick(1);
+  await settle();
+  assert.deepEqual(answers, [false]);
+});
+
+for (const [plan, writtenAt, answer] of [
+  ["Team", 28_000, true],
+  ["Free", Infinity, false],
+] as const) {
+  test(`one final read finds ${plan} inside the thirty seconds`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+    const starts: number[] = [];
+    const answers: (boolean | undefined)[] = [];
+    // Each read takes 700 ms and answers the plan of the time it started.
     void readUntilTeam(
-      readPlan,
+      () => {
+        const start = Date.now();
+        starts.push(start);
+        return new Promise((done) =>
+          setTimeout(
+            () => done(read(start < writtenAt ? "free" : "team")),
+            700,
+          ),
+        );
+      },
       () => undefined,
       () => true,
-    ).then((answer) => {
-      answers[name] = answer;
-    });
-  }
-  t.mock.timers.tick(29_000);
-  slow.resolve(read("free"));
-  await settle();
-  assert.deepEqual(answers, {});
-
-  t.mock.timers.tick(1_000);
-  await settle();
-  assert.deepEqual(answers, { read: false, pause: false });
-});
+    ).then((value) => void answers.push(value));
+    for (let passed = 0; passed < 30_000; passed += 100) {
+      t.mock.timers.tick(100);
+      await settle();
+    }
+    assert.deepEqual(starts.slice(-2), [27_000, 29_000]);
+    assert.deepEqual(answers, [answer]);
+  });
+}
 
 test("a pause that runs past the thirty seconds starts no read", async (t) => {
   const subject = pane(t, ["free"]);

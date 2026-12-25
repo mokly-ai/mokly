@@ -9,6 +9,9 @@ const confirmWindowMs = 30_000;
 /** How often it asks again while it waits. */
 const confirmIntervalMs = 2_000;
 
+/** How long before the limit the final read starts, so that it can answer. */
+const finalReadMs = 1_000;
+
 function pause(ms: number): Promise<void> {
   return new Promise((done) => setTimeout(done, ms));
 }
@@ -33,11 +36,12 @@ function before(
 /**
  * Read billing until a read reports Team or the bounded wait for Stripe's
  * webhook ends. Only the webhook writes the plan, so a reader who comes back
- * from Checkout can be ahead of it. The wait ends at its limit also while a
- * read is pending, and that read's late answer or failure is dropped. `accept`
- * takes every other read. Answers `true` once a read reports Team, `false`
- * when the wait ends first, and `undefined` when `live` answers `false` after
- * a read or a pause. A failed read rejects.
+ * from Checkout can be ahead of it. The final read starts shortly before the
+ * limit. The wait ends at its limit also while a read is pending, and that
+ * read's late answer or failure is dropped. `accept` takes every other read.
+ * Answers `true` once a read reports Team, `false` when the wait ends first,
+ * and `undefined` when `live` answers `false` after a read or a pause. A
+ * failed read rejects.
  */
 export async function readUntilTeam(
   read: () => Promise<Billing>,
@@ -51,12 +55,12 @@ export async function readUntilTeam(
     if (value === ended) return false;
     accept(value);
     if (value.plan === "team") return true;
-    const left = deadline - Date.now();
-    await pause(Math.min(confirmIntervalMs, left));
+    const beforeFinal = deadline - finalReadMs - Date.now();
+    if (beforeFinal <= 0) return false;
+    await pause(Math.min(confirmIntervalMs, beforeFinal));
     if (!live()) return undefined;
-    // A short pause reached the limit, and a pause can run past it, for example
-    // while the computer sleeps. No read can answer in time after either.
-    if (left < confirmIntervalMs || Date.now() > deadline) return false;
+    // A pause can run past the limit, for example while the computer sleeps.
+    if (Date.now() > deadline) return false;
   }
 }
 
