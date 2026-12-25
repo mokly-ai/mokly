@@ -101,10 +101,12 @@ catalogue's sheet in the compact layout, and asks `nav_scroll.ts` to focus
 the folder row.
 `nav_scroll.ts` also scrolls the catalogue to the row of a new route. While the
 catalogue hides, such as in a closed sheet, that scroll waits until it shows,
-and a folder reveal takes its place.
+and a folder reveal takes its place. Both scroll through `scroll_within.ts`,
+which moves the catalogue's scroller only, so the host's page stays in place.
 An embedded reveal proposes the cleared query as a whole; `nav_scroll.ts`
 keeps the reveal pending until the host commits a selection that shows the
-row, and gives up when a commit leaves it hidden.
+row, and gives up when a commit leaves it hidden. A new route ends a reveal
+that still waits.
 `disclosure_keys.ts` derives section-scoped folder disclosure keys by matching
 fixed prefixes and complete paths; display labels never enter a key. It rejects
 empty path segments and every earlier key form on restore.

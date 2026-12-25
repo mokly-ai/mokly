@@ -209,11 +209,11 @@ Without it, or with an empty list, the panel has no host tab.
   keeps the sheet's height, and the sheet opens on it at its compact height.
 - `panelTab` names the current tab. A host that gives `panelTab` also gives
   `onPanelTabChange`, and it controls the tab: a choice of the reader in the
-  strip, the sheet or the dock emits `onPanelTabChange` with the chosen tab,
-  and the panel shows that tab when the host passes it. Without `panelTab`,
-  the viewer keeps the tab and emits `onPanelTabChange` at each change. A
-  value that names no tab of the panel shows Inspect, or the Browse tab for
-  an entry without Inspect.
+  strip or by a key emits `onPanelTabChange` with the chosen tab, also when the
+  host already names it, and the panel shows that tab when the host passes it.
+  Without `panelTab`, the viewer keeps the tab and emits `onPanelTabChange` at
+  each change. A value that names no tab of the panel shows Inspect, or the
+  Browse tab for an entry without Inspect.
 - A host tab stays current through in-shell navigation, because every
   destination has it. While any host tab is current, a click on a frame
   follows the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.

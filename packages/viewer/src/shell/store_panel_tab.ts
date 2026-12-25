@@ -74,9 +74,10 @@ export function panelTabActions(
     );
   return {
     choosePanelTab(tab: PanelStripTab) {
-      const named = control?.named;
-      if (named === undefined) keep(tab);
-      else if (tab !== named) control?.onChange(tab);
+      // A host can still take an earlier choice, so it also hears the reader
+      // come back to the tab that it names.
+      if (control?.named === undefined) keep(tab);
+      else control.onChange(tab);
     },
     setPanelTab(tab: PanelStripTab) {
       if (control?.named === undefined) keep(tab);

@@ -5,8 +5,9 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import { catalogueNavSections } from "../src/shell/nav_model.js";
 import { shellContext } from "../src/shell/projection.js";
+import { routeFromUrl } from "../src/shell/routes.js";
 import { shellStore } from "../src/shell/store_actions.js";
-import { withFilterSelection } from "../src/shell/store_filters.js";
+import { withFilterSelection, withRoute } from "../src/shell/store_filters.js";
 import type { ShellState } from "../src/shell/store_state.js";
 
 import {
@@ -19,7 +20,12 @@ import {
 function harness(
   model: CatalogueReadModel,
   initial: ShellState,
-  options: { embedded?: boolean; changedEntries?: readonly string[] } = {},
+  options: {
+    embedded?: boolean;
+    changedEntries?: readonly string[];
+    /** The state that the host's answer to a proposal installs at once. */
+    answer?: (state: ShellState) => ShellState;
+  } = {},
 ) {
   const catalogue = shellCatalogue(model);
   let state = initial;
@@ -43,6 +49,7 @@ function harness(
     },
     propose(selection, rawQuery) {
       proposals.push([selection, rawQuery]);
+      if (options.answer) stateRef.current = state = options.answer(state);
     },
     sections: catalogueNavSections(catalogue),
     setState(action) {
@@ -213,6 +220,43 @@ test("an embedded reveal proposes a tag-only query cleared as a whole", (context
   store.revealFolder("specs", "product/browse");
   assert.deepEqual(proposals, [[{ search: "", tags: [] }, ""]]);
   assert.deepEqual(state().revealedFolder?.selection.tags, ["zzz"]);
+});
+
+test("an entry that the host opens at once in its answer wins over the reveal", (context) => {
+  fakeStorage(context);
+  const model = baseModel();
+  const catalogue = shellCatalogue(model);
+  const initial = initialState(model, "/");
+  const filtered = withFilterSelection(initial, {
+    ...initial.selection,
+    search: "zzz",
+  });
+  const answers = {
+    entry: (state: ShellState) =>
+      withRoute(
+        state,
+        routeFromUrl(
+          catalogue,
+          new URL("https://catalogue.test/view/product/browse/home/"),
+        ),
+        catalogue,
+        catalogueNavSections(catalogue),
+      ),
+    filters: (state: ShellState) =>
+      withFilterSelection(state, { ...state.selection, search: "" }),
+  };
+  for (const [name, answer] of Object.entries(answers)) {
+    const { state, store } = harness(model, filtered, {
+      answer,
+      embedded: true,
+    });
+    store.revealFolder("specs", "product/browse");
+    assert.equal(
+      state().revealedFolder?.key,
+      name === "filters" ? "folder:specs:product/browse" : undefined,
+      name,
+    );
+  }
 });
 
 test("revealing an unknown folder changes nothing", (context) => {
