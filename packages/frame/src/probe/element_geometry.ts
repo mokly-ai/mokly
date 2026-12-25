@@ -1,12 +1,13 @@
 import type { InstanceBoxModel } from "../frame_adapter.js";
 
+import { boundedBox, boundedPixel, scrollport } from "./clipping.js";
 import {
-  boundedBox,
-  boundedPixel,
-  edges,
-  scrollport,
-  type Edges,
-} from "./clipping.js";
+  escapeOf,
+  holds,
+  outerElement,
+  type Escape,
+} from "./containing_blocks.js";
+import { edges, type Edges } from "./edges.js";
 
 export function measureBoxModel(element: Element): InstanceBoxModel | null {
   if (!element.getClientRects().length) return null;
@@ -39,21 +40,38 @@ function nearest(rect: Edges, bounds: Edges, axis: 0 | 1): number {
   return start < 0 && end > 0 ? 0 : Math.min(0, start) || Math.max(0, end);
 }
 
-/** Measure again after each inner container scrolls. */
+/**
+ * Scroll each container that holds the node, and measure again after each
+ * scroll.
+ */
 export function scrollFirstBox(
   doc: Document,
   first: () => DOMRect | undefined,
-  parent: Element | null,
+  node: Node,
 ): void {
-  const win = doc.defaultView!;
-  for (; parent?.nodeType === 1; parent = parent.parentElement) {
+  const styleOf = (element: Element) =>
+    doc.defaultView!.getComputedStyle(element);
+  let parent: Element | null = node.parentElement;
+  let escape: Escape = 0;
+  if (node.nodeType === 1) {
+    const element = node as Element;
+    const style = styleOf(element);
+    escape = escapeOf(style);
+    parent = outerElement(element, style);
+  }
+  while (parent) {
+    const element: Element = parent;
+    const style = styleOf(element);
+    parent = outerElement(element, style);
+    if (!holds(element, style, escape)) continue;
+    escape = escapeOf(style);
     const box = first();
     if (!box) return;
-    const port = scrollport(doc, parent, win.getComputedStyle(parent));
+    const port = scrollport(doc, element, style);
     if (!port) continue;
     const rect = edges(box);
     const { bounds, scaleX, scaleY } = port;
-    parent.scrollBy(
+    element.scrollBy(
       scaleX ? nearest(rect, bounds, 0) / scaleX : 0,
       scaleY ? nearest(rect, bounds, 1) / scaleY : 0,
     );

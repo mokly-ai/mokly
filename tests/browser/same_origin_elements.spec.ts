@@ -40,7 +40,21 @@ test.beforeAll(async () => {
         <div style={{position:"absolute",left:50,top:0,width:30,height:20,opacity:0,pointerEvents:"none"}}>
           <div style={{height:20,background:"black",pointerEvents:"auto"}} />
         </div>
-      </div>`,
+      </div>
+      <div style={{position:"fixed",left:260,top:84,width:100,height:20}}>
+        <div id="clip-margin-cover-target" style={{width:60,height:20,background:"red"}} />
+        <div style={{position:"absolute",left:80,top:0,width:20,height:20,overflow:"clip",overflowClipMargin:"40px"}}>
+          <div style={{width:20,height:20,marginLeft:-30,background:"black"}} />
+        </div>
+      </div>
+      <div style={{position:"fixed",left:260,top:114,width:100,height:20}}>
+        <div id="escaping-cover-target" style={{width:60,height:20,background:"red"}} />
+        <div style={{width:10,height:10,overflow:"hidden"}}>
+          <div style={{position:"absolute",left:50,top:0,width:20,height:20,background:"black"}} />
+        </div>
+      </div>
+      <div id="body-cover-target" style={{position:"fixed",left:260,top:144,width:60,height:20,background:"red"}} />
+      <div id="body-cover" />`,
     actionRender: '(props) => <button id="keyboard">{props.label}</button>',
   });
 });
@@ -198,4 +212,36 @@ test("transparent covers leave the target's whole visible box", async ({
   expect(await boxesFor(page, "transparent-cover-target")).toEqual([
     { x: 260, y: 54, width: 100, height: 20 },
   ]);
+});
+
+for (const { cover, id, y } of [
+  { cover: "a clip margin shows", id: "clip-margin-cover-target", y: 84 },
+  { cover: "escapes an overflow box", id: "escaping-cover-target", y: 114 },
+])
+  test(`a cover that ${cover} cuts the target`, async ({ page }) => {
+    expect(await boxesFor(page, id)).toEqual([
+      { x: 260, y, width: 50, height: 20 },
+    ]);
+  });
+
+test("a cover below a short body cuts the target when the viewport takes the body's overflow", async ({
+  page,
+}) => {
+  await mountLocalFrame(page, fixture);
+  const element = (await listedIds(page))("body-cover-target");
+  // The frame's page has no control that sets the overflow of its body.
+  const boxes = await page.evaluate(async (element) => {
+    const doc =
+      document.querySelector<HTMLIFrameElement>("#frame")!.contentDocument!;
+    doc.body.style.cssText = "height:30px;overflow:hidden";
+    const cover = doc.getElementById("body-cover")!;
+    cover.style.cssText =
+      "position:relative;width:20px;height:20px;background:black";
+    const { left, top } = cover.getBoundingClientRect();
+    cover.style.left = `${310 - left}px`;
+    cover.style.top = `${144 - top}px`;
+    const { mounted } = window as unknown as FrameTestWindow;
+    return (await mounted.listElementBoundaries!([element]))[0]!.boxes;
+  }, element);
+  expect(boxes).toEqual([{ x: 260, y: 144, width: 50, height: 20 }]);
 });

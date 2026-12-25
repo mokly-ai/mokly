@@ -1,0 +1,80 @@
+/** The CSS containing-block chain that clipping and scrolling follow. */
+
+/** The position of a box decides which ancestors hold it: 0 in flow, 1 absolute, 2 fixed. */
+export type Escape = 0 | 1 | 2;
+
+const set = (value: string | undefined): boolean => !!value && value !== "none";
+
+/** An inline box of HTML takes no transform, containment, or overflow. */
+export const inlineBox = (
+  element: Element,
+  style: CSSStyleDeclaration,
+): boolean => style.display === "inline" && "offsetWidth" in element;
+
+export const paintContained = (style: CSSStyleDeclaration): boolean =>
+  /(paint|strict|content)/.test(style.contain) ||
+  /(auto|hidden)/.test(style.contentVisibility);
+
+export const escapeOf = (style: CSSStyleDeclaration): Escape =>
+  style.position === "fixed" ? 2 : style.position === "absolute" ? 1 : 0;
+
+/** The next ancestor to check. The browser moves an element of its top layer beside the root. */
+export const outerElement = (
+  element: Element,
+  style: CSSStyleDeclaration,
+): Element | null => {
+  const root = element.ownerDocument.documentElement;
+  return element !== root &&
+    escapeOf(style) &&
+    element.matches(":is(:modal,:popover-open,:fullscreen)")
+    ? root
+    : element.parentElement;
+};
+
+/** Whether an element has any containment, also through another property. */
+export const contained = (style: CSSStyleDeclaration): boolean =>
+  set(style.contain) ||
+  paintContained(style) ||
+  /size/.test(style.containerType);
+
+const effects = ["filter", "backdropFilter"] as const;
+const transforms = [
+  "transform",
+  "translate",
+  "rotate",
+  "scale",
+  "perspective",
+  "offsetPath",
+] as const;
+
+/** Whether an ancestor holds a box with this escape, so that its overflow applies. */
+export function holds(
+  element: Element,
+  style: CSSStyleDeclaration,
+  escape: Escape,
+): boolean {
+  if (style.display === "contents") return false;
+  if (
+    !escape ||
+    element.localName === "foreignObject" ||
+    (escape === 1 &&
+      (style.position !== "static" ||
+        element === element.ownerDocument.scrollingElement))
+  )
+    return true;
+  const hinted = (pattern: string) =>
+    new RegExp(`(^|[ ,])(${pattern})(,|$)`).test(style.willChange);
+  return (
+    effects.some((property) => set(style[property])) ||
+    hinted("filter|backdrop-filter") ||
+    (escape === 1 && hinted("position")) ||
+    (!inlineBox(element, style) &&
+      (transforms.some((property) => set(style[property])) ||
+        style.transformStyle === "preserve-3d" ||
+        paintContained(style) ||
+        /layout/.test(style.contain) ||
+        hinted(
+          "transform|translate|rotate|scale|perspective|offset-path|transform-style|contain",
+        )))
+  );
+}

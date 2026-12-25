@@ -16,9 +16,27 @@ test.beforeAll(async () => {
     </div>
     <p style={{position:"absolute",left:20,top:200,margin:0,fontSize:12,lineHeight:"12px"}}>
       <span style={{overflow:"hidden"}}>Lead <span id="inline-text" style={{display:"inline-block",width:60,height:30,verticalAlign:"top"}}>Visible text</span></span>
-    </p>`,
-    actionRender:
-      '() => <div id="target" style={{width:60,height:10,background:"red"}} />',
+    </p>
+    <div style={{position:"absolute",left:200,top:200,width:80,height:20,border:"10px solid transparent",overflow:"clip",overflowClipMargin:"border-box"}}>
+      <action.Component moklyInstance="in-margin" label="In margin" />
+    </div>
+    <div style={{position:"absolute",left:200,top:20,width:80,height:20,border:"10px solid transparent",overflow:"hidden",overflowClipMargin:"border-box"}}>
+      <div id="hidden-overflow" style={{width:6,height:20,marginLeft:-8}} />
+    </div>
+    <div style={{position:"absolute",left:200,top:60,width:80,height:20,border:"10px solid transparent",overflowX:"clip",overflowClipMargin:"border-box"}}>
+      <div id="one-axis" style={{width:6,height:20,marginLeft:-8}} />
+    </div>
+    <div style={{position:"absolute",left:20,top:240,width:200,height:50}}>
+      <div id="passed-scroller" style={{width:80,height:30,overflow:"auto"}}>
+        <div style={{height:300}} />
+        <action.Component moklyInstance="escaped" label="Escaped" />
+      </div>
+    </div>`,
+    actionRender: `(props) => <div id={props.label === "Target" ? "target" : props.label} style={{
+        Target: {width:60,height:10,background:"red"},
+        "In margin": {width:6,height:20,marginLeft:-8,background:"red"},
+        Escaped: {position:"absolute",left:10,top:40,width:6,height:10,background:"red"},
+      }[props.label]} />`,
   });
 });
 test.afterAll(async () => fixture?.close());
@@ -94,4 +112,67 @@ test("visible text keeps its full box inside an inline overflow span", async ({
   }, element);
   expect(model?.box).toMatchObject({ width: 60, height: 30 });
   expect(boxes).toEqual([model!.box]);
+});
+
+test("a target in the clip margin of its box keeps its visible box", async ({
+  page,
+}) => {
+  const key = fixture.usage.instances.find(({ id }) => id === "in-margin")!.key;
+  await mountLocalFrame(page, fixture);
+  const element = (await listedIds(page))("In margin");
+  // The host reads the same target through both frame lists.
+  const boxes = await page.evaluate(
+    async ({ element, key }) => {
+      const { mounted } = window as unknown as FrameTestWindow;
+      const [boundary] = await mounted.listElementBoundaries!([element]);
+      const instance = (await mounted.listInstanceBoundaries()).find(
+        (item) => item.key === key,
+      )!;
+      return [boundary!.boxes, instance.ranges.flatMap(({ boxes }) => boxes)];
+    },
+    { element, key },
+  );
+  const visible = [{ x: 202, y: 210, width: 6, height: 20 }];
+  expect(boxes).toEqual([visible, visible]);
+});
+
+test("a clip margin adds nothing to hidden overflow or to a clip on one axis", async ({
+  page,
+}) => {
+  await mountLocalFrame(page, fixture);
+  const idOf = await listedIds(page);
+  // The host reads both targets, which lie in the borders of their boxes.
+  const boxes = await page.evaluate(
+    async (elements) => {
+      const { mounted } = window as unknown as FrameTestWindow;
+      const listed = await mounted.listElementBoundaries!(elements);
+      return listed.map(({ boxes }) => boxes);
+    },
+    [idOf("hidden-overflow"), idOf("one-axis")],
+  );
+  expect(boxes).toEqual([[], []]);
+});
+
+test("a scroll request leaves a scroller that does not hold the target in CSS", async ({
+  page,
+}) => {
+  const key = fixture.usage.instances.find(({ id }) => id === "escaped")!.key;
+  await mountLocalFrame(page, fixture);
+  const element = (await listedIds(page))("Escaped");
+  // The host scrolls to the same target through both frame methods.
+  const offsets = await page.evaluate(
+    async ({ element, key }) => {
+      const { mounted } = window as unknown as FrameTestWindow;
+      const scroller = document
+        .querySelector<HTMLIFrameElement>("#frame")!
+        .contentDocument!.getElementById("passed-scroller")!;
+      await mounted.scrollToElement!(element);
+      const afterElement = scroller.scrollTop;
+      scroller.scrollTop = 0;
+      await mounted.scrollTo(key);
+      return [afterElement, scroller.scrollTop];
+    },
+    { element, key },
+  );
+  expect(offsets).toEqual([0, 0]);
 });
