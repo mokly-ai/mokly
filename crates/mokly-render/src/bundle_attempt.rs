@@ -63,6 +63,18 @@ pub(crate) fn request(
     Ok((result, epoch))
 }
 
+/// Request the compilation of `states` again for another evaluation. A reused compilation keeps
+/// the states of the compile that read its files.
+pub(crate) fn reevaluate(
+    runtime: &Runtime,
+    params: &Bundle,
+    states: Option<BTreeMap<String, String>>,
+) -> Result<(results::Bundle, BundleEpoch)> {
+    let (mut result, epoch) = request(runtime, params, None)?;
+    result.read_states = result.read_states.or(states);
+    Ok((result, epoch))
+}
+
 fn edit_plan(runtime: &Runtime, params: &Bundle) -> Option<Arc<ResolutionPlan>> {
     if runtime.bundle_capture != BundleCapture::ServeEdit || runtime.base.is_some() {
         return None;

@@ -114,14 +114,21 @@ export function restore(
   };
 }
 
+/** What a fresh compile adds to the reply. A retained compilation has none of it. */
+export interface CompileExtras {
+  plan?: ResolutionPlan | undefined;
+  readStates?: Record<string, string>;
+}
+
 export function bundleResult(
   generation: Generation,
-  plan?: ResolutionPlan,
+  { plan, readStates }: CompileExtras = {},
   encoding?: Map<object, string>,
   checkSize = checkRecipeSize,
 ): BundleResult {
   const result: BundleResult = {
     ...(plan ? { plan } : {}),
+    ...(readStates ? { readStates } : {}),
     generation: generation.id,
     unmappedDependencyDirectories:
       generation.compiled.unmappedDependencyDirectories ?? [],

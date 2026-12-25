@@ -733,7 +733,9 @@ view after the edit and counts real process starts and hello calls.
 - [`src/watch_mapping.rs`](./src/watch_mapping.rs) maps the logical
   paths that a stylesheet record or a bundle captured to the exact lexical,
   physical, and canonical paths that Serve watches on the current side. It returns `WatchInputs`,
-  which also holds the admitting folder of each dependency candidate.
+  which also holds the admitting folder of each dependency candidate. With
+  `Runtime::with_read_states`, it records the state of each mapped file, and
+  the state that the sidecar gave for a module that it read counts first.
   `SideInputs::watch_candidates` lists the candidates of one path, and
   [`watch_candidate::optional`](./src/watch_candidate.rs) ignores a failed
   projection, but it still returns a cancellation. Each stylesheet delivery,

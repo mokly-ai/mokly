@@ -1,11 +1,12 @@
 //! Captured logical inputs become exact physical watch paths on the selected side.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use mokly_catalogue::config::relative;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_source_interface::error::Result;
+use mokly_source_interface::read_states::{FileState, ReadStates};
 use mokly_source_interface::tree::SourceTree;
 
 use crate::side::SideInputs;
@@ -15,14 +16,35 @@ use crate::watch_candidate::optional;
 /// The real path of a watch path, none for an absent path, or a failed projection.
 type Target = Option<Option<PathBuf>>;
 
+/// The record of a preparation that gets the state of each mapped file.
+pub(crate) struct Reads<'a> {
+    pub(crate) states: &'a ReadStates,
+    /// The state of each file that the sidecar read, by its logical name.
+    pub(crate) consumed: Option<&'a BTreeMap<String, String>>,
+}
+
+impl Reads<'_> {
+    /// Record the places of `name`. An earlier read of a place keeps its state.
+    fn record(&self, name: &str, places: &BTreeSet<PathBuf>) {
+        if let Some(state) = self.consumed.and_then(|consumed| consumed.get(name)) {
+            self.states
+                .consumed(places, &FileState::from(state.clone()));
+        }
+        for place in places {
+            self.states.observe(place);
+        }
+    }
+}
+
 /// The lexical, physical, and canonical watch paths of each logical name.
 pub(crate) fn inputs<'n>(
     logical: impl IntoIterator<Item = &'n String>,
     root: &Path,
     side: &SideInputs,
     sources: &dyn SourceTree,
+    reads: Option<&Reads<'_>>,
 ) -> Result<WatchInputs> {
-    visit(logical, root, side, sources, &mut |_, _| {})
+    visit(logical, root, side, sources, reads, &mut |_, _| {})
 }
 
 /// The same paths, with the real path that each one has now, or none for an absent path. A
@@ -32,9 +54,10 @@ pub(crate) fn targeted<'n>(
     root: &Path,
     side: &SideInputs,
     sources: &dyn SourceTree,
+    reads: Option<&Reads<'_>>,
 ) -> Result<(WatchInputs, BTreeMap<String, Option<PathBuf>>)> {
     let mut targets = BTreeMap::new();
-    let inputs = visit(logical, root, side, sources, &mut |name, target| {
+    let inputs = visit(logical, root, side, sources, reads, &mut |name, target| {
         if let Some(target) = target {
             targets.insert(name.to_owned(), target.clone());
         }
@@ -47,6 +70,7 @@ fn visit<'n>(
     root: &Path,
     side: &SideInputs,
     sources: &dyn SourceTree,
+    reads: Option<&Reads<'_>>,
     mapped: &mut dyn FnMut(&str, &Target),
 ) -> Result<WatchInputs> {
     let mut inputs = WatchInputs::default();
@@ -55,6 +79,7 @@ fn visit<'n>(
         if name == "node_modules/.mokly-roots" {
             continue;
         }
+        let mut places = BTreeSet::new();
         for candidate in side.watch_candidates(name, sources, root)? {
             let dependency_root = match candidate.dependency_root {
                 Some(dependency_root) => canonical(sources, &dependency_root)?.1,
@@ -64,8 +89,12 @@ fn visit<'n>(
             for path in [Some(candidate.path), canonical].into_iter().flatten() {
                 if let Some(name) = insert(&mut inputs, root, &path, dependency_root.as_deref()) {
                     mapped(&name, &target);
+                    places.insert(path);
                 }
             }
+        }
+        if let Some(reads) = reads {
+            reads.record(name, &places);
         }
     }
     Ok(inputs)

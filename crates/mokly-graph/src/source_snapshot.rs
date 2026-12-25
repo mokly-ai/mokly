@@ -8,8 +8,9 @@ use std::sync::{Arc, Mutex};
 use mokly_model::material::digest;
 use mokly_source_interface::error::Result;
 use mokly_source_interface::read_evidence::ReadBaseline;
+use mokly_source_interface::read_states::ReadStates;
 use mokly_source_interface::stream::SourceStream;
-use mokly_source_interface::tree::{Child, Node, SourceTree};
+use mokly_source_interface::tree::{Child, FileKind, Node, SourceTree};
 
 /// Read-once source view for graph inputs, consumed as `dyn SourceTree`.
 /// Public HTTP reads must use the live tree and recheck confinement separately.
@@ -22,11 +23,16 @@ pub struct SourceSnapshot {
     directories: Mutex<BTreeMap<PathBuf, Vec<Child>>>,
     digests: Mutex<BTreeMap<PathBuf, Arc<DigestCell>>>,
     retained_bytes: AtomicUsize,
+    states: Option<Arc<ReadStates>>,
 }
 
 #[cfg(test)]
 #[path = "_tests_/snapshot_digest_tests.rs"]
 mod snapshot_digest_tests;
+
+#[cfg(test)]
+#[path = "_tests_/snapshot_states_tests.rs"]
+mod snapshot_states_tests;
 
 #[derive(Default)]
 struct DigestCell {
@@ -48,7 +54,14 @@ impl SourceSnapshot {
             directories: Mutex::new(BTreeMap::new()),
             digests: Mutex::new(BTreeMap::new()),
             retained_bytes: AtomicUsize::new(0),
+            states: None,
         }
+    }
+
+    /// Record the state of each file in `states` before its first lookup or read here ends.
+    pub fn recording(mut self, states: Option<Arc<ReadStates>>) -> Self {
+        self.states = states;
+        self
     }
 
     /// Total private payload bytes pinned once per source path; excludes metadata.
@@ -58,6 +71,20 @@ impl SourceSnapshot {
 }
 
 impl SourceSnapshot {
+    fn observe(&self, path: &Path) {
+        if let Some(states) = &self.states {
+            states.observe(path);
+        }
+    }
+
+    fn observe_node(&self, path: &Path, node: Option<&Node>) {
+        match (&self.states, node) {
+            (Some(states), None) => states.absent(path),
+            (Some(states), Some(node)) if node.kind == FileKind::File => states.observe(path),
+            _ => {}
+        }
+    }
+
     fn digest_value(&self, path: &Path, unretained: bool) -> Result<String> {
         let cell = {
             let mut digests = self
@@ -82,6 +109,9 @@ impl SourceSnapshot {
                 .unwrap_or_else(|error| error.into_inner())
                 .clone()
         });
+        if bytes.is_none() {
+            self.observe(path);
+        }
         let value = match bytes {
             Some(bytes) => digest(&bytes),
             None if unretained => self.source.digest_unretained(path)?,
@@ -143,6 +173,7 @@ impl SourceTree for SourceSnapshot {
             return Ok(node.clone());
         }
         let node = self.source.project(path)?;
+        self.observe_node(path, node.as_ref());
         nodes.insert(path.into(), node.clone());
         Ok(node)
     }
@@ -173,6 +204,7 @@ impl SourceTree for SourceSnapshot {
         if let Some(bytes) = &*value {
             return Ok(Arc::clone(bytes));
         }
+        self.observe(path);
         let bytes = self.source.read_shared(path)?;
         self.retained_bytes
             .fetch_add(bytes.len(), Ordering::Relaxed);

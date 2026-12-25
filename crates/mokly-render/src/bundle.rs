@@ -134,7 +134,7 @@ pub(crate) fn describe(
                 refreshed
             };
             bundle_attempt::served(runtime, &existing.lease.epoch);
-            return bundle_finish::finish(runtime, side, compiler, context, existing);
+            return bundle_finish::finish(runtime, side, compiler, context, existing, None);
         }
         prepared_maps = Some(maps);
     }
@@ -169,7 +169,7 @@ pub(crate) fn describe(
     };
     if needs_evaluation {
         params.evaluation = Some(evaluation(&class_maps_digest));
-        (result, epoch) = bundle_attempt::request(runtime, &params, None)?;
+        (result, epoch) = bundle_attempt::reevaluate(runtime, &params, result.read_states)?;
         bundle_attempt::record_usage(runtime, &side, &result);
         modules = bundle_attempt::modules(&result);
         folder_graphs = vite_folder_graphs::graphs(&result);
@@ -252,7 +252,7 @@ pub(crate) fn describe(
         reuse_evidence: result.compiled.reuse_evidence.clone(),
     });
     bundle_attempt::remember(runtime, &state);
-    bundle_finish::finish(runtime, side, compiler, context, state)
+    bundle_finish::finish(runtime, side, compiler, context, state, result.read_states)
 }
 
 fn describe_generation(

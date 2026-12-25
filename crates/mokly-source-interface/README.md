@@ -129,6 +129,10 @@ counts without using the disk.
   `ReadBaseline`, which keep each observed whole-file, byte-range, and late
   version of an input. `absent` keeps the module candidates that a lookup
   tried and that gave no file.
+- [`src/read_states.rs`](./src/read_states.rs) defines `FileState`, the
+  identity, length, and modification time of a file, and `FileStates`, the
+  boundary that reads it. `ReadStates` keeps the first state of each file that
+  one preparation read, and `changed` compares it with the disk.
 - [`src/range_evidence.rs`](./src/range_evidence.rs) provides `verify`, which
   checks all observed byte ranges of one path in one streamed pass.
 - [`src/identity_evidence.rs`](./src/identity_evidence.rs) provides `matches`,

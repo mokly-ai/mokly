@@ -68,6 +68,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
             .answers(&|_, call| {
                 Ok(match call {
                     Call::Bundle(_) => MethodResult::Bundle(Box::new(Bundle {
+                        read_states: None,
                         plan: None,
                         cache: None,
                         compile_count: 1,

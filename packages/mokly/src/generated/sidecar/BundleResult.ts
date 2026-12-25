@@ -25,4 +25,9 @@ generation: string,
 /**
  * Complete module graph.
  */
-modules: Array<Module>, };
+modules: Array<Module>,
+/**
+ * The file state of each file that a fresh compile read, by its logical name, taken before
+ * the read. A reused compilation has none.
+ */
+readStates?: { [key in string]: string }, };

@@ -197,6 +197,7 @@ async function bundleAttempt(
     const inputs = {
       files: new Map<string, Uint8Array>(),
       cssModules: new Set<string>(),
+      states: capture.states,
       virtualOrigins,
     };
     const { contents, inputPaths, previews, previewProbe } = await entryModule(

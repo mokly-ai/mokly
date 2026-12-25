@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 
 import { fileDigest } from "./file-digests.js";
+import { fileState } from "./file-states.js";
 import type { ViteInputs } from "./vite-plugin.js";
 
 /** A file selected by several queries must contribute the same source bytes. */
@@ -18,10 +19,16 @@ export async function recordViteInput(
   input.files.set(file, bytes);
 }
 
-/** Reject changed loader inputs before a recipe can report stale physical digests. */
+/**
+ * Reject changed loader inputs before a recipe can report stale physical digests, and record
+ * the state of each verified file.
+ */
 export async function verifyViteInputs(input: ViteInputs): Promise<void> {
+  const states = (input.states = new Map<string, string>());
   for (const [file, bytes] of input.files) {
     const digest = createHash("sha256").update(bytes).digest("hex");
+    const state = fileState(file);
+    if (state) states.set(file, state);
     if ((await fileDigest(file)) !== digest)
       throw new Error(
         `${input.paths.name(file)} changed during Vite compilation`,

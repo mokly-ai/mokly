@@ -212,11 +212,15 @@ two-second window for every file was rejected, because files written just
 before startup, such as a generated catalogue, would rebuild it once more.
 
 An installation can move or link files into place with old modification
-times. So the same check also starts that rebuild when one of these inputs of
-the JavaScript bundle lies in such a directory and changed:
+times. So the check also starts that rebuild when one of these inputs in such
+a directory changed:
 
-- a resolution file whose real path is not the one that the preparation
-  found, also when the file appeared or vanished;
+- an exact input file whose device, file number, length, or modification time
+  changed after its first read by the core or the sidecar. A file that a
+  PostCSS plugin or a metadata lookup reads in the sidecar counts only from
+  the moment when the core records it;
+- a resolution file of the JavaScript bundle whose real path is not the one
+  that the preparation found, also when the file appeared or vanished;
 - a directory whose file names are not the ones that the bundle recorded, or
   a directory link whose real path is not the one that the preparation found,
   also when the link vanished or became a directory.

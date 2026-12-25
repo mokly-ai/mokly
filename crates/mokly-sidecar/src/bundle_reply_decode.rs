@@ -1,5 +1,6 @@
 //! Decode bundle fields directly into typed storage without buffering full replies.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 
@@ -22,6 +23,7 @@ enum Field {
     Modules,
     Plan,
     UnmappedDependencyDirectories,
+    ReadStates,
     #[serde(other)]
     Other,
 }
@@ -35,6 +37,7 @@ struct Fields {
     modules: Option<Arc<Vec<Module>>>,
     plan: Option<Option<Arc<ResolutionPlan>>>,
     unmapped: Option<Option<Vec<String>>>,
+    read_states: Option<Option<BTreeMap<String, String>>>,
 }
 
 impl Fields {
@@ -45,7 +48,8 @@ impl Fields {
         let full = self.compiled.is_some()
             || self.modules.is_some()
             || self.plan.is_some()
-            || self.unmapped.is_some();
+            || self.unmapped.is_some()
+            || self.read_states.is_some();
         if !full && let Some(reference) = self.restored_generation {
             if self.restored_duplicate {
                 return Err(de::Error::duplicate_field("restoredGeneration"));
@@ -69,6 +73,7 @@ impl Fields {
                 .ok_or_else(|| de::Error::missing_field("modules"))?,
             plan: self.plan.flatten(),
             unmapped_dependency_directories: self.unmapped.flatten(),
+            read_states: self.read_states.flatten(),
             epoch: 0,
             already_described: false,
             cache: None,
@@ -119,6 +124,7 @@ impl<'de> Visitor<'de> for BundleVisitor {
                     &mut map,
                     "unmappedDependencyDirectories",
                 )?,
+                Field::ReadStates => read(&mut fields.read_states, &mut map, "readStates")?,
                 Field::Other => {
                     map.next_value::<IgnoredAny>()?;
                 }

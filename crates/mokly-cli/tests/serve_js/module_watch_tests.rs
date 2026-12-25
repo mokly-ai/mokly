@@ -3,7 +3,7 @@
 
 use std::fs;
 use std::os::unix::fs::symlink;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use serde_json::{Value, json};
@@ -16,7 +16,7 @@ use super::support::{Serve, get, write};
 const SCREEN: &str = "import {defineScreen} from '@mokly/mokly'; import {label} from 'fixture-native/child'; export default defineScreen({title:'Home',description:'',props:{},render:()=><h1>{label}</h1>});";
 
 /// Write a file that is older than Serve, so that only the later edit starts a rebuild.
-fn installed(path: &Path, bytes: &str) {
+pub(super) fn installed(path: &Path, bytes: &str) {
     write(path, bytes);
     fs::OpenOptions::new()
         .write(true)
@@ -36,7 +36,7 @@ fn replace(path: &Path, bytes: &str) {
 /// The number of rebuilds when none waits or runs and each view has its first render. Serve
 /// takes the changes of its start before its first answer, and a finished rebuild whose
 /// changes queued one more is never settled. So an extra rebuild always counts here.
-async fn rebuilds(serve: &Serve) -> u64 {
+pub(super) async fn rebuilds(serve: &Serve) -> u64 {
     tokio::time::timeout(Duration::from_secs(30), async {
         loop {
             let state = get(&serve.host, "/mokly-viewer/build.json").await;
@@ -123,29 +123,81 @@ async fn vite_external_package_module_edit_publishes_the_new_view() {
     child_edit_publishes("vite", true).await;
 }
 
-/// The sidecar resolved `./child` in a directory that no watcher observed yet. Then a preferred
-/// file with an old modification time appears there, before Serve attaches its watcher.
-#[tokio::test]
-async fn a_module_installed_during_the_first_preparation_publishes_with_one_rebuild() {
+/// Move `next` to `target` after the sidecar compiled the bundle and before the core gets it.
+fn install_before_the_core_gets_the_bundle(sidecar: &Path, next: &Path, target: &Path) {
+    let entry = sidecar.join("dist/sidecar.js");
+    let code = fs::read_to_string(&entry).unwrap();
+    let install = format!(
+        "const fs=await import('node:fs'); let installed=false; const deliver=process.stdout.write.bind(process.stdout); process.stdout.write=(chunk,...args)=>{{if(!installed&&String(chunk).includes('metadataDirectories')){{installed=true; fs.renameSync({next:?},{target:?});}} return deliver(chunk,...args);}};",
+    );
+    write(&entry, &format!("{install}{code}"));
+}
+
+/// The sidecar read `./value` in a package directory that no watcher observed yet. `replacement`
+/// gets the root and the package, prepares a change with an old modification time, and gives the
+/// path to move and its target.
+async fn an_install_during_the_first_preparation_publishes(
+    replacement: &dyn Fn(&Path, &Path) -> (PathBuf, PathBuf),
+) {
     let outside = tempfile::tempdir().unwrap();
     let mut serve = start("mokly", Some(outside.path()), &|root, sidecar, package| {
         installed(&package.join("index.js"), "export {label} from './value';");
         installed(&package.join("value.js"), "export const label = 'Before';");
-        installed(&root.join("next.ts"), "export const label = 'After';");
         installed(
             &package.join("package.json"),
             r#"{"name":"fixture-native","exports":{"./child":"./index.js"}}"#,
         );
-        let entry = sidecar.join("dist/sidecar.js");
-        let code = fs::read_to_string(&entry).unwrap();
-        let install = format!(
-            "const fs=await import('node:fs'); let installed=false; const deliver=process.stdout.write.bind(process.stdout); process.stdout.write=(chunk,...args)=>{{if(!installed&&String(chunk).includes('metadataDirectories')){{installed=true; fs.renameSync({:?},{:?});}} return deliver(chunk,...args);}};",
-            root.join("next.ts"),
-            package.join("value.ts"),
-        );
-        write(&entry, &format!("{install}{code}"));
+        let (next, target) = replacement(root, package);
+        install_before_the_core_gets_the_bundle(sidecar, &next, &target);
     })
     .await;
+    serve.ready(0, ">After</h1>").await;
+    assert_eq!(rebuilds(&serve).await, 1);
+    serve.stop().await;
+}
+
+/// A preferred file appears in the directory.
+#[tokio::test]
+async fn a_module_installed_during_the_first_preparation_publishes_with_one_rebuild() {
+    an_install_during_the_first_preparation_publishes(&|root, package| {
+        installed(&root.join("next.ts"), "export const label = 'After';");
+        (root.join("next.ts"), package.join("value.ts"))
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_module_that_became_a_link_before_its_mapping_publishes_with_one_rebuild() {
+    an_install_during_the_first_preparation_publishes(&|root, package| {
+        let store = package.join("next");
+        fs::create_dir(&store).unwrap();
+        installed(&store.join("value.js"), "export const label = 'After';");
+        symlink("next/value.js", root.join("link")).unwrap();
+        (root.join("link"), package.join("value.js"))
+    })
+    .await;
+}
+
+/// No watcher observes `lib`, so it reports no change of `values`.
+#[tokio::test]
+async fn a_vite_module_replaced_before_its_mapping_publishes_with_one_rebuild() {
+    let mut serve = Serve::configured(
+        "import {defineScreen} from '@mokly/mokly'; import {label} from '../lib/values/label'; export default defineScreen({title:'Home',description:'',props:{},render:()=><h1>{label}</h1>});",
+        &|root, sidecar| {
+            fs::create_dir_all(root.join("lib/values")).unwrap();
+            fs::create_dir(root.join("lib/staged")).unwrap();
+            installed(&root.join("lib/values/label.ts"), "export const label = 'Before';");
+            installed(&root.join("lib/staged/next"), "export const label = 'After';");
+            write(&root.join("mokly.config.json"), r#"{"compiler":"vite"}"#);
+            install_before_the_core_gets_the_bundle(
+                sidecar,
+                &root.join("lib/staged/next"),
+                &root.join("lib/values/label.ts"),
+            );
+        },
+    )
+    .await;
+    serve.listening().await;
     serve.ready(0, ">After</h1>").await;
     assert_eq!(rebuilds(&serve).await, 1);
     serve.stop().await;

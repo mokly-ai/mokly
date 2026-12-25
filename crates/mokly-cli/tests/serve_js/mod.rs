@@ -12,4 +12,5 @@ mod fixture;
 mod postcss_restart_tests;
 mod startup_edit_tests;
 mod startup_tests;
+mod stylesheet_install_tests;
 mod stylesheet_resolution_tests;

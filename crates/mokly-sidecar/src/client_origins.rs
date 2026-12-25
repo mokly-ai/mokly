@@ -62,6 +62,7 @@ impl Origins {
             epoch: 0,
             already_described: false,
             cache: None,
+            read_states: None,
             compile_count: 0,
         }))
     }
