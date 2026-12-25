@@ -26,6 +26,13 @@ export function makeLegacy() {
   return Legacy;
 }
 export function makeCompact() {return()=><b>compact</b>;}
+export function makeDefault(undefined) {
+  const Default = (function <T>({ text }: { text?: T } = {}) {
+    return <b>{Default.name}{text}</b>;
+  })<string>;
+  const view = (text = "default") => <i>{Default({ text })}</i>;
+  return () => view();
+}
 export const makeLoader = () => async () => <b>loader</b>;
 const strict = (value) => new Proxy(value, {
   get(target, key) {
@@ -60,7 +67,7 @@ export const makeNamed = () => {
   return made[0];
 };
 export const makeSpace = () => {
-  made.push(({ children }) => R.createElement("b", null, "space", children));
+  made.push(({ children }) => R["createElement"]("b", null, "space", children));
   return made[1];
 };
 `,
@@ -78,6 +85,7 @@ export const Link = make.makeLink();
 export const Chained = make.MakeChained()();
 export const Legacy = make.makeLegacy();
 export const Rows = make.makeRows();
+export const Default = make.makeDefault("shadowed");
 export const Loader = make.makeLoader();
 export const Early = readEarly();
 export const First = readFirst();
@@ -89,12 +97,15 @@ function gone() { return <b>reassigned</b>; }
 export const Reassigned = memo(gone);
 gone = undefined;
 export const { Tab } = { Tab: make.makeWidget() };
+export const cached = <Tab>cached</Tab>;
+export const named = <Widget />;
 export function Button({ asChild, ...props }) {
   const Root = asChild ? Slot : "button";
   return <Root {...props} />;
 }
 `,
   "script.tsx": `
+import { createElement } from "react";
 function start() {
   const memo = (read) => read;
   const Theme = memo((key) => localStorage.getItem(key));
@@ -109,7 +120,7 @@ export function Compiled() {
   function row() { return <b>row</b>; }
   return <p>{String(String(row).includes(".body("))}{row()}</p>;
 }
-export const Script = () => <script dangerouslySetInnerHTML={{ __html: "(" + start + ")()" }} />;
+export const Script = () => createElement("script", { dangerouslySetInnerHTML: { __html: "(" + start + ")()" } });
 `,
 };
 
@@ -121,6 +132,7 @@ export const createdNames = [
   "Chained",
   "Legacy",
   "Rows",
+  "Default",
   "Early",
   "Compact",
   "Named",
@@ -148,9 +160,11 @@ const views = {
     made.indexOf(Named),
     made.indexOf(Space),
     Loader.constructor.name,
+    all.named.type === all.Widget,
   ].join()}</p>,
   filter: () => <p>{Children.toArray([<Tab key="a">s</Tab>, <i key="b" />]).filter((child) => child.type === Tab)}</p>,
   radix: () => <Button asChild className="c"><Link href="/x">go</Link></Button>,
+  cached: () => <>{all.cached}{cloneElement(all.cached, {}, "clone")}<Tab>live</Tab></>,
   clone: () => cloneElement(<Field ref={ref} />, { size: "2" }),
   same: () => <><Field ref={ref} size="1" /><Field ref={ref} size="1" /></>,
   script: () => <Script />,

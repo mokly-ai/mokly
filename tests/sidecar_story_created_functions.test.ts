@@ -42,13 +42,19 @@ for (const vite of [false, true])
     await context.test("a function and a memo keep their object", async () => {
       assert.equal(
         (await render("identity")).html,
-        "<p>true,true,true,Item,true,0,1,AsyncFunction</p>",
+        "<p>true,true,true,Item,true,0,1,AsyncFunction,true</p>",
       );
       assert.deepEqual(await render("filter"), {
         html: "<p><b>widgets</b></p>",
         uses: ["Tab"],
       });
     });
+    await context.test(
+      "a clone of a cached element keeps its use",
+      async () => {
+        assert.deepEqual((await render("cached")).uses, ["Tab", "Tab", "Tab"]);
+      },
+    );
     await context.test("a forwardRef with a ref keeps its use", async () => {
       assert.deepEqual(await render("radix"), {
         html: '<a href="/x" class="c">go</a>',
@@ -67,23 +73,30 @@ for (const vite of [false, true])
     });
   });
 
-test("esbuild keeps the receiver of a strict function in a CommonJS factory", async (context) => {
+test("esbuild keeps the receiver and the callee of functions in a CommonJS factory", async (context) => {
   const fixture = await storyUseFixture(context, {
     "factory.cjs": `const { createElement } = require("react");
-      module.exports = () => function View() {
+      exports.strict = () => function View() {
         "use strict";
         return createElement("b", null, String(this));
+      };
+      exports.callee = () => {
+        function View() { return createElement("b", null, arguments.callee.text); }
+        View.text = "callee";
+        return View;
       };`,
-    "View.tsx": `import make from "./factory.cjs"; export const View = make();`,
+    "View.tsx": `import make from "./factory.cjs";
+      export const View = make.strict();
+      export const Callee = make.callee();`,
     "screen.mockup.tsx": `import { defineScreen } from "@mokly/mokly";
-      import { View } from "./View.js";
-      export default defineScreen({ title: "Strict", description: "", render: () => <View /> });`,
-    ...storyMetas("./View.js", ["View"]),
+      import { Callee, View } from "./View.js";
+      export default defineScreen({ title: "Strict", description: "", render: () => <><View /><Callee /></> });`,
+    ...storyMetas("./View.js", ["View", "Callee"]),
   });
   const { html, instances } = await (await fixture.compile(false)).screen();
-  assert.equal(withoutUsageMarkers(html), "<b>undefined</b>");
+  assert.equal(withoutUsageMarkers(html), "<b>undefined</b><b>callee</b>");
   assert.deepEqual(
     instances.map(({ componentPath }) => componentPath),
-    ["View"],
+    ["View", "Callee"],
   );
 });

@@ -71,9 +71,10 @@ export class StoryUses {
       Object.hasOwn(props, "ref") &&
       refComponentKind(use.type) === "forwardRef"
     )
-      this.recordRefUse(
-        element,
+      this.refs.record(
+        element.props,
         use,
+        this.scope.runtime.currentSession(),
         this.readInvocation(original.props) ?? this.early.get(original.props),
       );
     return element;
@@ -184,24 +185,34 @@ export class StoryUses {
     const use: Invocation = retained
       ? { ...retained, key: key === undefined ? retained.key : key }
       : { type, key, source, slots: [] };
-    if (this.bodies.instrumented(type) || retained) {
-      const element = create(
-        type,
-        known || retained ? { ...props, [storyInvocation]: use } : props,
-        key,
-      );
-      if (element?.type !== type) {
-        use.replaced = true;
-        return element;
-      }
-      if (!known && !retained) this.early.set(element.props, use);
-      else if (!invocation(element.props))
-        this.factoryCopies.set(element.props, use);
-      if (refKind === "forwardRef") this.recordRefUse(element, use, retained);
+    // A copy of the props loses a use that they do not carry. Only a named or a
+    // retained type can take that risk, because it must keep its type.
+    const named = retained !== undefined || this.bodies.named(type);
+    const direct = named || this.bodies.instrumented(type);
+    const element = create(
+      type,
+      direct && (known || retained)
+        ? { ...props, [storyInvocation]: use }
+        : props,
+      key,
+    );
+    if (element?.type !== type) {
+      use.replaced = true;
       return element;
     }
-    const element = create(type, props, key);
-    if (element?.type !== type) return element;
+    const carries = direct && invocation(element.props);
+    if (carries || named) {
+      if (!known && !retained) this.early.set(element.props, use);
+      else if (!carries) this.factoryCopies.set(element.props, use);
+      if (refKind === "forwardRef")
+        this.refs.record(
+          element.props,
+          use,
+          this.scope.runtime.currentSession(),
+          retained,
+        );
+      return element;
+    }
     const StoryUse = mirrorStatics((input) => {
       const prepared = this.prepare(input, use);
       return withAuthoringErrors(() =>
@@ -237,19 +248,6 @@ export class StoryUses {
       const use = this.forBody(type, props);
       return use && this.prepare(props, use);
     });
-  }
-
-  private recordRefUse(
-    element: Element,
-    use: Invocation,
-    replaces?: Invocation,
-  ): void {
-    this.refs.record(
-      element.props,
-      use,
-      this.scope.runtime.currentSession(),
-      replaces,
-    );
   }
 
   private forBody(

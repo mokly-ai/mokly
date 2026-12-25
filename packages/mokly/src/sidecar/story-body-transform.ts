@@ -69,7 +69,7 @@ export function transformStoryBodies(
   const helper = uniqueName(source, "__moklyStory");
   const defaultName = uniqueName(source, "__moklyDefault");
   const edits = new StoryBodyEdits(source, ast.tokens ?? []);
-  const created = new CreatedFunctions(program);
+  const created = new CreatedFunctions(program, source);
   const taken = new Set<Node>();
   const instrument = (
     node: Parameters<typeof instrumentFunction>[1],
@@ -85,12 +85,15 @@ export function transformStoryBodies(
       exit: () => created.exit(),
     },
     CallExpression: ({ node }) => created.call(node.callee),
+    VariableDeclarator: ({ node }) => created.declares(node.id),
+    CatchClause: ({ node }) => created.declares(node.param),
     JSXElement: created.renders,
     JSXFragment: created.renders,
     TSModuleDeclaration(path) {
       if (path.node.declare) path.skip();
     },
     Class({ node }) {
+      if (node.type === "ClassDeclaration") created.declares(node.id);
       const base = node.superClass;
       if (!base || (node.type === "ClassDeclaration" && node.declare)) return;
       edits.insert(base.start!, `${helper}.classBase((`);

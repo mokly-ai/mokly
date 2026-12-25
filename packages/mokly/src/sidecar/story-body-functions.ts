@@ -42,7 +42,7 @@ export function instrumentFunction(
         slots.push(
           fn.params[index]?.type === "RestElement"
             ? rest
-            : { name: `${helper}Arg${index}`, absent: "=undefined" },
+            : { name: `${helper}Arg${index}`, absent: "=void 0" },
         );
     } else slots.push(rest);
     const names = slots.map(({ name }) => name).join(",");

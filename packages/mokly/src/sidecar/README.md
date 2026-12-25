@@ -1622,7 +1622,9 @@ and its location in development JSX.
   function whose text goes into an inline script stays as it is. A generator, an
   async function, a method, a class field, a function in a `switch` case, a
   function under a computed key, and a function that is called in place get no
-  hook. A callback of an iteration method or a hook, and a function that is a
+  hook. In a CommonJS module that is not strict, a function with its own
+  `"use strict"` or with `arguments` gets none, because the hook would change
+  its `this` or its `arguments.callee`. A callback of an iteration method or a hook, and a function that is a
   JSX child or prop value, get none either, because no module exports them as a
   component. React Compiler rejects a hook in a body with `"use memo"`, so a
   function in such a body gets none. A function keeps the `name` that its place
@@ -1633,6 +1635,10 @@ and its location in development JSX.
   name counts only when the module imports it or defines it at its top level,
   and a member counts only on an object that the module loads from `react`. So
   `app.useTheme()` in the text of an inline script does not count.
+  `CreatedFunctions` drops a call when a function around it declares the name
+  again.
+- [`src/sidecar/binding-names.ts`](./binding-names.ts) holds `bindingNames`,
+  which gives the names that a declaration or a parameter binds.
 - [`src/sidecar/story-body-values.ts`](./story-body-values.ts) holds
   `componentValue`, which classifies one top-level value for the transform
   after `runtimeExpression` removes the TypeScript-only syntax around it:
@@ -1683,7 +1689,11 @@ and its location in development JSX.
   Then an element of any component that Mokly does not compile renders through
   a Mokly element, also when no stories entry names the component. An element
   of a compiled component keeps its pending use under its props object, where
-  `body` finds it. `body` runs the render of a marked function, and
+  `body` finds it. A clone has another props object, so it loses the use. So a
+  compiled function keeps its type there only when a module gives it a name of
+  its own at its top level. Any other, such as a destructured result of a
+  factory, renders through a Mokly element, also when the factory drops the
+  hidden prop. `body` runs the render of a marked function, and
   `classRender` gives each class instance to `StoryClassRenders`. Both find the
   use of the render, prepare it once for each component instance, and put the
   output in its instance and slot regions. `mark` keeps each component that the

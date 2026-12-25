@@ -83,17 +83,20 @@ export class ReactCalls {
       this.names.add(local);
   }
 
-  has(value: Node): boolean {
+  /** The top-level name that makes the callee a React call, when no scope inside hides it. */
+  find(value: Node): string | undefined {
     const callee = runtimeExpression(value as Expression);
-    if (callee.type === "Identifier") return this.names.has(callee.name);
+    if (callee.type === "Identifier")
+      return this.names.has(callee.name) ? callee.name : undefined;
     if (
       callee.type !== "MemberExpression" ||
       callee.object.type !== "Identifier" ||
-      callee.property.type !== "Identifier" ||
-      !this.react.has(callee.object.name)
+      !this.react.has(callee.object.name) ||
+      (callee.computed && callee.property.type !== "StringLiteral")
     )
-      return false;
-    const { name } = callee.property;
-    return hookName(name) || name === "use" || elementCalls.has(name);
+      return;
+    const name = keyName(callee.property);
+    if (name && (hookName(name) || name === "use" || elementCalls.has(name)))
+      return callee.object.name;
   }
 }

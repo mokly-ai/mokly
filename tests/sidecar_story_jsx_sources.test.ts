@@ -118,10 +118,14 @@ for (const vite of [false, true]) {
         {
           "Badge.tsx": badge,
           "custom/screen.mockup.tsx": `/** @jsxImportSource fixture-jsx */
+        import { cloneElement } from "react";
         import { defineScreen } from "@mokly/mokly";
         import { Badge } from "../Badge.js";
+        import { Made } from "../Made.js";
         export default defineScreen({ title: "Custom JSX", description: "",
-          render: () => <Badge className="custom" /> });`,
+          render: () => <><Badge className="custom" />{cloneElement(<Made />, { text: "made" })}</> });`,
+          "Made.tsx": `const make = () => ({ text }) => <i>{text}</i>;
+        export const { Made } = { Made: make() };`,
           "custom/node_modules/fixture-jsx/package.json": JSON.stringify({
             name: "fixture-jsx",
             type: "module",
@@ -134,14 +138,18 @@ for (const vite of [false, true]) {
           return ${returned};
         }`,
           ...storyMetas("./Badge.js", ["Badge"]),
+          ...storyMetas("./Made.js", ["Made"]),
         },
         "custom/screen.mockup.tsx",
       );
       const rendered = await (await fixture.compile(vite)).screen();
-      assert.match(rendered.html, /<b class="factory-custom">Badge<\/b>/u);
+      assert.match(
+        rendered.html,
+        /<b class="factory-custom">Badge<\/b>.*<i>made<\/i>/u,
+      );
       assert.deepEqual(
         rendered.instances.map(({ id }) => id),
-        ["Badge"],
+        ["Badge", "Made"],
       );
     });
 }

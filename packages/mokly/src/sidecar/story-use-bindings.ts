@@ -61,10 +61,17 @@ export class BodyBindings {
     this.made.add(type);
   }
 
+  /** A module gives the type a name, so Mokly knows it before it evaluates JSX. */
+  named(type: object): boolean {
+    for (const candidate of componentValues(type))
+      if (this.marked.has(candidate)) return true;
+    return false;
+  }
+
   instrumented(type: object): boolean {
+    if (this.named(type)) return true;
     let forwardRef = false;
     for (const candidate of componentValues(type)) {
-      if (this.marked.has(candidate)) return true;
       // React drops the use of a forwardRef element with a ref. A stand-in keeps it.
       forwardRef ||= reactType(candidate) === forwardRefType;
       if (this.made.has(candidate) && !forwardRef && !reactClass(candidate))
@@ -82,7 +89,10 @@ export class BodyBindings {
     // A circular import can bind a function before its module marks it.
     const previous = this.wrappers.get(value);
     if (previous) return previous;
-    if (this.instrumented(value)) return value;
+    if (this.instrumented(value)) {
+      this.marked.add(value);
+      return value;
+    }
     if (typeof value === "function") {
       const prototype: unknown = value.prototype;
       const hasPrototypeMembers =
