@@ -9,7 +9,7 @@ use serde::Deserialize;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::resolution::{Resolution, SourcePackages};
-use crate::workspace_sources::source;
+use crate::workspace_sources::{source, workspace_package_name};
 
 #[derive(Deserialize)]
 struct Fixture {
@@ -133,6 +133,26 @@ fn workspace_package_targets_follow_the_shared_source_lookup_cases() {
             case.expected.map(|path| root.join(path)),
             "{}",
             case.name
+        );
+    }
+}
+
+#[test]
+fn a_package_name_reads_as_esbuild_reads_it() {
+    for (manifest, expected) in [
+        ("\u{feff}{\"name\":\"ui\"}", Some("ui")),
+        (r#"{"name":"ui","name":"other"}"#, Some("ui")),
+        (r#"{"name":"","name":"ui"}"#, None),
+        (r#"{"name":1,"name":"ui"}"#, None),
+        (r#"{"private":true}"#, None),
+        (r#"["ui"]"#, None),
+    ] {
+        let files = BTreeMap::from([("packages/ui/package.json".into(), manifest.into())]);
+        let target = root().join("packages/ui/dist/skin.css");
+        assert_eq!(
+            workspace_package_name(&tree(files, BTreeMap::new()), root(), &target).as_deref(),
+            expected,
+            "{manifest}"
         );
     }
 }

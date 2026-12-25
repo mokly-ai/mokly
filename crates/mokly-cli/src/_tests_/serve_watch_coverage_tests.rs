@@ -251,7 +251,7 @@ fn a_changed_plan_input_attaches_the_new_plan() {
 #[test]
 fn after_a_failed_rebuild_an_equal_candidate_attaches_again() {
     let adopted = adopted(adoptable(), ());
-    adopted.watch.failed();
+    adopted.watch.failed(None);
     adopted
         .watch
         .candidate(&prepared("specs", generation()))

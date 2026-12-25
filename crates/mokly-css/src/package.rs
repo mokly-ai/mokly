@@ -1,4 +1,4 @@
-//! Decode package stylesheet entrypoints at the external JSON boundary.
+//! Read `package.json` as esbuild does, at the external JSON boundary.
 
 use std::fmt;
 use std::iter;
@@ -8,11 +8,8 @@ use serde::de::{Deserializer, MapAccess, SeqAccess, Visitor};
 
 use crate::resolution::Resolution;
 
-pub(crate) struct Package {
-    pub(crate) mains: Vec<String>,
-    /// The `exports` field. A `null` counts as absent.
-    pub(crate) exports: Option<Json>,
-}
+/// The fields of one `package.json`, under esbuild's rules for a manifest.
+pub(crate) struct Package(Vec<(String, Json)>);
 
 /// A manifest value that keeps the order and every repeated key of each object.
 pub(crate) enum Json {
@@ -25,13 +22,22 @@ pub(crate) enum Json {
 }
 
 impl Package {
-    pub(crate) fn parse(bytes: &[u8], settings: &Resolution) -> Option<Self> {
-        let Json::Map(mut entries) = serde_json::from_slice(bytes).ok()? else {
-            return Some(Self {
-                mains: Vec::new(),
-                exports: None,
-            });
-        };
+    /// Read a manifest, or nothing for bytes that are not JSON. A value that is no object has
+    /// no fields.
+    pub(crate) fn parse(bytes: &[u8]) -> Option<Self> {
+        let text = str::from_utf8(bytes).ok()?.trim_start_matches('\u{feff}');
+        Some(match serde_json::from_str(text).ok()? {
+            Json::Map(entries) => Self(entries),
+            _ => Self(Vec::new()),
+        })
+    }
+
+    pub(crate) fn name(&self) -> Option<&str> {
+        self.text("name")
+    }
+
+    /// The root files that the main fields name, in the order of the lookup.
+    pub(crate) fn mains(&self, settings: &Resolution) -> Vec<&str> {
         let fields = if settings.main_fields.is_empty() {
             vec!["style", "main", "module"]
         } else {
@@ -39,21 +45,30 @@ impl Package {
                 .chain(settings.main_fields.iter().map(String::as_str))
                 .collect()
         };
-        let mains = fields
+        fields
             .into_iter()
-            .filter_map(
-                |field| match &entries.iter().find(|(name, _)| name == field)?.1 {
-                    Json::Text(path) => Some(path.clone()),
-                    _ => None,
-                },
-            )
-            .collect();
-        let exports = entries
-            .iter()
-            .position(|(name, _)| name == "exports")
-            .map(|index| entries.swap_remove(index).1)
-            .filter(|exports| !matches!(exports, Json::Null));
-        Some(Self { mains, exports })
+            .filter_map(|field| self.text(field))
+            .collect()
+    }
+
+    /// The `exports` field. A `null` counts as absent.
+    pub(crate) fn exports(&self) -> Option<&Json> {
+        self.field("exports")
+            .filter(|exports| !matches!(exports, Json::Null))
+    }
+
+    /// The text of a field. An empty text counts as absent.
+    fn text(&self, field: &str) -> Option<&str> {
+        match self.field(field)? {
+            Json::Text(text) if !text.is_empty() => Some(text),
+            _ => None,
+        }
+    }
+
+    /// The first value of a repeated field counts.
+    fn field(&self, field: &str) -> Option<&Json> {
+        let (_, value) = self.0.iter().find(|(name, _)| name == field)?;
+        Some(value)
     }
 }
 

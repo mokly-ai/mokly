@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use mokly_css::compiler::Compiler;
-use mokly_css::error::{InternalError, Result};
+use mokly_css::error::{CssError, InternalError, Result};
+use mokly_css::import_lookups::ImportLookups;
 use mokly_css::resolution::Resolution;
 use mokly_css::resolver::{ImportResolver, SourceResolver};
 use mokly_css::types::{
@@ -196,32 +197,56 @@ impl CapturingCompiler {
             resolver,
             processor,
         };
-        let mut bundle = match transform {
-            Some(transform) => {
-                let bundle = vite::bundle(&compiler, root, transform)?;
+        let bundled = match transform {
+            Some(transform) => vite::bundle(&compiler, root, transform).inspect(|bundle| {
                 for path in &bundle.resolution_files {
                     let _ = tree.digest(&self.root.join(path));
                 }
-                bundle
-            }
-            None => compiler.bundle(root)?,
+            }),
+            None => compiler.bundle(root),
         };
         let capture = tree.take();
-        bundle.resolution_files.extend(
-            capture
-                .stamp
-                .files
-                .keys()
-                .chain(capture.stamp.unretained.keys())
-                .chain(capture.stamp.projections.keys())
-                .map(|path| {
-                    path.strip_prefix(&self.root)
-                        .unwrap_or(path)
-                        .to_string_lossy()
-                        .replace('\\', "/")
-                }),
-        );
+        let mut bundle = match bundled {
+            Ok(bundle) => bundle,
+            Err(error) => return Err(self.with_lookups(error, &capture)),
+        };
+        bundle.resolution_files.extend(self.captured(&capture));
         Ok(Compilation { bundle, capture })
+    }
+
+    /// The logical name of each file that a compile read or looked for.
+    fn captured(&self, capture: &Capture) -> impl Iterator<Item = String> {
+        capture
+            .stamp
+            .files
+            .keys()
+            .chain(capture.stamp.unretained.keys())
+            .chain(capture.stamp.projections.keys())
+            .map(|path| {
+                path.strip_prefix(&self.root)
+                    .unwrap_or(path)
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            })
+    }
+
+    /// Give a failed import the watch paths of its compile. Only a Serve head records them.
+    /// The import stays the reported failure when its paths cannot be mapped.
+    fn with_lookups(&self, error: CssError, capture: &Capture) -> CssError {
+        let Some(reads) = self
+            .read_states
+            .as_ref()
+            .filter(|_| self.watch_sources.is_some() && error.unresolved_import())
+        else {
+            return error;
+        };
+        match self.watch_files(&self.captured(capture).collect()) {
+            Ok(inputs) => error.with_lookups(ImportLookups {
+                inputs,
+                reads: reads.clone(),
+            }),
+            Err(_) => error,
+        }
     }
 }
 

@@ -235,6 +235,11 @@ only inside the repository or inside that folder. A failed projection or
 physical lookup skips only its candidate. A cancellation still fails the
 delivery. Every other runtime, such as one for a static build or a base
 preparation, maps no watch paths.
+When an import of a stylesheet finds no file, the compile has no delivery.
+`CapturingCompiler` then maps the captured paths into the `ImportLookups` of
+the import error, with the read states of the preparation. Serve watches them
+under the
+[rebuild rule](../../docs/protocol/mokly-watch-runtime.md#rebuilds).
 PostCSS read evidence retains observed whole-file and byte-range digests for
 one generation beside late baselines. Cache hits replay the validated result
 that belongs to their generation.
