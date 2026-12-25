@@ -33,6 +33,8 @@ interface Reference {
   links?: Record<string, string>;
   /** Files without read permission. */
   denied?: string[];
+  /** A folder that gives access to its files, but no list of them. */
+  unlisted?: string;
   /** Whether the evidence cannot cover the reference. */
   incomplete?: boolean;
 }
@@ -80,6 +82,32 @@ const references: Reference[] = [
 ];
 
 const readable: Reference[] = [
+  ...[
+    {
+      name: "of this package",
+      extends: "./config/base",
+      folder: `${pkg}/config`,
+    },
+    {
+      name: "of an installed package",
+      extends: "layouts/base",
+      folder: installed,
+    },
+  ].map(({ name, extends: base, folder }) => ({
+    name: `an unlisted folder ${name} beside the file`,
+    extends: base,
+    files: {
+      [`${pkg}/package.json`]:
+        '{"name":"widget","exports":"./compiled/value.js"}',
+      [`${pkg}/compiled/value.js`]: 'export const value = "Built";',
+      [`${folder}/base.json`]: layout
+        .replace("dist", "compiled")
+        .replace("other", "src"),
+      [`${folder}/base/notes.txt`]: "",
+    },
+    unlisted: `${folder}/base`,
+    incomplete: true,
+  })),
   {
     name: "an exports target of an installed package",
     extends: "layouts/base",
@@ -110,7 +138,8 @@ const readable: Reference[] = [
 
 for (const capture of ["serveEdit", "full"] as const)
   for (const reference of [...references, ...readable].filter(
-    ({ denied }) => !denied || process.platform !== "win32",
+    ({ denied, unlisted }) =>
+      !(denied ?? unlisted) || process.platform !== "win32",
   ))
     test(`a ${capture} bundle keeps the source and its reuse with ${reference.name}`, async (context) => {
       const parent = await nativeRoot(context);
@@ -132,15 +161,33 @@ for (const capture of ["serveEdit", "full"] as const)
         await link(path.join(parent, to), path.join(parent, from));
       for (const file of reference.denied ?? [])
         await fs.chmod(path.join(root, file), 0);
+      const unlisted =
+        reference.unlisted && path.join(root, reference.unlisted);
+      if (unlisted) await fs.chmod(unlisted, 0o111);
 
       const params = nativeParams(root, {}, { dependencyRoot: root });
-      const first = await bundle(params, build, undefined, undefined, capture);
+      const run = async () => {
+        const first = await bundle(
+          params,
+          build,
+          undefined,
+          undefined,
+          capture,
+        );
+        return {
+          first,
+          kept: await reuse([first.generation], params, capture),
+        };
+      };
+      const { first, kept } = await run().finally(async () => {
+        if (unlisted) await fs.chmod(unlisted, 0o700);
+      });
       assert.deepEqual(moduleNames(first.result).sort(), [
         "entry.mjs",
         `${pkg}/src/value.ts`,
       ]);
       assert.equal(
-        (await reuse([first.generation], params, capture))?.runtimeKey,
+        kept?.runtimeKey,
         reference.incomplete ? undefined : first.result.compiled.runtimeKey,
       );
     });

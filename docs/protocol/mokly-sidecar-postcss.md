@@ -111,12 +111,13 @@ absent candidate.
 
 The core maps module evidence through the selected source and dependency roots
 for each side. Base source witnesses compare with the pinned Git bytes. They
-never use a head source baseline. The base can also read a workspace package
-through a link of the selected installation, such as the manifest that Node
-reads to resolve a computed `require`. The resolved name of that witness is a
-file of the installation's repository, not of the extracted base. The core
-checks the witness against that file, so a change of the file during the build
-gives the input-change outcome, and a difference from the base copy does not.
+never use a head source baseline. The base can also read a module input of a
+workspace package through a link of the selected installation, such as the
+manifest that Node reads to resolve a computed `require`. The resolved name of
+that witness is a file of the installation's repository, not of the extracted
+base. The core checks the witness against that file, so a change of the file
+during the build gives the input-change outcome, and a difference from the base
+copy does not.
 
 Module evidence does not add installed packages to the catalogue or to plugin
 public-file protection. Unread declarations and directory matches remain

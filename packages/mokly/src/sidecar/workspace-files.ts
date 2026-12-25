@@ -197,16 +197,24 @@ export class WorkspaceFiles {
 
 /**
  * A folder can become a file, and a file that it holds then disappears. The
- * evidence of a Serve edit accepts no folder list.
+ * evidence of a Serve edit accepts no folder list. A folder that gives no proof
+ * ends the reuse, and the lookup goes on to its next candidate.
  */
 export function recordFolder(folder: string, capture: PhysicalInputs): void {
-  const held = fs
-    .readdirSync(folder, { withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map(({ name }) => name)
-    .sort()[0];
+  let held: string | undefined;
+  try {
+    held = fs
+      .readdirSync(folder, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map(({ name }) => name)
+      .sort()[0];
+  } catch {
+    capture.complete = false;
+    return;
+  }
   if (held === undefined) capture.directory(folder);
-  else capture.canonicalFile(path.join(folder, held));
+  else if (capture.canonicalFile(path.join(folder, held)) === undefined)
+    capture.complete = false;
 }
 
 /** The folder of the innermost package on a path below `node_modules`. */

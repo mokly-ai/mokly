@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import sync from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -234,3 +235,46 @@ for (const capture of ["serveEdit", "full"] as const)
         after,
       ]);
     });
+
+test("a folder that becomes the base file during its capture ends the reuse", async (context) => {
+  const root = await nativeRoot(context);
+  const folder = path.join(root, shared, "base");
+  for (const [file, text] of Object.entries({
+    "entry.mjs": 'export {value} from "widget";',
+    "packages/widget/package.json":
+      '{"name":"widget","exports":"./compiled/value.js"}',
+    "packages/widget/tsconfig.json": '{"extends":"@acme/layout/base"}',
+    [built]: 'export const value = "Built";',
+    [source]: 'export const value = "Source";',
+    [`${shared}/base.json`]: folders("other"),
+    [`${shared}/base/notes.txt`]: "",
+  }))
+    await write(path.join(root, file), text);
+  await link(
+    path.join(root, "packages/widget"),
+    path.join(root, "node_modules/widget"),
+  );
+
+  const list = sync.readdirSync;
+  const listing = context.mock.method(
+    sync,
+    "readdirSync",
+    (...input: Parameters<typeof list>) => {
+      const entries = list(...input);
+      if (input[0] === folder && sync.statSync(folder).isDirectory()) {
+        sync.rmSync(folder, { recursive: true });
+        sync.writeFileSync(folder, folders("compiled"));
+      }
+      return entries;
+    },
+  );
+  const params = nativeParams(root, {}, { dependencyRoot: root });
+  const first = await bundle(params, build, undefined, undefined, "serveEdit");
+  listing.mock.restore();
+  assert.ok(sync.statSync(folder).isFile());
+  assert.deepEqual(moduleNames(first.result).sort(), ["entry.mjs", built]);
+  assert.equal(
+    (await reuse([first.generation], params, "serveEdit"))?.runtimeKey,
+    undefined,
+  );
+});
