@@ -90,15 +90,32 @@ an edit. These aliases affect comparison only, never Serve or snapshot routes.
 
 Two frames or stylesheets with equal bytes write the same addresses. So the
 files that both name by one address correspond, and each such pair needs the
-proof. A file can correspond to more than one file. Two different images or
-documents behind one such address are resource evidence for the entry or the
-component that loads them there.
+proof. A file can correspond to more than one file. When the bytes of two
+corresponding frames or stylesheets differ, a file that has no other counterpart
+corresponds to the file behind its own address.
+
+The evidence of a paired entry compares the two files at each place. A different
+image or document is resource evidence for the entry or the component that loads
+it there. A different stylesheet lists its changed rules only in the frames, or
+the view, that load it there, also through an import. A `srcdoc` frame is a
+separate document from the frame that holds it. The matching reads the documents
+of both views at the place together. A load that corresponds to other files
+never compares its file with its own path, and the comparison does not read that
+path for it. A load that corresponds to no file compares its file with its own
+path in the other commit, also when another load of the same file has a
+counterpart.
 
 Views are identical only when the other view loads equal bytes for each file
 that only one view loads. For this proof, such a file never compares with its
 own path in the other commit, because the other view does not load that path. A
 file that cannot be read gets no counterpart from an address. A speculative hint
 inside a frame is no evidence, so its file needs no counterpart.
+
+An identical-content move needs the known bytes of each file that either view
+loads, also of a file that keeps its path. A view with an
+[unavailable base resource](./mokly-comparison.md#resources) never proves one.
+Another signal can still pair the two entries. The file then gives the pair no
+reason.
 
 Inventoried source paths relocated under accepted defining-module moves also
 share logical identity for ownership metadata. Confined base and head reads

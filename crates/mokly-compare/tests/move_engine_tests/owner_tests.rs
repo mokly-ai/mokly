@@ -196,3 +196,50 @@ fn a_frame_that_another_component_loads_stays_equal_when_its_stylesheet_renames_
         assert_eq!(result.counts.moved, moves, "{image}");
     }
 }
+
+#[test]
+fn a_rule_of_one_component_never_matches_in_the_same_inner_frame_of_another() {
+    let component = |name: &str, declaration: &str, folder: &str| {
+        format!(
+            "---\ntitle: {name}\n{declaration}element: ui-{name}\npropSchema: {{type: object, additionalProperties: false, properties: {{}}}}\n---\n{}",
+            frame(&format!("{folder}/{name}.html"))
+        )
+    };
+    let outer = |name: &str| format!("<p>{name}</p><iframe src=\"inner/f.html\"></iframe>");
+    let [card, hero] = ["card", "hero"].map(outer);
+    let inner = r#"<link rel="stylesheet" href="x.css"><p>T</p>"#;
+    let view = "<ui-card></ui-card><ui-hero></ui-hero>";
+    let fixture = base(
+        &[
+            ("specs/card.component.html", &component("card", "", "old")),
+            ("specs/hero.component.html", &component("hero", "", "old")),
+            ("old/card.html", &card),
+            ("old/hero.html", &hero),
+            ("old/inner/f.html", inner),
+            ("old/inner/x.css", "p{color:red}"),
+            ("left/card.html", &card),
+            ("left/inner/f.html", inner),
+            ("left/inner/x.css", "p{color:blue}"),
+            ("right/hero.html", &hero),
+            ("right/inner/f.html", inner),
+            ("right/inner/x.css", "p{color:red}"),
+        ],
+        view,
+    );
+    fixture.remove("specs/card.component.html");
+    fixture.edit(
+        "specs/tile.component.html",
+        &component("card", "movedFrom: card\n", "left"),
+    );
+    fixture.edit("specs/hero.component.html", &component("hero", "", "right"));
+    let result = relocated(&fixture, "movedFrom: old\n", view);
+    let owners: Vec<_> = entry(&result, "new").views[0]
+        .rules
+        .iter()
+        .map(|rule| (rule.stylesheet.as_str(), &rule.owner))
+        .collect();
+    let tile = EvidenceOwner::Component {
+        path: "tile".into(),
+    };
+    assert_eq!(owners, [("static/left/inner/x.css", &tile)]);
+}
