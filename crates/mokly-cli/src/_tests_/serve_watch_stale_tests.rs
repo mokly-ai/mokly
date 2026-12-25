@@ -16,7 +16,7 @@ use super::serve_watch_coverage_tests::adoptable;
 use super::serve_watch_tests::{catalogue, prepared, watch};
 use crate::serve_watch_files::ObserversMock;
 
-fn at(seconds: u64) -> SystemTime {
+pub(super) fn at(seconds: u64) -> SystemTime {
     SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000 + seconds)
 }
 
@@ -24,7 +24,7 @@ fn generation() -> Unimock {
     generation_of(catalogue())
 }
 
-fn generation_of(catalogue: PreparedCatalogue) -> Unimock {
+pub(super) fn generation_of(catalogue: PreparedCatalogue) -> Unimock {
     Unimock::new((
         RenderGenerationMock::catalogue
             .next_call(matching!())
@@ -46,7 +46,7 @@ fn observes() -> impl Clause {
 }
 
 /// The preparation starts at `started`, and the check reads the clock at `checked`.
-fn clock(started: SystemTime, checked: SystemTime) -> impl Clause {
+pub(super) fn clock(started: SystemTime, checked: SystemTime) -> impl Clause {
     (
         ObserversMock::now.next_call(matching!()).returns(started),
         ObserversMock::now.next_call(matching!()).returns(checked),
@@ -64,10 +64,10 @@ fn modified(time: Option<SystemTime>) -> impl Clause {
 fn identity(path: &'static str) -> impl Clause {
     ObserversMock::identity
         .each_call(matching!((alias) if *alias == Path::new("/repo/src/new.ts")))
-        .returns(Some(path.into()))
+        .answers_arc(Arc::new(move |_, _| Ok(Some(path.into()))))
 }
 
-fn replayed(events: Arc<Mutex<Vec<Event>>>) -> impl Clause {
+pub(super) fn replayed(events: Arc<Mutex<Vec<Event>>>) -> impl Clause {
     ObserverMock::replay
         .each_call(matching!(_))
         .answers_arc(Arc::new(move |_, replay| {
