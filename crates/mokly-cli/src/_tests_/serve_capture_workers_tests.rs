@@ -19,8 +19,10 @@ use mokly_sidecar::wire::MethodResult;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::serve_capture_workers;
+use crate::serve_eager_workers::{DeferredWorkers, PendingWorkers};
 use crate::serve_pool::{PoolScheduling, ServePool};
 
+use super::serve_claim_failure_support::HANG_GUARD;
 use super::serve_pool_support::{capacity, css};
 
 #[test]
@@ -134,7 +136,8 @@ fn a_base_document_at_admission_does_not_take_the_foreground_render_worker() {
 }
 
 /// Hold one HTTP request open while `read` waits for sidecar admission on the base side.
-/// The one shared render worker must still run the render of that request.
+/// The one shared render worker must still run the render of that request. The read goes
+/// through the workers of an adopted base graph, as the reads of a kept base do.
 fn foreground_finishes_during_a_base_read(read: fn(&dyn RenderWorkers, &dyn ArtifactWorker)) {
     let events = Arc::new(Mutex::new(Vec::new()));
     let recorded = events.clone();
@@ -151,7 +154,11 @@ fn foreground_finishes_during_a_base_read(read: fn(&dyn RenderWorkers, &dyn Arti
     );
     let scheduler = Arc::new(ServePool::new(Arc::new(inner.clone()), capacity(1)));
     let shared: Arc<dyn RenderWorkers> = Arc::new(ThreadWorkers::new(1).unwrap());
-    let workers = serve_capture_workers::workers(shared.clone(), scheduler.clone()).unwrap();
+    let workers = DeferredWorkers {
+        preparation: shared.clone(),
+        capture: Mutex::new(None),
+    };
+    workers.adopt(serve_capture_workers::workers(shared.clone(), scheduler.clone()).unwrap());
     let threads = Arc::new(Mutex::new(Vec::new()));
     let base = Read {
         pool: scheduler.pool(Some(Arc::new(ChangeToken::default()))),
@@ -172,12 +179,29 @@ fn foreground_finishes_during_a_base_read(read: fn(&dyn RenderWorkers, &dyn Arti
     let mut waiting = Join(None);
     {
         let _foreground = scheduler.enter();
-        waiting.0 = Some(thread::spawn(move || read(workers.as_ref(), &base)));
+        let ended = Ended {
+            scheduler: scheduler.clone(),
+            flag: Arc::default(),
+        };
+        let flag = ended.flag.clone();
+        waiting.0 = Some(thread::spawn(move || {
+            let _ended = ended;
+            read(&workers, &base);
+        }));
         {
-            let mut state = scheduler.gate.state.lock().unwrap();
-            while state.waiting_base != 1 {
-                state = scheduler.gate.changed.wait(state).unwrap();
-            }
+            let state = scheduler.gate.state.lock().unwrap();
+            let (state, _) = scheduler
+                .gate
+                .changed
+                .wait_timeout_while(state, HANG_GUARD, |state| {
+                    state.waiting_base != 1 && !flag.load(Ordering::SeqCst)
+                })
+                .unwrap();
+            assert!(
+                !flag.load(Ordering::SeqCst),
+                "the base read ended before the foreground request"
+            );
+            assert_eq!(state.waiting_base, 1, "the base read must reach admission");
         }
         assert_ne!(
             threads.lock().unwrap()[0],
@@ -189,6 +213,20 @@ fn foreground_finishes_during_a_base_read(read: fn(&dyn RenderWorkers, &dyn Arti
     }
     waiting.0.take().unwrap().join().unwrap();
     assert_eq!(*events.lock().unwrap(), ["/head", "/base"]);
+}
+
+/// Wakes the admission wait of the test when the base read returns or panics.
+struct Ended {
+    scheduler: Arc<ServePool>,
+    flag: Arc<AtomicBool>,
+}
+
+impl Drop for Ended {
+    fn drop(&mut self) {
+        let _state = self.scheduler.gate.state.lock();
+        self.flag.store(true, Ordering::SeqCst);
+        self.scheduler.gate.changed.notify_all();
+    }
 }
 
 /// A render worker job that makes one sidecar call on its own side.
