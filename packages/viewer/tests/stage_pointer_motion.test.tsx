@@ -91,3 +91,64 @@ test("a still pointer follows the canvas under it and a scroll report keeps that
     dy: 0,
   });
 });
+
+test("a pointer that a frame still reports past its edge becomes a gap offset, and an exact point again over the frame", async (t) => {
+  const { canvas, mounts, nextFrame, pointers } = await stageViewer(t, HOME);
+  const stage = canvas.querySelector(".mbk-canvas-stage");
+  const frame = canvas.querySelector('iframe[data-workspace-frame="desktop"]');
+  const mount = mounts.find(({ url }) =>
+    url.pathname.endsWith(".desktop.html"),
+  );
+  assert.ok(stage && frame && mount?.onEvent);
+  t.mock.method(
+    stage,
+    "getBoundingClientRect",
+    () => new DOMRect(0, 0, 1800, 1100),
+  );
+  t.mock.method(
+    frame,
+    "getBoundingClientRect",
+    () => new DOMRect(43, 149, 1280, 800),
+  );
+  const report = (x: number, y: number) => {
+    mount.onEvent!({
+      type: "canvas-pointer",
+      x,
+      y,
+      scrollX: 11,
+      scrollY: 26,
+    });
+    nextFrame();
+    return pointers.at(-1);
+  };
+  fireEvent.pointerOver(frame, {
+    pointerType: "mouse",
+    clientX: 73,
+    clientY: 189,
+  });
+  assert.deepEqual(report(41, 66), {
+    frame: DESKTOP,
+    x: 41,
+    y: 66,
+    dx: 0,
+    dy: 0,
+  });
+
+  // The host hears no pointer event while a control of the page holds the
+  // drag. The frame is 1280 wide, so its right edge is at document x 1291.
+  assert.deepEqual(report(1299, 66), {
+    frame: DESKTOP,
+    x: 1291,
+    y: 66,
+    dx: 8,
+    dy: 0,
+  });
+
+  assert.deepEqual(report(1286, 66), {
+    frame: DESKTOP,
+    x: 1286,
+    y: 66,
+    dx: 0,
+    dy: 0,
+  });
+});
