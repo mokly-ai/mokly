@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-test("a file identity keeps its resolved name when Node gives no volume for a path", async (context) => {
+test("a file identity keeps its resolved name when Node gives a wrong volume for a path", async (context) => {
   const root = fs.realpathSync.native(
     fs.mkdtempSync(path.join(os.tmpdir(), "mokly-identity-")),
   );
@@ -15,8 +15,9 @@ test("a file identity keeps its resolved name when Node gives no volume for a pa
   fs.writeFileSync(other, "{}");
 
   const stat = fs.statSync;
+  let volume = 0n;
   context.mock.method(fs, "statSync", (name: fs.PathLike) =>
-    Object.assign(stat(name, { bigint: true }), { dev: 0n }),
+    Object.assign(stat(name, { bigint: true }), { dev: volume }),
   );
   let resolved = file;
   context.mock.method(fs.realpathSync, "native", () => resolved);
@@ -27,7 +28,8 @@ test("a file identity keeps its resolved name when Node gives no volume for a pa
   context.after(() => fs.closeSync(fd));
   const { dev, ino } = fs.fstatSync(fd, { bigint: true });
   const object = `${dev}:${ino}`;
-  assert.deepEqual(fileIdentity(fd, file), { object, canonical: file });
+  for (volume of [0n, dev + 1n])
+    assert.deepEqual(fileIdentity(fd, file), { object, canonical: file });
   resolved = other;
   assert.deepEqual(fileIdentity(fd, file), { object });
 });

@@ -21,9 +21,7 @@ export function fileIdentity(
     };
     try {
       const canonical = realpath(file);
-      const selected = named(canonical);
-      if (selected.dev === opened.dev && selected.ino === opened.ino)
-        identity.canonical = canonical;
+      if (names(canonical, opened)) identity.canonical = canonical;
     } catch {
       /* An unavailable name never replaces descriptor evidence. */
     }
@@ -33,13 +31,17 @@ export function fileIdentity(
   }
 }
 
-/** Node 22 on Windows gives volume 0 for a path, and the real volume for a descriptor. */
-function named(file: string): fs.BigIntStats {
+/**
+ * Some Node versions give a wrong volume for a path on Windows, so a descriptor
+ * decides when only the volume differs.
+ */
+function names(file: string, { dev, ino }: fs.BigIntStats): boolean {
   const status = stat(file, { bigint: true });
-  if (status.dev !== 0n) return status;
+  if (status.ino !== ino || status.dev === dev) return status.ino === ino;
   const fd = open(file, "r");
   try {
-    return fstat(fd, { bigint: true });
+    const selected = fstat(fd, { bigint: true });
+    return selected.dev === dev && selected.ino === ino;
   } finally {
     close(fd);
   }
