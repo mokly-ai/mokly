@@ -18,7 +18,12 @@ import {
   uploadsBranch,
 } from "../fixtures/commit-history";
 
-import { attribute, elements, label } from "./design-site-test-helpers";
+import {
+  attribute,
+  byClass,
+  elements,
+  label,
+} from "./design-site-test-helpers";
 import { drawnPage } from "./drawn-page";
 
 const palette = "app/viewer/menus/command-palette/history";
@@ -75,9 +80,11 @@ test("History of uploads draws the unlinked project beneath, with Comments and n
 });
 
 // Catches a View original that opens the commit on the stage, or the thread's
-// commit at another viewport than the view where the thread started.
+// commit at another viewport than the view where the thread started, or that
+// draws the current screen in place of the screen with the banner.
 test("View original opens the commit where its thread started, at the viewport of its view", () => {
-  const notHere = drawnPage("app/viewer/branch/comments/place/not-here");
+  const notHerePath = "app/viewer/branch/comments/place/not-here";
+  const notHere = drawnPage(notHerePath);
   const [original, ...more] = elements(
     notHere.main,
     (element) => element.tagName === "a" && label(element) === "View original",
@@ -87,7 +94,7 @@ test("View original opens the commit where its thread started, at the viewport o
   const to = attribute(original, "data-mokly-link") ?? "";
   assert.equal(bannerOrigin.view, "desktop-light");
   for (const viewport of ["desktop", "mobile"] as const) {
-    const { html } = drawnPage(to, viewport);
+    const { html, main } = drawnPage(to, viewport);
     assert.deepEqual(
       pills(html),
       [bannerOrigin.reference + ", " + bannerOrigin.commit],
@@ -101,5 +108,22 @@ test("View original opens the commit where its thread started, at the viewport o
     assert.ok(frames.includes("Desktop · Light"), viewport);
     assert.ok(!frames.includes("Mobile · Light"), viewport);
     assert.ok(!frames.includes("Mobile · Dark"), viewport);
+    const samples = byClass(main, "fo-sample-screen");
+    assert.equal(samples.length, frames.length, viewport);
+    for (const sample of samples) {
+      assert.match(label(sample), /Launch offer/, `${viewport}: original`);
+    }
+    const currentSamples = byClass(
+      drawnPage(notHerePath, viewport).main,
+      "fo-sample-screen",
+    );
+    assert.notEqual(currentSamples.length, 0, `${viewport}: current`);
+    for (const sample of currentSamples) {
+      assert.doesNotMatch(
+        label(sample),
+        /Launch offer/,
+        `${viewport}: current`,
+      );
+    }
   }
 });

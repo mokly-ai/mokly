@@ -86,14 +86,12 @@ Nothing to show yet, which `app/viewer/branch/empty` and
 
 ## Commits
 
-History lists the branch's commits, newest first, by day. Each row names the
-commit's title, its author and time, and its short SHA. The commit on the
-stage is marked Current. A commit whose build failed ends with Build failed,
-which opens the build's details. Every other part of a row opens the drawing
-of the same project, branch and commit, and a row whose commit no drawing
-shows is no link. The Current row opens `app/viewer/branch/latest/waiting`,
-because the newest commit of the list gets ready, and the row of the commit
-whose build failed opens its view sandbox, `app/viewer/branch/live/commit`.
+The drawings follow [the History tab](./viewer-history.md#the-history-tab).
+Outside its Build failed link, a row opens the drawing of the same project,
+branch and commit when that drawing exists. The Current row opens
+`app/viewer/branch/latest/waiting` because the newest commit of the list
+gets ready. The row of the commit whose build failed opens its view sandbox,
+`app/viewer/branch/live/commit`.
 A History drawing whose list holds a commit newer than the stage offers it
 in the bar, and its Close returns to the drawing of the viewer beneath it,
 or is no link where no drawing shows that viewer. The `older` variant

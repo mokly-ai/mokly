@@ -195,8 +195,9 @@ evidence once Changes is ready, with “page” in each sentence, for example
 A component opens as its variant set. Choose a variant under Variants in the
 Browse tab, or click a frame's label, to select its frame. To see the props
 that a screen gives a component, select the component on one of the screen's
-frames. The viewer has no controls that edit props. To see other props, add a
-variant to the entry.
+frames. See [View and change props](/docs/catalogue/details/#view-and-change-props)
+to try other values in a live preview. Add a variant to the entry to save
+another set of props.
 
 Serve and exported shells can also show changed saved inputs as Before and
 Current props. Embedded viewers show current props only: their public catalogue

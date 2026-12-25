@@ -10,7 +10,7 @@ use utoipa::openapi::{self, RefOr, Schema};
 use utoipa::{Modify, OpenApi, ToSchema};
 
 use crate::agent_sessions::context::ContextSelection;
-use crate::agent_sessions::view_sandbox::ViewSandboxReference;
+use crate::agent_sessions::view_sandbox::{ViewSandboxPreparation, ViewSandboxReference};
 use crate::comments::anchor::{AnchorPart, ElementOwner};
 use crate::comments::input::{CreateThread, DeleteComment, Reply, ResolveThread, UpdateComment};
 use crate::comments::query::ThreadQuery;
@@ -46,6 +46,7 @@ impl Modify for ClosedTaggedVariants {
             AnchorPart::name(),
             ElementOwner::name(),
             ContextSelection::name(),
+            ViewSandboxPreparation::name(),
             ViewSandboxReference::name(),
         ] {
             if let Some(RefOr::T(Schema::OneOf(union))) = components.schemas.get_mut(name.as_ref())

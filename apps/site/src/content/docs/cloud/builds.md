@@ -6,7 +6,7 @@ order: 3
 status: "ahead"
 ---
 
-<!-- Source: mokly-cloud protocol/cloud/cloud-builds.md, protocol/cloud/cloud-build-runner.md, protocol/cloud/viewer-builds.md, protocol/cloud/billing.md -->
+<!-- Source: mokly-cloud protocol/cloud/cloud-builds.md, protocol/cloud/cloud-build-runner.md, protocol/cloud/viewer-builds.md, protocol/cloud/viewer-history.md, protocol/cloud/viewer-build-navigation.md, protocol/cloud/viewer-chrome-live-stage.md, protocol/cloud/billing.md -->
 
 ## Publishing without CI
 
@@ -35,6 +35,10 @@ project without a repository link keeps Automatic builds off and publishes with
 the CLI. Private projects build and publish on Team, as Plans and billing
 describes.
 
+Opening a commit with no stored screens can also start a build behind the
+live screens. This works even when Automatic builds is off. A build that
+starts on open posts no GitHub check.
+
 ## How a build runs
 
 | Step      | What happens                                                                                                                                         |
@@ -50,16 +54,18 @@ turn.
 
 ## Following a build
 
-The switcher shows Publishing while a build runs and Failed if it does not
-publish, and History shows a project member Build failed on that commit. A
-build's details show its steps and live output; project
-members can cancel a running build or try a failed one again. The `Mokly`
-check on the commit moves from queued to in progress to the result, and its
-details link opens the build.
+See [While you are reading](/docs/cloud/branches-and-pull-requests/#while-you-are-reading)
+for where the viewer shows that a newer commit is getting ready. See
+[History](/docs/cloud/branches-and-pull-requests/#history) to open a failed build.
+A build's details show its steps and live output. Project members can cancel
+a running build or try a failed one again. When a build posts a `Mokly` check,
+the check moves from queued to in progress to the result. Its details link
+opens the build.
 
 A newer push to the default branch, or a new commit on a pull request, replaces
 that branch's or pull request's build while it is still waiting or running,
-and the check on the older commit reads as cancelled.
+and the check on the older commit reads as cancelled. This does not replace a
+build that started on open.
 
 ## What a build can reach
 

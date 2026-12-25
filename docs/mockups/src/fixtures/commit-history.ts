@@ -142,6 +142,7 @@ export const olderCommit = {
   title: "Set up the sydney screens",
   author: cal.name,
   date: "2 Mar, 10:05",
+  homeBanner: "Launch offer",
 } as const;
 
 /**
