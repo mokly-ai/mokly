@@ -1,8 +1,9 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { variantRow } from "./panel_parts.js";
 import { useCaseStep, useCaseSteps } from "./use_case_steps.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, openPanelSheet } from "./workspace_actions.js";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -163,6 +164,49 @@ test("a variant set shows its whole set until a saved variant picks its frame", 
   await expect(page).toHaveURL(/\/view\/example\/components\/action\/$/);
   await expect(picker(page)).toHaveValue("example/components/action:light");
   await expect(shownFrames(page)).toHaveCount(1);
+});
+
+/** The nominal size of each frame that the canvas shows, by its document. */
+function frameSizes(page: Page): Promise<Record<string, string>> {
+  return shownFrames(page).evaluateAll((frames) =>
+    Object.fromEntries(
+      (frames as HTMLIFrameElement[]).map((frame) => [
+        `${frame.dataset["workspaceVariant"]}:${frame.dataset["workspaceColorScheme"]}`,
+        `${frame.offsetWidth} × ${frame.offsetHeight}`,
+      ]),
+    ),
+  );
+}
+
+test("a variant that the picker, the Variants list or a wider window shows takes the size that it has on a direct load", async ({
+  page,
+}) => {
+  const action = "example/components/action";
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/view/${action}/secondary/`);
+  await expect(shownFrames(page)).toHaveCount(8);
+  await expect
+    .poll(async () => Object.values(await frameSizes(page)))
+    .not.toContain("1280 × 800");
+  const direct = await frameSizes(page);
+  const only = (key: string) => ({ [key]: direct[key] });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/view/${action}/secondary/`);
+  await expect
+    .poll(() => frameSizes(page))
+    .toEqual(only(`${action}/secondary:light`));
+  await picker(page).selectOption({ label: "Disabled · Light" });
+  await expect
+    .poll(() => frameSizes(page))
+    .toEqual(only(`${action}/disabled:light`));
+  await openPanelSheet(page);
+  await variantRow(page, "Default").click();
+  await expect
+    .poll(() => frameSizes(page))
+    .toEqual(only(`${action}/default:light`));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(() => frameSizes(page)).toEqual(direct);
 });
 
 test("a use case opens on its first step, and the picker shows each step alone", async ({

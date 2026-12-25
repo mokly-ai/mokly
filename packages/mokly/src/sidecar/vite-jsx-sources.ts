@@ -18,13 +18,13 @@ export class ViteJsxSources {
   }
 
   wrap(
-    { paths, compile }: ViteInputs,
+    { paths }: ViteInputs,
     source: string,
     original: string,
     importer: string | undefined,
     file: string,
   ): string | undefined {
-    if (!compile.storyUses || source.startsWith("react/")) return;
+    if (source.startsWith("react/")) return;
     const mode = jsxRuntimeMode(source);
     const caller = importer && viteFile(importer);
     if (
@@ -39,13 +39,16 @@ export class ViteJsxSources {
     return id;
   }
 
-  source({ params, paths }: ViteInputs, id: string): string | undefined {
+  source(
+    { params, paths, compile }: ViteInputs,
+    id: string,
+  ): string | undefined {
     const source = this.sources.get(id);
     if (!source) return;
     return jsxModuleSource(
       paths.sourceRoot,
       params.configurationDirectory,
-      "stories",
+      compile.storyUses ? "stories" : "repository",
       source.mode,
       source.original,
     );
