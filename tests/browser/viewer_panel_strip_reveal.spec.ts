@@ -93,6 +93,84 @@ test("a tab that joins in front of the selected tab keeps it whole, and a scroll
   await expect.poll(() => shownWhole(root, "Agent")).toBe(true);
 });
 
+test("when tabs leave and the strip's end moves back, a reader's scroll that hid the selected tab still holds", async ({
+  page,
+}) => {
+  const kept = [REVIEW, ACCESSIBILITY, COMMENTS];
+  const root = await openSheet(page, fixture.host.url, [
+    ...kept,
+    AGENT,
+    hostTab("History"),
+  ]);
+  await nameTab(page, "review");
+  await expect.poll(() => shownWhole(root, "Review")).toBe(true);
+  await wheelStrip(page, root, 1);
+  await expect
+    .poll(() => stripPlace(root, "History"))
+    .toMatchObject({ after: false });
+  expect(await shownWhole(root, "Review")).toBe(false);
+  const strip = root.getByRole("tablist", { name: "Panel" });
+  await strip.evaluate((element) => {
+    element.addEventListener("scroll", () => {
+      element.dataset.scrolled = String(element.scrollLeft);
+    });
+  });
+  // The shorter strip ends sooner, so the browser moves it back to Review.
+  await setHostTabs(page, kept);
+  await expect.poll(() => shownWhole(root, "Review")).toBe(true);
+  // The strip has heard of the move once its event came at the new end.
+  await expect
+    .poll(() =>
+      strip.evaluate(
+        (element) => element.dataset.scrolled === String(element.scrollLeft),
+      ),
+    )
+    .toBe(true);
+  const { start } = await stripPlace(root, "Browse");
+  await setHostTabs(page, [LONG, ...kept]);
+  await expect(root.getByRole("tab", { name: LONG.label })).toBeAttached();
+  expect(await stripPlace(root, "Browse")).toMatchObject({ start });
+  expect(await shownWhole(root, "Review")).toBe(false);
+});
+
+test("a scroll that shows the selected tab again counts when the host adds a tab before the scroll's event", async ({
+  page,
+}) => {
+  const tabs = [REVIEW, ACCESSIBILITY, COMMENTS, AGENT, hostTab("History")];
+  const root = await openSheet(page, fixture.host.url, tabs);
+  await nameTab(page, "review");
+  await expect.poll(() => shownWhole(root, "Review")).toBe(true);
+  const strip = root.getByRole("tablist", { name: "Panel" });
+  const shown = await strip.evaluate((element) => element.scrollLeft);
+  await wheelStrip(page, root, 1);
+  await expect
+    .poll(() => stripPlace(root, "History"))
+    .toMatchObject({ after: false });
+  expect(await shownWhole(root, "Review")).toBe(false);
+  // One task holds the scroll and the host's edit, so the event comes last.
+  await strip.evaluate((element, offset) => {
+    const host = window.viewerHarness.get("one");
+    element.scrollLeft = offset;
+    host.props.slots = {
+      ...host.props.slots,
+      hostTabs: [
+        ...host.props.slots!.hostTabs!,
+        window.viewerHarness.hostTab({
+          id: "approvals",
+          label: "Approvals",
+          content: "fill",
+        }),
+      ],
+    };
+    window.viewerHarness.flush(() => host.render());
+  }, shown);
+  await expect(root.getByRole("tab", { name: "Approvals" })).toBeAttached();
+  await expect.poll(() => shownWhole(root, "Review")).toBe(true);
+  await setHostTabs(page, [LONG, ...tabs]);
+  await expect(root.getByRole("tab", { name: LONG.label })).toBeAttached();
+  await expect.poll(() => shownWhole(root, "Review")).toBe(true);
+});
+
 test("a strip that changes its width in the render that changes its tabs shows the selected tab whole, also after the reader scrolled it away", async ({
   page,
 }) => {
