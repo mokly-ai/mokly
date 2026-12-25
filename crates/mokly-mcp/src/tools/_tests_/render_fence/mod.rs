@@ -2,4 +2,5 @@
 //! of serve and of the browser.
 
 mod fence_tests;
+mod limit_tests;
 mod support;

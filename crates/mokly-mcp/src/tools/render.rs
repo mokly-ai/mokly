@@ -6,6 +6,7 @@ use std::time::Duration;
 use mokly_model::axes::ColorScheme;
 use mokly_model::public_index::CatalogueReadModel;
 use serde_json::Value;
+use tokio::sync::{AcquireError, SemaphorePermit};
 use tokio::time::{Instant, timeout_at};
 
 use crate::browser::{CaptureError, Frame, Picture, PictureRequest};
@@ -17,35 +18,33 @@ use super::schema::ToolName;
 use super::set::{self, Context};
 use super::view::{self, RenderInput};
 
-/// The limit of the pictures of one call, the start of each browser and each
-/// retry included.
+/// The limit of the pictures of one call, from the slot of the first one. It
+/// covers each browser and each retry, but not the index read after a picture.
 const PICTURE_LIMIT: Duration = Duration::from_secs(120);
 
 /// Choose the view, check its document on serve, and make its picture. Then
 /// read the index again. When serve has other render inputs than at the read
 /// before the picture, or the read fails, take the picture again from the
 /// newer index, within the limit of the pictures. So the picture and its line
-/// show one state of serve.
+/// show one state of serve. The index read after a picture keeps its own
+/// limit, so a picture that finished in time is not lost.
 pub(super) async fn render(context: &Context, arguments: Value) -> Result<ToolOutput, ToolError> {
     let input: RenderInput = set::arguments(ToolName::RenderEntry, arguments)?;
     let origin = context.origin()?;
     let mut index = context.index(origin).await?;
     let mut request = checked(context, origin, &input, &index).await?;
-    let mut pictures = Pictures {
-        context,
-        deadline: None,
-    };
+    let slot = context.pictures.acquire().await;
+    let deadline = Instant::now() + PICTURE_LIMIT;
+    let mut taken = before(deadline, take(context, slot, request.clone())).await?;
     loop {
-        let taken = pictures.take(request.clone()).await?;
         let after = context.index(origin).await;
         if let Ok(after) = &after
             && same_render_inputs(&index, after)
         {
             return answer(context, origin, input.path, &request, taken, index.revision).await;
         }
-        (index, request) = pictures
-            .within(again(context, origin, &input, after))
-            .await?;
+        let retry = again(context, origin, &input, after, deadline);
+        (index, request, taken) = before(deadline, retry).await?;
     }
 }
 
@@ -80,20 +79,27 @@ pub(super) async fn checked(
     })
 }
 
-/// The index of a retry and the checked request of its view. A read after
-/// the picture that failed gives no index, so the retry reads it again.
+/// A retry: its index, the checked request of its view, and what the browser
+/// loaded. A read after the picture that failed gives no index, so the retry
+/// reads it again. A slot that comes at the deadline starts no browser.
 async fn again(
     context: &Context,
     origin: &ServeOrigin,
     input: &RenderInput,
     after: Result<CatalogueReadModel, ToolError>,
-) -> Result<(CatalogueReadModel, PictureRequest), ToolError> {
+    deadline: Instant,
+) -> Result<(CatalogueReadModel, PictureRequest, Taken), ToolError> {
     let index = match after {
         Ok(index) => index,
         Err(_) => context.index(origin).await?,
     };
     let request = checked(context, origin, input, &index).await?;
-    Ok((index, request))
+    let slot = context.pictures.acquire().await;
+    if Instant::now() >= deadline {
+        return Err(ToolError::TimedOut);
+    }
+    let taken = take(context, slot, request.clone()).await?;
+    Ok((index, request, taken))
 }
 
 /// Whether two reads of the index show the same render inputs: the same run
@@ -136,46 +142,34 @@ enum Taken {
     Status(u16),
 }
 
-/// The pictures of one call. Each takes a picture slot, and all end at one
-/// deadline, which the first picture sets when it starts. So the wait for
-/// its slot does not count.
-struct Pictures<'a> {
-    context: &'a Context,
-    deadline: Option<Instant>,
+/// A picture slot, which a picture holds while its browser runs. The
+/// semaphore never closes, so each call gets its permit in turn.
+type Slot<'a> = Result<SemaphorePermit<'a>, AcquireError>;
+
+/// Make one picture in its slot.
+async fn take(
+    context: &Context,
+    _slot: Slot<'_>,
+    request: PictureRequest,
+) -> Result<Taken, ToolError> {
+    match context.capture.capture(request).await {
+        Ok(picture) => Ok(Taken::Picture(picture)),
+        Err(CaptureError::Status { status, .. }) => Ok(Taken::Status(status)),
+        Err(source) => Err(ToolError::Capture { source }),
+    }
 }
 
-impl Pictures<'_> {
-    /// Make one picture in a free slot before the deadline.
-    async fn take(&mut self, request: PictureRequest) -> Result<Taken, ToolError> {
-        // The semaphore never closes, so each call gets its permit in turn.
-        let _permit = self.context.pictures.acquire().await;
-        let deadline = *self
-            .deadline
-            .get_or_insert_with(|| Instant::now() + PICTURE_LIMIT);
-        match timeout_at(deadline, self.context.capture.capture(request)).await {
-            Err(_) => Err(ToolError::TimedOut),
-            Ok(Ok(picture)) => Ok(Taken::Picture(picture)),
-            Ok(Err(CaptureError::Status { status, .. })) => Ok(Taken::Status(status)),
-            Ok(Err(source)) => Err(ToolError::Capture { source }),
-        }
+/// Run `work` until the deadline. After the deadline it does not start.
+async fn before<T>(
+    deadline: Instant,
+    work: impl Future<Output = Result<T, ToolError>>,
+) -> Result<T, ToolError> {
+    if Instant::now() >= deadline {
+        return Err(ToolError::TimedOut);
     }
-
-    /// Run the reads of a retry before the deadline. A retry after the
-    /// deadline does not start.
-    async fn within<T>(
-        &self,
-        reads: impl Future<Output = Result<T, ToolError>>,
-    ) -> Result<T, ToolError> {
-        let Some(deadline) = self.deadline else {
-            return reads.await;
-        };
-        if Instant::now() >= deadline {
-            return Err(ToolError::TimedOut);
-        }
-        match timeout_at(deadline, reads).await {
-            Err(_) => Err(ToolError::TimedOut),
-            Ok(result) => result,
-        }
+    match timeout_at(deadline, work).await {
+        Err(_) => Err(ToolError::TimedOut),
+        Ok(result) => result,
     }
 }
 
