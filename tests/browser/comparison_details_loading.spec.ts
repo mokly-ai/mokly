@@ -106,8 +106,12 @@ test.describe("desktop copied navigation", () => {
       message: /^Failed to load resource: net::ERR_FAILED$/u,
     });
     await page.goto(`/view/${comparisonPaths.changed}/`);
+    // The origin's detail arrived, so the catalogue shows and no read is open.
+    await openChangesEvidence(page);
     const held: Route[] = [];
+    let failing = false;
     await page.route("**/mokly-viewer/entries/**", (route) => {
+      if (failing) return route.abort();
       held.push(route);
     });
 
@@ -123,6 +127,7 @@ test.describe("desktop copied navigation", () => {
     const fold = page.locator("details[data-changes-details]");
     await expect(fold).toBeHidden();
 
+    failing = true;
     for (const route of held) await route.abort();
     await expect(
       page.getByText("This component could not be shown"),
