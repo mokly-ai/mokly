@@ -187,7 +187,8 @@ adapter.
 
 `@import` resolution prepends `style` to the consumer's [conditions](./mokly-configuration-module-resolution.md#conditions) and main
 fields, or to `main,module` when the consumer sets no main fields, because the `style`
-export condition and the `style` main field are not selected by default.
+export condition and the `style` main field are not selected by default. As in
+esbuild, a package import fails when its active export target is `null` or invalid.
 Every other module resolution setting, including aliases, package roots,
 extensions, and the symlink policy, is shared with the JavaScript graph. The
 stylesheet pass evaluates no consumer JavaScript.

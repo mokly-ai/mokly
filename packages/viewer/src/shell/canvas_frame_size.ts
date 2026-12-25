@@ -8,8 +8,6 @@
 
 import type { Box, MountedFrame } from "@mokly/frame";
 
-import type { CanvasFramePlan } from "./canvas_frames.js";
-
 /** A frame's nominal width and height in CSS pixels. */
 export interface CanvasFrameSize {
   height: number;
@@ -42,30 +40,6 @@ export function componentFrameSize(box?: Box | null): CanvasFrameSize {
     height: Math.max(1, box.y * 2 + box.height),
     width: Math.max(1, box.x * 2 + box.width),
   };
-}
-
-/** The measured sizes of component frames, by the key of each frame. */
-export type MeasuredFrameSizes = Readonly<Record<string, CanvasFrameSize>>;
-
-/** The nominal size of a frame, by its kind and its measured size. */
-export function nominalFrameSize(
-  plan: Pick<CanvasFramePlan, "key" | "kind"> | undefined,
-  measured: MeasuredFrameSizes,
-): CanvasFrameSize {
-  if (plan?.kind === "desktop") return DESKTOP_FRAME_SIZE;
-  if (plan?.kind === "mobile") return MOBILE_FRAME_SIZE;
-  return (plan && measured[plan.key]) ?? componentFrameSize();
-}
-
-/**
- * Whether a frame holds its nominal size, which a component's load measures,
- * or which its failed first load leaves as it is.
- */
-export function frameSized(
-  plan: Pick<CanvasFramePlan, "key" | "kind"> | undefined,
-  measured: MeasuredFrameSizes,
-): boolean {
-  return plan?.kind !== "component" || measured[plan.key] !== undefined;
 }
 
 /**

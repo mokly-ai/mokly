@@ -1279,7 +1279,9 @@ override the desktop layout rules.
   `CanvasFrame`: a bare frame, its label and size tag, a step's description,
   its scaled document or the place that holds a note, what lies over the
   document at the frame's size, such as Swipe's divider, and its marks, such
-  as the canvas selection, unclipped over the frame. `dimmed` lays a veil of
+  as the canvas selection, unclipped over the frame. `unsized` hides a frame
+  whose size the host does not know yet, and keeps its document's layout, so
+  the host can measure it. `dimmed` lays a veil of
   the canvas colour over the document, under the overlay and the marks, and
   keeps the label and the description clear; the veil takes no input.
   `wheelPans` marks a frame whose wheel pans the canvas, which the canvas's

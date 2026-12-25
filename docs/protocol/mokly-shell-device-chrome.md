@@ -35,7 +35,10 @@ side by side, at one zoom.
   rounded, so a component's document of 147.73 × 86 reads `148 × 86`. The
   size tag stays muted when the label takes the signal colour. A frame too
   narrow on the canvas for its label and its size tag keeps the label and
-  drops the size tag.
+  drops the size tag. A component's frame with no measured size stands at the
+  desktop size while its document loads. A frame whose document is ready
+  before the canvas first shows it shows only once its size is known, or
+  after five seconds without that size, at the size that it has.
 - **Reading frame** — the one frame of a page or a Markdown document, current
   or removed. It shows a document in the shell's Markdown typography, and a
   page as its one document. Its document reflows to the frame's width, so it

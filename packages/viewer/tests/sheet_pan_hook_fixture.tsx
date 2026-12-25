@@ -62,8 +62,6 @@ interface Probe {
   pans: unknown[][];
   pan?: SheetPan;
   registry?: ShellFrameRegistry | undefined;
-  /** Whether the selected frame holds its nominal size. */
-  sized: boolean;
   store?: ShellStore;
 }
 
@@ -130,7 +128,7 @@ function Pan({
   probe.store = useShellStore();
   probe.registry = useOptionalShellFrameRegistry();
   probe.elements = useShellRoot()?.elements;
-  probe.pan = useSheetPan(selected, undefined, () => probe.named, probe.sized);
+  probe.pan = useSheetPan(selected, undefined, () => probe.named);
   return null;
 }
 
@@ -182,7 +180,7 @@ async function waitingPan(t: TestContext) {
   assert.ok(plan);
   // The standalone shell installs the route of the page's address.
   history.replaceState(null, "", `/view/${PATH}/`);
-  const probe: Probe = { pans: [], sized: true };
+  const probe: Probe = { pans: [] };
   const node = (selected?: CanvasSelected) => (
     <Root plan={plan}>
       <Pan probe={probe} selected={selected} />

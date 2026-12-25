@@ -16,9 +16,10 @@ import type { ChangeStatusValue } from "@mokly/ui/change-status";
 import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
 
 import {
-  nominalFrameSize,
+  componentFrameSize,
+  DESKTOP_FRAME_SIZE,
+  MOBILE_FRAME_SIZE,
   type CanvasFrameSize,
-  type MeasuredFrameSizes,
 } from "./canvas_frame_size.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import { CanvasLiveFrame } from "./canvas_live_frame.js";
@@ -50,6 +51,15 @@ export interface WorkspaceCanvas {
     ((plan: CanvasFramePlan, size: CanvasFrameSize) => ReactNode) | undefined;
 }
 
+function frameSize(
+  plan: CanvasFramePlan,
+  measured: Readonly<Record<string, CanvasFrameSize>>,
+): CanvasFrameSize {
+  if (plan.kind === "desktop") return DESKTOP_FRAME_SIZE;
+  if (plan.kind === "mobile") return MOBILE_FRAME_SIZE;
+  return measured[plan.key] ?? componentFrameSize();
+}
+
 export function CanvasWorkspaceStage({
   canvas,
   catalogue,
@@ -62,7 +72,9 @@ export function CanvasWorkspaceStage({
   fragment?: string | undefined;
 }) {
   const head = targetHead(catalogue, { kind: "entry", entry });
-  const [sizes, setSizes] = useState<MeasuredFrameSizes>({});
+  const [sizes, setSizes] = useState<Readonly<Record<string, CanvasFrameSize>>>(
+    {},
+  );
   const reportSize = canvas.onFrameSize;
   const onSize = useCallback(
     (key: string, size: CanvasFrameSize) => {
@@ -81,7 +93,7 @@ export function CanvasWorkspaceStage({
     <CanvasEntryStage
       fitKey={canvas.fitKey}
       frames={canvas.frames.map((plan) => {
-        const size = nominalFrameSize(plan, sizes);
+        const size = frameSize(plan, sizes);
         return {
           column: plan.column,
           current: true,

@@ -27,9 +27,10 @@ import { SelectionPill } from "@mokly/ui/selection-pill";
 import type { GeneratedComponentView } from "../components/views.js";
 
 import {
-  frameSized,
-  nominalFrameSize,
-  type MeasuredFrameSizes,
+  componentFrameSize,
+  DESKTOP_FRAME_SIZE,
+  MOBILE_FRAME_SIZE,
+  type CanvasFrameSize,
 } from "./canvas_frame_size.js";
 import { framesViews, type CanvasFramePlan } from "./canvas_frames.js";
 import type { CanvasHoverTarget } from "./canvas_hover.js";
@@ -61,6 +62,16 @@ import { workspaceInspectable } from "./workspace_inspect.js";
 import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
 import { workspaceLayersInput } from "./workspace_layers_input.js";
 import { useWorkspacePresence } from "./workspace_presence.js";
+
+/** The nominal size of a frame, by its kind and its measured size. */
+function nominalSize(
+  plan: CanvasFramePlan | undefined,
+  measured: Readonly<Record<string, CanvasFrameSize>>,
+): CanvasFrameSize {
+  if (plan?.kind === "desktop") return DESKTOP_FRAME_SIZE;
+  if (plan?.kind === "mobile") return MOBILE_FRAME_SIZE;
+  return (plan && measured[plan.key]) ?? componentFrameSize();
+}
 
 export function useWorkspaceSelection({
   chooseFrame,
@@ -96,7 +107,9 @@ export function useWorkspaceSelection({
 }) {
   const store = useShellStore();
   const registry = useOptionalShellFrameRegistry();
-  const [measured, setMeasured] = useState<MeasuredFrameSizes>({});
+  const [measured, setMeasured] = useState<
+    Readonly<Record<string, CanvasFrameSize>>
+  >({});
   // What a press of the Layers row under the pointer selects.
   const [row, setRow] = useState<CanvasHoverTarget>();
   const selected = picks.state.selected;
@@ -127,12 +140,7 @@ export function useWorkspaceSelection({
   });
   // A phone's canvas pans a selection that the panel sheet makes, or opens
   // over, above the sheet.
-  const sheetPan = useSheetPan(
-    drawn,
-    reading?.box,
-    picks.routeNamed,
-    frameSized(plan, measured),
-  );
+  const sheetPan = useSheetPan(drawn, reading?.box, picks.routeNamed);
   const elements = useShellRoot()?.elements;
   const record = selectedInstanceRecord(selected, frames, previewViews);
   // The selected instance's component, or the selected element's name.
@@ -153,7 +161,7 @@ export function useWorkspaceSelection({
     data,
     element,
     frameSize: (key) =>
-      nominalFrameSize(
+      nominalSize(
         frames.find((frame) => frame.key === key),
         measured,
       ),
