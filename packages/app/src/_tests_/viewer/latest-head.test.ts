@@ -8,20 +8,21 @@ import { act, renderHook } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
 
 import { api } from "../../api/client";
-import type { ViewSandbox } from "../../data/view-sandboxes";
+import { liveClient } from "../../data/live-client";
+import type {
+  ViewSandbox,
+  ViewSandboxPreparation,
+} from "../../data/view-sandboxes";
 import { referencePath } from "../../navigation/paths";
 import { latestPollIntervalMs, useViewLatest } from "../../viewer/latest";
-import { forgetStartedHeads } from "../../viewer/latest-head";
 
 import { branchRow } from "./build-fixtures";
 import { publication } from "./fixtures";
 
 /*
  * The newest commit behind the stage, as `viewer-chrome-live-stage.md` gives
- * it: a head that no build gets ready starts its view sandbox, pinned to the
- * head, once for each head for one reader, and only from a visible tab for a
- * reader and a reference that can have one. The offer gets ready with the
- * live screens of that sandbox, and View latest opens the head's commit.
+ * it: each visible viewer asks the server to prepare the head and follows
+ * its record without reporting a reader. View latest opens the head's commit.
  */
 
 const shown = publication({ id: "p1", branch: "topic" });
@@ -55,7 +56,9 @@ function backend(t: TestContext) {
     head,
     sandbox: (commit: string) =>
       sandboxAt(commit, { state: "starting", step: "cloning", link: null }),
-    starts: [] as unknown[],
+    requests: [] as { mode: string | null; body: { commit: string } }[],
+    reads: [] as string[],
+    outcome: "sandbox" as ViewSandboxPreparation["outcome"],
     visibility: "visible" as DocumentVisibilityState,
     hideAfterRead: false,
   };
@@ -72,30 +75,42 @@ function backend(t: TestContext) {
         state.visibility = state.hideAfterRead ? "hidden" : state.visibility;
         return Response.json({ items: [], nextCursor: null });
       }
-      if (request.method === "POST") {
+      if (schemaPath === "/v1/projects/{projectId}/view-sandboxes") {
         const body = (await request.json()) as { commit: string };
-        state.starts.push(body);
-        return Response.json(state.sandbox(body.commit));
+        const mode = new URL(request.url).searchParams.get("mode");
+        state.requests.push({ mode, body });
+        const { outcome } = state;
+        return Response.json(
+          outcome === "sandbox"
+            ? { outcome, sandbox: state.sandbox(body.commit) }
+            : { outcome },
+        );
       }
+      assert.equal(
+        schemaPath,
+        "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}",
+      );
+      state.reads.push(request.url);
       return Response.json(state.sandbox(state.head));
     },
   };
   api.use(http);
   t.after(() => api.eject(http));
-  t.after(forgetStartedHeads);
   return state;
 }
 
 function mount(t: TestContext, viewSandbox: boolean | undefined = true) {
   const followed: string[] = [];
-  const hook = renderHook(() =>
-    useViewLatest(
-      project,
-      { kind: "publication", publication: shown },
-      { ref: { kind: "branch", name: "topic" }, viewSandbox },
-      { follow: (href) => void followed.push(href), reload: () => undefined },
-      false,
-    ),
+  const hook = renderHook(
+    ({ noticed }) =>
+      useViewLatest(
+        project,
+        { kind: "publication", publication: shown },
+        { ref: { kind: "branch", name: "topic" }, viewSandbox },
+        { follow: (href) => void followed.push(href), reload: () => undefined },
+        noticed,
+      ),
+    { initialProps: { noticed: false } },
   );
   t.after(hook.unmount);
   const settle = () =>
@@ -106,12 +121,8 @@ function mount(t: TestContext, viewSandbox: boolean | undefined = true) {
   return {
     hook,
     followed,
-    async poll() {
-      await act(async () => t.mock.timers.tick(latestPollIntervalMs));
-      await settle();
-    },
-    async read() {
-      await act(async () => t.mock.timers.tick(3_000));
+    async tick(ms = latestPollIntervalMs) {
+      await act(async () => t.mock.timers.tick(ms));
       await settle();
     },
   };
@@ -120,9 +131,12 @@ function mount(t: TestContext, viewSandbox: boolean | undefined = true) {
 test("a head that no build gets ready starts its view sandbox once, pinned to it, and View latest opens it when its live screens are ready", async (t) => {
   const api = backend(t);
   const viewer = mount(t);
-  await viewer.poll();
-  assert.deepEqual(api.starts, [
-    { reference: { kind: "branch", name: "topic" }, commit: head },
+  await viewer.tick();
+  assert.deepEqual(api.requests, [
+    {
+      mode: "background",
+      body: { reference: { kind: "branch", name: "topic" }, commit: head },
+    },
   ]);
   assert.equal(viewer.hook.result.current.offer?.state, "waiting");
   assert.equal(viewer.hook.result.current.head?.stage.kind, "starting");
@@ -130,61 +144,122 @@ test("a head that no build gets ready starts its view sandbox once, pinned to it
   // Serve of the template's CLI is ready before the install ends.
   api.sandbox = (commit) =>
     sandboxAt(commit, { state: "starting", step: "installing", link: ready });
-  await viewer.read();
+  await viewer.tick(3_000);
   assert.equal(viewer.hook.result.current.offer?.state, "waiting");
 
   api.sandbox = (commit) =>
     sandboxAt(commit, { state: "running", step: null, link: ready });
-  await viewer.read();
-  await viewer.poll();
+  await viewer.tick(3_000);
+  await viewer.tick();
   const { offer } = viewer.hook.result.current;
   assert.equal(offer?.state, "ready");
-  assert.equal(api.starts.length, 1);
+  assert.equal(api.requests.length, 1);
   await act(async () => offer?.open?.());
   assert.deepEqual(viewer.followed, [
     referencePath("acme", "web", { kind: "branch", name: "topic" }, head),
   ]);
 });
 
-test("a push during the start starts the new head once, and a later viewer starts neither head again", async (t) => {
+test("another head replaces the prior observation and each mount follows the record it gets", async (t) => {
   const api = backend(t);
   const viewer = mount(t);
-  await viewer.poll();
+  await viewer.tick();
   api.head = pushed;
-  await viewer.poll();
-  await viewer.poll();
+  await viewer.tick();
+  await viewer.tick();
   assert.deepEqual(
-    api.starts.map((start) => (start as { commit: string }).commit),
+    api.requests.map(({ body }) => body.commit),
     [head, pushed],
   );
+  viewer.hook.unmount();
   const later = mount(t);
-  await later.poll();
-  assert.equal(api.starts.length, 2);
+  await later.tick();
+  assert.deepEqual(
+    api.requests.map(({ body }) => body.commit),
+    [head, pushed, pushed],
+  );
   assert.equal(later.hook.result.current.offer?.state, "waiting");
+
+  api.outcome = "waiting";
+  api.sandbox = (commit) =>
+    sandboxAt(commit, { state: "running", step: null, link: ready });
+  await later.tick(3_000);
+  assert.equal(later.hook.result.current.offer?.state, "ready");
+  assert.equal(api.requests.length, 3);
+});
+
+test("gaining live notices keeps following the record without preparing it again", async (t) => {
+  const api = backend(t);
+  const subscribe = t.mock.method(
+    liveClient,
+    "subscribe",
+    () => () => undefined,
+  );
+  const viewer = mount(t);
+  await viewer.tick();
+  viewer.hook.rerender({ noticed: true });
+  await viewer.tick(3_000);
+  assert.equal(subscribe.mock.callCount(), 1);
+  assert.equal(api.requests.length, 1);
+  assert.equal(api.reads.length, 1);
 });
 
 test("a tab hidden when the head is read starts its view sandbox once it is visible", async (t) => {
   const api = backend(t);
   api.hideAfterRead = true;
   const viewer = mount(t);
-  await viewer.poll();
+  await viewer.tick();
   assert.equal(viewer.hook.result.current.offer?.state, "waiting");
-  assert.deepEqual(api.starts, []);
+  assert.deepEqual(api.requests, []);
   api.hideAfterRead = false;
   api.visibility = "visible";
   await act(
     async () => void document.dispatchEvent(new Event("visibilitychange")),
   );
-  await viewer.read();
-  assert.deepEqual(api.starts, [
-    { reference: { kind: "branch", name: "topic" }, commit: head },
+  await viewer.tick(3_000);
+  assert.deepEqual(api.requests, [
+    {
+      mode: "background",
+      body: { reference: { kind: "branch", name: "topic" }, commit: head },
+    },
   ]);
 });
 
-test("a reader who can have no view sandbox starts none, and the head couldn't get ready", async (t) => {
+test("the server says when to wait or show failure, even with view sandboxes disabled", async (t) => {
   const api = backend(t);
+  api.outcome = "waiting";
   const viewer = mount(t, false);
-  await viewer.poll();
-  assert.deepEqual(api.starts, []);
+  await viewer.tick();
+  assert.equal(viewer.hook.result.current.offer?.state, "waiting");
+  assert.equal(viewer.hook.result.current.head, undefined);
+  assert.equal(api.requests.length, 1);
+  assert.deepEqual(api.reads, []);
+
+  api.outcome = "failed";
+  await viewer.tick();
   assert.equal(viewer.hook.result.current.offer?.state, "failed");
+  assert.equal(api.requests.length, 2);
+  assert.deepEqual(api.reads, []);
+  await act(async () => viewer.hook.result.current.offer?.open?.());
+  assert.deepEqual(viewer.followed, [
+    referencePath("acme", "web", { kind: "branch", name: "topic" }, head),
+  ]);
+});
+
+test("a paused record offers its exact commit without resume or fast reads", async (t) => {
+  const api = backend(t);
+  api.sandbox = (commit) =>
+    sandboxAt(commit, { state: "paused", step: null, link: null });
+  const viewer = mount(t);
+  await viewer.tick();
+  assert.equal(viewer.hook.result.current.offer?.state, "ready");
+  await viewer.tick(3_000);
+  assert.deepEqual(api.reads, []);
+  await viewer.tick(57_000);
+  assert.equal(api.reads.length, 1);
+  assert.equal(api.requests.length, 1);
+  await act(async () => viewer.hook.result.current.offer?.open?.());
+  assert.deepEqual(viewer.followed, [
+    referencePath("acme", "web", { kind: "branch", name: "topic" }, head),
+  ]);
 });

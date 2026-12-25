@@ -1225,8 +1225,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start, resume or return the view sandbox of a branch or an open pull request from the project's repository, at its head or at one commit.
-         * @description Needs project read access. A reader with no credential may start the view sandbox of a public project.
+         * Start a view sandbox or prepare the observed head of a reference.
+         * @description Needs project read access. A reader with no credential can call it for a public project. Without a mode, the route starts, resumes or returns the view sandbox. Background mode requires the exact observed head and never resumes a sandbox. Its answer names no build or build details.
          */
         post: operations["startViewSandbox"];
         delete?: never;
@@ -4001,9 +4001,14 @@ export interface components {
         /** @description The body of the view sandbox start. */
         StartViewSandbox: {
             reference: components["schemas"]["ViewSandboxReference"];
-            /** @description The pinned commit that the sandbox checks out, or null for the head of the reference. */
+            /**
+             * @description The pinned commit that the sandbox checks out, or null for the head of the reference.
+             *     Background preparation requires the full SHA of the observed head.
+             */
             commit: string | null;
         };
+        /** @description The answer to a view sandbox start in foreground or background mode. */
+        StartViewSandboxAnswer: components["schemas"]["ViewSandbox"] | components["schemas"]["ViewSandboxPreparation"];
         Subscription: {
             /** @enum {string} */
             status: "trialing" | "active" | "past_due" | "canceled" | "unpaid" | "incomplete" | "incomplete_expired" | "paused";
@@ -4213,6 +4218,25 @@ export interface components {
             headSha: string | null;
             /** @description The state of the view sandbox's sandbox, its setup step and its link. */
             sandbox: components["schemas"]["AgentBranchSandbox"];
+        };
+        /** @description What a visible viewer needs to know about preparation of the exact head. */
+        ViewSandboxPreparation: {
+            /** @description The record to follow, even when it is paused or lost. */
+            sandbox: components["schemas"]["ViewSandbox"];
+            /** @enum {string} */
+            outcome: "sandbox";
+        } | {
+            /** @enum {string} */
+            outcome: "waiting";
+        } | {
+            /** @enum {string} */
+            outcome: "failed";
+        } | {
+            /** @enum {string} */
+            outcome: "ready";
+        } | {
+            /** @enum {string} */
+            outcome: "stale";
         };
         /** @description A reference to a branch or pull request of the project. */
         ViewSandboxReference: {
@@ -7149,7 +7173,9 @@ export interface operations {
     };
     startViewSandbox: {
         parameters: {
-            query?: never;
+            query?: {
+                mode?: "background";
+            };
             header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
@@ -7170,13 +7196,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The view sandbox, as it starts or runs. */
+            /** @description The view sandbox, or the outcome of background preparation. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ViewSandbox"];
+                    "application/json": components["schemas"]["StartViewSandboxAnswer"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];

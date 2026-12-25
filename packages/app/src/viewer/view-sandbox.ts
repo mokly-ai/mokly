@@ -93,5 +93,5 @@ export function needsResume(stage: ViewSandboxStage): boolean {
 
 /** How long the next read waits without a socket: 3 seconds while it starts. */
 export function readIntervalMs(stage: ViewSandboxStage): number {
-  return stage.kind === "starting" ? 3_000 : 60_000;
+  return stage.kind === "starting" && !needsResume(stage) ? 3_000 : 60_000;
 }

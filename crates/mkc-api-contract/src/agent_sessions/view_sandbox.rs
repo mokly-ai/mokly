@@ -52,8 +52,46 @@ impl ViewSandboxReference {
 pub struct StartViewSandbox {
     pub reference: ViewSandboxReference,
     /// The pinned commit that the sandbox checks out, or null for the head of the reference.
+    /// Background preparation requires the full SHA of the observed head.
     #[schema(required, pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$")]
     pub commit: Option<String>,
+}
+
+/// The optional mode of a view sandbox start. When absent, the request is a foreground start.
+#[derive(Clone, Copy, Debug, Deserialize, ToSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum StartViewSandboxMode {
+    /// Prepare the exact observed head without resuming or starting beside a build.
+    Background,
+}
+
+/// The answer to a view sandbox start in foreground or background mode.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(untagged)]
+pub enum StartViewSandboxAnswer {
+    /// Foreground start or resume.
+    Foreground(ViewSandboxView),
+    /// Background preparation of the exact observed head.
+    Background(ViewSandboxPreparation),
+}
+
+/// What a visible viewer needs to know about preparation of the exact head.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(tag = "outcome", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum ViewSandboxPreparation {
+    /// A new or existing record, which preparation did not resume.
+    Sandbox {
+        /// The record to follow, even when it is paused or lost.
+        sandbox: ViewSandboxView,
+    },
+    /// A build of that commit is getting it ready.
+    Waiting,
+    /// The commit could not get ready.
+    Failed,
+    /// The commit already has a ready publication.
+    Ready,
+    /// The reference no longer has this head.
+    Stale,
 }
 
 impl StartViewSandbox {

@@ -42,6 +42,7 @@ export function agentEntryFixture(
     build: undefined as Build | undefined,
     branchReads: 0,
     referenceReads: 0,
+    observedHead: null as string | null,
     exactPublicationReads: 0,
     publicationReads: [] as Array<[string | null, number]>,
     closed: 0,
@@ -102,6 +103,7 @@ export function agentEntryFixture(
           return page(
             [branch.name, branch.startBranch].map((name) =>
               branchRow(name, {
+                headSha: state.observedHead,
                 latestPublicationId: saved.get(name)?.id ?? null,
                 newestBuild:
                   name === branch.name ? (state.build ?? null) : null,

@@ -69,8 +69,8 @@ owns what the stage shows of it.
   [Pause And Resume](./agent-sessions-sandbox.md#pause-and-resume) says.
 - The app starts or resumes the view sandbox when a project reader opens the
   reference, or the reference at its pinned commit, with no ready
-  publication, at the first prop edit on stored screens, and for the newest
-  commit. Decision: opening the
+  publication, and at the first prop edit on stored screens. Preparing the
+  newest commit in the background does not resume a sandbox. Decision: opening the
   address resumes a view sandbox, unlike an agent sandbox, which only a
   message resumes. That rule kept a reader from pausing another member's
   sandbox at the limit of two, which view sandboxes do not use.
@@ -90,8 +90,8 @@ owns what the stage shows of it.
 ## Routes
 
 Every route of this section follows [REST transport](./rest-transport.md) for
-bodies, cursors, CSRF, cache headers and error envelopes. Each route needs
-the branch sandbox settings, and without them answers
+bodies, cursors, CSRF, cache headers and error envelopes. Except for background
+preparation, each route needs the branch sandbox settings and without them answers
 `operation-unavailable` before the other checks, as the agent starts do in
 [Agent sessions: routes](./agent-sessions-routes.md). The API checks the
 credential and its [scope](./scope-routes.md#agents). For a private
@@ -104,7 +104,7 @@ member access, so that every reader of the project sees the live screens
 (Cal, 2026-12-21). The workspace pays the session minutes of every reader's
 visit.
 
-- `POST /v1/projects/{projectId}/view-sandboxes` starts the view sandbox of
+- Without a mode, `POST /v1/projects/{projectId}/view-sandboxes` starts the view sandbox of
   a reference, resumes it while it is paused, starts a new sandbox for it
   while it is lost, or returns it while it starts or runs. Its body is
   `{"reference": {"kind": "branch", "name": "..."}, "commit": null}` or
@@ -112,7 +112,7 @@ visit.
   A null `commit` names the head, and a full lowercase SHA of 40 or 64
   hexadecimal characters names the pinned commit, also one with a ready
   publication. Any other `commit` gets `validation-failed`. It answers 200 with the [view sandbox read](#the-read).
-- The start checks, in this order: the credential, any required CSRF and
+- The foreground start checks, in this order: the credential, any required CSRF and
   scope, the body, project read access, the reference, its eligibility, the Free
   rule, the project's repository and the
   [pool](./agent-usage.md#the-minutes-refusal). A branch name follows the
@@ -130,6 +130,21 @@ visit.
   `agent-minutes-spent`.
 - The start needs no connected GitHub account of the reader and no Claude
   login, because the sandbox pushes nothing and runs no turn.
+- `POST /v1/projects/{projectId}/view-sandboxes?mode=background` prepares an
+  observed head. It takes the same body with the full `commit` SHA, and the
+  same project read access. It answers 200 with one `outcome`:
+  - `stale`: the reference no longer has that head.
+  - `sandbox`: `sandbox` is the [view sandbox read](#the-read) for this
+    reference and commit. It returns an existing record even if it is paused
+    or lost. It never resumes or replaces that record.
+  - `ready`: a ready publication already shows the commit.
+  - `waiting`: a queued or running build of this project and commit gets it
+    ready. The route starts no sandbox.
+  - `failed`: a retained build of this project and commit failed or timed out,
+    or no sandbox can start. The route starts no sandbox.
+    The route can give these outcomes even when the deployment cannot start
+    sandboxes. It gives no build ID, trigger, exact state or log. Only a new
+    sandbox needs the start checks for the reference, plan, repository and pool.
 - `GET /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}` reads a view
   sandbox. An unknown ID gets `not-found`.
 - `POST /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/reader`
