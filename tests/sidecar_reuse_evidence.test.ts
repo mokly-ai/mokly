@@ -234,6 +234,7 @@ test("a fresh sidecar reuses an unchanged recipe and rejects foreign or incomple
   assert.deepEqual(await fresh.call<BundleReply>("bundle", params), {
     generation: original.generation,
     restoredGeneration: original.generation,
+    readStates: original.readStates,
   });
   const reused = await fresh.call<BundleResult>("bundle", params);
   assert.equal(reused.compiled.runtimeKey, original.compiled.runtimeKey);

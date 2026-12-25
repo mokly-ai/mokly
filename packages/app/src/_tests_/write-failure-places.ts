@@ -47,7 +47,7 @@ const team: Billing = {
     status: "active",
     trialEnd: null,
     currentPeriodEnd: "2030-10-15T12:00:00Z",
-    cancelAtPeriodEnd: false,
+    endsAt: null,
     paymentFailedAt: null,
   },
   agentPool: emptyAgentPool("team", 3),

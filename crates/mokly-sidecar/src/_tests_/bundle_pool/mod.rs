@@ -60,6 +60,7 @@ fn compilation(id: &str, complete: bool) -> CompiledGeneration {
 
 fn answer(id: &str, compile_count: u64) -> MethodResult {
     MethodResult::Bundle(Box::new(results::Bundle {
+        read_states: None,
         plan: None,
         generation: id.into(),
         compiled: Arc::new(compilation(id, true)),

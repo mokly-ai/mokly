@@ -57,6 +57,8 @@ export interface ViteInputs {
   entry: string;
   entryImports: Map<string, string>;
   files: Map<string, Uint8Array>;
+  /** The state of each file of `files` when the last compile verified its bytes. */
+  states?: Map<string, string>;
   pluginInputs: Map<string, string | null>;
   diagnostic: (line: string) => void;
   cssModules: Set<string>;
