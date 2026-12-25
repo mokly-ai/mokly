@@ -179,6 +179,9 @@ commands and the path of the built script.
   the legacy `clip`. [`reference_boxes.ts`](./reference_boxes.ts) gives the CSS
   boxes that these shapes and clip margins start from.
 - [`edges.ts`](./edges.ts) holds the viewport rectangle that these files share.
+- [`dom_methods.ts`](../dom_methods.ts) gives the DOM methods that the frame
+  code calls on the elements of a page. A form control named after a method
+  hides that method on its form, so no file reads one from the element.
 - [`links.ts`](./links.ts) holds `probeNavigation`, which turns a marked
   link activation into a logical navigation.
 - [`../../scripts/probe-bundle.mjs`](../../scripts/probe-bundle.mjs)

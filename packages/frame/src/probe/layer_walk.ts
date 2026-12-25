@@ -1,3 +1,5 @@
+import { elementMethods } from "../dom_methods.js";
+
 import { contentMarkers, isTemplate, MARKER } from "./markers.js";
 import type { ProbeMetadata } from "./metadata.js";
 import type { WireLayer, WireLayers, WirePlace } from "./schema.js";
@@ -53,11 +55,6 @@ const textDigest = (text: string): number => {
 /** The first 1,024 code points of a value. */
 const cut = (value: string): string =>
   value.length > 1024 ? [...value].slice(0, 1024).join("") : value;
-const attribute = (element: Element, name: string): string | null => {
-  const value = element.getAttribute(name);
-  return value === null ? null : cut(value);
-};
-
 interface Level {
   __node: Node;
   /** The index of the nearest layer that holds this level, or -1 for `body`. */
@@ -79,6 +76,11 @@ export function listLayers(
   idOf: (element: Element) => number,
 ): WireLayers {
   const body = doc.body;
+  const { getAttribute } = elementMethods(doc);
+  const attribute = (element: Element, name: string): string | null => {
+    const value = getAttribute.call(element, name);
+    return value === null ? null : cut(value);
+  };
   // A component page's root region holds the content of `body`, which is
   // the only place of layers, outside every marked region.
   const root = metadata.ranges[0]?.join() === "," ? 0 : null;

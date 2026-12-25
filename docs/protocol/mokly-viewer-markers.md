@@ -177,8 +177,13 @@ settles, so an asynchronous stale snapshot cannot lose a geometry wake-up.
 Replacement or disposal cancels scheduled work and prevents late results,
 errors or callbacks from reaching the host.
 
-Highlight masks, workspace inspection labels, and host markers share one
-boundary read when they target the same session. Validated usage adoption
+Highlight masks, workspace inspection labels, host markers, and the outlines of
+selected instances that take the boundary boxes, those of other readers
+included, share one boundary read of a frame session for each change. A read
+never serves a change that came after its start. An outline does not measure
+again when only the canvas moves. Decision: the outlines share the read but do
+not join the refreshes above, because each pan, zoom, or outer scroll would then
+measure the page for a box that stays the same in the frame. Validated usage adoption
 supersedes unresolved work for the prior usage before the refresh. A late old success or failure cannot
 delay, replace or report against the fresh snapshot.
 
