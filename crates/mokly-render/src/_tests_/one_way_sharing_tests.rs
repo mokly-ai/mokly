@@ -1,11 +1,12 @@
 //! A base runtime of Serve reuses head renders and never supplies a head read.
 
 use std::sync::mpsc::TryRecvError;
+use std::time::Duration;
 
 use mokly_graph::document_store::DocumentStore;
 use mokly_graph::types::RenderGeneration;
 
-use support::{Serve, base_of, generation, head, memory};
+use support::{Serve, base_of, compiled, generation, head, memory};
 
 #[path = "one_way_sharing_support.rs"]
 mod support;
@@ -24,7 +25,10 @@ fn an_early_base_render_cannot_supply_a_later_head_request() {
     {
         let early = base.prefetch_comparison().unwrap();
         assert!(early.is_some());
-        assert_eq!(renders.recv().unwrap(), BASE);
+        assert_eq!(
+            renders.recv_timeout(Duration::from_secs(30)).as_deref(),
+            Ok(BASE)
+        );
     }
     assert!(page(base.as_ref()).contains(BASE));
     assert!(page(head.as_ref()).contains(HEAD));
@@ -103,6 +107,27 @@ fn a_restarted_base_lists_no_early_work_for_a_stored_head_document() {
     assert!(page(base.as_ref()).contains(HEAD));
     assert_eq!(serve.renders.try_recv(), Err(TryRecvError::Empty));
     serve.stop(0);
+}
+
+#[test]
+fn a_stored_document_that_only_the_base_compilation_may_read_never_reaches_the_head() {
+    let temporary = tempfile::tempdir().unwrap();
+    let directory = temporary.path().canonicalize().unwrap().join("cache");
+
+    let serve = Serve::start(&directory);
+    let earlier = compiled(&serve.runtime, BASE, "", "earlier");
+    assert!(page(earlier.as_ref()).contains(BASE));
+    serve.stop(1);
+
+    let serve = Serve::start(&directory);
+    let base = compiled(&base_of(&serve.runtime), "unused", "", "earlier");
+    let head = compiled(&serve.runtime, HEAD, "", "later");
+    assert_eq!(head.plans()[ROUTE].key, base.plans()[ROUTE].key);
+    assert!(page(base.as_ref()).contains(BASE));
+    assert_eq!(serve.renders.try_recv(), Err(TryRecvError::Empty));
+    assert!(page(head.as_ref()).contains(HEAD));
+    assert_eq!(serve.renders.try_recv(), Ok(HEAD.into()));
+    serve.stop(1);
 }
 
 fn page(generation: &dyn RenderGeneration) -> String {

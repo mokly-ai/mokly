@@ -41,7 +41,7 @@ pub(super) struct Serve {
     pub(super) runtime: Runtime,
     pub(super) renders: Receiver<String>,
     pub(super) store: Arc<DocumentWriter>,
-    states: Receiver<StoreStats>,
+    states: Receiver<Result<StoreStats, StoreWarning>>,
 }
 
 impl Serve {
@@ -62,7 +62,7 @@ impl Serve {
                 context: "version:platform".into(),
             },
         ));
-        while states.recv().unwrap().sequence == 0 {}
+        while states.recv().unwrap().unwrap().sequence == 0 {}
         let (runtime, renders) = head(cache, Some(store.clone()));
         Self {
             runtime,
@@ -72,14 +72,16 @@ impl Serve {
         }
     }
 
-    /// Stop after the writer has saved every offered document.
+    /// Stop after the writer has saved every offered document without a warning.
     pub(super) fn stop(self, saved: usize) {
         assert_eq!(self.store.stats().queued, saved);
         if saved > 0 {
-            while self.states.try_recv().is_ok() {}
+            self.states
+                .try_iter()
+                .for_each(|state| drop(state.unwrap()));
             self.store.resume();
             loop {
-                let state = self.states.recv().unwrap();
+                let state = self.states.recv().unwrap().unwrap();
                 if (state.queued, state.active) == (0, 0) {
                     break;
                 }
@@ -87,6 +89,9 @@ impl Serve {
         }
         assert_eq!(self.store.stats().writes, saved);
         self.store.shutdown();
+        self.states
+            .try_iter()
+            .for_each(|state| drop(state.unwrap()));
     }
 }
 
@@ -97,13 +102,13 @@ impl NativeIdentity for Native {
     }
 }
 
-struct States(Mutex<Sender<StoreStats>>);
+struct States(Mutex<Sender<Result<StoreStats, StoreWarning>>>);
 impl StoreObserver for States {
     fn state(&self, stats: StoreStats) {
-        let _ = self.0.lock().unwrap().send(stats);
+        let _ = self.0.lock().unwrap().send(Ok(stats));
     }
     fn warning(&self, warning: StoreWarning) {
-        panic!("the store must stay usable: {warning:?}");
+        let _ = self.0.lock().unwrap().send(Err(warning));
     }
 }
 
@@ -204,6 +209,16 @@ pub(super) fn generation(
     id: &str,
     description: &str,
 ) -> Arc<dyn RenderGeneration> {
+    compiled(runtime, id, description, "equal compilation")
+}
+
+/// The page of `generation`, whose stored documents belong to one compilation.
+pub(super) fn compiled(
+    runtime: &Runtime,
+    id: &str,
+    description: &str,
+    compilation: &str,
+) -> Arc<dyn RenderGeneration> {
     let config = ResolvedConfig {
         input: Default::default(),
         modules: Default::default(),
@@ -245,7 +260,7 @@ pub(super) fn generation(
             )]),
             generation: Some(JavaScriptGeneration {
                 id: id.into(),
-                persistence_identity: Some("equal compilation".into()),
+                persistence_identity: Some(compilation.into()),
                 modules: BTreeMap::from([("entry.tsx".into(), vec![])]),
                 module_digests: BTreeMap::from([("entry.tsx".into(), Some("equal source".into()))]),
                 ..Default::default()
