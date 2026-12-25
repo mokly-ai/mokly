@@ -9,7 +9,7 @@ use mokly_source_interface::error::SourceError;
 use mokly_source_interface::tree::SourceTreeMock;
 use unimock::{MockFn, Unimock, matching};
 
-use super::InputStamp;
+use crate::input_stamp::InputStamp;
 
 #[test]
 fn an_absent_directory_matches_no_names_and_a_failed_read_or_a_link_does_not() {

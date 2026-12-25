@@ -1,15 +1,14 @@
 //! Content digests and directory membership validate cached stylesheet recipes.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::io;
 use std::path::{Path, PathBuf};
 
 use mokly_css::dependencies::DirectoryDependency;
 use mokly_sidecar::vite_env::ViteEnvInput;
-use mokly_source_interface::error::SourceError;
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::postcss_scan::{Scan, glob};
+use crate::stamp_membership::membership;
 
 #[derive(Clone, Default, PartialEq, Eq)]
 pub(crate) struct InputStamp {
@@ -261,26 +260,6 @@ fn file_identity(tree: &dyn SourceTree, path: &Path) -> Option<(Node, String)> {
     })
 }
 
-/// The names of the entries directly in a directory, without the folders and submodules.
-/// This is the rule of `directoryFiles` in the sidecar, whose lists fill the stamp. An absent
-/// directory has no names. A link or a file at `path` is a failed read.
-fn membership(tree: &dyn SourceTree, path: &Path) -> Option<BTreeSet<PathBuf>> {
-    let children = match tree.children(path) {
-        Ok(children) => children,
-        Err(SourceError::Io { source, .. }) if source.kind() == io::ErrorKind::NotFound => {
-            return Some(BTreeSet::new());
-        }
-        Err(_) => return None,
-    };
-    Some(
-        children
-            .into_iter()
-            .filter(|child| !matches!(child.kind, FileKind::Directory | FileKind::Submodule))
-            .map(|child| PathBuf::from(child.name))
-            .collect(),
-    )
-}
-
 /// The files below `path` that match a retained directory dependency glob.
 fn directory_files(
     scan: &mut Scan,
@@ -298,10 +277,6 @@ fn directory_files(
 #[cfg(test)]
 #[path = "_tests_/asset_stamp_tests.rs"]
 mod asset_stamp_tests;
-
-#[cfg(test)]
-#[path = "_tests_/stamp_membership_tests.rs"]
-mod stamp_membership_tests;
 
 #[cfg(test)]
 #[path = "_tests_/stamp_match_tests.rs"]

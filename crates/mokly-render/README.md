@@ -747,6 +747,8 @@ view after the edit and counts real process starts and hello calls.
   recorded input results that `InputStamp::matches` checks again before a
   record is reused. It checks a preview selection as a file and a Storybook
   folder selection as a directory.
+  [`src/stamp_membership.rs`](./src/stamp_membership.rs) reads the file names
+  of one directory for it.
 
 ### Related Docs
 
