@@ -1,5 +1,8 @@
 import { SharedUiThemeProvider } from "@firna/ui/theme";
-import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
+import {
+  noticeUiTheme,
+  paletteUiTheme,
+} from "@mokly-cloud/tokens/shared-ui-theme";
 import {
   useCallback,
   useEffect,
@@ -50,12 +53,13 @@ function useReportedHeight(element: HTMLElement | null): void {
 
 /**
  * The operator's notice: one bar at the top of every page of a signed-in
- * person, above everything, with a warning glyph before its text and Close
- * at its end. Close is the quiet registered Button in the theme of the other
- * scheme, so its glyph takes the bar's inverted ink. The text is plain text.
- * A closed notice stays closed in this browser until a notice with another
- * `id` comes. No notice shows while the answer is read or after a failed
- * read.
+ * person, above everything, in the operator's color, with a warning glyph
+ * before its text and Close at its end. Close is the quiet registered Button
+ * in the notice's theme, so its glyph takes the bar's ink. The text is plain
+ * text. A closed notice stays closed in this browser until a notice with
+ * another `id` comes. A notice that a reader cannot close has no Close, and it
+ * shows also where the reader closed it before. No notice shows while the
+ * answer is read or after a failed read.
  */
 export function OperatorNoticeBar() {
   const { state } = useConfigurationRead();
@@ -63,10 +67,11 @@ export function OperatorNoticeBar() {
   const [closed, setClosed] = useState(readClosedNotice);
   const [element, setElement] = useState<HTMLElement | null>(null);
   const notice = operatorNotice(state);
+  const dismissible = notice?.dismissible !== false;
   const shown =
     session.status === "signed-in" &&
     notice !== undefined &&
-    notice.id !== closed;
+    !(dismissible && notice.id === closed);
   useReportedHeight(shown ? element : null);
   const close = useCallback(() => {
     if (!notice) return;
@@ -75,15 +80,21 @@ export function OperatorNoticeBar() {
   }, [notice]);
   useClosedElsewhere(setClosed);
   const scheme = useReaderScheme();
-  const inverse = useMemo(
-    () => paletteUiTheme(scheme === "light" ? "dark" : "light"),
-    [scheme],
+  const color = notice?.color;
+  const theme = useMemo(
+    () =>
+      noticeUiTheme(
+        paletteUiTheme(scheme === "light" ? "dark" : "light"),
+        color,
+      ),
+    [scheme, color],
   );
   if (!shown) return null;
   return (
     <section
       ref={setElement}
       className="fo-operator-notice"
+      data-color={color}
       role="status"
       data-testid="operator-notice"
     >
@@ -91,19 +102,21 @@ export function OperatorNoticeBar() {
         <Icon name="problem" size={16} />
       </span>
       <p className="fo-operator-notice-text">{notice.text}</p>
-      <span className="fo-operator-notice-close">
-        <SharedUiThemeProvider theme={inverse}>
-          <Action
-            label={noticeBarCopy.close}
-            icon="close"
-            iconOnly
-            tone="quiet"
-            size="sm"
-            onPress={close}
-            testID="operator-notice-close"
-          />
-        </SharedUiThemeProvider>
-      </span>
+      {dismissible ? (
+        <span className="fo-operator-notice-close">
+          <SharedUiThemeProvider theme={theme}>
+            <Action
+              label={noticeBarCopy.close}
+              icon="close"
+              iconOnly
+              tone="quiet"
+              size="sm"
+              onPress={close}
+              testID="operator-notice-close"
+            />
+          </SharedUiThemeProvider>
+        </span>
+      ) : null}
     </section>
   );
 }

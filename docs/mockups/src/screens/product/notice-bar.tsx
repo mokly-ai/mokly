@@ -1,7 +1,11 @@
 import { SharedUiThemeProvider } from "@firna/ui/theme";
-import { staticUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
+import {
+  noticeUiTheme,
+  staticUiTheme,
+} from "@mokly-cloud/tokens/shared-ui-theme";
 
-import { operatorNotice } from "../../fixtures/product-states";
+import { closeNotice, operatorNotices } from "../../fixtures/operator-notices";
+import type { NoticeColor } from "../../fixtures/operator-notices";
 import { useMockupRenderContext } from "../../render-context";
 
 import { Icon } from "./icons";
@@ -9,34 +13,41 @@ import { Action } from "./page-parts";
 
 /**
  * The operator's notice: one bar at the top of every page of a signed-in
- * person, above everything, in the inverted ink of the scheme, with the
- * warning glyph before its text and Close at its end. Close is the quiet
- * registered Button in the theme of the other scheme, so its glyph takes the
- * bar's ink. The bar takes its own room and pushes the page down, so it
- * covers nothing. The application draws the same parts in
+ * person, above everything, in the operator's color, with the warning glyph
+ * before its text and Close at its end. The neutral bar takes the inverted ink
+ * of the scheme. Close is the quiet registered Button in the notice's theme, so
+ * its glyph takes the bar's ink. A notice that a reader cannot close has no
+ * Close. The bar takes its own room and pushes the page down, so it covers
+ * nothing. The application draws the same parts in
  * `components/operator-notice.tsx`.
  */
-export function NoticeBar() {
+export function NoticeBar({ color }: { color: NoticeColor }) {
   const { colorScheme } = useMockupRenderContext();
-  const inverse = staticUiTheme(colorScheme === "light" ? "dark" : "light");
+  const notice = operatorNotices[color];
+  const theme = noticeUiTheme(
+    staticUiTheme(colorScheme === "light" ? "dark" : "light"),
+    color,
+  );
   return (
-    <section className="fo-operator-notice" role="status">
+    <section className="fo-operator-notice" data-color={color} role="status">
       <span className="fo-operator-notice-glyph">
         <Icon name="problem" size={16} />
       </span>
-      <p className="fo-operator-notice-text">{operatorNotice.text}</p>
-      <span className="fo-operator-notice-close">
-        <SharedUiThemeProvider theme={inverse}>
-          <Action
-            instance="operator-notice-close"
-            label={operatorNotice.close}
-            icon="close"
-            iconOnly
-            tone="quiet"
-            size="sm"
-          />
-        </SharedUiThemeProvider>
-      </span>
+      <p className="fo-operator-notice-text">{notice.text}</p>
+      {notice.dismissible ? (
+        <span className="fo-operator-notice-close">
+          <SharedUiThemeProvider theme={theme}>
+            <Action
+              instance="operator-notice-close"
+              label={closeNotice}
+              icon="close"
+              iconOnly
+              tone="quiet"
+              size="sm"
+            />
+          </SharedUiThemeProvider>
+        </span>
+      ) : null}
     </section>
   );
 }

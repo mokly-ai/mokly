@@ -16,6 +16,7 @@ import type { FrameLayers } from "../shell/frame_layers.js";
 import type { ShellFrameRegistry } from "../shell/frame_registry.js";
 import { useShellRoot } from "../shell/root_context.js";
 import { useLabelMeasures } from "../shell/use_label_measures.js";
+import { useGeometryCycle } from "../shell/workspace_inspection_geometry.js";
 
 import { elementLabels } from "./inspection_labels.js";
 
@@ -58,7 +59,6 @@ export function ViewerElementHighlight({
   });
   const owner = useRef({});
   const reported = useRef(new Set<number>());
-  const [, setTick] = useState(0);
   const geometry = registry.elementGeometry;
   const subscribeRegistry = useCallback(
     (listener: () => void) => registry.subscribe(listener),
@@ -91,18 +91,13 @@ export function ViewerElementHighlight({
   latestDemand.current = demand;
   useEffect(() => {
     if (!root) return;
-    const release = geometry.acquireElements(
+    return geometry.acquireElements(
       owner.current,
       root,
       () => latestDemand.current,
     );
-    // Frames of one cycle settle apart, so each notice renders, not each cycle.
-    const unsubscribe = geometry.subscribe(() => setTick((tick) => tick + 1));
-    return () => {
-      unsubscribe();
-      release();
-    };
   }, [geometry, root]);
+  useGeometryCycle(geometry, true);
   // The publisher empties the shared measurements of each frame whose match
   // is new before the highlight shows. Joining a scheduler that a marker
   // already holds starts no read, so the layer reads those frames again,

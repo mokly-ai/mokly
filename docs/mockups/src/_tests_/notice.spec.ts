@@ -35,11 +35,10 @@ async function notice(
   page: Page,
   viewport: Viewport,
   size: { width: number; height: number },
+  path = "app/viewer/branch/notice",
 ) {
   await page.setViewportSize(size);
-  await page.goto(
-    pathToFileURL(screenFile("app/viewer/branch/notice", viewport)).href,
-  );
+  await page.goto(pathToFileURL(screenFile(path, viewport)).href);
   await expect(page.locator(".fo-operator-notice")).toBeVisible();
 }
 
@@ -60,30 +59,93 @@ for (const width of [390, 360, 700])
     expect((viewer?.y ?? 0) + (viewer?.height ?? 0)).toBe(844);
   });
 
-for (const [viewport, width] of [
-  ["mobile", 700],
-  ["desktop", 1440],
+for (const [name, path] of [
+  ["with Close", "app/viewer/branch/notice"],
+  ["without Close", "app/viewer/branch/notice/red"],
 ] as const)
-  for (const [edge, start, end] of [
-    ["start", 80, 0],
-    ["end", 0, 80],
+  for (const [viewport, width] of [
+    ["mobile", 700],
+    ["desktop", 1440],
   ] as const)
-    test(`in a ${width}px Mac window the bar keeps clear of the window buttons at the ${edge}`, async ({
-      page,
-    }) => {
-      await notice(page, viewport, { width, height: 900 });
-      await page.evaluate(
-        ([left, right]) => {
-          const root = document.documentElement.style;
-          root.setProperty("--fo-window-inset", left + "px");
-          root.setProperty("--fo-window-inset-end", right + "px");
-        },
-        [start, end],
-      );
-      const { glyph, close } = await boxes(page);
-      expect(glyph.x).toBeGreaterThanOrEqual(start);
-      expect(close.x + close.width).toBeLessThanOrEqual(width - end);
-    });
+    for (const [edge, start, end] of [
+      ["start", 80, 0],
+      ["end", 0, 80],
+    ] as const)
+      test(`in a ${width}px Mac window the bar ${name} keeps clear of the window buttons at the ${edge}`, async ({
+        page,
+      }) => {
+        await notice(page, viewport, { width, height: 900 }, path);
+        await page.evaluate(
+          ([left, right]) => {
+            const root = document.documentElement.style;
+            root.setProperty("--fo-window-inset", left + "px");
+            root.setProperty("--fo-window-inset-end", right + "px");
+          },
+          [start, end],
+        );
+        const glyph = await page
+          .locator(".fo-operator-notice-glyph")
+          .boundingBox();
+        expect(glyph?.x).toBeGreaterThanOrEqual(start);
+        // The text can end sooner than its room does, so a bar without Close is
+        // measured to the end of that room.
+        const last = await page
+          .locator(
+            name === "with Close"
+              ? '.fo-operator-notice-close [role="button"]'
+              : ".fo-operator-notice",
+          )
+          .evaluate(
+            (element, room) =>
+              element.getBoundingClientRect().right -
+              (room ? parseFloat(getComputedStyle(element).paddingRight) : 0),
+            name === "without Close",
+          );
+        expect(last).toBeLessThanOrEqual(width - end);
+      });
+
+test("in forced colors Close keeps a visible glyph on a colored bar", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await notice(
+    page,
+    "desktop",
+    { width: 1440, height: 900 },
+    "app/viewer/branch/notice/blue",
+  );
+  const drawn = await page.evaluate(() => {
+    const style = (selector: string) => {
+      const found = document.querySelector(selector);
+      if (!found) throw new Error("[mockups/tests] no " + selector);
+      return getComputedStyle(found);
+    };
+    return {
+      stroke: style(".fo-operator-notice-close path").stroke,
+      bar: style(".fo-operator-notice").backgroundColor,
+      text: style(".fo-operator-notice-text").color,
+    };
+  });
+  expect(drawn.stroke).toBe(drawn.text);
+  expect(drawn.stroke).not.toBe(drawn.bar);
+});
+
+test("on a phone a bar without Close is as high as its text, and the viewer fills the rest", async ({
+  page,
+}) => {
+  await notice(
+    page,
+    "mobile",
+    { width: 390, height: 844 },
+    "app/viewer/branch/notice/red",
+  );
+  await expect(page.locator(".fo-operator-notice-close")).toHaveCount(0);
+  const bar = await page.locator(".fo-operator-notice").boundingBox();
+  expect(bar?.height).toBe(36);
+  const viewer = await page.locator(".fo-viewer-screen").boundingBox();
+  expect(viewer?.y).toBe(36);
+  expect((viewer?.y ?? 0) + (viewer?.height ?? 0)).toBe(844);
+});
 
 test("without the notice the viewer fills the window, also where no custom property is registered", async ({
   page,
