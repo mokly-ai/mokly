@@ -14,7 +14,6 @@ import {
 import { temporaryPostMessageAdapter } from "@mokly/frame/internal";
 import { RootState } from "@mokly/ui/shell-layout";
 
-import { shellCatalogueModel } from "../catalogue/shell_model.js";
 import { DeploymentChangedError } from "../catalogue/sources.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
 import { EntryUnavailableError, viewerFailures } from "../host/failures.js";
@@ -32,12 +31,6 @@ import type { HostSlotLayout } from "../shell/host_content.js";
 import { panelTabOf } from "../shell/host_tab.js";
 import { ShellIdentifierProvider } from "../shell/identifier_context.js";
 import type { LiveViewerResume } from "../shell/live_selection.js";
-import {
-  defaultSelection,
-  normalizeSelection,
-  readSelection,
-  UnavailableSelectionError,
-} from "../shell/selection.js";
 import { ShellStoreProvider } from "../shell/store.js";
 import { hostRoute } from "../shell/store_host_routes.js";
 import { viewRoute } from "../shell/store_initial.js";
@@ -49,6 +42,7 @@ import {
   viewerShellEnvironment,
 } from "./environment.js";
 import { ViewerHostBridge } from "./host_bridge.js";
+import { useOpeningSelection } from "./opening_selection.js";
 import type {
   RouteRequests,
   ShownSource,
@@ -95,33 +89,11 @@ const serverSnapshot = () => false;
 
 /** Validate host props before React constructs an interactive runtime. */
 export const ReadyViewer = memo(function ReadyViewer(props: ReadyProps) {
-  const [defaults] = useState(props.defaultSelection);
-  const { loaded, live, resume } = props.shown.source;
-  const model = useMemo(
-    () => shellCatalogueModel(loaded.index, new Map()),
-    [loaded.index],
+  const { normalized, defaults } = useOpeningSelection(
+    props.shown.source,
+    props.selection,
+    props.defaultSelection,
   );
-  // A later source keeps the shell, whose route then shows what it lacks.
-  const [first] = useState(props.shown.source);
-  const later = props.shown.source !== first;
-  const normalized = useMemo(() => {
-    const selection = props.selection ??
-      resume?.selection ?? { ...defaultSelection, ...defaults };
-    try {
-      if (live) return readSelection(selection);
-      try {
-        return normalizeSelection(model, selection);
-      } catch (error) {
-        if (later && error instanceof UnavailableSelectionError)
-          return readSelection(selection);
-        throw error;
-      }
-    } catch (error) {
-      // Other errors come from the catalogue, so the catcher shows its failure.
-      if (error instanceof UnavailableSelectionError) return undefined;
-      throw error;
-    }
-  }, [model, live, later, resume, props.selection, defaults]);
   const reported = useRef(false);
   const { callbacks } = props;
   useEffect(() => {
@@ -141,11 +113,14 @@ export const ReadyViewer = memo(function ReadyViewer(props: ReadyProps) {
         state="unavailable"
       />
     );
-  return <MountedViewer {...props} normalized={normalized} />;
+  return (
+    <MountedViewer {...props} defaults={defaults} normalized={normalized} />
+  );
 });
 
 function MountedViewer(
   props: ReadyProps & {
+    defaults: Partial<ViewerSelection> | undefined;
     normalized: ViewerSelection;
   },
 ) {
@@ -195,10 +170,12 @@ function MountedViewer(
         () => navigationEnd.current?.(),
         liveSource !== undefined,
         shownSource.resume,
+        props.defaults,
       ),
     [
       callbacks,
       loaded,
+      props.defaults,
       props.normalized,
       shownSource.resume,
       props.selection !== undefined,

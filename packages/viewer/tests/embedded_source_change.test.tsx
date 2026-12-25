@@ -30,10 +30,7 @@ import { registerServeDom, stubFrameAdapter } from "./embedded_serve_view.js";
 import { openPropsTab } from "./props_tab.js";
 
 const STORED_ORIGIN = "https://stored.catalogues.example";
-const defaultSelection = {
-  screenPath: COMPONENT_PATH,
-  viewport: "desktop",
-} as const;
+const viewport = "desktop" as const;
 
 /** The stored screens of the same commit, read by the host as objects. */
 /** The source props of one change; the other props stay. */
@@ -94,15 +91,16 @@ async function mountSource(
   const shared = {
     ref,
     onError: (error: ViewerError) => onError?.(error),
-    defaultSelection,
     frameAdapter: stubFrameAdapter,
   };
-  const element = (source: SourceProps) =>
-    "live" in source ? (
-      <MoklyViewer {...source} {...shared} />
+  const element = (source: SourceProps, screenPath = COMPONENT_PATH) => {
+    const props = { ...shared, defaultSelection: { screenPath, viewport } };
+    return "live" in source ? (
+      <MoklyViewer {...source} {...props} />
     ) : (
-      <MoklyViewer {...source} {...shared} />
+      <MoklyViewer {...source} {...props} />
     );
+  };
   const view = render(element(first));
   await act(flush);
   const viewer = within(view.container);
@@ -126,9 +124,9 @@ async function mountSource(
         await flush();
       });
     },
-    async change(source: SourceProps) {
+    async change(source: SourceProps, screenPath?: string) {
       await act(async () => {
-        view.rerender(element(source));
+        view.rerender(element(source, screenPath));
         await flush();
       });
     },
@@ -236,6 +234,25 @@ test("a detail that the live source answers after the change to stored screens c
   assert.doesNotMatch(main, /Live details/);
   assert.deepEqual(stage.frameOrigins(), [STORED_ORIGIN]);
   assert.deepEqual(errors, []);
+});
+
+test("a new source moves the reader only when its defaults changed, and changed defaults alone wait for a source", async (t) => {
+  const serve = editableEmbeddedServe(5);
+  const stored = storedSource(serve);
+  const stage = await mountSource(t, serve, stored);
+  const shell = stage.shell();
+  const main = () => stage.viewer.getByRole("main").textContent;
+  assert.doesNotMatch(main(), /Stored details/);
+
+  await stage.change(stored, DETAILS_PATH);
+  assert.doesNotMatch(main(), /Stored details/);
+  await stage.change(storedSource(serve), DETAILS_PATH);
+  assert.match(main(), /Stored details/);
+
+  await stage.select(COMPONENT_PATH);
+  await stage.change(storedSource(serve), DETAILS_PATH);
+  assert.doesNotMatch(main(), /Stored details/);
+  assert.ok(stage.shell() === shell, "The shell stays mounted");
 });
 
 test("a removed record that the stored screens do not hold keeps the shell after live screens stop, which shows that the item is not found", async (t) => {
