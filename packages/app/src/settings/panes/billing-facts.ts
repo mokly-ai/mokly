@@ -30,7 +30,7 @@ export function planSituation(billing: Billing): PlanSituation {
   if (subscription.status === "past_due" || subscription.paymentFailedAt) {
     return "past-due";
   }
-  if (subscription.cancelAtPeriodEnd) return "ending";
+  if (subscription.endsAt) return "ending";
   return subscription.status === "trialing" ? "trial" : "team";
 }
 
@@ -66,8 +66,8 @@ function planFact(billing: Billing, situation: PlanSituation): string {
     const ends = day(subscription.trialEnd);
     if (ends) return "Team until " + ends + ", then billed monthly";
   }
-  if (situation === "ending" && subscription?.currentPeriodEnd) {
-    const ends = day(subscription.currentPeriodEnd);
+  if (situation === "ending" && subscription?.endsAt) {
+    const ends = day(subscription.endsAt);
     if (ends) return "Team ends " + ends;
   }
   return "Team";

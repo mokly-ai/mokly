@@ -49,9 +49,9 @@ Invitations, grants and project counts are not limited on either plan.
 Publication retention does not depend on the plan.
 
 A live subscription is one whose status is `trialing`, `active` or
-`past_due`; one that is ending (`cancel_at_period_end`) stays live until its
-period ends. `subscription-active` is `failed-precondition` 400 with no data
-and is returned only by Checkout.
+`past_due`; one with a scheduled end stays live until that time.
+`subscription-active` is `failed-precondition` 400 with no data and is returned
+only by Checkout.
 
 When an owner deletes a workspace with a live subscription, Mokly stops new
 overage. Stripe cancels the subscription immediately and creates a

@@ -30,7 +30,7 @@ function subscription(over: Partial<Subscription> = {}): Subscription {
     status: "active",
     trialEnd: null,
     currentPeriodEnd: "2030-10-15T12:00:00Z",
-    cancelAtPeriodEnd: false,
+    endsAt: null,
     paymentFailedAt: null,
     ...over,
   };
@@ -80,7 +80,9 @@ test("the situation a read describes is the one the reader must act on", () => {
   );
   assert.equal(
     planSituation(
-      billing({ subscription: subscription({ cancelAtPeriodEnd: true }) }),
+      billing({
+        subscription: subscription({ endsAt: "2030-11-02T12:00:00Z" }),
+      }),
     ),
     "ending",
   );
@@ -96,7 +98,7 @@ test("the situation a read describes is the one the reader must act on", () => {
     planSituation(
       billing({
         subscription: subscription({
-          cancelAtPeriodEnd: true,
+          endsAt: "2030-11-02T12:00:00Z",
           paymentFailedAt: "2030-10-01T00:00:00Z",
         }),
       }),
@@ -133,10 +135,10 @@ test("a trial and a cancellation carry their date instead of a renewal", () => {
   ]);
   assert.ok(!trial.some(([label]) => label === "Renews"));
   const ending = seatRows(
-    billing({ subscription: subscription({ cancelAtPeriodEnd: true }) }),
+    billing({ subscription: subscription({ endsAt: "2030-11-02T12:00:00Z" }) }),
     "ending",
   );
-  assert.deepEqual(ending[0], ["Plan", "Team ends 15 Oct"]);
+  assert.deepEqual(ending[0], ["Plan", "Team ends 2 Nov"]);
   assert.ok(!ending.some(([label]) => label === "Renews"));
 });
 
