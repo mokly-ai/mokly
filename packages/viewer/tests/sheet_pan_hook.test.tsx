@@ -22,6 +22,21 @@ testPan(
 );
 
 testPan(
+  "a waiting pan moves the canvas only after the selected frame holds its nominal size",
+  async ({ layout, node, probe, scrolled, target, view }) => {
+    probe.sized = false;
+    view.rerender(node(target));
+    await scrolled();
+    layout.runFrames();
+    assert.deepEqual(probe.pans, []);
+    probe.sized = true;
+    view.rerender(node(target));
+    layout.runFrames();
+    assert.deepEqual(probe.pans, [[0, -162, "host"]]);
+  },
+);
+
+testPan(
   "a press on the canvas drops a waiting pan",
   async ({ probe, scrolled, view }) => {
     press(view, "On the canvas");

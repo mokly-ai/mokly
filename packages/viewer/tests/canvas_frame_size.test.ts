@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { componentFrameSize } from "../src/shell/canvas_frame_size.js";
+import {
+  componentFrameSize,
+  DESKTOP_FRAME_SIZE,
+  frameSized,
+  MOBILE_FRAME_SIZE,
+  nominalFrameSize,
+} from "../src/shell/canvas_frame_size.js";
 
 test("a component frame without a content box takes the desktop size", () => {
   assert.deepEqual(componentFrameSize(), { width: 1280, height: 800 });
@@ -28,4 +34,20 @@ test("a component frame holds its content box with the same margin on its far ed
     width: 1,
     height: 1,
   });
+});
+
+test("a component frame holds its nominal size only once it is measured", () => {
+  const size = { height: 86, width: 134 };
+  const component = { key: "light", kind: "component" } as const;
+  assert.equal(frameSized(component, {}), false);
+  assert.deepEqual(nominalFrameSize(component, {}), DESKTOP_FRAME_SIZE);
+  assert.equal(frameSized(component, { dark: size }), false);
+  assert.equal(frameSized(component, { light: size }), true);
+  assert.deepEqual(nominalFrameSize(component, { light: size }), size);
+});
+
+test("a screen's frame holds its nominal size without a measurement", () => {
+  const mobile = { key: "mobile-light", kind: "mobile" } as const;
+  assert.equal(frameSized(mobile, {}), true);
+  assert.deepEqual(nominalFrameSize(mobile, {}), MOBILE_FRAME_SIZE);
 });

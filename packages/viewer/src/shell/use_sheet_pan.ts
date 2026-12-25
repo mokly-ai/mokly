@@ -2,8 +2,8 @@
  * The pan of the compact layout's canvas for a selection that the reader
  * makes in the open panel sheet, or over which the reader opens the panel
  * sheet. A request lowers an expanded sheet to its compact height at once.
- * Once the selection is drawn, and a page scroll to it has ended and been
- * drawn, the canvas moves once, by `sheetPanDistance`, as the host, so the
+ * Once the selection is drawn in a frame that holds its nominal size, and a
+ * page scroll to it has ended and been drawn, the canvas moves once, by `sheetPanDistance`, as the host, so the
  * move does not carry to the next entry. Three sources request it: the
  * containers, from the callbacks of the sheet's own controls; the panel
  * sheet that opens over a drawn selection, from the dock or the pill; and
@@ -53,12 +53,16 @@ export interface SheetPan {
 
 /**
  * The sheet pan of a workspace, from its drawn canvas selection, the drawn
- * box of a selected instance, and the selection that the shown route names.
+ * box of a selected instance, the selection that the shown route names, and
+ * whether the selected frame holds its nominal size. A move ends Fit's hold on
+ * the view, so a component frame that is not measured yet would keep the zoom
+ * of its size before the measurement.
  */
 export function useSheetPan(
   selected: CanvasSelected | undefined,
   box: Box | undefined,
   routeNamed: () => CanvasSelected | undefined,
+  sized: boolean,
 ): SheetPan {
   const store = useShellStore();
   const latest = useLatestShellStore(store);
@@ -186,6 +190,7 @@ export function useSheetPan(
     pending !== undefined &&
     open &&
     !wide &&
+    sized &&
     sheetPanReady(pending, selected, box);
   const target = pending?.request.target;
   useLayoutEffect(() => {
