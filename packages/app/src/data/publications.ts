@@ -86,7 +86,9 @@ async function* pages<T>(
  *
  * The lists are live, so a row can move from a page already read to a later
  * one. `keyOf` names a row by a value that no two rows of the list share, and
- * a row read twice is kept once: its later copy, at its later place.
+ * a row read twice is kept once: its later copy, at the place of its first. So
+ * the first branch read stays first, which a project address takes as the
+ * default.
  */
 export async function followKeyedPages<T>(
   read: (cursor?: string) => Promise<Page<T>>,
@@ -96,11 +98,7 @@ export async function followKeyedPages<T>(
   const rows = new Map<string | number, T>();
   let truncated = false;
   for await (const page of pages(read, limit)) {
-    for (const row of page.items) {
-      const key = keyOf(row);
-      rows.delete(key);
-      rows.set(key, row);
-    }
+    for (const row of page.items) rows.set(keyOf(row), row);
     truncated = page.nextCursor !== null;
   }
   return { items: [...rows.values()], truncated };

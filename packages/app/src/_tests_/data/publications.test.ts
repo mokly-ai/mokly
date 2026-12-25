@@ -115,9 +115,9 @@ const moves = [
       ],
     ],
     once: [
+      { number: 9, state: "closed" },
       { number: 8, state: "open" },
       { number: 7, state: "open" },
-      { number: 9, state: "closed" },
       { number: 6, state: "closed" },
     ],
   },
@@ -136,16 +136,16 @@ const moves = [
       ],
     ],
     once: [
+      { name: "release", updatedAt: "2026-12-02T00:00:00Z" },
       { name: "alpha", updatedAt: "2026-12-01T00:00:00Z" },
       { name: "beta", updatedAt: "2026-12-01T00:00:00Z" },
-      { name: "release", updatedAt: "2026-12-02T00:00:00Z" },
       { name: "topic", updatedAt: "2026-12-01T00:00:00Z" },
     ],
   },
 ];
 
 for (const { list, read, pages, once } of moves) {
-  test(`${list} between two page reads is listed once, as the later page gives it`, async () => {
+  test(`${list} between two page reads is listed once, at its first place with its later state`, async () => {
     const interceptor: Middleware = {
       onRequest({ request }) {
         const later = new URL(request.url).searchParams.has("cursor");
@@ -185,8 +185,8 @@ test("a row with an id that moves to a later page is listed once", async () => {
     Promise.resolve(pages[cursor]),
   );
   assert.deepEqual(listed.items, [
-    { id: "w2", role: "owner" },
     { id: "w1", role: "member" },
+    { id: "w2", role: "owner" },
     { id: "w3", role: "member" },
   ]);
 });
@@ -200,7 +200,7 @@ for (const total of [
     const list = paged(total, 50);
     const screen = (index: number) => ({
       path: `screen-${String(index).padStart(4, "0")}`,
-      title: `Title ${total - index}`,
+      title: `Title ${(total - index) % 40}`,
       views: [{ viewport: "desktop", colorScheme: "light" }],
     });
     const interceptor: Middleware = {
