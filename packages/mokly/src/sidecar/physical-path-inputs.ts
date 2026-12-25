@@ -77,6 +77,18 @@ export abstract class PhysicalPathInputs extends PhysicalInputReader {
     }
   }
 
+  /** Whether a path names an entry. Its parent keeps the kind, so no content is read. */
+  entry(file: string): boolean {
+    if (!this.complete) return false;
+    try {
+      this.pathLinks(file);
+      return this.complete && this.pathKinds.get(file) !== "absent";
+    } catch {
+      this.complete = false;
+      return false;
+    }
+  }
+
   /** Optional selection observes absence and regular-file paths without reading bodies. */
   optionalFile(file: string): boolean | undefined {
     const value = this.capturePath(file);
