@@ -150,6 +150,8 @@ Serve must [admit that origin](./mokly-serve-host.md): it answers the requests o
 The command selects the [JSON reporter](./mokly-serve-host.md#json-reporter) of serve. It takes the loopback address of serve
 from the `listening` line. After the `ready` line, it sends screen requests to
 that address only and reports serve as ready when the host does not ask it to wait.
+If selection keeps Serve, the command still accepts a complete report line
+that arrived in parts during selection.
 The command gives serve a [lifeline](./mokly-serve-host.md#lifeline) and keeps the write end of its pipe until it exits.
 So serve and its sidecars end with the command. Decision: no lifeline probe, because each CLI that accepts `--host-origin` holds it.
 
