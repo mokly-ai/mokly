@@ -1,4 +1,5 @@
-//! Capture and early renders use bounded workers without holding foreground workers.
+//! Capture, early renders, and single view reads use bounded workers without holding
+//! foreground workers.
 
 use std::sync::Arc;
 
@@ -36,11 +37,11 @@ impl CaptureCapacity for PoolCaptureCapacity {
     }
 }
 
-/// Capture jobs can use separate workers while ordinary reads keep their own pool.
+/// Jobs that can wait for sidecar admission can use separate workers from the other jobs.
 pub struct CaptureWorkers {
-    /// Workers for ordinary renders, comparison, and preparation.
+    /// Workers for comparison, preparation, and background lookups.
     pub inner: Arc<dyn RenderWorkers>,
-    /// Workers for the ordered capture and early renders.
+    /// Workers for the ordered capture, early renders, and single view reads.
     pub capture: Arc<dyn RenderWorkers>,
     /// Capacity shared with the existing process pool.
     pub capacity: Arc<dyn CaptureCapacity>,
@@ -77,11 +78,13 @@ impl RenderWorkers for CaptureWorkers {
     fn cancelled(&self) -> bool {
         self.inner.cancelled()
     }
+    /// The closure of an uncaptured view can render it, so it can wait at admission.
     fn closure(&self, route: &str, worker: &dyn ArtifactWorker) -> Result<Closure> {
-        self.inner.closure(route, worker)
+        self.capture.closure(route, worker)
     }
+    /// A document that no cache holds can wait at admission.
     fn document(&self, route: &str, worker: &dyn ArtifactWorker) -> Result<Arc<Artifact>> {
-        self.inner.document(route, worker)
+        self.capture.document(route, worker)
     }
     fn stylesheets(
         &self,
