@@ -217,13 +217,16 @@ export class ConfigChain<T extends object> {
     try {
       if (typeof extension !== "string")
         throw new Error("unsupported configuration extends");
-      return distinct(
+      const variants = distinct(
         this.files
           .bases(extension, directory)
           .flatMap((file) =>
             file === undefined ? [{}] : this.read(file, chain),
           ),
       );
+      if (variants.length > 1 && this.unreadableOptions !== undefined)
+        throw new Error("several configuration extends results");
+      return variants;
     } catch (error) {
       if (this.unreadableOptions !== undefined) return [this.unreadableOptions];
       throw error;
@@ -233,7 +236,12 @@ export class ConfigChain<T extends object> {
 
 function distinct<T extends object>(variants: T[]): T[] {
   const values = new Map(
-    variants.map((settings) => [JSON.stringify(settings), settings]),
+    variants.map((settings) => [
+      JSON.stringify(
+        Object.entries(settings).sort(([a], [b]) => (a < b ? -1 : 1)),
+      ),
+      settings,
+    ]),
   );
   if (values.size > VARIANT_LIMIT)
     throw new Error("configuration extends variant limit");
