@@ -165,9 +165,10 @@ the Vite adapter.
 Configured entry and stories files, the renderer, and the PostCSS module
 keep their exact paths.
 
-If package lookup fails with the default compiler, every declared target
-for the import must map to the same source file. TypeScript declaration
-files do not count.
+If package lookup fails with the default compiler, Mokly uses the source file
+of the export target that the import selects under its export conditions. For a
+package without `exports`, every declared main field must map to the same source
+file. TypeScript declaration files do not count.
 
 After the Vite setup selects the package file, Mokly uses a matching
 source file on each side of the comparison when one exists. Vite fails to
