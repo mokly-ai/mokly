@@ -2,7 +2,7 @@ import type { Box } from "../frame_adapter.js";
 
 import { boundedPixel, nodeClipper, viewport } from "./clipping.js";
 import { combineEdges, edges, type Edges } from "./edges.js";
-import { cutPieces, outermost, visible } from "./pieces.js";
+import { cutPieces, inside, outermost, visible } from "./pieces.js";
 export const hasText = (text: Text): boolean => /[^\t\n\f\r ]/.test(text.data);
 export const nodeRects = (doc: Document, node: Node): DOMRectList => {
   if (node.nodeType === 1) return (node as Element).getClientRects();
@@ -82,12 +82,16 @@ const clippedGeometry = (doc: Document) => {
     known.set(index, hit);
     return hit;
   };
+  // `merge` leaves out each box that a part in the result already holds. No
+  // part of such a box is outermost, so its covers need no search.
   return (
     node: Node,
     outside: (candidate: Element) => boolean,
     result: Edges[],
+    merge?: boolean,
   ) => {
     for (const box of boxesOf(node)) {
+      if (merge && result.some((part) => inside(box, part))) continue;
       const near = new Set<number>();
       span(box, (cell) => cell.forEach((index) => near.add(index)));
       let pieces = [box];
@@ -96,7 +100,12 @@ const clippedGeometry = (doc: Document) => {
         const overlap = combineEdges(box, rect);
         if (!visible(overlap) || !outside(candidate)) continue;
         const cut = combineEdges(overlap, clipOf(candidate));
-        if (visible(cut) && covers(node, box, index, cut))
+        // A hit test costs the most here, so only a cut that can remove a part
+        // reads one.
+        if (
+          pieces.some((piece) => visible(combineEdges(piece, cut))) &&
+          covers(node, box, index, cut)
+        )
           pieces = cutPieces(pieces, cut);
       }
       result.push(...pieces);
@@ -147,7 +156,8 @@ export const geometry = (doc: Document) => {
         membership.set(candidate, (away = !range.intersectsNode(candidate)));
       return away;
     };
-    for (const node of rangeNodes(doc, range)) measure(node, outside, result);
+    for (const node of rangeNodes(doc, range))
+      measure(node, outside, result, true);
     return outermost(result).map(boxFromEdges);
   };
 };
