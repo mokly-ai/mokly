@@ -134,7 +134,7 @@ function renders(serve: EmbeddedServe): unknown[] {
     );
 }
 
-test("the first prop edit on stored screens starts once, later edits wait, and live screens render all of them in one request", async (t) => {
+test("the first prop edit on stored screens starts once, later edits wait, and live screens render the waiting edits together", async (t) => {
   const serve = twoPropServe();
   const stage = await mountStored(t, serve);
   assert.equal(stage.updating(), "");

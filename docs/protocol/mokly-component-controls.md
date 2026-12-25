@@ -97,7 +97,7 @@ The [controls mockups](./mokly-component-controls-design.md) show the states.
 
 ## Rendering Boundary
 
-Props edits the current frame of a screen, a component, or a
+Props edits the current frames of a screen, a component, or a
 [component instance](./mokly-component-instance-edits.md). A removed entry
 and a prop without an editable control stay read-only. An instance also
 needs a current component with at least one editable control.
@@ -113,6 +113,8 @@ Stored frames without a live start show saved props read-only, with
 `Open this catalogue locally to edit props.` when there are controls.
 Static frames add no interactive control or consumer JavaScript runtime.
 
+An edit renders the view of each shown frame of the edited screen or row.
+Each render request carries one view and all edits of the page.
 Serve exposes the private route `POST /mokly-viewer/components/render`. The
 request names the entry by path and carries the view axes, the installed
 revision, a page id, and the overrides. It accepts no module path, source,

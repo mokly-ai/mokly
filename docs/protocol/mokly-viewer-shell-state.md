@@ -82,16 +82,32 @@ A mounted viewer keeps this shell state:
 A source change (index object identity, URL value, object base origin,
 live source origin, or `detail` function identity) or an adapter change keeps
 the shell tree and its state. Until the candidate installs, the old source
-and its active pick stay. A candidate that fails keeps them only when it is a
-live source with [`liveStart`](./mokly-viewer-live.md#live-start-over-a-stored-source),
-because that host holds the edit and offers `Try again` in Props. Each other
-failure shows the failure state with Try again. An install cancels stale loads, picks and frame
+and its active pick stay. An install cancels stale loads, picks and frame
 sessions. A selection that the
 new index does not hold keeps the shell, which shows the item as not found,
 in place of the unavailable state of the whole viewer. Decision: one store across
 a change of source, so that the tab, the sheet and the prop edits stay when a
 host changes stored screens to live screens. Selection changes do not remount
-it. Cleanup tolerates React effect setup and cleanup replay with no duplicate
+it.
+
+If the [detail fences](./mokly-shell-fences.md#fetch-and-fences) find a
+matching newer index and detail, or another deployment, the viewer reads the
+candidate's index again and prepares the route one more time. It does not
+reload the index after a transport failure or a rejected file.
+
+A live candidate with
+[`liveStart`](./mokly-viewer-live.md#live-start-over-a-stored-source)
+keeps the old source and its active pick if preparation fails. The host
+gets `failed` with `retained: true` and can offer `Try again` in Props.
+For any other candidate, if the index loads but a route detail read fails in
+transport, the viewer installs the index without details and keeps the shell.
+The shell reads the route details. If that read fails, the route shows its
+own failure state with `Try again`, as on navigation. An index failure or a
+rejected detail shows the catalogue failure state with `Try again`.
+A version failure follows the
+[version rule](./mokly-viewer-namespace.md#compatibility-failure).
+
+Cleanup tolerates React effect setup and cleanup replay with no duplicate
 listeners or requests. The
 [rendering boundary](./mokly-component-controls.md#rendering-boundary) defines
 when Props is editable and where the render token can go.

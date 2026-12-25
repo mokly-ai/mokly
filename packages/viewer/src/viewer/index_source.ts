@@ -110,6 +110,7 @@ export function useIndexSource(
   const [attempt, setAttempt] = useState<{
     identity: object;
     resume?: LiveViewerResume;
+    preparingAgain?: true;
   }>();
   const activeAttempt = attempt?.identity === identity ? attempt : undefined;
   if (attempt && !activeAttempt) setAttempt(undefined);
@@ -170,6 +171,15 @@ export function useIndexSource(
     (resume: LiveViewerResume) => setAttempt({ identity, resume }),
     [identity],
   );
+  const prepareAgain = useCallback(
+    () =>
+      setAttempt({
+        identity,
+        ...(resume ? { resume } : {}),
+        preparingAgain: true,
+      }),
+    [identity, resume],
+  );
   return {
     key,
     ...(current?.loaded ? { loaded: current.loaded } : {}),
@@ -177,6 +187,8 @@ export function useIndexSource(
     resume,
     retry: () => setAttempt({ identity, ...(resume ? { resume } : {}) }),
     reload,
+    prepareAgain:
+      activeAttempt?.preparingAgain && !reuse ? undefined : prepareAgain,
   };
 }
 

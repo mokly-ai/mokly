@@ -48,6 +48,9 @@ It restores a comparison mode when the entry still supports it. A successful
 replacement reports no catalogue error.
 [Selection rules](./mokly-viewer-selection.md#selection-events-and-imperative-use)
 
+The [source change rules](./mokly-viewer-shell-state.md#shell-tree-and-state)
+also cover a revision or deployment change before the source installs.
+
 Decision: the viewer mounts the replacement deployment itself. Requiring the
 host to replace `index` was rejected because the URL keeps its address.
 
@@ -76,8 +79,9 @@ offers the Props form of the entry and of its
 stored frames. The host keeps `liveStart` at `starting` when it supplies
 the live source. The viewer installs that source only when the index and
 the details of the current route agree and are ready. It keeps its
-[state](./mokly-viewer-shell-state.md#shell-tree-and-state) and sends the
-waiting edits in one render request.
+[state](./mokly-viewer-shell-state.md#shell-tree-and-state) and renders the
+waiting edits together under the
+[rendering boundary](./mokly-component-controls.md#rendering-boundary).
 
 On a `failed` event from `onSourceChange`, the host supplies the stored
 source and sets `liveStart` to `failed`. This applies to a failed switch and

@@ -13,7 +13,6 @@ import {
   editableEmbeddedServe,
   INDEX_URL,
   json,
-  reply,
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
 import { registerServeDom, stubFrameAdapter } from "./embedded_serve_view.js";
@@ -177,73 +176,65 @@ test("a removed record that the stored screens do not hold keeps the shell after
   );
 });
 
-for (const failedRead of ["index", "detail"] as const)
-  test(`a failed candidate ${failedRead} keeps the stored stage and the waiting edit`, async (t) => {
+for (const race of ["one revision", "two revisions", "another deployment"])
+  test(`a live candidate prepares again at most once after ${race}`, async (t) => {
     const serve = editableEmbeddedServe(5);
-    const stored = storedSource(serve);
-    const errors: string[] = [];
-    let starts = 0;
-    const start = () => starts++;
-    const onSourceChange = (event: ViewerSourceChange) => {
-      if (event.kind === "failed") errors.push(event.error.code);
-    };
-    const stage = await mountSource(t, serve, stored, {
-      liveStart: { state: "idle", start },
-      onSourceChange,
+    const firstDeployment = serve.index.deploymentId;
+    const replacementDeployment = "e".repeat(64);
+    const family = serve.index.components.find(
+      ({ path }) => path === COMPONENT_FAMILY,
+    );
+    const detail = serve.details.current[COMPONENT_FAMILY];
+    assert.ok(family && "detailId" in family && detail);
+    const events: ViewerSourceChange[] = [];
+    const stage = await mountSource(t, serve, storedSource(serve), {
+      liveStart: { state: "starting", start() {} },
+      onSourceChange: (event) => events.push(event),
     });
     const shell = stage.shell();
-    const active = () =>
-      stage.viewer.getByRole<HTMLInputElement>("checkbox", { name: "Active" });
-    await act(async () => {
-      fireEvent.click(stage.viewer.getByRole("tab", { name: "Inspect" }));
-      await flush();
-    });
-    openPropsTab(stage.container);
-    fireEvent.click(active());
-    assert.equal(starts, 1);
-    const url =
-      failedRead === "index"
-        ? new URL(INDEX_URL)
-        : serve.detailUrl(COMPONENT_FAMILY);
-    const read = gate();
-    serve.responses.set(url.href, async () => {
-      await read.promise;
-      return reply(url, 503);
+    const url = serve.detailUrl(COMPONENT_FAMILY);
+    let detailReads = 0;
+    serve.responses.set(url.href, () => {
+      detailReads++;
+      if (race === "another deployment" && detailReads === 1) {
+        serve.index.deploymentId = replacementDeployment;
+        family.detailId = detail.detailId = "f".repeat(64);
+      } else if (
+        (race === "one revision" && detailReads === 1) ||
+        (race === "two revisions" && detailReads <= 2)
+      )
+        serve.index.revision++;
+      return json(url, { ...detail, revision: serve.index.revision });
     });
 
-    await stage.change(liveSource(serve), undefined, {
-      liveStart: { state: "starting", start },
-      onSourceChange,
-    });
-    assert.equal(active().checked, true);
-    assert.match(stage.container.textContent, /Updating preview/);
-    await act(async () => {
-      read.resolve();
-      await flush();
-    });
-    assert.deepEqual(errors, ["catalogue"]);
-    assert.ok(stage.shell() === shell);
-    assert.deepEqual(stage.frameOrigins(), [STORED_ORIGIN]);
-    assert.equal(serve.streams.length, 0);
+    events.length = 0;
+    await stage.change(liveSource(serve));
 
-    await stage.change(stored, undefined, {
-      liveStart: { state: "failed", start },
-      onSourceChange,
-    });
-    assert.equal(active().checked, true);
-    assert.equal(active().disabled, true);
-    fireEvent.click(stage.viewer.getByRole("button", { name: "Try again" }));
-    assert.equal(starts, 2);
-    serve.responses.delete(url.href);
-    await stage.change(liveSource(serve), undefined, {
-      liveStart: { state: "starting", start },
-      onSourceChange,
-    });
-    assert.deepEqual(stage.frameOrigins(), [SERVE_ORIGIN]);
     assert.deepEqual(
-      renders(serve).map(({ overrides }) => overrides),
-      [{ active: { kind: "set", value: true } }],
+      events.map((event) =>
+        event.kind === "installed"
+          ? [
+              event.kind,
+              event.snapshot.index.revision,
+              event.snapshot.index.deploymentId,
+            ]
+          : [event.kind, event.error.code, event.retained],
+      ),
+      race === "one revision"
+        ? [["installed", 6, firstDeployment]]
+        : race === "another deployment"
+          ? [["installed", 5, replacementDeployment]]
+          : [["failed", "catalogue", true]],
     );
+    assert.equal(detailReads, 2);
+    assert.equal(
+      serve.reads.filter(({ kind }) => kind === "index").length,
+      race === "one revision" ? 3 : race === "another deployment" ? 2 : 4,
+    );
+    assert.ok(stage.shell() === shell);
+    assert.deepEqual(stage.frameOrigins(), [
+      race === "two revisions" ? STORED_ORIGIN : SERVE_ORIGIN,
+    ]);
   });
 
 test("navigation during handoff keeps the newer stored route until its live details arrive", async (t) => {

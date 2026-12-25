@@ -37,7 +37,7 @@ as `Reset to details`, and restores the props that the view gave it.
 ## Several Edits
 
 An edit belongs to the entry or to one instance. The edits of the entry and of
-its instances add up, and one render shows them all. A selection of another
+its instances add up, and each render shows them all. A selection of another
 item keeps every edit. Undo takes back one prop. Reset takes back the edits of
 the selected item only, and the edits of the others stay. All edits of a page
 go when an edit of the entry goes: at a navigation to another entry, at a

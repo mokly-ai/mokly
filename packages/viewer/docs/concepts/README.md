@@ -40,9 +40,13 @@ mismatch.
 An index object, detail function, or frame adapter changes by identity. A URL
 or Serve origin changes by value. The viewer keeps the shell while a new
 source loads. When it installs, the viewer keeps the panel, selection and prop
-edits, and stops the old pick. When a load fails, the failure state with Try
-again replaces the catalogue. A live source with `liveStart` keeps the shown
-stage instead, and `onSourceChange` reports `retained`.
+edits, and stops the old pick. An index failure shows the catalogue failure
+state with Try again. If the index loads but a route detail fails in
+transport, the shell stays and reads the detail itself. If that read fails,
+only the route shows its failure state with Try again. A live candidate with
+`liveStart` keeps the shown stage on a failed handoff instead, and
+`onSourceChange` reports `failed` with `retained: true`. See the
+[source change rules](../../../../docs/protocol/mokly-viewer-shell-state.md#shell-tree-and-state).
 
 You can replace `transport` without remounting the viewer. The viewer keeps
 its state and accepted documents. Each later read uses the current transport.
