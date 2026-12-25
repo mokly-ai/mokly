@@ -14,10 +14,13 @@ import { WorkspaceInspect } from "../src/shell/workspace_inspect.js";
 import { registerDom } from "./canvas_frame_fixture.js";
 import { layersInput } from "./layers_input_fixture.js";
 
-/** Inspect inside a scroller, with the request count and the shown flag. */
+/**
+ * Inspect inside a scroller and its tab's body, which hides while another tab
+ * is selected, with the request count and the shown flag.
+ */
 function inspect(reveal: number, shown: boolean) {
   return (
-    <div data-scroller="" style={{ overflowY: "auto" }}>
+    <div data-scroller="" hidden={!shown} style={{ overflowY: "auto" }}>
       <WorkspaceInspect
         model={{
           layers: layersInput(undefined),
@@ -41,6 +44,14 @@ test("a request waits while Inspect hides, scrolls Selection once when Inspect s
     function (this: Element) {
       const top = this.hasAttribute("data-scroller") ? 100 : 300;
       return { top, bottom: top + 50, left: 0, right: 100, height: 50 };
+    },
+  );
+  // Only an element that shows has a box, and so a height.
+  t.mock.getter(
+    HTMLElement.prototype,
+    "clientHeight",
+    function (this: HTMLElement) {
+      return this.closest("[hidden]") ? 0 : 50;
     },
   );
   const view = render(inspect(0, true));
