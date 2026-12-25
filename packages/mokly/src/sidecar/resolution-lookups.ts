@@ -1,7 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-/** Each name in a directory, and whether it is a folder. */
-export type DirectoryListing = ReadonlyMap<string, boolean>;
+/** The sorted names in a directory. */
+export interface DirectoryEntries {
+  readonly files: readonly string[];
+  readonly folders: readonly string[];
+}
 
 const active = new AsyncLocalStorage<readonly LookupRecord[]>();
 
@@ -14,10 +17,10 @@ export class LookupRecord {
   readonly files = new Set<string>();
   readonly directories = new Set<string>();
   /**
-   * The entries of a real lookup directory at the first lookup of the request. A
-   * name that appears later can win the lookup, so it is no part of the listing.
+   * The entries of a real lookup directory before the first lookup of the
+   * request in it. A name that appears later can win the next lookup.
    */
-  readonly listings = new Map<string, DirectoryListing>();
+  readonly listings = new Map<string, DirectoryEntries>();
   /** The file candidates that did not exist at the lookup. */
   readonly absences = new Set<string>();
   /**

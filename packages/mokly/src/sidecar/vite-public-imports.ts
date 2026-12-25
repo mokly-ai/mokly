@@ -1,71 +1,39 @@
-import fs from "node:fs";
 import path from "node:path";
 
 import type { Plugin } from "vite";
 
-import { viteStylesheet } from "./vite-css-paths.js";
+import { inside } from "./path-scope.js";
 
 type Transform = Exclude<
   NonNullable<Plugin["transform"]>,
   { handler: unknown }
 >;
 
-const comment = /\/\*[\s\S]*?\*\//g;
-const rootedImport =
-  /@import\s*(?:url\(\s*)?(?:"(\/[^"]+)"|'(\/[^']+)'|(\/[^\s"')]+))/gi;
-
 /**
- * Report each public file that the lightningcss transformer imports. Vite
- * reports such a file with PostCSS, but its lightningcss resolver returns the
- * file without a report. So read the imports of the stylesheet, of each
- * stylesheet that Vite reports, and of each public file.
+ * Report each public file that the lightningcss transformer reads. Vite reports
+ * such a file with PostCSS, but its lightningcss resolver returns the file
+ * without a report. The source map names each file that the transformer read, so
+ * ask for one, and drop it from the result when the setup asks for none.
  */
 export function reportPublicImports(transform: Transform): Transform {
   return async function (code, id, options) {
-    const { css, publicDir } = this.environment.getTopLevelConfig();
+    const { css, publicDir, root } = this.environment.getTopLevelConfig();
     if (css.transformer !== "lightningcss" || !publicDir)
       return transform.call(this, code, id, options);
-    const watch = this.addWatchFile;
-    const sources = new Set<string>();
-    this.addWatchFile = (file) => {
-      if (viteStylesheet(file)) sources.add(path.normalize(file));
-      watch.call(this, file);
-    };
+    const { devSourcemap } = css;
+    css.devSourcemap = true;
     try {
       const result = await transform.call(this, code, id, options);
-      const report = (text: string) => {
-        for (const file of publicImports(text, publicDir)) {
-          if (!sources.has(file)) watch.call(this, file);
-          sources.add(file);
+      if (!result || typeof result === "string") return result;
+      const { map } = result;
+      if (map && typeof map === "object" && "sources" in map)
+        for (const source of map.sources ?? []) {
+          const file = source && path.resolve(root, source);
+          if (file && inside(publicDir, file)) this.addWatchFile(file);
         }
-      };
-      report(code);
-      // The loop also reaches each file that it adds.
-      for (const file of sources) report(source(file));
-      return result;
+      return devSourcemap ? result : { ...result, map: null };
     } finally {
-      this.addWatchFile = watch;
+      css.devSourcemap = devSourcemap;
     }
   };
-}
-
-/** The files of the public directory that Vite selects for the imports. */
-function* publicImports(text: string, publicDir: string): Generator<string> {
-  for (const [, ...names] of text.replace(comment, "").matchAll(rootedImport)) {
-    const name = names.join("").replace(/[?#].*$/, "");
-    const file = path.join(publicDir, name);
-    if (
-      path.posix.normalize(name) === name &&
-      fs.statSync(file, { throwIfNoEntry: false })?.isFile()
-    )
-      yield file;
-  }
-}
-
-function source(file: string): string {
-  try {
-    return fs.readFileSync(file, "utf8");
-  } catch {
-    return "";
-  }
 }

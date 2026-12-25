@@ -12,6 +12,7 @@ import { LookupRecord, recordLookups } from "./resolution-lookups.js";
 import { bareSpecifier } from "./specifier.js";
 import { ViteConfiguredTargets } from "./vite-configured-targets.js";
 import {
+  listVitePath,
   recordViteImport,
   recordVitePackage,
   viteLookupImporters,
@@ -19,7 +20,6 @@ import {
   viteKeepsResult,
   viteMissingImport,
 } from "./vite-lookup-paths.js";
-import type { ChangedDirectories } from "./vite-lookup-listings.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import { viteContainerResolver } from "./vite-resolve-dispatch.js";
@@ -49,8 +49,6 @@ export class ViteLookup {
   setupLookups = new LookupRecord();
   mockPackages: ReadonlySet<string> = new Set();
   mockFiles: ReadonlySet<string> = new Set();
-  /** The directories that changed during the last request of each owner. */
-  changedDirectories: ChangedDirectories = new Map();
   readonly configuredTargets = new ViteConfiguredTargets();
 
   constructor(
@@ -109,6 +107,8 @@ export class ViteLookup {
     const selectedSource = await this.withOwnerAlias(source, importer);
     const target = await this.aliased(selectedSource, importer);
     const candidates = this.importers(target, importer);
+    if (!bareSpecifier(target))
+      await listVitePath(this, target, candidates.importers[0]!);
     for (const [index, candidate] of candidates.importers.entries()) {
       const request = { source: selectedSource, target, candidate, importer };
       let resolved = await dispatch(request);

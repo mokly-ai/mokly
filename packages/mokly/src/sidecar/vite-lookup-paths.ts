@@ -2,7 +2,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { missingFile } from "./file-digests.js";
-import { recordLookupDirectory, recordLookupPlace } from "./lookup-places.js";
+import {
+  listLookupDirectory,
+  recordLookupDirectory,
+  recordLookupPlace,
+} from "./lookup-places.js";
 import { OutsideRootsError } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { recordNearerPackages } from "./nearer-packages.js";
@@ -144,21 +148,14 @@ export async function viteProbe(
  * folder at the path: a `package.json` or an index file.
  */
 export async function recordVitePath(
-  { paths, root }: ViteLookup,
+  lookup: ViteLookup,
   target: string,
   from: string,
   selected: string | undefined,
 ): Promise<void> {
-  const named = viteFile(target);
-  // A virtual module, a `#` import, and a URL name no path.
-  if (target.includes("\0") || (!named && /^(?:#|[a-z]+:)/i.test(target)))
-    return;
-  const name = named ?? target.replace(/[?#].*$/, "");
-  let local = path.resolve(path.dirname(from), name);
-  // Vite reads such a path from its root.
-  if (name.startsWith("/") && !viteLookupInput(paths, local))
-    local = path.join(root, name);
-  if (local === selected || !viteLookupInput(paths, local)) return;
+  const { paths } = lookup;
+  const local = lookupPath(lookup, target, from);
+  if (local === undefined || local === selected) return;
   const info = await fs.stat(local).catch(() => undefined);
   if (info?.isFile()) return;
   const parent = path.dirname(local);
@@ -169,6 +166,38 @@ export async function recordVitePath(
   for (const directory of [parent, local])
     if (await viteProbe(paths, directory))
       recordLookupDirectory(paths, directory);
+}
+
+/** Keep the entries of the directories that `recordVitePath` can record. */
+export async function listVitePath(
+  lookup: ViteLookup,
+  target: string,
+  from: string,
+): Promise<void> {
+  const local = lookupPath(lookup, target, from);
+  if (local === undefined) return;
+  const info = await fs.stat(local).catch(() => undefined);
+  if (info?.isFile()) return;
+  for (const directory of [path.dirname(local), local])
+    listLookupDirectory(lookup.paths, directory);
+}
+
+/** The path that a lookup names, when a request can report it. */
+function lookupPath(
+  { paths, root }: ViteLookup,
+  target: string,
+  from: string,
+): string | undefined {
+  const named = viteFile(target);
+  // A virtual module, a `#` import, and a URL name no path.
+  if (target.includes("\0") || (!named && /^(?:#|[a-z]+:)/i.test(target)))
+    return;
+  const name = named ?? target.replace(/[?#].*$/, "");
+  let local = path.resolve(path.dirname(from), name);
+  // Vite reads such a path from its root.
+  if (name.startsWith("/") && !viteLookupInput(paths, local))
+    local = path.join(root, name);
+  return viteLookupInput(paths, local) ? local : undefined;
 }
 
 /**

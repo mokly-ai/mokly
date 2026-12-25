@@ -84,9 +84,11 @@ export class ViteContext {
       runtimeKey: string;
       changed: ViteChanges;
       events: ReadonlyMap<string, ViteWatchEvent>;
+      /** The files that a request of any graph read and that are gone. */
+      removed: ReadonlySet<string>;
     },
   ) {
-    const { entry, changed, events } = options;
+    const { entry, changed, events, removed } = options;
     const directory = path.resolve(
       paths.sourceRoot,
       params.configurationDirectory,
@@ -168,7 +170,7 @@ export class ViteContext {
     const reloadSetup =
       !previous ||
       changed.metadata ||
-      removedPublicFile(previous.server.config.publicDir, events) ||
+      removedPublicFile(previous.server.config.publicDir, removed) ||
       previous.state.stamp !==
         (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
@@ -180,10 +182,7 @@ export class ViteContext {
     }
     if (!this.setup) {
       this.setupStarted = true;
-      if (previous) {
-        input.lookup.setupLookups = previous.lookup.setupLookups;
-        input.lookup.changedDirectories = previous.lookup.changedDirectories;
-      }
+      if (previous) input.lookup.setupLookups = previous.lookup.setupLookups;
       const setup = await viteSetup(
         vite,
         directory,
@@ -264,11 +263,9 @@ export class ViteContext {
 /** Vite lists the public files once, so its next lookup still selects the file. */
 function removedPublicFile(
   publicDir: string,
-  events: ReadonlyMap<string, ViteWatchEvent>,
+  removed: ReadonlySet<string>,
 ): boolean {
   if (!publicDir) return false;
   const directory = candidateLocation(publicDir);
-  return [...events].some(
-    ([file, event]) => event === "delete" && inside(directory, file),
-  );
+  return [...removed].some((file) => inside(directory, file));
 }

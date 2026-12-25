@@ -4,7 +4,7 @@ import path from "node:path";
 import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import type { CanonicalCandidate } from "./resolution-inputs.js";
-import type { DirectoryListing } from "./resolution-lookups.js";
+import type { DirectoryEntries } from "./resolution-lookups.js";
 
 type Places = Map<string, CanonicalCandidate | undefined>;
 
@@ -53,29 +53,40 @@ export function recordLookupPlace(
   paths.lookups.vacancy(place.file);
 }
 
-/** Record a directory where a new file can win, with its entries at the lookup. */
+/** Record a directory where a new file can win the next lookup. */
 export function recordLookupDirectory(
   paths: ModulePaths,
   directory: string,
 ): void {
   paths.lookups.directory(directory);
+  listLookupDirectory(paths, directory);
+}
+
+/** Keep the entries of a directory before the first lookup in it. */
+export function listLookupDirectory(
+  paths: ModulePaths,
+  directory: string,
+): void {
   const { listings } = paths.lookups;
   const file = lookupPlace(paths, directory)?.file;
   if (file === undefined || listings.has(file)) return;
-  const entries = listing(file);
-  if (entries) listings.set(file, entries);
+  try {
+    listings.set(file, directoryEntries(file));
+  } catch {
+    // The request reads the directory again, and that read gives the error.
+  }
 }
 
-function listing(directory: string): DirectoryListing | undefined {
+export function directoryEntries(directory: string): DirectoryEntries {
+  const files: string[] = [];
+  const folders: string[] = [];
   try {
-    return new Map(
-      fs
-        .readdirSync(directory, { withFileTypes: true })
-        .map((entry) => [entry.name, entry.isDirectory()]),
-    );
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true }))
+      (entry.isDirectory() ? folders : files).push(entry.name);
   } catch (error) {
-    return missingFile(error) ? new Map() : undefined;
+    if (!missingFile(error)) throw error;
   }
+  return { files: files.sort(), folders: folders.sort() };
 }
 
 /** One request reads each folder one time, and nothing below an absent folder. */

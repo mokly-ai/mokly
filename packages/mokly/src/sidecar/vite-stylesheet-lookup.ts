@@ -2,6 +2,7 @@ import path from "node:path";
 
 import { canonicalCandidate } from "./resolution-inputs.js";
 import {
+  listVitePath,
   recordPackageRoots,
   recordVitePackage,
   recordVitePath,
@@ -28,6 +29,7 @@ export async function resolveViteStylesheet(
   source = await lookup.withOwnerAlias(source, importer);
   const from = viteLookupImporter(lookup.directory, importer);
   const target = await lookup.aliased(source, importer);
+  await listVitePath(lookup, target, from);
   const preferred = await preferRelative(source, from);
   // A bare name also selects a local file, which wins over the package.
   const chosen = preferred && viteFile(preferred);

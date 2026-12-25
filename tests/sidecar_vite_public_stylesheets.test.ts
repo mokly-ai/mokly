@@ -141,10 +141,10 @@ testViteVersions(
       );
       await fixture.write(
         first,
-        '/* @import "/assets/comment.css"; */ @import "./later.css";',
+        `@import "./later.css"; .text { content: '@import "/assets/text.css"' }`,
       );
-      await fixture.write(later, "@import url(/assets/colors.css);");
-      await fixture.write("public/assets/comment.css", ".comment {}");
+      await fixture.write(later, "@import url('/assets/colors.css');");
+      await fixture.write("public/assets/text.css", ".unread {}");
       await fixture.write("assets/nested.css", ".source { color: olive }");
       for (const [name, request] of Object.entries(requests)) {
         const label = `${transformer} ${name}`;
@@ -163,7 +163,7 @@ testViteVersions(
             "string",
             `${label} ${file}`,
           );
-        assert.ok(!Object.hasOwn(before.inputs, "public/assets/comment.css"));
+        assert.ok(!Object.hasOwn(before.inputs, "public/assets/text.css"));
         await fixture.write(nested, ".nested { color: purple }");
         assert.match((await request()).text, /color: purple/u, label);
         await fs.rm(path.join(fixture.root, nested));

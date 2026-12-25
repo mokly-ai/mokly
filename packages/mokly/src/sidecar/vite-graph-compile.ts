@@ -93,11 +93,11 @@ export async function compileViteGraph(
     input,
     setup.state,
     graphFiles,
-    "",
     storybookInputs,
     entry.previewProbe,
   );
-  setup.snapshot = await snapshotViteInputs(input, metadata, setup.state);
+  const kept = setup.snapshot?.directories;
+  setup.snapshot = snapshotViteInputs(input, metadata, setup.state);
   const mockModes = [...(mocks?.targets ?? [])]
     .filter(([file, mock]) => graphFiles.has(file) && !mock.redirect)
     .map(([file, { spy }]) => [paths.name(file), spy])
@@ -112,7 +112,7 @@ export async function compileViteGraph(
     recipe,
     renderers,
     modules,
-    metadata,
+    metadata: { ...metadata, kept },
     declaredExports: viteDeclaringExports(recipe, input),
     importResolutions: resolutions(input, graphFiles),
     setup: setup.state,

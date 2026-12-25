@@ -2,15 +2,19 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
 
 import { withSetupWatch } from "./fixtures/vite_setup_watch.js";
-import { component, stylesheetConfig } from "./fixtures/vite_stylesheets.js";
-import { consumer, serve } from "./helpers/mokly_serve.js";
-import { write } from "./helpers/static_changes.js";
+import {
+  component,
+  htmlScreen,
+  stylesheetConfig,
+} from "./fixtures/vite_stylesheets.js";
+import { consumer } from "./helpers/mokly_serve.js";
 
 const card = "src/card.mockup.tsx";
 const page = "card/index.mobile.html";
+const stylesheet = "styles/src/site.css";
+const note = (edit: number) => htmlScreen.replace("</", ` note ${edit}</`);
 
 const imported = (directory: string) =>
   component(
@@ -66,24 +70,26 @@ for (const sidecars of [1, 3])
     const root = await consumer(context, {
       "mokly.config.json": stylesheetConfig(["src/site.css"]),
       "vite.config.ts": `import fs from "node:fs";
-        const log = (name) => fs.appendFileSync(new URL("./compiles.log", import.meta.url), name + "\\n");
+        const log = new URL("./compiles.log", import.meta.url);
         const writers = {
           ${Object.entries(writers)
             .map(([name, body]) => `${name}(directory, write) { ${body} },`)
             .join("\n")}
         };
-        const run = (kind, name) => {
+        const compile = (kind, name) => {
           const directory = new URL(\`./\${kind}/\${name}/\`, import.meta.url);
-          log(\`\${kind} \${name}\`);
           writers[name](directory, (file) => fs.writeFileSync(new URL(file, directory), String(performance.now())));
+          fs.appendFileSync(log, \`\${kind} \${name}\\n\`);
+          return fs.readFileSync(log, "utf8").split(\`\${kind} \${name}\\n\`).length - 1;
         };
         export default {
-          css: { postcss: { plugins: [{ postcssPlugin: "writer", OnceExit() {
-            for (const name of Object.keys(writers)) run("styles", name);
+          css: { postcss: { plugins: [{ postcssPlugin: "writer", OnceExit(root, { Declaration }) {
+            const counts = Object.keys(writers).map((name) => compile("styles", name));
+            root.first.append(new Declaration({ prop: "--compiles", value: counts.join("-") }));
           } }] } },
           plugins: [{ name: "writer", load(id) {
             const name = /\\/modules\\/(\\w+)\\/value\\.js$/u.exec(id)?.[1];
-            if (name) run("modules", name);
+            if (name) compile("modules", name);
           } }],
         };`,
       "compiles.log": "",
@@ -91,54 +97,35 @@ for (const sidecars of [1, 3])
         names
           .map((name) => `import ${name} from "../modules/${name}/value";`)
           .join("\n"),
-        `<p>{[${names.join()}].join()}</p>`,
+        `<p>{[${names.join()}].join("-")}</p>`,
       ),
+      "src/note.screen.html": note(0),
       "src/site.css": names
         .map((name) => `@import "../styles/${name}/value";`)
         .join("\n"),
       ...Object.fromEntries(files),
     });
-    const server = await serve(
+    await withSetupWatch(
       context,
       root,
-      { ...process.env, MOKLY_SIDECARS: String(sidecars) },
-      [],
-      true,
+      async ({ reach, write }) => {
+        await reach(stylesheet, /--compiles:\s*2-2-2-2/u);
+        // A loop compiles the writers again in each rebuild before this one.
+        for (const edit of [1, 2, 3]) {
+          await write("src/note.screen.html", note(edit));
+          await reach(
+            "note/index.mobile.html",
+            new RegExp(`note ${edit}`, "u"),
+          );
+        }
+        const log = await fs.readFile(path.join(root, "compiles.log"), "utf8");
+        const twice = (kind: string) =>
+          names.flatMap((name) => [`${kind} ${name}`, `${kind} ${name}`]);
+        assert.deepEqual(
+          log.trim().split("\n").sort(),
+          [...twice("modules"), ...twice("styles")].sort(),
+        );
+      },
+      sidecars,
     );
-    const url = await server.ready();
-    const state = async () => {
-      const response = await fetch(`${url}/mokly-viewer/build.json`);
-      const compiles = await fs.readFile(
-        path.join(root, "compiles.log"),
-        "utf8",
-      );
-      const counts: Record<string, number> = {};
-      for (const name of compiles.trim().split("\n"))
-        counts[name] = (counts[name] ?? 0) + 1;
-      return { build: await response.json(), counts };
-    };
-    /** Serve is still when no rebuild and no compile follows for a second. */
-    const still = async () => {
-      let previous = await state();
-      for (let checks = 0; checks < 10; checks += 1) {
-        await delay(1000);
-        const current = await state();
-        if (JSON.stringify(current) === JSON.stringify(previous))
-          return current.counts;
-        previous = current;
-      }
-      assert.fail(`Serve still rebuilds: ${JSON.stringify(previous)}`);
-    };
-    const times = (kind: string, count: number) =>
-      Object.fromEntries(names.map((name) => [`${kind} ${name}`, count]));
-    assert.deepEqual(await still(), {
-      ...times("modules", 2),
-      ...times("styles", 2),
-    });
-    await write(root, "styles/same/value.css", ".edited { color: maroon }");
-    assert.equal((await still())["styles same"], 3);
-    await write(root, "modules/same/value.js", 'export default "edited";');
-    assert.equal((await still())["modules same"], 3);
-    assert.equal(server.output.stderr.includes("mokly/bundle-failed"), false);
-    await server.close();
   });

@@ -110,12 +110,105 @@ testViteVersions(
   },
 );
 
-test("a directory that changes between two folder graphs keeps its first list one time", async (context) => {
-  const main = folderGraphFiles()[`${app}/main.ts`]!;
-  const hook = "transform(code, id) {";
-  assert.ok(main.includes(hook));
-  const fixture = await folderGraphSidecar(context, {
-    [`${app}/main.ts`]: `import fs from "node:fs";
+for (const [moment, plugin] of [
+  [
+    "its lookup resolves",
+    `async resolveId(source, importer) {
+      if (source !== "./shared/value") return;
+      const resolved = await this.resolve(source, importer, { skipSelf: true });
+      write();
+      return resolved;
+    }`,
+  ],
+  [
+    "Vite keeps its importer",
+    `transform(code) { if (code.includes("written by the sibling")) write(); }`,
+  ],
+  [
+    "a folder of that name goes away",
+    `load(id) {
+      if (!id.endsWith("/shared/value.js")) return;
+      fs.rmSync(winner, { recursive: true, force: true });
+      write();
+    }`,
+  ],
+] as const)
+  test(`the next bundle selects a file that appears while ${moment}`, async (context) => {
+    const fixture = await lookupFixture(context, "vite");
+    await fixture.write(
+      "vite.config.ts",
+      `import fs from "node:fs";
+      const winner = new URL("./${directory}/value.mjs", import.meta.url);
+      const write = () => fs.writeFileSync(winner, 'export default "new";');
+      export default { plugins: [{ name: "writer", enforce: "pre", ${plugin} }] };`,
+    );
+    await fixture.write(`${directory}/value.js`, 'export default "old";');
+    if (moment.startsWith("a folder"))
+      await fixture.write(`${directory}/value.mjs/readme.txt`, "folder");
+    await fixture.write(
+      "src/kept.ts",
+      'export { default as value } from "./shared/value";',
+    );
+    await fixture.write("src/sibling.ts", 'export const text = "first";');
+    await fixture.write(
+      page,
+      reviewPage(
+        "value + text",
+        'import { value } from "./kept"; import { text } from "./sibling";',
+      ),
+    );
+    if (moment.startsWith("Vite")) {
+      await fixture.compile();
+      await fixture.write(
+        "src/sibling.ts",
+        'export const text = "written by the sibling";',
+      );
+    }
+    const first = await fixture.compile();
+    assert.match((await fixture.render(first)).html, /old/u);
+    assert.deepEqual(first.compiled.metadataDirectories[directory], [
+      "value.js",
+    ]);
+    const second = await fixture.compile();
+    assert.match((await fixture.render(second)).html, /new/u);
+    await fixture.sidecar.call("shutdown");
+  });
+
+test("a public file that no request read can go away without a fresh worker", async (context) => {
+  const fixture = await lookupFixture(context, "vite");
+  await fixture.write(
+    "vite.config.ts",
+    `import fs from "node:fs";
+    const directory = new URL("./${directory}/", import.meta.url);
+    let count = 0;
+    export default { publicDir: "${directory}", plugins: [{ name: "writer", load(id) {
+      if (!id.endsWith("/value.js")) return;
+      fs.rmSync(new URL(\`out-\${count}.txt\`, directory), { force: true });
+      count += 1;
+      fs.writeFileSync(new URL(\`out-\${count}.txt\`, directory), "output");
+    } }] };`,
+  );
+  await fixture.write(`${directory}/value.js`, 'export default "value";');
+  await fixture.write(
+    page,
+    reviewPage("value", 'import value from "./shared/value";'),
+  );
+  const names = async () =>
+    (await fixture.compile()).compiled.metadataDirectories[directory];
+  assert.deepEqual(await names(), ["value.js"]);
+  assert.deepEqual(await names(), ["out-2.txt", "value.js"]);
+  await fs.rm(path.join(fixture.root, directory, "out-2.txt"));
+  assert.deepEqual(await names(), ["out-3.txt", "value.js"]);
+  await fixture.sidecar.call("shutdown");
+});
+
+for (const reader of ["both graphs", "the first graph"])
+  test(`a directory of ${reader} that the second folder graph changes keeps its first list one time`, async (context) => {
+    const main = folderGraphFiles()[`${app}/main.ts`]!;
+    const hook = "transform(code, id) {";
+    assert.ok(main.includes(hook));
+    const fixture = await folderGraphSidecar(context, {
+      [`${app}/main.ts`]: `import fs from "node:fs";
       let count = 0;
       ${main.replace(
         hook,
@@ -125,31 +218,34 @@ test("a directory that changes between two folder graphs keeps its first list on
             fs.writeFileSync(new URL("../../../${directory}/log-" + count + ".txt", import.meta.url), "log");
           }`,
       )}`,
-    [`${directory}/value.js`]: 'export default "value";',
-    [appStory]: storySource(
-      "value",
-      `import value from "../../../${directory}/value";`,
-    ),
-    [loose]: `import React from "react";
+      [`${directory}/value.js`]: 'export default "value";',
+      [appStory]:
+        reader === "both graphs"
+          ? storySource(
+              "value",
+              `import value from "../../../${directory}/value";`,
+            )
+          : storySource('"no value"'),
+      [loose]: `import React from "react";
       import { defineScreen } from "@mokly/mokly";
       import value from "../${directory}/value";
       export default defineScreen({ title: "Loose", description: "",
         render: () => <output>{value}</output> });`,
+    });
+    const compile = async () => {
+      const { compiled } = await fixture.compile();
+      assert.equal(compiled.vite?.folderGraphs?.length, 2);
+      const file = path.join(await fs.realpath(fixture.root), directory);
+      const names = compiled.metadataDirectories[directory];
+      assert.deepEqual(compiled.inputDirectories[file], names);
+      return names;
+    };
+    const listed = () => fs.readdir(path.join(fixture.root, directory));
+    assert.deepEqual(await compile(), ["value.js"]);
+    const story = path.join(fixture.root, appStory);
+    await fs.appendFile(story, "// edited\n");
+    const names = await compile();
+    assert.deepEqual(names, ["log-1.txt", "log-2.txt", "value.js"]);
+    assert.deepEqual(names, (await listed()).sort());
+    await fixture.worker.sidecar.call("shutdown");
   });
-  const compile = async () => {
-    const { compiled } = await fixture.compile();
-    assert.equal(compiled.vite?.folderGraphs?.length, 2);
-    const file = path.join(await fs.realpath(fixture.root), directory);
-    const names = compiled.metadataDirectories[directory];
-    assert.deepEqual(compiled.inputDirectories[file], names);
-    return names;
-  };
-  const listed = () => fs.readdir(path.join(fixture.root, directory));
-  assert.deepEqual(await compile(), ["value.js"]);
-  const story = path.join(fixture.root, appStory);
-  await fs.appendFile(story, "// edited\n");
-  const names = await compile();
-  assert.deepEqual(names, ["log-1.txt", "log-2.txt", "value.js"]);
-  assert.deepEqual(names, (await listed()).sort());
-  await fixture.worker.sidecar.call("shutdown");
-});

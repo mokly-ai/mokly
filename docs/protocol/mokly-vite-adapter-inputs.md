@@ -118,11 +118,12 @@ the lookup:
   that wins over the package. A package root counts only when the lookup gets
   to it.
 
-The names are those at the first lookup in the directory. So a file that
+The names are those from before the first lookup in the directory. For a module
+that Vite keeps, they are those at the start of the request. So a file that
 appears later in the request fails no request, and the next check finds it. A
 plugin can write a new file into such a directory in each compile. So when the
-directory also changed during the last request for the same stylesheet, or for
-the modules, the names are those at the end. Decision: Serve rebuilds once more
+directory also changed during the last bundle, or the last request for the same
+stylesheet, the names are those at the end. Decision: Serve rebuilds once more
 after such a write and then stops. Rejected: a failed compile, because a file
 that lands at the start then ends Serve.
 
