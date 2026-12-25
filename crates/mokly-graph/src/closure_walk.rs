@@ -15,6 +15,7 @@ use crate::closure_seeds;
 use crate::closure_target;
 use crate::error::{Result, invalid};
 use crate::head_validation::{ValidationRead, ValidationRecorder};
+use crate::reference_index::ReferenceEdge;
 use crate::references::{ResourceReference, collect_with};
 use crate::resource_reach::{ReachedResource, ResourceReach};
 use crate::urls::local_target;
@@ -44,7 +45,7 @@ pub(crate) fn collect(
     queue.extend(seeded);
     result.warnings.extend(warnings);
     closure_prefetch::prefetch(walker, &source, &references)?;
-    let mut edges: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut edges: BTreeMap<String, Vec<ReferenceEdge>> = BTreeMap::new();
     let mut visited = BTreeSet::new();
     let mut evidence = BTreeMap::new();
     while let Some((source, reference)) = queue.pop_front() {
@@ -108,10 +109,10 @@ pub(crate) fn collect(
         )) {
             continue;
         }
-        let urls = if let Some(cached) = edges.get(&target) {
+        let children = if let Some(cached) = edges.get(&target) {
             cached.clone()
         } else {
-            let Some(urls) = closure_target::read(
+            let Some(children) = closure_target::read(
                 walker,
                 route,
                 &target,
@@ -122,23 +123,26 @@ pub(crate) fn collect(
             else {
                 continue;
             };
-            edges.insert(target.clone(), urls.clone());
-            urls
+            edges.insert(target.clone(), children.clone());
+            children
         };
-        for url in urls {
+        for child in children {
             queue.push_back((
                 target.clone(),
                 ResourceReference {
-                    url,
+                    url: child.url,
                     owner: reference.owner.clone(),
-                    speculative: reference.speculative,
+                    speculative: reference.speculative || child.speculative,
                     ignores: reference.ignores.clone(),
                     instance_key: reference.instance_key.clone(),
                 },
             ));
         }
     }
-    result.edges = edges;
+    result.edges = edges
+        .into_iter()
+        .map(|(path, edges)| (path, edges.into_iter().map(|edge| edge.url).collect()))
+        .collect();
     result.evidence = evidence
         .into_iter()
         .map(|((path, _, ignores), owner)| ReachedResource {

@@ -9,6 +9,9 @@ mod engine_support;
 
 use engine_support::{Fixture, entry};
 
+#[path = "move_engine_tests/frame_tests.rs"]
+mod frame_tests;
+
 #[test]
 fn declared_edited_moves_and_case_only_names_keep_the_correct_sides() {
     let fixture = Fixture::new(&[("specs/Old.screen.html", "---\ntitle: Old\n---\n<p>Old</p>")]);

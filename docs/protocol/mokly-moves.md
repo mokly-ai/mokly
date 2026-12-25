@@ -87,6 +87,13 @@ rendered-resource evidence. A different image or stylesheet stays
 resource evidence under the ordinary attribution rules. A per-view byte proof
 requires both corresponding references, so an unrelated equal file cannot hide
 an edit. These aliases affect comparison only, never Serve or snapshot routes.
+
+Two frames or stylesheets with equal bytes write the same addresses. So the
+files that both name by one address correspond, and each such pair needs the
+proof. A file can correspond to more than one file. A file that only one view loads never compares with its own path in the
+other commit, because the other view does not load it. Views are identical only
+when the other view loads equal bytes for each such file.
+
 Inventoried source paths relocated under accepted defining-module moves also
 share logical identity for ownership metadata. Confined base and head reads
 must prove equal bytes before their relocation loses dependency evidence; edits

@@ -9,7 +9,7 @@ use mokly_model::namespace;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_error::CompareResult;
-use crate::comparison_resources::{Resources, aliases, closures};
+use crate::comparison_resources::{Resources, closures};
 use crate::error::Result;
 use crate::material::{self, Projection};
 use crate::move_context::RenderedMoves;
@@ -178,7 +178,7 @@ impl MoveEvidence for RenderedMoves<'_> {
             let ignored =
                 material::paired_ignores([Some(&left_document.tree), Some(&right_document.tree)]);
             let mut resources = Resources::join(closures, &ignored);
-            resources.aliases = aliases(&resources.before, &resources.after, self.memo.as_ref())?;
+            let complete = resources.pair(self.memo.as_ref())?;
             let before_source = namespace::generated(&left_plan.route);
             let after_source = namespace::generated(&right_plan.route);
             let comparison = view_material::compare(
@@ -204,28 +204,11 @@ impl MoveEvidence for RenderedMoves<'_> {
                     .as_deref()
                     .unwrap_or(&after.metadata.path),
             );
-            if comparison.changed || owned.changes_owner(owner) {
+            if !complete || comparison.changed || owned.changes_owner(owner) {
                 return Ok(false);
             }
-            for resource in resources
-                .before
-                .evidence
-                .iter()
-                .chain(&resources.after.evidence)
-            {
-                let after_path = resources
-                    .aliases
-                    .get(&resource.path)
-                    .unwrap_or(&resource.path);
-                let before_path = resources
-                    .aliases
-                    .iter()
-                    .find_map(|(left, right)| (right == after_path).then_some(left))
-                    .unwrap_or(after_path);
-                let equal = self
-                    .memo
-                    .equal(before_path, after_path, &resources.aliases)?;
-                if !equal {
+            for (after_path, before_path) in resources.pairs() {
+                if !resources.equal(self.memo.as_ref(), before_path, after_path)? {
                     return Ok(false);
                 }
             }

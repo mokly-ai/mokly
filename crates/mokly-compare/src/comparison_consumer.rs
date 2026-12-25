@@ -70,8 +70,7 @@ impl ViewConsumer for Consumer<'_> {
         } = prepared;
         let [before_document, after_document] = comparison_documents::documents(&artifacts);
         if self.moved {
-            resources.aliases =
-                comparison_resources::aliases(&resources.before, &resources.after, self.memo)?;
+            resources.pair(self.memo)?;
         }
         result
             .warnings
