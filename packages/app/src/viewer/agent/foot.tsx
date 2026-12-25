@@ -150,6 +150,7 @@ function OwnComposer({
               onChoose={tab.setModel}
               field={field}
               context={tab.context}
+              files={tab.files(place)}
             />,
           )}
         </div>

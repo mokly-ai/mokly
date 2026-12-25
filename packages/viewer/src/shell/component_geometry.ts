@@ -31,3 +31,18 @@ export function visibleFrameBox(
   });
   return viewport ? clipAncestors(viewport, frame) : undefined;
 }
+
+/** Whether the part of a frame that shows holds a point of the page. */
+export function framePartHolds(
+  frame: HTMLIFrameElement,
+  { x, y }: { x: number; y: number },
+): boolean {
+  const box = visibleFrameBox(frame);
+  return (
+    box !== undefined &&
+    x >= box.left &&
+    x <= box.right &&
+    y >= box.top &&
+    y <= box.bottom
+  );
+}

@@ -15,6 +15,7 @@ import {
   agentSession,
   agentStart,
 } from "../../data/agent-fixtures";
+import { heldUploads } from "../../data/upload-double";
 
 import { noContext } from "./context-fixture";
 
@@ -70,6 +71,17 @@ async function sendFrom(
   });
 }
 
+/** Attach one file to the place's message, which Mokly takes under its name. */
+async function attach(
+  tab: { current: ReturnType<typeof useAgentTab> },
+  uploads: ReturnType<typeof heldUploads>,
+  place: FootPlace,
+  name: string,
+) {
+  await act(async () => tab.current.files(place).add([new File(["x"], name)]));
+  await act(async () => uploads.at(-1)?.accept(name));
+}
+
 /** Send the draft's text and wait for the API's answer. */
 async function sendDraft(tab: { current: ReturnType<typeof useAgentTab> }) {
   await sendFrom(tab);
@@ -96,7 +108,7 @@ test("a branch change starts the Agent tab clean: no open draft, no draft text a
   assert.equal(result.current.sentKey, undefined);
 });
 
-test("each send carries the composer's model and effort: a message, a session from the draft tab, a start from the default branch and an adopted branch", async (t) => {
+test("each send carries the composer's model and effort and its own files: a message, a session from the draft tab, a start from the default branch and an adopted branch", async (t) => {
   const created = (body: unknown) => Response.json(body, { status: 201 });
   const { result, requests } = agentTab(
     t,
@@ -115,7 +127,12 @@ test("each send carries the composer's model and effort: a message, a session fr
     branch: "jo/topic",
     adopt: true,
   };
+  const uploads = heldUploads(t);
   act(() => result.current.setModel({ model: "sonnet", effort: "max" }));
+  await attach(result, uploads, session, "for-session");
+  await attach(result, uploads, draft, "for-draft");
+  await attach(result, uploads, branchDraft, "for-branch");
+  await attach(result, uploads, adopted, "for-adopted");
   act(() => result.current.setText(session, "Make it wider"));
   await sendFrom(result, session);
   act(() => result.current.setText(draft, "Check the footer"));
@@ -128,17 +145,29 @@ test("each send carries the composer's model and effort: a message, a session fr
     requests.map((request): Promise<unknown> => request.clone().json()),
   );
   assert.deepEqual(bodies, [
-    { body: "Make it wider", model: "sonnet", effort: "max" },
-    { message: "Check the footer", model: "sonnet", effort: "max" },
+    {
+      body: "Make it wider",
+      attachments: ["for-session"],
+      model: "sonnet",
+      effort: "max",
+    },
+    {
+      message: "Check the footer",
+      attachments: ["for-draft"],
+      model: "sonnet",
+      effort: "max",
+    },
     {
       startBranch: "main",
       message: "Start a branch",
+      attachments: ["for-branch"],
       model: "sonnet",
       effort: "max",
     },
     {
       branch: "jo/topic",
       message: "Work here",
+      attachments: ["for-adopted"],
       model: "sonnet",
       effort: "max",
     },

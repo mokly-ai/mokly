@@ -9,13 +9,12 @@ import {
   AgentComposer,
   AgentDropZone,
   AgentModelFace,
-  AgentPopoverStatus,
   type AgentComposerFrame,
 } from "../src/agent-composer/agent-composer.js";
 
 import { assertSameElement } from "./dom-assertions.js";
 
-function composer(frame: AgentComposerFrame, popover?: string) {
+function composer(frame: AgentComposerFrame) {
   return (
     <AgentComposer
       attach={<button type="button">Attach files</button>}
@@ -28,11 +27,6 @@ function composer(frame: AgentComposerFrame, popover?: string) {
       field={<textarea aria-label="Message Claude" />}
       frame={frame}
       model={<button type="button">Model and effort</button>}
-      popover={
-        popover === undefined ? undefined : (
-          <AgentPopoverStatus>{popover}</AgentPopoverStatus>
-        )
-      }
     />
   );
 }
@@ -82,17 +76,6 @@ test("each frame draws the panel's inset and the box, the box alone, or neither"
     box: ["mbk-agent-composer-box mbk-reset"],
     plain: ["mbk-agent-composer-plain mbk-reset"],
   });
-});
-
-test("the clip's popover stands beside the clip, and its line is a status", () => {
-  const { rerender } = render(composer("panel", "Coming soon"));
-  const clip = screen.getByRole("button", { name: "Attach files" });
-  const status = screen.getByRole("status");
-  assert.equal(status.textContent, "Coming soon");
-  assertSameElement(status.parentElement?.previousElementSibling, clip);
-  rerender(composer("panel"));
-  assert.equal(screen.queryByRole("status"), null);
-  assert.equal(clip.nextElementSibling, null);
 });
 
 test("the model menu's face gives the model, then its effort, then the host's chevron", () => {

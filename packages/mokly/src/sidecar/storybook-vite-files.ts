@@ -8,26 +8,26 @@ import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import { filename, options } from "./postcss-read-options.js";
 import { packageName } from "./specifier.js";
-import type { ConfigReads } from "./vite-setup-input.js";
+import type { SetupRecord } from "./vite-setup-record.js";
 
 const active = new AsyncLocalStorage<{
   paths: ModulePaths;
-  reads?: ConfigReads;
+  record?: SetupRecord;
 }>();
 let installed = false;
 
 /** Let Storybook's addon lookup probe the same installation as native imports. */
 export async function withStorybookFiles<T>(
   paths: ModulePaths,
-  reads: ConfigReads,
+  record: SetupRecord,
   run: () => Promise<T>,
 ): Promise<T> {
   installHooks();
-  const scope: { paths: ModulePaths; reads?: ConfigReads } = { paths, reads };
+  const scope: { paths: ModulePaths; record?: SetupRecord } = { paths, record };
   try {
     return await active.run(scope, run);
   } finally {
-    delete scope.reads;
+    delete scope.record;
   }
 }
 
@@ -41,7 +41,7 @@ function installHooks() {
   const { statSync, lstatSync, realpathSync, readFileSync, existsSync } = fs;
   const selected = (request: unknown) => {
     const scope = active.getStore();
-    const file = scope?.reads && filename(request);
+    const file = scope?.record && filename(request);
     return file ? installedPath(scope.paths, file, existsSync) : undefined;
   };
   const forward =
@@ -63,7 +63,7 @@ function installHooks() {
       const input = file && (selected(file) ?? file);
       const settings = options(args[1]);
       if (
-        !scope?.reads ||
+        !scope?.record ||
         !input ||
         !settings ||
         /^\.env(?:\.|$)/.test(path.basename(input)) ||
@@ -86,7 +86,7 @@ function installHooks() {
         scope.paths.repositoryOwned(canonical) ||
         scope.paths.dependencyDirectory(canonical)
       )
-        scope.reads.record(
+        scope.record.read(
           input,
           createHash("sha256").update(bytes).digest("hex"),
         );

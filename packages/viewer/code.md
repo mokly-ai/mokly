@@ -132,7 +132,8 @@ The [package README](./README.md) describes the public entry points and usage.
   tree's navigation records and the Specs and Components sections
 - [`src/shell/component_geometry.ts`](./src/shell/component_geometry.ts) —
   `visibleFrameBox`, which clips a frame to the host viewport and its
-  ancestors
+  ancestors, and `framePartHolds`, which tests a point of the page against
+  that part
 - [`src/previews`](./src/previews) — the removed-entry previews
 - [`src/previews/descriptor.ts`](./src/previews/descriptor.ts) — the identity
   key of a route-owned previous-version request

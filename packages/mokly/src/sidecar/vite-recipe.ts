@@ -51,6 +51,10 @@ export function viteRecipe(
       metadataInputs[name] = inputs[path.resolve(paths.sourceRoot, name)] =
         null;
   }
+  const marked =
+    !!toolchain &&
+    capture === "serveEdit" &&
+    storybookInputsAgree(storybook?.inputs);
   const modules = graphInventory(graphs);
   const pluginSources = [
     ...new Set(graphs.flatMap(({ compile }) => compile.pluginSources)),
@@ -114,12 +118,14 @@ export function viteRecipe(
     reuseEvidence: {
       complete: false,
       durable: false,
-      inputs: probe.links,
-      ...(toolchain &&
-      storybookInputsAgree(storybook?.inputs) &&
-      capture === "serveEdit"
-        ? { uncaptured: "serveEdit" as const }
-        : {}),
+      inputs: marked
+        ? Object.assign(
+            {},
+            ...graphs.map(({ open }) => open.setup.files.record.selections()),
+            probe.links,
+          )
+        : probe.links,
+      ...(marked && { uncaptured: "serveEdit" as const }),
     },
     dependencyRoots: paths.dependencyRoots,
     cssModules: [

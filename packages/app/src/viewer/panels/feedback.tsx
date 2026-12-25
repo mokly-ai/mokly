@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ClipboardEvent } from "react";
 import type { TextInput } from "react-native";
 
@@ -16,6 +16,7 @@ import { MessageField, sendOnEnter } from "../../components/message-field";
 import { writeFailure } from "../../components/write-failure";
 import { useCompact } from "../../layout/viewport";
 import { writeLabel } from "../../settings/write";
+import { AttachClip } from "../agent/composer-parts";
 import { ViewerPanel } from "../panel";
 
 import { feedbackCopy } from "./feedback-copy";
@@ -47,38 +48,6 @@ function chip({ file, cause }: JudgedFile): AgentDraftAttachment {
     remove: feedbackCopy.remove(file.name),
     state: cause === undefined ? { kind: "ready" } : { kind: "failed", cause },
   };
-}
-
-/** The clip, which opens the device's file picker for one or more files. */
-function AttachClip({ state }: { state: FeedbackState }) {
-  const picker = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <Action
-        label={feedbackCopy.attach}
-        icon="attach"
-        iconOnly
-        tone="quiet"
-        size="sm"
-        disabled={state.write.working}
-        onPress={() => picker.current?.click()}
-        testID="feedback-attach"
-      />
-      <input
-        ref={picker}
-        type="file"
-        multiple
-        hidden
-        accept={accepted}
-        data-testid="feedback-files"
-        onChange={({ currentTarget }) => {
-          state.attach([...(currentTarget.files ?? [])]);
-          // The same file can be picked again after its removal.
-          currentTarget.value = "";
-        }}
-      />
-    </>
-  );
 }
 
 /** Says each refused file and its cause to a reader who does not see the chip. */
@@ -145,7 +114,15 @@ function Message({ state }: { state: FeedbackState }) {
               testID="feedback-message"
             />
           }
-          attach={<AttachClip state={state} />}
+          attach={
+            <AttachClip
+              label={feedbackCopy.attach}
+              accept={accepted}
+              disabled={write.working}
+              onFiles={state.attach}
+              testID="feedback"
+            />
+          }
           model={
             <span className="fo-feedback-files">{feedbackCopy.files}</span>
           }

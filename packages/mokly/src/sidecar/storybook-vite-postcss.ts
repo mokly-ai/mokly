@@ -16,7 +16,7 @@ import type { loadVite } from "./vite-peers.js";
 import { postcssCandidates } from "./vite-postcss-lookup.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { candidateLocation } from "./vite-setup-input.js";
-import type { ConfigReads } from "./vite-setup-input.js";
+import type { SetupRecord } from "./vite-setup-record.js";
 
 type Vite = Awaited<ReturnType<typeof loadVite>>["api"];
 export type InlinePostcss = Exclude<
@@ -33,7 +33,7 @@ export async function repairNextPostcss(
   vite: Vite,
   { css, root }: InlineConfig,
   lookup: ViteLookup,
-  reads: ConfigReads,
+  record: SetupRecord,
 ): Promise<InlinePostcss | undefined> {
   if (!root || css?.transformer === "lightningcss" || isRecord(css?.postcss))
     return;
@@ -55,7 +55,7 @@ export async function repairNextPostcss(
       path.dirname(file),
       file,
       lookup,
-      (name, digest) => reads.record(name, digest),
+      record,
       rewriteEntry ? { rewriteEntry } : {},
     );
     const value: unknown =
@@ -75,7 +75,7 @@ export async function repairNextPostcss(
   );
   if (!isRecord(repaired) || !isRecord(repaired.plugins)) return;
 
-  for (const [name, digest] of observed) reads.record(name, digest);
+  for (const [name, digest] of observed) record.read(name, digest);
   const { plugins, ...options } = repaired;
   const load = async (name: string): Promise<unknown> => {
     const url = lookup.sync(

@@ -179,7 +179,15 @@ The browser gets only the variables of the server's environment that it needs:
 variables. Decision: the other variables, such as a credential of the agent,
 stay out of the browser, so that content from other sites cannot read them.
 
-A picture has a limit of 120 seconds, its retries included.
+A picture has a limit of 120 seconds, its retries included. The limit starts
+when the call gets its first picture slot. It covers each retry as a whole: its
+reads, its wait for a slot and its browser. No browser starts after the limit.
+The index read after each picture is outside the limit and keeps its own limit
+of [30 seconds](./mokly-mcp.md#index-reads). So a picture that finished in time
+is the answer when that read ends after the limit and finds the same render
+inputs. When it finds other inputs or fails, the call ends with the limit
+error. Decision: the read keeps its own limit, so that a slow read does not
+discard a finished picture.
 
 | Case                                 | Text                                                                                                       |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |

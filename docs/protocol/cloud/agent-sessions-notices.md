@@ -1,7 +1,5 @@
 # Agent Sessions: Notices
 
-Status: The `attachments` of a `message` event are not built yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds them in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
-
 This is the notices sub-contract of [Agent sessions](./agent-sessions.md): the
 live notices of agent branches and sessions, and the reads of the agents panel
 that follow them.
