@@ -38,6 +38,11 @@ export async function activateFramePick(
 ): Promise<void> {
   const sessions =
     typeof scope === "function" ? await scope(current, signal) : scope;
+  // The usage comes before the wait for each frame's page, because a frame
+  // whose usage cannot arrive, such as after another deployment replaced
+  // the catalogue, can wait for its page with no limit.
+  if (sessions.some((session) => !validFrameUsage(session)))
+    throw new FrameError("unavailable");
   const captures = sessions.map(captureFrame);
   const stopping = registry.elements.waitForPickStop();
   if (stopping) await stopping;

@@ -118,3 +118,97 @@ for (const target of ["instance", "element"] as const)
     assert.equal(desktop.calls.includes("off"), true);
     assert.deepEqual(host.errors, []);
   });
+
+/** A promise that the test settles, with a record of its call. */
+function gate() {
+  let open!: () => void;
+  const promise = new Promise<void>((resolve) => (open = resolve));
+  return { open, promise };
+}
+
+/** The outcome of a host call, read after the test lets it settle. */
+function outcomeOf(call: Promise<unknown>) {
+  const outcome: { value?: "resolved" | string } = {};
+  call.then(
+    () => (outcome.value = "resolved"),
+    (error: { code?: string }) => (outcome.value = error.code ?? "rejected"),
+  );
+  return outcome;
+}
+
+test("a host highlight that takes over a waiting instance pick ends at a usage update of its frame while its response waits", async (t) => {
+  const { desktop, host } = await waitingHost(t);
+  const pick = host
+    .handle()
+    .startPick("instance")
+    .catch(() => undefined);
+  await act(flush);
+  const response = gate();
+  desktop.mounted.highlight = async (_keys, mode) => {
+    desktop.record(mode);
+    await response.promise;
+  };
+  const highlight = outcomeOf(host.handle().highlightInstance(instance));
+  await act(async () => {
+    await pick;
+    await flush();
+  });
+  host.update(readyUpdate());
+  await act(flush);
+  response.open();
+  await act(flush);
+  assert.equal(highlight.value, "disposed");
+});
+
+test("after a cancel of a waiting instance pick, an error event of its other frame leaves a later host highlight alone", async (t) => {
+  const { desktop, host } = await waitingHost(t);
+  const pick = host
+    .handle()
+    .startPick("instance")
+    .catch(() => undefined);
+  await act(flush);
+  host.handle().cancelPick();
+  await act(async () => {
+    await pick;
+    await flush();
+  });
+  await act(() => host.handle().highlightInstance(instance));
+  desktop.calls.length = 0;
+  host.emit({ type: "error", code: "timeout" }, "mobile");
+  await act(flush);
+  assert.deepEqual(host.errors, []);
+  assert.equal(desktop.calls.includes("off"), false);
+});
+
+test("a host element highlight that measures while a waiting instance pick gets its usage ends at a usage update of its frame", async (t) => {
+  const { desktop, host } = await waitingHost(t);
+  const pick = host
+    .handle()
+    .startPick("instance")
+    .catch(() => undefined);
+  await act(flush);
+  const measured = gate();
+  const boundaries = desktop.mounted.listElementBoundaries;
+  desktop.mounted.listElementBoundaries = async (...args) => {
+    await measured.promise;
+    return boundaries(...args);
+  };
+  const response = gate();
+  desktop.mounted.highlight = async (_keys, mode) => {
+    desktop.record(mode);
+    if (mode === "off") await response.promise;
+  };
+  const highlight = outcomeOf(host.handle().highlightElements([host.element]));
+  host.update(readyUpdate(), "mobile");
+  await act(flush);
+  measured.open();
+  await act(async () => {
+    await pick;
+    await flush();
+  });
+  host.update(readyUpdate());
+  await act(flush);
+  response.open();
+  await act(flush);
+  assert.equal(highlight.value, "disposed");
+});

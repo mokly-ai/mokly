@@ -69,24 +69,25 @@ test("a pick that starts during the deployment check of a switch starts on the d
   assert.deepEqual(host.errors, []);
 });
 
-test("a pick that waits for a deployment check fails when another deployment replaces the catalogue", async (t) => {
-  const { host } = await heldSwitch(t);
-  let outcome: "started" | "failed" | undefined;
-  const pick = host
-    .handle()
-    .startPick()
-    .then(
-      () => (outcome = "started"),
-      () => (outcome = "failed"),
-    );
-  await act(async () => {
-    host.checks[0]!("1".repeat(64));
-    await flush();
-    await pick;
+for (const target of ["instance", "element"] as const)
+  test(`a ${target} pick that waits for a deployment check fails when another deployment replaces the catalogue`, async (t) => {
+    const { host } = await heldSwitch(t);
+    let outcome: "started" | "failed" | undefined;
+    const pick = host
+      .handle()
+      .startPick(target)
+      .then(
+        () => (outcome = "started"),
+        () => (outcome = "failed"),
+      );
+    await act(async () => {
+      host.checks[0]!("1".repeat(64));
+      await flush();
+      await pick;
+    });
+    assert.equal(outcome, "failed");
+    assert.deepEqual(host.picks, []);
   });
-  assert.equal(outcome, "failed");
-  assert.deepEqual(host.picks, []);
-});
 
 test("a marker of the old screen is other-view while the switch waits for the deployment check", async (t) => {
   const { modes, mounted } = listedMount();

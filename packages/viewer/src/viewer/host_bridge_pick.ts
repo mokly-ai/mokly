@@ -9,6 +9,7 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "../shell/frame_registry.js";
+import { ObsoleteInspection } from "../shell/inspection_work.js";
 
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
@@ -46,16 +47,26 @@ export async function activateViewerPick({
 }: PublicPickActivationInput): Promise<void> {
   if (!inspection) throw new Error("The viewer is not ready.");
   let sessions: readonly ShellFrameSession[] = [];
-  let pending: ReadonlySet<ShellFrameSession> | undefined;
+  // The pick takes both frame lists at its call, as a highlight does, so a
+  // newer call that takes them later keeps them. The wait ends also when
+  // the pick ends, so after it the pick fills a list only while that list
+  // is still its own.
+  const pending = new Set<ShellFrameSession>();
+  const picked = new Set<ShellFrameSession>();
+  pendingSessions.current = pending;
+  pickSessions.current = picked;
   try {
     // The claim holds from this call on, also through the wait, and the
     // shown frames are read after the wait.
-    const started = inspection.startPick(async (_current, signal) => {
+    const started = inspection.startPick(async (claimed, signal) => {
       await wait(signal);
+      if (!current() || !claimed() || signal.aborted)
+        throw new ObsoleteInspection();
       sessions = inspection.visibleSessions();
-      pending = new Set(sessions);
-      pendingSessions.current = pending;
-      pickSessions.current = new Set(inspection.sessions());
+      if (pendingSessions.current === pending)
+        for (const session of sessions) pending.add(session);
+      if (pickSessions.current === picked)
+        for (const session of inspection.sessions()) picked.add(session);
       return sessions;
     });
     // The controller takes the pick's claim before `startPick` returns.
@@ -73,8 +84,11 @@ export async function activateViewerPick({
       () => registry?.geometry.refresh(sessions) ?? Promise.resolve(),
     );
     if (current()) root.current?.focus({ preventScroll: true });
+  } catch (error) {
+    if (pickSessions.current === picked) pickSessions.current = undefined;
+    throw error;
   } finally {
-    if (pending && pendingSessions.current === pending)
+    if (pendingSessions.current === pending)
       pendingSessions.current = undefined;
   }
 }
