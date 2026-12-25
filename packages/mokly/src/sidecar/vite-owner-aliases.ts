@@ -5,7 +5,7 @@ import { fileDigest, missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { packageDirectories } from "./package-lookup.js";
 import type { LookupRecord } from "./resolution-lookups.js";
-import { bareSpecifier, packageName } from "./specifier.js";
+import { namedPackage } from "./specifier.js";
 import { viteLookupInput } from "./vite-lookup-paths.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
@@ -85,20 +85,6 @@ async function existingPath(folder: string): Promise<string> {
     if (missingFile(error)) return folder;
     throw error;
   }
-}
-
-/** The package that a source names, or nothing for a path or an invalid name. */
-export function namedPackage(source: string): string | undefined {
-  if (!bareSpecifier(source) || path.isAbsolute(source)) return;
-  const name = packageName(source.split(/[?#]/, 1)[0]!);
-  if (
-    !name ||
-    name.includes("\\") ||
-    (name.startsWith("@") && !/^@[^/]+\/[^/]+$/.test(name)) ||
-    name.split("/").some((part) => part === "." || part === "..")
-  )
-    return;
-  return name;
 }
 
 async function hasInstalledPackage(

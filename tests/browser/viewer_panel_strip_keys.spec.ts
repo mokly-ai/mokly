@@ -116,3 +116,19 @@ test("an arrow key to a wholly hidden tab scrolls the strip the least distance t
     .poll(() => stripPlace(root, "History"))
     .toMatchObject({ end: FADE });
 });
+
+test("a host that takes each choice late hears that the reader came back to the tab that it holds, and ends on that tab", async ({
+  page,
+}) => {
+  const root = await openSheet(page, fixture.host.url, FOUR);
+  const tab = (name: string) => root.getByRole("tab", { name, exact: true });
+  await nameTab(page, "browse");
+  await tab("Browse").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
+  await expect(tab("Browse")).toBeFocused();
+  // The host takes the choices that it heard, in their order.
+  for (const choice of await requested(page)) await nameTab(page, `${choice}`);
+  await expect(tab("Browse")).toHaveAttribute("aria-selected", "true");
+  expect(await requested(page)).toEqual(["inspect", "browse"]);
+});
