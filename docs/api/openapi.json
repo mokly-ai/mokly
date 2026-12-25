@@ -17680,7 +17680,8 @@
                   "sandbox"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -17695,7 +17696,8 @@
                   "waiting"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -17710,7 +17712,8 @@
                   "failed"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -17725,7 +17728,8 @@
                   "ready"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -17740,7 +17744,8 @@
                   "stale"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           }
         ],
         "description": "What a visible viewer needs to know about preparation of the exact head."

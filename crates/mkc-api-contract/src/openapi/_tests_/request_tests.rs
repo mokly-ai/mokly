@@ -152,7 +152,9 @@ fn background_preparation_uses_a_coarse_outcome_without_build_details() {
     assert_eq!(mode["required"], false);
     assert_eq!(mode["schema"]["enum"], json!(["background"]));
 
-    let validate = validator_at("/components/schemas/StartViewSandboxAnswer");
+    let validate = validator_at(
+        "/paths/~1v1~1projects~1{projectId}~1view-sandboxes/post/responses/200/content/application~1json/schema",
+    );
     for (outcome, name) in [
         (ViewSandboxPreparation::Waiting, "waiting"),
         (ViewSandboxPreparation::Failed, "failed"),
@@ -163,4 +165,13 @@ fn background_preparation_uses_a_coarse_outcome_without_build_details() {
         assert_eq!(value, json!({"outcome": name}));
         assert!(validate.is_valid(&value), "{value}");
     }
+    let with_build_details = json!({
+        "outcome": "waiting",
+        "buildId": "00000000-0000-0000-0000-000000000001",
+        "state": "running",
+    });
+    assert!(
+        !validate.is_valid(&with_build_details),
+        "background preparation must reject build details: {with_build_details}"
+    );
 }
