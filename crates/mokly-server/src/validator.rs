@@ -60,23 +60,40 @@ pub(crate) fn recorded_digest(digest: &str) -> Result<HeaderValue> {
     }
 }
 
+/// The media type of the resource that a 304 answers for.
+///
+/// A 304 carries no `Content-Type`, so this response extension names the type for the
+/// headers that depend on it.
+#[derive(Clone)]
+pub(crate) struct UnchangedMediaType(pub(crate) String);
+
 /// Return 304 for a matching validator. A 200 and a 304 share their cache headers.
 pub(crate) fn deliver(
     headers: &HeaderMap,
     tag: HeaderValue,
+    content_type: &str,
     body: impl FnOnce() -> Response,
 ) -> Response {
-    let mut response = if matches_tag(headers, &tag) {
-        response::empty(StatusCode::NOT_MODIFIED)
-    } else {
-        body()
-    };
+    if matches_tag(headers, &tag) {
+        return unchanged(tag, content_type);
+    }
+    let mut response = body();
     set_cache_headers(&mut response, tag);
     response
 }
 
+/// Answer 304 for the stored copy of a resource with this validator and media type.
+pub(crate) fn unchanged(tag: HeaderValue, content_type: &str) -> Response {
+    let mut response = response::empty(StatusCode::NOT_MODIFIED);
+    set_cache_headers(&mut response, tag);
+    response
+        .extensions_mut()
+        .insert(UnchangedMediaType(content_type.into()));
+    response
+}
+
 /// Add the strong validator and revalidation policy to either status.
-pub(crate) fn set_cache_headers(response: &mut Response, tag: HeaderValue) {
+fn set_cache_headers(response: &mut Response, tag: HeaderValue) {
     response.headers_mut().insert(ETAG, tag);
     response
         .headers_mut()

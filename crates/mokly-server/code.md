@@ -57,7 +57,9 @@ The [crate README](./README.md) describes the public entry points and usage.
   can hash bytes while it writes a temporary copy.
 - [`src/validator.rs`](./src/validator.rs) computes the strong SHA-256 `ETag`
   of a resource, and `validator::deliver` answers a matching `If-None-Match`
-  with 304. A `*` or the weak form of the tag also matches.
+  with 304. A `*` or the weak form of the tag also matches. The 304 names the
+  media type of the resource in the `UnchangedMediaType` response extension,
+  which `HostHeaders` reads for the framing policy.
 - [`src/asset_streams.rs`](./src/asset_streams.rs) defines `AssetStreams`,
   `TemporaryAssets`, `AssetRequest`, `AssetResult`, and `SharedAsset`, the
   captured asset. Generated responses can share its verified `AssetVersion`

@@ -1,4 +1,4 @@
-//! Only base capture and early renders leave the shared foreground render workers.
+//! Base work that can wait for sidecar admission leaves the shared foreground render workers.
 
 use std::sync::Arc;
 

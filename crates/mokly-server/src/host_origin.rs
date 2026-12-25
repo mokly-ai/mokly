@@ -1,9 +1,12 @@
 //! The exact HTTP header values of the configured host origin.
 
+use axum::http::HeaderValue;
 use axum::http::header::{ACCESS_CONTROL_ALLOW_ORIGIN, CONTENT_SECURITY_POLICY, CONTENT_TYPE};
-use axum::http::{HeaderMap, HeaderValue};
+use axum::response::Response;
 use mokly_model::host_origin::HostOrigin;
 use thiserror::Error;
+
+use crate::validator::UnchangedMediaType;
 
 /// The headers that let the one external host page read and frame this catalogue.
 ///
@@ -42,18 +45,32 @@ impl HostHeaders {
     }
 
     /// Admit the host on every response and set its framing policy on HTML.
-    pub(crate) fn apply(&self, headers: &mut HeaderMap) {
+    ///
+    /// A 304 of an HTML file carries the policy too, because a browser keeps each stored
+    /// header that the 304 does not replace.
+    pub(crate) fn apply(&self, response: &mut Response) {
+        let html = is_html(response);
+        let headers = response.headers_mut();
         headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, self.origin.clone());
-        if headers.get(CONTENT_TYPE).is_some_and(|value| {
-            value
-                .as_bytes()
-                .split(|byte| *byte == b';')
-                .next()
-                .is_some_and(|mime| mime.trim_ascii().eq_ignore_ascii_case(b"text/html"))
-        }) {
+        if html {
             headers.insert(CONTENT_SECURITY_POLICY, self.ancestors.clone());
         }
     }
+}
+
+/// Whether a response, or the stored copy that a 304 answers for, is HTML.
+fn is_html(response: &Response) -> bool {
+    let media_type = match response.headers().get(CONTENT_TYPE) {
+        Some(value) => value.as_bytes(),
+        None => match response.extensions().get::<UnchangedMediaType>() {
+            Some(UnchangedMediaType(value)) => value.as_bytes(),
+            None => return false,
+        },
+    };
+    media_type
+        .split(|byte| *byte == b';')
+        .next()
+        .is_some_and(|mime| mime.trim_ascii().eq_ignore_ascii_case(b"text/html"))
 }
 
 #[cfg(test)]

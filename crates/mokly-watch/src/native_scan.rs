@@ -1,4 +1,4 @@
-//! Confined directory inventories exclude denied and symlinked descendants.
+//! Confined directory inventories exclude pruned and symlinked descendants.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -51,9 +51,6 @@ impl Request {
 }
 
 pub(crate) fn directories(tree: &dyn SourceTree, plan: &Plan) -> Result<BTreeSet<PathBuf>> {
-    let mut plan = plan.clone();
-    plan.exact.clear();
-    plan.ancestors.clear();
     let mut result = BTreeSet::new();
     let mut visited = BTreeSet::new();
     let mut pending: Vec<_> = plan.roots.iter().cloned().collect();
@@ -61,7 +58,7 @@ pub(crate) fn directories(tree: &dyn SourceTree, plan: &Plan) -> Result<BTreeSet
         result.extend(parents(tree, path, &plan.repository));
     }
     while let Some(directory) = pending.pop() {
-        if plan.denied(&directory, true) || !visited.insert(directory.clone()) {
+        if plan.pruned(&directory, true) || !visited.insert(directory.clone()) {
             continue;
         }
         result.insert(directory.clone());

@@ -1,8 +1,8 @@
 //! Captured native batches prove pruned traversal and stable observer ownership.
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig};
 use mokly_source_interface::tree::{Child, FileKind, Node, SourceTreeMock};
@@ -49,6 +49,8 @@ pub(super) fn config() -> ResolvedConfig {
 
 #[test]
 fn exact_files_extend_one_observer_without_rewatching_existing_directories() {
+    let listed = Arc::new(Mutex::new(BTreeSet::new()));
+    let record = listed.clone();
     let tree = Arc::new(Unimock::new((
         SourceTreeMock::project
             .each_call(matching!(_))
@@ -60,30 +62,28 @@ fn exact_files_extend_one_observer_without_rewatching_existing_directories() {
                 }))
             }),
         SourceTreeMock::children
-            .each_call(matching!((candidate) if candidate == &path("/repo/specs")))
-            .answers(&|_, _| {
-                Ok(vec![
-                    Child {
-                        name: "src".into(),
-                        kind: FileKind::Directory,
-                    },
-                    Child {
-                        name: "target".into(),
-                        kind: FileKind::Directory,
-                    },
-                    Child {
-                        name: "linked".into(),
-                        kind: FileKind::Symlink,
-                    },
-                ])
-            }),
-        SourceTreeMock::children
-            .each_call(matching!((candidate) if candidate == &path("/repo/specs/src")))
-            .answers(&|_, _| Ok(vec![])),
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, directory: &Path| {
+                record.lock().unwrap().insert(directory.to_owned());
+                if directory != path("/repo/specs") {
+                    return Ok(vec![]);
+                }
+                Ok([
+                    ("src", FileKind::Directory),
+                    ("target", FileKind::Directory),
+                    ("linked", FileKind::Symlink),
+                ]
+                .map(|(name, kind)| Child {
+                    name: name.into(),
+                    kind,
+                })
+                .into())
+            })),
     )));
     let watch = Unimock::new((
         DirectoryWatchMock::update.next_call(matching!((add, remove) if **add == paths(&["/repo", "/repo/specs", "/repo/specs/src"]) && remove.is_empty())).returns(Ok(paths(&["/repo", "/repo/specs", "/repo/specs/src"]))),
         DirectoryWatchMock::update.next_call(matching!((add, remove) if **add == paths(&["/repo/assets"]) && remove.is_empty())).returns(Ok(paths(&["/repo/assets"]))),
+        DirectoryWatchMock::update.next_call(matching!((add, _) if add.contains(&path("/repo/specs/target")))).returns(Ok(paths(&["/repo/specs/target"]))),
     ));
     let factory = Arc::new(Unimock::new(
         WatchFactoryMock::create
@@ -101,6 +101,13 @@ fn exact_files_extend_one_observer_without_rewatching_existing_directories() {
     observer.replace(&plan).unwrap();
     observer.replace(&plan).unwrap();
     observer.rescan(&plan).unwrap();
+    plan.resources(&BTreeSet::from(["specs/target/image.svg".into()]));
+    observer.rescan(&plan).unwrap();
     observer.close();
     observer.replace(&plan).unwrap();
+    assert_eq!(
+        *listed.lock().unwrap(),
+        paths(&["/repo/specs", "/repo/specs/src"]),
+        "the scan of a root enters no denied directory, also above an exact input"
+    );
 }

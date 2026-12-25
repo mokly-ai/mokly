@@ -26,8 +26,7 @@ pub(crate) async fn deliver(mut asset: SharedAsset, headers: &HeaderMap) -> Resp
     };
     let encoded = match encoding {
         Some(GzipDelivery::Unchanged(etag)) => {
-            let mut response = response::empty(StatusCode::NOT_MODIFIED);
-            validator::set_cache_headers(&mut response, etag);
+            let mut response = validator::unchanged(etag, &asset.version.opened.content_type);
             json_delivery::vary(&mut response);
             return response;
         }
@@ -37,7 +36,9 @@ pub(crate) async fn deliver(mut asset: SharedAsset, headers: &HeaderMap) -> Resp
         }
         None => false,
     };
-    let mut response = validator::deliver(headers, asset.version.etag.clone(), || {
+    let version = asset.version.clone();
+    let content_type = &version.opened.content_type;
+    let mut response = validator::deliver(headers, version.etag.clone(), content_type, || {
         let mut response = stream(asset);
         if encoded {
             json_delivery::mark_gzip(&mut response);
