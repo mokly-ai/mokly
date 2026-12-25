@@ -22,6 +22,11 @@ pub(super) struct Report {
 
 impl Report {
     pub(super) fn new(mode: ProgressMode) -> Self {
+        Self::on_stdout(mode, None)
+    }
+
+    /// Report to a terminal of `columns` columns, or to a pipe when it is `None`.
+    pub(super) fn on_stdout(mode: ProgressMode, columns: Option<usize>) -> Self {
         let now = Arc::new(AtomicU64::new(0));
         let clock_time = now.clone();
         let clock = Arc::new(Unimock::new(
@@ -61,7 +66,7 @@ impl Report {
                     columns: 80,
                 },
                 redactor: Arc::new(Redactor::default()),
-                terminal: mode.terminal(Arc::new(terminal)),
+                terminal: mode.terminal(Arc::new(terminal), columns),
                 state: Arc::new(Mutex::new(State::default())),
                 stop,
                 timer: Mutex::new(None),

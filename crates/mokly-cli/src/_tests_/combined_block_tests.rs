@@ -63,7 +63,7 @@ fn recovery(primary: Error, cleanup: Error, path: &str) -> Error {
     }
 }
 
-fn block(error: &BuildError, secret: Option<&str>) -> SafeText {
+pub(super) fn block(error: &BuildError, secret: Option<&str>) -> SafeText {
     failure_diagnostics(&plain(), error, &Redactor::default().with_secret(secret))
 }
 
@@ -159,9 +159,12 @@ fn no_digit_of_a_secret_prints_in_a_combined_failure_block() {
 }
 
 /// Check each secret of one failure.
-fn check(error: &BuildError) {
+pub(super) fn check(error: &BuildError) {
     let text = error.to_string();
-    let digits = |text: &str| -> Vec<char> { text.chars().filter(char::is_ascii_digit).collect() };
+    let digits = |text: &str| -> Vec<char> {
+        let text = text.replace("\\u000a", "\n");
+        text.chars().filter(char::is_ascii_digit).collect()
+    };
     let shown = digits(block(error, None).as_str());
     let mut places = vec![0, text.len()];
     for (place, _) in text.match_indices(|character: char| character.is_ascii_digit()) {

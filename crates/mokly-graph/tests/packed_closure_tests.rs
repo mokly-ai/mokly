@@ -1,10 +1,12 @@
 //! Comparison capture preserves every closure record and list order.
 
+use std::collections::BTreeSet;
+
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_graph::closure::Closure;
 use mokly_graph::packed_closure::PackedClosure;
-use mokly_graph::resource_reach::ResourceReach;
-use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_graph::resource_reach::{ReachedResource, ResourceReach};
+use mokly_model::evidence::EvidenceOwner;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
@@ -29,13 +31,15 @@ fn packed_closures_restore_exact_resources_and_evidence_order() {
         ]
         .into(),
         evidence: vec![
-            ResourceEvidence {
+            ReachedResource {
                 path: "assets/main.css".into(),
                 owner: EvidenceOwner::Entry,
+                ignores: [].into(),
             },
-            ResourceEvidence {
+            ReachedResource {
                 path: "assets/image.svg".into(),
                 owner: component.clone(),
+                ignores: ["clock".into(), "notice".into()].into(),
             },
         ],
         references: vec![
@@ -43,6 +47,7 @@ fn packed_closures_restore_exact_resources_and_evidence_order() {
                 path: "assets/main.css".into(),
                 owner: EvidenceOwner::Entry,
                 instance_key: None,
+                ignores: [].into(),
                 source: "home/index.html".into(),
                 url: "../assets/main.css".into(),
             },
@@ -50,6 +55,7 @@ fn packed_closures_restore_exact_resources_and_evidence_order() {
                 path: "assets/image.svg".into(),
                 owner: component,
                 instance_key: Some("card-1".into()),
+                ignores: ["clock".into()].into(),
                 source: "assets/main.css".into(),
                 url: "./image.svg".into(),
             },
@@ -65,7 +71,16 @@ fn packed_closures_restore_exact_resources_and_evidence_order() {
     assert_eq!(after.warnings, before.warnings);
 }
 
-fn reference_fields(closure: &Closure) -> Vec<(&str, &EvidenceOwner, Option<&str>, &str, &str)> {
+type ReferenceFields<'a> = (
+    &'a str,
+    &'a EvidenceOwner,
+    Option<&'a str>,
+    &'a BTreeSet<String>,
+    &'a str,
+    &'a str,
+);
+
+fn reference_fields(closure: &Closure) -> Vec<ReferenceFields<'_>> {
     closure
         .references
         .iter()
@@ -74,6 +89,7 @@ fn reference_fields(closure: &Closure) -> Vec<(&str, &EvidenceOwner, Option<&str
                 record.path.as_str(),
                 &record.owner,
                 record.instance_key.as_deref(),
+                &record.ignores,
                 record.source.as_str(),
                 record.url.as_str(),
             )

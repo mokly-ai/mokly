@@ -14,6 +14,9 @@ use oxc_span::SourceType;
 use crate::error::{Error, Result};
 
 /// Find the literal mock calls that Storybook can read from a preview file.
+///
+/// Storybook compiles the preview file before it looks for the calls, so
+/// type-only wrappers such as `as` and `!` do not hide a call.
 pub fn preview_calls_mock(text: &str) -> bool {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, text, SourceType::tsx())
@@ -36,7 +39,7 @@ impl<'a> Visit<'a> for MockCalls {
         if self.0 {
             return;
         }
-        let member = match &call.callee {
+        let member = match call.callee.get_inner_expression() {
             Expression::StaticMemberExpression(item) => {
                 !item.optional && item.property.name == "mock" && is_sb(&item.object)
             }
@@ -47,13 +50,20 @@ impl<'a> Visit<'a> for MockCalls {
             }
             _ => false,
         };
-        let target = match call.arguments.first() {
-            Some(Argument::StringLiteral(_)) => true,
-            Some(Argument::ImportExpression(import)) => match &import.source {
-                Expression::StringLiteral(_) => true,
-                Expression::TemplateLiteral(template) => template.expressions.is_empty(),
-                _ => false,
-            },
+        let module = call
+            .arguments
+            .first()
+            .and_then(Argument::as_expression)
+            .map(Expression::get_inner_expression);
+        let target = match module {
+            Some(Expression::StringLiteral(_)) => true,
+            Some(Expression::ImportExpression(import)) => {
+                match import.source.get_inner_expression() {
+                    Expression::StringLiteral(_) => true,
+                    Expression::TemplateLiteral(template) => template.expressions.is_empty(),
+                    _ => false,
+                }
+            }
             _ => false,
         };
         self.0 = !call.optional && member && target;
@@ -64,7 +74,7 @@ impl<'a> Visit<'a> for MockCalls {
 }
 
 fn is_sb(expression: &Expression<'_>) -> bool {
-    matches!(expression, Expression::Identifier(name) if name.name == "sb")
+    matches!(expression.get_inner_expression(), Expression::Identifier(name) if name.name == "sb")
 }
 
 /// Every decoded static, re-export, and literal dynamic request names an owned file.

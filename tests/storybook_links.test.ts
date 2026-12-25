@@ -88,6 +88,24 @@ test("Build links titled stories, explicit IDs, and the first matching auto titl
       title: "Underscore Id",
       story: { name: "Underscore Id" },
     },
+    "titled/EmptyId": { title: "Empty Id", story: { name: "Empty Id" } },
+    "titled/TabId": { title: "Tab Id", story: { name: "Tab Id" } },
+    "titled/LineFeedId": {
+      title: "Line Feed Id",
+      story: { name: "Line Feed Id" },
+    },
+    "titled/CarriageReturnId": {
+      title: "Carriage Return Id",
+      story: { name: "Carriage Return Id" },
+    },
+    "titled/TrailingControlId": {
+      title: "Trailing Control Id",
+      story: { name: "Trailing Control Id" },
+    },
+    "titled/AccentId": {
+      title: "Accent Id",
+      story: { name: "Accent Id", url: base + "contrôles--première" },
+    },
     "titled/Computed": {
       title: "Computed",
       story: {
@@ -202,10 +220,18 @@ test("Build reads stories for discovery and loads the framework independently", 
     `${folder}/main.ts`,
     String.raw`import { appendFileSync } from "node:fs";
      appendFileSync(new URL("./evaluations.txt", import.meta.url), "main\n");
-     export default { framework: "fixture-framework", get stories() {
-       appendFileSync(new URL("./evaluations.txt", import.meta.url), "stories\n");
-       return [{ directory: "..", titlePrefix: "Framework" }];
-     } };`,
+     const read = (field) =>
+       appendFileSync(new URL("./evaluations.txt", import.meta.url), field + "\n");
+     export default {
+       get framework() {
+         read("framework");
+         return "fixture-framework";
+       },
+       get stories() {
+         read("stories");
+         return [{ directory: "..", titlePrefix: "Framework" }];
+       },
+     };`,
   );
   const { index } = await build(root, options, "plain", context.signal);
   assert.deepEqual(index.components[0]?.story, {
@@ -214,6 +240,6 @@ test("Build reads stories for discovery and loads the framework independently", 
   });
   assert.equal(
     await fs.readFile(path.join(root, folder, "evaluations.txt"), "utf8"),
-    "main\nstories\nmain\n",
+    "main\nstories\nmain\nframework\n",
   );
 });
