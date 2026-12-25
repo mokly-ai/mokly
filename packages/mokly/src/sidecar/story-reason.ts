@@ -5,22 +5,33 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { types } from "node:util";
 
 import type { Generation } from "./bundle.js";
+import {
+  pathCharacter,
+  pathEnd,
+  pathJoin,
+  pathPrefix,
+  pathStart,
+  printedName,
+  quotedPathEnd,
+  urlStart,
+} from "./diagnostic-paths.js";
 import { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import { resolutionOptions } from "./resolution.js";
 
-const pathStart = /(?:file:(?=\/|[a-z]:[\\/])|[a-z]:[\\/]|\\\\|\/)/;
 const absolutePath = new RegExp(`^${pathStart.source}`, "iu");
-const urlStart = /\b(?!file:)[a-z][a-z\d+.-]*:\/\//;
+const absolutePrefix = new RegExp(`^${pathPrefix.source}`, "iu");
 const urlAuthority = /[^/?#\s"'`<>«»),;]*/;
 const urlTail = /[^\s"'`<>«»),;]*/;
 const pathBoundary = /(?<![\w./\\-])(?!(?<=<)\/[a-z][\w:-]*\s*>)/;
 const vitePrefix = `(?:${urlStart.source}${urlAuthority.source}|${pathBoundary.source})\\/@fs\\/`;
 const viteRoute = new RegExp(`^${vitePrefix}`, "iu");
-const pathCharacter = /[^\s"'`<>[\]«»),;]/;
-const rootEnd = /(?=$|[\s"'`<>[\]«»),;:?#])/;
+const rootEnd = new RegExp(
+  `(?=$|[\\\\/\\s"'\x60<>[\\]«»),;:?#]|${pathJoin.source})`,
+);
 const authorityDrive = /\/(?=[a-z]:[\\/]|\\\\)/;
 const leadingAuthorityDrive = new RegExp(`^${authorityDrive.source}`, "iu");
+const joinedDrive = /^[a-z]:[\\/]/iu;
 const names = new WeakMap<Generation, ModulePaths>();
 
 interface KnownRoot {
@@ -31,40 +42,70 @@ interface KnownRoot {
 }
 
 export function storyReason(generation: Generation, error: unknown): string {
-  const text = thrownText(error);
   const roots = knownRoots(generation);
   const spellings = [...roots.keys()];
   const root = rootPattern(spellings);
   const leadingRoot = new RegExp(`^${root}(?=$|[\\\\/])`, "iu");
-  return text
-    .replace(
-      pathMatcher(spellings, root),
-      (
-        value,
-        quote?: string,
-        quotedPath?: string,
-        route?: string,
-        vitePath?: string,
-        authority?: string,
-        authorityPath?: string,
-        url?: string,
-      ) => {
-        if (quote && quotedPath) {
-          const prefix = viteRoute.exec(quotedPath)?.[0];
-          const name = prefix
-            ? nameVitePath(prefix, quotedPath.slice(prefix.length))
-            : namePath(quotedPath);
-          return quote + name + quote;
-        }
-        if (route && vitePath) return nameVitePath(route, vitePath);
-        if (authority && authorityPath) {
-          const file = authorityPath.replace(leadingAuthorityDrive, "");
-          return `${authority}/${nameLocation(file)}`;
-        }
-        return url ? value : nameLocation(value);
-      },
-    )
-    .toWellFormed();
+  const matcher = pathMatcher(spellings, root);
+  return namePaths(thrownText(error)).toWellFormed();
+
+  function namePaths(text: string): string {
+    let output = "";
+    let index = 0;
+    let join = -1;
+    for (;;) {
+      matcher.lastIndex = index;
+      const match = matcher.exec(text);
+      if (!match) return output + text.slice(index);
+      const [value, quote, quoted, route, viteRoot, authority, authorityRoot] =
+        match;
+      const [url, bareRoot] = match.slice(7);
+      output += text.slice(index, match.index);
+      index = match.index + value.length;
+      if (quote && quoted) {
+        output += quote + nameQuoted(quoted) + quote;
+        continue;
+      }
+      // `C://` starts a URL, except where it joins the path before it.
+      const drive =
+        match.index === join ? joinedDrive.exec(value)?.[0] : undefined;
+      if (url && !drive) {
+        output += url;
+        continue;
+      }
+      if (drive) index = match.index + drive.length;
+      const known = viteRoot ?? authorityRoot ?? bareRoot;
+      if (known === undefined || /[\\/]/u.test(text[index] ?? ""))
+        index = pathEnd(text, index);
+      join = /[:=|([]/u.test(text[index] ?? "") ? index + 1 : -1;
+      const file = text.slice(
+        match.index + (route ?? authority ?? "").length,
+        index,
+      );
+      if (route) output += nameVitePath(route, file);
+      else if (authority)
+        output += `${authority}/${nameLocation(file.replace(leadingAuthorityDrive, ""))}`;
+      else output += nameLocation(file);
+    }
+  }
+
+  /** A quoted path keeps its spaces, and each path joined to it gets its own name. */
+  function nameQuoted(value: string): string {
+    let output = "";
+    for (;;) {
+      const prefix = viteRoute.exec(value)?.[0] ?? "";
+      const text = value.slice(prefix.length);
+      const start = leadingRoot.exec(text) ?? absolutePrefix.exec(text);
+      const end = quotedPathEnd(text, start?.[0].length ?? 0);
+      const file = text.slice(0, end);
+      output += prefix ? nameVitePath(prefix, file) : namePath(file);
+      if (end === text.length) return output;
+      output += text[end];
+      value = text.slice(end + 1);
+      if (!absolutePath.test(value) && !viteRoute.test(value))
+        return output + namePaths(value);
+    }
+  }
 
   function nameVitePath(prefix: string, value: string): string {
     if (!value) return prefix;
@@ -168,20 +209,21 @@ function rootPattern(roots: string[]): string {
   return `(?:${spellings.join("|") || "(?!)"})`;
 }
 
+/**
+ * The start of each path, up to the end of a known root when one starts it, and
+ * the whole of each quoted path and each other URL.
+ */
 function pathMatcher(roots: string[], root: string): RegExp {
-  const tail = `${pathCharacter.source}*`;
-  const suffix = `(?:[\\\\/]${tail}|${rootEnd.source})`;
-  const known = `${root}${suffix}`;
   const viteRoots = rootPattern(
     roots.flatMap((root) =>
       root.startsWith("/") ? [root, root.slice(1)] : [root],
     ),
   );
   const quoted = `(["'\x60])((?:${pathStart.source}|${vitePrefix})[^"'\x60\\r\\n]*)\\1`;
-  const vite = `(${vitePrefix})(${viteRoots}${suffix}|${pathCharacter.source}+)`;
-  const emptyAuthority = `(${urlStart.source})(?=/)((?:${authorityDrive.source})?${known})`;
+  const vite = `(${vitePrefix})(?:(${viteRoots})${rootEnd.source}|(?:${pathPrefix.source})?(?=${pathCharacter.source}))`;
+  const emptyAuthority = `(${urlStart.source})(?=/)(?:${authorityDrive.source})?(${root})${rootEnd.source}`;
   const otherUrl = `(${urlStart.source}${urlTail.source})`;
-  const bare = `${pathBoundary.source}(?:${known}|${pathStart.source}${tail})`;
+  const bare = `${pathBoundary.source}(?:(${root})${rootEnd.source}|${pathPrefix.source})`;
   return new RegExp(
     [quoted, vite, emptyAuthority, otherUrl, bare].join("|"),
     "giu",
@@ -200,9 +242,9 @@ function logicalPath(
       paths = ModulePaths.createSync(generation.params);
       names.set(generation, paths);
     }
-    return paths.name(file) || ".";
+    return printedName(paths.name(file), file);
   } catch {
     const root = knownRoot ?? generation.params.sourceRoot;
-    return inside(root, file) ? logical(root, file) || "." : "…";
+    return inside(root, file) ? printedName(logical(root, file), file) : "…";
   }
 }
