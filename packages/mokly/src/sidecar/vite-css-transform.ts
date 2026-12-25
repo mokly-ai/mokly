@@ -63,6 +63,8 @@ export class ViteCssTransform {
   readonly values = new ViteStylesheetValues();
   /** The stylesheet whose native transform runs now, for its lookups. */
   current: InlineStylesheet | undefined;
+  /** A lookup found a public file that is newer than the list of the setup. */
+  stalePublicFiles = false;
   private turn: Promise<unknown> = Promise.resolve();
 
   /**
@@ -213,6 +215,7 @@ export class ViteCssTransform {
       if (!sourceDigest || active.text === undefined)
         throw new Error("Vite did not return an inline stylesheet");
       for (const [name, digest] of Object.entries(metadata.inputs)) {
+        if (input.paths.lookups.vacancies.has(name)) continue;
         if ((await fileDigest(name)) !== digest)
           throw new Error(
             `${input.paths.metadataName(name)} changed during Vite compilation`,

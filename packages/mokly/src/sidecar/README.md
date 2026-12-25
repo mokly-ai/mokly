@@ -688,6 +688,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   one request. `recordLookups` also gives each lookup of a callback to a
   second record, which can outlive the request.
 
+- [`src/sidecar/nearer-packages.ts`](./nearer-packages.ts) records where a
+  nearer copy of a package can win its next lookup. `recordNearerPackages` adds
+  the manifest candidate of the package in each `node_modules` folder up to the
+  folder that supplied the selected file. `recordBundlePackages` calls it for
+  each package import of an esbuild bundle. The Vite lookups call
+  it for each import. [`src/sidecar/lookup-places.ts`](./lookup-places.ts) holds
+  `recordLookupPlace`, which records one such place. An absent place goes to
+  `LookupRecord.vacancies`, which keeps it absent for the request without a
+  second read. An esbuild bundle records its places after the compile.
+
 ### Package Folder and PnP Evidence
 
 - [`src/sidecar/package-map.ts`](./package-map.ts) is the one package-map
@@ -790,10 +800,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the pinned registry once. Its `roots` walks the ancestors of the start
   folder and copies no PnP locator, fallback, or ignore rule.
   [`src/sidecar/pnp-inputs.ts`](./pnp-inputs.ts) holds `PnpInputs`, the PnP
-  capture and audit owner of a `full` compile. Its `capture` records the
+  capture and audit owner of a `full` compile. It observes the state-file
+  chain of the configuration folder first. Its `capture` records the
   folder maps of each reachable root after a fresh read confirms the pinned
-  state file and manifest. For a matching folder root that is not reachable,
-  `discover` observes only the state-file chain. `covered(pkg)` records the
+  state file and manifest. `covered(pkg)` records the
   canonical manifest of a covered root. Its `finish` checks each native bare
   selection through a read-only `PackageFolders` that borrows the
   `ConfigInputs` of `ResolutionEvidence`. It makes the evidence incomplete for
@@ -826,8 +836,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/physical-input-reader.ts`](./physical-input-reader.ts),
   which uses bounded reads and `realpathSync.native` for canonical paths. Its
   `currentEvidence` reads the evidence again for a reuse check, through a new
-  `PhysicalInputReader` with no capture cache and no saved kind. Its
-  `pathKinds` map holds the first-touch kinds, of the `CaptureKind` type in
+  `PhysicalInputReader` with no capture cache and no saved kind.
+  `physicalEntry` in [`src/sidecar/physical-entry.ts`](./physical-entry.ts)
+  gives the facts of a folder member. `PathSpellings` in
+  [`src/sidecar/path-spellings.ts`](./path-spellings.ts) records the entries
+  that share a name with a part of a visited path, for each folder without a
+  whole listing. Only `ResolutionEvidence` uses it. The `pathKinds` map of the
+  reader holds the first-touch kinds, of the `CaptureKind` type in
   [`src/sidecar/capture-kind.ts`](./capture-kind.ts).
   [`src/sidecar/file-digests.ts`](./file-digests.ts) hashes 64 KiB chunks.
   Four workers overlap first reads. Other reads are synchronous, with yields.
@@ -1392,10 +1407,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   relative file. Only a package import gets the workspace source step.
   `recordVitePath` records the directories where a new file can win over the
   selected file, and `ViteLookup` uses it for the path imports of JavaScript.
-  A package import also records the manifest candidate of the package in each
-  nearer `node_modules` directory that Vite searches, up to the package that
-  Vite chose. `viteProbe` leaves out a place that a link puts outside the
-  allowed roots or that cannot be read, so such a place fails no request.
+  For a package import, both use `recordVitePackage`, which calls
+  `recordNearerPackages`. `viteProbe` leaves out a place that a link puts
+  outside the allowed roots or that cannot be read, so such a place fails no
+  request. For Vite's plain CSS resolver, `recordVitePublicFile` records the
+  public file of a path from the root. Vite asks this resolver only for a path
+  that its list of public files lacks. So when the file exists in a kept setup,
+  the hook sets `ViteCssTransform.stalePublicFiles`, and `ViteCompiler` sends
+  `fresh-worker-required`, also when the transform fails.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
   class map and the inline CSS. A late `@import` that Vite drops is a failure.

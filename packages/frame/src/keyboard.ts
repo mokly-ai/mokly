@@ -24,7 +24,12 @@ function keyParts(name: string) {
   return { mod, ctrl, shift, key: shift ? unmodified.slice(6) : unmodified };
 }
 
-function canonicalKeyName(name: unknown): string | undefined {
+declare const canonical: unique symbol;
+
+/** The one spelling that stands for all names of the same key binding. */
+export type CanonicalKeyName = string & { readonly [canonical]: true };
+
+function canonicalKeyName(name: unknown): CanonicalKeyName | undefined {
   if (typeof name !== "string") return undefined;
   const { mod, ctrl, shift, key } = keyParts(name);
   if (
@@ -33,7 +38,14 @@ function canonicalKeyName(name: unknown): string | undefined {
   )
     return undefined;
   const modifier = mod ? "Mod+" : ctrl ? "Ctrl+" : "";
-  return `${modifier}${shift && !SHIFT_INSENSITIVE.has(key) ? "Shift+" : ""}${key}`;
+  return `${modifier}${shift && !SHIFT_INSENSITIVE.has(key) ? "Shift+" : ""}${key}` as CanonicalKeyName;
+}
+
+/** The bindings of the valid names in a list, for comparison with each other. */
+export function canonicalKeyNames(
+  names: readonly string[],
+): readonly CanonicalKeyName[] {
+  return names.flatMap((name) => canonicalKeyName(name) ?? []);
 }
 
 /** Mod and Ctrl overlap on Control, so a host command cannot claim both. */

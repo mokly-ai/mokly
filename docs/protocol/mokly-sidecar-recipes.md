@@ -129,11 +129,13 @@ and directory that can change how a bundled import or a peer resolves:
   targets, `baseUrl`, each `node_modules` level, and each configured lookup
   root;
 - the `package.json`, `tsconfig.json`, and `jsconfig.json` candidates above
-  the source root, each up to the first present candidate or the filesystem
-  root.
+  the source root, and the Yarn PnP state files from the configuration folder,
+  each up to the first present candidate or the filesystem root.
 
-A recorded directory keeps every entry, the kind of each entry, and the real
-target of each link. An absent file or directory is recorded as absent. A
+A recorded directory keeps every entry, the kind of each entry, the real target
+of each link, and whether the link reaches a folder. The
+[path evidence rules](./mokly-sidecar-path-evidence.md) cover other folders. An
+absent file or directory is recorded as absent. A
 candidate that cannot be read never matches a recorded absence. When the sidecar
 cannot record the evidence of an import completely in a `full` request, the
 compilation is never reused and never stored. When the binary reuses a bundle

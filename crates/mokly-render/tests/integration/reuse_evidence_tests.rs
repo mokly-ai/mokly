@@ -80,6 +80,33 @@ fn a_skipped_link_record_matches_until_the_link_reaches_a_file() {
     assert!(!skipped());
 }
 
+#[cfg(unix)]
+#[test]
+fn a_directory_record_rejects_a_linked_folder_that_becomes_a_file() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(directory.path()).unwrap();
+    let target = root.join("target.ts");
+    fs::create_dir_all(root.join("listed")).unwrap();
+    fs::create_dir(&target).unwrap();
+    link_directory(&target, &root.join("listed/value.ts"));
+    let record = PhysicalInput::Directory {
+        entries: vec![PhysicalEntry {
+            name: "value.ts".into(),
+            kind: PhysicalEntryKind::DirectoryLink,
+            target: Some(target.to_str().unwrap().into()),
+        }],
+    };
+    let matches = || {
+        SystemPhysicalInputs
+            .matches(&root.join("listed"), &record)
+            .unwrap()
+    };
+    assert!(matches());
+    fs::remove_dir(&target).unwrap();
+    fs::write(&target, "export {};").unwrap();
+    assert!(!matches());
+}
+
 #[test]
 fn a_jsconfig_edit_reaches_the_sidecar_instead_of_the_bundle_fast_path() {
     let fixture = Consumer::single();

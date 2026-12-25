@@ -112,6 +112,9 @@ impl SideTree {
         if let Some(source) = source_paths::repository_input(&self.root, path) {
             return Ok((self.sources.as_ref(), source, SourceOrigin::Repository));
         }
+        if let Some(file) = self.linked(path) {
+            return Ok((self.dependencies.as_ref(), file, SourceOrigin::Dependency));
+        }
         if let Some((source, _)) = self.source(path)? {
             return Ok((self.sources.as_ref(), source, SourceOrigin::Repository));
         }
@@ -215,6 +218,9 @@ impl SourceTree for SideTree {
         Ok(bytes)
     }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
+        if let Some(file) = self.linked(path) {
+            return self.linked_node(&file, path);
+        }
         if let Some((_, mut node)) = self.source(path)? {
             node.identity = path.into();
             return Ok(Some(node));

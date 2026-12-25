@@ -78,9 +78,9 @@ Such a probe checks the Shift and digit combinations first. It forwards no
 keydown with Alt held, and no zoom key, Escape or `/` with Ctrl or Command
 held. It forwards no keydown whose target is an `input` of any type, a
 `select`, a `textarea` or an element whose `isContentEditable` is true. Escape
-and the search keys wait for the document's own handling, and a forwarded
-`search` cancels its default action, as the
-[canvas input rules](./mokly-frame-canvas-input.md#keys) give. So the other
+and the search keys wait for the document's own handling, as the
+[canvas input rules](./mokly-frame-canvas-input.md#keys) give. A forwarded
+`search` cancels its default action, also on a repeat. So the other
 keys of the shell do not act while focus is in such a frame.
 
 The version 10 [matching rules](./mokly-frame-canvas-input.md#keys) apply to
