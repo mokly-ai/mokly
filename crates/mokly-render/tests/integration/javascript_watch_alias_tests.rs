@@ -2,8 +2,8 @@
 //! dependency root.
 
 use std::collections::BTreeSet;
-use std::io;
 use std::sync::Arc;
+use std::{fs, io};
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
 use mokly_catalogue::discovery::Discoverer;
@@ -179,12 +179,35 @@ fn javascript_watch_inputs_keep_every_alias_and_real_file_on_compile_and_reuse()
 fn vite_watch_inputs_keep_every_alias_and_real_file_on_each_delivery() {
     let mut consumer = consumer("vite");
     Arc::make_mut(&mut consumer.runtime).bundle_capture = BundleCapture::ServeEdit;
+    let screen = fs::read_to_string(consumer.root().join("app/specs/home.mockup.tsx")).unwrap();
+    consumer.write(
+        "app/specs/home.mockup.tsx",
+        &format!("import theme from './theme.css?inline';\n{screen}")
+            .replace("<p>{label}</p>", "<p title={theme}>{label}</p>"),
+    );
+    consumer.write("app/specs/theme.css", "@import 'palette/colors.css';");
+    consumer.write(
+        "app/specs/palette",
+        "A regular file, so the package supplies the import.",
+    );
+    consumer.write(
+        "app/specs/node_modules/palette/package.json",
+        r#"{"name":"palette","version":"1.0.0"}"#,
+    );
+    consumer.write(
+        "app/specs/node_modules/palette/colors.css",
+        ".palette { color: teal }",
+    );
     let [first, reused] = two_deliveries(&consumer);
     let absent = "vendor-a/node_modules/react";
-    assert_eq!(
-        first.resolution_directories.get(absent),
-        Some(&BTreeSet::new())
-    );
+    for path in [absent, "app/specs/palette", "app/specs/palette/colors.css"] {
+        assert_eq!(
+            first.resolution_directories.get(path),
+            Some(&BTreeSet::new()),
+            "{path}: {:?}",
+            first.resolution_directories.keys()
+        );
+    }
     assert_eq!(reused.id, first.id);
     let requests = consumer.pool.calls.lock().unwrap().clone();
     let bundles = |call: &&Call| matches!(call, Call::Bundle(_));

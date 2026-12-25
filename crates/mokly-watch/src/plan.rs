@@ -115,7 +115,8 @@ impl Plan {
         }
     }
 
-    /// Ignore broad traversal only. Exact files and root waypoints always survive.
+    /// Whether an event at `path` belongs to a pruned directory. Exact files, their ancestors,
+    /// and root waypoints always survive.
     pub fn denied(&self, path: &Path, directory: bool) -> bool {
         !self.exact.contains_key(path)
             && !self.ancestors.contains_key(path)

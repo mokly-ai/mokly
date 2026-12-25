@@ -1,4 +1,4 @@
-//! Confined directory inventories exclude denied and symlinked descendants.
+//! Confined directory inventories exclude pruned and symlinked descendants.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

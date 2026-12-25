@@ -19,7 +19,8 @@ use super::serve_watch_stale_tests::{at, clock, generation_of, replayed};
 use super::serve_watch_tests::{catalogue, prepared, watch};
 use crate::serve_watch_files::{NativeObservers, Observers, ObserversMock};
 
-/// The bundle consumed the package at `lib` and looked in `absent`. `alias` is a link to `lib`.
+/// The bundle consumed the package at `lib` and looked in `absent`. `alias` is a link to `lib`,
+/// and `lookup` is a link to the empty directory `empty`.
 fn consumed() -> PreparedCatalogue {
     let names = |names: &[&str]| names.iter().map(|name| (*name).into()).collect();
     let mut catalogue = catalogue();
@@ -30,6 +31,7 @@ fn consumed() -> PreparedCatalogue {
             ("lib".into(), names(&["value.js"])),
             ("alias".into(), names(&["value.js"])),
             ("absent".into(), BTreeSet::new()),
+            ("lookup".into(), BTreeSet::new()),
         ]),
         resolution_targets: BTreeMap::from([
             ("lib/value.js".into(), Some("/repo/lib/value.js".into())),
@@ -38,6 +40,7 @@ fn consumed() -> PreparedCatalogue {
             ("lib".into(), Some("/repo/lib".into())),
             ("alias".into(), Some("/repo/lib".into())),
             ("absent".into(), None),
+            ("lookup".into(), Some("/repo/empty".into())),
         ]),
         ..Default::default()
     });
@@ -61,6 +64,7 @@ fn unchanged() -> Disk {
                 ("lib/value.js", "lib/value.js"),
                 ("alias", "lib"),
                 ("alias/value.js", "lib/value.js"),
+                ("lookup", "empty"),
             ]
             .map(|(path, real)| (Path::new(path), Path::new(real))),
         ),
@@ -184,13 +188,22 @@ fn a_real_path_that_is_not_the_mapped_one_replays_without_a_new_time() {
 /// The new directory can lie outside every admitted folder, so Serve does not list it.
 #[test]
 fn a_directory_link_with_another_real_path_replays_without_a_read_of_the_new_directory() {
-    for (path, real) in [("alias", "other"), ("absent", "other"), ("lib", "store")] {
+    for (path, real) in [
+        ("alias", Some("other")),
+        ("absent", Some("other")),
+        ("lib", Some("store")),
+        ("lookup", Some("lookup")),
+        ("lookup", None),
+    ] {
         let mut disk = unchanged();
-        disk.real.insert(Path::new(path), Path::new(real));
+        match real {
+            Some(real) => disk.real.insert(Path::new(path), Path::new(real)),
+            None => disk.real.remove(Path::new(path)),
+        };
         assert_eq!(
             events(disk, &["", "other"]),
             [(path.into(), Kind::Directory)],
-            "{path}"
+            "{path} {real:?}"
         );
     }
 }

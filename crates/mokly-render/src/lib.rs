@@ -54,7 +54,6 @@ mod source_paths;
 mod sources;
 mod sources_hint;
 mod sources_physical;
-mod stamp_membership;
 mod storybook_roots;
 mod stylesheet_cache;
 mod stylesheet_capture;

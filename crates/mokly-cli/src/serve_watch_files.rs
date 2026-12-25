@@ -8,7 +8,8 @@ use std::time::{Duration, SystemTime};
 
 use mokly_server::error::Result;
 use mokly_source_interface::error::Result as SourceResult;
-use mokly_source_interface::tree::{FileKind, SourceTree};
+use mokly_source_interface::names;
+use mokly_source_interface::tree::SourceTree;
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::native::NativeObserver;
 use mokly_watch::observer::Observer;
@@ -61,15 +62,7 @@ impl Observers for NativeObservers {
         Ok(self.0.project(path)?.map(|node| node.identity))
     }
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>> {
-        let children = match self.0.children(path) {
-            Err(error) if error.is_vanished() => return Ok(BTreeSet::new()),
-            children => children?,
-        };
-        Ok(children
-            .into_iter()
-            .filter(|child| !matches!(child.kind, FileKind::Directory | FileKind::Submodule))
-            .map(|child| child.name)
-            .collect())
+        names::files(self.0.as_ref(), path)
     }
 }
 
@@ -119,9 +112,9 @@ fn changed_files<'c>(
         })
 }
 
-/// A resolution directory changed when its names are not the recorded ones. A link gives an
-/// event when its real path is not the mapped one, without a read of the new directory. The
-/// real directory of an unchanged link has its own record.
+/// A resolution directory changed when its names are not the recorded ones. A path that is or
+/// was behind a link gives an event when its real path is not the mapped one, without a read of
+/// the new directory. The real directory of an unchanged link has its own record.
 fn changed_names<'c>(
     coverage: &'c Coverage<'_>,
     files: &'c dyn Observers,
@@ -133,8 +126,10 @@ fn changed_names<'c>(
             let Ok(identity) = files.identity(path) else {
                 return Vec::new();
             };
-            if identity.as_ref().is_some_and(|real| real != path) {
-                let moved = directory.mapped.is_some_and(|mapped| *mapped != identity);
+            let linked =
+                |target: &Option<PathBuf>| target.as_ref().is_some_and(|real| real != path);
+            let moved = directory.mapped.is_some_and(|mapped| *mapped != identity);
+            if linked(&identity) || moved && directory.mapped.is_some_and(linked) {
                 let link = Event {
                     path: path.to_path_buf(),
                     kind: Kind::Directory,

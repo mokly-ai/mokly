@@ -7,6 +7,7 @@ use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 use serde_json::{Value, json};
+use tempfile::NamedTempFile;
 
 use super::support::{Serve, get, write};
 
@@ -23,6 +24,13 @@ fn installed(path: &Path, bytes: &str) {
         .unwrap()
         .set_modified(SystemTime::UNIX_EPOCH)
         .unwrap();
+}
+
+/// Put the complete file in place with one rename, so that the watcher sees one change.
+fn replace(path: &Path, bytes: &str) {
+    let staged = NamedTempFile::new().unwrap();
+    write(staged.path(), bytes);
+    staged.persist(path).unwrap();
 }
 
 /// The number of rebuilds when none waits or runs and each view has its first render. Serve
@@ -88,7 +96,7 @@ async fn child_edit_publishes(compiler: &str, external: bool) {
     assert_eq!(rebuilds(&serve).await, 0);
     let child = serve.path("installed/node_modules/fixture-native/child.mjs");
     for (count, label) in [(1, "After"), (2, "Again")] {
-        write(&child, &format!("export const label = '{label}';"));
+        replace(&child, &format!("export const label = '{label}';"));
         index = serve
             .ready(
                 index["revision"].as_u64().unwrap(),

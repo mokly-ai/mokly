@@ -134,7 +134,8 @@ the consumed-module directories to their current physical paths, by the same
 rules as the stylesheet paths below. `resolution_roots` of the
 `JavaScriptGeneration` then names the dependency folder that admits each path,
 and `resolution_targets` gives the real path of each one at that delivery. A
-stamp reads an absent consumed-module directory as a directory without files.
+stamp reads a consumed-module path that holds no directory as a directory
+without files.
 Bundle reuse also reads the captured reuse evidence of the compiled recipe
 again through the injected `PhysicalInputs` reader, outside the side tree. A
 read error rejects reuse, also for a recorded absence. Incomplete evidence
@@ -747,8 +748,6 @@ view after the edit and counts real process starts and hello calls.
   recorded input results that `InputStamp::matches` checks again before a
   record is reused. It checks a preview selection as a file and a Storybook
   folder selection as a directory.
-  [`src/stamp_membership.rs`](./src/stamp_membership.rs) reads the file names
-  of one directory for it.
 
 ### Related Docs
 
