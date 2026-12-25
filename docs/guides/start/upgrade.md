@@ -220,6 +220,8 @@ subpaths and exports:
   component instances in the Layers tree of `@mokly/ui/layers-tree` instead.
 - `InspectRationale` of `@mokly/ui/inspect-panel`, because entries have no
   rationale.
+- `AgentPopoverStatus` of `@mokly/ui/agent-composer`, and the `popover` prop
+  of `AgentComposer`. The attach clip opens the file picker of the host.
 - `SearchShortcut` and `TopBarHandle` of `@mokly/ui/top-bar`. The search now
   stands in the catalogue, so `TopBar` no longer takes `onSearch`, `query`,
   `ref`, `searchId`, `searchShortcut`, `searchKeys`, or `tagPicker`. Pass a `search` record to

@@ -131,7 +131,6 @@ export const composerCopy = {
   stopping: "Stopping…",
   stoppingHeard: "Stopping the turn",
   attach: "Attach files",
-  attachSoon: "Coming soon",
   /** The model menu's name, from the model and the effort it shows. */
   model: (model: string, effort: string) =>
     `Model and effort: ${model}, ${effort}`,
@@ -157,11 +156,22 @@ export const composerCopy = {
   } satisfies Record<AgentEffort, string>,
 } as const;
 
-/** The words of a message's context chip, as `agent-sessions-context.md` gives them. */
-export const contextCopy = {
+/** The words of a message's files, as `agent-sessions-attachments.md` gives them. */
+export const attachmentCopy = {
   /** The name of the row of chips over the field and under a message. */
   list: "Attachments",
   remove: (name: string) => "Remove " + name,
+  retry: (name: string) => "Upload " + name + " again",
+  /** The name of the ring of an upload. */
+  uploading: "Uploading",
+  failed: "Upload failed",
+  tooLarge: "Larger than 64 MB",
+  /** What covers the composer while the reader drags files over it. */
+  drop: "Drop files to attach",
+} as const;
+
+/** The words of a message's context chip, as `agent-sessions-context.md` gives them. */
+export const contextCopy = {
   /** The place of a selected part: its screen. */
   in: (screen: string) => "in " + screen,
   /** The place of a screen alone: its frame and its scheme. */

@@ -15,11 +15,13 @@ import {
   FilePlus,
   FileText,
   GitBranch,
+  ImageOff,
   LoaderCircle,
   MessageSquare,
   MessageSquareText,
   PanelsTopLeft,
   Paperclip,
+  RotateCw,
   Search,
   Sparkles,
   Square,
@@ -76,11 +78,13 @@ const glyphs = {
   chevron: ChevronDown,
   disclosure: ChevronRight,
   file: File,
-  /** The kinds of an attached file that have a glyph of their own. */
+  /** The kinds of an attached file, and a picture whose thumbnail failed. */
   picture: FileImage,
   text: FileText,
-  /** An attachment chip's Remove, and the drop zone. */
+  pictureOff: ImageOff,
+  /** An attachment chip's Remove and Try again, and the drop zone. */
   remove: X,
+  retry: RotateCw,
   drop: Upload,
   /** What the context chip of a message names: an element, an instance or a screen. */
   element: SquareDashedMousePointer,

@@ -43,32 +43,20 @@
   margin-inline-start: auto;
 }
 
-/* The clip anchors its popover: above the clip by a 6px gutter, its start
-   edge on the clip's, so it stays over the field. */
+/* Many chips scroll in their own area, so that the field and the foot stay in
+   reach. Its padding keeps the focus ring of a control at its edge. */
+.mbk-agent-composer-attachments {
+  max-height: 30vh;
+  margin: -3px;
+  padding: 3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The clip keeps its own width beside the model menu. */
 .mbk-agent-attach {
-  position: relative;
   display: inline-flex;
   flex: none;
-}
-
-.mbk-agent-attach-popover {
-  position: absolute;
-  bottom: 100%;
-  inset-inline-start: 0;
-  z-index: 2;
-  margin-bottom: 6px;
-}
-
-/* The popover's line: one line at the menu row's type, a 13px label on an
-   18px line. */
-.mbk-agent-popover-status {
-  margin: 0;
-  padding: 0 4px;
-  color: var(--cv-text);
-  font-family: var(--cv-sans);
-  font-size: 13px;
-  line-height: 18px;
-  white-space: nowrap;
 }
 
 /* The model menu's face: the model in ink, its effort in muted ink, and the
