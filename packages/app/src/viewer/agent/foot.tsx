@@ -4,7 +4,7 @@ import type { TextInput } from "react-native";
 
 import { AgentAside, AgentRefusal } from "@mokly/ui/agent-notices";
 
-import { formError, nonRetryable } from "../../api/form-error";
+import { canRetry, formError } from "../../api/form-error";
 import { writeFailure } from "../../components/write-failure";
 import type { AgentFollowWrite } from "../../data/agent-follow-state";
 import { stopAgentSessionTurn } from "../../data/agent-sessions";
@@ -88,20 +88,17 @@ function OwnComposer({
     ? noticeCopy.limit.cause
     : own && formError(own, {}).message;
   const retryable =
-    foot.limit !== undefined ||
-    (own !== undefined &&
-      own.reason !== "unrecognized" &&
-      !nonRetryable.has(own.reason));
+    foot.limit !== undefined || (own !== undefined && canRetry(own));
+  // A retry of a failed turn that a refusal stopped goes on here, also once
+  // the notice or the pause that stopped it is over: Try again sends the
+  // refused message and those after it, not the field's text.
+  const again = session && tab.rest(session);
   const label = writeLabel(
     { pending: send.pending, error: shown, answered: !retryable },
-    composerCopy.send,
+    again ? composerCopy.retry : composerCopy.send,
     composerCopy.sending,
     composerCopy.retry,
   );
-  // A refused send of a failed turn's messages stands here too, and Try
-  // again sends the refused message and those after it, not the field's text.
-  const again =
-    session && shown !== undefined && retryable ? tab.again : undefined;
   // Only the starter's own session gives credit facts, and a draft has none.
   const credit = session?.credits ? creditLine(session.credits) : undefined;
   const lines = composerLines({
