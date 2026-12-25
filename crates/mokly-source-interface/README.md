@@ -118,6 +118,8 @@ counts without using the disk.
   boundary that projects, lists, reads, hashes, and streams source paths, its
   `Node`, `Child`, and `FileKind` records, and `is_native_name`, which decides
   whether the host can hold one name as a native path component.
+- [`src/names.rs`](./src/names.rs) provides `files`, the direct file names of a
+  directory by the rule of the module lookups.
 - [`src/error.rs`](./src/error.rs) defines `SourceError`, which keeps the
   operation, the path, and the IO cause, and gives a portable code through
   `SourceError::code`.

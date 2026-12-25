@@ -1,12 +1,15 @@
-//! An edit of an installed module publishes without a manual rebuild, wherever its package
-//! root lies.
+//! A change of an installed module publishes with one rebuild and no manual one, wherever its
+//! package root lies.
 
 use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::Path;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
-use super::support::{Serve, write};
+use serde_json::{Value, json};
+use tempfile::NamedTempFile;
+
+use super::support::{Serve, get, write};
 
 /// A screen with no stylesheet, because the watch inputs of a Vite stylesheet can name the
 /// modules too.
@@ -23,14 +26,46 @@ fn installed(path: &Path, bytes: &str) {
         .unwrap();
 }
 
-async fn child_edit_publishes(compiler: &str, external: bool) {
-    let outside = tempfile::tempdir().unwrap();
-    let mut serve = Serve::configured(SCREEN, &|root, _| {
+/// Put the complete file in place with one rename, so that the watcher sees one change.
+fn replace(path: &Path, bytes: &str) {
+    let staged = NamedTempFile::new().unwrap();
+    write(staged.path(), bytes);
+    staged.persist(path).unwrap();
+}
+
+/// The number of rebuilds when none waits or runs and each view has its first render. Serve
+/// takes the changes of its start before its first answer, and a finished rebuild whose
+/// changes queued one more is never settled. So an extra rebuild always counts here.
+async fn rebuilds(serve: &Serve) -> u64 {
+    tokio::time::timeout(Duration::from_secs(30), async {
+        loop {
+            let state = get(&serve.host, "/mokly-viewer/build.json").await;
+            let state: Value = serde_json::from_str(&state).unwrap();
+            let rebuild = &state["rebuild"];
+            let queued = matches!(rebuild["state"].as_str(), Some("waiting" | "running"));
+            if !queued && state["pendingViews"] == json!([]) {
+                return rebuild["number"].as_u64().unwrap_or(0);
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap()
+}
+
+/// Start Serve with a package that is older than Serve. `outside` holds an external package
+/// root. `prepare` gets the project, the sidecar package, and the package folder.
+async fn start(
+    compiler: &str,
+    outside: Option<&Path>,
+    prepare: &dyn Fn(&Path, &Path, &Path),
+) -> Serve {
+    let mut serve = Serve::configured(SCREEN, &|root, sidecar| {
         let modules = root.join("installed/node_modules");
         fs::create_dir(root.join("installed")).unwrap();
         installed(&root.join("installed/package.json"), "{}");
-        if external {
-            symlink(outside.path(), &modules).unwrap();
+        if let Some(outside) = outside {
+            symlink(outside, &modules).unwrap();
         }
         let package = modules.join("fixture-native");
         fs::create_dir_all(&package).unwrap();
@@ -45,18 +80,31 @@ async fn child_edit_publishes(compiler: &str, external: bool) {
                 r#"{{"compiler":"{compiler}","moduleResolution":{{"packageRoots":["installed"]}}}}"#
             ),
         );
+        prepare(root, sidecar, &package);
     })
     .await;
     serve.listening().await;
-    let first = serve.ready(0, ">Before</h1>").await;
-
-    write(
-        &serve.path("installed/node_modules/fixture-native/child.mjs"),
-        "export const label = 'After';",
-    );
     serve
-        .ready(first["revision"].as_u64().unwrap(), ">After</h1>")
-        .await;
+}
+
+/// A normal start needs no rebuild, and each edit needs one.
+async fn child_edit_publishes(compiler: &str, external: bool) {
+    let outside = tempfile::tempdir().unwrap();
+    let outside = external.then(|| outside.path());
+    let mut serve = start(compiler, outside, &|_, _, _| {}).await;
+    let mut index = serve.ready(0, ">Before</h1>").await;
+    assert_eq!(rebuilds(&serve).await, 0);
+    let child = serve.path("installed/node_modules/fixture-native/child.mjs");
+    for (count, label) in [(1, "After"), (2, "Again")] {
+        replace(&child, &format!("export const label = '{label}';"));
+        index = serve
+            .ready(
+                index["revision"].as_u64().unwrap(),
+                &format!(">{label}</h1>"),
+            )
+            .await;
+        assert_eq!(rebuilds(&serve).await, count);
+    }
     serve.stop().await;
 }
 
@@ -73,4 +121,73 @@ async fn vite_package_root_module_edit_publishes_the_new_view() {
 #[tokio::test]
 async fn vite_external_package_module_edit_publishes_the_new_view() {
     child_edit_publishes("vite", true).await;
+}
+
+/// The sidecar resolved `./child` in a directory that no watcher observed yet. Then a preferred
+/// file with an old modification time appears there, before Serve attaches its watcher.
+#[tokio::test]
+async fn a_module_installed_during_the_first_preparation_publishes_with_one_rebuild() {
+    let outside = tempfile::tempdir().unwrap();
+    let mut serve = start("mokly", Some(outside.path()), &|root, sidecar, package| {
+        installed(&package.join("index.js"), "export {label} from './value';");
+        installed(&package.join("value.js"), "export const label = 'Before';");
+        installed(&root.join("next.ts"), "export const label = 'After';");
+        installed(
+            &package.join("package.json"),
+            r#"{"name":"fixture-native","exports":{"./child":"./index.js"}}"#,
+        );
+        let entry = sidecar.join("dist/sidecar.js");
+        let code = fs::read_to_string(&entry).unwrap();
+        let install = format!(
+            "const fs=await import('node:fs'); let installed=false; const deliver=process.stdout.write.bind(process.stdout); process.stdout.write=(chunk,...args)=>{{if(!installed&&String(chunk).includes('metadataDirectories')){{installed=true; fs.renameSync({:?},{:?});}} return deliver(chunk,...args);}};",
+            root.join("next.ts"),
+            package.join("value.ts"),
+        );
+        write(&entry, &format!("{install}{code}"));
+    })
+    .await;
+    serve.ready(0, ">After</h1>").await;
+    assert_eq!(rebuilds(&serve).await, 1);
+    serve.stop().await;
+}
+
+/// Vite looked for the folder `lib/palette` before the package `palette`, and no other input
+/// lies below that folder.
+#[tokio::test]
+async fn a_folder_moved_to_an_absent_lookup_directory_publishes_with_one_rebuild() {
+    let outside = tempfile::tempdir().unwrap();
+    let mut serve = Serve::configured(
+        "import {defineScreen} from '@mokly/mokly'; import theme from '../lib/theme.css?inline'; export default defineScreen({title:'Home',description:'',props:{},render:()=><h1>{theme.includes('maroon')?'After':'Before'}</h1>});",
+        &|root, _| {
+            for (path, bytes) in [
+                ("package.json", "{}"),
+                ("lib/theme.css", "@import 'palette/colors.css';"),
+                (
+                    "lib/node_modules/palette/package.json",
+                    r#"{"name":"palette","version":"1.0.0"}"#,
+                ),
+                (
+                    "lib/node_modules/palette/colors.css",
+                    ".palette { color: teal }",
+                ),
+            ] {
+                let path = root.join(path);
+                fs::create_dir_all(path.parent().unwrap()).unwrap();
+                installed(&path, bytes);
+            }
+            write(&root.join("mokly.config.json"), r#"{"compiler":"vite"}"#);
+        },
+    )
+    .await;
+    serve.listening().await;
+    let first = serve.ready(0, ">Before</h1>").await;
+    let next = outside.path().join("next");
+    fs::create_dir(&next).unwrap();
+    installed(&next.join("colors.css"), ".palette { color: maroon }");
+    fs::rename(next, serve.path("lib/palette")).unwrap();
+    serve
+        .ready(first["revision"].as_u64().unwrap(), ">After</h1>")
+        .await;
+    assert_eq!(rebuilds(&serve).await, 1);
+    serve.stop().await;
 }

@@ -30,6 +30,9 @@ repository and never watched.
   ancestors. A created path beneath a denied directory is ignored because
   discovery cannot accept it.
   A required ancestor's move or removal invalidates its required descendants.
+  A directory whose file names are a
+  [watch input](./mokly-watch.md#watch-targets-and-readiness) follows the same
+  rules as an exact file, also while it is absent.
   Each confined ancestor remains observed so directory repairs are visible.
   An exact input inside a
   [selected dependency root](./mokly-sidecar-modules.md#source-and-dependency-files)

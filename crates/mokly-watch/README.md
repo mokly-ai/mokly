@@ -23,6 +23,9 @@ local Storybook configuration input of `ResolvedConfig::storybook_inputs` are
 exact inputs with the `config` action. A root from `main.*` matches only
 stories files.
 An ancestor move schedules the strongest action of its required descendants.
+A move of a module resolution directory, or of its ancestor, schedules a
+rebuild. `Plan::targets` names each exact input that the scan of a root does
+not reach, such as one in the output directory.
 The native observer watches each confined ancestor so repaired directories
 remain observable.
 
@@ -32,8 +35,8 @@ It replaces the native observer only when effective roots change.
 `covers` reports whether its registrations already hold every directory that
 the roots of a plan need. Serve uses it to decide whether a candidate with
 changed roots must prepare again. `observes` reports whether one directory is
-registered, so Serve checks the modification times of exact files only where
-no event could arrive. Exact inputs extend registrations without repeating
+registered, so Serve checks exact files and `Plan::resolution_directories` for
+missed changes only where no event could arrive. Exact inputs extend registrations without repeating
 the root walk.
 `Plan::resolution` adds the resolution files of stylesheets, and the files and
 directories of modules. An input outside the repository needs the dependency

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use mokly_css::dependencies::DirectoryDependency;
 use mokly_sidecar::vite_env::ViteEnvInput;
+use mokly_source_interface::names;
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::postcss_scan::{Scan, glob};
@@ -259,16 +260,10 @@ fn file_identity(tree: &dyn SourceTree, path: &Path) -> Option<(Node, String)> {
     })
 }
 
-/// The names of the entries directly in a directory, without the folders and submodules.
-/// This is the rule of `directoryFiles` in the sidecar, whose lists fill the stamp.
+/// The names directly in a directory, or none for a failed read.
 fn membership(tree: &dyn SourceTree, path: &Path) -> Option<BTreeSet<PathBuf>> {
-    tree.children(path).ok().map(|children| {
-        children
-            .into_iter()
-            .filter(|child| !matches!(child.kind, FileKind::Directory | FileKind::Submodule))
-            .map(|child| PathBuf::from(child.name))
-            .collect()
-    })
+    let names = names::files(tree, path).ok()?;
+    Some(names.into_iter().map(PathBuf::from).collect())
 }
 
 /// The files below `path` that match a retained directory dependency glob.
@@ -288,6 +283,10 @@ fn directory_files(
 #[cfg(test)]
 #[path = "_tests_/asset_stamp_tests.rs"]
 mod asset_stamp_tests;
+
+#[cfg(test)]
+#[path = "_tests_/stamp_membership_tests.rs"]
+mod stamp_membership_tests;
 
 #[cfg(test)]
 #[path = "_tests_/stamp_match_tests.rs"]

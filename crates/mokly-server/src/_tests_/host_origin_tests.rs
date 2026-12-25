@@ -1,7 +1,9 @@
 //! The exact host origin that Serve compares and writes into its headers.
 
+use axum::body::Body;
+use axum::http::HeaderValue;
 use axum::http::header::{ACCESS_CONTROL_ALLOW_ORIGIN, CONTENT_SECURITY_POLICY, CONTENT_TYPE};
-use axum::http::{HeaderMap, HeaderValue};
+use axum::response::Response;
 use mokly_model::host_origin::HostOrigin;
 
 use super::HostHeaders;
@@ -20,20 +22,20 @@ fn host_origin_matches_only_its_serialized_origin() {
 
 #[test]
 fn host_origin_headers_name_its_serialized_origin() {
-    let mut response = HeaderMap::new();
-    response.insert(
+    let mut response = Response::new(Body::empty());
+    response.headers_mut().insert(
         CONTENT_TYPE,
         HeaderValue::from_static("text/html; charset=utf-8"),
     );
     headers("HTTPS://Host.Example:443").apply(&mut response);
     assert_eq!(
-        response.get(CONTENT_SECURITY_POLICY),
+        response.headers().get(CONTENT_SECURITY_POLICY),
         Some(&HeaderValue::from_static(
             "frame-ancestors 'self' https://host.example"
         ))
     );
     assert_eq!(
-        response.get(ACCESS_CONTROL_ALLOW_ORIGIN),
+        response.headers().get(ACCESS_CONTROL_ALLOW_ORIGIN),
         Some(&HeaderValue::from_static("https://host.example"))
     );
 }
