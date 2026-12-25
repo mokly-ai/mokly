@@ -13,11 +13,12 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* The skip link stays above the root until it takes keyboard focus. */
+/* The skip link stays above the root until it takes keyboard focus. It starts
+   after the window controls that a host draws over the top bar. */
 .mbk-skip-link {
   position: absolute;
   top: -100%;
-  left: 12px;
+  inset-inline-start: max(12px, var(--mokly-top-bar-inset-start, 0px));
   z-index: 20;
   padding: 6px 12px;
   border-radius: 8px;

@@ -126,6 +126,12 @@ export function CanvasDock({
       Catalogue
     </>
   );
+  const tabContent = shown && (
+    <>
+      {shown.glyph}
+      <span className="mbk-dock-label mbk-reset">{shown.label}</span>
+    </>
+  );
   const fit = <CanvasIcon name="fit" size={19} />;
   return (
     <div
@@ -160,13 +166,11 @@ export function CanvasDock({
               ref={tabRef}
               type="button"
             >
-              {shown.glyph}
-              {shown.label}
+              {tabContent}
             </button>
           ) : (
             <DockPicture control={shown.control} label={shown.label}>
-              {shown.glyph}
-              {shown.label}
+              {tabContent}
             </DockPicture>
           )}
         </>
