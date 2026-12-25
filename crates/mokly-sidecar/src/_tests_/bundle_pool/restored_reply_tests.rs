@@ -178,7 +178,7 @@ fn a_short_reply_keeps_the_shared_disk_recipe_graph_and_pool_metadata() {
     assert_eq!(result.plan, Some(plan));
     assert_eq!(result.epoch, 1);
     assert_eq!(result.cache, Some(CacheOutcome::Hit));
-    assert_eq!(result.compile_count, 0);
+    assert!(result.reused);
     assert_eq!(
         *events.lock().unwrap(),
         ["restore:disk:seed", "bundle", "dispose:disk:seed"]
@@ -228,7 +228,7 @@ fn an_unknown_short_reference_replaces_the_worker_without_retrying_the_failed_ca
                             }
                             Call::Bundle(_) => {
                                 requested.lock().unwrap().push("replacement-bundle".into());
-                                Ok(answer("fresh", 1))
+                                Ok(answer("fresh", false))
                             }
                             _ => panic!("unexpected replacement request"),
                         })),
@@ -266,7 +266,7 @@ fn an_unknown_short_reference_replaces_the_worker_without_retrying_the_failed_ca
     assert!(pool.lock().slots[0].is_none());
     let replacement = pool.request(call()).unwrap().into_bundle();
     assert_eq!(replacement.generation, "fresh");
-    assert_eq!(replacement.compile_count, 1);
+    assert!(!replacement.reused);
     assert_eq!(
         *events.lock().unwrap(),
         [

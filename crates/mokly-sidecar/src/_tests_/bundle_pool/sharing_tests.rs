@@ -32,7 +32,7 @@ fn worker(runtime: &'static str, entered: Sender<()>, released: Receiver<()>) ->
                     entered.send(()).unwrap();
                     released.lock().unwrap().recv().unwrap();
                 }
-                let MethodResult::Bundle(mut result) = answer("shared", u64::from(compiled)) else {
+                let MethodResult::Bundle(mut result) = answer("shared", !compiled) else {
                     panic!("expected bundle")
                 };
                 result.generation = bundle.params.evaluation.clone().unwrap();

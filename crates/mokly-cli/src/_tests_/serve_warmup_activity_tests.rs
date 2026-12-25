@@ -90,7 +90,7 @@ fn a_real_shared_warmup_call_retains_writer_activity_without_admitting_the_store
                         epoch: 0,
                         already_described: false,
                         cache: None,
-                        compile_count: 1,
+                        reused: false,
                         compiled: Arc::new(compiled()),
                         modules: Default::default(),
                         unmapped_dependency_directories: None,
