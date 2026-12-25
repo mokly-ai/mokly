@@ -150,10 +150,9 @@ export function withIndex(
  */
 export function sourceSnapshot(
   snapshot: ShellDataSnapshot,
-  received: CatalogueReadModel,
+  index: CatalogueReadModel,
   accepted: readonly HeldDetailFile[] = [],
 ): ShellDataSnapshot {
-  const index = reuseIndex(snapshot.index, received);
   const details = new Map(
     accepted.map((detail) => [detailKey(detail.request), detail] as const),
   );

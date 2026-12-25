@@ -8,6 +8,7 @@ import {
   dataSnapshot,
   initialSnapshot,
   shellStateWithCatalogue,
+  sourceSnapshot,
   withDetails,
   withIndex,
 } from "../src/shell/data_commit.js";
@@ -77,6 +78,23 @@ test("a newer index keeps only the details of its own revision", () => {
     screen(next, "product/browse/details").views[0]!.usage.status,
     "omitted",
   );
+});
+
+test("the index of another source shows its own details under an equal detail id", () => {
+  const held = initialSnapshot(indexFixture(), detailPairs());
+  assert.equal(screen(held, HOME).views[0]!.usage.status, "ready");
+  const file = holdDetail({ path: HOME }, detailFileFixture({ path: HOME }));
+  const entries = new Map(file.entries);
+  const home = entries.get(HOME)!;
+  entries.set(HOME, {
+    ...home,
+    views: home.views.map((view) => ({
+      ...view,
+      usage: { status: "pending" as const },
+    })),
+  });
+  const next = sourceSnapshot(held, indexFixture(), [{ ...file, entries }]);
+  assert.equal(screen(next, HOME).views[0]!.usage.status, "pending");
 });
 
 test("removed details stay only while their comparison stays", () => {
