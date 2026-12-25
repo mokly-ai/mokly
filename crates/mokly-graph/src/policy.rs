@@ -150,7 +150,7 @@ impl FilePolicy {
             ProtectedBy::ReservedBasename => PublicDenial::Reserved,
             ProtectedBy::ListedInput => {
                 if let Some(origin) = self.plugin_inputs.get(path) {
-                    let relative = mokly_model::routes::relative(&origin.stylesheet, path);
+                    let relative = mokly_model::routes::relative_path(&origin.stylesheet, path);
                     let relative_file = if relative.starts_with('.') {
                         relative
                     } else {

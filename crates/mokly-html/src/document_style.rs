@@ -30,7 +30,7 @@ pub(crate) fn stylesheet(route: &str) -> String {
         .map(|(family, face)| {
             format!(
                 "@font-face {{\n  font-family: \"{family}\";\n  font-style: normal;\n  font-weight: 100 900;\n  font-display: swap;\n  src: url(\"{}\") format(\"woff2\");\n}}\n\n",
-                routes::relative(&source, &namespace::viewer(face))
+                routes::relative_url(&source, &namespace::viewer(face))
             )
         })
         .collect();
