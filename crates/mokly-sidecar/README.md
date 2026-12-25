@@ -105,8 +105,8 @@ and each input that the call needs, then another worker with that epoch.
 A `bundle` or `transformViteCss` call on the head root prefers the idle head
 worker that compiled last, then older compilers, under the
 [head bundle rank](../../docs/protocol/mokly-sidecar-root-scheduling.md#head-bundle-affinity).
-A successful head bundle counts as a compile unless its `cache` field is
-`memory` or `hit`. A new process starts without a compile. Ties and other
+A successful head bundle counts as a compile unless its reply is a reuse. A
+new process starts without a compile. Ties and other
 calls without a generation keep queue order. A call can use another available
 slot while the worker that holds its generation is busy. The launch root is
 the head root.
@@ -260,14 +260,13 @@ restores the entry with `disk_seed_request` under a private `disk:` seed id
 before the request. The pool reads the store at most
 once for each call, also when the call runs again after a crash or a timeout.
 A failed restore invalidates that publication, and the result reports
-`damaged`, or `unavailable` when that removal finds the store unusable. A
-worker records the count of `esbuild` and `vite` events of each `bundle`
-request in a result field that never crosses the wire. After a successful
-`bundle` call, the pool uses that count to set the `cache` field of the
-result, which also never crosses the wire. A count of zero gives `hit` when
-the runtime key of the result equals the key of the disk seed of the
-request. Otherwise, a count of zero gives `memory`. A positive count gives
-the reason why the sidecar compiled. When the result holds the restored
+`damaged`, or `unavailable` when that removal finds the store unusable. After
+a successful `bundle` call, the pool uses the `reused` field of the reply to
+set the `cache` field of the result, which never crosses the wire. A reuse
+gives `hit` when the runtime key of the result equals the key of the disk
+seed of the request. Otherwise, a reuse gives `memory`. A compile gives the
+reason why the sidecar compiled. The operation events of a request never
+decide its `cache` field. When the result holds the restored
 stored compilation, the pool also adds the stored plan of that entry to the
 result. A `Full` call then offers the served recipe, with the plan of the
 result, to `save` when its reuse evidence is captured and durable. A
@@ -566,8 +565,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   seed, sets the `cache` outcome of its result, and offers the served recipe
   of each `Full` call to the store. The provenance keeps the loaded recipe of
   a restored stored compilation, with its runtime key and plan. A result with
-  that runtime key carries that plan. It reports `hit` when the compile event
-  count is zero. `BundleAttempt` also holds the request pins of the
+  that runtime key carries that plan. It reports `hit` when the reply says
+  `reused`. `BundleAttempt` also holds the request pins of the
   live slot generations and the restored seeds. `install_live` and `install_released`
   pin each live or released seed before they restore it in the slot.
 - [`src/bundle_store.rs`](./src/bundle_store.rs) defines `BundleStore` with
