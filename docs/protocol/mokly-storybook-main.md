@@ -1,6 +1,6 @@
 # Storybook Main Files
 
-Status: Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The Storybook stories function item (`plans/follow-ups/storybook-stories-function-not-read.md`) adds both. Mokly's tests cover only Storybook 10.6.2, the floor of the Storybook range that a failure message names, and no newer Storybook 10 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range.
+Status: Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The Storybook stories function item (`plans/follow-ups/storybook-stories-function-not-read.md`) adds both. Mokly's tests cover only Storybook 10.6.2, the floor of the Storybook range that a failure message names, and no newer Storybook 10 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range. Mokly does not find a `main.*` folder with an entry file, such as `main.js/index.js`, yet when no `main.*` file stands beside it. The main folder entry item (`plans/follow-ups/storybook-main-folder-entry.md`) selects, checks, and loads such a folder as Storybook does.
 
 This page continues the [Storybook stories contract](./mokly-storybook.md). It
 defines each read of the `main.*` file of a
@@ -40,7 +40,8 @@ only for a part with `url`, because a part without `url` needs no Storybook
 id.
 
 Mokly reads each Storybook folder at most once before discovery, also when
-several parts name it.
+several parts name it. A read before discovery takes only `stories`, so it does
+not read `framework`.
 
 On the base side, a read before discovery runs the base commit's own `main.*`
 from the [extracted base sources](./mokly-base-preparation.md#sources). It

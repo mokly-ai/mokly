@@ -1,4 +1,4 @@
-//! Confined directory inventories exclude denied and symlinked descendants.
+//! Confined directory inventories exclude pruned and symlinked descendants.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -9,23 +9,48 @@ use crate::error::{InternalError, Result};
 use crate::plan::Plan;
 
 pub(crate) fn parents(tree: &dyn SourceTree, path: &Path, repository: &Path) -> BTreeSet<PathBuf> {
-    path.ancestors().skip(1).filter(|path| path.starts_with(repository))
+    path.parent()
+        .map_or_else(BTreeSet::new, |parent| confined(tree, parent, repository))
+}
+
+/// `directory` and its ancestors that are real directories inside `bound`.
+fn confined(tree: &dyn SourceTree, directory: &Path, bound: &Path) -> BTreeSet<PathBuf> {
+    directory.ancestors().filter(|path| path.starts_with(bound))
         .filter(|path| matches!(tree.project(path), Ok(Some(node)) if node.kind == FileKind::Directory && node.identity == *path))
         .map(Path::to_owned).collect()
 }
 
-pub(crate) fn input_parents(tree: &dyn SourceTree, path: &Path, plan: &Plan) -> BTreeSet<PathBuf> {
-    let mut result = parents(tree, path, &plan.repository);
-    if let Some(root) = plan.dependency_roots.get(path) {
-        result.extend(parents(tree, path, root));
+/// What the plan asks the observer to register for one target.
+#[derive(PartialEq, Eq)]
+pub(crate) struct Request {
+    directory: PathBuf,
+    dependency_root: Option<PathBuf>,
+}
+
+impl Request {
+    /// A membership directory reports its own files, and every other target needs its parent.
+    pub(crate) fn of(path: &Path, plan: &Plan) -> Self {
+        let directory = if plan.resolution_directories.contains_key(path) {
+            path
+        } else {
+            path.parent().unwrap_or(path)
+        };
+        Self {
+            directory: directory.into(),
+            dependency_root: plan.dependency_roots.get(path).cloned(),
+        }
     }
-    result
+
+    pub(crate) fn directories(&self, tree: &dyn SourceTree, plan: &Plan) -> BTreeSet<PathBuf> {
+        let mut result = confined(tree, &self.directory, &plan.repository);
+        if let Some(root) = &self.dependency_root {
+            result.extend(confined(tree, &self.directory, root));
+        }
+        result
+    }
 }
 
 pub(crate) fn directories(tree: &dyn SourceTree, plan: &Plan) -> Result<BTreeSet<PathBuf>> {
-    let mut plan = plan.clone();
-    plan.exact.clear();
-    plan.ancestors.clear();
     let mut result = BTreeSet::new();
     let mut visited = BTreeSet::new();
     let mut pending: Vec<_> = plan.roots.iter().cloned().collect();
@@ -33,7 +58,7 @@ pub(crate) fn directories(tree: &dyn SourceTree, plan: &Plan) -> Result<BTreeSet
         result.extend(parents(tree, path, &plan.repository));
     }
     while let Some(directory) = pending.pop() {
-        if plan.denied(&directory, true) || !visited.insert(directory.clone()) {
+        if plan.pruned(&directory, true) || !visited.insert(directory.clone()) {
             continue;
         }
         result.insert(directory.clone());

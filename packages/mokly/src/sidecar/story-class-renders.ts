@@ -33,12 +33,13 @@ export class StoryClassRenders {
     if (typeof render !== "function" || this.wrapped.has(render)) return;
     const states = this.prepared;
     const wrapped = function renderWithUsage(
-      this: Instance,
+      this: Instance | undefined,
       ...args: unknown[]
     ) {
+      const original = () => Reflect.apply(render, this, args);
+      if (!this) return original();
       const saved = this.props;
       const use = states.get(this) ?? prepare(type, saved);
-      const original = () => Reflect.apply(render, this, args);
       if (!use) return original();
       states.set(this, use);
       const output = use.run(() => {

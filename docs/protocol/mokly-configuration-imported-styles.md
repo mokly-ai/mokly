@@ -46,7 +46,11 @@ take their owner part from their linking parts. A linking part of a
 configured stylesheet names it in its stylesheet rules, and a linking part of
 a declared stylesheet has a component that declares it. A linking part of a
 renderer module names it as its renderer, and a linking part of a preview file
-has the Storybook folder of that file. The setup folder of a part is the
+has the Storybook folder of that file. The location of a preview file
+is the repository path to which its symbolic links lead. A preview file in a
+selected dependency root has the location of the configured Storybook folder
+instead. When several folders link that file, the folder of the first linking
+part in configuration order gives the location. The setup folder of a part is the
 parent of its Storybook folder, or its base folder when it has no Storybook
 folder. The owner part is:
 

@@ -181,6 +181,6 @@ impl Preparation<'_> {
             .imported_by
             .entry(target)
             .or_insert_with(|| stylesheet.into());
-        Ok(routes::relative(&self.result.route, &asset_route).replace("%40", "@") + suffix)
+        Ok(routes::relative_url(&self.result.route, &asset_route).replace("%40", "@") + suffix)
     }
 }

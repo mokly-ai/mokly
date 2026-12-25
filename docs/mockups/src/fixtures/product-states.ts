@@ -136,15 +136,6 @@ export const notices = {
 } as const;
 
 /**
- * The operator's notice that the notice bar draws, which the configuration
- * answer carries as plain text.
- */
-export const operatorNotice = {
-  text: "Builds are slow today. We are working on it.",
-  close: "Close notice",
-} as const;
-
-/**
  * What a field says when the reader's own text is what was refused. The
  * registered input draws the same sentence in its invalid variant, because a
  * refusal the reader can only answer by editing belongs on the field.

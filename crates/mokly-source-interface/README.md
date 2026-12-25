@@ -118,6 +118,8 @@ counts without using the disk.
   boundary that projects, lists, reads, hashes, and streams source paths, its
   `Node`, `Child`, and `FileKind` records, and `is_native_name`, which decides
   whether the host can hold one name as a native path component.
+- [`src/names.rs`](./src/names.rs) provides `files`, the direct file names of a
+  directory by the rule of the module lookups.
 - [`src/error.rs`](./src/error.rs) defines `SourceError`, which keeps the
   operation, the path, and the IO cause, and gives a portable code through
   `SourceError::code`.
@@ -125,7 +127,8 @@ counts without using the disk.
   opened source into private storage and checks its captured digest.
 - [`src/read_evidence.rs`](./src/read_evidence.rs) defines `ReadEvidence` and
   `ReadBaseline`, which keep each observed whole-file, byte-range, and late
-  version of an input.
+  version of an input. `absent` keeps the module candidates that a lookup
+  tried and that gave no file.
 - [`src/range_evidence.rs`](./src/range_evidence.rs) provides `verify`, which
   checks all observed byte ranges of one path in one streamed pass.
 - [`src/identity_evidence.rs`](./src/identity_evidence.rs) provides `matches`,

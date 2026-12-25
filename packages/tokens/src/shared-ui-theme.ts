@@ -13,6 +13,7 @@ import type {
 import { paletteColors } from "./palettes";
 import type { DocumentPalette } from "./palettes";
 import { tokens } from "./tokens";
+import type { NoticeFill } from "./tokens";
 
 /** Every Firna color comes from the selected token surface family. */
 export function sharedUiColors(
@@ -201,6 +202,38 @@ export function quietOnMutedUiTheme(base: SharedUiTheme): SharedUiTheme {
   return createSharedUiTheme(
     { colors: { soft: mixed(ink, 5, soft), bg2: mixed(ink, 7, soft) } },
     base,
+  );
+}
+
+/** Whether a notice color has a fill of its own, as neutral and an unknown color do not. */
+function hasNoticeFill(color: string | undefined): color is NoticeFill {
+  return color !== undefined && Object.hasOwn(tokens.color.light.notice, color);
+}
+
+/**
+ * The theme of a quiet Button on the operator's notice bar. `inverse` is the
+ * theme of the scheme that the page does not have, which the neutral bar's
+ * inverted ink takes. On a colored bar the glyph takes the bar's ink, and the
+ * hover and press washes are that ink at 12% and at 18% over the fill. The
+ * focus is the browser's outline, because the library's translucent ring has
+ * less than 3:1 on the fills.
+ */
+export function noticeUiTheme(
+  inverse: SharedUiTheme,
+  color: string | undefined,
+): SharedUiTheme {
+  if (!hasNoticeFill(color)) return inverse;
+  const { fill, ink } = tokens.color.light.notice[color];
+  return createSharedUiTheme(
+    {
+      colors: {
+        ink,
+        soft: mixed(ink, 12, fill),
+        bg2: mixed(ink, 18, fill),
+      },
+      focusIndicator: "outline",
+    },
+    inverse,
   );
 }
 

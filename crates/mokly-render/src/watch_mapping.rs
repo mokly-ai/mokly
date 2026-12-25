@@ -1,0 +1,110 @@
+//! Captured logical inputs become exact physical watch paths on the selected side.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use mokly_catalogue::config::relative;
+use mokly_css::watch_inputs::WatchInputs;
+use mokly_source_interface::error::Result;
+use mokly_source_interface::tree::SourceTree;
+
+use crate::side::SideInputs;
+use crate::source_paths::INSTALLED_INPUT_PREFIX;
+use crate::watch_candidate::optional;
+
+/// The real path of a watch path, none for an absent path, or a failed projection.
+type Target = Option<Option<PathBuf>>;
+
+/// The lexical, physical, and canonical watch paths of each logical name.
+pub(crate) fn inputs<'n>(
+    logical: impl IntoIterator<Item = &'n String>,
+    root: &Path,
+    side: &SideInputs,
+    sources: &dyn SourceTree,
+) -> Result<WatchInputs> {
+    visit(logical, root, side, sources, &mut |_, _| {})
+}
+
+/// The same paths, with the real path that each one has now, or none for an absent path. A
+/// path whose projection failed has no entry.
+pub(crate) fn targeted<'n>(
+    logical: impl IntoIterator<Item = &'n String>,
+    root: &Path,
+    side: &SideInputs,
+    sources: &dyn SourceTree,
+) -> Result<(WatchInputs, BTreeMap<String, Option<PathBuf>>)> {
+    let mut targets = BTreeMap::new();
+    let inputs = visit(logical, root, side, sources, &mut |name, target| {
+        if let Some(target) = target {
+            targets.insert(name.to_owned(), target.clone());
+        }
+    })?;
+    Ok((inputs, targets))
+}
+
+fn visit<'n>(
+    logical: impl IntoIterator<Item = &'n String>,
+    root: &Path,
+    side: &SideInputs,
+    sources: &dyn SourceTree,
+    mapped: &mut dyn FnMut(&str, &Target),
+) -> Result<WatchInputs> {
+    let mut inputs = WatchInputs::default();
+    for name in logical {
+        let name = name.strip_prefix(INSTALLED_INPUT_PREFIX).unwrap_or(name);
+        if name == "node_modules/.mokly-roots" {
+            continue;
+        }
+        for candidate in side.watch_candidates(name, sources, root)? {
+            let dependency_root = match candidate.dependency_root {
+                Some(dependency_root) => canonical(sources, &dependency_root)?.1,
+                None => None,
+            };
+            let (target, canonical) = canonical(sources, &candidate.path)?;
+            for path in [Some(candidate.path), canonical].into_iter().flatten() {
+                if let Some(name) = insert(&mut inputs, root, &path, dependency_root.as_deref()) {
+                    mapped(&name, &target);
+                }
+            }
+        }
+    }
+    Ok(inputs)
+}
+
+/// The target of `path`, and its path below its nearest ancestor that resolves.
+fn canonical(sources: &dyn SourceTree, path: &Path) -> Result<(Target, Option<PathBuf>)> {
+    let target = optional(sources.project(path))?.map(|node| node.map(|node| node.identity));
+    if let Some(Some(identity)) = &target {
+        let identity = identity.clone();
+        return Ok((target, Some(identity)));
+    }
+    for ancestor in path.ancestors().skip(1) {
+        if let Some(Some(node)) = optional(sources.project(ancestor))? {
+            let below = path.strip_prefix(ancestor).unwrap_or(path);
+            return Ok((target, Some(node.identity.join(below))));
+        }
+    }
+    Ok((target, None))
+}
+
+/// Add an admitted path, and return its name.
+fn insert(
+    inputs: &mut WatchInputs,
+    root: &Path,
+    path: &Path,
+    dependency_root: Option<&Path>,
+) -> Option<String> {
+    if !path.starts_with(root)
+        && !dependency_root.is_some_and(|dependency_root| path.starts_with(dependency_root))
+    {
+        return None;
+    }
+    let name = relative(path, root);
+    inputs.files.insert(name.clone());
+    if let Some(dependency_root) = dependency_root {
+        inputs
+            .dependency_roots
+            .insert(name.clone(), dependency_root.into());
+    }
+    Some(name)
+}

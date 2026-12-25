@@ -10,7 +10,7 @@ import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
 
 import { api } from "../../api/client";
-import type { Configuration } from "../../api/types";
+import type { Configuration, OperatorNotice } from "../../api/types";
 import { closedNoticeKey } from "../../data/closed-notice";
 import { ConfigurationProvider } from "../../data/configuration-provider";
 import { SessionProvider } from "../../session/context";
@@ -87,8 +87,20 @@ async function page() {
   return view;
 }
 
-const notice = (id: string, text = "Builds are slow today.") =>
-  configuration({ notice: { id, text } });
+const notice = (
+  id: string,
+  text = "Builds are slow today.",
+  over: Partial<OperatorNotice> = {},
+) =>
+  configuration({
+    notice: { id, text, color: "neutral", dismissible: true, ...over },
+  });
+
+/** A notice from an older API, which has neither a color nor `dismissible`. */
+function olderNotice(): Configuration {
+  const older: Partial<OperatorNotice> = { id: "slow", text: "Slow." };
+  return configuration({ notice: older as OperatorNotice });
+}
 
 /** The bar as a reader finds it, or null. */
 function bar() {
@@ -179,4 +191,39 @@ test("Close hides the notice and keeps it closed in this browser until a notice 
   answer = notice("faster", "Builds are back to normal.");
   await page();
   assert.equal(bar()?.text, "Builds are back to normal.");
+});
+
+test("the bar carries the notice's color for its stylesheet, and an older notice has none", async (t) => {
+  for (const [answer, expected] of [
+    [notice("slow", "Slow.", { color: "red" }), "red"],
+    [olderNotice(), null],
+  ] as const)
+    await t.test(String(expected), async (step) => {
+      answering(step, "signed-in", answer);
+      const view = await page();
+      assert.equal(
+        document
+          .querySelector(".fo-operator-notice")
+          ?.getAttribute("data-color"),
+        expected,
+      );
+      assert.equal(bar()?.close, true);
+      view.unmount();
+    });
+});
+
+test("a notice that is not dismissible has no Close and shows where the reader closed it before", async (t) => {
+  answering(
+    t,
+    "signed-in",
+    notice("slow", "Builds are down.", { dismissible: false }),
+  );
+  localStorage.setItem(closedNoticeKey, "slow");
+  await page();
+  assert.deepEqual(bar(), {
+    role: "status",
+    text: "Builds are down.",
+    glyph: true,
+    close: false,
+  });
 });

@@ -8,7 +8,7 @@ import type { ReadStorybookParams } from "../generated/sidecar/ReadStorybookPara
 import type { StorybookEntry } from "../generated/sidecar/StorybookEntry.js";
 
 import { detail } from "./errors.js";
-import { inside, logical } from "./path-scope.js";
+import { logical } from "./path-scope.js";
 import { observeStorybookInput } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { withStorybookIo } from "./storybook-load.js";
@@ -24,19 +24,27 @@ export interface MainRequest {
   common: string;
   base: string;
   side: MainSide;
-  stories: boolean;
+  field: MainField;
 }
 
-export interface MainResult {
-  framework?: string;
-  entries?: StorybookEntry[];
-  storiesError?: string;
+export interface MainLoad {
+  /** The file that Storybook selected, also when its load failed. */
+  main?: string;
   error?: string;
   unreadableMain?: string;
   inputs: StorybookInputs;
 }
 
-export async function loadMain(
+/** The result of a load for each field of main.* that a request can name. */
+export interface MainResults {
+  stories: MainLoad & { entries?: StorybookEntry[]; storiesError?: string };
+  framework: MainLoad & { framework?: string };
+}
+
+export type MainField = keyof MainResults;
+
+/** Load main.* for one field. `file` names it until Storybook selects it. */
+export async function loadMain<Field extends MainField>(
   file: string,
   directory: string,
   manifest: string,
@@ -46,11 +54,11 @@ export async function loadMain(
     repositoryRoots,
     moduleResolution,
   }: MainSide,
-  stories: boolean,
-): Promise<MainResult> {
+  field: Field,
+): Promise<MainResults[Field]> {
   let version = "unknown";
-  const failure = (error: unknown) =>
-    `${logical(root, file)}: Storybook ${version} (tested ${testedStorybookRange}): ${detail(error)}`;
+  const failure = (error: unknown, main = file) =>
+    `${logical(root, main)}: Storybook ${version} (tested ${testedStorybookRange}): ${detail(error)}`;
   let bytes: Buffer;
   let common: string;
   try {
@@ -61,12 +69,10 @@ export async function loadMain(
     common = withStorybookIo(() =>
       createRequire(manifest).resolve("storybook/internal/common"),
     );
-    if (!inside(root, await fs.realpath(file)))
-      throw new Error("source is outside sourceRoot");
   } catch (error) {
     return { error: failure(error), inputs: new Map() };
   }
-  const result = await runMain({
+  const result = await runMain<Field>({
     common,
     base: path.join(directory, "main"),
     side: {
@@ -75,8 +81,8 @@ export async function loadMain(
       repositoryRoots,
       moduleResolution,
     },
-    stories,
-  }).catch((error: unknown): MainResult => ({
+    field,
+  }).catch((error: unknown): MainResults[Field] => ({
     error: detail(error),
     inputs: new Map(),
   }));
@@ -85,13 +91,16 @@ export async function loadMain(
     manifest,
     createHash("sha256").update(bytes).digest("hex"),
   );
-  if (result.error !== undefined) result.error = failure(result.error);
-  if (result.storiesError !== undefined)
-    result.storiesError = failure(result.storiesError);
+  if (result.error !== undefined)
+    result.error = failure(result.error, result.main);
+  if ("storiesError" in result && result.storiesError !== undefined)
+    result.storiesError = failure(result.storiesError, result.main);
   return result;
 }
 
-async function runMain(request: MainRequest): Promise<MainResult> {
+async function runMain<Field extends MainField>(
+  request: MainRequest & { field: Field },
+): Promise<MainResults[Field]> {
   // Storybook registers an async TypeScript loader. Keep that loader and the
   // config's module cache local to this read, even across edits in Serve.
   const extension = path.extname(new URL(import.meta.url).pathname);
@@ -106,7 +115,7 @@ async function runMain(request: MainRequest): Promise<MainResult> {
   worker.stdout.resume();
   worker.stderr.resume();
   try {
-    return await new Promise<MainResult>((resolve, reject) => {
+    return await new Promise<MainResults[Field]>((resolve, reject) => {
       worker.once("message", resolve);
       worker.once("error", reject);
       worker.once("exit", (code) =>

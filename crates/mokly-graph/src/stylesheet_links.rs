@@ -94,7 +94,7 @@ pub(crate) fn links<'a>(
         let href = if external(&path) {
             path
         } else if let Some(css) = registered.local.get(&path) {
-            routes::relative(route, css)
+            routes::relative_url(route, css)
         } else {
             continue;
         };

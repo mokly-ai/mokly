@@ -147,6 +147,8 @@ fn build_folders(
             css_context: String::new(),
             resolution_files: BTreeSet::new(),
             resolution_directories: BTreeMap::new(),
+            resolution_roots: BTreeMap::new(),
+            resolution_targets: BTreeMap::new(),
             imported_assets: BTreeSet::new(),
             folder_graphs: [].into(),
             plugin_sources: Vec::new(),

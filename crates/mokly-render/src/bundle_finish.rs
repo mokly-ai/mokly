@@ -7,6 +7,7 @@ use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_sidecar::definitions::Definitions;
 
 use crate::bundle::BundleState;
+use crate::bundle_watch;
 use crate::error::Result;
 use crate::leases::{ContextLease, PreparedLease};
 use crate::runtime::Runtime;
@@ -23,6 +24,7 @@ pub(crate) fn finish(
     if let Some(env) = &runtime.vite_base_env {
         env.record(&bundle.stamp.vite_env);
     }
+    let watch = bundle_watch::inputs(runtime, &side, &bundle)?;
     let lease = Arc::new(PreparedLease {
         bundle: bundle.clone(),
         side,
@@ -54,42 +56,10 @@ pub(crate) fn finish(
             runtime_packages: bundle.render.runtime_packages.clone(),
             unattributed: BTreeSet::new(),
             story_registrations: Default::default(),
-            resolution_files: bundle
-                .stamp
-                .files
-                .keys()
-                .chain(bundle.stamp.storybook_setups.keys())
-                .filter_map(|path| {
-                    path.strip_prefix(&bundle.repository)
-                        .ok()
-                        .map(|path| path.to_string_lossy().replace('\\', "/"))
-                })
-                .chain(
-                    bundle
-                        .stamp
-                        .vite_env
-                        .iter()
-                        .filter(|input| input.render)
-                        .map(|input| input.name.clone()),
-                )
-                .collect(),
-            resolution_directories: bundle
-                .stamp
-                .memberships
-                .iter()
-                .filter_map(|(path, names)| {
-                    path.strip_prefix(&bundle.repository).ok().map(|path| {
-                        (
-                            path.to_string_lossy().replace('\\', "/"),
-                            names
-                                .iter()
-                                .flatten()
-                                .map(|name| name.to_string_lossy().into_owned())
-                                .collect(),
-                        )
-                    })
-                })
-                .collect(),
+            resolution_files: watch.files,
+            resolution_directories: watch.directories,
+            resolution_roots: watch.roots,
+            resolution_targets: watch.targets,
             lease: Some(lease),
         },
         bundle.definitions.clone(),

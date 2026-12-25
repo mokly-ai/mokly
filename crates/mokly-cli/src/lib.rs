@@ -2,6 +2,7 @@
 
 #![warn(unreachable_pub)]
 
+mod base_failures;
 pub mod build;
 pub mod build_output;
 pub mod cancellation;
@@ -18,6 +19,7 @@ pub mod embedded_skills;
 pub mod error_blocks;
 pub mod errors;
 pub mod grammar;
+mod html_errors;
 mod login_options;
 pub mod login_output;
 pub mod options;
@@ -54,6 +56,7 @@ pub mod pre_installation;
 pub mod static_errors;
 
 mod tag_prefixes;
+mod unprinted;
 
 pub mod static_admission;
 

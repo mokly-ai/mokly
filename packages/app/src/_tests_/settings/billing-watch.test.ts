@@ -6,7 +6,10 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 
 import type { Billing } from "../../api/types";
-import { useFocusReads } from "../../settings/panes/billing-watch";
+import {
+  readUntilTeam,
+  useFocusReads,
+} from "../../settings/panes/billing-watch";
 import { emptyAgentPool } from "../agent-pool-fixture";
 import { shellPage, withWindowAsync } from "../page-window";
 
@@ -34,10 +37,14 @@ async function settle() {
 /**
  * The Billing pane's focus reads, rendered by React DOM in this Node process
  * in the desktop app's window, with a fake clock. Each read answers the next
- * plan of `plans`, or rejects when that plan is `"fail"`. The log records each
- * read, each accepted plan and each reload, in order.
+ * plan of `plans`, rejects when that plan is `"fail"`, or answers only at
+ * `answerStalled` when it is `"stall"`. The log records each read, each accepted
+ * plan and each reload, in order.
  */
-function pane(t: TestContext, plans: readonly (Billing["plan"] | "fail")[]) {
+function pane(
+  t: TestContext,
+  plans: readonly (Billing["plan"] | "fail" | "stall")[],
+) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
   const log: string[] = [];
   const focus = new Set<() => void>();
@@ -59,10 +66,12 @@ function pane(t: TestContext, plans: readonly (Billing["plan"] | "fail")[]) {
     firstChild: null,
   });
   let reads = 0;
+  const stalled = Promise.withResolvers<Billing>();
   const readPlan = () => {
     const plan = plans[Math.min(reads, plans.length - 1)];
     reads += 1;
     log.push("read");
+    if (plan === "stall") return stalled.promise;
     return plan === "fail"
       ? Promise.reject(new Error("unavailable"))
       : Promise.resolve(read(plan));
@@ -86,6 +95,7 @@ function pane(t: TestContext, plans: readonly (Billing["plan"] | "fail")[]) {
     opened: () => watchCheckout(),
     focus: () => [...focus].forEach((listener) => listener()),
     reads: () => reads,
+    answerStalled: (plan: Billing["plan"]) => stalled.resolve(read(plan)),
   };
 }
 
@@ -152,6 +162,107 @@ test("the wait after Checkout ends after thirty seconds of Free", async (t) => {
     subject.focus();
     await settle();
     assert.equal(subject.log.at(-1), "reload");
+    subject.unmount();
+  });
+});
+
+test("the wait after Checkout ends after thirty seconds while a read is pending", async (t) => {
+  const subject = pane(t, ["free", "stall"]);
+  await withWindowAsync(subject.page, async () => {
+    subject.mount();
+    subject.opened();
+    subject.focus();
+    await settle();
+    t.mock.timers.tick(2_000);
+    await settle();
+    t.mock.timers.tick(27_999);
+    await settle();
+    subject.focus();
+    await settle();
+    assert.deepEqual(subject.log, ["read", "accept free", "read"]);
+
+    t.mock.timers.tick(1);
+    await settle();
+    subject.focus();
+    await settle();
+    subject.answerStalled("team");
+    await settle();
+    assert.deepEqual(subject.log, ["read", "accept free", "read", "reload"]);
+    subject.unmount();
+  });
+});
+
+for (const { name, readMs, writtenAt, lastReads, answer } of [
+  {
+    name: "a pending read ends the wait at its limit",
+    readMs: 40_000,
+    writtenAt: Infinity,
+    lastReads: [0],
+    answer: false,
+  },
+  {
+    name: "a final read after a pause finds Team",
+    readMs: 700,
+    writtenAt: 28_000,
+    lastReads: [27_000, 29_000],
+    answer: true,
+  },
+  {
+    name: "a final read right after an earlier read finds Team",
+    readMs: 600,
+    writtenAt: 29_000,
+    lastReads: [28_600, 29_200],
+    answer: true,
+  },
+  {
+    name: "a final read that answers Free ends the wait",
+    readMs: 700,
+    writtenAt: Infinity,
+    lastReads: [27_000, 29_000],
+    answer: false,
+  },
+]) {
+  test(name, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+    const starts: number[] = [];
+    const answers: (boolean | undefined)[] = [];
+    // Each read answers the plan of the time it started.
+    void readUntilTeam(
+      () => {
+        const start = Date.now();
+        starts.push(start);
+        return new Promise((done) =>
+          setTimeout(
+            () => done(read(start < writtenAt ? "free" : "team")),
+            readMs,
+          ),
+        );
+      },
+      () => undefined,
+      () => true,
+    ).then((value) => void answers.push(value));
+    for (let passed = 0; passed < 30_000; passed += 100) {
+      t.mock.timers.tick(100);
+      await settle();
+    }
+    assert.deepEqual(starts.slice(-2), lastReads);
+    assert.deepEqual(answers, [answer]);
+  });
+}
+
+test("a pause that runs past the thirty seconds starts no read", async (t) => {
+  const subject = pane(t, ["free"]);
+  await withWindowAsync(subject.page, async () => {
+    subject.mount();
+    subject.opened();
+    subject.focus();
+    await settle();
+    t.mock.timers.tick(30_001);
+    await settle();
+    assert.deepEqual(subject.log, ["read", "accept free"]);
+    subject.focus();
+    await settle();
+    assert.deepEqual(subject.log, ["read", "accept free", "reload"]);
     subject.unmount();
   });
 });

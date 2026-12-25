@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Debug;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use mokly_model::fixed::Fixed;
@@ -30,6 +31,12 @@ pub struct JavaScriptGeneration {
     pub resolution_files: BTreeSet<String>,
     /// Consumed-module directories whose file membership can change resolution.
     pub resolution_directories: BTreeMap<String, BTreeSet<String>>,
+    /// The dependency folder that admits each resolution file or directory of a dependency.
+    /// Empty when the two fields above keep logical names, outside Serve.
+    pub resolution_roots: BTreeMap<String, PathBuf>,
+    /// The real path that each resolution file and directory had when Serve mapped it, or none
+    /// for an absent one. A path whose projection failed has no entry. Empty outside Serve.
+    pub resolution_targets: BTreeMap<String, Option<PathBuf>>,
     /// Exact consumed-byte digests; a missing digest remains explicit for static validation.
     pub module_digests: BTreeMap<String, Option<String>>,
     /// Logical module paths that used the asset-default loader.

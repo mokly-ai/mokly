@@ -9,16 +9,39 @@ const confirmWindowMs = 30_000;
 /** How often it asks again while it waits. */
 const confirmIntervalMs = 2_000;
 
+/** The last part of the wait, in which the final read starts and can answer. */
+const finalReadMs = 1_000;
+
 function pause(ms: number): Promise<void> {
   return new Promise((done) => setTimeout(done, ms));
+}
+
+/** What a pending read answers when the wait ends first. */
+const ended = Symbol("ended");
+
+/**
+ * Answer as `pending` does, or `ended` when `deadline` comes first. A later
+ * answer or failure of `pending` is dropped.
+ */
+function before(
+  deadline: number,
+  pending: Promise<Billing>,
+): Promise<Billing | typeof ended> {
+  return new Promise((resolve, reject) => {
+    const limit = setTimeout(() => resolve(ended), deadline - Date.now());
+    void pending.then(resolve, reject).finally(() => clearTimeout(limit));
+  });
 }
 
 /**
  * Read billing until a read reports Team or the bounded wait for Stripe's
  * webhook ends. Only the webhook writes the plan, so a reader who comes back
- * from Checkout can be ahead of it. `accept` takes every read. Answers `true`
- * once a read reports Team, `false` when the wait ends first, and `undefined`
- * as soon as `live` answers `false`. A failed read rejects.
+ * from Checkout can be ahead of it. The final read starts in the last second of
+ * the wait. The wait ends at its limit also while a read is pending, and that
+ * read's late answer or failure is dropped. `accept` takes every other read.
+ * Answers `true` once a read reports Team, `false` when the wait ends first,
+ * and `undefined` when `live` answers `false` after a read or a pause. A
+ * failed read rejects.
  */
 export async function readUntilTeam(
   read: () => Promise<Billing>,
@@ -26,14 +49,22 @@ export async function readUntilTeam(
   live: () => boolean,
 ): Promise<boolean | undefined> {
   const deadline = Date.now() + confirmWindowMs;
+  const finalFrom = deadline - finalReadMs;
   for (;;) {
-    const value = await read();
+    const started = Date.now();
+    const value = await before(deadline, read());
     if (!live()) return undefined;
+    if (value === ended) return false;
     accept(value);
     if (value.plan === "team") return true;
-    if (Date.now() >= deadline) return false;
-    await pause(confirmIntervalMs);
-    if (!live()) return undefined;
+    if (started >= finalFrom) return false;
+    const beforeFinal = finalFrom - Date.now();
+    if (beforeFinal > 0) {
+      await pause(Math.min(confirmIntervalMs, beforeFinal));
+      if (!live()) return undefined;
+    }
+    // A pause can run past the limit, for example while the computer sleeps.
+    if (Date.now() > deadline) return false;
   }
 }
 

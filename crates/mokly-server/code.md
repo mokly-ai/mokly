@@ -17,9 +17,13 @@ The [crate README](./README.md) describes the public entry points and usage.
   on the ordinary path. `GraphDocuments::with_host_origin` gives a backend the
   host origin, which turns on the frame probe in its documents and previews
   and the probe check in `Renders::settle`.
-- [`src/backend_render.rs`](./src/backend_render.rs) defines `RenderSlot` and
-  `Renders::settle`, the render gate and the only writer of the record of each
-  route, and its doc comments hold the settlement rules.
+  `GraphDocuments::with_replaced` shares the render record of each view whose
+  usage a hosted rebuild reuses.
+- [`src/backend_render.rs`](./src/backend_render.rs) defines
+  `Renders::settle`, the only writer of the record of each route, and its doc
+  comments hold the settlement rules.
+  [`src/render_record.rs`](./src/render_record.rs) defines `RenderSlot` and
+  `RenderRecord`, which holds the render gate and the settled usage.
 - [`src/build_state.rs`](./src/build_state.rs) defines `build_state::capture`,
   which reads the record of `dyn Rebuilds`, the current publication, and the
   record again, and reads again while the two records differ. Each rebuild
@@ -53,7 +57,9 @@ The [crate README](./README.md) describes the public entry points and usage.
   can hash bytes while it writes a temporary copy.
 - [`src/validator.rs`](./src/validator.rs) computes the strong SHA-256 `ETag`
   of a resource, and `validator::deliver` answers a matching `If-None-Match`
-  with 304. A `*` or the weak form of the tag also matches.
+  with 304. A `*` or the weak form of the tag also matches. The 304 names the
+  media type of the resource in the `UnchangedMediaType` response extension,
+  which `HostHeaders` reads for the framing policy.
 - [`src/asset_streams.rs`](./src/asset_streams.rs) defines `AssetStreams`,
   `TemporaryAssets`, `AssetRequest`, `AssetResult`, and `SharedAsset`, the
   captured asset. Generated responses can share its verified `AssetVersion`

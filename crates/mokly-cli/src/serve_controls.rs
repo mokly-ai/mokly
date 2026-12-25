@@ -3,6 +3,8 @@
 use std::env;
 use std::ffi::OsStr;
 use std::io::{self, IsTerminal};
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::thread;
@@ -37,6 +39,7 @@ pub(super) fn open(url: &str, style: &Style, redactor: &Redactor, terminal: &dyn
 }
 
 /// Prepare the browser opener from the first absolute entry of the inherited PATH.
+/// On Unix, its own process group keeps the terminal's signals away from the browser.
 pub(super) fn browser_command(url: &str) -> io::Result<Command> {
     let path = env::var_os("PATH").unwrap_or_default();
     #[cfg(target_os = "macos")]
@@ -54,6 +57,8 @@ pub(super) fn browser_command(url: &str) -> io::Result<Command> {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    #[cfg(unix)]
+    command.process_group(0);
     #[cfg(target_os = "linux")]
     huge_pages::keep_host_setting(&mut command);
     Ok(command)

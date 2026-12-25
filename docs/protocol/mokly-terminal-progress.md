@@ -1,6 +1,6 @@
 # CLI Progress
 
-Status: `build` and `publish` with Changes do not print the four phases and the lines after a base failure that this page gives yet. They run the base preparation and the view pass under `Comparing with <base>`, and the view pass shows no count. The view pass progress and timings item (`plans/follow-ups/view-pass-progress-and-timings.md`) prints the phases, the count, and those lines.
+Status: `build` and `publish` with Changes do not print the four phases and the lines after a base failure that this page gives yet. They run the base preparation and the view pass under `Comparing with <base>`, and the view pass shows no count. The view pass progress and timings item (`plans/follow-ups/view-pass-progress-and-timings.md`) prints the phases, the count, and those lines. In redraw mode, the CLI reads the terminal width only once, when the command starts. So a line can wrap and leave a row behind after the terminal gets narrower. The progress row item (`plans/follow-ups/progress-rows-assume-width-and-console-mode.md`) reads the width before each write.
 
 This contract defines the progress that `build` and `publish` report while
 they run: the phases, the counts, the plain progress lines, and the redraw
@@ -165,7 +165,10 @@ other stdout line with a newline. So a reader that applies carriage returns
 shows one line for each phase. A count line then prints at most once every 3
 seconds, only when its count changed, and the first one 3 seconds after its
 pass starts. Before it writes a line to stderr, the CLI ends an open redraw line
-with a newline, so that the stderr line shows below it.
+with a newline, so that the stderr line shows below it. When stdout is a
+terminal, the text that replaces an open redraw line begins with `\x1b[2K`
+(ANSI erase-line), so a shorter line replaces every character of a longer one,
+and each line that ends with a carriage return is cut to the terminal width.
 
 Decision: plain output redraws only with the variable. Rejected: redraws by
 default, because scripts read plain stdout line by line.

@@ -14481,7 +14481,9 @@
         "description": "A short notice of the operator to every signed-in person.",
         "required": [
           "id",
-          "text"
+          "text",
+          "color",
+          "dismissible"
         ],
         "properties": {
           "id": {
@@ -14493,9 +14495,28 @@
             "description": "Plain text, never HTML.",
             "maxLength": 280,
             "minLength": 1
+          },
+          "color": {
+            "$ref": "#/components/schemas/OperatorNoticeColor",
+            "description": "The color of the bar. Neutral is the inverted ink of the reader's scheme."
+          },
+          "dismissible": {
+            "type": "boolean",
+            "description": "Whether a reader can close the notice."
           }
         },
         "additionalProperties": false
+      },
+      "OperatorNoticeColor": {
+        "type": "string",
+        "description": "The color of the operator's notice.",
+        "enum": [
+          "neutral",
+          "blue",
+          "green",
+          "amber",
+          "red"
+        ]
       },
       "OverageUnavailable": {
         "type": "string",

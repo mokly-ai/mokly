@@ -6,7 +6,6 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_catalogue::error::CatalogueError;
 use mokly_graph::error::GraphError;
 use mokly_model::axes::EntryKind;
-use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
@@ -19,7 +18,7 @@ use crate::pre_installation;
 use crate::publication::failure::{BuildFailure, Category};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::tag_prefixes::without_leading_tag;
-use crate::{recovery_output, render_errors, static_errors};
+use crate::{base_failures, recovery_output, render_errors, static_errors};
 
 /// Format a warning with one exact subject and no change to its diagnostic payload.
 pub fn warnings(style: &Style, warnings: &[Warning], redactor: &Redactor) -> SafeText {
@@ -117,12 +116,10 @@ pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) 
             base_ref, source, ..
         } => {
             if matches!(source.as_ref(), mokly_compare::error::Error::Git { .. }) {
-                return vec![style.block(Code::GitFailed, git_failed(base_ref), redactor)];
+                let message = base_failures::comparison_git(base_ref, source);
+                return vec![style.block(Code::GitFailed, message, redactor)];
             }
-            let prefix = Message::new()
-                .fixed(fixed!("comparison against base ref \""))
-                .escaped_input(base_ref, Escape::Debug)
-                .fixed(fixed!("\" failed: "));
+            let prefix = base_failures::comparison(base_ref);
             ErrorBlock {
                 code: changes_diagnostics::failure_code(source),
                 text: changes_diagnostics::failure(style, source, prefix, redactor),
@@ -155,23 +152,18 @@ pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) 
                 }
             };
             let primary = if cancelled {
-                Message::from(BUILD_CANCELLED)
+                recovery_output::cancelled(primary)
             } else {
                 recovery_output::cause(primary)
             };
-            let message = primary
-                .fixed(fixed!("\nRender shutdown failed: "))
-                .append(recovery_output::cause(shutdown));
+            let message = recovery_output::shutdown_failed(primary, shutdown);
             style.block(code, message, redactor)
         }
-        BuildError::Cleanup {
-            primary, cleanup, ..
-        } => {
-            let message = recovery_output::cause(primary)
-                .fixed(fixed!("\nRecovery failed: "))
-                .append(static_errors::detail(cleanup, LineFeeds::Keep));
-            style.block(Code::ExportInvalid, message, redactor)
-        }
+        BuildError::Cleanup { .. } => style.block(
+            Code::ExportInvalid,
+            recovery_output::cause(failure),
+            redactor,
+        ),
         BuildError::Viewer => style.block(
             Code::ViewerUnavailable,
             fixed!("Build or reinstall the matching @mokly/viewer package and retry."),
@@ -182,7 +174,9 @@ pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) 
             static_errors::detail(source, LineFeeds::Keep),
             redactor,
         ),
-        BuildError::Git { base, .. } => style.block(Code::GitFailed, git_failed(base), redactor),
+        BuildError::Git { base, source } => {
+            style.block(Code::GitFailed, base_failures::git(base, source), redactor)
+        }
         BuildError::Rendering { source, .. } => return render_blocks(style, source, redactor),
         BuildError::Strict { warnings: records } => {
             let count = strict_count(records);
@@ -236,14 +230,6 @@ pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) 
     vec![block]
 }
 
-/// The Git failure of a base ref, with the ref as input.
-fn git_failed(base: &str) -> Message {
-    Message::new()
-        .fixed(fixed!("Git information could not be read for "))
-        .input(base)
-        .fixed(fixed!(". Check the repository and configured base."))
-}
-
 /// Report borrowed graph failures without repeating per-request build warnings.
 pub fn render_diagnostics(style: &Style, error: &GraphError, redactor: &Redactor) -> SafeText {
     error_blocks::text(render_blocks(style, error, redactor))
@@ -276,3 +262,15 @@ mod catalogue_failure_tests;
 #[cfg(test)]
 #[path = "_tests_/render_failure_tests.rs"]
 mod render_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/combined_block_tests.rs"]
+mod combined_block_tests;
+
+#[cfg(test)]
+#[path = "_tests_/comparison_secret_tests.rs"]
+mod comparison_secret_tests;
+
+#[cfg(test)]
+#[path = "_tests_/comparison_words_tests.rs"]
+mod comparison_words_tests;

@@ -5,10 +5,9 @@ use std::mem;
 
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
-use mokly_model::message_text::{MessagePart, MessageText};
+use mokly_model::message_text::MessageText;
 
 use super::message::{Message, Part};
-use super::message_text::left_out;
 
 /// The text of one failure, in order, as the cause chain prints it: the lines
 /// that print, the text that the chain cuts, and the lines that print beside
@@ -133,14 +132,8 @@ impl Message {
     /// Add what stands between two lines of the text: the cut text, then all
     /// that prints in its place.
     fn break_between(self, between: Between) -> Self {
-        let message = between
-            .cut
-            .parts()
-            .iter()
-            .fold(self, |message, part| match part {
-                MessagePart::Input(text) => message.part(Part::Cut(text.clone())),
-                part => message.left_out(left_out(part)),
-            })
+        let message = self
+            .cut_text(&between.cut)
             .part(Part::BreakStart(fixed!("\n")))
             .asides(between.asides);
         match between.heading {
@@ -167,13 +160,6 @@ impl Message {
                 };
                 message.append(line)
             })
-    }
-
-    /// Add each part of a text as text that does not print.
-    fn left_out_text(self, text: &MessageText) -> Self {
-        text.parts()
-            .iter()
-            .fold(self, |message, part| message.left_out(left_out(part)))
     }
 }
 

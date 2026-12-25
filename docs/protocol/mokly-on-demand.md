@@ -111,8 +111,9 @@ memory of head and base renders would then add up.
 
 Sidecar admission preserves foreground priority for each whole HTTP render.
 Queued base calls wait until those requests finish their sidecar work. While
-those of a base capture or its early renders wait, they hold no render worker
-that foreground renders use. The queued calls of started background views go
+they wait, they hold no render worker that foreground renders use. This rule
+covers a base capture, its early renders, and each later read of a base view
+that the capture does not hold. The queued calls of started background views go
 after the other queued head calls, such as the calls of HTTP renders. The
 later calls of a view in the
 [completion stage](./mokly-on-demand-background.md#batch-and-completion) are
@@ -139,10 +140,12 @@ foreground render. A wait for the end of each HTTP request was rejected,
 because that request can share the render of the view, and neither would then
 finish.
 
-Decision: a base capture and its early renders wait for admission without a
-shared render worker. Rejected: a claim before each base job, because a claim
-covers one call, not a whole job. Rejected: a separate pool for foreground
-renders, because it changes how a foreground request waits for a busy worker.
+Decision: base work waits for admission without a shared render worker.
+Otherwise the base call waits for the foreground request, and that request
+waits for the worker, so neither finishes. Rejected: a claim before each base
+job, because a claim covers one call, not a whole job. Rejected: a separate
+pool for foreground renders, because it changes how a foreground request waits
+for a busy worker.
 
 Decision: a batch view can wait behind the later calls of the completion
 stage. A batch place for each later call was rejected, because waiting batch

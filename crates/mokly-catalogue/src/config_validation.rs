@@ -253,5 +253,9 @@ fn setting(pointer: &str) -> MessageText {
 mod config_tests;
 
 #[cfg(test)]
+#[path = "_tests_/config_alias_tests.rs"]
+mod config_alias_tests;
+
+#[cfg(test)]
 #[path = "_tests_/config_storybook_url_tests.rs"]
 mod config_storybook_url_tests;
