@@ -6,11 +6,12 @@ use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_graph::cache::Artifact;
 use mokly_graph::closure::Closure;
+use mokly_graph::resource_reach::ReachedResource;
 use mokly_html::composition::Composed;
 use mokly_html::parse;
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry, VisualEntry};
-use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::evidence::EvidenceOwner;
 use mokly_model::usage::CatalogueUsage;
 use serde_json::json;
 
@@ -52,9 +53,10 @@ pub(super) fn artifact(index: usize) -> Arc<Artifact> {
 
 pub(super) fn closure(index: usize) -> Closure {
     Closure {
-        evidence: vec![ResourceEvidence {
+        evidence: vec![ReachedResource {
             path: format!("static/{index}.png"),
             owner: EvidenceOwner::Entry,
+            ignores: [].into(),
         }],
         ..Default::default()
     }

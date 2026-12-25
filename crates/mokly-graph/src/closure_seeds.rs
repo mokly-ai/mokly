@@ -46,7 +46,8 @@ pub(crate) fn queue(
                 ResourceReference {
                     url: seed.clone(),
                     owner: EvidenceOwner::Entry,
-                    ignored: false,
+                    speculative: false,
+                    ignores: BTreeSet::new(),
                     instance_key: None,
                 },
             )
