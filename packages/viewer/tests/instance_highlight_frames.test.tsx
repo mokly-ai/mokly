@@ -1,12 +1,15 @@
 /**
- * The masks of an instance highlight on several frames: the frames of one
- * measurement cycle answer apart, and each draws its new boxes at its answer.
+ * The masks and errors of an instance highlight on several frames: the frames
+ * of one measurement cycle answer apart, each draws its new boxes at its
+ * answer, and the cycle reports one error however many of its frames fail.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { act } from "@testing-library/react";
+
+import { FrameError } from "@mokly/frame/internal";
 
 import {
   elementHost,
@@ -69,4 +72,65 @@ test("each frame of an instance highlight draws its new boxes when it answers, a
     },
   );
   assert.deepEqual(host.errors, []);
+});
+
+test("an instance highlight reports a cycle that failed on both frames once, also while a frame measures the next cycle", async (t) => {
+  let failing = false;
+  let mobileAnswer = Promise.resolve();
+  const mount = (viewport: "desktop" | "mobile") => {
+    const mounted = hostMount();
+    mounted.listInstanceBoundaries = async () => {
+      if (viewport === "mobile") await mobileAnswer;
+      if (failing) throw new FrameError("limit");
+      const ranges = [{ id: "r-0", boxes: [visibleBox] }];
+      return [{ key: host.instance.key, ranges }];
+    };
+    return mounted;
+  };
+  const host = await elementHost(t, {
+    mounted: mount("desktop"),
+    mobileMounted: mount("mobile"),
+    viewport: "both",
+  });
+  const seen = () => ({
+    errors: host.errors.map(({ code }) => code),
+    outlines: outlines(host.rendered.container),
+  });
+  const resize = async () => {
+    act(() => void window.dispatchEvent(new Event("resize")));
+    await settle();
+    return seen();
+  };
+  await act(() =>
+    host
+      .handle()
+      .highlightInstances([
+        host.instance,
+        { ...host.instance, viewport: "mobile" },
+      ]),
+  );
+  await settle();
+  failing = true;
+  const failed = await resize();
+  // The desktop frame recovers and draws while the mobile frame still measures.
+  failing = false;
+  const answer = deferred<void>();
+  mobileAnswer = answer.promise;
+  const held = await resize();
+  answer.resolve();
+  await settle();
+  const answered = seen();
+  // Clear before asserting: a highlight still shown at teardown can stop the failure report.
+  await act(() => host.handle().highlightInstances([]));
+  assert.deepEqual(
+    { failed, held, answered },
+    {
+      failed: { errors: ["frame"], outlines: {} },
+      held: { errors: ["frame"], outlines: { desktop: ["20"] } },
+      answered: {
+        errors: ["frame"],
+        outlines: { desktop: ["20"], mobile: ["20"] },
+      },
+    },
+  );
 });
