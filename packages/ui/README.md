@@ -655,7 +655,8 @@ layout's dock, a group named `Canvas controls` with Catalogue, the right
 panel's current tab, and Fit, each from its callback, and gives Catalogue and
 the tab to the host's refs. The tab is Browse with an open eye, Inspect, or
 Changes, or a host's own tab, which the dock names by the host's `icon` and
-`label`. `EntryBar` draws the compact layout's entry bar: the title tag, the
+`label`; a label that is too long for the dock ends in an ellipsis.
+`EntryBar` draws the compact layout's entry bar: the title tag, the
 `Component` kind tag, the status slot, the host's `slot` in the `statusEnd`
 container of `HostSlot`, which it gives to `slotRef` and draws only for
 content, an optional `quietLabel`, such as
@@ -959,8 +960,10 @@ under a transparent native control, which shows the glow with `:has()` and
 adds its own forced-colours outline. The baseline rule leaves a search input
 to its field, so the catalogue's search field draws its input's glow the same
 way. A focus rule sets only the shadow, so the baseline keeps the
-forced-colours outline. `palette.test.ts` holds the glow at 3:1 on each
-surface in both appearances.
+forced-colours outline. That outline stands outside the control, so a control
+in a container that clips also sets `outline-offset: -2px` in forced colours,
+as a tab of the right panel's strip does. `palette.test.ts` holds the glow at
+3:1 on each surface in both appearances.
 
 Shell widths use `px` or `em`, not `rem`, unless a protocol contract requires
 `rem`. A `rem` length follows the root font size of the page. A host page that

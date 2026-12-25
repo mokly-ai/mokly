@@ -4,7 +4,8 @@
  * Catalogue opens the catalogue sheet. The right panel's current tab, which
  * names what a tap on a frame does, opens the panel sheet: Browse with an
  * open eye, Inspect with a pointer, Changes with a split frame, or a host's
- * own tab, which the dock names by the host's glyph and label. Fit refits the
+ * own tab, which the dock names by the host's glyph and label. A host's label
+ * that is too long for the dock ends in an ellipsis. Fit refits the
  * shown frame. The Keyboard shortcuts button ends the dock on a device whose
  * primary pointer is fine. The dock shows below the layout breakpoint only,
  * where it takes the zoom pill's place. In a static depiction that runs no script,
@@ -127,6 +128,12 @@ export function CanvasDock({
       Catalogue
     </>
   );
+  const tabContent = shown && (
+    <>
+      {shown.glyph}
+      <span className="mbk-dock-label mbk-reset">{shown.label}</span>
+    </>
+  );
   const fit = <CanvasIcon name="fit" size={19} />;
   return (
     <div
@@ -161,13 +168,11 @@ export function CanvasDock({
               ref={tabRef}
               type="button"
             >
-              {shown.glyph}
-              {shown.label}
+              {tabContent}
             </button>
           ) : (
             <DockPicture control={shown.control} label={shown.label}>
-              {shown.glyph}
-              {shown.label}
+              {tabContent}
             </DockPicture>
           )}
         </>
