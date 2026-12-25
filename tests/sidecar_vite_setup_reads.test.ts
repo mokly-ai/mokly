@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { once } from "node:events";
 import fs from "node:fs/promises";
-import { createServer } from "node:http";
-import type { ServerResponse } from "node:http";
 import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
@@ -12,46 +9,7 @@ import { testViteVersions } from "./fixtures/vite/support.js";
 import type { ViteTestPackage } from "./fixtures/vite/support.js";
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import type { ReviewFixture } from "./fixtures/vite_review.js";
-
-async function setupGate(context: TestContext) {
-  const server = createServer();
-  const arrival = new Promise<ServerResponse>((resolve) =>
-    server.once("request", (_request, response) => resolve(response)),
-  );
-  context.after(() => {
-    server.close();
-    server.closeAllConnections();
-  });
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const address = server.address();
-  assert.ok(address && typeof address !== "string");
-  return {
-    arrival,
-    wait: `await fetch('http://127.0.0.1:${address.port}/')`,
-  };
-}
-
-async function rejectSetupEdit(
-  fixture: ReviewFixture,
-  gate: Awaited<ReturnType<typeof setupGate>>,
-  file: string,
-  edit: () => Promise<void>,
-) {
-  const bundle = fixture.compile();
-  const response = await Promise.race([gate.arrival, bundle]);
-  assert.ok("end" in response, "setup must reach the gate before it completes");
-  try {
-    await edit();
-  } finally {
-    response.end();
-  }
-  await assert.rejects(bundle, (error: Error) => {
-    assert.ok(error.message.includes(file), error.message);
-    assert.match(error.message, /changed during compilation/);
-    return true;
-  });
-}
+import { rejectSetupEdit, setupGate } from "./fixtures/vite_setup_gate.js";
 
 test("Vite rejects a head dotenv edit after Vite reads it", async (context) => {
   const fixture = await reviewFixture(context);
@@ -139,6 +97,9 @@ for (const [file, edited] of [
   ["vite.config.mjs", "export default {};"],
   ["copy.json", '{"copy":"after"}'],
   ["vite.config.js", "export default {};"],
+  ["computed.mjs", 'export default "after";'],
+  ["package.json", '{"type":"module","imports":{"#copy":"./copy.json"}}'],
+  ["tsconfig.json", '{"compilerOptions":{"paths":{"copy":["./copy.ts"]}}}'],
 ] as const) {
   test(`Vite rejects a change to ${file} during config setup`, async (context) => {
     const fixture = await reviewFixture(context);
@@ -148,6 +109,8 @@ for (const [file, edited] of [
     await fixture.write(
       "vite.config.mjs",
       `import data from './copy.json';
+const computed = './computed.mjs';
+try { await import(computed); } catch {}
 export default async () => {
   ${gate.wait};
   return { define: { __COPY__: JSON.stringify(data.copy) } };

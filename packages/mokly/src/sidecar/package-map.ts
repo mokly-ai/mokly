@@ -94,7 +94,8 @@ export function* packageMapTargets(
     throw new Error("unsupported package exports");
 }
 
-function selectedKey(
+/** The key of an `exports` or `imports` map that a request selects. */
+export function selectedKey(
   entries: Array<[string, unknown]>,
   requested: string,
 ): string | undefined {
