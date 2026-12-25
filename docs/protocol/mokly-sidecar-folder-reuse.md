@@ -1,5 +1,7 @@
 # Package Folder Reuse
 
+Status: When a package target names an exact file and esbuild selected the TypeScript file beside that name, a new folder with the exact name does not end the reuse yet. The exact target item (`plans/follow-ups/exact-remap-target-misses-new-folder.md`) ends it.
+
 These rules extend the
 [reuse rules](./mokly-sidecar-recipes.md#reuse-and-identity) of compiled
 recipes for each import that esbuild selects through a package folder mapping.
