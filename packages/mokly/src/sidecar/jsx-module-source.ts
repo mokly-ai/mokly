@@ -12,6 +12,27 @@ export function jsxRuntimeMode(specifier: string): JsxMode | undefined {
   if (specifier.endsWith("/jsx-runtime")) return "production";
 }
 
+/**
+ * The entry points that wrap an installed runtime without story uses. Only a
+ * wrapper changes: each other call reaches the runtime with its own arguments.
+ */
+function installedEntryPoints(mode: JsxMode): string {
+  const site =
+    mode === "development"
+      ? "moklyStory.source(located(rest[1]))"
+      : "undefined";
+  return (mode === "development" ? ["jsxDEV"] : ["jsx", "jsxs"])
+    .map(
+      (name) => `export function ${name}(...call) {
+          const [type, props, key, ...rest] = call;
+          if (!wrapper(type)) return factory.${name}(...call);
+          const create = (type, props, key) => factory.${name}(type, props, key, ...rest);
+          return record(create, type, props, key, ${site});
+        }`,
+    )
+    .join("\n");
+}
+
 export function jsxModuleSource(
   root: string,
   configurationDirectory: string,
@@ -30,18 +51,20 @@ export function jsxModuleSource(
   const componentSitesOnly =
     mode === "development" && !recordStoryUses && !original;
   const entryPoints =
-    mode === "production"
-      ? `export function jsx(type, props, key) {
+    original && !recordStoryUses
+      ? installedEntryPoints(mode)
+      : mode === "production"
+        ? `export function jsx(type, props, key) {
           return record(factory.jsx, type, props, key);
         }
         export function jsxs(type, props, key) {
           return record(factory.jsxs, type, props, key);
         }`
-      : componentSitesOnly
-        ? `export function jsxDEV(type, props, key, staticChildren, source) {
+        : componentSitesOnly
+          ? `export function jsxDEV(type, props, key, staticChildren, source) {
           return record(staticChildren ? factory.jsxs : factory.jsx, type, props, key, source);
         }`
-        : `export function jsxDEV(type, props, key, staticChildren, site, self) {
+          : `export function jsxDEV(type, props, key, staticChildren, site, self) {
           site = ${authored};
           const create = ${
             original
@@ -54,7 +77,8 @@ export function jsxModuleSource(
         import { resolve } from "node:path";
         ${edited ? 'import runtime from "mokly:runtime";\n        export const moklyStory = runtime.storyUses;' : ""}
         ${original || mode === "production" ? `export * from ${runtime}; export default factory.default;` : ""}
-        export const Fragment = factory.Fragment;
+        ${original && !recordStoryUses ? "" : "export const Fragment = factory.Fragment;"}
+        function wrapper(type) { return type && type[Symbol.for("mokly.component")]; }
         const locate = source => ({...source, fileName: resolve(${JSON.stringify(path.resolve(root, configurationDirectory))}, source.fileName)});
         const located = source => source && typeof source.fileName === "string" ? locate(source) : undefined;
         ${
@@ -78,7 +102,7 @@ export function jsxModuleSource(
                 : ""
             }
           }
-          if (type && type[Symbol.for("mokly.component")]) {
+          if (wrapper(type)) {
             ${componentSitesOnly ? `site = ${authored};` : ""}
             return create(type, {...props, __moklyKey: key,
               ...(site ? {__moklySource: site} : {})}, key);

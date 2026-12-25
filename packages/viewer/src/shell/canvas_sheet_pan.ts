@@ -71,10 +71,14 @@ export function sheetPanDistance({
   return 0;
 }
 
-/** The box of an element that shows, if it has one. */
+/**
+ * The box of an element that shows, if it has one. The marks of a frame whose
+ * size is not known yet have a box but do not show.
+ */
 function shownBox(element: Element | null): DOMRect | undefined {
   const box = element?.getBoundingClientRect();
-  return box && (box.width > 0 || box.height > 0) ? box : undefined;
+  if (!element || !box || (box.width <= 0 && box.height <= 0)) return undefined;
+  return getComputedStyle(element).visibility === "hidden" ? undefined : box;
 }
 
 /**
