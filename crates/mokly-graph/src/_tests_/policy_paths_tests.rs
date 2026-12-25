@@ -5,9 +5,11 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
+use mokly_catalogue::config_compiler::{CompilerConfig, CompilerName};
 use mokly_catalogue::config_types::{
     Config, ModuleResolution, ResolvedConfig, ResolvedRoot, RootConfig,
 };
+use mokly_css::dependencies::PluginInput;
 use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
@@ -205,5 +207,59 @@ fn a_parent_segment_spelling_keeps_only_its_normalized_root_private() {
     );
     for path in ["deep/ui/public.txt", "deep/other.txt"] {
         assert_eq!(policy.check(path).unwrap().path, path);
+    }
+}
+
+#[test]
+fn a_plugin_reported_file_names_its_literal_path_in_the_exclusion() {
+    for (compiler, reported) in [
+        (
+            None,
+            "PostCSS plugin tailwind reported it as a dependency of styles/site.css; exclude it from the plugin's sources (Tailwind: @source not \"../content/équipe logo.html\" or source(none) with explicit @source)",
+        ),
+        (
+            Some(CompilerConfig::Name(CompilerName::Vite)),
+            "the Vite setup reported it as a dependency of styles/site.css; exclude it from the plugin's sources (Tailwind: @source not \"../content/équipe logo.html\")",
+        ),
+    ] {
+        let file = "content/équipe logo.html";
+        let tree = Arc::new(Unimock::new(
+            SourceTreeMock::project
+                .each_call(matching!(_))
+                .answers(&|_, path| {
+                    let kind = if path.extension().is_none() {
+                        FileKind::Directory
+                    } else {
+                        FileKind::File
+                    };
+                    Ok(Some(Node {
+                        identity: path.into(),
+                        lexical_kind: kind,
+                        kind,
+                    }))
+                }),
+        ));
+        let config = ResolvedConfig {
+            input: Config {
+                compiler,
+                ..Default::default()
+            },
+            file: "/repo/mokly.config.json".into(),
+            repo_root: "/repo".into(),
+            modules: Default::default(),
+            authored_inputs: Vec::new(),
+            roots: Vec::new(),
+        };
+        let mut policy =
+            FilePolicy::new(tree, &config, &[file.into()], BTreeMap::new(), None).unwrap();
+        policy.plugin_inputs.insert(
+            file.into(),
+            PluginInput {
+                plugin: "tailwind".into(),
+                stylesheet: "styles/site.css".into(),
+                import: None,
+            },
+        );
+        assert_eq!(policy.check(file).unwrap_err().reason().joined(), reported);
     }
 }

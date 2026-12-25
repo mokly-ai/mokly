@@ -34,6 +34,13 @@ export const Badge = defineComponent({
   render: BadgeOutput,
 });
 
+/** Puts the encoded markup of a nested render into the output. */
+function NestedMarkup({ wrap, encode }) {
+  const markup = renderToStaticMarkup(<Badge.Component label="Icon" />);
+  const encoded = Array.from(markup, (character) => encode(character.codePointAt(0))).join("");
+  return <div dangerouslySetInnerHTML={{ __html: wrap(encoded) }} />;
+}
+
 const fallback = <i>Fallback</i>;
 export const cases = {
   pendingUse: () => <Suspense fallback={fallback}><Pending><b>Content</b></Pending></Suspense>,
@@ -90,6 +97,14 @@ export const cases = {
     const markup = renderToStaticMarkup(<Badge.Component label="Icon" />);
     return <div data-url={"data:image/svg+xml," + encodeURIComponent(markup)} />;
   },
+  encodedText: () => <NestedMarkup wrap={(token) => "<p>" + token + "</p>"}
+    encode={(code) => "&#" + code + ";"} />,
+  encodedAttribute: () => <NestedMarkup wrap={(token) => '<p title="' + token + '"></p>'}
+    encode={(code) => "&#x" + code.toString(16) + ";"} />,
+  encodedTextarea: () => <NestedMarkup wrap={(token) => "<textarea>" + token + "</textarea>"}
+    encode={(code) => "&#X00" + code.toString(16).toUpperCase()} />,
+  encodedDuplicate: () => <NestedMarkup wrap={(token) => '<p title="" title="' + token + '"></p>'}
+    encode={(code) => "&#0" + code} />,
 };`;
 
 export const suspenseScreen = `

@@ -169,7 +169,7 @@ fn walk(
                                 })?;
                             let target_route =
                                 link_destination::route(target, entries, viewport, scheme)?;
-                            let href = routes::relative(route, &target_route)
+                            let href = routes::relative_url(route, &target_route)
                                 + &fragment
                                     .map_or(String::new(), |f| format!("#{}", routes::encode(f)));
                             element.set(attribute, href);
