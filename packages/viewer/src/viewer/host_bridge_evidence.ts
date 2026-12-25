@@ -122,6 +122,16 @@ export function useViewerEvidenceRestoration({
       if (!changedSessions.some((session) => geometry.owns(session))) return;
       const currentPresentation = presentation.current;
       if (!currentPresentation || !inspection || !registry) return;
+      // New usage without a pickable instance ends a pick now, so that a
+      // failure of another frame cannot end it first with another reason.
+      if (
+        currentPresentation.kind === "pick" &&
+        changedSessions.some(
+          (session) =>
+            geometry.owns(session) && !frameEntryKeys(session).length,
+        )
+      )
+        return clearInspection({ reason: "evidence" });
       const request = ++operation.current;
       const current = () =>
         active.current &&

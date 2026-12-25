@@ -62,15 +62,7 @@ async function faultyHost(t: TestContext) {
   const desktop = faultyMount();
   const mobile = faultyMount();
   const host = await usageUpdateHost(t, desktop.mounted, { mobile });
-  return {
-    desktop,
-    host,
-    mobile,
-    heard: () => ({
-      errors: host.errors.map(({ code }) => code),
-      picks: [...host.picks],
-    }),
-  };
+  return { desktop, heard: host.heard, host, mobile };
 }
 
 test("a failed measurement after a geometry event ends an instance pick once with error and reports one frame error", async (t) => {
@@ -89,10 +81,7 @@ test("a failed measurement after a geometry event ends an instance pick once wit
     await flush();
   });
   await settle();
-  assert.deepEqual(heard(), {
-    errors: ["frame"],
-    picks: ["start", { reason: "error" }],
-  });
+  assert.deepEqual(heard, ["start", { reason: "error" }, "frame"]);
   assert.deepEqual(desktop.calls, ["off"]);
 });
 
@@ -117,10 +106,7 @@ for (const [name, fail] of [
     fail(desktop.faults);
     host.update(readyUpdate());
     await settle();
-    assert.deepEqual(heard(), {
-      errors: ["frame"],
-      picks: ["start", { reason: "error" }],
-    });
+    assert.deepEqual(heard, ["start", { reason: "error" }, "frame"]);
   });
 
 test("a usage update that the frame rejects ends an instance pick once with evidence", async (t) => {
@@ -129,10 +115,7 @@ test("a usage update that the frame rejects ends an instance pick once with evid
   desktop.faults.update = true;
   host.update(readyUpdate());
   await settle();
-  assert.deepEqual(heard(), {
-    errors: [],
-    picks: ["start", { reason: "evidence" }],
-  });
+  assert.deepEqual(heard, ["start", { reason: "evidence" }]);
 });
 
 test("a ready usage update whose frame refuses the highlight clears it and reports one frame error", async (t) => {
@@ -142,20 +125,45 @@ test("a ready usage update whose frame refuses the highlight clears it and repor
   desktop.faults.mode = "highlight";
   host.update(readyUpdate());
   await settle();
-  const refused = heard();
   // A cleared highlight is not restored after the next update.
   host.update(readyUpdate());
   await settle();
-  assert.deepEqual(refused, { errors: ["frame"], picks: [] });
+  assert.deepEqual(heard, ["frame"]);
   assert.equal(desktop.calls.filter((call) => call === "highlight").length, 1);
   assert.equal(desktop.calls.at(-1), "update");
 });
 
-test("a usage update that the frame rejects clears a highlight without an error", async (t) => {
-  const { desktop, heard, host } = await faultyHost(t);
-  await act(() => host.handle().highlightInstance(instance));
+test("usage that is not ready ends an instance pick with evidence in the run of the update", async (t) => {
+  const { desktop, heard, host, mobile } = await faultyHost(t);
+  await act(() => host.handle().startPick());
+  // The frame holds the update while the other frame fails.
+  const updating = deferred<void>();
+  desktop.mounted.updateUsage = () => updating.promise;
+  host.update({ status: "pending" });
+  const atUpdate = [...heard];
+  mobile.faults.list = Promise.reject(new FrameError("limit"));
+  mobile.faults.list.catch(() => undefined);
+  host.emit({ type: "geometry" }, "mobile");
+  await settle();
+  updating.resolve();
+  await settle();
+  assert.deepEqual(atUpdate, ["start", { reason: "evidence" }]);
+  assert.deepEqual(heard, atUpdate);
+});
+
+test("a usage update that one frame rejects clears the highlight of every frame without an error", async (t) => {
+  const { desktop, heard, host, mobile } = await faultyHost(t);
+  await act(() =>
+    host
+      .handle()
+      .highlightInstances([instance, { ...instance, viewport: "mobile" }]),
+  );
+  const shown = mobile.calls.at(-1);
   desktop.faults.update = true;
   host.update(readyUpdate());
   await settle();
-  assert.deepEqual(heard(), { errors: [], picks: [] });
+  assert.deepEqual(
+    { heard, shown, cleared: mobile.calls.at(-1) },
+    { heard: [], shown: "highlight", cleared: "off" },
+  );
 });
