@@ -46,6 +46,7 @@ fn plain_forks_defer_real_dependency_reads_on_success_and_partial_failure() {
             resolution: Resolution::default(),
             postcss: None,
             watch_sources: None,
+            read_states: None,
             side: SideInputs {
                 source_root: "/repo".into(),
                 repository_roots: vec![],

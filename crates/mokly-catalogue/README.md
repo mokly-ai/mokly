@@ -405,7 +405,8 @@ The property test of the source maps over the vendored HTML corpus lives in
 - [`src/definition_provider.rs`](./src/definition_provider.rs) defines
   `DefinitionProvider`, the boundary that describes JavaScript definitions.
 - [`src/working_tree.rs`](./src/working_tree.rs) defines `WorkingTree`, the
-  working-tree `SourceTree` adapter.
+  working-tree `SourceTree` adapter. It also reads native file states as
+  `FileStates`.
 - [`src/protection.rs`](./src/protection.rs) defines `SourcePolicy`, which
   classifies private sources and their physical aliases.
 - [`src/html_input.rs`](./src/html_input.rs) defines `AuthoredHtml` and

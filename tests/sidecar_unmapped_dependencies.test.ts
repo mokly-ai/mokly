@@ -95,6 +95,7 @@ for (const layout of [
     assert.deepEqual(await restored.call<BundleReply>("bundle", params), {
       generation: result.generation,
       restoredGeneration: result.generation,
+      readStates: result.readStates,
     });
     const replay = await restored.call<BundleResult>("bundle", params);
     assert.deepEqual(

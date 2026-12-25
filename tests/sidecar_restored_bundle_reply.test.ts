@@ -68,10 +68,12 @@ test("two restored compilations return short replies naming the selected restore
   assert.deepEqual(await restored.call("bundle", firstParams), {
     generation: first.generation,
     restoredGeneration: "restore:first",
+    readStates: first.readStates,
   });
   assert.deepEqual(await restored.call("bundle", secondParams), {
     generation: second.generation,
     restoredGeneration: "restore:second",
+    readStates: second.readStates,
   });
   assert.equal(restored.operations.length, 0);
 });
@@ -107,6 +109,7 @@ test("duplicate restores keep loaded origins while fresh and memory reuse keep f
   assert.deepEqual(await restored.call("bundle", firstParams), {
     generation: first.generation,
     restoredGeneration: "restore:duplicate",
+    readStates: first.readStates,
   });
   assert.equal(restored.operations.length, 0);
 });
@@ -118,6 +121,7 @@ test("a restored compilation with changed inputs returns a full fresh reply", as
   assert.deepEqual(await restored.call("bundle", firstParams), {
     generation: first.generation,
     restoredGeneration: "restore:changed",
+    readStates: first.readStates,
   });
   await fs.writeFile(
     path.join(head, "first.ts"),

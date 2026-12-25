@@ -115,6 +115,7 @@ pub(crate) fn attempt(
         watch_sources: runtime
             .watch_stylesheets
             .then(|| runtime.inventory_tree.clone()),
+        read_states: runtime.read_states.clone(),
         side: side.clone(),
         deferred_sources: Some(tree.clone()),
     };
