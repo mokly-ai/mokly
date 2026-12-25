@@ -23,6 +23,8 @@ interface PublicPickActivationInput {
   publish(presentation: ViewerInspectionPresentation): void;
   registry: ShellFrameRegistry | undefined;
   root: RefObject<HTMLElement | null>;
+  /** Wait, under the pick's claim, until the shown frames can take the pick. */
+  wait(signal: AbortSignal): Promise<void>;
   /** Watch the pick's claim from the call that takes it. */
   watchClaim(
     inspection: ShellInspectionController,
@@ -40,15 +42,23 @@ export async function activateViewerPick({
   publish,
   registry,
   root,
+  wait,
   watchClaim,
 }: PublicPickActivationInput): Promise<void> {
   if (!inspection) throw new Error("The viewer is not ready.");
-  const sessions = inspection.visibleSessions();
-  const pending = new Set(sessions);
-  pendingSessions.current = pending;
-  pickSessions.current = new Set(inspection.sessions());
+  let sessions: readonly ShellFrameSession[] = [];
+  let pending: ReadonlySet<ShellFrameSession> | undefined;
   try {
-    const started = inspection.startPick(sessions);
+    // The claim holds from this call on, also through the wait, and the
+    // shown frames are read after the wait.
+    const started = inspection.startPick(async (_current, signal) => {
+      await wait(signal);
+      sessions = inspection.visibleSessions();
+      pending = new Set(sessions);
+      pendingSessions.current = pending;
+      pickSessions.current = new Set(inspection.sessions());
+      return sessions;
+    });
     // The controller takes the pick's claim before `startPick` returns.
     const taken = inspection.getSnapshot().active;
     if (taken?.kind === "pick") watchClaim(inspection, taken);
@@ -65,7 +75,7 @@ export async function activateViewerPick({
     );
     if (current()) root.current?.focus({ preventScroll: true });
   } finally {
-    if (pendingSessions.current === pending)
+    if (pending && pendingSessions.current === pending)
       pendingSessions.current = undefined;
   }
 }
@@ -75,14 +85,17 @@ export async function activateViewerPick({
  * entry's detail loads, and its usage stays pending until the detail
  * arrives, so a pick that starts in that time starts when the detail arrives.
  * A failed frame applies no usage, so the pick does not wait for it and fails
- * as before. The wait ends early when the pick is no longer current.
+ * as before. The wait ends early when the pick is no longer current, and at
+ * once with its listener when `signal`, the end of the pick's claim, aborts.
  */
 export function viewerPickUsage(
   registry: ShellFrameRegistry | undefined,
   sessions: () => readonly ShellFrameSession[],
   current: () => boolean,
+  signal: AbortSignal,
 ): Promise<void> {
   const waits = () =>
+    !signal.aborted &&
     current() &&
     sessions().some(
       (session) =>
@@ -91,10 +104,14 @@ export function viewerPickUsage(
     );
   if (!registry || !waits()) return Promise.resolve();
   return new Promise((resolve) => {
-    const unsubscribe = registry.subscribe(() => {
-      if (waits()) return;
+    const done = () => {
       unsubscribe();
+      signal.removeEventListener("abort", done);
       resolve();
+    };
+    const unsubscribe = registry.subscribe(() => {
+      if (!waits()) done();
     });
+    signal.addEventListener("abort", done, { once: true });
   });
 }

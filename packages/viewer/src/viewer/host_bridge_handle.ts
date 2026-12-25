@@ -133,7 +133,10 @@ export function useViewerHostHandle({
             pickClaim.watch(controller, claim, () => {
               if (current()) picking.end({ reason: "cancelled" });
             });
-          await viewerPickUsage(registry, visibleCurrentSessions, current);
+          // The pick waits under its claim, so each end rule of a pick also
+          // ends the wait.
+          const wait = (signal: AbortSignal) =>
+            viewerPickUsage(registry, visibleCurrentSessions, current, signal);
           if (target === "instance") {
             return activateViewerPick({
               current,
@@ -144,12 +147,11 @@ export function useViewerHostHandle({
               publish,
               registry,
               root,
+              wait,
               watchClaim,
             });
           }
           if (!registry) throw new FrameError("unavailable");
-          const scope = visibleCurrentSessions();
-          pickSessions.current = new Set(scope);
           return elementPick.activate({
             current,
             end: (reason, error) => {
@@ -163,10 +165,15 @@ export function useViewerHostHandle({
               root.current?.focus({ preventScroll: true });
             },
             registry,
-            scope,
+            scope() {
+              const scope = visibleCurrentSessions();
+              pickSessions.current = new Set(scope);
+              return scope;
+            },
             setSessions(sessions) {
               pickSessions.current = sessions;
             },
+            wait,
             watchClaim,
           });
         }, target),
