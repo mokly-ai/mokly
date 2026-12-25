@@ -1,7 +1,7 @@
 import { AgentComposer } from "@mokly/ui/agent-composer";
 import { AgentRefusal } from "@mokly/ui/agent-notices";
 
-import { formError, nonRetryable } from "../../api/form-error";
+import { canRetry, formError } from "../../api/form-error";
 import type { Project } from "../../api/types";
 import { Action } from "../../components/action";
 import { ToneLabel } from "../../components/action-label";
@@ -78,11 +78,7 @@ function FirstMessage({
   const cause = limit
     ? noticeCopy.limit.cause
     : own && formError(own, {}).message;
-  const retryable =
-    limit !== undefined ||
-    (own !== undefined &&
-      own.reason !== "unrecognized" &&
-      !nonRetryable.has(own.reason));
+  const retryable = limit !== undefined || (own !== undefined && canRetry(own));
   const label = writeLabel(
     { pending: create.pending, error: shown, answered: !retryable },
     newBranchCopy.create,

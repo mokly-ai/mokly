@@ -48,6 +48,10 @@ impl Sheets {
         &self.routes
     }
 
+    pub(crate) fn contains(&self, route: &str) -> bool {
+        self.seen.contains(route)
+    }
+
     /// Add stylesheets and the `@import` chain that the comparison validated for each `.css` file.
     /// The content of another file stays unread, because no view depends on it.
     pub(crate) fn follow(

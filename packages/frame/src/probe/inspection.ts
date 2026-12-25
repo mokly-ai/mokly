@@ -1,3 +1,4 @@
+import { elementMethods } from "../dom_methods.js";
 import type { InstanceBoundary, InstanceBoxModel } from "../frame_adapter.js";
 
 import { boxListBudget, checkBoxEntry } from "./box_budget.js";
@@ -137,7 +138,8 @@ export const inspection = (
       if (!range) return;
       for (const node of rangeNodes(doc, range)) {
         // A range lists no box of an element in which it ends.
-        if (node.contains(range.endContainer)) continue;
+        if (elementMethods(doc).contains.call(node, range.endContainer))
+          continue;
         if (!nodeRects(doc, node).length) continue;
         scrollFirstBox(doc, () => range.getClientRects()[0], node);
         return;

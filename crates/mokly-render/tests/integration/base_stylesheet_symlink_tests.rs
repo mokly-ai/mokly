@@ -26,6 +26,7 @@ fn import_failure(result: Result<Arc<dyn RenderGeneration>>) -> Option<(String, 
                 CssError::Import {
                     stylesheet,
                     specifier,
+                    ..
                 },
         }) => Some((stylesheet, specifier)),
         _ => None,
