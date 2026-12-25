@@ -1,6 +1,6 @@
 # Render Store
 
-Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The remaining writer activity owners item (`plans/follow-ups/render-store-idle-work-owners.md`) adds them. A head read can still take a document that the base stored under an equal key. The Serve one-way sharing item (`plans/follow-ups/serve-head-reads-base-renders.md`) keeps the stored documents of the base apart from those of the head.
+Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The remaining writer activity owners item (`plans/follow-ups/render-store-idle-work-owners.md`) adds them.
 
 The render store keeps the complete documents that `mokly serve` renders, so
 that a later Serve process reuses them instead of rendering them again. It is
@@ -182,10 +182,11 @@ document.
 ## Faults
 
 Every rejected entry is a miss, and Serve then renders the document as it
-would without the store. No store fault fails a render, a publication, or a
-command. The fault classes and their output are those of the
-[bundle cache](./mokly-base-cache.md#bundle-entries). Each store event other
-than a hit or a stored write falls into one class:
+would without the store. A base that rejects the entry of a head document
+reads its own stored document before it renders. No store fault fails a render,
+a publication, or a command. The fault classes and their output are those of
+the [bundle cache](./mokly-base-cache.md#bundle-entries). Each store event
+other than a hit or a stored write falls into one class:
 
 | Class        | Cases                                                                                                                                                                                                                          | Output                         | Store afterwards                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ------------------------------- |
