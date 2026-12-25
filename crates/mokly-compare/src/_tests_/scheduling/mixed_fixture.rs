@@ -9,13 +9,14 @@ use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_graph::cache::Artifact;
 use mokly_graph::closure::Closure;
 use mokly_graph::key::{NodeKind, key};
+use mokly_graph::resource_reach::ReachedResource;
 use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock, RenderSummary};
 use mokly_graph::workers::{RenderWorkers, ThreadWorkers};
 use mokly_html::composition::Composed;
 use mokly_html::parse;
 use mokly_html::tree::{Node, Region, RegionKind};
 use mokly_model::axes::{ColorScheme, Viewport};
-use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::evidence::EvidenceOwner;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
@@ -107,9 +108,10 @@ pub(super) fn styled_generation(
                     }]
                 },
                 evidence: if styled.contains(path) {
-                    vec![ResourceEvidence {
+                    vec![ReachedResource {
                         path: "static/style.css".into(),
                         owner: EvidenceOwner::Entry,
+                        ignores: [].into(),
                     }]
                 } else {
                     vec![]

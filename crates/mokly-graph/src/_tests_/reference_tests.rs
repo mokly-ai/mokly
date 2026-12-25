@@ -153,25 +153,32 @@ fn nested_regions_and_srcdoc_keep_exact_instance_keys_and_reference_order() {
                 item.url.as_str(),
                 owner,
                 item.instance_key.as_deref(),
-                item.ignored,
+                item.speculative,
+                item.ignores.iter().map(String::as_str).collect::<Vec<_>>(),
             )
         })
         .collect();
     assert_eq!(
         actual,
         [
-            ("first.svg", "outer", Some("outer-key"), false),
-            ("inline.svg", "outer", Some("outer-key"), false),
-            ("hint.css", "outer", Some("outer-key"), true),
-            ("last.svg", "outer", Some("outer-key"), false),
-            ("inner.svg", "inner", Some("inner-key"), false),
-            ("supplied.svg", "outer", Some("outer-key"), false),
-            ("entry.svg", "entry", None, false),
-            ("ignored.svg", "inner", Some("inner-key"), true),
-            ("root.svg", "own", None, false),
-            ("style.css", "inner", Some("inner-key"), false),
-            ("tail.svg", "outer", Some("outer-key"), false),
-            ("outside.svg", "entry", None, false),
+            ("first.svg", "outer", Some("outer-key"), false, vec![]),
+            ("inline.svg", "outer", Some("outer-key"), false, vec![]),
+            ("hint.css", "outer", Some("outer-key"), true, vec![]),
+            ("last.svg", "outer", Some("outer-key"), false, vec![]),
+            ("inner.svg", "inner", Some("inner-key"), false, vec![]),
+            ("supplied.svg", "outer", Some("outer-key"), false, vec![]),
+            ("entry.svg", "entry", None, false, vec![]),
+            (
+                "ignored.svg",
+                "inner",
+                Some("inner-key"),
+                false,
+                vec!["ignored"]
+            ),
+            ("root.svg", "own", None, false, vec![]),
+            ("style.css", "inner", Some("inner-key"), false, vec![]),
+            ("tail.svg", "outer", Some("outer-key"), false, vec![]),
+            ("outside.svg", "entry", None, false, vec![]),
         ]
     );
 }
