@@ -27,10 +27,11 @@ pub(super) struct Doc;
     operation_id = "listHistory",
     tag = "Workspace",
     summary = "Read commit or upload history for one reference.",
+    description = "Supply exactly one of `branch` and `pullRequest`.",
     params(
         ("projectId" = String, Path, format = "uuid"),
-        ("branch" = Option<String>, Query, nullable = false, min_length = 1, max_length = 2048),
-        ("pullRequest" = inline(Option<PositiveInteger>), Query, nullable = false, minimum = 1),
+        ("branch" = Option<String>, Query, nullable = false, min_length = 1, max_length = 2048, description = "Branch name of at most 2048 UTF-8 bytes, with no control characters. Supply exactly one of this and `pullRequest`."),
+        ("pullRequest" = inline(Option<PositiveInteger>), Query, nullable = false, minimum = 1, description = "Pull request number. Supply exactly one of this and `branch`."),
         ("commit" = Option<String>, Query, nullable = false, pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$", description = "Only rows of this full commit SHA."),
         Cursor,
         Limit,

@@ -42,11 +42,12 @@ chooses one and shows it in the same way, and its entry names that branch. An al
 publishes resolves again. `closedState` and `fromFork` in `resolution.ts`
 read a pull request row's state and its fork fact, and the fork card is
 `fork-card.tsx`. Switcher rows take their state from the newer of their newest
-publication and newest build, and history reads `readHistory`, which pins the
-entry that the stage shows when the page of `listHistory` does not hold it.
-`switcher-row.ts` chooses where a row leads: every row opens its reference's
-own address. A History row of a ready or failed publication opens its
-reference at the publication's head SHA, and a build's row opens the build. The project
+publication and newest build. `switcher-row.ts` chooses where a row leads:
+every row opens its reference's own address. History reads `readHistory` in
+`data/history.ts`, which pins the row of the commit on the stage when the page
+of `listHistory` does not hold it, and `viewer/panels/history-rows.ts` makes
+its rows. [Viewer history](../../docs/protocol/cloud/viewer-history.md#the-history-tab)
+gives what a row holds and opens. The project
 pane's Automatic builds switch writes on its own through `settings/write.ts`,
 and the finished project reads the default branch's row to say whether Mokly
 is publishing it.
@@ -115,7 +116,7 @@ a reviewer, who may neither request nor cancel one.
 `apps/app-browser-tests/src/_tests_/build-states.ts` is the one table of build states the desktop
 browser tests read: every build state, card action and request
 control's refusal and wait, the answers that open an active build or a published
-publication, and builds in History and the
+publication, a commit's failed build in History, and builds in the
 switcher. Its records are keyed by `BuildState`, `BuildAction` and
 `RequestControl`, so a new state, action or request control fails to compile
 until a row shows it. The rows are in `build-state-cards.ts`,

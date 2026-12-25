@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PresenceLocation } from "../api/types";
 
 import { documentPresence } from "./document";
+import type { ReaderPlace } from "./place";
 import { usePresenceHolder } from "./scope";
 import { emptyBar } from "./snapshots";
 import type { PresenceBar } from "./snapshots";
@@ -47,7 +48,7 @@ export function usePresenceBar(
 /** Tell presence where the reader's page is. */
 export function usePresencePlace(
   presence: ProjectPresence | undefined,
-  place: PresenceLocation | null | undefined,
+  place: ReaderPlace | undefined,
 ) {
   useEffect(() => presence?.place(place), [presence, place]);
 }
@@ -59,7 +60,7 @@ export function usePresencePlace(
  */
 export function usePresencePage(
   presence: ProjectPresence | undefined,
-  place: PresenceLocation | null | undefined,
+  place: ReaderPlace | undefined,
   navigate: (location: PresenceLocation) => void,
 ) {
   usePresencePlace(presence, place);

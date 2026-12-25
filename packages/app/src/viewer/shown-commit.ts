@@ -117,3 +117,21 @@ export function shownCommit(input: {
       return null;
   }
 }
+
+/**
+ * What a view sandbox that starts opens: its pinned commit, or the commit of
+ * its first checkout, on the address's reference, while the stage shows no
+ * screens. `null` when the stage opens no known commit.
+ */
+export function startingCommit(input: {
+  entry: ViewerEntry;
+  reference: PublicationRef | undefined;
+  pullRequest: Pick<PullRequest, "number" | "branch"> | undefined;
+}): ShownCommit | null | undefined {
+  const { entry, reference, pullRequest } = input;
+  if (entry.kind !== "view-sandbox" || entry.sandbox.kind !== "starting")
+    return null;
+  const commit = stageCommit(entry, undefined);
+  if (commit === undefined) return null;
+  return onReference(reference ?? entry.reference, commit, pullRequest);
+}

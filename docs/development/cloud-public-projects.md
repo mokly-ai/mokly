@@ -31,7 +31,8 @@ describes the public components and their boundaries.
   Mokly Cloud. Publication Re-run delivers the same result. Build Re-run retries
   an eligible current head after a failure, timeout or cancellation.
 - **Hosted viewer.** The app hosts the viewer surface with branch and pull
-  request switching, publication history and sharing in its cloud chrome.
+  request switching, [History](../protocol/cloud/viewer-history.md) and
+  sharing in its cloud chrome.
 - **Standalone workspace.** Sign up, connect a GitHub organization, and browse
   any project's branches and pull requests without arriving from a link.
 - **Desktop app.** An Electron app for macOS and Linux opens the same product

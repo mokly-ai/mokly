@@ -43,7 +43,7 @@ type Live = ReturnType<typeof readerAtHome>;
 /** The old viewer ends its reports, and the page shows the person's place. */
 function arrive(live: Live, theirs: PresenceLocation) {
   live.presence.stageViewChange({ view: null, reader: false });
-  live.presence.place(theirs);
+  live.presence.place({ kind: "ready", place: theirs });
 }
 
 test("Go to keeps the reader's own zoom and pan once the stage shows a section at a place that shows the reader's frame", () => {

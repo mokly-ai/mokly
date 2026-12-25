@@ -56,6 +56,7 @@ export const commitKeyedOwners = {
   "app/viewer/branch/latest/waiting": latestBar,
   "app/viewer/branch/latest/starting": latestBar,
   "app/viewer/branch/latest/failed": latestFailed,
+  "app/viewer/branch/latest/older": latestBar,
   "app/viewer/branch/props": propEdit,
   "app/viewer/branch/props/live": propEdit,
   "app/viewer/branch/props/failed": propEdit,

@@ -2,6 +2,25 @@ import { builds, shortSha } from "./builds";
 import { members } from "./product";
 import { publication } from "./publications";
 
+/**
+ * The project of a drawn viewer: the project linked to its repository, whose
+ * History lists commits, or a project with no GitHub link, whose History
+ * lists uploads. Their SHAs can repeat, so a link names the project too.
+ */
+export type DrawnProject = "linked" | "unlinked";
+
+/** The branch whose commits History lists: Cal's, in the linked project. */
+export const historyBranch = {
+  project: "linked",
+  reference: publication.branch,
+} as const satisfies { project: DrawnProject; reference: string };
+
+/** The branch whose uploads History lists, in the unlinked project. */
+export const uploadsBranch = {
+  project: "unlinked",
+  reference: publication.branch,
+} as const satisfies { project: DrawnProject; reference: string };
+
 /** The day groups of History, newest first, as the palette labels them. */
 export const historyDays = ["Today", "Yesterday", "13 Sep"] as const;
 
@@ -40,6 +59,28 @@ export const newestCommit: CommitRecord = {
   stored: false,
 };
 
+/** The commit that the stage shows, which History marks Current. */
+export const currentCommit: CommitRecord = {
+  sha: publication.sha,
+  title: "Add the pricing table",
+  author: cal.name,
+  day: "Today",
+  time: "14:20",
+  stored: true,
+  current: true,
+};
+
+/** The commit whose build failed: the failed build's head. */
+export const failedCommit: CommitRecord = {
+  sha: shortSha(builds.failed),
+  title: "Move checkout to the new form",
+  author: alex.name,
+  day: "Today",
+  time: "11:47",
+  stored: false,
+  buildFailed: true,
+};
+
 /**
  * The branch's commits, newest first. The current one is the commit that the
  * stage shows, and the commit whose build failed is the failed build's head,
@@ -47,24 +88,8 @@ export const newestCommit: CommitRecord = {
  */
 export const commits: readonly CommitRecord[] = [
   newestCommit,
-  {
-    sha: publication.sha,
-    title: "Add the pricing table",
-    author: cal.name,
-    day: "Today",
-    time: "14:20",
-    stored: true,
-    current: true,
-  },
-  {
-    sha: shortSha(builds.failed),
-    title: "Move checkout to the new form",
-    author: alex.name,
-    day: "Today",
-    time: "11:47",
-    stored: false,
-    buildFailed: true,
-  },
+  currentCommit,
+  failedCommit,
   {
     sha: "5a1f9c3",
     title: "Rename Plans to Pricing",
@@ -132,10 +157,18 @@ export interface UploadRecord {
   current?: boolean;
 }
 
+/** The upload that the stage of that project shows, which says Current. */
+export const currentUpload: UploadRecord = {
+  sha: publication.sha,
+  day: "Today",
+  time: "14:20",
+  current: true,
+};
+
 /** The uploads of that project's branch, newest first. */
 export const uploads: readonly UploadRecord[] = [
   { sha: "3e8a1c4", day: "Today", time: "16:05", failed: true },
-  { sha: publication.sha, day: "Today", time: "14:20", current: true },
+  currentUpload,
   { sha: "5a1f9c3", day: "Today", time: "09:12" },
   { sha: "e0c4d78", day: "Yesterday", time: "18:40" },
   { sha: "b62a015", day: "Yesterday", time: "11:05" },

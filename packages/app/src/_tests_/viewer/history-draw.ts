@@ -12,7 +12,8 @@ import { historyEntry } from "./history-fixtures";
 
 /**
  * History drawn over answered reads, in New York's time zone at a fixed
- * clock, and the words and addresses of its groups' rows.
+ * clock, and the words and addresses of its groups' rows. Dates and times
+ * read in US English, the locale that `register-web.mjs` gives every test.
  */
 
 // Day groups and times follow the reader's time zone.

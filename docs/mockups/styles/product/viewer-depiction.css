@@ -103,11 +103,14 @@
   border-radius: var(--mk-radius-chrome);
   background: var(--fo-sample-ink-muted);
 }
-/* The hero action as an agent session changed it: the accent fill of the
-   frame's scheme, and wider. */
-.fo-sample-action-edited {
-  width: 160px;
+/* The hero action as a recorded change left it: in the accent tone, the
+   accent fill of the frame's scheme, and, where the change widened it,
+   wider. */
+.fo-sample-action-accent {
   background: var(--fo-sample-accent);
+}
+.fo-sample-action-wide {
+  width: 160px;
 }
 /* The reader's selection on the canvas, drawn in the frame at the frame's
    own scale, so that its signal outline stays visible at a fitted zoom. */

@@ -8,6 +8,7 @@ import {
   currentScreen,
   sampleScreen,
 } from "../../../fixtures/viewer-catalogue";
+import type { SampleChange } from "../../../fixtures/viewer-catalogue";
 
 /**
  * The part of the sample that the reader selected on the canvas: the hero
@@ -33,12 +34,12 @@ type SamplePalette = CSSProperties &
  * The Canvas palette of the shown view's scheme, which the viewer documents
  * bind, read from the shared tokens. The canvas shows light and dark frames
  * in every document, so the sample does not read the document's own palette.
- * An edited sample also takes the accent fill of its scheme.
+ * A sample in the accent tone also takes the accent fill of its scheme.
  */
-function samplePalette(scheme: ColorScheme, edited: boolean): SamplePalette {
+function samplePalette(scheme: ColorScheme, accent: boolean): SamplePalette {
   const color = paletteColors(scheme);
   return {
-    ...(edited
+    ...(accent
       ? { "--fo-sample-accent": tokens.color[scheme].accentSolid }
       : {}),
     "--fo-sample-surface": color.surface,
@@ -54,21 +55,23 @@ function samplePalette(scheme: ColorScheme, edited: boolean): SamplePalette {
  * page that the frame would load, laid out for the frame's own viewport at
  * the frame's nominal size and painted in the scheme of the view that the
  * frame shows. It is one picture, so its title and links stay out of the
- * drawing's outline, as a framed document's would. `edited` draws the
- * screen as an agent session changed it: its hero action in the accent fill
- * and wider. `selected` outlines the part that the reader selected.
+ * drawing's outline, as a framed document's would. `change` draws the
+ * screen as the scenario's recorded change left it: its hero action in the
+ * accent fill for the accent tone, and wider where the change widened it.
+ * `selected` outlines the part that the reader selected.
  */
 export function SampleScreen({
   viewport,
   scheme,
-  edited = false,
+  change,
   selected,
 }: {
   viewport: Viewport;
   scheme: ColorScheme;
-  edited?: boolean;
+  change?: SampleChange | undefined;
   selected?: SampleSelection | undefined;
 }) {
+  const accent = change?.tone === "accent";
   const mark = (part: SampleSelection) =>
     selected === part ? " fo-sample-selected" : "";
   const cards = Array.from(
@@ -81,7 +84,7 @@ export function SampleScreen({
       role="img"
       aria-label={sampleScreen.title + " screen"}
       data-mkc-sample-screen={currentScreen.path}
-      style={samplePalette(scheme, edited)}
+      style={samplePalette(scheme, accent)}
     >
       <div className="fo-sample-bar">
         <span className="fo-sample-brand">
@@ -105,7 +108,8 @@ export function SampleScreen({
         <span
           className={
             "fo-sample-action" +
-            (edited ? " fo-sample-action-edited" : "") +
+            (accent ? " fo-sample-action-accent" : "") +
+            (change?.wide === true ? " fo-sample-action-wide" : "") +
             mark("action")
           }
         />

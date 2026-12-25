@@ -1,6 +1,7 @@
 import type { Viewport } from "@mokly/mokly";
 
 import type { CloudState } from "../../../fixtures/cloud-machine";
+import { bannerOrigin } from "../../../fixtures/comments";
 import { newestCommit } from "../../../fixtures/commit-history";
 
 import type { LatestCommit } from "./latest-offer";
@@ -78,4 +79,25 @@ export function ViewerLatestStartingScreen({
  */
 export function ViewerLatestFailedScreen({ viewport }: { viewport: Viewport }) {
   return <LatestPage viewport={viewport} state="failed" variant="failed" />;
+}
+
+/**
+ * An address that pins an older commit at one view, as View original opens
+ * the banner's thread: the branch at the commit where the thread started,
+ * on Home at the view that the address names, Desktop · Light, so the stage
+ * shows the desktop frames, or the desktop light frame on a phone. The
+ * newest commit's build runs, so the bar offers it as getting ready.
+ */
+export function ViewerLatestOlderScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <StandalonePage
+      viewport={viewport}
+      state="default"
+      screen={screen + "/older"}
+      subject={bannerOrigin.reference}
+      publicationMeta={{ sha: bannerOrigin.commit }}
+      latest={{ sha: newestCommit.sha, state: "waiting" }}
+      addressedView={bannerOrigin.view}
+    />
+  );
 }

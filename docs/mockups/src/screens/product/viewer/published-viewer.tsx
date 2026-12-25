@@ -10,6 +10,7 @@ import "@mokly/ui/styles.css";
 import "../../../../styles/product/viewer-depiction.css";
 import { staticNoop } from "../../../components/static-controls";
 import { agentCopy } from "../../../fixtures/agent-copy";
+import { turnChange } from "../../../fixtures/agent-session";
 import { commentCopy } from "../../../fixtures/comment-copy";
 import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
@@ -132,6 +133,7 @@ export function PublishedViewer({
   inspect,
   comments,
   commentsTab = access !== "none",
+  addressedView,
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
@@ -152,11 +154,20 @@ export function PublishedViewer({
   comments?: CommentsView;
   /** Whether the reader has the Comments tab: a reader with member access. */
   commentsTab?: boolean;
+  /** The view that the address names, such as `desktop-light`. */
+  addressedView?: string;
 }) {
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "browse";
   /** The panel that the drawing opens on a tab with its own stage. */
   const opened = agent ?? inspect;
+  /** The change that the stage draws: the agent turn's, or a rendered edit. */
+  const change =
+    agent === undefined
+      ? inspect?.change
+      : agent.edited === true
+        ? turnChange
+        : undefined;
   const hostTab =
     agent !== undefined
       ? agentDockTab
@@ -199,6 +210,7 @@ export function PublishedViewer({
                 : {})}
               commentsTab={commentsTab}
               agentTab={access !== "none"}
+              {...(addressedView === undefined ? {} : { addressedView })}
               {...(comments === undefined
                 ? {}
                 : {
@@ -210,7 +222,7 @@ export function PublishedViewer({
                 ? {}
                 : {
                     hostPanel: opened.panel,
-                    edited: opened.edited ?? false,
+                    change,
                     selected: opened.selected,
                   })}
             />

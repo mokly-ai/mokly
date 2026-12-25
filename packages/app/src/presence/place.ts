@@ -33,6 +33,25 @@ type ShownReference = {
   pullRequest: PresenceLocation["pullRequest"];
 };
 
+/**
+ * Where the reader's page is, which Follow and Go to read: `ready` while its
+ * stage shows the place, `pending` while it opens the place and its live
+ * screens start, and `absent` while it shows no screens. Only a ready place
+ * goes in `location`.
+ */
+export type ReaderPlace =
+  { kind: "ready" | "pending"; place: PresenceLocation } | { kind: "absent" };
+
+export const noPlace: ReaderPlace = { kind: "absent" };
+
+/** The place that `location` sends; undefined while the page resolves. */
+export function shownPlace(
+  page: ReaderPlace | undefined,
+): PresenceLocation | null | undefined {
+  if (page === undefined) return undefined;
+  return page.kind === "ready" ? page.place : null;
+}
+
 /** A branch of 1 to 255 UTF-8 bytes with no control character. */
 function sendableBranch(branch: string): boolean {
   const bytes = new TextEncoder().encode(branch).length;
@@ -63,6 +82,15 @@ export function readerLocation(
     viewport,
     colorScheme: scheme,
   };
+}
+
+/** The reader's place of a page whose stage shows or opens the screens. */
+export function readerPlace(
+  kind: "ready" | "pending",
+  page: Parameters<typeof readerLocation>[0],
+): ReaderPlace {
+  const place = readerLocation(page);
+  return place === null ? noPlace : { kind, place };
 }
 
 function coordinate(value: number): boolean {
@@ -160,6 +188,28 @@ export function samePlace(left: PresenceLocation, right: PresenceLocation) {
     left.viewport === right.viewport &&
     left.colorScheme === right.colorScheme
   );
+}
+
+/**
+ * Whether a page opens a place without a change of its address: its stage
+ * shows the same screens on the same branch or pull request.
+ */
+export function opensInPlace(
+  page: ReaderPlace | undefined,
+  place: PresenceLocation,
+): boolean {
+  const here = shownPlace(page);
+  return !!here && sameScreens(here, place) && sameReference(here, place);
+}
+
+/** Whether two reports of a page show or open the same place. */
+export function samePage(
+  left: ReaderPlace | undefined,
+  right: ReaderPlace | undefined,
+): boolean {
+  if (left === undefined || right === undefined) return false;
+  if (left.kind === "absent" || right.kind === "absent") return false;
+  return left.kind === right.kind && samePlace(left.place, right.place);
 }
 
 /** Whether two places send the same `location`. */

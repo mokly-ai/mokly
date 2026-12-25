@@ -12,7 +12,7 @@ export default defineUseCase({
       screenPath: "app/viewer/menus/switcher",
       title: "Choose another reference",
       description:
-        "Branches come first with the default at the top, then pull requests; every row carries its publication state.",
+        "Branches come first with the default at the top, then pull requests.",
     },
     {
       screenPath: "app/viewer/pull-request",

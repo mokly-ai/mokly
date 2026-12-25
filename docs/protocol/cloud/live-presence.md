@@ -39,12 +39,12 @@ The reader's other tabs are participants with the reader's `user`.
 
 Each kind carries one field with the name of the kind, an object or null.
 
-| Kind        | The object                                                                 | Null                         | Kept | Coalesce key |
-| ----------- | -------------------------------------------------------------------------- | ---------------------------- | ---- | ------------ |
-| `location`  | `branch`, `pullRequest`, `commit`, `screenPath`, `viewport`, `colorScheme` | The page shows no screens    | Yes  | None         |
-| `cursor`    | `frame`, `x`, `y`, `dx`, `dy`                                              | The pointer is off the stage | No   | `cursor`     |
-| `view`      | `zoom`, `frame`, `x`, `y`                                                  | The canvas holds no section  | Yes  | `view`       |
-| `selection` | `frame`, and `key` for an instance                                         | Nothing is selected          | Yes  | None         |
+| Kind        | The object                                                                 | Null                                                                                       | Kept | Coalesce key |
+| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---- | ------------ |
+| `location`  | `branch`, `pullRequest`, `commit`, `screenPath`, `viewport`, `colorScheme` | The page shows no screens, or the live screens of a view sandbox whose commit is not known | Yes  | None         |
+| `cursor`    | `frame`, `x`, `y`, `dx`, `dy`                                              | The pointer is off the stage                                                               | No   | `cursor`     |
+| `view`      | `zoom`, `frame`, `x`, `y`                                                  | The canvas holds no section                                                                | Yes  | `view`       |
+| `selection` | `frame`, and `key` for an instance                                         | Nothing is selected                                                                        | Yes  | None         |
 
 The objects of `cursor`, `view` and `selection` follow the viewer's
 [stage pointer](../mokly-viewer-presence.md#stage-pointer),
@@ -186,23 +186,33 @@ would change the hub and the wire format.
 - Go to opens the reference of the place at its commit, with the screen, the
   viewport and the colour scheme of the place, once. A place with no commit
   opens its branch. Decision: Go to pins the commit, as History does, because
-  the address of the reference alone can show another commit. Go to keeps the
-  zoom and the pan of the reader: when the reader's stage shows the frame of the
-  reader's last stage view at the place, the stage takes that view as it first
-  shows a section there, unless the reader moves the view first. Otherwise the
-  canvas opens the entry as for any navigation. Decision: the frame, not the
+  the address of the reference alone can show another commit. The exception:
+  when the stage of the reader already shows the same screens on the same
+  branch or pull request, Go to opens the screen, the viewport and the colour
+  scheme there and keeps the address, so a later load of that address can
+  show a newer commit. Decision: in place, not pinned, because the stage
+  already shows that commit and stays, so the reader keeps the view, the prop
+  edits and the scroll. Go to keeps the zoom and the pan of the reader: when
+  the reader's stage shows the frame of the reader's last stage view at the
+  place, the stage takes that view as it first shows a section there, unless
+  the reader moves the view first. Otherwise the canvas opens the entry as for
+  any navigation. Decision: the frame, not the
   layout of the section, because a view on a frame lands exactly wherever that
-  frame shows. A person whose place shows no screens offers no Go to and no
-  Follow.
+  frame shows. Go to keeps that view while the live screens of the place
+  start. A person whose place shows no screens offers no Go to and no Follow.
 - Follow goes to the person, and then keeps the reader in step. It goes to
-  each new place of the person. It sets the view of the person on the stage of
-  the reader each time that view changes, and each time the stage of the
-  reader shows a section after Follow opens a place. The reader keeps their
-  own scroll inside each frame.
+  each new place of the person, as Go to opens a place. It sets the view of
+  the person on the stage of the reader each time that view changes, and each
+  time the stage of the reader shows a section after Follow opens a place. The
+  reader keeps their own scroll inside each frame.
 - Follow stops when the reader moves: a change of the stage view that the
   viewer reports as the reader's own, or a navigation of the reader's own,
   such as a click on another screen, Back, or a move off the pages of the
-  project. The Stop control of the bar also stops it.
+  project. The Stop control of the bar also stops it. A page that starts the
+  live screens of a place that Follow opened is not a move of the reader. A
+  page that starts the live screens of another place is a move. Decision: the
+  place that a start opens decides, not the screens that the page shows
+  meanwhile, because a page with no screens is also a move of the reader.
 - While the list of the reader holds no connection of the person, Follow
   pauses, and the bar still shows whom the reader follows, with Stop. It
   resumes when a connection of the person appears, and it stops when none

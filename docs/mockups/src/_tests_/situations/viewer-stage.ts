@@ -110,7 +110,7 @@ export const viewerStageSituations = [
     states: ["default"],
   },
   // The newest commit, ready, getting ready with and without a machine, and
-  // after it could not get ready.
+  // after it could not get ready, and an address that pins an older commit.
   {
     path: "app/viewer/branch/latest",
     family: "viewer",
@@ -139,6 +139,14 @@ export const viewerStageSituations = [
     family: "viewer",
     screen: "branch",
     name: "failed",
+    states: ["default"],
+    parent: "app/viewer/branch/latest",
+  },
+  {
+    path: "app/viewer/branch/latest/older",
+    family: "viewer",
+    screen: "branch",
+    name: "older",
     states: ["default"],
     parent: "app/viewer/branch/latest",
   },

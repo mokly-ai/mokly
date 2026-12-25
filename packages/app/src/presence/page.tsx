@@ -1,6 +1,7 @@
 import type { Project, Session } from "../api/types";
 import { memberAccess } from "../viewer/member-access";
 
+import { noPlace } from "./place";
 import { usePresencePlace, useProjectPresence } from "./use-presence";
 
 /**
@@ -21,6 +22,6 @@ export function PresenceWithoutPlace({
     session?.user.id,
     memberAccess(session, project),
   );
-  usePresencePlace(presence, null);
+  usePresencePlace(presence, noPlace);
   return null;
 }
