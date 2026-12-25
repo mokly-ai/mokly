@@ -116,9 +116,9 @@ test("all 579 inventory pages render both widths and schemes with their stable i
           assert.ok(
             html.includes(
               // This page waits for a turn, not for its content, so the
-              // line of the turn says so.
+              // status of the tab says so.
               id === "app/viewer/branch/agent/loading"
-                ? 'class="mbk-agent-working-label mbk-reset" role="status">Working<'
+                ? 'class="mbk-agent-hidden mbk-reset" role="status">Working<'
                 : 'aria-busy="true"',
             ),
             id,
