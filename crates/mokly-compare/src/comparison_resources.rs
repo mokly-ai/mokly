@@ -15,8 +15,8 @@ use crate::css_documents::matching::DocumentCss;
 use crate::error::Result;
 use crate::material::mapped;
 use crate::resource_memo::ResourceMemo;
-use crate::resource_pairs::{self, ResourcePairs, component};
-use crate::{material_urls, resource_occurrences, resource_pairing};
+use crate::resource_walk::ResourcePairs;
+use crate::{material_urls, resource_pairing, resource_walk};
 
 /// Per-pair closure evidence that counts, outside the ignore regions of both sides.
 pub(crate) struct Resources {
@@ -37,21 +37,18 @@ impl Resources {
         }
     }
 
-    /// Pair the files of a moved view, and tell whether both views load equal files. `paths`
-    /// maps each base component path of an accepted move.
+    /// Pair the files of a moved view. `paths` maps each base component path of an accepted
+    /// move.
     pub(crate) fn pair(
         &mut self,
         memo: &dyn ResourceMemo,
         paths: &BTreeMap<String, String>,
-    ) -> Result<bool> {
+    ) -> Result<()> {
         let closures = [&self.before, &self.after];
         let aliases = resource_pairing::aliases(closures, memo)?;
-        let occurrences = resource_occurrences::collect(closures, memo, &aliases, paths)?;
-        self.pairs = ResourcePairs {
-            aliases,
-            occurrences: occurrences.found,
-        };
-        Ok(occurrences.equal)
+        let addresses = resource_pairing::addresses(closures, memo, &aliases)?;
+        self.pairs = resource_walk::pairs(closures, memo, aliases, addresses, paths)?;
+        Ok(())
     }
 }
 
@@ -96,111 +93,113 @@ pub(crate) fn evidence(
     css: &mut DocumentCss<'_>,
     observation: &mut PageObservation,
 ) -> Result<Vec<ResourceEvidence>> {
-    let Resources {
-        before,
-        after,
-        pairs,
-    } = input.resources;
-    let mut output = Vec::new();
-    for occurrence in &pairs.occurrences {
-        let (left, right) = (&occurrence.before, &occurrence.after);
-        let map =
-            resource_pairs::address_map(&pairs.aliases, css.memo, [before, after], left, right)?;
-        if resource_pairs::equal(css.memo, left, right, &map)? {
-            continue;
-        }
-        if right.ends_with(".css") {
-            let contexts = css.occurrence_contexts(occurrence);
-            rule_evidence(css, observation, [left, right], &map, contexts)?;
-            continue;
-        }
-        let [left, right] = &occurrence.owners;
-        let left = left.as_ref().map(|owner| mapped(owner, input.paths));
-        output
-            .extend([left, right.clone()].map(|owner| resource_evidence(&occurrence.after, owner)));
+    let resources = input.resources;
+    if resources.pairs.equal {
+        return Ok(Vec::new());
     }
-    let covered = pairs.covered();
-    let mut candidates: BTreeMap<&str, Vec<Option<String>>> = BTreeMap::new();
-    for resource in &before.evidence {
-        let owner = component(&resource.owner);
-        if !covered.contains(&(ReviewSide::Before, &resource.path, owner)) {
-            let path = pairs.aliases.get(&resource.path).unwrap_or(&resource.path);
-            let owner = owner.map(|owner| mapped(owner, input.paths));
-            candidates.entry(path).or_default().push(owner);
-        }
-    }
-    for resource in &after.evidence {
-        let owner = component(&resource.owner);
-        if !covered.contains(&(ReviewSide::After, &resource.path, owner)) {
-            let owners = candidates.entry(&resource.path).or_default();
-            owners.push(owner.map(str::to_owned));
-        }
-    }
-    let inverse: BTreeMap<_, _> = pairs
+    let mut candidates: BTreeSet<_> = resources
+        .before
+        .evidence
+        .iter()
+        .map(|resource| {
+            resources
+                .pairs
+                .aliases
+                .get(&resource.path)
+                .unwrap_or(&resource.path)
+                .clone()
+        })
+        .collect();
+    candidates.extend(
+        resources
+            .after
+            .evidence
+            .iter()
+            .map(|resource| resource.path.clone()),
+    );
+    let inverse: BTreeMap<_, _> = resources
+        .pairs
         .aliases
         .iter()
-        .map(|(before, after)| (after.as_str(), before.as_str()))
+        .map(|(before, after)| (after, before))
         .collect();
-    for (path, owners) in candidates {
-        let before_path = inverse.get(path).copied().unwrap_or(path);
-        if css.memo.equal(before_path, path, &pairs.aliases)? {
+    let mut output = Vec::new();
+    for path in candidates {
+        let before_path = inverse.get(&path).copied().unwrap_or(&path);
+        if css
+            .memo
+            .equal(before_path, &path, &resources.pairs.aliases)?
+        {
             continue;
         }
         if path.ends_with(".css") {
-            let contexts = css.contexts(path);
-            rule_evidence(
-                css,
-                observation,
-                [before_path, path],
-                &pairs.aliases,
-                contexts,
-            )?;
+            let diff = css
+                .memo
+                .diff(before_path, &path, &resources.pairs.aliases)?;
+            if matches!(diff.as_ref(), rules::RuleDiff::Resolved { added, removed, changed } if added.is_empty() && removed.is_empty() && changed.is_empty())
+            {
+                continue;
+            }
+            for context in css.contexts(&path) {
+                let matches = css.matching(&context, &diff);
+                let [left, right] = css.trees(&context);
+                observation
+                    .rules
+                    .extend(observe(&path, &matches, left, right));
+            }
         } else {
-            output.extend(
-                owners
-                    .into_iter()
-                    .map(|owner| resource_evidence(path, owner)),
-            );
+            for (side, paths) in [
+                (&resources.before.evidence, input.paths),
+                (&resources.after.evidence, &BTreeMap::new()),
+            ] {
+                for reference in side.iter().filter(|reference| {
+                    resources
+                        .pairs
+                        .aliases
+                        .get(&reference.path)
+                        .unwrap_or(&reference.path)
+                        == &path
+                }) {
+                    let owner = match &reference.owner {
+                        EvidenceOwner::Entry => EvidenceOwner::Entry,
+                        EvidenceOwner::Component { path } => EvidenceOwner::Component {
+                            path: mapped(path, paths),
+                        },
+                    };
+                    output.push(ResourceEvidence {
+                        path: path.clone(),
+                        owner,
+                    });
+                }
+            }
         }
     }
-    output.sort_by(|left, right| {
-        mokly_model::review_order::resource_key(left)
-            .cmp(&mokly_model::review_order::resource_key(right))
-    });
-    output.dedup();
+    sort(&mut output);
     Ok(output)
 }
 
-fn resource_evidence(path: &str, owner: Option<String>) -> ResourceEvidence {
-    ResourceEvidence {
-        path: path.into(),
-        owner: owner.map_or(EvidenceOwner::Entry, |path| EvidenceOwner::Component {
-            path,
-        }),
-    }
+/// Add the files that differ behind one address of two equal files.
+pub(crate) fn with_changes(
+    mut evidence: Vec<ResourceEvidence>,
+    pairs: &ResourcePairs,
+) -> Vec<ResourceEvidence> {
+    evidence.extend(pairs.changes.iter().map(|place| ResourceEvidence {
+        path: place.after.clone(),
+        owner: match &place.component {
+            None => EvidenceOwner::Entry,
+            Some(path) => EvidenceOwner::Component { path: path.clone() },
+        },
+    }));
+    sort(&mut evidence);
+    evidence
 }
 
-/// Match the rules that differ between two stylesheets in each of the documents `contexts`.
-fn rule_evidence(
-    css: &mut DocumentCss<'_>,
-    observation: &mut PageObservation,
-    [before, after]: [&str; 2],
-    aliases: &BTreeMap<String, String>,
-    contexts: BTreeSet<String>,
-) -> Result<()> {
-    let diff = css.memo.diff(before, after, aliases)?;
-    if matches!(diff.as_ref(), rules::RuleDiff::Resolved { added, removed, changed } if added.is_empty() && removed.is_empty() && changed.is_empty())
-    {
-        return Ok(());
-    }
-    for context in contexts {
-        let matches = css.matching(&context, &diff);
-        let [left, right] = css.trees(&context);
-        observation
-            .rules
-            .extend(observe(after, &matches, left, right));
-    }
-    Ok(())
+fn sort(evidence: &mut Vec<ResourceEvidence>) {
+    evidence.sort_by(|left, right| {
+        mokly_model::review_order::resource_key(left)
+            .cmp(&mokly_model::review_order::resource_key(right))
+    });
+    evidence.dedup();
 }
 
 pub(crate) fn css_urls(bytes: &[u8], source: &str, aliases: &BTreeMap<String, String>) -> Vec<u8> {

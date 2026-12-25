@@ -120,7 +120,7 @@ impl ViewConsumer for Consumer<'_> {
                 right,
                 [&before_source, &after_source],
                 self.paths,
-                &resources.pairs.aliases,
+                &resources.pairs.addresses,
                 self.transparent,
                 &ignored,
             )),
@@ -178,7 +178,7 @@ impl ViewConsumer for Consumer<'_> {
                 ignored_ids,
                 evidence: ViewEvidence {
                     rules: Vec::new(),
-                    resources: evidence,
+                    resources: comparison_resources::with_changes(evidence, &resources.pairs),
                 },
                 same_document,
             },

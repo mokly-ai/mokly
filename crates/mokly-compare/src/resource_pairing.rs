@@ -7,7 +7,7 @@ use mokly_model::review_affected::ReviewSide;
 
 use crate::error::Result;
 use crate::resource_memo::ResourceMemo;
-use crate::resource_pairs::{addresses, equal_bytes};
+use crate::resource_walk::{equal_bytes, references};
 
 /// The file kinds whose only removed and only added file pair with no other proof.
 const KINDS: [&str; 14] = [
@@ -16,10 +16,8 @@ const KINDS: [&str; 14] = [
 ];
 
 /// Pair the files that only one view names. A pair has a unique equal digest, or it holds the
-/// only file of its kind that is left on each side. Then the addresses that two paired files
-/// write pair the equal files that are left. The result holds only references of the paired
-/// view, so the address rewrite of HTML and CSS stays in that view. A file that a hint of the
-/// other view names keeps its address there.
+/// only file of its kind that is left on each side. The result holds only references of the
+/// paired view, so the address rewrite of HTML and CSS stays in that view.
 pub(crate) fn aliases(
     closures: [&Closure; 2],
     memo: &dyn ResourceMemo,
@@ -27,10 +25,6 @@ pub(crate) fn aliases(
     let [before, after] = closures.map(named);
     let mut left: BTreeSet<_> = &before - &after;
     let mut right: BTreeSet<_> = &after - &before;
-    let mut result = BTreeMap::new();
-    if left.is_empty() || right.is_empty() {
-        return Ok(result);
-    }
     let mut pairs = equal_files(&left, &right, memo)?;
     for (before, after) in &pairs {
         left.remove(before);
@@ -42,23 +36,41 @@ pub(crate) fn aliases(
             pairs.push((before, after));
         }
     }
-    for (before, after) in &pairs {
-        result.insert((*before).to_owned(), (*after).to_owned());
-    }
-    left.retain(|path| !loads(closures[1], path));
+    Ok(pairs
+        .into_iter()
+        .map(|(before, after)| (before.into(), after.into()))
+        .collect())
+}
+
+/// Add the equal files that two paired files write by one address. A file that the other view
+/// names too, in a hint of the view itself included, keeps its own address.
+pub(crate) fn addresses(
+    closures: [&Closure; 2],
+    memo: &dyn ResourceMemo,
+    aliases: &BTreeMap<String, String>,
+) -> Result<BTreeMap<String, String>> {
+    let [from, to] = closures.map(references);
+    let mut result = aliases.clone();
     let mut followed = BTreeSet::new();
+    let mut pairs: Vec<_> = aliases
+        .iter()
+        .map(|(before, after)| (before.as_str(), after.as_str()))
+        .collect();
     while let Some((before, after)) = pairs.pop() {
         if !followed.insert((before, after)) {
             continue;
         }
-        let [from, to] = [(closures[0], before), (closures[1], after)]
-            .map(|(closure, source)| addresses(&closure.references, source));
+        let (Some(from), Some(to)) = (from.get(before), to.get(after)) else {
+            continue;
+        };
         for (url, before) in from {
-            let Some(after) = to.get(url).copied().filter(|after| *after != before) else {
+            let Some(after) = to.get(url) else {
                 continue;
             };
-            if left.contains(before) && equal_bytes(memo, before, after)? {
-                result.entry(before.into()).or_insert_with(|| after.into());
+            if !names(closures[1], before) && equal_bytes(memo, before, after)? {
+                result
+                    .entry((*before).into())
+                    .or_insert_with(|| (*after).into());
             }
             pairs.push((before, after));
         }
@@ -81,8 +93,8 @@ fn named(closure: &Closure) -> BTreeSet<&str> {
         .collect()
 }
 
-/// Whether any reference of a view names a file, a hint of the view itself included.
-fn loads(closure: &Closure, path: &str) -> bool {
+/// Whether any reference of a view names a file.
+fn names(closure: &Closure, path: &str) -> bool {
     path.strip_prefix("static/")
         .is_some_and(|path| closure.files.contains(path))
 }

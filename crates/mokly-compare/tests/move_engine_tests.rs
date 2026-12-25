@@ -13,6 +13,8 @@ use engine_support::{Fixture, entry};
 mod copy_tests;
 #[path = "move_engine_tests/frame_tests.rs"]
 mod frame_tests;
+#[path = "move_engine_tests/instance_tests.rs"]
+mod instance_tests;
 #[path = "move_engine_tests/moved_hint_tests.rs"]
 mod moved_hint_tests;
 #[path = "move_engine_tests/moved_screen.rs"]

@@ -95,53 +95,6 @@ fn a_shared_inner_frame_gives_a_change_only_to_the_component_that_loads_it() {
 }
 
 #[test]
-fn a_split_frame_gives_its_changes_only_to_the_component_that_loads_it() {
-    let inner = r#"<img src="a.svg">"#;
-    let page = r#"<ui-card on="true"></ui-card><ui-hero on="true"></ui-hero>"#;
-    let reversed = r#"<ui-hero on="true"></ui-hero><ui-card on="true"></ui-card>"#;
-    for (name, declaration, page) in [("card", "", page), ("tile", "movedFrom: card\n", reversed)] {
-        for (own, other) in [("left", "right"), ("right", "left")] {
-            let fixture = base(
-                &[
-                    (
-                        "specs/hero.component.html",
-                        &component("hero", &frame("old/f.html")),
-                    ),
-                    (
-                        "specs/card.component.html",
-                        &component("card", &frame("old/f.html")),
-                    ),
-                    ("old/f.html", inner),
-                    ("old/a.svg", "one"),
-                    (&format!("{own}/f.html"), inner),
-                    (&format!("{own}/a.svg"), "one"),
-                    (&format!("{other}/f.html"), inner),
-                    (&format!("{other}/a.svg"), "two"),
-                ],
-                page,
-            );
-            fixture.remove("specs/card.component.html");
-            fixture.edit(
-                &format!("specs/{name}.component.html"),
-                &component("card", &frame(&format!("{own}/f.html"))).replacen(
-                    "title",
-                    &format!("{declaration}title"),
-                    1,
-                ),
-            );
-            fixture.edit(
-                "specs/hero.component.html",
-                &component("hero", &frame(&format!("{other}/f.html"))),
-            );
-            let result = relocated(&fixture, "movedFrom: old\n", reversed);
-            let view = &entry(&result, "new").views[0];
-            let image = format!("static/{other}/a.svg");
-            assert_eq!(view.resources, [resource(&image, Some("hero"))], "{name}");
-        }
-    }
-}
-
-#[test]
 fn a_changed_image_names_each_component_that_loads_it_in_one_of_the_views() {
     let image = |path: &str| format!("<img src=\"../../{path}\">");
     let card = r#"<ui-card on="true"></ui-card>"#;
@@ -187,32 +140,27 @@ fn a_changed_image_names_each_component_that_loads_it_in_one_of_the_views() {
 }
 
 #[test]
-fn a_component_that_loads_a_second_frame_with_other_images_ends_the_move() {
+fn a_component_that_adds_or_drops_a_frame_with_other_images_ends_the_move() {
     let image = r#"<img src="a.svg">"#;
+    let one = frame("old/f.html");
+    let two = [frame("left/f.html"), frame("right/f.html")].concat();
     for (bytes, moves) in [("one", 1), ("two", 0)] {
-        let fixture = base(
-            &[
-                (
-                    "specs/card.component.html",
-                    &component("card", &frame("old/f.html")),
-                ),
-                ("old/f.html", image),
-                ("old/a.svg", "one"),
-                ("left/f.html", image),
-                ("left/a.svg", "one"),
-                ("right/f.html", image),
-                ("right/a.svg", bytes),
-            ],
-            r#"<ui-card on="true"></ui-card>"#,
-        );
-        fixture.edit(
-            "specs/card.component.html",
-            &component(
-                "card",
-                &[frame("left/f.html"), frame("right/f.html")].concat(),
-            ),
-        );
-        let result = relocated(&fixture, "", r#"<ui-card on="true"></ui-card>"#);
-        assert_eq!(result.counts.moved, moves, "{bytes}");
+        for (before, after) in [(&one, &two), (&two, &one)] {
+            let fixture = base(
+                &[
+                    ("specs/card.component.html", &component("card", before)),
+                    ("old/f.html", image),
+                    ("old/a.svg", "one"),
+                    ("left/f.html", image),
+                    ("left/a.svg", "one"),
+                    ("right/f.html", image),
+                    ("right/a.svg", bytes),
+                ],
+                r#"<ui-card on="true"></ui-card>"#,
+            );
+            fixture.edit("specs/card.component.html", &component("card", after));
+            let result = relocated(&fixture, "", r#"<ui-card on="true"></ui-card>"#);
+            assert_eq!(result.counts.moved, moves, "{bytes}: {before}");
+        }
     }
 }

@@ -155,36 +155,6 @@ fn a_stylesheet_that_names_equal_images_by_other_addresses_stays_a_move() {
 }
 
 #[test]
-fn a_declared_move_lists_only_the_edited_rule_of_its_stylesheet() {
-    let page = r#"<link rel="stylesheet" href="x.css"><p>One</p><q>Two</q><b>Three</b>"#;
-    let style = |color: &str| {
-        format!("p{{background:url(a.svg)}}q{{background:url(b.svg)}}b{{color:{color}}}")
-    };
-    let result = declared(
-        &[
-            ("old/frame.html", page),
-            ("old/x.css", &style("red")),
-            ("old/a.svg", "one"),
-            ("old/b.svg", "one"),
-            ("new/frame.html", page),
-            ("new/x.css", &style("blue")),
-            ("new/a.svg", "one"),
-            ("new/b.svg", "one"),
-        ],
-        &frame("old/frame.html"),
-        &frame("new/frame.html"),
-    );
-    for view in &entry(&result, "new").views {
-        let rules: Vec<_> = view
-            .rules
-            .iter()
-            .map(|rule| rule.selector.as_str())
-            .collect();
-        assert_eq!(rules, ["b"]);
-    }
-}
-
-#[test]
 fn a_declared_move_lists_the_changed_images_of_its_view_and_its_frame() {
     let page = |folder: &str| {
         format!(

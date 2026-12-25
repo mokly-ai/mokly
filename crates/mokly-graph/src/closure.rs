@@ -54,8 +54,8 @@ pub struct Closure {
 }
 
 impl Closure {
-    /// Drop the evidence, the hints, and the references inside each ignore region of `ignored`. The files
-    /// and edges stay, because delivery needs them.
+    /// Drop the evidence, the hints, and the references inside each ignore region of `ignored`.
+    /// The files and edges stay, because delivery needs them.
     pub fn without_ignored(mut self, ignored: &BTreeSet<String>) -> Self {
         self.evidence
             .retain(|resource| resource.ignores.is_disjoint(ignored));

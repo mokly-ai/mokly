@@ -12,7 +12,6 @@ use crate::comparison_resources::Resources;
 use crate::css_documents::{self, CssDocument, RootDocument};
 use crate::error::Result;
 use crate::resource_memo::ResourceMemo;
-use crate::resource_pairs::Occurrence;
 
 use super::readers;
 
@@ -64,19 +63,6 @@ impl<'a> DocumentCss<'a> {
             .iter()
             .flatten()
             .filter(|document| document.stylesheets.contains(path))
-            .map(|document| document.id.clone())
-            .collect()
-    }
-
-    /// The documents that load a stylesheet at one of its places in the view. The current side
-    /// has each of them, because the files of an occurrence are equal or share one name.
-    pub(crate) fn occurrence_contexts(&self, occurrence: &Occurrence) -> BTreeSet<String> {
-        self.documents[1]
-            .iter()
-            .filter(|document| {
-                document.source == occurrence.document
-                    && document.sheets.routes().contains(&occurrence.after)
-            })
             .map(|document| document.id.clone())
             .collect()
     }

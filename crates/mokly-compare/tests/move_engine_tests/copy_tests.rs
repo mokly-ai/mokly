@@ -129,16 +129,7 @@ fn a_split_image_changes_only_the_component_whose_frame_loads_other_bytes() {
     let image = |name: &str| format!("<p>{name}</p><img src=\"a.svg\">");
     let [card, hero] = ["Card", "Hero"].map(image);
     let page = "<ui-card></ui-card><ui-hero></ui-hero>";
-    for (card_path, edits, path, owner) in [
-        ("shared/card.html", &[][..], "static/right/a.svg", "hero"),
-        ("left/card.html", &[], "static/right/a.svg", "hero"),
-        (
-            "shared/card.html",
-            &[("shared/a.svg", "three"), ("right/a.svg", "one")],
-            "static/shared/a.svg",
-            "card",
-        ),
-    ] {
+    for card_path in ["shared/card.html", "left/card.html"] {
         let fixture = base(
             &[
                 (
@@ -159,9 +150,6 @@ fn a_split_image_changes_only_the_component_whose_frame_loads_other_bytes() {
             ],
             page,
         );
-        for (path, bytes) in edits {
-            fixture.edit(path, bytes);
-        }
         fixture.edit("specs/card.component.html", &component("card", card_path));
         fixture.edit(
             "specs/hero.component.html",
@@ -171,16 +159,20 @@ fn a_split_image_changes_only_the_component_whose_frame_loads_other_bytes() {
         assert_eq!(
             entry(&result, "new").views[0].resources,
             [ResourceEvidence {
-                path: path.into(),
-                owner: EvidenceOwner::Component { path: owner.into() },
+                path: "static/right/a.svg".into(),
+                owner: EvidenceOwner::Component {
+                    path: "hero".into()
+                },
             }],
-            "{card_path}: {path}"
+            "{card_path}"
         );
-        let reason = EntryChangeReason::Dependency { path: path.into() };
-        assert_eq!(
-            entry(&result, "card").reasons.contains(&reason),
-            owner == "card",
-            "{card_path}: {path}"
+        assert!(
+            !entry(&result, "card")
+                .reasons
+                .contains(&EntryChangeReason::Dependency {
+                    path: "static/right/a.svg".into()
+                }),
+            "{card_path}"
         );
     }
 }
