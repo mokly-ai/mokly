@@ -52,6 +52,12 @@ function hiddenTabs(strip: HTMLElement): Span {
   };
 }
 
+/** Whether the strip stands at the end of its scroll range. */
+function atEnd(strip: HTMLElement): boolean {
+  const range = strip.scrollWidth - strip.clientWidth;
+  return range - Math.abs(strip.scrollLeft) <= EDGE;
+}
+
 /** Mark each edge of the strip past which tabs stand. */
 function markEdges(strip: HTMLElement): void {
   const hidden = hiddenTabs(strip);
@@ -112,8 +118,10 @@ function keepSelected(strip: HTMLElement, kept: Kept): void {
   if (due) {
     if (tab) revealTab(strip, tab);
     noteOffset(strip, kept);
-  } else {
-    // A strip whose tabs leave can end sooner, which moves it back.
+  } else if (atEnd(strip)) {
+    // A strip whose tabs leave can end sooner, which moves it back to its
+    // end. At another offset, a scroll of the reader still waits for its
+    // event.
     kept.offset = strip.scrollLeft;
   }
   markEdges(strip);
