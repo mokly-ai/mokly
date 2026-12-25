@@ -7,6 +7,7 @@ pub mod identity_evidence;
 pub mod names;
 pub mod range_evidence;
 pub mod read_evidence;
+pub mod read_states;
 pub mod tree;
 
 #[cfg(test)]

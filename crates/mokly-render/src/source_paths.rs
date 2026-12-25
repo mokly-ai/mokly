@@ -14,6 +14,19 @@ pub(crate) const INSTALLED_INPUT_PREFIX: &str = "node_modules/.mokly-roots/insta
 /// Private witness names keep repository aliases separate from selected package roots.
 pub(crate) const SOURCE_INPUT_PREFIX: &str = "node_modules/.mokly-roots/source/";
 
+/// The index of the dependency root that an installed name selects, and the path below it.
+pub(crate) fn installed(path: &str) -> Option<(usize, &str)> {
+    if path == "node_modules" {
+        return Some((0, ""));
+    }
+    let rest = path.strip_prefix("node_modules/")?;
+    let Some(rest) = rest.strip_prefix(".mokly-roots/") else {
+        return Some((0, rest));
+    };
+    let (index, rest) = rest.split_once('/').unwrap_or((rest, ""));
+    Some((index.parse().ok()?, rest))
+}
+
 /// Decode a private repository witness name before package-root selection.
 pub(crate) fn repository_input(root: &Path, path: &Path) -> Option<PathBuf> {
     let relative = path

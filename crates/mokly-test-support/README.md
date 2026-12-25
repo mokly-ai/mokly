@@ -97,7 +97,7 @@ fixture changes during its captures.
 creates `target/durable-capture-fixtures/rust` and
 `target/durable-capture-fixtures/node` in the checkout. Then it creates the
 folder of every Rust owner under `rust`. Last, it creates the scoped `TempDir`
-in the folder of the given owner. `Owner` is a closed list of eight variants:
+in the folder of the given owner. `Owner` is a closed list of nine variants:
 
 | Owner                      | Folder                       | Test                                                    |
 | -------------------------- | ---------------------------- | ------------------------------------------------------- |
@@ -109,6 +109,7 @@ in the folder of the given owner. `Owner` is a closed list of eight variants:
 | `RenderAbsolutePaths`      | `render-absolute-paths`      | The absolute paths Serve plan test                      |
 | `RenderPlanCandidates`     | `render-plan-candidates`     | The serialized editor-file plan tests of `mokly-render` |
 | `ServePostcssRestart`      | `serve-postcss-restart`      | The warm PostCSS restart test of `serve_js_tests`       |
+| `ServeModuleRestart`       | `serve-module-restart`       | The warm module restart test of `serve_js_tests`        |
 
 `durableRoot(context, owner)` in `tests/helpers/durable_fixture.ts` applies
 the same rule to two Node CLI tests, with the owners `static-config-dir` and

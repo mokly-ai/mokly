@@ -449,8 +449,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   its identity, because its incomplete evidence adds the random runtime key.
   An incomplete recipe gets a fresh identity, also when `checkRecipeSize` in
   [`src/sidecar/recipe-size.ts`](./recipe-size.ts) drops its
-  evidence to fit a frame. `checkRecipeSize` drops the optional plan of the
-  result before it drops the evidence. For a new compile, `bundleRecipe`
+  evidence to fit a frame. `checkRecipeSize` drops the optional plan and then
+  the `readStates` of the result before it drops the evidence. For a new compile, `bundleRecipe`
   passes a request-local map through `bundleResult` in
   [`src/sidecar/compiled.ts`](./compiled.ts). The check then encodes the
   `compiled` and `modules` members once each with `jsonText` and counts the
@@ -580,9 +580,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   process, then the inputs whose digests differ from another held generation of
   equal settings. The checks stop at the first difference, so this order changes
   no result. `reuse` gives the generation whose compilation passed these
-  checks to its optional `selected` callback. `restore` installs a recipe
-  without a compile. `bundleResult` builds the full result of a generation and
-  runs the size check on it.
+  checks, and the file states of its modules, to its optional `selected`
+  callback. `restore` installs a recipe without a compile. `bundleResult`
+  builds the full result of a generation and runs the size check on it.
+  `restoredResult` gives the short form of that result.
 - [`src/sidecar/toolchain.ts`](./toolchain.ts) holds
   `toolchainIdentity`, which each sidecar process computes once from the
   package root, the Mokly, esbuild, and Node versions, and every `dist/` file.
@@ -803,6 +804,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/capture-kind.ts`](./capture-kind.ts).
   [`src/sidecar/file-digests.ts`](./file-digests.ts) hashes 64 KiB chunks.
   Four workers overlap first reads. Other reads are synchronous, with yields.
+  `fileDigest` and `currentFileInputs` can also give the state of each file.
+- [`src/sidecar/file-states.ts`](./file-states.ts) holds `fileState` and
+  `openedState`, the identity, length, and time of a file through a read-only
+  handle. The module loads of an esbuild compile, `verifyViteInputs` in
+  [`src/sidecar/vite-inputs.ts`](./vite-inputs.ts), and the input check of
+  `reuse` take it before a read. The `bundle` reply returns the states of the
+  modules in `readStates`.
 - [`src/sidecar/capture-durability.ts`](./capture-durability.ts)
   holds `CaptureDurability`, which decides the `durable` flag of the reuse
   evidence when `hello` carries a `capture` hint. Before the first observation
@@ -1377,9 +1385,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   runtime, only a `defineComponent` wrapper reads the location, so the shim
   resolves it for those elements alone. The shim moves a `key` that a spread supplies
   into the key argument, and it gives the location and the `key` to a
-  `defineComponent` wrapper. When the generation records story uses, it maps
-  the compiled column of each location to the authored column, and it passes
-  each element to `moklyStory.element`. It creates each element with React's
+  `defineComponent` wrapper. For props that `passSpreadKeys` marked, it removes
+  the mark and fills the `defaultProps` of the type, as `createElement` does,
+  and it gives a wrapper no `key` and no location. When the generation records
+  story uses, it maps the compiled column of each location to the authored
+  column, and it passes each element to `moklyStory.element`. It creates each element with React's
   factory, or with the factory of the installed JSX runtime that it wraps.
   `jsxRuntimeMode` tells a `jsx-dev-runtime` import from a `jsx-runtime`
   import.
@@ -1524,11 +1534,12 @@ the catalogue has stories files.
   assignments stay apart. A mark restores the `name` `default` only on an
   anonymous default function or class that the transform named, so it adds no
   `name` to a default-exported `memo` or `forwardRef` object. The transform
-  only inserts text and adds no line. It puts its own statement at the first
+  edits text in place and adds no line. It puts its own statement at the first
   statement of the module, so leading comments, such as a `@jsxImportSource`
   pragma, stay first. It gives the runtime the authored column of each JSX
-  tag. Its required module form argument tells whether a CommonJS script loads
-  the runtime with `require`. `transformEsbuildStoryBodies` applies it with
+  tag, and it passes each opening tag to `passSpreadKeys`. Its required module
+  form argument tells whether a CommonJS script loads the runtime with
+  `require`. `transformEsbuildStoryBodies` applies it with
   the source form in the load callback of `consumerPlugins`, and the
   `transform` hook of `moklyVitePlugin` applies it with the ES module form
   under Vite. `storyBodySource` gives the file names that the transform reads.
@@ -1545,6 +1556,11 @@ the catalogue has stories files.
   function through `body` of the runtime, with its parameters, its `this`,
   and `new.target`. `instrumentClass` adds a private field that gives each new
   instance to `classRender` of the runtime.
+- [`src/sidecar/story-spread-keys.ts`](./story-spread-keys.ts) holds
+  `passSpreadKeys`. Compilers send an element whose `key` follows a spread to
+  `createElement`, which reaches no JSX shim. So this function turns each
+  `key` of such an element into a spread at the same place, with a symbol that
+  marks it. The element then reaches the shim, and the later value still wins.
 - [`src/sidecar/story-body-edits.ts`](./story-body-edits.ts) holds
   `StoryBodyEdits`, which applies the insertions of the transform. It also
   maps the compiled column of each JSX tag to its authored column.

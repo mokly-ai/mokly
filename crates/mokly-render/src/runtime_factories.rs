@@ -8,10 +8,17 @@ use mokly_catalogue::discovery::SourceFile;
 use mokly_catalogue::error::{CatalogueError, InternalError};
 use mokly_graph::source_snapshot::SourceSnapshot;
 use mokly_graph::types::{GraphFactory, RenderGraph};
+use mokly_source_interface::tree::SourceTree;
 
 use crate::definitions;
 use crate::graph::JavaScriptGraph;
 use crate::runtime::Runtime;
+
+impl Runtime {
+    fn snapshot(&self, tree: &Arc<dyn SourceTree>) -> Arc<dyn SourceTree> {
+        Arc::new(SourceSnapshot::new(tree.clone()).recording(self.read_states.clone()))
+    }
+}
 
 impl DefinitionProvider for Runtime {
     fn describe(
@@ -24,8 +31,8 @@ impl DefinitionProvider for Runtime {
             .lock()
             .unwrap_or_else(|error| error.into_inner());
         let mut attempt = self.clone();
-        attempt.tree = Arc::new(SourceSnapshot::new(self.tree.clone()));
-        attempt.dependency_tree = Arc::new(SourceSnapshot::new(self.dependency_tree.clone()));
+        attempt.tree = self.snapshot(&self.tree);
+        attempt.dependency_tree = self.snapshot(&self.dependency_tree);
         match definitions::describe(&attempt, config, files) {
             Ok(definitions) => Ok(definitions),
             Err(source) => match source.diagnostic() {
@@ -41,8 +48,8 @@ impl DefinitionProvider for Runtime {
 impl GraphFactory for Runtime {
     fn create(&self, _config: &ResolvedConfig) -> mokly_graph::error::Result<Arc<dyn RenderGraph>> {
         let mut runtime = self.clone();
-        runtime.tree = Arc::new(SourceSnapshot::new(self.tree.clone()));
-        runtime.dependency_tree = Arc::new(SourceSnapshot::new(self.dependency_tree.clone()));
+        runtime.tree = self.snapshot(&self.tree);
+        runtime.dependency_tree = self.snapshot(&self.dependency_tree);
         Ok(Arc::new(JavaScriptGraph { runtime }))
     }
 }
