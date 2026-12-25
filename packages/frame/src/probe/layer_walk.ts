@@ -55,6 +55,7 @@ const textDigest = (text: string): number => {
 /** The first 1,024 code points of a value. */
 const cut = (value: string): string =>
   value.length > 1024 ? [...value].slice(0, 1024).join("") : value;
+
 interface Level {
   __node: Node;
   /** The index of the nearest layer that holds this level, or -1 for `body`. */
