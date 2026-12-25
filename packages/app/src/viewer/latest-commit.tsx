@@ -75,7 +75,7 @@ export function LatestInBar({ offer }: { offer: LatestOffer }) {
   if (state === "ready" || sha === undefined)
     return <ViewLatest onOpen={open} place="bar" />;
   return (
-    <span className="fo-latest-status">
+    <span className="fo-latest-status fo-latest-failed">
       <LatestWords sha={sha} state={state} />
       <ViewLatest onOpen={open} place="bar" />
     </span>

@@ -68,7 +68,7 @@ export function LatestInBar({ latest }: { latest: LatestCommit }) {
   if (latest.state === "waiting") return <Waiting latest={latest} />;
   if (latest.state === "ready") return <ViewLatest place="bar" />;
   return (
-    <span className="fo-latest-status">
+    <span className="fo-latest-status fo-latest-failed">
       <LatestWords latest={latest} />
       <ViewLatest place="bar" />
     </span>

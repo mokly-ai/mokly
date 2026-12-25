@@ -243,6 +243,19 @@
   line-height: var(--mk-type-ui-small-line);
   white-space: nowrap;
 }
+/* The commit that could not get ready has its words and View latest. In a
+   narrow full bar the words give way before the pill's reference does and end
+   in an ellipsis, and View latest stays whole: the words' column has no
+   minimum, so the offer is never narrower than its button. */
+[data-color-scheme] .fo-latest-failed {
+  display: inline-grid;
+  flex: 0 1000 auto;
+  grid-template-columns: minmax(0, auto) max-content;
+}
+[data-color-scheme] .fo-latest-failed .fo-latest-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 [data-color-scheme] .fo-latest-words .mono-value {
   color: var(--mk-color-text);
 }
