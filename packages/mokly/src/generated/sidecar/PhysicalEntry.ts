@@ -9,7 +9,7 @@ export type PhysicalEntry = {
  */
 name: string,
 /**
- * Its filesystem kind without following links.
+ * Its filesystem kind, which says for a link whether it reaches a directory.
  */
 kind: PhysicalEntryKind,
 /**

@@ -22,8 +22,7 @@ export class PnpInputs {
   readonly locations: PnpLocations;
   private readonly captured = new Set<string>();
   private readonly verified = new Set<string>();
-  private discovery = false;
-  private inspectNative = false;
+  private readonly inspectNative: boolean;
 
   constructor(
     private readonly inputs: PhysicalInputs,
@@ -33,7 +32,10 @@ export class PnpInputs {
   ) {
     this.locations = new PnpLocations(this.inputs, this.configuration, paths);
     this.locations.read();
-    this.inspectNative = this.locations.file !== undefined;
+    let present = this.locations.file !== undefined;
+    for (const { file } of pnpFiles(this.configuration))
+      if (this.inputs.file(file)?.kind === "file") present = true;
+    this.inspectNative = present;
   }
 
   capture(
@@ -67,10 +69,7 @@ export class PnpInputs {
           this.inputs.complete = false;
           return;
         }
-        if (!reachable) {
-          this.discover();
-          continue;
-        }
+        if (!reachable) continue;
         const canonical = this.inputs.canonicalFile(file);
         if (canonical) this.captured.add(canonical);
         observe(pkg, manifest);
@@ -90,16 +89,7 @@ export class PnpInputs {
     return this.inputs.complete;
   }
 
-  private discover(): void {
-    if (!this.discovery) {
-      this.discovery = true;
-      for (const { file } of pnpFiles(this.configuration))
-        if (this.inputs.file(file)?.kind === "file") this.inspectNative = true;
-    }
-  }
-
   covered(pkg: string): void {
-    this.discover();
     const file = this.inputs.canonicalFile(path.join(pkg, "package.json"));
     if (file) this.captured.add(file);
   }

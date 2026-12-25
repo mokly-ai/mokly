@@ -80,6 +80,65 @@ fn a_skipped_link_record_matches_until_the_link_reaches_a_file() {
     assert!(!skipped());
 }
 
+#[cfg(unix)]
+#[test]
+fn a_directory_record_rejects_a_linked_folder_that_becomes_a_file() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(directory.path()).unwrap();
+    let target = root.join("target.ts");
+    fs::create_dir_all(root.join("listed")).unwrap();
+    fs::create_dir(&target).unwrap();
+    link_directory(&target, &root.join("listed/value.ts"));
+    let record = PhysicalInput::Directory {
+        entries: vec![PhysicalEntry {
+            name: "value.ts".into(),
+            kind: PhysicalEntryKind::DirectoryLink,
+            target: Some(target.to_str().unwrap().into()),
+        }],
+    };
+    let matches = || {
+        SystemPhysicalInputs
+            .matches(&root.join("listed"), &record)
+            .unwrap()
+    };
+    assert!(matches());
+    fs::remove_dir(&target).unwrap();
+    fs::write(&target, "export {};").unwrap();
+    assert!(!matches());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_spellings_record_rejects_only_names_that_esbuild_can_confuse() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(directory.path()).unwrap();
+    let folder = |name: &str| PhysicalEntry {
+        name: name.into(),
+        kind: PhysicalEntryKind::Directory,
+        target: None,
+    };
+    for name in ["kit", "né"] {
+        fs::create_dir(root.join(name)).unwrap();
+    }
+    let record = PhysicalInput::Spellings {
+        entries: vec![folder("kit"), folder("né")],
+    };
+    let matches = || SystemPhysicalInputs.matches(&root, &record).unwrap();
+    for name in ["kits", "ñit", "n", "néé"] {
+        fs::create_dir(root.join(name)).unwrap();
+        assert!(matches(), "{name}");
+    }
+    for name in ["KIT", "\u{212a}it", "k\u{130}t", "NÉ"] {
+        fs::create_dir(root.join(name)).unwrap();
+        assert!(!matches(), "{name}");
+        fs::remove_dir(root.join(name)).unwrap();
+    }
+    fs::remove_dir(root.join("né")).unwrap();
+    assert!(!matches());
+    fs::write(root.join("né"), "").unwrap();
+    assert!(!matches());
+}
+
 #[test]
 fn a_jsconfig_edit_reaches_the_sidecar_instead_of_the_bundle_fast_path() {
     let fixture = Consumer::single();

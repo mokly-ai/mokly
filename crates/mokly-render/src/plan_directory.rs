@@ -6,8 +6,9 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::Path;
 
-use mokly_sidecar::compiled::{PhysicalEntryKind, PhysicalInput};
+use mokly_sidecar::compiled::PhysicalInput;
 
+use crate::physical_entries;
 use crate::physical_inputs::real_path;
 
 pub(crate) fn matches(path: &Path, expected: &PhysicalInput, names: &[String]) -> io::Result<bool> {
@@ -30,12 +31,7 @@ pub(crate) fn matches(path: &Path, expected: &PhysicalInput, names: &[String]) -
     let mut seen = vec![false; saved.len()];
     for entry in fs::read_dir(path)? {
         let entry = entry?;
-        let file_type = entry.file_type()?;
-        let target = if file_type.is_symlink() {
-            Some(real_path(&entry.path())?)
-        } else {
-            None
-        };
+        let (kind, target) = physical_entries::facts(&entry)?;
         let file_name = entry.file_name();
         let name = utf8_name(&file_name)?;
         if !name.is_ascii() {
@@ -46,15 +42,6 @@ pub(crate) fn matches(path: &Path, expected: &PhysicalInput, names: &[String]) -
         }
         let Some((index, expected)) = saved.get(name) else {
             return Ok(false);
-        };
-        let kind = if file_type.is_symlink() {
-            PhysicalEntryKind::Link
-        } else if file_type.is_file() {
-            PhysicalEntryKind::File
-        } else if file_type.is_dir() {
-            PhysicalEntryKind::Directory
-        } else {
-            PhysicalEntryKind::Other
         };
         if seen[*index] || expected.kind != kind || expected.target != target {
             return Ok(false);
