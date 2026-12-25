@@ -46,6 +46,7 @@ pub(super) fn process(
                 hook(&event)?;
                 Ok(match &request.call {
                     Call::Bundle(params) => MethodResult::Bundle(Box::new(results::Bundle {
+                        read_states: None,
                         plan: None,
                         generation: params.params.entry_files[0].clone(),
                         epoch: 0,

@@ -17136,7 +17136,7 @@
           "status",
           "trialEnd",
           "currentPeriodEnd",
-          "cancelAtPeriodEnd",
+          "endsAt",
           "paymentFailedAt"
         ],
         "properties": {
@@ -17168,8 +17168,13 @@
             "format": "date-time",
             "description": "The subscription items' shared billing period end; the pinned Stripe API version\ncarries the period on items."
           },
-          "cancelAtPeriodEnd": {
-            "type": "boolean"
+          "endsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When Stripe ends the subscription; null while no end is scheduled. It equals the\nperiod end for a cancellation in the Customer Portal."
           },
           "paymentFailedAt": {
             "type": [

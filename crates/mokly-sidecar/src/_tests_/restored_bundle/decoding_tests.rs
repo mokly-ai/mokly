@@ -1,5 +1,7 @@
 //! Full replies keep the established typed result decoding rules.
 
+use std::sync::Arc;
+
 use serde_json::json;
 use serde_json::value::{RawValue, to_raw_value};
 
@@ -85,4 +87,47 @@ fn full_reply_sequences_keep_the_derived_bundle_shape() {
     let result = accepted(script.client.request(&bundle(2)));
     assert_eq!(serde_json::to_value(result).unwrap(), expected);
     script.finished(1);
+}
+
+#[test]
+fn a_fresh_reply_carries_the_state_of_each_read_file() {
+    let source = restore(1, "source", "full");
+    let source = restored(&source);
+    let mut script = Script::new(vec![reply(
+        2,
+        json!({
+            "generation": "full", "compiled": source.compiled, "modules": source.modules,
+            "readStates": {"entry.ts": "1:2:3:4"},
+        }),
+    )]);
+    let result = accepted(script.client.request(&bundle(2)));
+    let states = result.read_states.unwrap();
+    assert_eq!(
+        states.into_iter().collect::<Vec<_>>(),
+        [("entry.ts".into(), "1:2:3:4".into())]
+    );
+    script.finished(1);
+}
+
+#[test]
+fn a_restored_reply_carries_the_state_of_each_checked_file() {
+    let source = restore(1, "source", "short");
+    let mut script = Script::new(vec![
+        reply(1, json!(null)),
+        reply(
+            2,
+            json!({
+                "generation": "next", "restoredGeneration": "source",
+                "readStates": {"entry.ts": "1:2:3:4"},
+            }),
+        ),
+    ]);
+    script.client.request(&source).unwrap();
+    let result = accepted(script.client.request(&bundle(2)));
+    assert!(Arc::ptr_eq(&result.compiled, &restored(&source).compiled));
+    assert_eq!(
+        result.read_states,
+        Some([("entry.ts".into(), "1:2:3:4".into())].into())
+    );
+    script.finished(2);
 }
