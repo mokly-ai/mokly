@@ -108,14 +108,13 @@ render was rejected, because it would change the order of the render's hooks.
 
 Apart from an element with an explicit `ref`, a use of a class component that
 Mokly compiles records its instance, whether the class supplies `render` as a
-method, as a class field, through its base class, or by an assignment in its
-constructor or a later method. An assignment to an inherited accessor or a
-non-configurable property records nothing. When an instance already has its own
-`render` accessor, or its own `render` that is neither configurable nor
-writable, as its class fields initialize, Mokly leaves the instance unchanged.
-Such an instance renders as in the product without a record. Decision: Mokly
-cannot replace that `render` without an error. A failed render was rejected,
-because a screen that renders in the product would then fail.
+method, as a class field, or through its base class. When an instance already
+has its own `render` accessor, or its own `render` that is neither
+configurable nor writable, as its class fields initialize, Mokly leaves the
+instance unchanged. Such an instance renders as in the product, and its use
+records nothing. Decision: such a use records nothing, because Mokly cannot
+replace that `render` without an error. A failed render was rejected, because
+a screen that renders in the product would then fail.
 
 ## Rendering
 

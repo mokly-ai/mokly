@@ -16,10 +16,6 @@ export const contentNames = [
   "InheritedTab",
   "AccessorTab",
   "LockedTab",
-  "AssignedTab",
-  "WillMountTab",
-  "BoundTab",
-  "WrappedTab",
 ];
 
 export const contentTypeFiles = {
@@ -81,32 +77,6 @@ export class ShadowTab extends MethodTab {
 export class InheritedTab extends InstalledBase {}
 export class AccessorTab extends AccessorBase {}
 export class LockedTab extends LockedBase {}
-export class AssignedTab extends React.Component {
-  constructor(props) {
-    super(props);
-    this.render = () => <b>{this.props.children}</b>;
-  }
-  render() { return <b>Replaced</b>; }
-}
-export class WillMountTab extends React.Component {
-  UNSAFE_componentWillMount() { this.render = () => <b>Will mount</b>; }
-  render() { return <b>Replaced</b>; }
-}
-export class BoundTab extends React.Component {
-  constructor(props) {
-    super(props);
-    this.render = this.render.bind(this);
-  }
-  render() { return <b>{this.props.children}</b>; }
-}
-export class WrappedTab extends React.Component {
-  constructor(props) {
-    super(props);
-    const { render } = this;
-    this.render = () => <section>{render()}</section>;
-  }
-  render = () => <b>{this.props.children}</b>;
-}
 export function FieldTabs({ children }) {
   return <section>{React.Children.toArray(children).filter((child) => child.type === FieldTab)}</section>;
 }
@@ -167,10 +137,6 @@ const cases = {
   },
   accessorRender: () => <AccessorTab />,
   lockedRender: () => <LockedTab />,
-  assignedRender: () => <AssignedTab><i>Assigned</i></AssignedTab>,
-  willMountRender: () => <WillMountTab />,
-  boundRender: () => <BoundTab><i>Bound</i></BoundTab>,
-  wrappedRender: () => <WrappedTab><i>Wrapped</i></WrappedTab>,
   repeat: () => <Twice><Tab key="b" label="Twice" /></Twice>,
   forward: () => <ForwardContent><Tab key="a" label="Forward" /></ForwardContent>,
   spread: () => <Tabs><Tab {...{ key: "With spread", label: "Spread" }} /></Tabs>,

@@ -1531,11 +1531,6 @@ the catalogue has stories files.
   the class of the instance from its prototype, wraps each render function
   once, and prepares the use of each instance once. The private field that
   the transform adds to each top-level class calls it through `classRender`.
-  It gives the instance an own `render` accessor, whose setter wraps each
-  function that the class assigns later. A wrapped render that runs inside
-  another one of the same instance, such as a bound copy, calls through. An
-  own `render` that is only writable or only configurable, and an inherited
-  accessor, get a wrapped value in place of the accessor.
   It attaches nothing to an instance whose own `render` is an accessor, or is
   neither configurable nor writable, because it cannot replace such a
   `render`. Such an instance renders as in the product and records no use.
@@ -1610,10 +1605,9 @@ the catalogue has stories files.
   explicit `ref`. React gives that render neither the hidden prop nor the
   `ref` in its props. So `record` keeps each such use by its ref value, and
   `match` takes the one use whose props equal the props of the render, each
-  under `Object.is`. No
-  match, or more than one, gives no use. In one render session, `match` keeps
-  its first answer for each props object, so a render that React calls again
-  gets the same answer.
+  under `Object.is`. No match, or more than one, gives no use. In one render
+  session, `match` keeps its first answer for each props object, so a render
+  that React calls again gets the same answer.
 - [`src/sidecar/jsx-sources-plugin.ts`](./jsx-sources-plugin.ts) holds
   `jsxSourcesPlugin`, which `consumerPlugins` adds on the esbuild path. It
   sends each `{source}/jsx-runtime` or `{source}/jsx-dev-runtime` import of a
