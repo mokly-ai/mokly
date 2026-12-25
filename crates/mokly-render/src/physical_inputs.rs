@@ -171,6 +171,26 @@ fn entries_current(evidence: &ReuseEvidence, reader: &dyn PhysicalInputs) -> boo
         .all(|(path, expected)| reader.matches(Path::new(path), expected).unwrap_or(false))
 }
 
+/// The captured links that have another target now, each with the target that it had. A failed
+/// read gives no link.
+pub(crate) fn moved_links<'e>(
+    evidence: &'e ReuseEvidence,
+    reader: &dyn PhysicalInputs,
+) -> Vec<&'e Path> {
+    evidence
+        .inputs
+        .iter()
+        .filter_map(|(path, expected)| match expected {
+            PhysicalInput::Link { target } => {
+                let moved = matches!(reader.matches(Path::new(path), expected), Ok(false));
+                moved.then_some([Path::new(path), Path::new(target)])
+            }
+            _ => None,
+        })
+        .flatten()
+        .collect()
+}
+
 #[cfg(test)]
 #[path = "_tests_/physical_inputs_tests.rs"]
 mod physical_inputs_tests;

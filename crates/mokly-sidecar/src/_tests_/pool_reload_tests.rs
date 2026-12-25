@@ -50,6 +50,7 @@ fn worker(expected: &[&str], calls: usize) -> Unimock {
                 );
                 Ok(match &request.call {
                     Call::Bundle(_) => MethodResult::Bundle(Box::new(results::Bundle {
+                        read_states: None,
                         plan: None,
                         unmapped_dependency_directories: None,
                         epoch: 0,

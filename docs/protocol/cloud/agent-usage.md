@@ -68,13 +68,13 @@ what readers see of the pools.
   seat's pool then costs Mokly at most about 11.40 US dollars of its 20.
   Amounts from a measurement, or from a budget of unit costs, were not
   chosen.
-- When a Team workspace returns to Free, it keeps its Team pool until the end
-  of the period that it paid for, because its cancelled subscription stays
-  live until then. From the end of that period, the Free pool applies, the
-  minutes already used in that calendar month count against it, and overage
-  stops. The answer of a request that started before then still charges the
-  Team pool and its overage room, as
-  Agent credit holds (`docs/protocol/cloud/agent-credit-holds.md#the-end-of-a-hold`) says.
+- When a Team workspace returns to Free, it keeps its Team pool until the
+  scheduled end of its subscription. For a cancellation in the Customer
+  Portal, that is the end of the period that it paid for. From that end, the
+  Free pool applies, the minutes already used in that calendar month count
+  against it, and overage stops. The answer of a request that started before
+  then still charges the Team pool and its overage room, as Agent credit holds
+  (`docs/protocol/cloud/agent-credit-holds.md#the-end-of-a-hold`) says.
   Decision: the Team pool lasts for the paid period, rather than until the
   calendar month ends, because the workspace paid for that period.
 

@@ -84,6 +84,7 @@ fn a_real_shared_warmup_call_retains_writer_activity_without_admitting_the_store
                 }
                 Ok(match request.call {
                     Call::Bundle(_) => MethodResult::Bundle(Box::new(results::Bundle {
+                        read_states: None,
                         plan: None,
                         generation: "g".into(),
                         epoch: 0,

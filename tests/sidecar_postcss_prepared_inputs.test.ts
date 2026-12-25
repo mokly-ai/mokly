@@ -137,6 +137,7 @@ test("prepareContext starts the only child before a restored Bundle", async (con
   assert.deepEqual(bundled, {
     generation: full.generation,
     restoredGeneration: "restore:startup",
+    readStates: full.readStates,
   });
   assert.equal(preparations.length, 1);
   const css = (name: string) =>
