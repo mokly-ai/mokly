@@ -95,6 +95,8 @@ export async function resolutionInputs(
         await metadataDigest(file, inputs);
     }
   }
+  for (const file of [...paths.lookups.vacancies].sort())
+    metadataInputs[paths.metadataName(file)] = inputs[file] = null;
   const inputDirectories = await directorySnapshots(directories);
   return {
     inputDirectories: Object.fromEntries(inputDirectories),

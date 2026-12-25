@@ -115,9 +115,21 @@ the lookup:
   index file, the directory that holds the path, and the directory at the path
   when the file is not next to it;
 - for a stylesheet import of a package, the same directories of the local path
-  that wins over the package. The `package.json` of the package in each nearer
-  `node_modules` directory that Vite searches is also an input, present or
-  absent. A package root counts only when the lookup gets to it.
+  that wins over the package. A package root counts only when the lookup gets
+  to it.
+
+These files are also lookup inputs, present or absent, because each can win the
+next lookup. A file that appears after the lookup counts as absent for the
+request, so it fails no request and the next check finds it:
+
+- for a JavaScript or stylesheet import of a package, the `package.json` of the
+  package in each nearer `node_modules` directory that Vite searches;
+- for a CSS `@import` of a path from the root, such as `/theme.css`, that a
+  source file supplies, the file at exactly that path in the public directory of
+  the setup. The file is an input of the request, not of its setup. When a
+  request finds a file that is newer than the setup, a new sidecar process
+  answers the request, because Vite lists the public files only when a setup
+  loads. This also holds when no source file supplies the path.
 
 A place that a link puts outside the allowed roots, or that cannot be read, is
 not a lookup input and fails no request. A package that a plugin loads during a
