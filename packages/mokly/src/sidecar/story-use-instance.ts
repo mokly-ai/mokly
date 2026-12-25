@@ -63,14 +63,27 @@ export function prepareStoryUse(
   let draft: InstanceDraft | undefined;
   if (component) {
     const componentPath = component.path;
-    const { id, numbered } = resolveInstanceId(
-      componentPath.split("/").at(-1)!,
-      parent.seen,
-      use.key,
-      clean,
-      generation.params.instanceNameProps,
+    const source = storySource(use.source, session);
+    const record = (values: Props) =>
+      instanceProps(
+        storyUseDataProps(values, React.isValidElement, (type) =>
+          generation.storyComponents.declaredName(folder, type),
+        ),
+      );
+    const recorded = record(clean);
+    const placement = instancePlacement(
+      session,
+      parent,
+      { componentPath, propsKey: recorded.propsKey, source },
+      (taken) =>
+        resolveInstanceId(
+          componentPath.split("/").at(-1)!,
+          taken,
+          use.key,
+          clean,
+          generation.params.instanceNameProps,
+        ),
     );
-    const placement = instancePlacement(session, parent, id);
     const edit = instanceEdit(session, placement.key, componentPath);
     // The element that React made keeps its other props, so an unset prop is
     // undefined.
@@ -93,16 +106,10 @@ export function prepareStoryUse(
           readInvocation,
         )
       : effective;
-    const source = storySource(use.source, session);
     draft = {
       ...placement,
       componentPath,
-      ...instanceProps(
-        storyUseDataProps(effective, React.isValidElement, (type) =>
-          generation.storyComponents.declaredName(folder, type),
-        ),
-      ),
-      ...(numbered ? { numbered } : {}),
+      ...(edit ? record(effective) : recorded),
       ...(source ? { source } : {}),
     };
   }

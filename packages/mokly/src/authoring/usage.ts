@@ -7,8 +7,10 @@ import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 import type { InvocationSource } from "../generated/sidecar/InvocationSource.js";
 
 import { digest, encodeProps } from "./data.js";
+import type { TakenIds } from "./instance-names.js";
 import type {
   AuthoringRuntime,
+  HeldId,
   Owner,
   RenderSession,
   StyleCapture,
@@ -28,29 +30,60 @@ export function inputScope(owner: InputOwner, slotKey: string | undefined) {
   ];
 }
 
+/** The inputs of a use that every placement of one instance shares. */
+export interface PlacedInputs {
+  componentPath: string;
+  propsKey: string;
+  source?: InvocationSource | undefined;
+}
+
 export function instancePlacement(
   session: RenderSession,
   parent: Owner,
-  id: string,
+  { componentPath, propsKey, source }: PlacedInputs,
+  resolve: (taken: TakenIds) => { id: string; numbered: boolean },
 ) {
-  parent.seen.add(id);
   const owner = inputOwner(parent);
   const scope = inputScope(owner, parent.slotKey);
   const scopeKey = JSON.stringify(scope);
-  let orders = session.inputOrders.get(scopeKey);
-  if (!orders) {
-    orders = new Map();
-    session.inputOrders.set(scopeKey, orders);
+  let held = session.inputIds.get(scopeKey);
+  if (!held) {
+    held = new Map<string, HeldId>();
+    session.inputIds.set(scopeKey, held);
   }
-  const order = orders.get(id) ?? orders.size;
-  orders.set(id, order);
+  const record = JSON.stringify([
+    componentPath,
+    propsKey,
+    source && [source.path, source.line, source.column],
+  ]);
+  const { id, numbered } = resolve({
+    has(id) {
+      if (parent.seen.has(id)) return true;
+      const holder = held.get(id);
+      // Another placement of this slot repeats its ids. So does the same use in
+      // another slot, such as in the rows of one list.
+      return (
+        holder !== undefined &&
+        !holder.sites.has(parent.site) &&
+        holder.record !== record
+      );
+    },
+  });
+  parent.seen.add(id);
+  let holder = held.get(id);
+  if (!holder) {
+    holder = { order: held.size, record, sites: new Set() };
+    held.set(id, holder);
+  }
+  holder.sites.add(parent.site);
   return {
     regionId: session.nextRegion(),
     key: digest(["mokly-instance-v1", ...scope, id]),
     id,
     owner,
     ...(parent.slotKey ? { slotKey: parent.slotKey } : {}),
-    order,
+    order: holder.order,
+    ...(numbered ? { numbered } : {}),
   };
 }
 

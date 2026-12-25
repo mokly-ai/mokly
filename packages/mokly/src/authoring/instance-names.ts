@@ -1,8 +1,10 @@
+export type TakenIds = Pick<ReadonlySet<string>, "has">;
+
 const defaultNameProps = ["id", "name", "data-testid", "aria-label"];
 
 export function resolveInstanceId(
   segment: string,
-  seen: ReadonlySet<string>,
+  taken: TakenIds,
   key: unknown,
   props: Record<string, unknown>,
   namingProps: readonly string[] = defaultNameProps,
@@ -13,12 +15,12 @@ export function resolveInstanceId(
     if (prop && prop !== "key" && Object.hasOwn(props, prop))
       name = normalizeName(props[prop]);
   }
-  return numberInstanceId(namedId(segment, name), seen);
+  return numberInstanceId(namedId(segment, name), taken);
 }
 
 export function resolveWrapperInstanceId(
   segment: string,
-  seen: ReadonlySet<string>,
+  taken: TakenIds,
   explicit: unknown,
   key: unknown,
 ): { id: string; numbered: boolean } {
@@ -28,7 +30,7 @@ export function resolveWrapperInstanceId(
     (explicit != null && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(base))
   )
     throw new Error("moklyInstance must be lowercase kebab-case");
-  return numberInstanceId(base, seen);
+  return numberInstanceId(base, taken);
 }
 
 function namedId(segment: string, name: string): string {
@@ -37,10 +39,10 @@ function namedId(segment: string, name: string): string {
 
 function numberInstanceId(
   base: string,
-  seen: ReadonlySet<string>,
+  taken: TakenIds,
 ): { id: string; numbered: boolean } {
   let id = base;
-  for (let number = 2; seen.has(id); number += 1) id = `${base}-${number}`;
+  for (let number = 2; taken.has(id); number += 1) id = `${base}-${number}`;
   return { id, numbered: id !== base };
 }
 

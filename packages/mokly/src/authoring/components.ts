@@ -43,29 +43,47 @@ export function componentWrapper(definition: object, data: DefinitionData) {
         );
       validateDestination(registered.path);
       const { moklyInstance, __moklySource, __moklyKey, ...supplied } = input;
-      const { id, numbered } = resolveWrapperInstanceId(
-        registered.path.split("/").at(-1)!,
-        parent.seen,
-        moklyInstance,
-        __moklyKey,
-      );
-      const placement = instancePlacement(session, parent, id);
+      const componentPath = registered.path;
       const props: Record<string, unknown> = {};
-      const slotProps: Record<string, ReactNode> = {};
+      const slots: [name: string, value: ReactNode][] = [];
       const names = (data.input.slots ?? []) as string[];
       for (const [name, value] of Object.entries(supplied)) {
-        if (names.includes(name))
-          slotProps[name] = wrapSlot(
+        if (names.includes(name)) slots.push([name, value as ReactNode]);
+        else props[name] = value;
+      }
+      const normalized = copyData(props) as Record<string, unknown>;
+      const source = invocationSource(
+        __moklySource,
+        session.sourceRoot,
+        session.dependencyRoots,
+        session.sourcePaths,
+      );
+      const recorded = instanceProps(normalized);
+      const placement = instancePlacement(
+        session,
+        parent,
+        { componentPath, propsKey: recorded.propsKey, source },
+        (taken) =>
+          resolveWrapperInstanceId(
+            componentPath.split("/").at(-1)!,
+            taken,
+            moklyInstance,
+            __moklyKey,
+          ),
+      );
+      const slotProps = Object.fromEntries(
+        slots.map(([name, value]) => [
+          name,
+          wrapSlot(
             runtime,
-            value as ReactNode,
+            value,
             parent,
             placement.key,
             placement.regionId,
             name,
-          );
-        else props[name] = value;
-      }
-      const normalized = copyData(props) as Record<string, unknown>;
+          ),
+        ]),
+      );
       const edit = instanceEdit(session, placement.key, registered.path);
       if (edit) {
         for (const name of edit.unset) delete normalized[name];
@@ -83,17 +101,10 @@ export function componentWrapper(definition: object, data: DefinitionData) {
           `${session.location}: ${detail(error)}`,
         );
       }
-      const source = invocationSource(
-        __moklySource,
-        session.sourceRoot,
-        session.dependencyRoots,
-        session.sourcePaths,
-      );
       const draft = {
         ...placement,
-        componentPath: registered.path,
-        ...instanceProps(normalized),
-        ...(numbered ? { numbered } : {}),
+        componentPath,
+        ...(edit ? instanceProps(normalized) : recorded),
         ...(source ? { source } : {}),
       };
       const render = data.input.render as (
