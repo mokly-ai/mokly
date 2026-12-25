@@ -224,8 +224,8 @@ until the reader saves or cancels it, also over a visit to the list.
 A resolve, a reopen or a delete that conflicts shows the thread as it now is,
 and does not write again.
 
-The composer keeps an unsent draft for its target, a thread or a new thread,
-while the screen stays. Leaving a thread keeps its draft. When the reader
+The draft and its picked part follow the reader, project, reference, commit
+and screen, across stored and live delivery. Leaving a thread keeps its draft. When the reader
 changes the screen or the commit while a draft is unsent, also with Go to
 or Follow of another reader, the app first asks "Discard this draft?" above the composer, with Keep writing and Discard.
 Discard drops the draft and makes the change. Keep writing keeps the draft, the

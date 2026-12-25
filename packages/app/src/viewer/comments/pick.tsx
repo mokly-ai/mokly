@@ -145,7 +145,7 @@ export function useCommentPick(input: {
   detail: ViewerSourceSnapshot["readDetail"] | undefined;
   ownsDetail?: () => boolean;
   titles: ReadonlyMap<string, string>;
-  /** The screen and the publication, whose change drops the pick. */
+  /** The reader, thread scope, commit and screen of this draft's pick. */
   scope: string;
 }): CommentPick {
   const { handle, commit, detail, titles, ownsDetail, scope } = input;

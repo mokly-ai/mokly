@@ -23,6 +23,7 @@ import { CommentsContent } from "./content";
 import { commentCopy } from "./copy";
 import { useDiscardQuestion } from "./discard";
 import type { DraftGuard } from "./discard";
+import { commentDraftScope } from "./draft-scope";
 import { useDrafts, useNow } from "./drafts";
 import { noCommentEntries, screenAnchor, shownView } from "./entries";
 import type { CommentEntriesRead } from "./entries";
@@ -96,7 +97,13 @@ export function useViewerComments(input: {
   const { screen } = selection;
   const entry = screen === undefined ? undefined : entries.get(screen);
   const current = panel.tab === commentsTabId;
-  const { shown, address, watch, thread, reference } = useCommentsReads({
+  const {
+    shown,
+    address,
+    watch,
+    thread,
+    scope: threadScope,
+  } = useCommentsReads({
     ...input,
     screen,
     current,
@@ -111,16 +118,13 @@ export function useViewerComments(input: {
     if (shown && address.thread !== undefined) request(address.thread);
   }, [shown, address.thread, request]);
 
-  // The scope names the reference and the commit, not the source, so a
-  // change between stored and live screens of one commit keeps the drafts.
   const commit = input.shown?.commit ?? undefined;
-  const scope = [
+  const scope = commentDraftScope(
     session?.user.id,
-    input.shown?.branch,
-    input.shown?.pullRequest,
+    threadScope,
     commit,
     screen,
-  ].join("\n");
+  );
   const drafts = useDrafts(scope);
   const commands = useCommands(scope);
   const titles = useMemo(
@@ -164,7 +168,7 @@ export function useViewerComments(input: {
   );
   const pullState = useCommentPullState({
     project,
-    reference,
+    reference: threadScope?.reference,
     pullRequest: input.pullRequest,
     shown,
   });
@@ -190,7 +194,7 @@ export function useViewerComments(input: {
       : [];
 
   const hostTab: ViewerHostTab | undefined =
-    shown && reference !== undefined && commit !== undefined
+    shown && threadScope !== undefined && commit !== undefined
       ? {
           id: commentsTabId,
           label: commentCopy.title,
@@ -198,8 +202,8 @@ export function useViewerComments(input: {
           content: (
             <MountSignal onMounted={mounted}>
               <CommentsContent
-                projectId={project.id}
-                reference={reference}
+                projectId={threadScope.projectId}
+                reference={threadScope.reference}
                 list={watch.state ?? { status: "loading" }}
                 watch={watch}
                 filter={filter}
@@ -227,7 +231,8 @@ export function useViewerComments(input: {
                 readOnly={readOnly}
                 canComment={
                   project.canComment &&
-                  (reference.kind === "branch" || pullState === "open")
+                  (threadScope.reference.kind === "branch" ||
+                    pullState === "open")
                 }
                 newThread={newThreadParts({
                   pick,

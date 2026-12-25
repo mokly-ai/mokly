@@ -29,8 +29,8 @@ export interface CommentsReads {
   watch: ThreadWatchRead;
   /** The open thread of the address. */
   thread: Thread | undefined;
-  /** The reference of the address, whose threads the list holds. */
-  reference: ThreadReference | undefined;
+  /** The project and reference of the address, whose threads the list holds. */
+  scope: Omit<ThreadWatchScope, "entry"> | undefined;
 }
 
 /**
@@ -122,7 +122,7 @@ export function useCommentsReads(input: {
     refresh: watch.refresh,
     read: listScreenThreads,
   });
-  return { shown, address, watch, thread, reference: scope?.reference };
+  return { shown, address, watch, thread, scope };
 }
 
 /**
