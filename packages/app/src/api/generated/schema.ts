@@ -3266,7 +3266,16 @@ export interface components {
             id: string;
             /** @description Plain text, never HTML. */
             text: string;
+            /** @description The color of the bar. Neutral is the inverted ink of the reader's scheme. */
+            color: components["schemas"]["OperatorNoticeColor"];
+            /** @description Whether a reader can close the notice. */
+            dismissible: boolean;
         };
+        /**
+         * @description The color of the operator's notice.
+         * @enum {string}
+         */
+        OperatorNoticeColor: "neutral" | "blue" | "green" | "amber" | "red";
         /**
          * @description Why the period of an agent pool accepts no overage. The pool names the
          *     first cause that holds, in the order of these values.

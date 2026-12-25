@@ -45,4 +45,21 @@ pub struct Notice {
     /// Plain text, never HTML.
     #[schema(min_length = 1, max_length = 280)]
     pub text: String,
+    /// The color of the bar. Neutral is the inverted ink of the reader's scheme.
+    pub color: NoticeColor,
+    /// Whether a reader can close the notice.
+    pub dismissible: bool,
+}
+
+/// The color of the operator's notice.
+#[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+#[schema(as = OperatorNoticeColor)]
+pub enum NoticeColor {
+    Neutral,
+    Blue,
+    Green,
+    Amber,
+    Red,
 }

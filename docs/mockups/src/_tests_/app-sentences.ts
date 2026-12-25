@@ -242,6 +242,9 @@ export const sentences: Partial<
   // text is the configuration answer's, so the bar is compared by Close's
   // name.
   "app/viewer/branch/notice": ["Close notice"],
+  "app/viewer/branch/notice/blue": ["Close notice"],
+  "app/viewer/branch/notice/green": ["Close notice"],
+  "app/viewer/branch/notice/amber": ["Close notice"],
 };
 
 /** What a free workspace's projects were said to be before the choice. */
