@@ -1,6 +1,6 @@
-import { escapeOf } from "./containing_blocks.js";
+import { escapeOf, inlineBox } from "./containing_blocks.js";
 import { combineEdges, type Edges } from "./edges.js";
-import { boxEdges, boxScale } from "./reference_boxes.js";
+import { boundsOf, boxEdges, boxScale } from "./reference_boxes.js";
 
 type Size = readonly [width: number, height: number];
 
@@ -84,8 +84,8 @@ function shapeEdges(
 
 /**
  * The bounds of the part that `clip-path` and the legacy `clip` leave of an
- * element and all its descendants. `path()`, `shape()`, `url()`, and a shape
- * inside an SVG drawing give no bounds.
+ * element and all its descendants. `path()`, `shape()`, `url()`, a shape inside
+ * an SVG drawing, and a block in several columns give no bounds.
  */
 export function clipShape(
   element: Element,
@@ -104,8 +104,11 @@ export function clipShape(
       !element.clientHeight)
   )
     return null;
+  // Browsers place the shape of a box in several parts in different ways.
+  if (!inlineBox(element, style) && element.getClientRects().length > 1)
+    return null;
 
-  const scale = boxScale(element, element.getBoundingClientRect());
+  const scale = boxScale(element, boundsOf(element));
   const place = (shape: string, args: string, box?: string): Edges => {
     const reference = boxEdges(element, style, box);
     const size = [0, 1].map(

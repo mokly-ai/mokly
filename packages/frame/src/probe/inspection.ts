@@ -1,7 +1,6 @@
 import type { InstanceBoundary, InstanceBoxModel } from "../frame_adapter.js";
 
 import { boxListBudget, checkBoxEntry } from "./box_budget.js";
-import { edges } from "./edges.js";
 import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
 import { geometry, hasText, nodeRects, rangeNodes } from "./geometry.js";
 import { metadataKeys, type ProbeMetadata } from "./metadata.js";
@@ -136,12 +135,10 @@ export const inspection = (
           metadata.ranges[index]![0] === key && range.getClientRects().length,
       );
       if (!range) return;
-      // A range can end inside an element, and then it lists no box of it. So
-      // the owner of the first box is the first node with an equal box.
-      const box = edges(range.getClientRects()[0]!).join();
       for (const node of rangeNodes(doc, range)) {
-        const own = nodeRects(doc, node)[0];
-        if (!own || edges(own).join() !== box) continue;
+        // A range lists no box of an element in which it ends.
+        if (node.contains(range.endContainer)) continue;
+        if (!nodeRects(doc, node).length) continue;
         scrollFirstBox(doc, () => range.getClientRects()[0], node);
         return;
       }

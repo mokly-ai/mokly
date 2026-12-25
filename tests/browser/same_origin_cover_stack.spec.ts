@@ -60,6 +60,9 @@ test.beforeAll(async () => {
     </details>
     <div style={{position:"fixed",left:224,top:184,width:100,height:20,contentVisibility:"hidden"}}>
       <action.Component moklyInstance="skipped-text" label="text" />
+    </div>
+    <div style={{position:"fixed",left:224,top:24,width:100,height:20}}>
+      <span style={{contentVisibility:"hidden"}}><action.Component moklyInstance="inline-text" label="text" /></span>
     </div>`,
     actionRender:
       '(props) => props.label === "text" ? "Plain text" : <div id={props.label} style={{height:20,background:"red"}} />',
@@ -157,10 +160,16 @@ test("text directly in skipped content has no box, and text that a closed sectio
             .ranges.flatMap(({ boxes }) => boxes).length,
       );
     },
-    ["closed-text", "skipped-text", "summary-text", "shown-text"].map(
+    [
+      "closed-text",
+      "skipped-text",
+      "summary-text",
+      "shown-text",
+      "inline-text",
+    ].map(
       (id) =>
         fixture.usage.instances.find((instance) => instance.id === id)!.key,
     ),
   );
-  expect(counts).toEqual([0, 0, 1, 1]);
+  expect(counts).toEqual([0, 0, 1, 1, 1]);
 });

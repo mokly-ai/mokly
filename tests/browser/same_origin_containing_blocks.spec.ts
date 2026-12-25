@@ -23,6 +23,11 @@ const parents = [
   { style: { willChange: "opacity, transform" }, absolute: 20, fixed: 20 },
   { style: { willChange: "position" }, absolute: 20, fixed: 40 },
   { style: { willChange: "my-transform" }, absolute: 40, fixed: 40 },
+  {
+    style: { display: "table-row", contentVisibility: "auto" },
+    absolute: 40,
+    fixed: 40,
+  },
   { style: { opacity: 0.5 }, absolute: 40, fixed: 40 },
 ] as const;
 const positions = ["absolute", "fixed"] as const;

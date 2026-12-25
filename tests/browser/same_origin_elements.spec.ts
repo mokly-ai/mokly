@@ -55,8 +55,8 @@ test.beforeAll(async () => {
       </div>
       <div id="body-cover-target" style={{position:"fixed",left:260,top:144,width:60,height:20,background:"red"}} />
       <div id="body-cover" />
-      <form id="named-controls" style={{position:"absolute",left:260,top:174,width:60,height:20}}>
-        <input type="hidden" name="checkVisibility" /><input type="hidden" name="matches" />
+      <form id="named-controls" style={{position:"absolute",left:260,top:174,width:60,height:20,clipPath:"inset(0)"}}>
+        <input type="hidden" name="checkVisibility" /><input type="hidden" name="matches" /><input type="hidden" name="getBoundingClientRect" />
       </form>`,
     actionRender: '(props) => <button id="keyboard">{props.label}</button>',
   });

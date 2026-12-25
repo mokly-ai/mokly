@@ -59,6 +59,9 @@ test.beforeAll(async () => {
         <div id="under-path" style={{height:20,background:"red"}} />
         <div style={{position:"absolute",left:20,top:0,width:60,height:20,background:"black",clipPath:"inset(0 0 0 50%)"}} />
       </div>
+      <div style={{position:"fixed",left:250,top:200,width:60}}>
+        <span style={{clipPath:"inset(0)"}}>First<br /><span id="second-line" style={{display:"inline-block",marginTop:20,width:60,height:20,background:"red"}} /></span>
+      </div>
       <div style={{position:"absolute",left:10,top:250,width:50,height:10,overflow:"hidden",clipPath:"inset(50%)",transform:"translateX(0)"}}>
         <dialog id="dialog" style={{margin:0,left:130,top:210,width:100,height:20,padding:0,border:0,background:"red"}} />
       </div>`,
@@ -104,6 +107,7 @@ test("a clip path hides text for screen readers, clips below itself, and limits 
       "scaled",
       "fixed-below-path",
       "under-path",
+      "second-line",
     ]),
   ).toEqual([
     [],
@@ -113,6 +117,7 @@ test("a clip path hides text for screen readers, clips below itself, and limits 
       { x: 10, y: 210, width: 50, height: 20 },
       { x: 90, y: 210, width: 20, height: 20 },
     ],
+    [],
   ]);
 });
 

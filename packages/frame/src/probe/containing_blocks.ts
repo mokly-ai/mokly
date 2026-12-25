@@ -11,9 +11,24 @@ export const inlineBox = (
   style: CSSStyleDeclaration,
 ): boolean => style.display === "inline" && "offsetWidth" in element;
 
-export const paintContained = (style: CSSStyleDeclaration): boolean =>
-  /(paint|strict|content)/.test(style.contain) ||
-  /(auto|hidden)/.test(style.contentVisibility);
+/** Containment does not apply to an inline box or to the rows of a table. */
+const containable = (element: Element, style: CSSStyleDeclaration): boolean =>
+  !inlineBox(element, style) &&
+  !/^table-(row|header|footer|column)/.test(style.display);
+
+export const paintContained = (
+  element: Element,
+  style: CSSStyleDeclaration,
+): boolean =>
+  containable(element, style) &&
+  (/(paint|strict|content)/.test(style.contain) ||
+    /(auto|hidden)/.test(style.contentVisibility));
+
+export const skipsContent = (
+  element: Element,
+  style: CSSStyleDeclaration,
+): boolean =>
+  containable(element, style) && style.contentVisibility === "hidden";
 
 export const escapeOf = (style: CSSStyleDeclaration): Escape =>
   style.position === "fixed" ? 2 : style.position === "absolute" ? 1 : 0;
@@ -42,7 +57,7 @@ export const inTopLayer = (
 /** Whether an element has any containment, also through another property. */
 export const contained = (style: CSSStyleDeclaration): boolean =>
   set(style.contain) ||
-  paintContained(style) ||
+  /(auto|hidden)/.test(style.contentVisibility) ||
   /size/.test(style.containerType);
 
 const effects = ["filter", "backdropFilter"] as const;
@@ -76,11 +91,11 @@ export function holds(
     effects.some((property) => set(style[property])) ||
     hinted("filter|backdrop-filter") ||
     (escape === 1 && hinted("position")) ||
+    paintContained(element, style) ||
+    (containable(element, style) && /layout/.test(style.contain)) ||
     (!inlineBox(element, style) &&
       (transforms.some((property) => set(style[property])) ||
         style.transformStyle === "preserve-3d" ||
-        paintContained(style) ||
-        /layout/.test(style.contain) ||
         hinted(
           "transform|translate|rotate|scale|perspective|offset-path|transform-style|contain",
         )))

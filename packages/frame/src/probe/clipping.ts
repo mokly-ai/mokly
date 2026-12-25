@@ -8,10 +8,11 @@ import {
   inlineBox,
   inTopLayer,
   paintContained,
+  skipsContent,
   type Escape,
 } from "./containing_blocks.js";
 import { combineEdges, edges, type Edges } from "./edges.js";
-import { boxEdges, boxScale } from "./reference_boxes.js";
+import { boundsOf, boxEdges, boxScale } from "./reference_boxes.js";
 
 export const viewport = (doc: Document): Edges => {
   const root = doc.scrollingElement;
@@ -36,7 +37,7 @@ export function scrollport(
   )
     return undefined;
 
-  const rect = element.getBoundingClientRect();
+  const rect = boundsOf(element);
   const { clientLeft, clientTop, clientWidth, clientHeight } = element;
   if (!("offsetWidth" in element) && !clientWidth && !clientHeight)
     return { bounds: edges(rect), scaleX: 1, scaleY: 1 };
@@ -95,7 +96,7 @@ function overflowBounds(
   style: CSSStyleDeclaration,
   bounds: Edges,
 ): Edges | null {
-  const paint = paintContained(style);
+  const paint = paintContained(element, style);
   const overflow = /(hidden|clip|scroll|auto)/;
   const clipX = paint || overflow.test(style.overflowX);
   const clipY = paint || overflow.test(style.overflowY);
@@ -190,7 +191,7 @@ export function nodeClipper(doc: Document, bounds: Edges) {
     // The method reports the box itself, not the content that it skips.
     return (
       box !== node &&
-      (entryFor(box).style.contentVisibility === "hidden" ||
+      (skipsContent(box, entryFor(box).style) ||
         (box.localName === "details" &&
           child.nodeName !== "SUMMARY" &&
           win.getComputedStyle(box, "::details-content").contentVisibility ===
