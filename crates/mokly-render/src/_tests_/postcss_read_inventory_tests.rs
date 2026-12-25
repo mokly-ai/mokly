@@ -52,6 +52,7 @@ fn base_modules_use_selected_dependencies_and_undeclared_reads_stay_outside_the_
             "/base/postcss.mjs".into(),
             "/install/node_modules/plugin/index.mjs".into(),
         ],
+        absent: vec!["/base/theme/label.tsx".into(), "/outside/label.tsx".into()],
         reads: [
             "/base/postcss.mjs",
             "/install/node_modules/plugin/index.mjs",
@@ -77,6 +78,7 @@ fn base_modules_use_selected_dependencies_and_undeclared_reads_stay_outside_the_
         &Default::default(),
     );
     assert_eq!(result.coverage, ReadCoverage::Incomplete);
+    assert_eq!(result.absent, BTreeSet::from(["theme/label.tsx".into()]));
     assert_eq!(result.inputs.len(), 5);
     for path in [
         "postcss.mjs",

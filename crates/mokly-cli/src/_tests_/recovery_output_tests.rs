@@ -1,6 +1,6 @@
 //! Recovery details keep complete, distinct paths under the normal terminal width.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use mokly_static::error::Error;
 
@@ -9,7 +9,7 @@ use crate::build_output::failure;
 use crate::output::{Mode, Style};
 use crate::redaction::{Message, Redactor};
 
-use super::{path, retained_publication};
+use super::{build, path, retained_publication};
 
 #[test]
 fn retained_publication_keeps_plain_bytes_and_full_rich_paths() {
@@ -101,6 +101,75 @@ fn nested_recovery_keeps_each_full_path_once_after_both_causes() {
 }
 
 #[test]
+fn a_secret_across_a_recovery_path_is_hidden_on_its_line() {
+    let reserved = |path: &str| Error::Reserved { path: path.into() };
+    let output = |source| BuildError::Static { source };
+    let retained = |primary: Error, path: &str| Error::Recovery {
+        primary: Box::new(primary),
+        cleanup: Box::new(Error::Cancelled),
+        path: path.into(),
+    };
+    let cases = [
+        (
+            "a secret that starts before the path",
+            output(reserved("/tmp/ken")),
+            "[mokly-cli/build] [mokly-static] Output is reserved at /tmp/ken",
+            "  Recovery path: [redacted]\n",
+        ),
+        (
+            "a secret that ends after the path",
+            output(reserved("/tmp/ken")),
+            "ken. Confirm no writer",
+            "  Recovery path: /tmp/[redacted]\n",
+        ),
+        (
+            "a secret across the directory that the line leaves out",
+            output(reserved("/repo/ken")),
+            "at /repo/ken",
+            "  Recovery path: [redacted]\n",
+        ),
+        (
+            "a secret at the second place of the path",
+            output(retained(reserved("/tmp/ken"), "/tmp/ken")),
+            "recovery path /tmp/ken.",
+            "  Recovery path: [redacted]\n",
+        ),
+        (
+            "a secret across the path of the second failure",
+            BuildError::Shutdown {
+                primary: Box::new(output(reserved("/tmp/to"))),
+                shutdown: Box::new(output(reserved("/tmp/ken"))),
+            },
+            "reserved at /tmp/ken",
+            "  Recovery path: /tmp/to\n  Recovery path: [redacted]\n",
+        ),
+        (
+            "a secret in another cause that names the path",
+            BuildError::Cleanup {
+                primary: Box::new(BuildError::Cancelled),
+                cleanup: Box::new(Error::Unexpected {
+                    path: "/tmp/ken/file".into(),
+                }),
+                path: "/tmp/ken".into(),
+            },
+            "entry at /tmp/ken/file",
+            "  Recovery path: [redacted]\n",
+        ),
+        (
+            "a secret of Mokly's words only",
+            output(reserved("/tmp/ken")),
+            " [mokly-cli/build] ",
+            "  Recovery path: /tmp/ken\n",
+        ),
+    ];
+    for (case, error, secret, expected) in cases {
+        let redactor = Redactor::default().with_secret(Some(secret));
+        let text = build(&error, Path::new("/repo"), &redactor);
+        assert_eq!(text, expected, "{case}");
+    }
+}
+
+#[test]
 fn path_display_keeps_outside_paths_absolute_and_escapes_before_printing() {
     let cwd = root();
     let inside = cwd.join("site");
@@ -108,6 +177,8 @@ fn path_display_keeps_outside_paths_absolute_and_escapes_before_printing() {
     let redactor = Redactor::collect(&[], Some("secret"));
     assert_eq!(path(&inside, &cwd, &redactor), "site");
     assert_eq!(path(&cwd, &cwd, &redactor), ".");
+    let whole = Redactor::default().with_secret(inside.to_str());
+    assert_eq!(path(&inside, &cwd, &whole), "[redacted]");
     assert_eq!(
         path(&outside, &cwd, &redactor),
         outside.to_string_lossy().as_ref()

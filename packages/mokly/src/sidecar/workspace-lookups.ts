@@ -170,7 +170,8 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     return result;
   }
 
-  private confined(directory: string): boolean {
+  /** Whether the nearest existing folder is a repository folder of this side. */
+  confined(directory: string): boolean {
     const previous = this.directories.get(directory);
     if (previous !== undefined) return previous;
     let confined: boolean;

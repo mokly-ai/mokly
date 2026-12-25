@@ -28,7 +28,6 @@ use crate::edit_plans::Records;
 use crate::leases::{BundleLeases, ContextLease, PreparedLease};
 use crate::physical_inputs::PhysicalInputs;
 use crate::postcss_cache::CssCache;
-use crate::runtime_base::RenderCacheMode;
 use crate::side;
 use crate::side::{BaseSide, SideInputs};
 use crate::stylesheet_store::StylesheetCache;
@@ -60,7 +59,6 @@ pub struct Runtime {
     pub end_service: bool,
     /// Shared byte-bounded render cache.
     pub cache: Arc<dyn RenderCache>,
-    pub(crate) render_cache_mode: RenderCacheMode,
     /// Worker scheduler supplied by the composition root.
     pub workers: Arc<dyn RenderWorkers>,
     /// Current Mokly package version.
@@ -102,7 +100,8 @@ impl Runtime {
         self
     }
 
-    /// Enable physical stylesheet watch mapping for the working side of Serve.
+    /// Enable physical watch mapping of stylesheet and module inputs for the working side of
+    /// Serve.
     pub fn with_stylesheet_watching(mut self) -> Self {
         if self.base.is_none() {
             self.watch_stylesheets = true;
@@ -193,7 +192,6 @@ impl Runtime {
             bundle_capture: BundleCapture::Full,
             end_service: false,
             cache,
-            render_cache_mode: RenderCacheMode::Shared,
             workers,
             version,
             watch_stylesheets: false,
@@ -267,6 +265,10 @@ impl Runtime {
 #[cfg(test)]
 #[path = "_tests_/runtime_tests.rs"]
 mod runtime_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bundle_reuse_support.rs"]
+mod bundle_reuse_support;
 
 #[cfg(test)]
 #[path = "_tests_/bundle_reuse_tests.rs"]

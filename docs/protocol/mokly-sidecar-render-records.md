@@ -48,7 +48,8 @@ the `regionIds` of its slot draft. This rule holds for each kind of
 placement, such as the placements of story component uses, of
 `defineComponent` wrappers and their slots, and of `MockLink asChild` links.
 When only one token of a placement reaches the output, the render fails. A
-token that reaches the output as text also fails the render. The core checks
+token that reaches the output as text, also as numeric character references,
+fails the render. The core checks
 payloads, physical parents, and the consumption of every listed record before
 grafting. The [rendering boundary](./mokly-rendering.md#rendering-boundary)
 uses this same shape.

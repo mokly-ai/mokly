@@ -29,21 +29,16 @@ impl Publications for SharedPublication {
 
     fn completed_many(&self, origin: &Snapshot, routes: &[String]) -> Result<()> {
         let _build = self.build.lock().unwrap_or_else(|error| error.into_inner());
-        self.publish_usage(origin, routes)
+        self.publish_usage(Some(origin), routes)
     }
 
     fn completed_probes(&self) -> Result<()> {
         let _build = self.build.lock().unwrap_or_else(|error| error.into_inner());
-        let origin = self.current();
-        let Some(completions) = origin.documents.probe_completions() else {
+        let Some(completions) = self.current().documents.probe_completions().cloned() else {
             return Ok(());
         };
-        let routes: Vec<_> = completions
-            .take()
-            .into_iter()
-            .filter(|route| origin.completed.contains_key(route))
-            .collect();
-        self.publish_usage(&origin, &routes)
+        let routes: Vec<_> = completions.take().into_iter().collect();
+        self.publish_usage(None, &routes)
     }
 
     fn changes(
@@ -130,25 +125,31 @@ impl Publications for SharedPublication {
 }
 
 impl SharedPublication {
-    /// Project a completion batch while holding the publication build lock.
-    fn publish_usage(&self, origin: &Snapshot, routes: &[String]) -> Result<()> {
+    /// Project a completion batch while holding the publication build lock. The batch of
+    /// an origin ends when a rebuild replaces that origin. Probe notices have no origin,
+    /// because both generations share them: each attempt reads the records of the
+    /// current backend, and only for routes that already have published usage.
+    fn publish_usage(&self, origin: Option<&Snapshot>, routes: &[String]) -> Result<()> {
         loop {
             let current = {
                 let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
                 if state.closed
-                    || !Arc::ptr_eq(&state.delivery.snapshot.documents, &origin.documents)
+                    || origin.is_some_and(|origin| {
+                        !Arc::ptr_eq(&state.delivery.snapshot.documents, &origin.documents)
+                    })
                 {
                     return Ok(());
                 }
                 state.delivery.snapshot.clone()
             };
             let updates = routes.iter().filter_map(|route| {
-                if !origin.views.contains_key(route) {
+                let completed = current.completed.contains_key(route);
+                if !current.views.contains_key(route) || (origin.is_none() && !completed) {
                     return None;
                 }
                 let value = match current.documents.probe_usage(route) {
                     Some(usage) => evidence::UsageValue::Probe(usage),
-                    None if current.completed.contains_key(route) => return None,
+                    None if completed => return None,
                     None => {
                         evidence::UsageValue::First(Cow::Owned(current.documents.usage(route)?))
                     }

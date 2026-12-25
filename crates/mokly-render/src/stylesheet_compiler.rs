@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use mokly_css::compiler::Compiler;
-use mokly_css::error::Result;
+use mokly_css::error::{InternalError, Result};
 use mokly_css::resolution::Resolution;
 use mokly_css::resolver::{ImportResolver, SourceResolver};
 use mokly_css::types::{
@@ -21,8 +21,8 @@ use crate::sources::SideTree;
 use crate::stylesheet_capture::{Capture, RecordingTree};
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheet_usage::BufferedUsage;
-use crate::stylesheet_watch;
 use crate::vite_stylesheets::ViteStylesheets;
+use crate::watch_mapping;
 
 pub(crate) struct Compilation {
     pub(crate) bundle: Bundle,
@@ -98,11 +98,15 @@ impl RootCompiler for CapturingCompiler {
     }
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
-        match &self.watch_sources {
-            Some(sources) => {
-                stylesheet_watch::files(files, &self.root, &self.side, sources.as_ref())
+        let Some(sources) = &self.watch_sources else {
+            return Ok(WatchInputs::default());
+        };
+        match watch_mapping::inputs(files, &self.root, &self.side, sources.as_ref()) {
+            Ok(inputs) => Ok(inputs),
+            Err(source) => Err(InternalError::Provider {
+                source: Box::new(source),
             }
-            None => Ok(WatchInputs::default()),
+            .into()),
         }
     }
 }
@@ -121,18 +125,7 @@ impl RootCompiler for ViteRootCompiler {
     }
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
-        use crate::source_paths::INSTALLED_INPUT_PREFIX;
-
-        self.base.watch_files(
-            &files
-                .iter()
-                .map(|file| {
-                    file.strip_prefix(INSTALLED_INPUT_PREFIX)
-                        .unwrap_or(file)
-                        .to_owned()
-                })
-                .collect(),
-        )
+        self.base.watch_files(files)
     }
 }
 

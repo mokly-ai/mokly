@@ -13,15 +13,18 @@ use crate::asset_streams::{AssetRequest, AssetStreams, Capture};
 use crate::assets::{File, Stylesheet};
 use crate::authored_assets::AuthoredAssets;
 pub use crate::authored_assets::AuthoredRequest;
-pub use crate::backend_render::RenderState;
-use crate::backend_render::{RenderSlot, Renders};
+use crate::backend_render::Renders;
 use crate::backend_stylesheets::StylesheetSlot;
 use crate::background_read::BackgroundRead;
 use crate::diagnostics::{FailureText, NoFailureText};
 use crate::error::{Result, ServerError};
+use crate::evidence::Completion;
 use crate::host_origin::HostHeaders;
 use crate::probe_completion::ProbeCompletions;
 use crate::public_read::PublicReader;
+use crate::render_record::RenderSlot;
+pub use crate::render_record::{RenderRecord, RenderState};
+use crate::snapshot::Snapshot;
 use crate::warnings::RenderWarnings;
 
 /// Encoded preview data before bounded memory admission.
@@ -60,12 +63,21 @@ pub trait Documents: Send + Sync {
     fn probe_usage(&self, _route: &str) -> Option<Arc<CatalogueUsage>> {
         None
     }
-    /// Whether the current usage record comes from a probe refusal.
-    fn probe_refused(&self, _route: &str) -> bool {
+    /// The usage that this backend took from the replaced one, when hosted.
+    fn reused_usage(&self, _route: &str) -> Option<Arc<CatalogueUsage>> {
+        None
+    }
+    /// Whether a probe verdict changed the usage after this backend took it.
+    fn reused_usage_changed(&self, _route: &str) -> bool {
         false
     }
-    /// Pending probe completions for this backend, when hosted.
-    fn probe_completions(&self) -> Option<&ProbeCompletions> {
+    /// Pending probe completions, when hosted. A replacement shares them.
+    fn probe_completions(&self) -> Option<&Arc<ProbeCompletions>> {
+        None
+    }
+    /// The settled usage record of a declared document, when hosted. A replacement
+    /// that reuses the usage of the view shares this record.
+    fn render_record(&self, _route: &str) -> Option<Arc<RenderRecord>> {
         None
     }
     /// The render state of a declared document, absent when this backend keeps none.
@@ -136,7 +148,31 @@ impl GraphDocuments {
     /// Keep the text that the command's reporter prints for each failed render, so the
     /// build state route can list it.
     pub fn with_failure_text(mut self, text: Arc<dyn FailureText>) -> Self {
-        self.renders = Renders::new(text, self.renders.hosted);
+        self.renders.text = text;
+        self
+    }
+
+    /// Share the probe completions of the replaced publication, and the render record of
+    /// each view whose ready usage this generation reuses. Call this after
+    /// [`Self::with_host_origin`], because a backend without a host origin shares nothing.
+    pub fn with_replaced(mut self, previous: &Snapshot) -> Self {
+        let Some(probes) = previous
+            .documents
+            .probe_completions()
+            .filter(|_| self.renders.hosted)
+        else {
+            return self;
+        };
+        self.renders.probes = probes.clone();
+        for (route, plan) in self.generation.plans() {
+            if previous.completed.get(route) == Some(&Completion::Ready)
+                && previous.document_keys.get(route) == Some(&plan.key.0)
+                && let Some(record) = previous.documents.render_record(route)
+                && let Some(slot) = RenderSlot::reusing(record)
+            {
+                self.slots.insert(route.clone(), Arc::new(slot));
+            }
+        }
         self
     }
 }
@@ -172,15 +208,23 @@ impl Documents for GraphDocuments {
             None
         }
     }
-    fn probe_refused(&self, route: &str) -> bool {
-        self.renders.hosted
-            && self
-                .slots
-                .get(route)
-                .is_some_and(|slot| slot.probe_refused())
+    fn reused_usage(&self, route: &str) -> Option<Arc<CatalogueUsage>> {
+        self.slots.get(route)?.reused()
     }
-    fn probe_completions(&self) -> Option<&ProbeCompletions> {
-        self.renders.hosted.then_some(self.renders.probes.as_ref())
+    fn reused_usage_changed(&self, route: &str) -> bool {
+        self.slots
+            .get(route)
+            .is_some_and(|slot| slot.reuse_changed())
+    }
+    fn probe_completions(&self) -> Option<&Arc<ProbeCompletions>> {
+        self.renders.hosted.then_some(&self.renders.probes)
+    }
+    fn render_record(&self, route: &str) -> Option<Arc<RenderRecord>> {
+        if self.renders.hosted {
+            Some(self.slots.get(route)?.record.clone())
+        } else {
+            None
+        }
     }
     fn render_state(&self, route: &str) -> Option<RenderState> {
         Some(self.slots.get(route)?.state())

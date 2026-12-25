@@ -42,10 +42,12 @@ pub(crate) async fn route(
             .stylesheet(snapshot.documents.clone(), route.into())
             .await
         {
-            Ok(Some(stylesheet)) => validator::deliver(headers, stylesheet.etag, || {
+            Ok(Some(stylesheet)) => {
                 let file = stylesheet.file;
-                response::bytes(StatusCode::OK, &file.content_type, file.bytes)
-            }),
+                validator::deliver(headers, stylesheet.etag, &file.content_type, || {
+                    response::bytes(StatusCode::OK, &file.content_type, file.bytes)
+                })
+            }
             Ok(None) => response::missing(),
             Err(error) => document_failed(app, &error),
         };

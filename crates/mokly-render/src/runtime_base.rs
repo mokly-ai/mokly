@@ -1,5 +1,5 @@
-//! Build and Serve base runtimes derive their cache access and their `end_service` mark from the
-//! command profile.
+//! Every base runtime shares renders one way, from the head, and keeps the `end_service` mark of
+//! its head.
 
 use std::sync::Arc;
 
@@ -9,33 +9,14 @@ use mokly_source_interface::tree::SourceTree;
 use crate::runtime::Runtime;
 use crate::side::BaseSide;
 
-#[derive(Clone, Copy)]
-pub(crate) enum RenderCacheMode {
-    Shared,
-    BuildHead,
-    BuildBase,
-}
-
-impl RenderCacheMode {
-    fn for_base(self) -> Self {
-        match self {
-            Self::Shared => Self::Shared,
-            Self::BuildHead | Self::BuildBase => Self::BuildBase,
-        }
-    }
-}
-
 impl Runtime {
-    /// Select one-way render sharing for a build or publication with Changes.
-    pub fn enable_build_cache_sharing(&mut self) {
-        self.render_cache_mode = RenderCacheMode::BuildHead;
-    }
-
+    /// This side's access to the render cache. A base reads head renders under equal keys and
+    /// keeps its own renders apart, so a head read never takes a render that a base made.
     pub(crate) fn cache_handle(&self) -> RenderCacheHandle {
         let cache = RenderCacheHandle::new(self.cache.clone());
-        match self.render_cache_mode {
-            RenderCacheMode::Shared | RenderCacheMode::BuildHead => cache,
-            RenderCacheMode::BuildBase => cache.for_build_base(),
+        match &self.head_styles {
+            Some(_) => cache.for_base(),
+            None => cache,
         }
     }
 
@@ -60,7 +41,6 @@ impl Runtime {
             base,
             self.style_references.clone(),
         );
-        runtime.render_cache_mode = self.render_cache_mode.for_base();
         runtime.end_service = self.end_service;
         runtime.document_store = self.document_store.clone();
         runtime.from_serve_head = self.serve_head();
@@ -72,3 +52,7 @@ impl Runtime {
         runtime
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/one_way_sharing_tests.rs"]
+mod one_way_sharing_tests;

@@ -58,6 +58,7 @@ fn modules_without_a_digest_share_one_projection_hint() {
             "/install/node_modules/plugin/index.mjs".into(),
         ],
         reads: vec![],
+        absent: vec![],
     };
     let digests = ModuleDigests::default();
     for _ in 0..2 {

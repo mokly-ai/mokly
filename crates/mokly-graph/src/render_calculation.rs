@@ -136,6 +136,7 @@ fn build_folders(
             class_map_digests: graph.class_map_digests.clone(),
             preview_stylesheet_digests: graph.preview_stylesheet_digests.clone(),
             storybook_previews: shared.storybook_previews.clone(),
+            root_modules: graph.root_modules.clone(),
             runtime_packages: shared.runtime_packages.clone(),
             unattributed: shared.unattributed.clone(),
             story_registrations: shared.story_registrations.clone(),
@@ -146,6 +147,8 @@ fn build_folders(
             css_context: String::new(),
             resolution_files: BTreeSet::new(),
             resolution_directories: BTreeMap::new(),
+            resolution_roots: BTreeMap::new(),
+            resolution_targets: BTreeMap::new(),
             imported_assets: BTreeSet::new(),
             folder_graphs: [].into(),
             plugin_sources: Vec::new(),
@@ -197,6 +200,7 @@ impl<'a> CommonParts<'a> {
         Self {
             renderers: prepared
                 .named_renderers()
+                .into_iter()
                 .map(|root| (root, parts(root)))
                 .collect(),
             previews: prepared

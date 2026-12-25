@@ -5,7 +5,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import { missingFile } from "./file-digests.js";
-import type { MainResult } from "./load-storybook-main.js";
+import type { MainResults } from "./load-storybook-main.js";
 import { inside, logical } from "./path-scope.js";
 import { loadStorybookVite } from "./storybook-vite.js";
 import { loadOptionalViteConfig, loadViteConfig } from "./vite-config.js";
@@ -78,7 +78,7 @@ export async function loadViteProjectConfig(
   reads: ConfigReads,
   env: ViteEnv,
 ) {
-  const main = new Map<string, Promise<MainResult>>();
+  const main = new Map<string, Promise<MainResults["framework"]>>();
   const app = async () =>
     (await loadViteConfig(vite, root, lookup, reads)) ?? {};
   const storybook = async () => {

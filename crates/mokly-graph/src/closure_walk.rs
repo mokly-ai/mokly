@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use mokly_html::tree::Node;
 use mokly_model::escaped_input::Escape;
-use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::evidence::EvidenceOwner;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::namespace;
@@ -16,7 +16,7 @@ use crate::closure_target;
 use crate::error::{Result, invalid};
 use crate::head_validation::{ValidationRead, ValidationRecorder};
 use crate::references::{ResourceReference, collect_with};
-use crate::resource_reach::ResourceReach;
+use crate::resource_reach::{ReachedResource, ResourceReach};
 use crate::urls::local_target;
 use crate::viewer_fonts::ViewerFonts;
 
@@ -85,12 +85,16 @@ pub(crate) fn collect(
             EvidenceOwner::Entry => String::new(),
             EvidenceOwner::Component { path } => path.clone(),
         };
-        if !reference.ignored {
-            evidence.insert((target.clone(), owner_key.clone()), reference.owner.clone());
+        if !reference.speculative {
+            evidence.insert(
+                (target.clone(), owner_key.clone(), reference.ignores.clone()),
+                reference.owner.clone(),
+            );
             result.references.push(ResourceReach {
                 path: target.clone(),
                 owner: reference.owner.clone(),
                 instance_key: reference.instance_key.clone(),
+                ignores: reference.ignores.clone(),
                 source: source.clone(),
                 url: reference.url.clone(),
             });
@@ -99,7 +103,8 @@ pub(crate) fn collect(
             target.clone(),
             owner_key,
             reference.instance_key.clone(),
-            reference.ignored,
+            reference.speculative,
+            reference.ignores.clone(),
         )) {
             continue;
         }
@@ -126,7 +131,8 @@ pub(crate) fn collect(
                 ResourceReference {
                     url,
                     owner: reference.owner.clone(),
-                    ignored: reference.ignored,
+                    speculative: reference.speculative,
+                    ignores: reference.ignores.clone(),
                     instance_key: reference.instance_key.clone(),
                 },
             ));
@@ -135,7 +141,11 @@ pub(crate) fn collect(
     result.edges = edges;
     result.evidence = evidence
         .into_iter()
-        .map(|((path, _), owner)| ResourceEvidence { path, owner })
+        .map(|((path, _, ignores), owner)| ReachedResource {
+            path,
+            owner,
+            ignores,
+        })
         .collect();
     Ok(result)
 }

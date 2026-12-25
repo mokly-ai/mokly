@@ -1,10 +1,36 @@
 import path from "node:path";
 
+import { pathCharacter, pathEnd, printedName } from "./diagnostic-paths.js";
 import { detail, SidecarError } from "./errors.js";
 import { testedViteRange } from "./load-storybook-main.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
-import { viteFile, viteName } from "./vite-urls.js";
+import {
+  viteEntry,
+  viteFile,
+  viteId,
+  viteName,
+  viteVirtualLabel,
+} from "./vite-urls.js";
+
+const virtualId =
+  /\0[^\s"'`<>),;]+|\b(?:virtual:|mokly:)[^\s"'`<>),;]+|\/@id\/[^\s"'`<>),;]+/g;
+/** The start of an absolute path, with a drive whose colon joins no other path. */
+const pathStart = new RegExp(
+  `(?:(?<![\\w@./-])(?:file://)?(?:(?:/@fs/|/)?[A-Za-z]:[\\\\/]|/)|(?<!\\\\)\\\\\\\\(?=[^\\s"'\x60<>\\\\/]+\\\\[^\\\\/]))(?=${pathCharacter.source})`,
+  "g",
+);
+/**
+ * A NUL character that a message spells as an escape, as Node does, before an
+ * id. No path holds it. In a regular expression class, or as `\0`, which CSS
+ * escapes such as `\0a0` also start with, the id must have a separator.
+ */
+const escapedNul =
+  /(?<![\w.:\\/)\]}-])(?:(?<![[^])\\(?:x00|u0000)(?=[\w@/])|\\(?:x00|u0000|0(?!\d))(?=mokly-|[\w@/][^\s"'`<>()[\],;]*[:/.]))/;
+const pathOrEscapedNul = new RegExp(
+  `(?<nul>${escapedNul.source})|${pathStart.source}`,
+  "g",
+);
 
 /** Ask the pool to start the request with empty Node module caches. */
 export class FreshViteWorker extends SidecarError {
@@ -13,12 +39,16 @@ export class FreshViteWorker extends SidecarError {
   }
 }
 
-/** Keep plugin diagnostics in logical source space, including their embedded paths. */
+/**
+ * Keep plugin diagnostics in logical source space, including their embedded paths.
+ * `importingFile` gives the file that imports a virtual module.
+ */
 export function viteFailure(
   error: unknown,
   paths: Pick<ModulePaths, "name">,
   id: string,
   version?: string,
+  importingFile?: (id: string) => string | undefined,
 ): SidecarError {
   if (error instanceof SidecarError) return error;
   const data = error && typeof error === "object" ? error : {};
@@ -27,7 +57,7 @@ export function viteFailure(
   const message = viteDetail(paths, detail(error));
   return new SidecarError(
     "bundle-failed",
-    `${viteName(paths, source)}: ${plugin}: ${message}${viteVersion(version)}`,
+    `${viteName(paths, source, importingFile?.(source))}: ${plugin}: ${message}${viteVersion(version)}`,
   );
 }
 
@@ -38,7 +68,7 @@ export function viteEvaluationFailure(
   module?: string,
 ): SidecarError {
   if (error instanceof SidecarError) return error;
-  const message = viteDetail(paths, detail(error), "virtual module");
+  const message = viteDetail(paths, detail(error));
   return new SidecarError(
     "bundle-failed",
     module === undefined
@@ -144,21 +174,44 @@ function position(
 function viteDetail(
   paths: Pick<ModulePaths, "name">,
   message: string,
-  logical = "entry module",
+  stylesheet?: string,
 ): string {
-  return message
-    .replace(
-      /\0[^\s"'`<>),;]+|\b(?:virtual:|mokly:)[^\s"'`<>),;]+|\/@id\/[^\s"'`<>),;]+/g,
-      logical,
-    )
-    .replace(
-      /(?<![\w@./-])(?:file:\/\/)?(?:[A-Za-z]:[\\/]|\/)[^\s"'`<>),;]+/g,
-      (file) => {
-        const location = /:\d+(?::\d+)?$/.exec(file);
-        const name = location ? file.slice(0, location.index) : file;
-        return viteName(paths, name) + (location?.[0] ?? "");
-      },
-    );
+  const label = (id: string) => stylesheet ?? virtualName(id);
+  const text = message.replace(virtualId, label);
+  let output = "";
+  let index = 0;
+  for (;;) {
+    pathOrEscapedNul.lastIndex = index;
+    const start = pathOrEscapedNul.exec(text);
+    if (!start) return output + text.slice(index);
+    output += text.slice(index, start.index);
+    const from = start.index + start[0].length;
+    index = pathEnd(text, from);
+    if (start.groups?.nul) {
+      pathStart.lastIndex = from;
+      const next = pathStart.exec(text)?.index ?? text.length;
+      index = Math.min(index, next);
+      output += label(`\0${text.slice(from, index)}`);
+      continue;
+    }
+    const value = text.slice(start.index, index);
+    const location = /:\d+(?::\d+)?$/.exec(value)?.[0] ?? "";
+    const file = value.slice(0, value.length - location.length);
+    output += printedName(pathName(paths, file), file) + location;
+  }
+}
+
+/** The label of a virtual id in a message, which punctuation can follow. */
+function virtualName(id: string): string {
+  const name = viteId(id);
+  const entry =
+    name.startsWith(viteEntry) && !/[\w-]/.test(name[viteEntry.length] ?? "");
+  return viteVirtualLabel(entry ? viteEntry : id);
+}
+
+/** The name of an absolute path in a message, which can be a path of another platform. */
+function pathName(paths: Pick<ModulePaths, "name">, file: string): string {
+  return viteFile(file) ? viteName(paths, file) : path.win32.basename(file);
 }
 
 function viteVersion(version: string | undefined): string {

@@ -54,9 +54,15 @@ impl ProgressMode {
         text
     }
 
-    pub(super) fn terminal(self, inner: Arc<dyn Terminal>) -> Arc<dyn Terminal> {
+    /// Wrap the terminal writer for this mode. `columns` is the width of stdout
+    /// when stdout is a terminal.
+    pub(super) fn terminal(
+        self,
+        inner: Arc<dyn Terminal>,
+        columns: Option<usize>,
+    ) -> Arc<dyn Terminal> {
         if self == Self::Redraw {
-            redraw::terminal(inner)
+            redraw::terminal(inner, columns)
         } else {
             inner
         }
@@ -77,11 +83,12 @@ pub(crate) fn command_output(
     debug_timings: bool,
     terminal: Arc<dyn Terminal>,
 ) -> (ProgressMode, Arc<dyn Terminal>) {
+    let tty = io::stdout().is_terminal();
     let mode = ProgressMode::select(
         style.mode,
-        io::stdout().is_terminal(),
+        tty,
         env::var("MOKLY_PROGRESS").ok().as_deref(),
         debug_timings,
     );
-    (mode, mode.terminal(terminal))
+    (mode, mode.terminal(terminal, tty.then_some(style.columns)))
 }

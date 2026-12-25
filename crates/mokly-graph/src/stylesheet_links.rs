@@ -45,7 +45,7 @@ pub(crate) fn links<'a>(
         inputs,
         resources,
     } = input;
-    let registered = matchers.routes(config, resources);
+    let registered = matchers.routes(inputs, resources);
     let mut links = Vec::new();
     let rule = matchers.rule(config, *part, path);
     let shared = rule.map_or(&[][..], |rule| rule.stylesheets.as_slice());
@@ -94,7 +94,7 @@ pub(crate) fn links<'a>(
         let href = if external(&path) {
             path
         } else if let Some(css) = registered.local.get(&path) {
-            routes::relative(route, css)
+            routes::relative_url(route, css)
         } else {
             continue;
         };

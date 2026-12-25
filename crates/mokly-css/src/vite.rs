@@ -74,12 +74,8 @@ pub fn bundle(
             ".css"
         },
     )?;
-    for path in root
-        .stylesheets
-        .iter()
-        .filter(|path| !root.excluded.contains(*path))
-    {
-        if prepared.sources.contains_key(path) {
+    for path in &root.stylesheets {
+        if prepared.sources.contains_key(path) || prepared.drops(path, css_module(path)) {
             continue;
         }
         let bytes = prepared.source_bytes(path, path)?;
@@ -165,7 +161,7 @@ pub fn bundle(
             ));
         }
         let text = syntax::replace(path, &source.text, edits)?;
-        prepared.sources.insert(path.clone(), text);
+        prepared.deliver(path, text);
     }
     prepared.finish()
 }

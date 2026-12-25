@@ -2,6 +2,8 @@
 //!
 //! The incomplete escape sequence after `h` holds the legacy reader inside input
 //! processing before the terminal closes.
+//!
+//! On Linux, a redrawing build reads the terminal at its stdout.
 
 #![cfg(unix)]
 
@@ -10,6 +12,8 @@ mod cache;
 
 use std::env;
 use std::fs::{self, File};
+#[cfg(target_os = "linux")]
+use std::io::Read;
 use std::io::Write;
 use std::os::fd::{AsRawFd, FromRawFd};
 use std::path::{Path, PathBuf};
@@ -194,4 +198,75 @@ async fn closed_terminal_keeps_serve_available_and_hangup_exits_zero() {
         assert_eq!(status.code(), Some(0), "{errors}");
         assert!(std::net::TcpListener::bind(&host).is_ok());
     }
+}
+
+/// Run a plain redrawing build whose stdout is `stdout`.
+#[cfg(target_os = "linux")]
+fn redrawing_build(root: &Path, cache: &Cache, stdout: Stdio) -> tokio::process::Child {
+    Command::new(env!("CARGO_BIN_EXE_mokly"))
+        .args(["build", "--no-changes"])
+        .current_dir(root)
+        .envs(cache.environment())
+        .env("MOKLY_OUTPUT", "plain")
+        .env("MOKLY_PROGRESS", "redraw")
+        .env("PATH", "")
+        .env("MOKLY_VIEWER_DIST", root.join("viewer"))
+        .env_remove("MOKLY_SIDECARS")
+        .env_remove("MOKLY_TEST_STATIC_COLUMNS")
+        .stdin(Stdio::null())
+        .stdout(stdout)
+        .stderr(Stdio::null())
+        .kill_on_drop(true)
+        .spawn()
+        .unwrap()
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn redrawing_build_cuts_and_erases_open_lines_only_on_a_terminal() {
+    let root = TempDir::new().unwrap();
+    fixture(root.path());
+    let cache = Cache::new();
+    let (mut output, slave) = terminal();
+    let size = libc::winsize {
+        ws_row: 24,
+        ws_col: 12,
+        ws_xpixel: 0,
+        ws_ypixel: 0,
+    };
+    // SAFETY: the live terminal descriptor reads one initialized size.
+    assert_eq!(
+        unsafe { libc::ioctl(slave.as_raw_fd(), libc::TIOCSWINSZ, &size) },
+        0
+    );
+    let mut child = redrawing_build(root.path(), &cache, Stdio::from(slave));
+    let read = tokio::task::spawn_blocking(move || {
+        let mut bytes = Vec::new();
+        let closed = output.read_to_end(&mut bytes).unwrap_err();
+        assert_eq!(closed.raw_os_error(), Some(libc::EIO));
+        String::from_utf8(bytes).unwrap()
+    });
+    let status = tokio::time::timeout(Duration::from_secs(15), child.wait())
+        .await
+        .unwrap()
+        .unwrap();
+    let shown = read.await.unwrap();
+    assert!(status.success(), "{shown:?}");
+    assert!(
+        shown.starts_with("Loading con…\r\x1b[2KLoading configuration ("),
+        "{shown:?}"
+    );
+
+    let child = redrawing_build(root.path(), &cache, Stdio::piped());
+    let piped = tokio::time::timeout(Duration::from_secs(15), child.wait_with_output())
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(piped.status.success(), "{piped:?}");
+    let piped = String::from_utf8(piped.stdout).unwrap();
+    assert!(
+        piped.starts_with("Loading configuration…\rLoading configuration ("),
+        "{piped:?}"
+    );
+    assert!(!piped.contains('\x1b'), "{piped:?}");
 }

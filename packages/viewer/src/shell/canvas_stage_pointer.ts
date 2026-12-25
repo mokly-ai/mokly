@@ -121,21 +121,20 @@ function stagePointer(
     const area = participating.find(
       ({ session }) => session.element === hover.element,
     );
-    if (area) {
+    // A page that holds a drag still reports a pointer past its frame's edge.
+    const box = hover.element.getBoundingClientRect();
+    if (area && pointInArea(hover.point, box)) {
       const { sample } = hover;
-      const overFrame = pointInArea(point, area);
       // The host hears entry before the document's first report at that point.
-      if (overFrame && !sample) return undefined;
-      if (sample !== area.sample || sample.x === null || sample.y === null) {
-        if (overFrame) return null;
-      } else {
-        const screen = framePagePoint(hover.element, {
-          x: sample.x - sample.scrollX,
-          y: sample.y - sample.scrollY,
-        });
-        if (samePoint(hover.point, screen))
-          return { frame: area.frame, x: sample.x, y: sample.y, dx: 0, dy: 0 };
-      }
+      if (!sample) return undefined;
+      if (sample !== area.sample || sample.x === null || sample.y === null)
+        return null;
+      const screen = framePagePoint(hover.element, {
+        x: sample.x - sample.scrollX,
+        y: sample.y - sample.scrollY,
+      });
+      if (samePoint(hover.point, screen))
+        return { frame: area.frame, x: sample.x, y: sample.y, dx: 0, dy: 0 };
     }
   }
   return canvasPointer(areas, participating, zoom, point);

@@ -4,14 +4,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 
 use mokly_catalogue::diagnostic::Warning;
-use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::evidence::EvidenceOwner;
 use serde::{Deserialize, Serialize};
 
 use crate::allocation::ExactBytes;
 use crate::closure::Closure;
 use crate::document_error::Result;
 use crate::packed_records;
-use crate::resource_reach::ResourceReach;
+use crate::resource_reach::{ReachedResource, ResourceReach};
 
 /// A captured closure with compressed records and plain warnings.
 pub struct PackedClosure {
@@ -53,7 +53,7 @@ impl PackedClosure {
             warnings: self.warnings.to_vec(),
             files,
             edges,
-            evidence: evidence.into_iter().map(ResourceEvidence::from).collect(),
+            evidence: evidence.into_iter().map(ReachedResource::from).collect(),
             references: references.into_iter().map(ResourceReach::from).collect(),
         })
     }
@@ -78,24 +78,35 @@ struct ClosureRecords {
 struct EvidenceRecord {
     path: String,
     owner: EvidenceOwnerRecord,
+    ignores: BTreeSet<String>,
 }
 
-impl From<ResourceEvidence> for EvidenceRecord {
-    fn from(evidence: ResourceEvidence) -> Self {
-        let ResourceEvidence { path, owner } = evidence;
+impl From<ReachedResource> for EvidenceRecord {
+    fn from(evidence: ReachedResource) -> Self {
+        let ReachedResource {
+            path,
+            owner,
+            ignores,
+        } = evidence;
         Self {
             path,
             owner: owner.into(),
+            ignores,
         }
     }
 }
 
-impl From<EvidenceRecord> for ResourceEvidence {
+impl From<EvidenceRecord> for ReachedResource {
     fn from(evidence: EvidenceRecord) -> Self {
-        let EvidenceRecord { path, owner } = evidence;
+        let EvidenceRecord {
+            path,
+            owner,
+            ignores,
+        } = evidence;
         Self {
             path,
             owner: owner.into(),
+            ignores,
         }
     }
 }
@@ -105,6 +116,7 @@ struct ReachRecord {
     path: String,
     owner: EvidenceOwnerRecord,
     instance_key: Option<String>,
+    ignores: BTreeSet<String>,
     source: String,
     url: String,
 }
@@ -115,6 +127,7 @@ impl From<ResourceReach> for ReachRecord {
             path,
             owner,
             instance_key,
+            ignores,
             source,
             url,
         } = reach;
@@ -122,6 +135,7 @@ impl From<ResourceReach> for ReachRecord {
             path,
             owner: owner.into(),
             instance_key,
+            ignores,
             source,
             url,
         }
@@ -134,6 +148,7 @@ impl From<ReachRecord> for ResourceReach {
             path,
             owner,
             instance_key,
+            ignores,
             source,
             url,
         } = reach;
@@ -141,6 +156,7 @@ impl From<ReachRecord> for ResourceReach {
             path,
             owner: owner.into(),
             instance_key,
+            ignores,
             source,
             url,
         }

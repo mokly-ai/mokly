@@ -16,6 +16,7 @@ export const contentNames = [
   "InheritedTab",
   "AccessorTab",
   "LockedTab",
+  "DetachedTab",
 ];
 
 export const contentTypeFiles = {
@@ -77,6 +78,13 @@ export class ShadowTab extends MethodTab {
 export class InheritedTab extends InstalledBase {}
 export class AccessorTab extends AccessorBase {}
 export class LockedTab extends LockedBase {}
+export class DetachedTab extends React.Component {
+  UNSAFE_componentWillMount() {
+    const { render } = this;
+    this.preview = render();
+  }
+  render = () => <b>Detached tab {this.preview}</b>;
+}
 export function FieldTabs({ children }) {
   return <section>{React.Children.toArray(children).filter((child) => child.type === FieldTab)}</section>;
 }
@@ -137,6 +145,7 @@ const cases = {
   },
   accessorRender: () => <AccessorTab />,
   lockedRender: () => <LockedTab />,
+  detached: () => <DetachedTab />,
   repeat: () => <Twice><Tab key="b" label="Twice" /></Twice>,
   forward: () => <ForwardContent><Tab key="a" label="Forward" /></ForwardContent>,
   spread: () => <Tabs><Tab {...{ key: "With spread", label: "Spread" }} /></Tabs>,

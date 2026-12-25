@@ -9,7 +9,7 @@ use mokly_model::namespace;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_error::CompareResult;
-use crate::comparison_resources::{aliases, closures};
+use crate::comparison_resources::{Resources, aliases, closures};
 use crate::error::Result;
 use crate::material::{self, Projection};
 use crate::move_context::RenderedMoves;
@@ -41,8 +41,13 @@ impl MoveEvidence for RenderedMoves<'_> {
                 .into_keys()
                 .collect();
             let route = format!("static/mokly-generated/{}", plan.route);
-            let resources =
-                move_fingerprint::resources(generation, self.memo.as_ref(), side, &plan.route)?;
+            let [resources, unignored_resources] = move_fingerprint::resources(
+                generation,
+                self.memo.as_ref(),
+                side,
+                &plan.route,
+                &ignores,
+            )?;
             let mut projection = Projection {
                 ignored: ignores,
                 instances,
@@ -59,6 +64,7 @@ impl MoveEvidence for RenderedMoves<'_> {
                 material_traits::fingerprint(&material::canonical(&document.tree, &projection)),
             ));
             projection.ignored.clear();
+            projection.resources = unignored_resources;
             unignored.push((
                 key.viewport,
                 key.color_scheme,
@@ -161,7 +167,7 @@ impl MoveEvidence for RenderedMoves<'_> {
                 .document
                 .as_ref()
                 .expect("the graph composes a document for every current move candidate plan");
-            let mut resources = closures(
+            let closures = closures(
                 self.before.as_ref(),
                 self.after.as_ref(),
                 Some(&left_plan.route),
@@ -169,22 +175,26 @@ impl MoveEvidence for RenderedMoves<'_> {
                 None,
                 None,
             )?;
+            let ignored =
+                material::paired_ignores([Some(&left_document.tree), Some(&right_document.tree)]);
+            let mut resources = Resources::join(closures, &ignored);
             resources.aliases = aliases(&resources.before, &resources.after, self.memo.as_ref())?;
             let before_source = namespace::generated(&left_plan.route);
             let after_source = namespace::generated(&right_plan.route);
             let comparison = view_material::compare(
                 left_document,
                 right_document,
-                &before_source,
-                &after_source,
+                [&before_source, &after_source],
                 paths,
                 &resources.aliases,
                 &self.transparent,
+                &ignored,
             );
             let owned = owned_styles::compare_move(
                 [&left_document.tree, &right_document.tree],
                 [&before_source, &after_source],
                 &style_paths,
+                &ignored,
                 self.memo.as_ref(),
             )?;
             let owner = matches!(after.content, EntryContent::Component { .. }).then_some(

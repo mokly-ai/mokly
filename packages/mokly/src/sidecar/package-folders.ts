@@ -223,7 +223,7 @@ export class PackageFolders {
     const candidates = location.describe();
     const placed = collectFolderCandidates(
       candidates,
-      path.join(location.directory, subpath),
+      { base: path.join(location.directory, subpath), exact: false },
       location,
       this.inputs,
       this.paths,

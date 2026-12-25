@@ -1,6 +1,5 @@
 //! A failed PostCSS input fails again for its context, and waiting requests share a lost child.
 
-use std::collections::BTreeSet;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
@@ -40,10 +39,10 @@ fn a_failed_input_fails_again_for_its_context_without_another_request() {
         Arc::new(Unimock::new(())),
     );
     let first = processor
-        .process("a.css", ".a {}", &BTreeSet::new())
+        .process("a.css", ".a {}", &Default::default())
         .unwrap_err();
     let second = processor
-        .process("a.css", ".a {}", &BTreeSet::new())
+        .process("a.css", ".a {}", &Default::default())
         .unwrap_err();
     assert!(matches!(first, CssError::Runtime { .. }));
     assert_eq!(first.to_string(), second.to_string());
@@ -51,7 +50,7 @@ fn a_failed_input_fails_again_for_its_context_without_another_request() {
 
 fn process(processor: &dyn CssProcessor, path: &str) -> mokly_css::error::Result<String> {
     processor
-        .process(path, ".a {}", &BTreeSet::new())
+        .process(path, ".a {}", &Default::default())
         .map(|processed| processed.text)
 }
 

@@ -10,7 +10,7 @@ use mokly_catalogue::discovery::SourceKind;
 
 use crate::event::{Action, Event, Kind};
 use crate::pattern;
-use crate::stylesheet_inputs;
+use crate::resolution_inputs::Admission;
 
 mod setup;
 
@@ -28,7 +28,8 @@ pub struct Plan {
     /// Effective recursive roots, including empty PostCSS directories.
     pub roots: BTreeSet<PathBuf>,
     pub(crate) dependency_roots: BTreeMap<PathBuf, PathBuf>,
-    resolution_directories: BTreeMap<PathBuf, BTreeSet<String>>,
+    /// Directories whose file names can change a resolution, with their recorded names.
+    pub resolution_directories: BTreeMap<PathBuf, BTreeSet<String>>,
     root_index: HashSet<PathBuf>,
     waypoints: HashSet<PathBuf>,
     source_roots: Vec<(PathBuf, GlobSet, bool)>,
@@ -38,35 +39,36 @@ pub struct Plan {
 }
 
 impl Plan {
-    /// Resolution metadata and direct file membership extend exact observation only.
+    /// Resolution files and direct file membership of modules and stylesheets extend exact
+    /// observation only. Each input retains only its own admitting dependency folder. One
+    /// operation on a membership directory or its ancestor can replace every name in it.
     pub fn resolution(
         &mut self,
         files: &BTreeSet<String>,
         directories: &BTreeMap<String, BTreeSet<String>>,
-    ) {
-        for file in files {
-            self.required(self.repository.join(file), Action::Rebuild);
-        }
-        for (directory, names) in directories {
-            self.resolution_directories
-                .insert(self.repository.join(directory), names.clone());
-        }
-    }
-
-    /// Exact stylesheet candidates retain only their own admitting dependency folder.
-    pub fn stylesheet_resolution(
-        &mut self,
-        files: &BTreeSet<String>,
         roots: &BTreeMap<String, PathBuf>,
         cache: Option<&Path>,
         namespace: Option<&Path>,
     ) {
-        for (path, root) in
-            stylesheet_inputs::admitted(&self.repository, files, roots, cache, namespace)
-        {
-            self.required(path.clone(), Action::Rebuild);
-            if let Some(root) = root {
-                self.dependency_roots.insert(path, root);
+        let repository = self.repository.clone();
+        let admission = Admission {
+            repository: &repository,
+            roots,
+            cache,
+            namespace,
+        };
+        for file in files {
+            if let Some((path, root)) = admission.admit(file) {
+                self.required(path.clone(), Action::Rebuild);
+                self.dependency_roots.extend(root.map(|root| (path, root)));
+            }
+        }
+        for (directory, names) in directories {
+            if let Some((path, root)) = admission.admit(directory) {
+                self.strengthen(path.ancestors(), Action::Rebuild);
+                self.resolution_directories
+                    .insert(path.clone(), names.clone());
+                self.dependency_roots.extend(root.map(|root| (path, root)));
             }
         }
     }
@@ -88,27 +90,42 @@ impl Plan {
                 .entry(path.clone())
                 .or_insert_with(|| root.clone());
         }
+        for (path, names) in &previous.resolution_directories {
+            self.resolution_directories
+                .entry(path.clone())
+                .or_insert_with(|| names.clone());
+        }
     }
 
     fn required(&mut self, path: PathBuf, action: Action) {
-        for ancestor in path.ancestors().skip(1) {
-            self.ancestors
-                .entry(ancestor.to_owned())
-                .and_modify(|old| *old = (*old).max(action))
-                .or_insert(action);
-        }
+        self.strengthen(path.ancestors().skip(1), action);
         self.exact
             .entry(path)
             .and_modify(|old| *old = (*old).max(action))
             .or_insert(action);
     }
 
-    /// Ignore broad traversal only. Exact files and root waypoints always survive.
+    /// Give each directory `action`, unless one of its other inputs needs a stronger one.
+    fn strengthen<'p>(&mut self, directories: impl Iterator<Item = &'p Path>, action: Action) {
+        for directory in directories {
+            self.ancestors
+                .entry(directory.to_owned())
+                .and_modify(|old| *old = (*old).max(action))
+                .or_insert(action);
+        }
+    }
+
+    /// Whether an event at `path` belongs to a pruned directory. Exact files, their ancestors,
+    /// and root waypoints always survive.
     pub fn denied(&self, path: &Path, directory: bool) -> bool {
-        if self.exact.contains_key(path)
-            || self.ancestors.contains_key(path)
-            || self.waypoints.contains(path)
-        {
+        !self.exact.contains_key(path)
+            && !self.ancestors.contains_key(path)
+            && self.pruned(path, directory)
+    }
+
+    /// Whether broad traversal leaves `path` out, also when an exact input lies below it.
+    pub(crate) fn pruned(&self, path: &Path, directory: bool) -> bool {
+        if self.waypoints.contains(path) {
             return false;
         }
         if path.starts_with(&self.output)
@@ -188,25 +205,33 @@ impl Plan {
         None
     }
 
-    /// Required files covered by accepted directories need no separate recursive target.
+    /// Required files in a directory that the scan of a root enters need no target of their own.
     pub fn targets(&self) -> BTreeSet<PathBuf> {
         let mut targets = self.roots.clone();
         targets.extend(self.resolution_directories.keys().cloned());
+        let mut scanned = HashMap::new();
         for path in self.exact.keys() {
-            let covered = self.roots.iter().any(|root| {
-                path.starts_with(root)
-                    && !path
-                        .strip_prefix(root)
-                        .unwrap_or(path)
-                        .iter()
-                        .rev()
-                        .skip(1)
-                        .any(|part| pattern::denied(&part.to_string_lossy()))
-            });
-            if !covered {
+            if !path
+                .parent()
+                .is_some_and(|directory| self.scanned(directory, &mut scanned))
+            {
                 targets.insert(path.clone());
             }
         }
         targets
+    }
+
+    /// Whether the scan of a root enters `directory`. `known` keeps each answer.
+    fn scanned<'p>(&self, directory: &'p Path, known: &mut HashMap<&'p Path, bool>) -> bool {
+        if let Some(scanned) = known.get(directory) {
+            return *scanned;
+        }
+        let scanned = (self.roots.contains(directory)
+            || directory
+                .parent()
+                .is_some_and(|parent| self.scanned(parent, known)))
+            && !self.pruned(directory, true);
+        known.insert(directory, scanned);
+        scanned
     }
 }

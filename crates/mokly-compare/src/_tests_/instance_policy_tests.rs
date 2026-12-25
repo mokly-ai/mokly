@@ -1,6 +1,6 @@
 //! Build side-specific projections from existing story and slot records.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use mokly_catalogue::preparation::PreparedCatalogue;
@@ -14,7 +14,6 @@ use mokly_model::usage::{
     ComponentRangeTarget, ComponentSlotRecord,
 };
 
-use crate::comparison_resources::Resources;
 use crate::projection_tests::support::entry;
 use crate::{comparison_documents, instance_policy, view_material};
 
@@ -126,11 +125,11 @@ fn each_side_checks_its_own_story_slot_placements() {
     let (left, right) = view_material::projections(
         &before,
         &after,
-        "",
-        "",
+        ["", ""],
         &BTreeMap::new(),
         &BTreeMap::new(),
         &[&catalogue, &catalogue].map(instance_policy::transparent),
+        &BTreeSet::new(),
     );
     assert!(!left.folds_instance("use", "Story"));
     assert!(right.folds_instance("use", "Story"));
@@ -149,11 +148,11 @@ fn unplaced_slots_only_unfold_story_uses() {
         let (left, _) = view_material::projections(
             &document,
             &document,
-            "",
-            "",
+            ["", ""],
             &BTreeMap::new(),
             &BTreeMap::new(),
             &[&catalogue, &catalogue].map(instance_policy::transparent),
+            &BTreeSet::new(),
         );
         assert_eq!(left.folds_instance(key, path), folds, "{key}");
     }
@@ -169,11 +168,7 @@ fn equal_documents_check_the_story_status_of_an_unplaced_use() {
     });
     let view = comparison_documents::prepare(
         [Some(artifact.clone()), Some(artifact)],
-        Resources {
-            before: Default::default(),
-            after: Default::default(),
-            aliases: BTreeMap::new(),
-        },
+        Default::default(),
         [None, None],
         &BTreeMap::new(),
         false,

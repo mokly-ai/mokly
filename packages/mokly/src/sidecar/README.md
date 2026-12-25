@@ -124,7 +124,19 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/story-parameters.ts`](./story-parameters.ts) holds
   `readStoryParameters`, which reads a story's `mokly` parameter into the
   globals of each viewport and colour scheme, and into the ignored values with
-  their paths and reasons.
+  their paths and reasons. It reads no value under an unknown name.
+- [`src/sidecar/story-parameter-merge.ts`](./story-parameter-merge.ts) holds
+  `composeMoklyParameter`. Storybook's merge reads each value of the `mokly`
+  parameter when two levels set it, also under an unknown name. When the
+  project, the meta, or the story holds a getter under an unknown name, this
+  function hides the parameter of the project and the meta from Storybook. It
+  then merges the levels with Storybook's `combineParameters`, with `null` in
+  place of each such getter, so that the name stays for the warning. Without
+  such a getter, or with one level, the story gets what Storybook gives. The
+  check reads property descriptors only. So it does not find a getter that
+  another getter returns, or a getter inside the value of an unknown name. A
+  story of a `definePreview` preview merges its parameters while its module
+  loads, before this function runs.
 - [`src/sidecar/story-setup.ts`](./story-setup.ts) holds
   `previewSetupHooks`, which reads `beforeAll` hooks from the core annotations
   first. For a `definePreview` preview, it then reads the addons and the
@@ -159,7 +171,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `checkMarkerTokens`, which checks the tokens of a render after the markup
   walk. A marker pair whose two tokens never reach the output passes. A pair
   that lost one token, and a recorded token anywhere else in the output, fail
-  the render under the
+  the render, also when numeric character references write the token, under the
   [marker rules](../../../../docs/protocol/mokly-sidecar-render-records.md#results).
 - [`src/sidecar/render-usage.ts`](./render-usage.ts) holds `renderedUsage`,
   which `renderMarkup` calls. It keeps the instance records whose instance
@@ -219,7 +231,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   The worker keeps each distinct whole-file digest that it observes. It takes
   the digest of each repository file that the load opens for reading, from the descriptor
   before the caller reads, and it returns the resolved name of a read through
-  a link beside the authored name. A loader failure names the file, the
+  a link beside the authored name. The request names the one field that the
+  worker reads, `stories` or `framework`. Storybook selects the file once, and
+  the worker checks, loads, and reports that file. A loader failure names it, the
   installed Storybook version, and the tested range. The result gives the
   `@storybook/react` entry of each folder, which the compiled recipe keeps as
   `storybookReact`, and the dependency directories that the loads used, which
@@ -258,7 +272,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
     does nothing.
   - The `viteFinal` hook of the `@storybook/nextjs-vite` preset runs through
     `withNextPostcss`, also when another preset loads that preset.
-  - The `env` hook of Storybook's common preset gives its result to
+  - The `env` hook of Storybook's common preset runs through
     `replaceStorybookEnv`.
   - The plugin factory of `vite-plugin-storybook-nextjs` gets its `dir` from
     `nextDirectory`. It first calls `refreshNextEnv`, and it passes its plugins
@@ -327,7 +341,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   configured file or selected preview file, so TypeScript `paths` never apply
   to it. Without a captured probe, `entryModule` runs `probePreviews` itself.
   It returns the probe. The recipe records its selections and their compiler
-  edge names as `storybookPreviews`. `restore` adds the selected files to
+  edge names as `storybookPreviews`. `rootModules` gives the edge name of each
+  entry module, stories file, and renderer, which the recipe, or each folder
+  graph, records in its own `rootModules`. `restore` adds the selected files to
   the configured files.
 - For a `serveEdit` call with a plan, `bundle` runs no native compile. It
   starts with a guarded planned compile, in which esbuild itself resolves the
@@ -688,7 +704,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `folderRowBytes`, the marked table's staging charge, within the same
   `EVIDENCE_LIMIT`, and it releases every path at overflow. For the `full`
   audit, it keeps no path and reserves nothing. Its `present` flag tells
-  whether a candidate exists. `collectFolderCandidates` adds the candidates
+  whether a candidate exists. Its `targets` gives each package target and
+  whether it is exact. `collectFolderCandidates` adds the candidates
   of one mapped folder, and at overflow it throws for a placed or unknown
   selection, so each caller fails closed.
   [`src/sidecar/package-folder-lookups.ts`](./package-folder-lookups.ts) holds
@@ -709,6 +726,19 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `finish` returns no evidence when the table passes `EVIDENCE_LIMIT`, holds
   another kind, or fails a fresh read. Otherwise it adds the candidate
   folders to the live lookup directories.
+  [`src/sidecar/folder-order.ts`](./folder-order.ts) holds `FolderOrder`, which
+  `ServeEditImports` gives to the folder recorder. `accept` calls its `place`
+  for each target of a selection, and withholds the marker when neither a
+  target nor an `exact` target outside the folder checks reaches the module.
+  For a workspace source, `place` reads the built file from the `remapped` map
+  of `WorkspaceSources`, so it records no new lookup.
+  After `resolutionInputs`, `bundleRecipe` calls `ServeEditImports.ordered`.
+  Its `FolderOrder.skippedLinks` reads the recorded listings under the paths
+  that `resolutionInputs` gave to `listed`. `ordered` adds a link entry with
+  its own path as target for each earlier candidate that is a skipped link. For
+  any other earlier candidate it withholds the marker.
+  [`src/sidecar/folder-candidate-order.ts`](./folder-candidate-order.ts) gives
+  the candidate order and the name folding of esbuild 0.28.2.
 - [`src/sidecar/pnp-locations.ts`](./pnp-locations.ts) holds `PnpLocations`,
   the shared catalogue of PnP package roots. On first use, it reads the
   present PnP state file through `PhysicalInputs` and parses it with `pnpJson`
@@ -875,6 +905,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   per candidate during setup. Its `ViteEnv.storybook` also serves these
   snapshots while the presets of a folder load, and it records the `.env`
   files that Storybook's setup can read.
+  During `ViteEnv.storybookDotenv`, a dotenv read of Storybook's loader gives
+  the file with the same name in the folder's working directory.
   [`vite-base-env.ts`](./vite-base-env.ts) selects
   its historical or working file and resolves committed links. Its
   `workingName` gives the repository path of a candidate that enters the
@@ -1084,12 +1116,19 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   converts URLs, IDs, query variants, and virtual names to files and logical
   names. `viteModuleName`
   keeps the query variant of a module on its logical name.
-  [`vite-errors.ts`](./vite-errors.ts) reports transform and resolve failures
-  with the logical module, plugin, and, once loaded, the installed and tested
-  Vite versions. For evaluation, it reports `bundle-failed` with the logical
+  [`vite-errors.ts`](./vite-errors.ts) reports load, transform, and resolve
+  failures with the logical module, plugin, and, once loaded, the installed and
+  tested Vite versions. For evaluation, it reports `bundle-failed` with the logical
   module that failed and the error text. A failure outside a module uses the
   label `Vite evaluation` and gives the installed version and tested range.
-  The formatters rewrite absolute paths to logical names.
+  The label of a module without a file is `virtual module` with the nearest file
+  that imports it, which `ViteVirtualImporters` of `vite-urls.ts` finds. Only
+  Mokly's virtual entry is the `entry module`. A load failure names the module
+  that failed to load, and an import that does not resolve names its importer.
+  Vite adds no plugin name to a load error, so the message then says `vite`.
+  The formatters rewrite absolute paths to logical names. `pathEnd` of
+  [`diagnostic-paths.ts`](./diagnostic-paths.ts) gives them and the failure
+  reasons of [`story-reason.ts`](./story-reason.ts) one rule for the end of a path.
   `viteStylesheetFailure` uses the requested stylesheet path instead. When the
   failure has a line and a column in a file inside the side's source root, it
   names that file with the line and the column. A location in a virtual module
@@ -1142,19 +1181,24 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   functions that the adapter modules of `storybook-load.ts` call.
   `withStorybookPresets` keeps the setup of the loading folder in an
   `AsyncLocalStorage`, so each adapter acts only during that load.
-  `replaceStorybookEnv` gives the `env` result of Storybook's common preset
-  the folder's `STORYBOOK_*` values. The `env` hooks of the framework, the
-  addons, and `main.*` then run in Storybook's order. `withNextPostcss` hides
+  `replaceStorybookEnv` runs the `env` hook of Storybook's common preset under
+  `ViteEnv.storybookDotenv`, so that Storybook's dotenv loader reads the files
+  of the folder's working directory in place of those of the source root. It
+  then gives the result the folder's `STORYBOOK_*` values. The `env` hooks of
+  the framework, the addons, and `main.*` then run in Storybook's order.
+  `withNextPostcss` hides
   the Vite root and the PostCSS config path from the `viteFinal` hook of the
   `@storybook/nextjs-vite` preset, so that hook repairs no PostCSS file on
   disk. It then adds the in-memory repair to the result of the hook.
   `nextDirectory` resolves the `dir` of the Next.js plugins from the folder's
   Storybook working directory, which is also its default.
   `refreshNextEnv` loads the Next.js dotenv files of that directory into each
-  copy of `@next/env` before the Next.js config loads. Next.js keeps a value
-  that `process.env` already has, so `refreshNextEnv` first removes the values
-  that Storybook's common preset loaded from the dotenv files of the source
-  root. It puts them back when the source root is the working directory.
+  copy of `@next/env` before the Next.js config loads. `@next/env` loads
+  each project over the process values that its first load saw. So
+  `loadNextEnv` first replaces those values with the current ones, which hold
+  the values of Storybook's dotenv loader for this folder. After the presets
+  load, `loadStorybookVite` gives `@next/env` the process values from before
+  the setup again.
   `captureNextEnv` runs the `config` hook of `vite-plugin-storybook-nextjs-env`
   while those values are in `process.env`, and the plugin gives that result
   again when Vite calls the hook.
@@ -1325,14 +1369,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   it reads each path of each registration with the same defining module in
   the live exports of the graph of the lookup. When the paths of several
   registrations reach the value, it takes the only registration whose present
-  paths reach no other value, else the first match. `key` picks one key for
-  the split clause, and a definition prefers the key from the module that
-  defines it. `styleAdapters` takes a graph and keeps the style libraries of
-  that graph. `imports` takes the `ViteImportResolution` records of a graph.
+  paths reach no other value, else the first match. `styleAdapters` takes a
+  graph and keeps the style libraries of that graph. `imports` takes the
+  `ViteImportResolution` records of a graph.
   `split` gives the clause that names a split between two graphs: a record of
   each graph with the same written specifier, and for a relative specifier
-  with importers in the same directory. The clause names a graph by its
-  Storybook folder, or the graph of an app setup by its base folder.
+  with importers in the same directory. It searches each module that declares
+  or defines the failing value and the registered definitions. The clause
+  names a graph by its Storybook folder, or the graph of an app setup by its
+  base folder.
   [`src/sidecar/registry-paths.ts`](./registry-paths.ts) holds the path
   helpers of the bridge. `walkDeclaringPaths` visits, in sorted order, every
   path of at most three own data properties from each declaring export, and it
@@ -1402,7 +1447,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   forks no child.
 - [`src/sidecar/postcss-module.ts`](./postcss-module.ts) holds
   `importPostcssModule`, which bundles the PostCSS module or a plugin module of
-  the repository with esbuild. [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
+  the repository with esbuild.
+- [`src/sidecar/postcss-relative-source.ts`](./postcss-relative-source.ts)
+  holds `relativeSource`, which finds the source of a
+  [path request](../../../../docs/protocol/mokly-imported-styles-postcss.md#path-requests-of-synchronous-requires)
+  after Node misses it. `absentCandidates` gives the candidates without a
+  file for the read evidence of each result.
+- [`src/sidecar/postcss-worker.ts`](./postcss-worker.ts)
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the
   [`ignored-module` warning](../../../../docs/protocol/mokly-comparison-packages.md#ignored-modules).
@@ -1503,6 +1554,7 @@ the catalogue has stories files.
   It attaches nothing to an instance whose own `render` is an accessor, or is
   neither configurable nor writable, because it cannot replace such a
   `render`. Such an instance renders as in the product and records no use.
+  A call of the wrapper without a receiver runs the original function.
 - [`src/sidecar/story-use-instance.ts`](./story-use-instance.ts) holds
   `prepareStoryUse`, which prepares one use in a render session. It selects
   the stories entry of the use, and it gives the use its id and its placement.
@@ -1573,10 +1625,10 @@ the catalogue has stories files.
   `StoryUseRefs`, which finds the use of a `forwardRef` render with an
   explicit `ref`. React gives that render neither the hidden prop nor the
   `ref` in its props. So `record` keeps each such use by its ref value, and
-  `match` takes the one use whose props equal the props of the render. No
-  match, or more than one, gives no use. In one render session, `match` keeps
-  its first answer for each props object, so a render that React calls again
-  gets the same answer.
+  `match` takes the one use whose props equal the props of the render, each
+  under `Object.is`. No match, or more than one, gives no use. In one render
+  session, `match` keeps its first answer for each props object, so a render
+  that React calls again gets the same answer.
 - [`src/sidecar/jsx-sources-plugin.ts`](./jsx-sources-plugin.ts) holds
   `jsxSourcesPlugin`, which `consumerPlugins` adds on the esbuild path. It
   sends each `{source}/jsx-runtime` or `{source}/jsx-dev-runtime` import of a

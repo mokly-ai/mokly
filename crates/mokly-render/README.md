@@ -43,16 +43,16 @@ The adapter preserves control and prop declaration order for the entry detail.
 Non-data inference warnings use the final entry path. Props diagnostics carry
 their detail separately from the module-and-export location, so Rust prints
 one location before the diagnostic code. Bundle requests list the parts, each
-with the renderer that `ResolvedModules::renderers` gives it, the resolved
-repository-relative path under which the module graph names it, with the
+with the renderer that `ResolvedModules::renderers` gives it, its resolved
+repository-relative path, with the
 effective Storybook folder of the part, and with its base folder. They give
 each entry module and stories file its part, from which the sidecar takes
 the Storybook folder of each stories file and, under the Vite adapter, the
 setup of each file. The render environment leaves out the folders of a part,
 which reach the keys through the folder graph, its setup digest, and the
-selected preview of each entry. Render input keys and stylesheet
-roots use the same form of the renderer of each part, which
-`ResolvedConfig::part_renderer` gives. PostCSS requests carry logical
+selected preview of each entry. `ResolvedConfig::part_renderer` gives the
+configured renderer of each part, and render input keys and stylesheet roots
+use the name that the module graph gives it. PostCSS requests carry logical
 stylesheet paths; the worker resolves their physical input on the chosen side.
 Each stylesheet root carries the PostCSS module of its owner part, in the same
 form as the renderer, and each PostCSS request names the module of its root.
@@ -128,6 +128,14 @@ and it reads the digest of the selected preview through that file.
 A Vite stamp also includes the directory that each candidate Storybook folder
 selected, or its absence, and that selection must stay the same. The
 JavaScript watch list of Serve names each candidate folder.
+A stamp keeps the logical name of each installed module. With physical watch
+mapping on, each delivery, also a reused bundle, maps the resolution files and
+the consumed-module directories to their current physical paths, by the same
+rules as the stylesheet paths below. `resolution_roots` of the
+`JavaScriptGeneration` then names the dependency folder that admits each path,
+and `resolution_targets` gives the real path of each one at that delivery. A
+stamp reads a consumed-module path that holds no directory as a directory
+without files.
 Bundle reuse also reads the captured reuse evidence of the compiled recipe
 again through the injected `PhysicalInputs` reader, outside the side tree. A
 read error rejects reuse, also for a recorded absence. Incomplete evidence
@@ -137,7 +145,9 @@ retained state with a toolchain identity whose evidence holds the
 stay current. Its evidence can also hold the private folder files of the
 [package folder reuse rules](../../docs/protocol/mokly-sidecar-folder-reuse.md)
 and the link targets of the preview selection.
-The same reader checks them again, and one change rejects the reuse. A
+The same reader checks them again, and one failed check rejects the reuse. A
+link entry whose target is its own path matches while the link reaches a folder
+or nothing. A
 captured state is tried before a marked one.
 Each core `bundle` request runs in a `catalogue.bundle` span, which records the
 `cache` outcome that the pool sets on the result. The request carries the
@@ -199,7 +209,9 @@ The recording tree keeps each read, digest, unretained digest, and projection
 of the core CSS compiler, its resolver, and the nested-import check of
 PostCSS. A read keeps the digest of the returned bytes, so a `package.json`
 read covers every field of that file. A projection keeps the returned node. A
-read or a projection that finds nothing keeps that absence. Projections
+read or a projection that finds nothing keeps that absence. The tree also keeps
+the physical path of each stylesheet that the compiler or the nested-import
+check compares with the delivered stylesheets of earlier roots. Projections
 include resolver candidates that find no file, each path part that the
 confinement walk checks, and the alias check of each source and asset. The
 stamp checks each captured result again before reuse. A changed package entry
@@ -229,6 +241,9 @@ that belongs to their generation.
 Both cache layers replay the original evidence to static admission. Private
 PostCSS inputs remain separate from plugin privacy and catalogue membership.
 They include the selected modules and the mapped reads that no plugin declares.
+They also include the absent module candidates of the PostCSS child. The stamp
+of a context keeps each candidate as a path that reaches no file, also when a
+file appeared before the stamp. Each delivery adds the candidates to its watch paths.
 Base witnesses compare with pinned Git bytes through the shared admission
 observer. They never enter the head path ledger.
 Conflicting versions cannot seed cross-generation stylesheet reuse.
@@ -416,8 +431,8 @@ view after the edit and counts real process starts and hello calls.
   say. Build and publish set it, and Serve leaves it off.
   `Runtime::with_serve_edit_plans` gives the head runtime of Serve its plan record owner and the shared weak
   reference to its latest render input keys. A base runtime never gets
-  either. `Runtime::with_stylesheet_watching` turns on physical stylesheet watch
-  mapping for a runtime without a `BaseSide`. Serve calls it for its working
+  either. `Runtime::with_stylesheet_watching` turns on physical watch
+  mapping of stylesheet and module inputs for a runtime without a `BaseSide`. Serve calls it for its working
   side. `Runtime::with_document_store` gives Serve its render store.
 - [`src/runtime_base.rs`](./src/runtime_base.rs) defines `Runtime::for_base`,
   which builds the runtime of one base preparation. It shares the services
@@ -428,8 +443,9 @@ view after the edit and counts real process starts and hello calls.
   origin. It is `None` in an original head. In a base, it holds a weak
   read-only reference to the stylesheet store of the original head, also
   when that reference is empty or expired.
-  It shares the render store in Serve. In a build with Changes, it gives
-  the base its own handle on the render cache, with head reuse under equal keys.
+  It shares the render store in Serve. In every command, a base runtime has
+  its own handle on the render cache. The base reuses head renders under equal
+  keys, and the head never reads a render that the base made.
 - [`src/context_retention.rs`](./src/context_retention.rs) keeps the weak
   registry of Serve head PostCSS contexts in `Runtime`. `Runtime::serve_head`
   identifies a Serve head runtime, at startup and after edits.
@@ -552,23 +568,25 @@ view after the edit and counts real process starts and hello calls.
 - [`src/bundle_style_roots.rs`](./src/bundle_style_roots.rs) holds
   `prepare_roots`, which excludes from each later root the stylesheets that a
   renderer or the selected preview already delivers. It reads each such
-  closure with `ClassMapCompiler::closure_bundle`. It counts a CSS
-  Module as delivered only when that earlier bundle has a class map for its
-  path. An entry module or stories file root leaves out the closure of the
+  closure with `ClassMapCompiler::closure_bundle` and makes the
+  `DeliveryRecord` of `mokly-css` from it, so a plain stylesheet drops under
+  each path of its physical file, and a CSS Module only under the path of its
+  class map. An entry module or stories file root leaves out the closure of the
   renderer of its own part, and a preview root only the files that the
   closures of the renderers of all parts with its Storybook folder hold. With
   several folder graphs, it reads the renderer, preview, and entry roots from
   the module graph of their own graph, gives each root its folder, and leaves
   out the closures of that graph. Each renderer copy that the stylesheet list
-  selects is a root of its graph, and a selected copy that did not compile
-  fails with `RenderError::Renderer`. Each copy of a renderer module after the
+  selects is a root of its graph. Each copy of a renderer module after the
   first gets `ViteStylesheetFolder::PrefixedRenderer` with the name of its
   graph and the `ViteRouteSetup` that the name gives: the Storybook folder, or
   the base folder of an app setup, whose name is `./` and that folder.
   `mokly-css` writes the route that names that setup.
 - [`src/renderer_copies.rs`](./src/renderer_copies.rs) selects the renderer
   stylesheets. `RendererRoots` holds the renderer roots of a generation and
-  the renderers whose closures the other roots leave out: each renderer once
+  the renderers whose closures the other roots leave out, by their graph names.
+  A copy that a document links and that did not compile fails with
+  `RenderError::Renderer`. The roots are each renderer once
   with one graph, and under folder graphs the copy of each part whose
   renderer stylesheet a document links, in the graph of the part's setup: the
   graph of its Storybook folder, or else the graph of the app setup of its
@@ -577,6 +595,12 @@ view after the edit and counts real process starts and hello calls.
   gives the parts with a screen, a component, or a story.
   [`src/module_styles.rs`](./src/module_styles.rs) prepares the module roots of
   a generation with both.
+- [`src/graph_names.rs`](./src/graph_names.rs) defines `GraphNames`, which
+  finds the graph of each part and the name that a module graph gives a
+  configured renderer. A renderer without a name has no stylesheet copy.
+- [`src/sources_physical.rs`](./src/sources_physical.rs) gives `SideTree` the
+  physical path of a dependency file, in its logical form inside an
+  installation, while its projection keeps the path that the caller asked for.
 - [`src/vite_folder_graphs.rs`](./src/vite_folder_graphs.rs) turns the folder
   graphs of a Vite result into the `JavaScriptFolderGraph` render inputs of
   `mokly-catalogue`. Each Vite folder graph gives its entries their import
@@ -628,8 +652,11 @@ view after the edit and counts real process starts and hello calls.
   plugins the source path of each import that the workspace source rule maps.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a
-  generation. A CSS Module that no root reaches takes the owner part rule with
-  every part as a linking part.
+  generation. The graph name of a renderer or a preview is the key of its
+  module. The configured path of a renderer decides its owner part, and so does
+  the configured Storybook folder of a preview with a logical dependency name. A
+  CSS Module that no root reaches takes the owner part rule with every part as a
+  linking part.
 - [`src/stylesheets.rs`](./src/stylesheets.rs) lists the stylesheet roots of a
   module graph. Its `attempt` builds the stylesheet compiler of one side, the
   key of its records, and the `ContextLease` of the PostCSS context that the
@@ -703,15 +730,20 @@ view after the edit and counts real process starts and hello calls.
   `RecordingTree`, the source tree of one compilation, which keeps each read
   digest and projection. It also defines `Capture`, the stamp entries and the
   read evidence that the tree returns.
-- [`src/stylesheet_watch.rs`](./src/stylesheet_watch.rs) maps the logical
-  paths that a record captured to the exact lexical, physical, and canonical
-  paths that Serve watches on the current side. It returns `WatchInputs`,
+- [`src/watch_mapping.rs`](./src/watch_mapping.rs) maps the logical
+  paths that a stylesheet record or a bundle captured to the exact lexical,
+  physical, and canonical paths that Serve watches on the current side. It returns `WatchInputs`,
   which also holds the admitting folder of each dependency candidate.
   `SideInputs::watch_candidates` lists the candidates of one path, and
   [`watch_candidate::optional`](./src/watch_candidate.rs) ignores a failed
-  projection, but it still returns a cancellation. Each delivery, also a
-  cache hit, reaches it through `CapturingCompiler::watch_files`. Without
+  projection, but it still returns a cancellation. Each stylesheet delivery,
+  also a cache hit, reaches it through `CapturingCompiler::watch_files`. Without
   watch mapping, that method returns no paths.
+- [`src/bundle_watch.rs`](./src/bundle_watch.rs) gives the resolution files
+  and directories of each bundle delivery to that mapping. Without watch
+  mapping, it keeps the logical names.
+  [`ListedProjections`](./src/listed_projections.rs) answers its projections
+  from one listing of each directory.
 - [`src/input_stamp.rs`](./src/input_stamp.rs) defines `InputStamp`, the
   recorded input results that `InputStamp::matches` checks again before a
   record is reused. It checks a preview selection as a file and a Storybook

@@ -31,7 +31,9 @@ writes no files.
 - Reconstruct documents, and stylesheet resources outside that kept text, from
   their recipes after they leave the cache.
 - Validate logical anchors across destination views.
-- Compute the referenced authored asset closure with one public policy.
+- Compute the referenced authored asset closure with one public policy. Its
+  evidence names the ignore regions around each reference, and
+  `Closure::without_ignored` drops the evidence of the regions that a caller names.
 - Prove the inputs of comparison reads with content identities.
 
 ## What This Crate Does
@@ -134,8 +136,8 @@ retention disabled.
   `DeliveryInputs`, the supplied stylesheet and imported asset metadata of a
   generation and the stores that related generations share. Its
   `RendererLinks` gives the `RendererCopy` of the renderer stylesheet that the
-  documents of each part link, with the folder of its graph under several Vite
-  folder graphs, and the part of each React screen and component module. Its
+  documents of each part link, by its name in its module graph and with the
+  folder of that graph under several Vite folder graphs, and the part of each React screen and component module. Its
   `component_stylesheets` holds the `DeclaredStylesheets` of each component:
   repository paths and the part of the component. `ImportedAsset` holds
   metadata for one opaque asset import.
@@ -159,9 +161,9 @@ retention disabled.
   `Artifact`, and `CacheStats`, the render cache with its full and compact
   tiers. `RenderCache::contains` checks every tier without a restore.
 - [`src/cache_handle.rs`](./src/cache_handle.rs) gives the graph and fragment
-  renderer a handle on the shared cache. In a build with Changes, the base
-  checks head entries first and keeps its own renders in separate entries.
-  Stylesheets share cache entries by prepared output identity.
+  renderer a handle on the shared cache. The base checks head entries first
+  and keeps its own renders in separate entries. Stylesheets share cache
+  entries by prepared output identity.
 - [`src/rendering.rs`](./src/rendering.rs) finishes a document.
 
 See [render graph modules](./code.md) for more entry points.

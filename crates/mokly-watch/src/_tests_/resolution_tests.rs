@@ -14,6 +14,9 @@ fn resolution_candidates_rebuild_on_membership_but_ignore_unrelated_writes() {
     plan.resolution(
         &BTreeSet::from(["package.json".into(), "library/tsconfig.json".into()]),
         &BTreeMap::from([("library".into(), BTreeSet::from(["editor.swap".into()]))]),
+        &BTreeMap::new(),
+        None,
+        None,
     );
     assert_eq!(plan.roots, roots);
     for path in ["/repo/package.json", "/repo/library/tsconfig.json"] {
@@ -50,6 +53,111 @@ fn resolution_candidates_rebuild_on_membership_but_ignore_unrelated_writes() {
     assert!(plan.targets().contains(Path::new("/repo/library")));
 }
 #[test]
+fn an_outside_module_directory_needs_its_dependency_folder_and_no_cache_location() {
+    let admitted = "/deps/node_modules/library";
+    let escaped = "/deps/library";
+    let cached = "/cache/node_modules/library";
+    let directories = [admitted, escaped, cached]
+        .map(|directory| (directory.into(), BTreeSet::from(["index.js".into()])))
+        .into();
+    let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
+    plan.resolution(
+        &BTreeSet::new(),
+        &directories,
+        &BTreeMap::from([
+            (admitted.into(), "/deps/node_modules".into()),
+            (cached.into(), "/cache/node_modules".into()),
+        ]),
+        Some(Path::new("/cache")),
+        None,
+    );
+    for (directory, action) in [
+        (admitted, Some(Action::Rebuild)),
+        (escaped, None),
+        (cached, None),
+    ] {
+        assert_eq!(
+            plan.classify(&Event {
+                path: Path::new(directory).join("index.mjs"),
+                kind: Kind::Membership
+            }),
+            action,
+            "{directory}"
+        );
+        assert_eq!(
+            plan.targets().contains(Path::new(directory)),
+            action.is_some(),
+            "{directory}"
+        );
+    }
+}
+
+/// One rename can replace every name of a directory, and it gives no event for its files.
+#[test]
+fn a_moved_membership_directory_or_ancestor_rebuilds() {
+    let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
+    plan.resolution(
+        &BTreeSet::new(),
+        &BTreeMap::from([("vendor/theme/lib".into(), BTreeSet::new())]),
+        &BTreeMap::new(),
+        None,
+        None,
+    );
+    for (path, action) in [
+        ("/repo/vendor/theme/lib", Some(Action::Rebuild)),
+        ("/repo/vendor/theme", Some(Action::Rebuild)),
+        ("/repo/vendor", Some(Action::Rebuild)),
+        ("/repo/vendor/theme/docs", None),
+        ("/repo/vendor/theme/lib/nested", None),
+    ] {
+        assert_eq!(
+            plan.classify(&Event {
+                path: path.into(),
+                kind: Kind::Directory
+            }),
+            action,
+            "{path}"
+        );
+    }
+}
+
+/// The scan of a root leaves out the output folder and enters a root inside it, without the
+/// folders of that root.
+#[test]
+fn only_an_exact_input_that_the_scan_of_a_root_reaches_needs_no_target() {
+    let mut config = config();
+    for directory in ["/repo", "/repo/mokly-static/catalogue"] {
+        let mut root = config.roots[0].clone();
+        root.directory = directory.into();
+        root.identity = directory.into();
+        config.roots.push(root);
+    }
+    let sources = [
+        ("lib/tokens.css", false),
+        ("mokly-static/catalogue/page.html", false),
+        ("mokly-static/catalogue/nested/page.html", true),
+        ("mokly-static/lib/tokens.css", true),
+        (".mokly-export-reservations/tokens.css", true),
+        ("lib/dist/tokens.css", true),
+    ];
+    let plan = Plan::new(
+        &config,
+        &sources.map(|(path, _)| path.to_owned()),
+        &[],
+        &BTreeSet::new(),
+    )
+    .unwrap();
+    let targets = plan.targets();
+    for (path, target) in sources {
+        assert_eq!(
+            targets.contains(&Path::new("/repo").join(path)),
+            target,
+            "{path}"
+        );
+    }
+}
+
+#[test]
 fn static_output_and_reservations_are_denied_without_reading_markers() {
     let plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
     for path in [
@@ -73,6 +181,9 @@ fn repository_resolution_membership_keeps_configuration_rescan_precedence() {
     plan.resolution(
         &BTreeSet::from(["package.json".into()]),
         &BTreeMap::from([(String::new(), BTreeSet::new())]),
+        &BTreeMap::new(),
+        None,
+        None,
     );
     assert_eq!(
         plan.classify(&Event {

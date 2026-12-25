@@ -1,6 +1,6 @@
 //! Independent paired-view inputs without resource memo or parsed CSS access.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -32,6 +32,8 @@ pub(crate) struct PreparedView {
     pub(crate) resources: Resources,
     /// Base and head root matching arenas.
     pub(crate) trees: [Option<Arc<MatchTree>>; 2],
+    /// Ignore regions that hide their content on both sides.
+    pub(crate) ignored: BTreeSet<String>,
     /// Independent material for a paired view whose entry did not move.
     pub(crate) material: Option<MaterialComparison>,
     /// Exact bytes and retained metadata are equal, with no path projection changes.
@@ -143,7 +145,7 @@ impl ViewPreparation for Preparation<'_> {
             return match retained {
                 Some(RetainedComparisonInput::Ready(input)) => {
                     let artifacts = [Some(input.artifact.clone()), Some(head)];
-                    let resources = comparison_resources::closures(
+                    let closures = comparison_resources::closures(
                         self.before,
                         self.after,
                         before,
@@ -153,7 +155,7 @@ impl ViewPreparation for Preparation<'_> {
                     )?;
                     Ok(ViewInput::Ready(Box::new(comparison_documents::prepare(
                         artifacts,
-                        resources,
+                        closures,
                         [before, after],
                         self.paths,
                         moved,
@@ -243,7 +245,7 @@ impl ViewPreparation for Preparation<'_> {
             })
             .transpose()?;
         let artifacts = [before, after];
-        let resources = comparison_resources::closures(
+        let closures = comparison_resources::closures(
             self.before,
             self.after,
             before_route,
@@ -253,7 +255,7 @@ impl ViewPreparation for Preparation<'_> {
         )?;
         Ok(comparison_documents::prepare(
             artifacts,
-            resources,
+            closures,
             [before_route, after_route],
             self.paths,
             moved,

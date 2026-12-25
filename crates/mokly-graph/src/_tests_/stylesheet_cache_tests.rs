@@ -124,7 +124,7 @@ fn prepared_stylesheets_keep_their_own_output_when_the_shared_cache_refills() {
     let cache = Arc::new(MemoryCache::new(8192, 0));
     let head_cache = RenderCacheHandle::new(cache.clone());
     let mut head = prepare_stylesheet("head", HEAD_CSS, head_cache.clone());
-    let mut base = prepare_stylesheet("base", BASE_CSS, head_cache.for_build_base());
+    let mut base = prepare_stylesheet("base", BASE_CSS, head_cache.for_base());
     assert_eq!(
         head.state.resources[ROUTE].key,
         base.state.resources[ROUTE].key
@@ -246,6 +246,7 @@ fn bundle(css: &str) -> Bundle {
         inputs: BTreeMap::from([("a.css".into(), b"p { color: inherit; }".to_vec())]),
         imported_by: Default::default(),
         repository_aliases: Default::default(),
+        delivered: Default::default(),
         dependency_digests: Default::default(),
         plugin_inputs: Default::default(),
         directories: Vec::new(),

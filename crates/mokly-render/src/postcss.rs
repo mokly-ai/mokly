@@ -2,10 +2,11 @@
 //! stylesheet root names the module of its owner part, and the modules of all parts
 //! share the context.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use mokly_css::delivery_record::DeliveryRecord;
 use mokly_css::error::{CssError, InternalError};
 use mokly_css::resolver::ImportResolver;
 use mokly_css::types::{CssProcessor, ProcessedCss};
@@ -55,7 +56,7 @@ impl CssProcessor for RootPostCss {
         &self,
         path: &str,
         source: &str,
-        excluded: &BTreeSet<String>,
+        excluded: &DeliveryRecord,
     ) -> mokly_css::error::Result<ProcessedCss> {
         self.shared.process_with(
             &self.module,
@@ -90,7 +91,7 @@ impl PostCss {
         module: &str,
         path: &str,
         source: &str,
-        excluded: &BTreeSet<String>,
+        excluded: &DeliveryRecord,
         tree: &dyn SourceTree,
         resolver: &dyn ImportResolver,
     ) -> mokly_css::error::Result<ProcessedCss> {
@@ -116,7 +117,7 @@ impl PostCss {
         module: &str,
         path: &str,
         (source, given): (&str, &str),
-        excluded: &BTreeSet<String>,
+        excluded: &DeliveryRecord,
         tree: &dyn SourceTree,
         resolver: &dyn ImportResolver,
     ) -> Result<ProcessedCss> {

@@ -17,11 +17,24 @@ use crate::material::mapped;
 use crate::material_urls;
 use crate::resource_memo::ResourceMemo;
 
-/// Per-pair closure evidence. No resource byte set remains after this call.
+/// Per-pair closure evidence that counts, outside the ignore regions of both sides.
 pub(crate) struct Resources {
     pub(crate) before: Closure,
     pub(crate) after: Closure,
     pub(crate) aliases: BTreeMap<String, String>,
+}
+
+impl Resources {
+    /// Join the closures of both sides. `ignored` holds the ignore regions that hide their
+    /// content, so the files of a region that one side lacks keep their evidence.
+    pub(crate) fn join(closures: [Closure; 2], ignored: &BTreeSet<String>) -> Self {
+        let [before, after] = closures.map(|closure| closure.without_ignored(ignored));
+        Self {
+            before,
+            after,
+            aliases: BTreeMap::new(),
+        }
+    }
 }
 
 /// Read the base and head closures in order without computing memo-dependent aliases.
@@ -33,7 +46,7 @@ pub(crate) fn closures(
     after_route: Option<&str>,
     retained: Option<RetainedComparisonInput>,
     reads: Option<&SideReadLimit>,
-) -> Result<Resources> {
+) -> Result<[Closure; 2]> {
     let left = match retained {
         Some(RetainedComparisonInput::Ready(input)) => input.closure,
         Some(RetainedComparisonInput::Deferred(recipe)) => recipe.closure(),
@@ -51,11 +64,7 @@ pub(crate) fn closures(
             comparison_read_limit::read(reads, ReviewSide::After, || after.closure(route)).compare()
         },
     )?;
-    Ok(Resources {
-        before: left,
-        after: right,
-        aliases: BTreeMap::new(),
-    })
+    Ok([left, right])
 }
 
 /// Pairs a moved view's base-only resources with its head-only resources: by a

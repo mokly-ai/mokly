@@ -1,6 +1,6 @@
 # CLI Terminal Output
 
-Status: `build` and `publish` with Changes do not report the `Preparing catalogues` phase yet. The view pass progress and timings item (`plans/follow-ups/view-pass-progress-and-timings.md`) adds it. On Unix, the browser opener of Serve is not detached from Mokly's process group yet. The opener process group item (`plans/follow-ups/serve-browser-opener-shares-process-group.md`) detaches it.
+Status: `build` and `publish` with Changes do not report the `Preparing catalogues` phase yet. The view pass progress and timings item (`plans/follow-ups/view-pass-progress-and-timings.md`) adds it.
 
 ## Scope
 

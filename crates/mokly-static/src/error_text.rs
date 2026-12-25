@@ -1,7 +1,9 @@
 //! The text of each static output failure: the crate tag and Mokly's words as
 //! fixed parts, and each value, such as a path, a route, a module request, a
 //! line number, or the text of the system or of another library, as input
-//! parts. `Display` writes the same text, so each sentence has one copy.
+//! parts. `Display` writes the same text, so each sentence has one copy. The
+//! crate tag and the words that join the parts of a failure around its causes
+//! are constants, so a reader that prints other words finds the same text.
 
 use std::fmt;
 
@@ -13,6 +15,22 @@ use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
 use crate::error::{Error, InternalError};
 
+/// The crate tag at the start of the text of each [`Error`].
+pub const TAG: Fixed = fixed!("[mokly-static] ");
+/// The words between the two causes of [`Error::Recovery`].
+pub const RECOVERY_FAILED: Fixed = fixed!("\nRecovery failed: ");
+/// The words between the causes of [`Error::Recovery`] and its path.
+pub const RETAINED_PATH: Fixed = fixed!("\nInspect retained recovery path ");
+/// The words before the cause of [`Error::Installed`].
+pub const INSTALLED: Fixed = fixed!("The new site is installed. Cleanup failed: ");
+/// The words between the cause of [`Error::Installed`] and its path.
+pub const REMAINING_PATH: Fixed = fixed!("\nInspect remaining recovery path ");
+/// The end of the text of [`Error::Recovery`] and [`Error::Installed`], after
+/// the path.
+pub const PATH_END: Fixed = fixed!(".");
+/// The words before the cause of [`InternalError::Rename`].
+pub const RENAME_FAILED: Fixed = fixed!("exclusive rename failed: ");
+
 impl Error {
     /// The text of the error, as `Display` writes it: the crate tag
     /// `[mokly-static] ` and Mokly's words are fixed, and each path, route,
@@ -21,7 +39,7 @@ impl Error {
     /// failure keep their own parts. Fixed line feeds separate the causes of
     /// a failed recovery and the path that it retains.
     pub fn text(&self) -> MessageText {
-        MessageText::from(fixed!("[mokly-static] ")).append(self.sentence())
+        MessageText::from(TAG).append(self.sentence())
     }
 
     /// The text without the crate tag.
@@ -91,22 +109,12 @@ impl Error {
                 path,
             } => primary
                 .text()
-                .fixed(fixed!("\nRecovery failed: "))
+                .fixed(RECOVERY_FAILED)
                 .append(cleanup.text())
-                .append(around(
-                    fixed!("\nInspect retained recovery path "),
-                    path.display(),
-                    fixed!("."),
-                )),
-            Self::Installed { source, path } => {
-                MessageText::from(fixed!("The new site is installed. Cleanup failed: "))
-                    .append(source.text())
-                    .append(around(
-                        fixed!("\nInspect remaining recovery path "),
-                        path.display(),
-                        fixed!("."),
-                    ))
-            }
+                .append(around(RETAINED_PATH, path.display(), PATH_END)),
+            Self::Installed { source, path } => MessageText::from(INSTALLED)
+                .append(source.text())
+                .append(around(REMAINING_PATH, path.display(), PATH_END)),
             Self::Empty => MessageText::from(fixed!("The catalogue is empty.")),
             Self::Invalid { path } => {
                 around(fixed!("Invalid static output at "), path, fixed!("."))
@@ -193,9 +201,7 @@ impl InternalError {
                 .input(path.display())
                 .fixed(fixed!(": "))
                 .input(source),
-            Self::Rename { source } => {
-                MessageText::from(fixed!("exclusive rename failed: ")).input(source)
-            }
+            Self::Rename { source } => MessageText::from(RENAME_FAILED).input(source),
             Self::Format { source } => {
                 MessageText::from(fixed!("output format failed: ")).input(source)
             }

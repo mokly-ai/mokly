@@ -70,10 +70,11 @@ messages still repeat the authored values, and the authored inputs still hold
 both the lexical and the physical path of each module.
 
 `mokly-render` and `mokly-graph` read each configured module from
-`ResolvedModules` in the resolved form, which is the form in which the module
-graph names each module. Bundle requests, render input keys, the stylesheet
-roots and links of each renderer, and the module that each PostCSS request
-names use that form.
+`ResolvedModules` in the resolved form. Bundle requests and the module that
+each PostCSS request names use that form. `JavaScriptGeneration::root_modules`,
+or the `root_modules` of each folder graph, gives the name of each renderer in
+the module graph, which render input keys and the stylesheet roots and links of
+each renderer use.
 Configured and declared stylesheets keep the form of `repository_path`. Their
 stylesheet roots and links and the declared stylesheet check use it.
 
@@ -170,7 +171,9 @@ the private source inventory even without a JavaScript entry. Private
 JavaScript recipes retain handles separately from source attribution, saved
 React slots, module edges, class-map identity, and the resolved handle table.
 Resolution metadata and consumed-module directories remain private watch
-inputs, including missing manifest and tsconfig candidates. An opaque provider lease keeps the bundle alive while a prepared model
+inputs, including missing manifest and tsconfig candidates. In Serve, they hold
+physical paths, `resolution_roots` names the dependency folder of each, and
+`resolution_targets` gives the real path that each file and directory had. An opaque provider lease keeps the bundle alive while a prepared model
 or graph uses it. JavaScript diagnostics retain module and export
 attribution without invented coordinates.
 

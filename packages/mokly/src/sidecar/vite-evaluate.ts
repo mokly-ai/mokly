@@ -28,6 +28,7 @@ import {
   viteId,
   viteModuleName,
   viteName,
+  ViteVirtualImporters,
 } from "./vite-urls.js";
 
 const pending = new WeakMap<Generation, Promise<void>>();
@@ -126,15 +127,15 @@ async function replayGraph(
   folder: string,
   rendererStates?: ViteFolderGraph["renderers"],
 ): Promise<BundleExports> {
-  const origins = new WeakMap<object, string>();
+  const origins = new WeakMap<object, { id: string; importer?: string }>();
   const atModule = (error: unknown, id: string): unknown => {
     if (error instanceof SidecarError || viteId(id) === viteEntry) return error;
     const failure = errorObject(error) ? error : new Error(detail(error));
-    if (!origins.has(failure))
-      origins.set(
-        failure,
-        viteFile(id) ? viteName(names, id) : "virtual module",
-      );
+    const origin = origins.get(failure);
+    if (!origin) origins.set(failure, { id });
+    // The error passes each importer in turn, so the first file is the nearest.
+    else if (!origin.importer && !viteFile(origin.id) && viteFile(id))
+      origin.importer = id;
     return failure;
   };
   try {
@@ -208,6 +209,9 @@ async function replayGraph(
         }
       },
     };
+    const virtualImporters = new ViteVirtualImporters();
+    for (const { result, importer } of recipe.modules)
+      virtualImporters.record(result, importer);
     const records = new Map(
       recipe.modules.map((record) => [
         fetchKey(record.url, record.importer),
@@ -246,10 +250,10 @@ async function replayGraph(
               );
             const result = records.get(fetchKey(args[0], args[1]));
             if (!result) {
-              const file = viteFile(args[1] ?? args[0]);
+              const id = args[1] ?? args[0];
               throw new SidecarError(
                 "bundle-failed",
-                `${file ? names.name(file) : "entry module"}: Vite recipe has no recorded module fetch`,
+                `${viteName(names, id, virtualImporters.file(id))}: Vite recipe has no recorded module fetch`,
               );
             }
             return {
@@ -272,11 +276,12 @@ async function replayGraph(
     );
     return { ...exports, renderers };
   } catch (error) {
+    const origin = errorObject(error) ? origins.get(error) : undefined;
     throw viteEvaluationFailure(
       error,
       names,
       recipe.version,
-      errorObject(error) ? origins.get(error) : undefined,
+      origin && viteName(names, origin.id, origin.importer),
     );
   }
 }

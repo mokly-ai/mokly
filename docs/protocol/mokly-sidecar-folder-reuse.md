@@ -1,5 +1,7 @@
 # Package Folder Reuse
 
+Status: When a package target names an exact file and esbuild selected the TypeScript file beside that name, a new folder with the exact name does not end the reuse yet. The exact target item (`plans/follow-ups/exact-remap-target-misses-new-folder.md`) ends it.
+
 These rules extend the
 [reuse rules](./mokly-sidecar-recipes.md#reuse-and-identity) of compiled
 recipes for each import that esbuild selects through a package folder mapping.
@@ -27,6 +29,19 @@ their compilations would lose edit reuse. An accepted gap, as for the
 unreadable configuration chains of the recipe rules, was rejected, because
 Serve could show a stale module until a restart.
 
+The recorded directory membership must also still select the module. For each
+target of the mapping that reaches the selected module, no recorded name can
+be a candidate that esbuild tries before that module. Names compare without
+case, as esbuild compares them. A candidate link that esbuild skips is an
+exception, as [private folder files](#private-folder-files) says. When a
+target fails, or when no target reaches the module, the compilation carries
+no marker.
+Decision of the performance orchestrator on 2026-11-20: the sidecar records
+these checks after esbuild returns, so a file that appears between the two
+must not enter the checks as if esbuild had seen it. One passing target is not
+enough, because Mokly does not know which target esbuild used. A timestamp
+guard was rejected, because it ends the reuse after each recent install.
+
 ## Private Folder Files
 
 For each such import, the reuse evidence of a marked compilation records each
@@ -34,7 +49,19 @@ file that can change the selection: the manifest that defines the mapping, the
 `package.json` candidate of each path that esbuild tries before the selection,
 and each PnP state file that esbuild checks. Each entry records a canonical
 regular-file path (`filePath`), a file digest, an absent file, or a link with
-its target. Directory membership stays in the live checks.
+its target.
+
+When esbuild looks for a file, it skips a link that reaches a folder or
+nothing. The evidence also records each such link that comes before the
+selected module, as a link whose target is its own path. The entry matches
+while the path stays a link that reaches a folder or nothing. So a new target
+that esbuild also skips keeps the reuse, and a link that becomes or reaches a
+file ends it.
+Decision of the performance orchestrator on 2026-11-20: record the link, so
+that the reuse continues while esbuild skips it. Withholding the marker for
+such a link was rejected, because it removes working edit reuse.
+
+Directory membership stays in the live checks.
 The table can also hold [PnP package roots](#pnp-package-roots) and
 [workspace lookup files](./mokly-sidecar-modules.md#source-and-dependency-files).
 Marked evidence keeps digests for recorded workspace build files when a bundle

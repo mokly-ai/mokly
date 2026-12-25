@@ -19,7 +19,7 @@
   "then": { "properties": { "roots": { "items": { "required": ["dir"] } } } },
   "$defs": {
     "barePackageSpecifier": {
-      "pattern": "^(?:@[A-Za-z0-9_.-]+/)?[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_.-]+)*$"
+      "pattern": "^(?:@[A-Za-z0-9._~!*'()-]+/)?(?!\\.)[A-Za-z0-9._~!*'()-]+(?:/[A-Za-z0-9_.-]+)*$"
     },
     "sourcePackageFolder": {
       "type": "string",
