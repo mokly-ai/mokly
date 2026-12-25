@@ -122,12 +122,16 @@ breadcrumbs, heading, inspector, focus, and status announcement all describe
 the destination, and so do the frames once their new pages paint, under the
 [canvas frames](./mokly-shell-device-chrome.md#canvas-frames). Back and Forward return through those outer route
 entries. Once React owns a same-origin frame session, that ownership is
-continuous: a `navigation` that the frame sends for a valid marked activation
-during a viewport, scheme, variant, fragment, or route handoff navigates the
-parent exactly once. The
+continuous while the session keeps its frame element: a `navigation` that the
+frame sends for a valid marked activation during a load in that element
+navigates the parent exactly once. The
 [same-origin document rules](./mokly-frame-adapter.md#same-origin-documents)
-decide which document keeps host-owned navigation during a handoff. Readiness
-gates inspection, not logical navigation. Disposing or unsubscribing the
+decide which document keeps host-owned navigation during such a load. A
+switch to another entry ends the old page's session at the click, also while
+a deployment check holds the new page, and the shell then acts on no event of
+that page. At a switch between two screens the old page stays only as a
+picture, under the canvas frames rule above. Readiness gates inspection, not
+logical navigation. Disposing or unsubscribing the
 session removes the receiver; before the shell mounts, or without a receiver,
 the portable link stays frame-owned as described below.
 
