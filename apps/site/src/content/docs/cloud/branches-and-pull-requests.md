@@ -40,9 +40,11 @@ that nothing is published yet, with the switcher to choose another branch.
 
 ## History
 
-A project's history lists its publications and builds newest first, labelled
-Publishing, Ready or Failed, each with its own link. A failed row offers its
-details instead of opening a catalogue that is not there.
+History lists the commits of a branch or pull request by day, newest first,
+and each commit opens its screens. When the build of a commit failed, a project
+member sees Build failed at the end of its row, which opens the build's
+details. A project without a repository link lists its uploads instead, and a
+failed upload says Upload failed.
 
 ## What a viewer link carries
 

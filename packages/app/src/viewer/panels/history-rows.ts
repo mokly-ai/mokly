@@ -126,7 +126,8 @@ function historyRow(
 /**
  * History's groups: the commit on the stage first, pinned, with its date,
  * when the page does not hold it, then the page's rows by day in the reader's
- * time zone, newest first, each row in the page's order.
+ * time zone. The groups follow the order of their first rows, and each group
+ * keeps its rows in the page's order.
  */
 export function historyGroups(
   read: HistoryPage,

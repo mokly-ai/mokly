@@ -50,8 +50,9 @@ turn.
 
 ## Following a build
 
-The switcher and history show Publishing while a build runs and Failed if it
-does not publish. A build's details show its steps and live output; project
+The switcher shows Publishing while a build runs and Failed if it does not
+publish, and History shows a project member Build failed on that commit. A
+build's details show its steps and live output; project
 members can cancel a running build or try a failed one again. The `Mokly`
 check on the commit moves from queued to in progress to the result, and its
 details link opens the build.

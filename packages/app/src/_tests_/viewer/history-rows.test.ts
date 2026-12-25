@@ -44,6 +44,22 @@ test("commits stand by day in the reader's time zone, each with its title, autho
     /Ready|Publishing|Unable to publish|Opens live/.test(html),
     false,
   );
+  // The groups follow their first rows, and a day that comes back joins its
+  // group, because commit times can be out of order in the list.
+  const outOfOrder = await drawHistory(
+    { items: [commits[2], commits[0], commits[3]] },
+    {},
+  );
+  assert.deepEqual(
+    groups(outOfOrder.html).map((group) => [
+      group.label,
+      group.rows.map((row) => row.words[2]),
+    ]),
+    [
+      ["Yesterday", ["ccccccc", "ddddddd"]],
+      ["Today", ["aaaaaaa"]],
+    ],
+  );
 });
 
 test("every row opens its commit, and Build failed is a link of its own to the build", async () => {

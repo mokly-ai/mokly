@@ -88,8 +88,12 @@ Each item is one row:
 ## The History Tab
 
 - History reads one page of `listHistory` for the reference that the address
-  names. It groups the rows by day in the reader's time zone, newest first:
-  Today, Yesterday, then the date.
+  names. It groups the rows by day in the reader's time zone: Today,
+  Yesterday, then the date. The groups follow the order of their first rows,
+  and the rows of each group keep the order of the list. Decision: the groups
+  do not sort by date, because commit times can be out of order after a
+  rebase, a clock skew or a kept committer date, and a date sort would move
+  the first commits of the list away from the top.
 - A row names its title, its author and time, and the short SHA. A row with
   a null `title` names its time as its title.
 - No row has a status dot or a state. A row with `failedBuildId` ends with
