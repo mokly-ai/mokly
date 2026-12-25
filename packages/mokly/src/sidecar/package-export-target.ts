@@ -1,5 +1,6 @@
 import type { BuildOptions, ImportKind } from "esbuild";
 
+import type { FolderTarget } from "./folder-candidates.js";
 import { PackageJson, packageFolderKey } from "./package-json.js";
 import { packageTarget, selectedKey } from "./package-map.js";
 import { substituteTarget } from "./path-pattern.js";
@@ -33,19 +34,19 @@ export function bundleSelection(
   return { mainFields: options.mainFields ?? ["main", "module"], conditions };
 }
 
-/** The one file that `exports` selects under the active conditions, also when it is absent. */
+/** The one target that `exports` selects under the active conditions, also when it is absent. */
 export function packageExportTarget(
   directory: string,
   exports: unknown,
   subpath: string,
   conditions: ReadonlySet<string>,
-): string | undefined {
+): FolderTarget | undefined {
   const keys =
     exports instanceof PackageJson ? exports.entries.map(([key]) => key) : [];
   if (!keys.some((key) => key.startsWith("."))) {
     const target =
       subpath === "." ? activeTarget(exports, conditions, false) : undefined;
-    return target ? targetFile(directory, target) : undefined;
+    return target ? targetFile(directory, target, false) : undefined;
   }
   if (
     !(exports instanceof PackageJson) ||
@@ -61,13 +62,17 @@ export function packageExportTarget(
   const file = folder
     ? target + subpath.slice(key.length)
     : substituteTarget(key, target, subpath, "all");
-  return file === undefined ? undefined : targetFile(directory, file);
+  return file === undefined ? undefined : targetFile(directory, file, folder);
 }
 
 /** Like esbuild, reject a malformed escape and an escaped path separator. */
-function targetFile(directory: string, target: string): string | undefined {
+function targetFile(
+  directory: string,
+  target: string,
+  folder: boolean,
+): FolderTarget | undefined {
   if (/%(?:2f|5c|(?![\da-f]{2}))/i.test(target)) return;
-  return packageTarget(directory, target);
+  return { base: packageTarget(directory, target), exact: !folder };
 }
 
 /** A string is the target, `null` blocks the export, and `undefined` matches no condition. */

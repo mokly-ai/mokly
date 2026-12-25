@@ -605,7 +605,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   packages through the shared package-map description below. Each folder
   target of an `exports` map also marks candidate narrowing unproved, and an
   exact key keeps its priority over a folder key. With a PnP data file, its
-  `finish` lets `PnpInputs` check each native bare selection.
+  `finish` lets `PnpInputs` check each native bare selection. Its
+  `selections` step then compares each import of the metafile with
+  `CapturedSelection`, and a contradiction makes the evidence incomplete.
+  [`src/sidecar/captured-selection.ts`](./captured-selection.ts) holds
+  `CapturedSelection`, which follows the
+  [selected module rules](../../../../docs/protocol/mokly-sidecar-path-evidence.md#selected-module).
+  Its `candidates` gives the paths of one lookup in the order of esbuild
+  0.28.2, or `undefined` where the capture gives no order.
+  [`src/sidecar/captured-files.ts`](./captured-files.ts) holds
+  `CapturedFiles`, which reads the presence of a path from the recorded
+  listings and the walked paths, not from the current files.
   [`src/sidecar/resolution-request.ts`](./resolution-request.ts)
   applies written plugin names and aliases before built-in filtering.
   [`src/sidecar/config-inputs.ts`](./config-inputs.ts) records

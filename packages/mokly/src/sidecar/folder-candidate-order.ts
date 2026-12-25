@@ -34,6 +34,8 @@ export interface ExtensionOrders {
 export interface CandidateTarget extends FolderTarget {
   manifest: PackageJson | undefined;
   kind: ImportKind;
+  /** An import of `.`, `..`, or a path that ends in `/` selects no file beside its folder. */
+  folder?: boolean;
 }
 
 /** esbuild tries TypeScript after the last JavaScript extension in packages. */
@@ -88,7 +90,7 @@ function* indexes(directory: string, extensions: readonly string[]) {
  * `main` prefers the index files.
  */
 export function* folderCandidateOrder(
-  { base, exact, manifest, kind }: CandidateTarget,
+  { base, exact, manifest, kind, folder }: CandidateTarget,
   mainFields: readonly string[],
   orders: ExtensionOrders,
 ): Generator<string> {
@@ -105,7 +107,7 @@ export function* folderCandidateOrder(
     const [value] = manifest?.values(field) ?? [];
     return typeof value === "string" && value ? value : undefined;
   };
-  yield* files(base, extensions);
+  if (!folder) yield* files(base, extensions);
   if (
     kind === "require-call" &&
     !mainFields.length &&
@@ -128,6 +130,7 @@ const unfolded =
 
 /** The Go lowercase of esbuild folds each code point alone. */
 export function foldedName(name: string): string {
+  if (/^[ -~]*$/.test(name)) return name.toLowerCase();
   return Array.from(name, (character) => {
     if (character === "\u0130") return "i";
     return unfolded.test(character) ? character : character.toLowerCase();

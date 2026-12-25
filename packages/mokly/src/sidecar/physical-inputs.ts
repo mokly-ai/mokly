@@ -4,6 +4,7 @@ import type { PhysicalInput } from "../generated/sidecar/PhysicalInput.js";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import type { CaptureDurability } from "./capture-durability.js";
+import type { CaptureKind } from "./capture-kind.js";
 import { MetadataInputs } from "./metadata-inputs.js";
 import type { PackageJson } from "./package-json.js";
 import type { PathSpellings } from "./path-spellings.js";
@@ -22,7 +23,8 @@ export class PhysicalInputs extends PhysicalPathInputs {
   private requestBytes = 0;
   private pending = Promise.resolve();
   private readonly requests = new Map<string, Promise<void>>();
-  private readonly directories = new Set<string>();
+  /** The real path of each listed directory, or nothing when the path is no directory. */
+  readonly directories = new Map<string, string | undefined>();
   private readonly files = new Map<string, CapturedMetadata>();
   private readonly observedFiles = new Set<string>();
   private readonly metadata = new MetadataInputs(this);
@@ -176,7 +178,7 @@ export class PhysicalInputs extends PhysicalPathInputs {
 
   directory(directory: string): void {
     if (!this.complete || this.directories.has(directory)) return;
-    this.directories.add(directory);
+    this.directories.set(directory, undefined);
     try {
       this.pathLinks(directory);
       if (!this.complete) return;
@@ -190,6 +192,7 @@ export class PhysicalInputs extends PhysicalPathInputs {
         const canonical =
           value.kind === "absent" ? directory : this.realPath(directory);
         this.save(canonical, value);
+        this.directories.set(directory, canonical);
         if (value.kind === "directory")
           this.observer?.directory(directory, canonical);
       }
@@ -201,6 +204,17 @@ export class PhysicalInputs extends PhysicalPathInputs {
   candidate(base: string): void {
     this.directory(path.dirname(base));
     this.directory(base);
+  }
+
+  /** What the walk of the lookups found at a path, without a new read. */
+  walkedKind(file: string): CaptureKind | undefined {
+    return this.pathKinds.get(file);
+  }
+
+  /** The manifest in the evidence, `null` for none, or `undefined` for a path that the capture did not read. */
+  capturedPackage(file: string): PackageJson | null | undefined {
+    if (!this.files.has(file)) return undefined;
+    return this.packageJson(file, false, false, true) ?? null;
   }
 
   async finish(): Promise<ReuseEvidence> {

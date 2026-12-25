@@ -259,7 +259,7 @@ function selectedTargets(
   if (exports !== undefined) {
     if (!conditions) return [...exportTargets(manifest, root, subpath)];
     const target = packageExportTarget(root, exports, subpath, conditions);
-    return target === undefined ? [] : [target];
+    return target === undefined ? [] : [target.base];
   }
   if (subpath !== ".") return [];
   return mainFields.flatMap((field) => {
