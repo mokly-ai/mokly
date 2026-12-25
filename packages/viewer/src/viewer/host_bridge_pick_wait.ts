@@ -15,7 +15,7 @@ import type {
 } from "../shell/frame_registry.js";
 
 /** The status of the route's delivery, which a waiting pick follows. */
-export class PickDelivery {
+class PickDelivery {
   private readonly listeners = new Set<() => void>();
 
   constructor(public status: DetailDelivery["status"] | undefined) {}
