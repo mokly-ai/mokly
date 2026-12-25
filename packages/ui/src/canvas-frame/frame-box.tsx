@@ -4,7 +4,7 @@
  * size, and the line of a missing, failed, or late document.
  */
 
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 
 import {
   FrameFailure,
@@ -38,7 +38,9 @@ export function FrameBox({
   overlay: ReactNode;
   retry: FrameRetry | undefined;
 }) {
-  const unavailable = !loading && (children === undefined || children === null);
+  // Empty slots, such as a frame's picture and page when it has neither,
+  // count as no document.
+  const unavailable = !loading && Children.toArray(children).length === 0;
   return (
     <div
       className="mbk-canvas-frame-clip mbk-reset"
