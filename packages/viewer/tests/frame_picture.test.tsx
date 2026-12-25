@@ -1,8 +1,9 @@
 /**
  * The picture of a canvas frame's earlier page: only a switch to another
- * screen's page keeps the old element as a picture. A load of the same
+ * screen's page keeps the old element as a picture. A load of the shown
  * screen, such as a publication that reloads the page in a new element,
- * keeps none. The picture goes two animation frames after the new page is
+ * keeps none. A new element for the destination of a switch keeps the
+ * picture of the switch. The picture goes two animation frames after the new page is
  * ready, at once when the new page fails or the canvas leaves the frame out,
  * and a page that did not paint never becomes the picture.
  */
@@ -102,6 +103,25 @@ test("a switch to another screen keeps the painted page as the picture until the
 test("a load of the same screen in a new element keeps no picture", (t) => {
   const frame = paintedHome(t);
   frame.set({ generation: 1, status: "loading" });
+  assert.equal(frame.picture(), undefined);
+});
+
+test("a new element for the same destination during a switch keeps the picture until the destination paints", (t) => {
+  const frame = paintedHome(t);
+  frame.set({
+    generation: 1,
+    page: "details",
+    src: "/details.html",
+    status: "loading",
+  });
+  assert.equal(frame.picture(), 0);
+  // A new document key of Details loads it again in a new element.
+  frame.set({ generation: 2 });
+  assert.equal(frame.picture(), 0);
+  frame.set({ status: "ready" });
+  frame.frame();
+  assert.equal(frame.picture(), 0);
+  frame.frame();
   assert.equal(frame.picture(), undefined);
 });
 

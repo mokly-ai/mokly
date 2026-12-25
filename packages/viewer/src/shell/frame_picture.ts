@@ -8,7 +8,11 @@
  * by which time the new page has painted, and at once when the new page
  * fails or the canvas leaves the frame out. A frame holds at most two
  * elements: at a second switch before the new page paints, the page that
- * still loads goes, and the last painted page stays the picture.
+ * still loads goes, and the last painted page stays the picture. A new
+ * element for the same page, such as at a new document key of the
+ * destination, keeps the picture, because the reader still waits for that
+ * page. A load of the shown page in a new element, with no switch, keeps
+ * none.
  */
 
 import { useEffect, useState } from "react";
@@ -63,11 +67,14 @@ function nextState(
       live.page !== undefined &&
       input.page !== undefined &&
       live.page !== input.page;
-    const picture = !switched
-      ? undefined
-      : state.painted
+    const samePage = live.page !== undefined && live.page === input.page;
+    const picture = switched
+      ? state.painted
         ? { generation: live.generation, sandbox: live.sandbox, src: live.src }
-        : state.picture;
+        : state.picture
+      : samePage
+        ? state.picture
+        : undefined;
     return {
       live: current,
       painted: false,

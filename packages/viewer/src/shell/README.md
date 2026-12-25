@@ -547,7 +547,9 @@ which `canvas_live_frame.tsx` renders with the `picture` prop of
 frames have passed. It keeps a picture only of a page that painted, so at a
 second switch before the new page paints, that page goes and the earlier
 picture stays. A failed, outdated or unavailable page, and a frame that the
-canvas leaves out, drop the picture at once. A load of the same screen
+canvas leaves out, drop the picture at once. A new element for the
+destination of a switch, such as at a publication of a new document key,
+keeps the picture until the destination paints. A load of the shown screen
 shows no picture: a live edit or a fragment keeps the element, and a
 publication reload of the screen takes a new element at once. Saved component view records
 supplied by prop controls keep the `documentKey` that the entry detail holds
