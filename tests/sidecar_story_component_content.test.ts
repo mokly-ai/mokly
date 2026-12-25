@@ -66,6 +66,7 @@ const extraCases = [
   ["fieldContent", ["children-0"], ["FieldTabs", "FieldTab"]],
   ["shadow", [], ["ShadowTab"]],
   ["inherited", [], ["InheritedTab"]],
+  ["detached", [], ["DetachedTab"]],
 ] as const;
 
 const typeSwaps = [
