@@ -1,6 +1,6 @@
 # Shell Canvas Frames And Compact Layout
 
-Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a route between the variants of a set in the compact layout, the shown frame still keeps the desktop size 1280 × 800, until the phone variant route item (`plans/follow-ups/phone-variant-route-keeps-desktop-size.md`) measures it. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them. With a long host tab label, the dock's controls spill past its end, so Fit can leave a narrow phone's screen, until the long dock label item (`plans/follow-ups/canvas-dock-long-host-label-overflows.md`) lets the label shrink. The private plan Smooth screen switch (`plans/smooth-screen-switch.md` of `mokly-ai/mokly-cloud`) builds the frames that keep their old pages between two screens in Milestone 4 (`plans/smooth-screen-switch.md#milestone-4-frames-that-stay-between-screens`). Until then, each frame starts empty at a switch.
+Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a route between the variants of a set in the compact layout, the shown frame still keeps the desktop size 1280 × 800, until the phone variant route item (`plans/follow-ups/phone-variant-route-keeps-desktop-size.md`) measures it. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them. With a long host tab label, the dock's controls spill past its end, so Fit can leave a narrow phone's screen, until the long dock label item (`plans/follow-ups/canvas-dock-long-host-label-overflows.md`) lets the label shrink.
 
 ## Canvas Frames
 
@@ -15,8 +15,7 @@ side by side, at one zoom.
   desktop frame is 1280 × 800 CSS pixels and a mobile frame 390 × 844. The
   frame holds its document at its nominal size and scales it with the zoom.
   The document scrolls inside the frame. A component's frame holds the
-  document of its own example or of a saved variant at the document's own
-  size.
+  document of its own example or of a saved variant at its own size.
 - **Label** — above the frame's left edge, in the mono face: the glyph of the
   frame's kind and the frame's name. A screen's frame is named by its viewport
   and its scheme, such as `Desktop · Light`. A component's frame is named by
@@ -66,12 +65,15 @@ side by side, at one zoom.
   until its new page paints. A frame matches the frame of the previous screen
   with the same viewport and scheme. Every other frame starts empty: a frame
   with no match, each frame of a first page load, and each frame of a switch
-  to or from a component, a use case or a document. The highlights, the markers and the selection of the old page
-  clear at the switch.
+  to or from a component, a use case or a document. On a catalogue of another
+  origin, a frame also starts empty at Back and Forward, at a route that the
+  host sets without the viewer's request, and at a switch while it loads: the
+  browser can then load an earlier page, which its adapter cannot detect. The
+  highlights, the markers and the selection of the old page clear at once.
 - **Late frame** — a canvas frame is late when its page is not ready one
   second after the switch, or after a later load of it starts. A wait before
-  the load, such as a deployment check, counts. A late frame dims the page that it shows,
-  such as its old page, under the veil of a
+  the load, such as a deployment check, counts. A late frame dims the page
+  that it shows, such as its old page, under the veil of a
   [dimmed frame](./mokly-shell-canvas-active-frame.md#dimmed-frames), and a
   small `Loading…` note stands in its middle, in the style of the frame's
   error note. A late frame with no earlier page shows the note alone, with no

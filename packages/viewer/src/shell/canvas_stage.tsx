@@ -27,7 +27,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
 } from "react";
 import type { RefObject } from "react";
 
@@ -54,6 +53,7 @@ import { useCanvasLayout } from "./canvas_layout.js";
 import type { StageFrame } from "./canvas_stage_geometry.js";
 import { useCanvasStageKeys } from "./canvas_stage_keys.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
+import { useEntryOwner, useOwnedState } from "./entry_owner.js";
 import { LateFramesContext, useStageLateFrames } from "./frame_late.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import {
@@ -181,7 +181,7 @@ export function CanvasEntryStage({
   const registry = useOptionalShellFrameRegistry();
   const refresh = useGeometryRefresh(registry);
   const compact = !useCanvasLayout();
-  const [cursors] = useState(() => new StageCursorFeed());
+  const [cursors] = useOwnedState(useEntryOwner(), () => new StageCursorFeed());
   // Only a host that hears the stage's presence draws the remote cursors.
   const presence = useContext(StagePresenceContext) !== undefined;
   const filterScope = JSON.stringify([path, store.state.selection.snapshotId]);

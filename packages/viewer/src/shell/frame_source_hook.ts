@@ -11,29 +11,78 @@ import { resolvedFrameSource } from "./stage_sources.js";
 export interface FrameGeneration {
   source: string | undefined;
   documentKey: string | undefined;
+  /** The entry whose document the element loads, when the caller names it. */
+  entry?: string | undefined;
   generation: number;
+}
+
+/** What decides whether a switch to another entry replaces the element. */
+export interface FrameRenewal {
+  /** The entry whose document the frame loads. */
+  entry: string;
+  /**
+   * Whether the frame's adapter cannot tell which document a load brought,
+   * as an adapter of another origin, which opens the element, cannot.
+   */
+  unverified: boolean;
+  /** Whether the route came from Back or Forward. */
+  traversal: boolean;
+  /** Whether the frame's last load ended: its page is ready or failed. */
+  settled: boolean;
 }
 
 /**
  * The generation of one frame element advances when the document the frame
  * shows keeps its source but its `documentKey` changes, so the shell replaces
  * only that frame's element and loads the new bytes. A source change, such as
- * a scheme swap, keeps the element and the adapter navigates it.
+ * a scheme swap or a switch to another screen, keeps the element and the
+ * adapter navigates it.
+ *
+ * One case replaces the element at a switch to another entry: an adapter
+ * that cannot check its document, while a second navigation of the element
+ * can still run. That is at Back and Forward, when the browser can restore
+ * an earlier document in the frame, and while the frame's last load has not
+ * ended. A load of that other document would answer as the new page, so the
+ * frame starts empty in a new element. A same-origin adapter checks each
+ * load and keeps the element.
  */
 export function nextFrameGeneration(
   current: FrameGeneration,
   source: string | undefined,
   documentKey: string | undefined,
+  renewal?: FrameRenewal,
 ): FrameGeneration {
+  const entry = renewal?.entry ?? current.entry;
+  const next = (generation: number): FrameGeneration => ({
+    ...current,
+    source,
+    documentKey,
+    ...(entry === undefined ? {} : { entry }),
+    generation,
+  });
   if (
     current.source === source &&
     current.documentKey !== undefined &&
     documentKey !== undefined &&
     current.documentKey !== documentKey
   )
-    return { source, documentKey, generation: current.generation + 1 };
-  if (current.source !== source || current.documentKey !== documentKey)
-    return { ...current, source, documentKey };
+    return next(current.generation + 1);
+  if (
+    renewal?.unverified &&
+    (renewal.traversal || !renewal.settled) &&
+    current.source !== undefined &&
+    source !== undefined &&
+    current.source !== source &&
+    current.entry !== undefined &&
+    current.entry !== renewal.entry
+  )
+    return next(current.generation + 1);
+  if (
+    current.source !== source ||
+    current.documentKey !== documentKey ||
+    current.entry !== entry
+  )
+    return next(current.generation);
   return current;
 }
 
@@ -41,9 +90,20 @@ export function nextFrameGeneration(
 export function useFrameGeneration(
   source: string | undefined,
   documentKey: string | undefined,
+  renewal?: FrameRenewal,
 ): number {
-  const state = useRef<FrameGeneration>({ source, documentKey, generation: 0 });
-  state.current = nextFrameGeneration(state.current, source, documentKey);
+  const state = useRef<FrameGeneration>({
+    source,
+    documentKey,
+    entry: renewal?.entry,
+    generation: 0,
+  });
+  state.current = nextFrameGeneration(
+    state.current,
+    source,
+    documentKey,
+    renewal,
+  );
   return state.current.generation;
 }
 
@@ -114,16 +174,18 @@ export function useFrameSource(
 }
 
 /**
- * The source that a frame may load. While `waits`, such as during a
- * deployment check, the frame starts no new load: it keeps the source that
- * it loads or shows, or it has none yet. Once the wait ends, it loads
- * `source`.
+ * What a frame may load: its source with what goes with that source, such
+ * as the document's key, the frame's identity and its usage. While `waits`,
+ * such as during a deployment check, the frame starts no new load: it keeps
+ * what it loads or shows, with the identity and the usage of that document,
+ * so nothing of the next entry reaches the earlier document, or it has
+ * nothing yet. Once the wait ends, it loads `load`.
  */
-export function useLoadSource(
-  source: string | undefined,
+export function useLoadSource<Load>(
+  load: Load,
   waits: boolean,
-): string | undefined {
-  const allowed = useRef(waits ? undefined : source);
-  if (!waits) allowed.current = source;
+): Load | undefined {
+  const allowed = useRef(waits ? undefined : load);
+  if (!waits) allowed.current = load;
   return allowed.current;
 }

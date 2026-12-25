@@ -231,10 +231,23 @@ the canvas shows: the chosen mode while Changes is the selected tab, and
 Current while another tab is. Component sibling navigation keeps that owner
 mounted. The workspace reads the same shown mode, so Props and highlighting
 are read-only only while Changes shows a compare.
-`views.tsx` keys the workspace with `workspaceKey`, the parent the lookup
-resolves, so a removed variant of a moved or case-renamed parent opens in its
-siblings' workspace and keeps their mode, and every row's generation. The
-mode owner also includes the index revision, so a publication returns an
+`views.tsx` keys the workspace with `workspaceIdentity`. Every current
+screen shares one key, so the workspace, its stage and each frame's
+`<iframe>` stay mounted between two screens, and a frame keeps its old page
+until the new page paints. A component keys with `workspaceKey`, the parent
+the lookup resolves, so a removed variant of a moved or case-renamed parent
+opens in its siblings' workspace and keeps their mode, and every row's
+generation. A removed entry keys with its own path. The state of one entry
+resets by `workspaceKey`, its owner, in the render of the switch:
+`entry_owner.ts` gives `useOwnedState`, `useOwnedReducer` and
+`useOwnerChange`, and `EntryOwnerContext` gives the owner to the stage. A
+setter of an earlier owner changes nothing, so late work of the old entry
+never reaches the new one. The entry bar, the overlay and the right panel
+take the owner in their keys. `workspace_preview.tsx` puts the stage in
+`ComparisonCanvas` for every live entry, also in a catalogue without
+comparisons, where the wrapper takes no focus and shows nothing, so the
+stage keeps its place in the tree. The mode owner uses `workspaceKey` and
+also includes the index revision, so a publication returns an
 active comparison to Current. Current, a new owner, a new comparison
 environment and unmount cancel every row, and a late response changes nothing.
 `comparison_intent.ts` applies a route's comparison intent once. The store
@@ -474,13 +487,17 @@ unavailable state with retry, which `@mokly/ui/preview-state` draws. The
 catalogue checks its deployment before a screen uses a family file that
 arrived with another entry, and the `replaced` delivery holds them too.
 `framesWait` names both: `useLoadSource` of `frame_source_hook.ts` then starts
-no new load, a frame keeps the page that it loads or shows, and a frame with
-no page yet has no `<iframe>` until the wait ends. A detail that only loads
-holds no frame. `frame_late.ts` decides when a canvas frame is late, under
+no new load, a frame keeps the page that it loads or shows, with that page's
+identity and usage, and a frame with no page yet has no `<iframe>` until the
+wait ends. A detail that only loads holds no frame. `useMountedShellFrame`
+reports a frame's status only for the source whose mount started, so the
+first commit of a switch already holds the frame as `loading`, and no ready
+state, usage or event of the old page counts for the new one. `frame_late.ts` decides when a canvas frame is late, under
 the [late frame rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames):
 `useFrameLate` starts a timer of `LATE_FRAME_DELAY_MS` when the frame's page
-stops being ready or the frame starts to wait, and ends the late state at
-once when the page is ready, fails, or the frame unmounts. A frame that
+stops being ready or the frame starts to wait, starts it again at each switch
+to another document, and ends the late state at once when the page is ready,
+fails, or the frame unmounts. A frame that
 showed a ready page in the same `<iframe>` is late over that page; other
 frames show the note alone. Each shown late frame counts in the
 `LateFrames` of its `canvas_stage.tsx`, which gives the canvas its one
@@ -505,9 +522,17 @@ still waits has the `replaced` delivery. Its stage keeps the frames that it
 shows, and its other frames wait, until the new data arrives, from the
 standalone shell's full page load or from the `index` that an embedded host
 supplies. The element generation of `frame_source_hook.ts` advances
-only when a frame's `documentKey` changes from one key to another at the same
+when a frame's `documentKey` changes from one key to another at the same
 source, so a publication reloads only the frames whose document changed, and
-the first key, which the detail brings to a mounted frame, reloads nothing. Saved component view records
+the first key, which the detail brings to a mounted frame, reloads nothing.
+It also advances at a switch to another entry when the frame's adapter opens
+its element, as `postMessageAdapter` does, and so cannot check which document
+a load brought, while a second navigation can still run: at a route with the
+store's `routeTraversal`, which a popstate of the standalone shell sets and a
+controlled host's route without the viewer's request sets, and while the
+frame's last load has not ended. The frame then starts empty in a new
+element. `sameOriginAdapter` checks each load, so its frames keep the
+element. Saved component view records
 supplied by prop controls keep the `documentKey` that the entry detail holds
 for their view. Only a temporary render URL bypasses that key.
 `useFrameOpening` of the same module gives each new element the `src` and the
@@ -657,8 +682,9 @@ name tag, and never for a frame, with `canvasSelectionBoxes`,
 above the sheet, none for marks that already stand there, and for marks that
 do not fit, the move that brings their own top, the name tag or a selected
 frame's label, to the bar's bottom. A press outside the sheet or in a frame,
-a sheet that closes, the wide layout, and the next request drop a request
-that still waits, so a tap on the canvas never pans it. The canvas keeps the
+a sheet that closes, the wide layout, a switch to another entry, and the
+next request drop a request that still waits, so a tap on the canvas never
+pans it. The canvas keeps the
 pan when the sheet expands or closes.
 
 `stages.tsx` shows the routed screen, component, page or document on the

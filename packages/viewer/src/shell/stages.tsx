@@ -13,6 +13,7 @@ import {
 } from "./canvas_workspace.js";
 import type { Catalogue } from "./catalogue.js";
 import { useRouteDelivery } from "./data_context.js";
+import { useEntryOwner } from "./entry_owner.js";
 import { RetryContent, useRetryFocus } from "./retry_focus.js";
 import { routedEntries } from "./selection.js";
 import { StageDelivery } from "./stage_delivery.js";
@@ -31,7 +32,7 @@ export function TargetStage(props: {
   useCaseStep?: string | undefined;
 }) {
   const delivery = useRouteDelivery();
-  const focus = useRetryFocus();
+  const focus = useRetryFocus(useEntryOwner());
   const entry = props.target.entry;
   if (delivery?.status === "failed")
     return (

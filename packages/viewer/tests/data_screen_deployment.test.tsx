@@ -17,12 +17,13 @@ import {
 
 const INSTALLED_ID = "a".repeat(64);
 const emptyDocument = `${ORIGIN}/${currentDocumentPath(viewRoute("product/browse/home/empty", "desktop"))}`;
+const homeDocument = `${ORIGIN}/${currentDocumentPath(viewRoute(HOME, "desktop"))}`;
 
 for (const { name, reply, document, replacements } of [
   {
     name: "a different deployment replaces the route before Empty mounts",
     reply: { schemaVersion: 1, deploymentId: "1".repeat(64) },
-    document: null,
+    document: homeDocument,
     replacements: 1,
   },
   {
@@ -42,9 +43,20 @@ for (const { name, reply, document, replacements } of [
     registerShellDocument(t, `${HOME_URL}?viewport=desktop`);
     const index = indexFixture((raw) => (raw.deploymentId = INSTALLED_ID));
     const source = new FakeDataSource(false, true);
-    const { view } = await renderPublicationShell(index, [], [], source);
+    const { view, mounts } = await renderPublicationShell(
+      index,
+      [],
+      [],
+      source,
+    );
     const request = { path: HOME };
-    const preview = () => view.container.querySelector("iframe");
+    const preview = () =>
+      view.container.querySelector<HTMLIFrameElement>(
+        '[data-mokly-stage] iframe[data-workspace-frame="desktop"]',
+      );
+    // The document that the shown frame's newest mount loads.
+    const shown = () =>
+      mounts.findLast(({ frame }) => frame === preview())?.url ?? null;
     // The frames of the section, which show with or without a page.
     const frames = () =>
       view.container.querySelectorAll("[data-mokly-stage] figure").length;
@@ -52,7 +64,9 @@ for (const { name, reply, document, replacements } of [
       source.detail(HOME).resolve(detailFileFixture(request));
       await flush();
     });
-    assert.ok(preview());
+    const home = preview();
+    assert.ok(home);
+    assert.equal(shown(), homeDocument);
     assert.equal(source.deployments.length, 0);
 
     const variant = view.getByRole("link", { name: "Empty" });
@@ -60,14 +74,16 @@ for (const { name, reply, document, replacements } of [
       fireEvent.click(variant);
       await flush();
     });
-    // The section shows at once, and its frames wait for the check.
+    // The section shows at once, and its frames keep the old page in their
+    // element while they wait for the check.
     assert.deepEqual(
       {
         checks: source.deployments.length,
         frames: frames(),
-        preview: preview() !== null,
+        kept: preview() === home,
+        shown: shown(),
       },
-      { checks: 1, frames: 2, preview: false },
+      { checks: 1, frames: 2, kept: true, shown: homeDocument },
     );
 
     await act(async () => {
@@ -76,8 +92,10 @@ for (const { name, reply, document, replacements } of [
       else pending.resolve(reply);
       await flush();
     });
-    // A replaced catalogue keeps the section, and its frames still wait.
-    assert.equal(preview()?.src ?? null, document);
+    // A replaced catalogue keeps the section, and its frames keep the old
+    // page. Otherwise the same element loads the new page.
+    assert.equal(preview() === home, true);
+    assert.equal(shown(), document);
     assert.equal(frames(), 2);
     assert.equal(source.deploymentChanges, replacements);
     assert.deepEqual(

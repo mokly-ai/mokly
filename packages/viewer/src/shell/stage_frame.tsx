@@ -5,7 +5,7 @@
  * frame of `canvas_use_case_frame.tsx` mount through it.
  */
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { RefObject } from "react";
 
 import { temporaryPreviewAdapter } from "@mokly/frame/internal";
@@ -96,11 +96,9 @@ export function useViewFrame(input: ViewFrameInput) {
   const wanted = preview
     ? generatedFrameSource(preview, fragment, stepIndex)
     : frameSource(entry, view, fragment, stepIndex);
-  const source = useLoadSource(wanted, framesWait(useRouteDelivery()));
-  const temporary = temporaryView(preview);
   const localPreviewAdapter = useMemo(temporaryPreviewAdapter, []);
   const previewAdapter = registry?.previewAdapter ?? localPreviewAdapter;
-  const identity = useMemo<ShellFrameIdentity>(
+  const wantedIdentity = useMemo<ShellFrameIdentity>(
     () => ({
       entryPath: entry.path,
       viewport,
@@ -112,9 +110,31 @@ export function useViewFrame(input: ViewFrameInput) {
     }),
     [entry.path, preview, view, stepIndex, variantPath, viewport],
   );
-  const documentKey = stageDocumentKey(view, preview);
-  const generation = useFrameGeneration(source, documentKey);
+  // While the route's delivery holds the frames, the frame keeps its
+  // document with that document's identity and usage.
+  const load = useLoadSource(
+    {
+      documentKey: stageDocumentKey(view, preview),
+      identity: wantedIdentity,
+      source: wanted,
+      sources: input.sources,
+      temporary: temporaryView(preview),
+      usage: preview ? generatedUsage(preview) : shellFrameUsage(view?.usage),
+    },
+    framesWait(useRouteDelivery()),
+  );
+  const source = load?.source;
+  const temporary = load?.temporary ?? false;
+  const waiting = source !== wanted;
   const mounts = store.interactive && registry;
+  // The status of the frame's last render: whether its last load ended.
+  const settled = useRef(true);
+  const generation = useFrameGeneration(source, load?.documentKey, {
+    entry: load?.identity.entryPath ?? entry.path,
+    settled: settled.current,
+    traversal: store.state.routeTraversal,
+    unverified: Boolean(mounts && !temporary && registry.adapter.opening),
+  });
   const opening = useFrameOpening(
     mounts ? (temporary ? previewAdapter : registry.adapter) : undefined,
     source,
@@ -125,14 +145,15 @@ export function useViewFrame(input: ViewFrameInput) {
     ...(temporary ? { adapter: previewAdapter } : {}),
     enabled: store.interactive,
     generation,
-    identity,
+    identity: load?.identity ?? wantedIdentity,
     forwardScroll: input.forwardScroll,
     layout: { away: input.away, stage: input.stage },
     onCanvasInput: input.onCanvasInput,
     onReady: input.onReady,
-    sources: input.sources,
+    sources: load?.sources ?? input.sources,
     source,
-    usage: preview ? generatedUsage(preview) : shellFrameUsage(view?.usage),
+    usage: load?.usage ?? { status: "pending" },
+    waiting,
   });
   const initialSource = useFrameSource(
     mounted.frameRef,
@@ -145,14 +166,14 @@ export function useViewFrame(input: ViewFrameInput) {
   // so it claims the stage's recovery and takes focus once its page takes
   // input.
   useRetryContent(mounted.frameRef, mounted.held);
-  const waiting = source !== wanted;
+  settled.current = mounted.status !== "loading";
   return {
     ...mounted,
     generation,
     initialSource: opening?.src ?? initialSource,
     sandbox: opening?.sandbox,
     source,
-    status: waiting && !source ? ("loading" as const) : mounted.status,
+    target: wanted,
     waiting,
   };
 }

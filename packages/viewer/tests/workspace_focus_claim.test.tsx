@@ -67,6 +67,7 @@ function Highlight({
   seen.registry = registry;
   const session = registry?.values()[0];
   seen.result = useWorkspaceInspection({
+    owner: "entry",
     browse: false,
     canvas: {
       mode: "inspect",

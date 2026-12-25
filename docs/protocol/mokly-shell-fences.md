@@ -1,6 +1,6 @@
 # Shell Fetch And Fences
 
-Status: A preview metadata response of the host transport with no final URL still passes the final URL check, until the transport final URL item (`plans/follow-ups/transport-metadata-skips-final-url-check.md`) checks it. The frames keep their old pages during a deployment check and after a replaced catalogue only from Milestone 4 of the private plan Smooth screen switch (`plans/smooth-screen-switch.md#milestone-4-frames-that-stay-between-screens` of `mokly-ai/mokly-cloud`). Until then, each frame of the new screen holds no page while it waits.
+Status: A preview metadata response of the host transport with no final URL still passes the final URL check, until the transport final URL item (`plans/follow-ups/transport-metadata-skips-final-url-check.md`) checks it.
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the rules that fetch the read model and fence each detail file.

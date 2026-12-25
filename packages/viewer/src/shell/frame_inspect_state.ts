@@ -20,6 +20,7 @@ import { useLayoutEffect, useSyncExternalStore, type RefObject } from "react";
 
 import type { MountedFrame } from "@mokly/frame";
 
+import { useEntryOwner } from "./entry_owner.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -173,7 +174,7 @@ export function useHeldFrameRetry(frame: {
   held: boolean;
   retry(): void;
 }): () => void {
-  const recovery = useRetryFocus();
+  const recovery = useRetryFocus(useEntryOwner());
   useLayoutEffect(() => {
     const element = frame.frameRef.current;
     if (element && !frame.held) recovery.content(element);

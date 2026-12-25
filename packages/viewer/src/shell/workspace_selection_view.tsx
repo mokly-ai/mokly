@@ -18,7 +18,7 @@
  * reaches an embedded viewer's host.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 
 import type { FramesToggleName } from "@mokly/ui/frames-filter";
 import type { PanelStripTab } from "@mokly/ui/panel-tabs";
@@ -43,6 +43,7 @@ import {
 } from "./canvas_modes.js";
 import { sessionFrame } from "./canvas_selection_frames.js";
 import type { WorkspaceCanvas } from "./canvas_workspace.js";
+import { useOwnedState } from "./entry_owner.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import type { EditedLayers } from "./layers_edited.js";
 import { useShellRoot } from "./root_context.js";
@@ -78,6 +79,7 @@ export function useWorkspaceSelection({
   data,
   edited,
   frames,
+  owner,
   picks,
   previewViews,
   removedRow,
@@ -94,6 +96,7 @@ export function useWorkspaceSelection({
    * back as `frames`, each marked when the canvas draws it selected.
    */
   frames: readonly CanvasFramePlan[];
+  owner: string;
   picks: WorkspacePicks;
   previewViews: readonly GeneratedComponentView[];
   /** The routed removed variant of a set, which has no frame on the canvas. */
@@ -104,11 +107,14 @@ export function useWorkspaceSelection({
 }) {
   const store = useShellStore();
   const registry = useOptionalShellFrameRegistry();
-  const [measured, setMeasured] = useState<
+  const [measured, setMeasured] = useOwnedState<
     Readonly<Record<string, CanvasFrameSize>>
-  >({});
+  >(owner, {});
   // What a press of the Layers row under the pointer selects.
-  const [row, setRow] = useState<CanvasHoverTarget>();
+  const [row, setRow] = useOwnedState<CanvasHoverTarget | undefined>(
+    owner,
+    undefined,
+  );
   const selected = picks.state.selected;
   const editing = edited.entry || edited.instances.size > 0;
   useEffect(() => picks.followEdits(editing), [editing]);
@@ -135,7 +141,7 @@ export function useWorkspaceSelection({
   });
   // A phone's canvas pans a selection that the panel sheet makes, or opens
   // over, above the sheet.
-  const sheetPan = useSheetPan(drawn, reading?.box, picks.routeNamed);
+  const sheetPan = useSheetPan(drawn, reading?.box, picks.routeNamed, owner);
   const elements = useShellRoot()?.elements;
   const record = selectedInstanceRecord(selected, frames, previewViews);
   // The selected instance's component, or the selected element's name.

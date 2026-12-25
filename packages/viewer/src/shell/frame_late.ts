@@ -4,10 +4,13 @@
  * A canvas frame is late when its page is not ready `LATE_FRAME_DELAY_MS`
  * after its load starts: at a switch, at a first page load, at a later load
  * of the same frame, and while the frame waits before its load, such as for
- * a deployment check. The late state ends at once when the page is ready,
- * when it fails, and when the frame goes away. No time limit fails a slow
- * frame. A late frame that showed a page earlier keeps that page under the
- * veil; one with no earlier page shows the note alone.
+ * a deployment check. Each switch starts the time again, also while the
+ * frame still loads the page of the switch before. The late state ends at
+ * once when the page is ready, when it fails, and when the frame goes away.
+ * No time limit fails a slow frame. A late frame whose element showed a page
+ * earlier keeps that page under the veil, also when a second switch comes
+ * before the first new page paints. One with no earlier page shows the note
+ * alone.
  *
  * While at least one shown frame of a stage is late, the stage holds one
  * status for assistive technology. A frame that the canvas leaves out, such
@@ -81,8 +84,16 @@ export interface LateFrameInput {
   /** Advances when a new element replaces the frame's element. */
   generation: number;
   status: ShellFrameStatus;
+  /** The document that the frame loads or waits to load: a switch changes it. */
+  target: string | undefined;
   /** Whether the frame waits before it loads its page. */
   waiting: boolean;
+}
+
+/** One stretch of time in which a frame's page is not ready. */
+interface PendingStretch {
+  generation: number;
+  target: string | undefined;
 }
 
 /**
@@ -108,21 +119,25 @@ export function useFrameLate(
   const pending = frame.status === "loading" || frame.waiting;
   const kept = useKeptPage(frame.status, frame.generation);
   // Each stretch of time in which the frame's page is not ready has its own
-  // identity, so the timer of an earlier stretch makes no later one late.
-  const stretch = useRef<object | undefined>(undefined);
+  // identity, so the timer of an earlier stretch makes no later one late. A
+  // switch to another document, or a new element, starts a new stretch.
+  const stretch = useRef<PendingStretch | undefined>(undefined);
+  const { generation, target } = frame;
+  const previous = stretch.current;
   if (!pending) stretch.current = undefined;
-  else stretch.current ??= {};
-  const [lateStretch, setLateStretch] = useState<object>();
+  else if (previous?.target !== target || previous?.generation !== generation)
+    stretch.current = { generation, target };
+  const current = stretch.current;
+  const [lateStretch, setLateStretch] = useState<PendingStretch>();
   useEffect(() => {
-    const current = stretch.current;
     if (!current) return;
     const timer = setTimeout(
       () => setLateStretch(current),
       LATE_FRAME_DELAY_MS,
     );
     return () => clearTimeout(timer);
-  }, [pending]);
-  const late = stretch.current !== undefined && lateStretch === stretch.current;
+  }, [current]);
+  const late = current !== undefined && lateStretch === current;
   const frames = useContext(LateFramesContext);
   const [identity] = useState(() => ({}));
   const counted = late && shown;

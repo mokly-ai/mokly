@@ -173,12 +173,13 @@ test("a frame that waits for a deployment check is late after one second", async
   const stage = view.container.querySelector("[data-mokly-stage]")!;
   const shown = () =>
     stage.querySelector<HTMLElement>(".mbk-canvas-cell:not([hidden]) figure")!;
-  assert.equal(stage.querySelector("iframe") === null, true);
+  // The frame keeps its element, with the old page, while it waits.
+  assert.equal(shown().querySelector("iframe") === null, false);
   await act(async () => {
     t.mock.timers.tick(LATE_FRAME_DELAY_MS);
     await flush();
   });
-  assert.equal(shown().dataset.late, "empty");
+  assert.equal(shown().dataset.late, "kept");
   assert.equal(
     stage.querySelector('[role="status"]')?.textContent,
     "Loading preview…",

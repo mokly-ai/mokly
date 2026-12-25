@@ -75,6 +75,10 @@ export function mountLocalDocument(
     // to see one.
     let timer: number | undefined;
     let accepted = false;
+    // Whether this mount navigated the frame to its document, and whether it
+    // did so again after a load of another document.
+    let navigated = false;
+    let navigatedAgain = false;
     // The runtime keeps its measurement for later picks and shares objects
     // with this realm, so the host gets copies of every event and result.
     const emit = (event: FrameEvent) =>
@@ -189,7 +193,16 @@ export function mountLocalDocument(
         url,
       );
       if (!authenticated) {
-        if (!accepted && assignedFrameResource(frame, url)) {
+        // A reused frame can still finish an earlier navigation, such as the
+        // document that the browser restores at Back. That load belongs to no
+        // mount, so this mount navigates once more to its own document.
+        if (!accepted && navigated && !navigatedAgain) {
+          navigatedAgain = true;
+          localFrameAccess(frame).replace(url);
+          awaitAcceptedDocument();
+          return;
+        }
+        if (!accepted && (navigated || assignedFrameResource(frame, url))) {
           awaitAcceptedDocument();
           return;
         }
@@ -271,7 +284,10 @@ export function mountLocalDocument(
       watchReplacementDocument();
       const action = initialFrameLoad(frame, current, url, mountAuthentication);
       if (action === "adopt") adoptLoadedDocument();
-      else if (action === "replace") localFrameAccess(frame).replace(url);
+      else if (action === "replace") {
+        navigated = true;
+        localFrameAccess(frame).replace(url);
+      }
     } catch {
       reject(new FrameError("origin"));
       dispose();

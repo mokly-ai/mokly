@@ -1321,7 +1321,9 @@ override the desktop layout rules.
   — `CanvasComparisonStage` and `FrameComparison`: the canvas of a compare,
   with the comparison's state on a canvas in place of the section while the
   section stays mounted, and a canvas frame's document in a compare mode,
-  whose page viewport draws no scrollbar
+  whose page viewport draws no scrollbar. The viewer puts every live stage in
+  the stage, also without comparisons: with `active` false and no `state`, it
+  takes no focus and draws nothing of its own
 - [`src/swipe-divider/swipe-divider.tsx`](./src/swipe-divider/swipe-divider.tsx)
   — `SwipeDivider`: Swipe's line, grip and Before and Current tags over a
   frame, which a drag, the arrow keys, Home and End move

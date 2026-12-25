@@ -76,12 +76,23 @@ export function useDocumentFrame(
     currentDocumentPath(documentRoute(entry.path, scheme)),
     fragment,
   );
-  const source = useLoadSource(wanted, framesWait(useRouteDelivery()));
-  const identity = useMemo<ShellFrameIdentity>(
+  const wantedIdentity = useMemo<ShellFrameIdentity>(
     () => ({ entryPath: entry.path, colorScheme: scheme }),
     [entry.path, scheme],
   );
-  const generation = useFrameGeneration(source, documentKeyOf(entry, scheme));
+  // While the route's delivery holds the frames, the frame keeps its
+  // document with that document's key and identity.
+  const load = useLoadSource(
+    {
+      documentKey: documentKeyOf(entry, scheme),
+      identity: wantedIdentity,
+      source: wanted,
+    },
+    framesWait(useRouteDelivery()),
+  );
+  const source = load?.source;
+  const waiting = source !== wanted;
+  const generation = useFrameGeneration(source, load?.documentKey);
   const opening = useFrameOpening(
     store.interactive ? registry?.adapter : undefined,
     source,
@@ -92,7 +103,7 @@ export function useDocumentFrame(
     enabled: store.interactive,
     forwardScroll,
     generation,
-    identity,
+    identity: load?.identity ?? wantedIdentity,
     layout: { stage },
     onCanvasInput,
     sources:
@@ -106,6 +117,7 @@ export function useDocumentFrame(
         : [],
     source,
     usage: unavailableUsage,
+    waiting,
   });
   const initialSource = useFrameSource(
     mounted.frameRef,
@@ -115,14 +127,13 @@ export function useDocumentFrame(
     generation,
   );
   useRetryContent(mounted.frameRef, mounted.held);
-  const waiting = source !== wanted;
   return {
     ...mounted,
     generation,
     initialSource: opening?.src ?? initialSource,
     sandbox: opening?.sandbox,
     source,
-    status: waiting && !source ? ("loading" as const) : mounted.status,
+    target: wanted,
     waiting,
   };
 }

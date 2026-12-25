@@ -85,8 +85,14 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   latestIdentity.current = input.identity;
   latestUsage.current = input.usage;
 
+  // The source whose load `status` reports. Until the mount of a new source
+  // starts, such as at a switch between two screens, the frame reports
+  // `loading`, so no render of the switch counts the old page for the new.
+  const [statusSource, setStatusSource] = useState(input.source);
+
   useLayoutEffect(() => {
     const element = frameRef.current;
+    setStatusSource(input.source);
     if (!registry || !input.enabled || !input.source || !element) {
       setStatus(input.source ? "ready" : "unavailable");
       return;
@@ -250,7 +256,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       void adoptUsage(registry, session, input.usage, replace, setStatus);
   }, [input.identity, input.layout, input.sources, input.usage, registry]);
 
-  const held = useFrameHold(registry, active, input, status);
+  const shownStatus =
+    statusSource === input.source && !input.waiting ? status : "loading";
+  const held = useFrameHold(registry, active, input, shownStatus);
   // The frame loads again from the press on, so no commit shows the failure.
   const retry = useCallback(() => {
     setStatus("loading");
@@ -259,5 +267,5 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   const scrollBy = useCallback((deltaY: number) => {
     void active.current?.mounted?.scrollBy?.(deltaY).catch(() => {});
   }, []);
-  return { frameRef, held, retry, scrollBy, status };
+  return { frameRef, held, retry, scrollBy, status: shownStatus };
 }

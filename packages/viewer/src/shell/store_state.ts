@@ -88,6 +88,15 @@ export interface ShellState {
    */
   routeInstallation: number;
   /**
+   * The installed route can come from a step through the browser's history:
+   * Back or Forward in the standalone shell, or a route that the host of a
+   * controlled viewer sets without the viewer's request, as at the host's
+   * Back. The browser can then also restore an earlier document in a frame,
+   * so a frame whose adapter cannot check its document takes a new element,
+   * as `frame_source_hook.ts` says.
+   */
+  routeTraversal: boolean;
+  /**
    * The installed route still holds its comparison intent, a shell-owned
    * link's request for Side by side. The routed workspace settles it once;
    * only a new route installation sets it again.
