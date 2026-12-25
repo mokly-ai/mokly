@@ -12,6 +12,7 @@ use mokly_server::diagnostics::{Diagnostics, FailureText};
 use mokly_server::error::ServerError;
 use mokly_server::host_origin::HostHeaders;
 use mokly_server::public_read::ConfinedReader;
+use mokly_server::snapshot::Snapshot;
 use mokly_server::warnings::{RenderWarnings, TracingWarnings};
 use mokly_static::error::Error;
 
@@ -77,6 +78,7 @@ pub(super) fn documents(
     public: Arc<ConfinedReader>,
     host: Option<HostHeaders>,
     output: &Arc<HostOutput>,
+    previous: Option<&Snapshot>,
 ) -> Arc<GraphDocuments> {
     let warnings: Arc<dyn RenderWarnings> = if host.is_some() {
         output.clone()
@@ -84,10 +86,14 @@ pub(super) fn documents(
         Arc::new(TracingWarnings)
     };
     let documents = GraphDocuments::new(generation, public, warnings, Arc::new(TemporaryAssets));
-    Arc::new(match host {
+    let documents = match host {
         Some(host) => documents
             .with_host_origin(Some(host))
             .with_failure_text(output.clone()),
+        None => documents,
+    };
+    Arc::new(match previous {
+        Some(previous) => documents.with_replaced(previous),
         None => documents,
     })
 }
