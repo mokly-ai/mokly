@@ -22,10 +22,15 @@ export const Field = forwardRef(function FieldBody({ title }, ref) {
 const screen = `
 import React, { createElement } from "react";
 import * as Namespace from "react";
-import { defineScreen } from "@mokly/mokly";
+import { defineComponent, defineScreen } from "@mokly/mokly";
 import { boxRef, Card, Field } from "./parts.js";
 const items = [{ key: "from-spread", id: "one", title: "One" }, { key: "from-spread", id: "two", title: "Two" }];
 const plain = { title: "Plain" };
+export const wrapper = defineComponent({
+  title: "Wrapper", path: "wrapper", description: "",
+  propSchema: { type: "object", additionalProperties: false },
+  render: () => <i>Wrapped</i>,
+});
 const saved = <Card {...plain} key="saved" />;
 const cases = {
   saved: () => saved,
@@ -41,6 +46,9 @@ const cases = {
   attribute: () => <Card icon=<Card {...plain} key="icon" /> />,
   ref: () => <Field ref={boxRef} {...plain} key="ref" />,
   html: () => <p {...{ title: "html" }} key="html">Text</p>,
+  wrapper: () => <wrapper.Component {...{}} key="wrapper" />,
+  lines: () => <><Card {...plain} key="&#8232;" /><Card {...plain} key="same" />
+    <Card key="next" /></>,
   direct: () => [
     createElement(Card, { ...plain, key: "named" }),
     React.createElement(Card, { ...plain, key: "default" }),
@@ -113,6 +121,14 @@ const cases: [feature: string, uses: Uses, html: string][] = [
     "<b><b>Plain</b></b>",
   ],
   ["ref", [["Field-ref", "<Field ref="]], '<i data-ref="box">Plain</i>'],
+  [
+    "lines",
+    [
+      ["Card-same", '<Card {...plain} key="same"'],
+      ["Card-next", '<Card key="next"'],
+    ],
+    "<b>Plain</b><b>Plain</b><b></b>",
+  ],
   ["html", [], '<p title="html">Text</p>'],
   ["direct", [], "<b>Plain</b><b>Plain</b><b>Plain</b>"],
 ];
@@ -150,6 +166,10 @@ for (const vite of [false, true]) {
           html,
         );
       });
+    await context.test("wrapper", async () => {
+      const result = await recorded.screen({ feature: "wrapper" });
+      assert.deepEqual(instances(result), [["wrapper", undefined]]);
+    });
   });
 
   test(`${compiler} records JSX with a key after a spread through Emotion`, async (context) => {

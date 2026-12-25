@@ -5,10 +5,11 @@ import type { StoryBodyEdits } from "./story-body-edits.js";
 /** The expression for the property that marks props whose key came from `passSpreadKeys`. */
 export const spreadKeyMark = 'globalThis.Symbol.for("mokly.spread-key")';
 
+/** The compilers read a quoted value with a line break in different ways, so it stays as it is. */
 function plainKey(attribute: JSXAttribute): boolean {
   const { value } = attribute;
   return value?.type === "StringLiteral"
-    ? value.loc!.start.line === value.loc!.end.line
+    ? !/[\n\r\u2028\u2029]/u.test(value.value)
     : value?.type === "JSXExpressionContainer" &&
         value.expression.type !== "JSXEmptyExpression";
 }
