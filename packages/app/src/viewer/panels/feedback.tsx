@@ -9,6 +9,7 @@ import {
   AgentDropZone,
 } from "@mokly/ui/agent-composer";
 
+import { canRetry } from "../../api/form-error";
 import { Action } from "../../components/action";
 import { ToneLabel } from "../../components/action-label";
 import { AgentIcon } from "../../components/agent-icons";
@@ -23,7 +24,7 @@ import { feedbackCopy } from "./feedback-copy";
 import { useFileDrop } from "./feedback-drop";
 import { accepted, pastedFiles, sizeWords } from "./feedback-files";
 import type { JudgedFile } from "./feedback-files";
-import { canRetry, feedbackCause, useFeedback } from "./feedback-state";
+import { feedbackCause, useFeedback } from "./feedback-state";
 import type { FeedbackState } from "./feedback-state";
 
 /**
@@ -153,7 +154,7 @@ function Message({ state }: { state: FeedbackState }) {
 /** The dialog. `onClose` closes it, also after the message went out. */
 export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   const state = useFeedback(onClose);
-  const { write, attach } = state;
+  const { write, attach, close } = state;
   const over = useFileDrop(write.working, attach);
   const paste = (event: ClipboardEvent) => {
     if (write.working) return;
@@ -169,7 +170,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
       title={feedbackCopy.title}
       wide
       className="fo-new-branch fo-feedback"
-      onClose={onClose}
+      onClose={close}
     >
       <div className="fo-new-branch-body" onPaste={paste}>
         <Message state={state} />
