@@ -17,8 +17,8 @@ pub struct Resolution {
     pub config_directory: String,
     /// Bare aliases, resolved from the configuration directory before package roots.
     pub aliases: BTreeMap<String, String>,
-    /// Consumer export conditions, with style and Node defaults added by CSS.
-    pub conditions: Vec<String>,
+    /// Consumer export conditions, or esbuild's default when absent. CSS adds style and Node defaults.
+    pub conditions: Option<Vec<String>>,
     /// Package fields after style; main and module apply when empty.
     pub main_fields: Vec<String>,
     /// Configured package roots mapped to ordered logical node_modules directories.

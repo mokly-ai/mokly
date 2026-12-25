@@ -42,7 +42,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `restoreGeneration` request for an id that it already holds. It adds each
   generation that a `restoreGeneration` request installs to a `WeakSet`. Both
   reply forms of `bundle` follow the same checks of `reuse` and the same size
-  check of `bundleResult`. The reply is a short
+  check of `bundleResult`. A full reply says in `reused` whether `reuse` selected
+  a generation, and each compile path answers `false`. The reply is a short
   `RestoredBundle` under the
   [restored reuse rules](../../../../docs/protocol/mokly-sidecar-recipes.md#restored-reuse)
   only when `reuse` selected a generation of that set, the size check kept the
@@ -70,6 +71,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `endService` values. An omitted `capture` selects `full`. The type check
   fails when the request has a key that is neither a setting nor one of these
   values, so a new request-only value cannot reach the settings.
+- [`src/sidecar/paths.ts`](./paths.ts) holds `consumerRequire`, which resolves
+  the peers that Node loads. When the compile has no `conditions`, it runs the
+  lookups in a nested esbuild build with an empty list, so that esbuild's
+  default `module` condition does not select a peer. That build runs the
+  evidence plugins of the compile, which record the lookups.
 - [`src/sidecar/transport.ts`](./transport.ts) splits and decodes
   the binary's typed requests and limits the size of each response. Its
   `encodeResponse` encodes each response with `jsonText` from
