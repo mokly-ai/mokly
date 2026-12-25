@@ -255,3 +255,42 @@ fn a_document_that_a_frame_of_an_embedded_frameset_loads_supplies_rules() {
         assert_eq!(rules[0].status, status, "{styles}");
     }
 }
+
+#[test]
+fn a_file_that_only_an_ignore_region_references_counts_when_no_region_around_it_pairs() {
+    let files = r#"<link rel="stylesheet" href="../../theme.css"><img src="../../image.svg">"#;
+    let home = |outer: &str, inner: &str| {
+        format!(
+            "---\ntitle: Home\n---\n<mokly-ignore id=\"both\">{files}</mokly-ignore><mokly-ignore id=\"{outer}\"><mokly-ignore id=\"{inner}\">{files}</mokly-ignore></mokly-ignore><p class=\"host\">Text</p>"
+        )
+    };
+    let edited = [
+        ("theme.css", ".host{background:url(tile.svg)}"),
+        ("tile.svg", "tile"),
+        ("image.svg", "image"),
+    ];
+    let mut sources = vec![("specs/home.screen.html", home("a", "b"))];
+    sources.extend(edited.map(|(path, text)| (path, text.to_owned())));
+    let sources: Vec<_> = sources
+        .iter()
+        .map(|(path, text)| (*path, &**text))
+        .collect();
+    let fixture = Fixture::new(&sources);
+    for (path, text) in edited {
+        fixture.edit(path, &format!("{text} .host{{color:red}}"));
+        for (outer, inner, changed) in [
+            ("a", "b", &[][..]),
+            ("a", "new", &[][..]),
+            ("new", "b", &[][..]),
+            ("new", "other", &["home"][..]),
+        ] {
+            fixture.edit("specs/home.screen.html", &home(outer, inner));
+            let result = fixture.compare().unwrap();
+            assert_eq!(
+                result.snapshot.changed_entries, changed,
+                "{path}: {outer}, {inner}"
+            );
+        }
+        fixture.edit(path, text);
+    }
+}

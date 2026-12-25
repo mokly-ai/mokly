@@ -10,7 +10,7 @@ import { detail } from "./errors.js";
 import { fileDigest } from "./file-digests.js";
 import { dependencyDirectory } from "./importer-resolution.js";
 import { loadMain } from "./load-storybook-main.js";
-import type { MainResult, MainSide } from "./load-storybook-main.js";
+import type { MainResults, MainSide } from "./load-storybook-main.js";
 import { ModulePaths } from "./module-paths.js";
 import { logical } from "./path-scope.js";
 import {
@@ -29,7 +29,7 @@ import { viteMissingImport } from "./vite-lookup-paths.js";
 import { ViteLookup } from "./vite-resolution.js";
 
 type Lookup = (name: string, directory: string) => Promise<string | Error>;
-export type StorybookMainCache = Map<string, Promise<MainResult>>;
+export type StorybookMainCache = Map<string, Promise<MainResults["framework"]>>;
 
 /** Read the selected main file with the package lookup of this source side. */
 export async function readStorybook(
@@ -42,19 +42,17 @@ export async function readStorybook(
     params.folder,
   );
   const main = selected?.file;
-  const name = main
-    ? logical(paths.sourceRoot, main)
-    : path.posix.join(params.folder, "main.*");
+  const missing = path.posix.join(params.folder, "main.*");
   const candidateError =
     selected?.error ?? alternatives.unreadable.values().next().value;
   if (candidateError !== undefined && !params.optional)
     return { mainError: candidateError };
-  const result: MainResult =
+  const result: MainResults["stories"] =
     main && selected?.error === undefined
       ? await readProjectMain(params, paths, main, directory)
       : {
           inputs: new Map(),
-          ...(!main && { storiesError: `${name}: no main file found` }),
+          ...(!main && { storiesError: `${missing}: no main file found` }),
         };
   const reads = alternatives.inputs;
   const unreadable = new Set(alternatives.unreadable.keys());
@@ -81,8 +79,9 @@ export async function readStorybook(
   const unreadableInputs = [...unreadable.keys()]
     .filter((file) => paths.repositoryOwned(file))
     .map((file) => logical(paths.sourceRoot, file));
+  const loaded = result.main ?? main;
   return {
-    main: name,
+    main: loaded ? logical(paths.sourceRoot, loaded) : missing,
     entries: digestError === undefined ? (result.entries ?? []) : [],
     ...discoveryInputs(paths, reads),
     ...(unreadableInputs.length && { unreadableInputs }),
@@ -95,7 +94,7 @@ async function readProjectMain(
   paths: ModulePaths,
   main: string,
   directory: string,
-): Promise<MainResult> {
+): Promise<MainResults["stories"]> {
   const config = path.resolve(paths.sourceRoot, params.configurationDirectory);
   const lookup = new ViteLookup(paths, config);
   const resolve = (from: string) =>
@@ -126,7 +125,7 @@ async function readProjectMain(
     directory,
     manifest,
     { ...params, sourceRoot: paths.sourceRoot },
-    true,
+    "stories",
   );
 }
 
@@ -193,7 +192,7 @@ async function frameworkMain(
   missing: Error,
   side: MainSide,
   inputs: StorybookInputs,
-): Promise<MainResult> {
+): Promise<MainResults["framework"]> {
   const absolute = path.resolve(paths.sourceRoot, folder);
   const { selected, alternatives } = await findMain(paths.sourceRoot, folder);
   const candidateError =
@@ -214,7 +213,7 @@ async function frameworkMain(
       absolute,
       manifest,
       { ...side, sourceRoot: paths.sourceRoot },
-      false,
+      "framework",
     );
     cache.set(main, loaded);
   }

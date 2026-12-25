@@ -651,8 +651,7 @@ changed.
   [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` in
   [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
   `publish`. That function shares their diagnostics and cache reporting and
-  passes `CommandProfile::OneShot`. When the command includes Changes,
-  `static_setup` enables one-way render cache sharing from head to base. The
+  passes `CommandProfile::OneShot`. The
   [command profile tests](./tests/changes_support/command_profile_tests.rs)
   build both profiles through these functions. They check the render limit
   of each composed pool, the `end_service` mark of each runtime, the heap
@@ -798,6 +797,8 @@ changed.
   terminal and [`src/serve_keyboard_keys.rs`](./src/serve_keyboard_keys.rs)
   decodes its keys. On Windows, `serve_controls.rs` reads Crossterm key events.
   Its `open` finds the browser opener with `mokly_platform::programs::find`.
+  On Unix, `browser_command` gives the opener of Serve and of the login its own
+  process group.
 - [`src/build.rs`](./src/build.rs) defines `BuildService` and
   `CatalogueBuild`, which validate and render the catalogue before static
   output.
@@ -814,7 +815,8 @@ changed.
   [`src/one_shot/counts.rs`](./src/one_shot/counts.rs) formats counts for the
   spinner and schedules plain updates. [`src/one_shot/mode.rs`](./src/one_shot/mode.rs)
   selects the mode. [`src/one_shot/redraw.rs`](./src/one_shot/redraw.rs)
-  ends an open redraw line before each stderr write.
+  ends an open redraw line before each stderr write. On a terminal, it also
+  erases each row that it replaces and cuts each open line to the width.
   [`src/one_shot/output.rs`](./src/one_shot/output.rs) writes the durable
   results and the recovery paths.
 - [`src/publication/mod.rs`](./src/publication/mod.rs) holds the
@@ -850,9 +852,19 @@ changed.
   `Message::in_place_of` adds words that print in the place of a part of the text
   of a failure. In the error of a failed command,
   [`src/recovery_output.rs`](./src/recovery_output.rs) uses it for the joining
-  words of a combined failure and for the notice `build cancelled`, and
+  words of a combined failure and for the notice `build cancelled`,
   [`src/static_errors.rs`](./src/static_errors.rs) uses it for its own
-  sentences, entry lists, and viewer hint.
+  sentences, entry lists, and viewer hint, and
+  [`src/base_failures.rs`](./src/base_failures.rs) uses it for the words of a
+  failed comparison and of a failed Git read of the base ref.
+  [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs),
+  [`src/render_errors.rs`](./src/render_errors.rs), and
+  [`src/html_errors.rs`](./src/html_errors.rs) use it for the changed words of a
+  comparison or render diagnostic, such as its public code tag. Each text that
+  such a diagnostic leaves out, such as a crate tag, stays as text that does not
+  print, which [`src/unprinted.rs`](./src/unprinted.rs) adds. A `Recovery path:`
+  line holds the text of the failure around each place that names its path in
+  the same way.
   `Redactor::redact` hides each secret occurrence that reads input in one of
   two texts of the message, which
   [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the text

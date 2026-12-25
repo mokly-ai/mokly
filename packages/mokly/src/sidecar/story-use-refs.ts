@@ -86,7 +86,8 @@ export class StoryUseRefs {
       if (
         recorded.size !== fields.length ||
         !fields.every(
-          ([key, value]) => recorded.has(key) && recorded.get(key) === value,
+          ([key, value]) =>
+            recorded.has(key) && Object.is(recorded.get(key), value),
         ) ||
         !registered(use.type)
       )

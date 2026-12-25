@@ -115,6 +115,37 @@ fn actual_instance_resource_proof_requires_the_exact_unchanged_inputs() {
 }
 
 #[test]
+fn an_ignore_region_in_a_component_hides_its_resource_proof_only_when_both_sides_hold_it() {
+    let icon = |id: &str| {
+        format!(
+            "---\ntitle: Icon\nelement: ui-icon\npropSchema: {{type: object, additionalProperties: false, required: [source], properties: {{source: {{type: string}}}}}}\nprops: {{source: ../../circle.svg}}\n---\n<mokly-ignore id=\"{id}\"><img src=\"{{{{source}}}}\"></mokly-ignore>"
+        )
+    };
+    let home = |second: &str| {
+        format!(
+            "---\ntitle: Home\n---\n<ui-icon source=\"../../other.svg\"></ui-icon><mokly-ignore-scope enabled=\"false\"><ui-icon source=\"../../{second}.svg\"></ui-icon></mokly-ignore-scope>"
+        )
+    };
+    let fixture = Fixture::new(&[
+        ("specs/icon.component.html", &icon("old")),
+        ("specs/home.screen.html", &home("circle")),
+        ("circle.svg", "circle"),
+        ("other.svg", "other"),
+    ]);
+    fixture.edit("other.svg", "changed");
+    for (id, second, changed) in [
+        ("old", "circle", &[][..]),
+        ("old", "other", &["home"][..]),
+        ("new", "circle", &["icon"][..]),
+    ] {
+        fixture.edit("specs/icon.component.html", &icon(id));
+        fixture.edit("specs/home.screen.html", &home(second));
+        let result = fixture.compare().unwrap();
+        assert_eq!(result.snapshot.changed_entries, changed, "{id}: {second}");
+    }
+}
+
+#[test]
 fn a_selector_inside_two_changed_components_keeps_the_consumer_affected_only() {
     let fixture = Fixture::new(&[
         (

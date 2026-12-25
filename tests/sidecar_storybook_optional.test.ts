@@ -14,6 +14,8 @@ test("Optional Storybook reads give empty entries for unusable configuration", a
   const root = await consumer(context, {
     "failed/main.ts": 'throw new Error("main could not load");',
     "invalid/main.ts": "export default {};",
+    "directory/main.js/note.txt": "Storybook selects this directory.",
+    "directory/main.ts": 'export default { stories: ["../specs"] };',
   });
   const absentPackage = await nativeRoot(context);
   await write(
@@ -24,6 +26,12 @@ test("Optional Storybook reads give empty entries for unusable configuration", a
   const unreadable = "unreadable/main.js";
   await fs.mkdir(path.join(root, "unreadable"));
   await fs.symlink("main.js", path.join(root, unreadable), "file");
+  await fs.mkdir(path.join(root, "outside"));
+  await fs.symlink(
+    path.join(absentPackage, ".storybook/main.ts"),
+    path.join(root, "outside/main.ts"),
+    "file",
+  );
 
   const sidecar = startSidecar(context, root);
   await sidecar.call("hello");
@@ -39,6 +47,20 @@ test("Optional Storybook reads give empty entries for unusable configuration", a
     ],
     [root, "invalid", "invalid/main.ts", /expected a stories array/, undefined],
     [root, "unreadable", unreadable, /unreadable[/\\]main\.js/, [unreadable]],
+    [
+      root,
+      "directory",
+      "directory/main.js",
+      /^directory\/main\.js: Storybook 10\.6\.2 .*directory/i,
+      undefined,
+    ],
+    [
+      root,
+      "outside",
+      "outside/main.ts",
+      /^outside\/main\.ts: .*source is outside sourceRoot/,
+      undefined,
+    ],
     [root, "failed", "failed/main.ts", /main could not load/, undefined],
   ] as const) {
     const params = {

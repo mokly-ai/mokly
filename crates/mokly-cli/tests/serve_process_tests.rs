@@ -9,6 +9,9 @@ use tempfile::TempDir;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{Child, ChildStderr, Command};
 
+#[cfg(target_os = "linux")]
+#[path = "serve_process/browser_opener_tests.rs"]
+mod browser_opener_tests;
 #[path = "process_support/cache.rs"]
 mod cache;
 #[path = "serve_process/fixture.rs"]

@@ -38,7 +38,8 @@ fn every_seed_is_queued_with_the_entry_as_owner() {
     );
     assert!(queued.iter().all(|(_, reference)| {
         reference.owner == EvidenceOwner::Entry
-            && !reference.ignored
+            && !reference.speculative
+            && reference.ignores.is_empty()
             && reference.instance_key.is_none()
     }));
 }

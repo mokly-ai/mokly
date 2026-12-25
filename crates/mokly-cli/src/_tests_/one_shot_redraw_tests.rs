@@ -105,6 +105,54 @@ fn redraw_closes_each_open_frame_before_stderr_and_leaves_errors_last() {
 }
 
 #[test]
+fn redraw_on_a_terminal_erases_each_replaced_row_and_keeps_an_open_line_on_one_row() {
+    let report = Report::on_stdout(ProgressMode::Redraw, Some(40));
+    report.lines.start(Phase::Comparing("origin/main".into()));
+    report.lines.step(Step::Rendering);
+    report.lines.step(Step::Comparing);
+    report.lines.changes(&BuildChanges::Unavailable {
+        base_ref: "origin/main".into(),
+        base_commit: "base".into(),
+        reason: fixed!("base validation failed"),
+        diagnostics: vec![],
+    });
+    report.lines.start(Phase::Rendering);
+    report
+        .lines
+        .terminal
+        .stderr(&SafeText::from(fixed!("sidecar detail\n")));
+    report.lines.start(Phase::Writing);
+    let events = report.events();
+    let stream: Vec<_> = events
+        .iter()
+        .map(|(stream, text)| (*stream, text.as_str()))
+        .collect();
+    assert_eq!(
+        stream,
+        [
+            ("stdout", "Comparing with origin/main…\r"),
+            (
+                "stdout",
+                "\x1b[2KComparing with origin/main · rendering …\r"
+            ),
+            (
+                "stdout",
+                "\x1b[2KComparing with origin/main · finding ch…\r"
+            ),
+            (
+                "stdout",
+                "\x1b[2KChanges unavailable · base validation failed (0ms)\n"
+            ),
+            ("stdout", "Rendering catalogue…\r"),
+            ("stdout", "\n"),
+            ("stderr", "sidecar detail\n"),
+            ("stdout", "Rendering catalogue (0ms)\n"),
+            ("stdout", "Writing static output…\r"),
+        ]
+    );
+}
+
+#[test]
 fn redraw_selection_requires_the_exact_value_in_plain_mode() {
     for (mode, tty, setting, expected) in [
         (Mode::Plain, true, None, ProgressMode::Plain),

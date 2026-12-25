@@ -124,7 +124,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/story-parameters.ts`](./story-parameters.ts) holds
   `readStoryParameters`, which reads a story's `mokly` parameter into the
   globals of each viewport and colour scheme, and into the ignored values with
-  their paths and reasons.
+  their paths and reasons. It reads no value under an unknown name.
 - [`src/sidecar/story-setup.ts`](./story-setup.ts) holds
   `previewSetupHooks`, which reads `beforeAll` hooks from the core annotations
   first. For a `definePreview` preview, it then reads the addons and the
@@ -159,7 +159,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `checkMarkerTokens`, which checks the tokens of a render after the markup
   walk. A marker pair whose two tokens never reach the output passes. A pair
   that lost one token, and a recorded token anywhere else in the output, fail
-  the render under the
+  the render, also when numeric character references write the token, under the
   [marker rules](../../../../docs/protocol/mokly-sidecar-render-records.md#results).
 - [`src/sidecar/render-usage.ts`](./render-usage.ts) holds `renderedUsage`,
   which `renderMarkup` calls. It keeps the instance records whose instance
@@ -219,7 +219,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   The worker keeps each distinct whole-file digest that it observes. It takes
   the digest of each repository file that the load opens for reading, from the descriptor
   before the caller reads, and it returns the resolved name of a read through
-  a link beside the authored name. A loader failure names the file, the
+  a link beside the authored name. The request names the one field that the
+  worker reads, `stories` or `framework`. Storybook selects the file once, and
+  the worker checks, loads, and reports that file. A loader failure names it, the
   installed Storybook version, and the tested range. The result gives the
   `@storybook/react` entry of each folder, which the compiled recipe keeps as
   `storybookReact`, and the dependency directories that the loads used, which
@@ -1107,7 +1109,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Vite versions. For evaluation, it reports `bundle-failed` with the logical
   module that failed and the error text. A failure outside a module uses the
   label `Vite evaluation` and gives the installed version and tested range.
-  The formatters rewrite absolute paths to logical names.
+  The label of a module without a file is `virtual module` with the nearest file
+  that imports it, which `ViteVirtualImporters` of `vite-urls.ts` finds. Only
+  Mokly's virtual entry is the `entry module`.
+  The formatters rewrite absolute paths to logical names. `pathEnd` of
+  [`diagnostic-paths.ts`](./diagnostic-paths.ts) gives them and the failure
+  reasons of [`story-reason.ts`](./story-reason.ts) one rule for the end of a path.
   `viteStylesheetFailure` uses the requested stylesheet path instead. When the
   failure has a line and a column in a file inside the side's source root, it
   names that file with the line and the column. A location in a virtual module
@@ -1602,10 +1609,10 @@ the catalogue has stories files.
   `StoryUseRefs`, which finds the use of a `forwardRef` render with an
   explicit `ref`. React gives that render neither the hidden prop nor the
   `ref` in its props. So `record` keeps each such use by its ref value, and
-  `match` takes the one use whose props equal the props of the render. No
-  match, or more than one, gives no use. In one render session, `match` keeps
-  its first answer for each props object, so a render that React calls again
-  gets the same answer.
+  `match` takes the one use whose props equal the props of the render, each
+  under `Object.is`. No match, or more than one, gives no use. In one render
+  session, `match` keeps its first answer for each props object, so a render
+  that React calls again gets the same answer.
 - [`src/sidecar/jsx-sources-plugin.ts`](./jsx-sources-plugin.ts) holds
   `jsxSourcesPlugin`, which `consumerPlugins` adds on the esbuild path. It
   sends each `{source}/jsx-runtime` or `{source}/jsx-dev-runtime` import of a

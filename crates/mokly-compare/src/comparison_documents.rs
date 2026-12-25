@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_graph::cache::Artifact;
+use mokly_graph::closure::Closure;
 use mokly_html::composition::Composed;
 use mokly_html::tree::Node;
 
@@ -15,7 +16,7 @@ use crate::{equal_material, matching_tree, view_material};
 
 pub(crate) fn prepare(
     artifacts: [Option<Arc<Artifact>>; 2],
-    resources: Resources,
+    closures: [Closure; 2],
     routes: [Option<&str>; 2],
     paths: &BTreeMap<String, String>,
     moved: bool,
@@ -61,7 +62,7 @@ pub(crate) fn prepare(
     PreparedView {
         recorder: None,
         artifacts,
-        resources,
+        resources: Resources::join(closures, &ignored),
         trees,
         ignored,
         material,
