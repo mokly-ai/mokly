@@ -174,9 +174,9 @@ prop edit on the stored screens, each as a screen beside `app/viewer/branch`.
 lists their variants.
 
 `app/viewer/branch/notice` draws the operator's notice, as
-[Operator switches](./operator-switches.md#the-app) defines, in its bar
-above the viewer, as a screen beside `app/viewer/branch`. The viewer takes
-the bar's height off its own.
+[Operator switches](./operator-switches.md#the-app) defines, above the viewer,
+which takes the bar's height off its own. Its variants draw the four other
+colors, the red one without Close.
 
 A ready publication is still behind its own host's credential, so the stage has
 three more cards before a catalogue mounts: the exchange in flight, the refusal

@@ -13,6 +13,7 @@ import type {
 import { paletteColors } from "./palettes";
 import type { DocumentPalette } from "./palettes";
 import { tokens } from "./tokens";
+import type { NoticeFill } from "./tokens";
 
 /** Every Firna color comes from the selected token surface family. */
 export function sharedUiColors(
@@ -189,18 +190,55 @@ function mixed(front: string, percent: number, back: string): string {
 }
 
 /**
- * A quiet Button that stands on the muted surface, such as the publication
- * pill's. The library draws a plain Button's hover and press washes in `soft`
- * and `bg2`, which the mapping binds to that same surface, so they show
- * nothing there. This theme makes them the ink at 5% and at 7% over it: a
+ * A quiet Button that fills a frame on the muted surface, such as the
+ * publication pill's. The library draws a plain Button's hover and press
+ * washes in `soft` and `bg2`, which the mapping binds to that same surface, so
+ * they show nothing there. This theme makes them the ink at 5% and at 7% over it: a
  * hover fill of the Folio chrome rule, and a press one step deeper that keeps
- * muted text at 4.5:1. Other colors, fonts and radii stay unchanged.
+ * muted text at 4.5:1. The Button draws no focus indicator, because its frame
+ * draws the focus in the frame's own shape. Other colors, fonts and radii stay
+ * unchanged.
  */
 export function quietOnMutedUiTheme(base: SharedUiTheme): SharedUiTheme {
   const { ink, soft } = base.colors;
   return createSharedUiTheme(
-    { colors: { soft: mixed(ink, 5, soft), bg2: mixed(ink, 7, soft) } },
+    {
+      colors: { soft: mixed(ink, 5, soft), bg2: mixed(ink, 7, soft) },
+      focusIndicator: "none",
+    },
     base,
+  );
+}
+
+/** Whether a notice color has a fill of its own, as neutral and an unknown color do not. */
+function hasNoticeFill(color: string | undefined): color is NoticeFill {
+  return color !== undefined && Object.hasOwn(tokens.color.light.notice, color);
+}
+
+/**
+ * The theme of a quiet Button on the operator's notice bar. `inverse` is the
+ * theme of the scheme that the page does not have, which the neutral bar's
+ * inverted ink takes. On a colored bar the glyph takes the bar's ink, and the
+ * hover and press washes are that ink at 12% and at 18% over the fill. The
+ * focus is the browser's outline, because the library's translucent ring has
+ * less than 3:1 on the fills.
+ */
+export function noticeUiTheme(
+  inverse: SharedUiTheme,
+  color: string | undefined,
+): SharedUiTheme {
+  if (!hasNoticeFill(color)) return inverse;
+  const { fill, ink } = tokens.color.light.notice[color];
+  return createSharedUiTheme(
+    {
+      colors: {
+        ink,
+        soft: mixed(ink, 12, fill),
+        bg2: mixed(ink, 18, fill),
+      },
+      focusIndicator: "outline",
+    },
+    inverse,
   );
 }
 
