@@ -16,15 +16,19 @@ import {
 const virtualId =
   /\0[^\s"'`<>),;]+|\b(?:virtual:|mokly:)[^\s"'`<>),;]+|\/@id\/[^\s"'`<>),;]+/g;
 /** The start of an absolute path, with a drive whose colon joins no other path. */
-const pathStart = `(?:(?<![\\w@./-])(?:file://)?(?:(?:/@fs/|/)?[A-Za-z]:[\\\\/]|/)|(?<!\\\\)\\\\\\\\(?=[^\\s"'\x60<>\\\\/]+\\\\[^\\\\/]))(?=${pathCharacter.source})`;
+const pathStart = new RegExp(
+  `(?:(?<![\\w@./-])(?:file://)?(?:(?:/@fs/|/)?[A-Za-z]:[\\\\/]|/)|(?<!\\\\)\\\\\\\\(?=[^\\s"'\x60<>\\\\/]+\\\\[^\\\\/]))(?=${pathCharacter.source})`,
+  "g",
+);
 /**
  * A NUL character that a message spells as an escape, as Node does, before an
- * id. A path, a CSS escape such as `\0A`, or a range such as `\x00-\x1f` has none.
+ * id. No path holds it. In a regular expression class, or as `\0`, which CSS
+ * escapes such as `\0a0` also start with, the id must have a separator.
  */
 const escapedNul =
-  /(?<![\w.:\\/)\]}-])\\(?:x00|u0000|0(?![\dA-F]|[a-f]+\b))(?=[\w@/])(?!\w-)/;
-const pathOrEscapedId = new RegExp(
-  `(?<id>${escapedNul.source}[^\\s"'\`<>),;]+)|${pathStart}`,
+  /(?<![\w.:\\/)\]}-])(?:(?<![[^])\\(?:x00|u0000)(?=[\w@/])|\\(?:x00|u0000|0(?!\d))(?=mokly-|[\w@/][^\s"'`<>()[\],;]*[:/.]))/;
+const pathOrEscapedNul = new RegExp(
+  `(?<nul>${escapedNul.source})|${pathStart.source}`,
   "g",
 );
 
@@ -177,17 +181,19 @@ function viteDetail(
   let output = "";
   let index = 0;
   for (;;) {
-    pathOrEscapedId.lastIndex = index;
-    const start = pathOrEscapedId.exec(text);
+    pathOrEscapedNul.lastIndex = index;
+    const start = pathOrEscapedNul.exec(text);
     if (!start) return output + text.slice(index);
     output += text.slice(index, start.index);
-    index = start.index + start[0].length;
-    const id = start.groups?.id;
-    if (id !== undefined) {
-      output += label(id.replace(escapedNul, "\0"));
+    const from = start.index + start[0].length;
+    index = pathEnd(text, from);
+    if (start.groups?.nul) {
+      pathStart.lastIndex = from;
+      const next = pathStart.exec(text)?.index ?? text.length;
+      index = Math.min(index, next);
+      output += label(`\0${text.slice(from, index)}`);
       continue;
     }
-    index = pathEnd(text, index);
     const value = text.slice(start.index, index);
     const location = /:\d+(?::\d+)?$/.exec(value)?.[0] ?? "";
     const file = value.slice(0, value.length - location.length);

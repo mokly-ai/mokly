@@ -90,7 +90,7 @@ test("a split names the import of the helpers that create copies in a shared fil
   );
 });
 
-test("a split names the first registered definition that an import reaches", () => {
+test("a split names the import of the defining file that reaches the first registered definition", () => {
   const bridge = new RegistryBridge();
   const copy = page("app/page.ts");
   const first = page("ui/z.ts");
@@ -98,14 +98,14 @@ test("a split names the first registered definition that an import reaches", () 
   load(
     bridge,
     app,
-    { "app/page.ts": { copy } },
-    { "#a": "app/page.ts", "#z": "app/page.ts" },
+    { "app/a-list.ts": { pages: { copy } }, "app/page.ts": { copy } },
+    { "#list": "app/a-list.ts", "#a": "app/page.ts", "#z": "app/page.ts" },
   );
   load(
     bridge,
     ui,
     { "ui/a.ts": { second }, "ui/z.ts": { first } },
-    { "#a": "ui/a.ts", "#z": "ui/z.ts" },
+    { "#list": "ui/a.ts", "#a": "ui/a.ts", "#z": "ui/z.ts" },
   );
   bridge.register(first, { handle: "page.mockup.ts#first" }, ui);
   bridge.register(second, { handle: "page.mockup.ts#second" }, ui);

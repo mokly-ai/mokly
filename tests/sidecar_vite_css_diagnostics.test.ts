@@ -86,7 +86,11 @@ test("a Vite message names only Mokly's virtual entry the entry module", () => {
 });
 
 test("a Vite message labels a virtual id whose NUL character is escaped", () => {
-  const paths = { name: () => "src/a.ts" };
+  const paths = {
+    name(): string {
+      throw new Error("outside sourceRoot");
+    },
+  };
   const labels = [
     [String.raw`Received '\x00virtual:missing'`, "Received 'virtual module'"],
     [
@@ -94,21 +98,29 @@ test("a Vite message labels a virtual id whose NUL character is escaped", () => 
       "Received 'virtual module'",
     ],
     [
-      String.raw`{"id":"\u0000mokly-entry"} and "\0icons:close"`,
-      '{"id":"entry module"} and "virtual module"',
+      String.raw`{"id":"\0mokly-entry"} and "\0icons:close" and "\u0000icons"`,
+      '{"id":"entry module"} and "virtual module" and "virtual module"',
     ],
     [
       String.raw`(\x00virtual:missing) and C:\app\dir(\x00repo)\private\key.json`,
       "(virtual module) and key.json",
     ],
+    [
+      String.raw`Received \x00icons()C:/app\private\key.json`,
+      "Received virtual modulekey.json",
+    ],
+    [
+      String.raw`[\x00virtual:missing] and '\x00cache:/app(x)routes/private/key.json'`,
+      "[virtual module] and 'virtual module:key.json'",
+    ],
     ...[
-      String.raw`content: "\00a0" "\00a0text" "\0Atext" "\0a"`,
-      String.raw`in [\x00-\x1f] or [\x00A-Z] at src\0pages\a.ts`,
+      String.raw`content: "\00a0" "\0a0text" "\0Atext" "\00a0Price:"`,
+      String.raw`from \x00-\x1f in [^\x00AB-Z] at src\0pages\a.ts`,
     ].map((text) => [text, text]),
   ] as const;
   for (const [input, expected] of labels)
     assert.equal(
       viteFailure(new Error(input), paths, path.resolve("src/a.ts")).message,
-      `src/a.ts: vite: ${expected}`,
+      `a.ts: vite: ${expected}`,
     );
 });

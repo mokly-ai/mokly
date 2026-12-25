@@ -199,7 +199,7 @@ export function createViteFetch(
       }
       return result;
     } catch (error) {
-      // A load error has no id, so a module that Vite resolved gives its own.
+      // Vite adds no id to a load error, so a module that it resolved gives its own.
       // An import that Vite did not resolve keeps its written specifier as id.
       const id = environment.moduleGraph.urlToModuleMap.get(viteId(url))?.id;
       const file = id ? viteFile(id) : undefined;

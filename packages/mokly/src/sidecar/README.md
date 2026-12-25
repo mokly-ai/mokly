@@ -1113,6 +1113,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that imports it, which `ViteVirtualImporters` of `vite-urls.ts` finds. Only
   Mokly's virtual entry is the `entry module`. A load failure names the module
   that failed to load, and an import that does not resolve names its importer.
+  Vite adds no plugin name to a load error, so the message then says `vite`.
   The formatters rewrite absolute paths to logical names. `pathEnd` of
   [`diagnostic-paths.ts`](./diagnostic-paths.ts) gives them and the failure
   reasons of [`story-reason.ts`](./story-reason.ts) one rule for the end of a path.
