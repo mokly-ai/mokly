@@ -111,38 +111,33 @@ pub(crate) fn evidence(
     css: &mut DocumentCss<'_>,
     observation: &mut PageObservation,
 ) -> Result<Vec<ResourceEvidence>> {
-    let resources = input.resources;
-    if resources.pairs.equal {
+    let pairs = &input.resources.pairs;
+    if pairs.equal {
         return Ok(Vec::new());
     }
     let candidates = candidates(&input);
-    let inverse: BTreeMap<_, _> = resources
-        .pairs
+    let inverse: BTreeMap<_, _> = pairs
         .aliases
         .iter()
         .map(|(before, after)| (after, before))
         .collect();
-    let placed = observe_places(&resources.pairs, css, observation)?;
+    let placed = observe_places(pairs, css, observation)?;
     let mut output = Vec::new();
     for (path, rows) in candidates {
         let before_path = inverse.get(&path).copied().unwrap_or(&path);
         let sheets = [before_path.as_str(), &path];
-        let equal =
-            |css: &DocumentCss<'_>| css.memo.equal(before_path, &path, &resources.pairs.aliases);
+        let equal = |css: &DocumentCss<'_>| css.memo.equal(before_path, &path, &pairs.aliases);
         if path.ends_with(".css") {
             let mut contexts = css.contexts(sheets);
-            let loaded = !contexts.is_empty();
             contexts.retain(|context| {
-                !css.loaded(*context, sheets)
+                css.loaded(*context, sheets)
                     .iter()
-                    .all(|loaded| placed.contains(loaded))
+                    .any(|loaded| !placed.contains(loaded) || css.open(loaded, &pairs.open))
             });
-            if (loaded && contexts.is_empty()) || equal(css)? {
+            if (contexts.is_empty() && rows.is_empty()) || equal(css)? {
                 continue;
             }
-            let diff = css
-                .memo
-                .diff(before_path, &path, &resources.pairs.aliases)?;
+            let diff = css.memo.diff(before_path, &path, &pairs.aliases)?;
             observe_rules(&path, contexts, &diff, css, observation);
             continue;
         }

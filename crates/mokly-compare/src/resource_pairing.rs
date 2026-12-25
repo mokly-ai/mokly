@@ -30,10 +30,16 @@ pub(crate) struct ResourcePairs {
     /// The files, by view and component, that each reference compares at a place with another file
     /// than their alias or their own path.
     pub(crate) placed: BTreeSet<Usage>,
+    /// The references that no place follows.
+    pub(crate) open: OpenLoads,
 }
 
 /// A file of one view, and the current path of the component that supplies the reference.
 pub(crate) type Usage = (ReviewSide, String, Option<String>);
+
+/// The files of one view that references name, each with the file that writes the reference and
+/// the current path of the component that supplies it.
+pub(crate) type OpenLoads = BTreeMap<(ReviewSide, String), BTreeSet<(String, Option<String>)>>;
 
 /// Two documents that take the same place in both views.
 #[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]

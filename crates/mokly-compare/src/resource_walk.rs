@@ -47,6 +47,7 @@ pub(crate) fn pairs(
             .push(right);
     }
     let mut pending = Vec::new();
+    let mut followed = BTreeSet::new();
     for left in roots(closures[0], &files[0]) {
         let owner = component(left).map(|owner| mapped(owner, paths));
         let Some(found) = after.get(&(walk.counterpart(&left.path), owner.as_deref())) else {
@@ -57,13 +58,23 @@ pub(crate) fn pairs(
             .find(|right| right.instance_key == left.instance_key)
             .unwrap_or(&found[0]);
         let place = place(left, right);
-        loads.insert([&left.source, &right.source], &place, walk.own(&place));
+        let (owner, own) = (place.component.as_deref(), walk.own(&place));
+        let load = [left.source.as_str(), &left.url];
+        loads.insert(ReviewSide::Before, load, owner, own);
+        if followed.insert((left.path.as_str(), place.component.clone())) {
+            for right in found {
+                let load = [right.source.as_str(), &right.url];
+                loads.insert(ReviewSide::After, load, owner, own);
+            }
+        }
         pending.push(place);
     }
     let walked = walk.compare(pending, &mut loads)?;
     let equal = walked.equal && walk.covers(&walked.visited, &files)?;
+    let (placed, open) = loads.coverage(closures, paths);
     Ok(ResourcePairs {
-        placed: loads.placed(closures, paths),
+        placed,
+        open,
         aliases,
         addresses,
         equal,
@@ -161,12 +172,12 @@ impl Walk<'_> {
             }
             let children = if same_addresses {
                 left.iter()
-                    .filter_map(|(url, before)| Some((*before, *right.get(url)?)))
+                    .filter_map(|(url, before)| Some(([*url; 2], [*before, *right.get(url)?])))
                     .collect()
             } else {
                 self.counterparts(left, right)
             };
-            for (before, after) in &children {
+            for (urls, [before, after]) in &children {
                 let child = Place {
                     before: (*before).into(),
                     after: (*after).into(),
@@ -178,14 +189,16 @@ impl Walk<'_> {
                     }),
                     ..place.clone()
                 };
-                loads.insert([&place.before, &place.after], &child, self.own(&child));
+                let (owner, own) = (child.component.as_deref(), self.own(&child));
+                loads.insert(ReviewSide::Before, [&place.before, urls[0]], owner, own);
+                loads.insert(ReviewSide::After, [&place.after, urls[1]], owner, own);
                 pending.push(child);
             }
             if let Some(documents) = place.documents {
                 let targets = (!same_addresses).then(|| {
                     children
                         .into_iter()
-                        .map(|(before, after)| (before.into(), after.into()))
+                        .map(|(_, [before, after])| (before.into(), after.into()))
                         .collect()
                 });
                 let style = StylePlace {
@@ -199,23 +212,28 @@ impl Walk<'_> {
         Ok(walked)
     }
 
-    /// Pair the files that two different files name. A file without a counterpart takes the file
-    /// behind its own address, when that file is no counterpart of another one.
+    /// Pair the files that two different files name, by the addresses that each one writes. A
+    /// file without a counterpart takes the file behind its own address, when that file is no
+    /// counterpart of another one.
     fn counterparts<'b>(
         &self,
-        left: &BTreeMap<&str, &'b str>,
-        right: &BTreeMap<&str, &'b str>,
-    ) -> Vec<(&'b str, &'b str)> {
-        let named: BTreeSet<_> = right.values().copied().collect();
+        left: &BTreeMap<&'b str, &'b str>,
+        right: &BTreeMap<&'b str, &'b str>,
+    ) -> Vec<([&'b str; 2], [&'b str; 2])> {
+        let mut named: BTreeMap<_, Vec<_>> = BTreeMap::new();
+        for (url, after) in right {
+            named.entry(*after).or_default().push(*url);
+        }
         let taken: BTreeSet<_> = left.values().map(|path| self.counterpart(path)).collect();
-        left.iter()
-            .filter_map(|(url, before)| {
-                let after = named
-                    .get(self.counterpart(before))
-                    .or_else(|| right.get(url).filter(|after| !taken.contains(**after)))?;
-                Some((*before, *after))
-            })
-            .collect()
+        let mut pairs = Vec::new();
+        for (url, before) in left {
+            if let Some((after, urls)) = named.get_key_value(self.counterpart(before)) {
+                pairs.extend(urls.iter().map(|other| ([*url, *other], [*before, *after])));
+            } else if let Some(after) = right.get(url).filter(|after| !taken.contains(**after)) {
+                pairs.push(([*url; 2], [*before, *after]));
+            }
+        }
+        pairs
     }
 
     fn readable(&self, before: &str, after: &str) -> Result<bool> {

@@ -1,6 +1,7 @@
 //! Share one reader context across all rule comparisons in a document pair.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::slice;
 
 use mokly_css::document_readers::DocumentReaders;
 use mokly_css::match_tree::MatchTree;
@@ -12,7 +13,7 @@ use crate::comparison_resources::Resources;
 use crate::css_documents::{self, CssDocument, RootDocument};
 use crate::error::Result;
 use crate::resource_memo::ResourceMemo;
-use crate::resource_pairing::StylePlace;
+use crate::resource_pairing::{OpenLoads, StylePlace};
 
 use super::readers;
 
@@ -29,6 +30,8 @@ pub(crate) struct DocumentCss<'a> {
     positions: [BTreeMap<[String; 2], usize>; 2],
     /// The positions of the documents of each source route.
     sources: [BTreeMap<String, Vec<usize>>; 2],
+    /// The positions of the documents that load each stylesheet.
+    loading: [BTreeMap<String, Vec<usize>>; 2],
     readers: BTreeMap<DocumentPair, DocumentReaders>,
 }
 
@@ -40,6 +43,7 @@ impl<'a> DocumentCss<'a> {
             documents: roots.map(|root| CssDocument::from_root(root).into_iter().collect()),
             positions: Default::default(),
             sources: Default::default(),
+            loading: Default::default(),
             readers: BTreeMap::new(),
         }
     }
@@ -71,21 +75,18 @@ impl<'a> DocumentCss<'a> {
                 .map(|(index, document)| (document.id.clone(), index))
                 .collect()
         });
-        let sources = documents.each_ref().map(|documents| {
-            let mut sources = BTreeMap::<_, Vec<_>>::new();
-            for (index, document) in documents.iter().enumerate() {
-                sources
-                    .entry(document.source.clone())
-                    .or_default()
-                    .push(index);
-            }
-            sources
-        });
+        let sources = documents
+            .each_ref()
+            .map(|documents| index(documents, |document| slice::from_ref(&document.source)));
+        let loading = documents
+            .each_ref()
+            .map(|documents| index(documents, |document| document.sheets.routes()));
         Ok(Self {
             memo,
             documents,
             positions,
             sources,
+            loading,
             readers: BTreeMap::new(),
         })
     }
@@ -101,41 +102,32 @@ impl<'a> DocumentCss<'a> {
     pub(crate) fn contexts(&self, sheets: [&str; 2]) -> BTreeSet<DocumentPair> {
         let mut contexts = BTreeSet::new();
         for (side, sheet) in sheets.into_iter().enumerate() {
-            for (index, document) in self.documents[side].iter().enumerate() {
-                if document.sheets.contains(sheet) {
-                    let mut pair =
-                        [0, 1].map(|side| self.positions[side].get(&document.id).copied());
-                    pair[side] = Some(index);
-                    contexts.insert(pair);
-                }
+            for index in self.loading[side].get(sheet).into_iter().flatten() {
+                let id = &self.documents[side][*index].id;
+                contexts.insert([0, 1].map(|side| self.positions[side].get(id).copied()));
             }
         }
         contexts
     }
 
     /// The documents that load the two stylesheets at their place, paired by their place in the
-    /// view. A document that no document of the other view matches stands alone. When no pair
-    /// loads both stylesheets, the documents changed their places, and each one stands alone.
+    /// view. When each document that loads one of them has a counterpart that does not load the
+    /// other, the link changed its document. Both documents then take part.
     pub(crate) fn placed(&self, place: &StylePlace) -> BTreeSet<DocumentPair> {
         let documents = [0, 1].map(|side| self.at(side, place));
-        let chains = documents.iter().flat_map(BTreeMap::keys);
-        let mut pairs: BTreeSet<_> = chains
-            .filter_map(|chain| {
-                let pair = documents.each_ref().map(|documents| documents.get(chain));
-                let load = pair.iter().flatten().all(|(_, loads)| *loads);
-                load.then(|| pair.map(|document| document.map(|(index, _)| *index)))
-            })
-            .collect();
-        if pairs.is_empty() {
-            for (side, documents) in documents.into_iter().enumerate() {
-                for (index, _) in documents.into_values().filter(|(_, loads)| *loads) {
-                    let mut pair = [None; 2];
-                    pair[side] = Some(index);
-                    pairs.insert(pair);
-                }
+        let chains: BTreeSet<_> = documents.iter().flat_map(BTreeMap::keys).collect();
+        let mut pairs = [BTreeSet::new(), BTreeSet::new()];
+        for chain in chains {
+            let pair = documents.each_ref().map(|documents| documents.get(chain));
+            let mut loads = pair.iter().flatten().map(|(_, loads)| *loads);
+            let one = loads.clone().any(|loads| loads);
+            if one {
+                pairs[usize::from(loads.all(|loads| loads))]
+                    .insert(pair.map(|document| document.map(|(index, _)| *index)));
             }
         }
-        pairs
+        let [one, both] = pairs;
+        if both.is_empty() { one } else { both }
     }
 
     /// The documents of one side at a place, by their place in the view. Each one tells whether it
@@ -168,6 +160,20 @@ impl<'a> DocumentCss<'a> {
             .collect()
     }
 
+    /// Whether the document of a loaded sheet also loads it through a reference that no place
+    /// follows. The view supplies the references of each component that it holds.
+    pub(crate) fn open(&self, (side, index, sheet): &LoadedSheet, open: &OpenLoads) -> bool {
+        let document = &self.documents[*side][*index];
+        let view = document.id[0] == css_documents::ROOT;
+        let side = [ReviewSide::Before, ReviewSide::After][*side];
+        open.get(&(side, sheet.clone())).is_some_and(|loads| {
+            loads.iter().any(|(source, component)| {
+                (view || *component == document.component)
+                    && (*source == document.source || document.sheets.contains(source))
+            })
+        })
+    }
+
     pub(crate) fn trees(&self, pair: DocumentPair) -> [Option<&MatchTree>; 2] {
         self.pair(pair)
             .map(|document| document.map(|document| document.tree.as_ref()))
@@ -198,4 +204,18 @@ impl<'a> DocumentCss<'a> {
     fn pair(&self, pair: DocumentPair) -> [Option<&CssDocument<'_>>; 2] {
         [0, 1].map(|side| pair[side].map(|index| &self.documents[side][index]))
     }
+}
+
+/// The positions of the documents of each key.
+fn index(
+    documents: &[CssDocument<'_>],
+    keys: impl for<'b> Fn(&'b CssDocument<'_>) -> &'b [String],
+) -> BTreeMap<String, Vec<usize>> {
+    let mut positions = BTreeMap::<_, Vec<_>>::new();
+    for (position, document) in documents.iter().enumerate() {
+        for key in keys(document) {
+            positions.entry(key.clone()).or_default().push(position);
+        }
+    }
+    positions
 }
