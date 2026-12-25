@@ -252,3 +252,48 @@ test("switching the selected session discards its pending log and keeps branch f
   await subject.read();
   assert.deepEqual(subject.state(), held);
 });
+
+test("the settled log is the session and the events of one read that got both, and an opening starts without one", async () => {
+  const { session } = agentStart();
+  const failing = { sessions: false, events: false };
+  const subject = follow({
+    initial: agentStart(),
+    tab: { kind: "open", sessionId: session.id },
+    reads: {
+      getAgentBranch: async () => agentBranch(),
+      listAgentSessions: async () => {
+        if (failing.sessions) throw unexpectedError();
+        return { items: [session], nextCursor: null };
+      },
+      listAgentSessionEvents: async (_projectId, _id, query) => {
+        if (failing.events) throw unexpectedError();
+        const items = query?.after === 0 ? [agentMessage(1)] : [];
+        return { items, nextCursor: null };
+      },
+    },
+  });
+  const settled = { session, events: [agentMessage(1)] };
+  assert.equal(subject.state().settled, undefined);
+  await subject.read();
+  assert.deepEqual(subject.state().settled, settled);
+
+  const held = subject.state().settled;
+  const event = agentMessage(2);
+  subject.apply({ kind: "message", sessionId: session.id, event });
+  assert.equal(subject.state().settled, held, "a write's answer");
+
+  subject.select({ kind: "closed" });
+  subject.select({ kind: "open", sessionId: session.id });
+  assert.equal(subject.state().settled, undefined, "an opening");
+  for (const read of ["sessions", "events"] as const) {
+    failing[read] = true;
+    await subject.read();
+    assert.equal(subject.state().settled, undefined, `failed ${read}`);
+    failing[read] = false;
+  }
+  await subject.read();
+  assert.deepEqual(subject.state().settled, {
+    session,
+    events: [agentMessage(1), agentMessage(2)],
+  });
+});

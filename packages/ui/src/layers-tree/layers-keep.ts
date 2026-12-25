@@ -33,7 +33,10 @@ interface Kept {
    * while the row's first scroll waits for the region's box.
    */
   layout: string | undefined;
-  /** The region's scroll offsets after the rule's own last scroll. */
+  /**
+   * The region's scroll offsets after the rule's own last scroll, none once
+   * the reader scrolled away from them.
+   */
   scroll: string | undefined;
 }
 
@@ -125,6 +128,7 @@ export function useKeptMarkedRow(
       if (mark?.layout === undefined) return;
       const now = target();
       if (!now || mark.scroll === offsets(now.box)) return;
+      mark.scroll = undefined;
       mark.shown = rowInView(now.box, now.item, now.depth);
     };
     box.addEventListener("scroll", onScroll, { passive: true });
