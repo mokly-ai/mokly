@@ -133,32 +133,34 @@ and directory that can change how a bundled import or a peer resolves:
   each up to the first present candidate or the filesystem root.
 
 A recorded directory keeps every entry, the kind of each entry, the real target
-of each link, and whether the link reaches a folder. The [path evidence
-rules](./mokly-sidecar-path-evidence.md) cover other folders. An absent file or
-directory is recorded as absent. A candidate that cannot be read never matches a
-recorded absence. When the sidecar cannot record the evidence of an import
-completely in a `full` request, the compilation is never reused and never
-stored. When the binary reuses a bundle result without a `bundle` request, it
-checks the same evidence. Reuse evidence moves no render input key and is not a
-watch input. The compilation identity includes the toolchain identity, the
-preview selection of each Storybook folder, the content of the recorded
-`jsconfig.json` and `extends` files and of the package manifests on their
-lookup, the real path and the manifest content of each resolved peer, the
-content of the files that Mokly reads to resolve `@storybook/react` through a
-framework package, and the content of each present `tsconfig.json` and
-`package.json` candidate above the source root. So a change to one of them gives
-a new generation id. The other reuse evidence stays out of the identity. An
-incomplete compilation, marked or not, gets a fresh identity at each compile,
-also when the sidecar drops its evidence to fit the frame limit. The binary then
-never reuses the definitions of an earlier generation for it. A complete
-compilation keeps a deterministic identity. Decision: a reuse check of a
-compilation compares recorded digests, whole directory entries, and link targets
-with the filesystem, so it copies no resolver rule. A second resolve with
-esbuild was rejected, because it runs an esbuild operation on each reuse.
-Package-manager install state files were rejected, because a manual link change
-keeps them. The plan check of a Serve edit reuses no compilation. The [Serve
-edit plan rules](./mokly-sidecar-plans.md#candidate-names) define its own
-comparison.
+of each link, and whether the link reaches a folder. The
+[path evidence rules](./mokly-sidecar-path-evidence.md) cover other folders. An
+absent file or directory is recorded as absent. A
+candidate that cannot be read never matches a recorded absence. When the sidecar
+cannot record the evidence of an import completely in a `full` request, the
+compilation is never reused and never stored. When the binary reuses a bundle
+result without a `bundle` request, it checks the same evidence. Reuse evidence
+moves no render input key and is not a watch input. The compilation identity
+includes the toolchain identity, the preview selection of each Storybook
+folder, the content of the recorded `jsconfig.json` and `extends` files and of
+the package manifests on their lookup, the
+real path and the manifest content of each resolved peer, the content of the
+files that Mokly reads to resolve `@storybook/react` through a framework
+package, and the content of each present `tsconfig.json` and
+`package.json` candidate above the source root. So a change to one of them
+gives a new generation id. The other reuse evidence stays out of the identity.
+An incomplete compilation, marked or not, gets a fresh identity at each
+compile, also when the sidecar drops its evidence to fit the frame limit. The
+binary then never reuses the definitions of an earlier generation for it. A
+complete compilation keeps a deterministic identity.
+Decision: a reuse check of a compilation compares recorded digests, whole
+directory entries, and link targets with the filesystem, so it copies no
+resolver rule. A second resolve with esbuild was rejected, because it runs an
+esbuild operation on each reuse. Package-manager install state files were
+rejected, because a manual link change keeps them. The plan check of a Serve
+edit reuses no compilation. The
+[Serve edit plan rules](./mokly-sidecar-plans.md#candidate-names) define its
+own comparison.
 
 A marked compilation is reused only by a `serveEdit` request. Its reuse
 checks are the live checks alone: equal settings, equal resolved roots, an
