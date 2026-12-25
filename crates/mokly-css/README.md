@@ -38,6 +38,8 @@ core supplies configured package roots as ordered logical dependency
 directories. Imports inside a logical dependency root try package-local
 `node_modules`, then siblings at that root, then the mapped authored
 ancestors. This keeps package CSS and JavaScript on the same copy.
+`package_exports` selects the target of a package export with esbuild's rules
+from the ordered entries that `Package` reads.
 Workspace package stylesheets can resolve to sources in the selected tree.
 See [workspace package sources](../../docs/protocol/mokly-comparison-packages.md#workspace-package-sources).
 `Resolution.source_packages` carries the `sourcePackages` entries of each

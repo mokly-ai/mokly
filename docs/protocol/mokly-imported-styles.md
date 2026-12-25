@@ -186,12 +186,12 @@ graph, under the
 adapter.
 
 `@import` resolution prepends `style` to the consumer's [conditions](./mokly-configuration-module-resolution.md#conditions) and main
-fields, or to `main,module` when the consumer sets no main fields, because the `style`
-export condition and the `style` main field are not selected by default. As in
-esbuild, a package import fails when its active export target is `null` or invalid.
-Every other module resolution setting, including aliases, package roots,
-extensions, and the symlink policy, is shared with the JavaScript graph. The
-stylesheet pass evaluates no consumer JavaScript.
+fields, or to `main,module` when the consumer sets no main fields, because neither is selected by default.
+Package `exports` follow esbuild's key and path rules, and an import fails when its active target is `null` or invalid.
+When no export gives an existing file, lookup goes on to outer package folders. A base with working-tree
+dependencies can need the outer copy after an upgrade. Rejected: esbuild's stop at the nearest package.
+Every other module resolution setting, including aliases, package roots, extensions, and
+the symlink policy, is shared with the JavaScript graph. The stylesheet pass evaluates no consumer JavaScript.
 HTML-only comparison uses working-tree package stylesheets on both sides
 and warns when dependency identities differ under the
 [HTML dependency policy](./mokly-comparison.md#html-package-styles).
