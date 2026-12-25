@@ -30,15 +30,10 @@ import {
   type Props,
 } from "./story-use-invocation.js";
 import { StoryUseRefs } from "./story-use-refs.js";
+import { StoryUseSites, type JsxSource } from "./story-use-sites.js";
 
 type Body = (...args: unknown[]) => ReactNode;
 type Constructor = abstract new (...args: unknown[]) => object;
-
-interface JsxSource {
-  fileName: string;
-  lineNumber: number;
-  columnNumber: number;
-}
 
 export class StoryUses {
   readonly classBase = classBase;
@@ -46,7 +41,7 @@ export class StoryUses {
   private readonly early = new WeakMap<object, Invocation>();
   private readonly factoryCopies = new WeakMap<object, Invocation>();
   private readonly refs = new StoryUseRefs();
-  private readonly columns = new Map<string, Map<string, number>>();
+  private readonly locations = new StoryUseSites();
   private readonly classes = new StoryClassRenders();
   private factory?: CreateElement;
 
@@ -109,23 +104,11 @@ export class StoryUses {
   }
 
   sites(file: string, sites: StorySite[]): void {
-    this.columns.set(
-      file,
-      new Map(
-        sites.map(([line, compiled, authored]) => [
-          `${line}:${compiled}`,
-          authored,
-        ]),
-      ),
-    );
+    this.locations.record(file, sites);
   }
 
   source(site: JsxSource | undefined): JsxSource | undefined {
-    if (!site) return;
-    const columns = this.columns.get(site.fileName);
-    if (!columns) return site;
-    const columnNumber = columns.get(`${site.lineNumber}:${site.columnNumber}`);
-    return columnNumber === undefined ? undefined : { ...site, columnNumber };
+    return this.locations.authored(site);
   }
 
   binding(
@@ -216,6 +199,20 @@ export class StoryUses {
       );
     }, type);
     return this.jsx()(StoryUse, { ...element.props }, element.key ?? undefined);
+  }
+
+  /** Record an element that the compiler created with `createElement`. */
+  keyed(element: Element, source: JsxSource): Element {
+    if (!element) return element;
+    const { type, props, key } = element;
+    return this.element(
+      (type, input, key) =>
+        input === props ? element : this.jsx()(type, input, key),
+      type,
+      props,
+      key ?? undefined,
+      source,
+    );
   }
 
   body(
