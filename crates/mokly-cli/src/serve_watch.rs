@@ -126,7 +126,7 @@ impl WatchInputs for WatchedInputs {
         };
         let inputs = PlanInputs::of(prepared);
         if let Some(record) = recorded.filter(|record| record.matches(&inputs)) {
-            self.replay(&active, &record.coverage(active.as_ref()));
+            self.replay(&active, &record.coverage(active.as_ref(), prepared));
             return Ok(record.candidate(active, false));
         }
         let record = Arc::new(PlanRecord::new(inputs)?);
@@ -138,7 +138,7 @@ impl WatchInputs for WatchedInputs {
                 current.plan.clone(),
             )
         };
-        let coverage = record.coverage(old.as_ref());
+        let coverage = record.coverage(old.as_ref(), prepared);
         if changed {
             let observer = self.factory.attach(&record.plan)?;
             let recheck = !old.covers(&record.plan);
@@ -155,7 +155,7 @@ impl WatchInputs for WatchedInputs {
     }
     fn recheck(&self, candidate: &mut CandidateWatch, prepared: &PreparedServe) -> Result<()> {
         let record = Arc::new(PlanRecord::new(PlanInputs::of(prepared))?);
-        let coverage = record.coverage(candidate.observer.as_ref());
+        let coverage = record.coverage(candidate.observer.as_ref(), prepared);
         watch_result(candidate.observer.replace(&record.plan))?;
         self.replay(&candidate.observer, &coverage);
         candidate.record = record;
@@ -287,6 +287,10 @@ mod serve_watch_coverage_tests;
 #[cfg(test)]
 #[path = "_tests_/serve_watch_stale_tests.rs"]
 mod serve_watch_stale_tests;
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_states_tests.rs"]
+mod serve_watch_states_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_resolution_tests.rs"]

@@ -23,6 +23,7 @@ pub(super) fn definitions() -> Definitions {
 /// A new result with this reuse evidence.
 pub(super) fn fresh(evidence: ReuseEvidence) -> results::Bundle {
     results::Bundle {
+        read_states: None,
         plan: None,
         generation: "fresh".into(),
         epoch: 9,
