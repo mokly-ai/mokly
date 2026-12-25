@@ -129,14 +129,13 @@ defines it at its top level, under a name or as its default export, on both
 compile paths. Workspace package sources count as repository-owned modules. A
 top-level `let` or `var` binding, a value inside a TypeScript-only assertion
 such as `as` or `satisfies`, and a top-level assignment to such a binding also
-count as top-level definitions, because the declaration keyword and type-only
-syntax must not change the rendered result. Mokly also compiles a function that
-such a module creates elsewhere, such as in a factory, when it holds JSX, a
-React call that creates an element, or a hook call. Decision: any other
-function can belong to an inline script, whose text must not change. A
-component in another form, such as an object method or a factory's class or
-`forwardRef`, counts as not compiled. Mokly runs installed packages as they
-ship, also bundled ones.
+count, because the declaration keyword and type-only syntax must not change the
+rendered result. Mokly also compiles a function that such a module creates
+elsewhere, such as in a factory, when it holds JSX, a React call that creates
+an element, or a hook call. Decision: any other function can belong to an
+inline script, whose text must not change. A component in another form, such as
+an object method or a factory's class or `forwardRef`, counts as not compiled.
+Mokly runs installed packages as they ship, also when it bundles them.
 
 Two kinds of element render through a Mokly element in their place:
 
