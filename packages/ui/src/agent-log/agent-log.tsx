@@ -86,9 +86,10 @@ export function AgentNote({ children }: { children: ReactNode }) {
 
 /**
  * The line that ends a running turn, or a message that waits for its turn:
- * its word, such as "Working", and the time. The line is busy. Only the word
- * is a status, so assistive technology announces it once when the line shows,
- * and not at each update of the time, which a reader still reads in the line.
+ * its word, such as "Working", and the time. Only the word is a status, so
+ * assistive technology announces it once when the line shows, and not at each
+ * update of the time, which a reader still reads in the line. The line is not
+ * busy, because assistive technology can ignore a status in a busy element.
  */
 export function AgentWorking({
   glyph,
@@ -102,7 +103,7 @@ export function AgentWorking({
   time: string;
 }) {
   return (
-    <p aria-busy="true" className="mbk-agent-working mbk-reset">
+    <p className="mbk-agent-working mbk-reset">
       <AgentGlyph>{glyph}</AgentGlyph>
       <span className="mbk-agent-working-label mbk-reset" role="status">
         {label}

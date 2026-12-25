@@ -1,6 +1,7 @@
 /* The imports below define the cascade order of styles.css. */
 @import "./theme/theme.css";
 @import "./reset/reset.css";
+@import "./plain-list/plain-list.css";
 @import "./key-cap/key-cap.css";
 @import "./appearance-selector/appearance-selector.css";
 @import "./change-mark/change-mark.css";
@@ -69,6 +70,7 @@
 @import "./agent-log/agent-log.css";
 @import "./agent-work/agent-work.css";
 @import "./agent-files/agent-files.css";
+@import "./step-list/step-list.css";
 @import "./agent-start-steps/agent-start-steps.css";
 @import "./agent-notices/agent-notices.css";
 @import "./agent-composer/agent-composer.css";

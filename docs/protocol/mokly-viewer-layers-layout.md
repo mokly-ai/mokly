@@ -1,6 +1,6 @@
 # Layers Tree Layout
 
-Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which the follow-up item for a hidden scroller (`plans/follow-ups/hidden-scroller-loses-reveal.md`) fixes, and after a restored selection, which the follow-up item for a skipped reveal (`plans/follow-ups/inspect-reveal-skipped-after-restore.md`) fixes. A kept share can draw the split outside the separator's bounds after the split or the tree's head changes height, which the follow-up item for the split's bounds (`plans/follow-ups/inspect-split-draws-outside-its-bounds.md`) fixes.
+Status: A new selection can miss its scroll of the details to Selection after a restored selection, which the follow-up item for a skipped reveal (`plans/follow-ups/inspect-reveal-skipped-after-restore.md`) fixes. A kept share can draw the split outside the separator's bounds after the split or the tree's head changes height, which the follow-up item for the split's bounds (`plans/follow-ups/inspect-split-draws-outside-its-bounds.md`) fixes.
 
 This continues the [Layers tree](./mokly-viewer-layers.md). It defines the
 place and the size of the tree in Inspect, the separator that splits
