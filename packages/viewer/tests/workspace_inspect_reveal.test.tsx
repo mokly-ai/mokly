@@ -9,6 +9,8 @@ import test, { type TestContext } from "node:test";
 
 import { render } from "@testing-library/react";
 
+import type { InspectSelectionState } from "@mokly/ui/inspect-selection";
+
 import { WorkspaceInspect } from "../src/shell/workspace_inspect.js";
 
 import { registerDom } from "./canvas_frame_fixture.js";
@@ -18,7 +20,11 @@ import { layersInput } from "./layers_input_fixture.js";
  * Inspect in the panel's scroller, which hides as its tab's body does while
  * another tab is selected, with the request count and the shown flag.
  */
-function inspect(reveal: number, shown: boolean) {
+function inspect(
+  reveal: number,
+  shown: boolean,
+  selection: InspectSelectionState = { kind: "none" },
+) {
   return (
     <div data-panel="" hidden={!shown} style={{ overflowY: "auto" }}>
       <WorkspaceInspect
@@ -26,13 +32,20 @@ function inspect(reveal: number, shown: boolean) {
           layers: layersInput(undefined),
           props: null,
           reveal,
-          selection: { kind: "none" },
+          selection,
           shown,
         }}
       />
     </div>
   );
 }
+
+/** A selected frame. */
+const FRAME: InspectSelectionState = {
+  kind: "frame",
+  entry: { kind: "screen", title: "Welcome" },
+  frame: "Mobile · Light",
+};
 
 /** The details, which scroll apart from the Layers tree. */
 const DETAILS = ".mbk-inspect-details";
@@ -106,7 +119,7 @@ test("a request waits while Inspect hides, scrolls Selection once when Inspect s
   const panelWrites = recordScrolls(
     view.container.querySelector("[data-panel]")!,
   );
-  const steps: [string, number, boolean, number][] = [
+  const steps: [string, number, boolean, number, InspectSelectionState?][] = [
     ["a request while Inspect hides", 1, false, 0],
     ["Inspect shows", 1, true, 1],
     ["Inspect hides", 1, false, 1],
@@ -114,13 +127,16 @@ test("a request waits while Inspect hides, scrolls Selection once when Inspect s
     ["a new request while Inspect shows", 2, true, 2],
     ["another request while Inspect hides", 3, false, 2],
     ["Inspect shows in the render of a later request", 4, true, 3],
+    ["a request for a frame while Inspect hides", 5, false, 3, FRAME],
+    ["the frame's details go while they load again", 5, false, 3],
+    ["Inspect shows with the frame's details", 5, true, 4, FRAME],
   ];
-  for (const [step, reveal, shown, scrolls] of steps) {
-    view.rerender(inspect(reveal, shown));
+  for (const [step, reveal, shown, scrolls, selection] of steps) {
+    view.rerender(inspect(reveal, shown, selection));
     reportSizes();
     assert.equal(writes.length, scrolls, step);
   }
-  assert.deepEqual(writes, [200, 400, 600]);
+  assert.deepEqual(writes, [200, 400, 600, 800]);
   assert.deepEqual(panelWrites, []);
   view.unmount();
 });

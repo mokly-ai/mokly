@@ -79,7 +79,8 @@ class ScrollerReveal implements HeldReveal {
 
 /**
  * The one request that `scroller` holds, the same object at each render. The
- * unmount stops its observer.
+ * unmount stops its observer. The component that calls the hook gives the same
+ * ref at each render, and renders again when the ref's element changes.
  */
 export function useHeldReveal(
   scroller: RefObject<HTMLElement | null>,

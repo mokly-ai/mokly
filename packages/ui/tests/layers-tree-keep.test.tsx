@@ -112,8 +112,9 @@ test("a mark made while the rows region has no box scrolls once the region gets 
   const { container, update } = renderTree(page());
   update(page(10));
   assert.equal(region(container).scrollTop, 0);
-  // The closed sheet opens.
+  // The closed sheet opens, and the region reports its old offsets first.
   Object.assign(view, { height: 96, width: 200 });
+  fireEvent.scroll(region(container));
   resize();
   assert.equal(region(container).scrollTop, ROW_10_IN_VIEW);
 });

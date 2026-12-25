@@ -117,11 +117,14 @@ export function useKeptMarkedRow(
     // A scroll of the reader sets whether the row shows. The rule's own
     // scroll leaves the offsets where the rule put them, and it changes
     // nothing: during a height transition its event can read the next step's
-    // height, which the next size change must still see as a change.
+    // height, which the next size change must still see as a change. A scroll
+    // before the mark's first one, such as the region's return to its old
+    // offsets as it shows, is not the reader's either.
     const onScroll = () => {
       const mark = kept.current;
+      if (mark?.layout === undefined) return;
       const now = target();
-      if (!mark || !now || mark.scroll === offsets(now.box)) return;
+      if (!now || mark.scroll === offsets(now.box)) return;
       mark.shown = rowInView(now.box, now.item, now.depth);
     };
     box.addEventListener("scroll", onScroll, { passive: true });
