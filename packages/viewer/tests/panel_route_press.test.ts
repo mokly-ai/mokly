@@ -35,7 +35,10 @@ function links(href = viewHref(VARIANT)) {
 }
 
 /** A primary click on a link, as the shell root hears it. */
-function click(link: HTMLAnchorElement): ShellClickEvent {
+function click(
+  link: HTMLAnchorElement,
+  nativeEvent?: ShellClickEvent["nativeEvent"],
+): ShellClickEvent {
   return {
     altKey: false,
     button: 0,
@@ -43,6 +46,7 @@ function click(link: HTMLAnchorElement): ShellClickEvent {
     currentTarget: document.body,
     defaultPrevented: false,
     metaKey: false,
+    nativeEvent,
     preventDefault() {},
     shiftKey: false,
     target: link,
@@ -77,9 +81,12 @@ function embedded(elements: ShellElements) {
       requested.map((next) =>
         next.view.kind === "target" ? next.view.target.entry.path : undefined,
       ),
-    press: (link: HTMLAnchorElement) =>
+    press: (
+      link: HTMLAnchorElement,
+      nativeEvent?: ShellClickEvent["nativeEvent"],
+    ) =>
       hostClick(
-        click(link),
+        click(link, nativeEvent),
         catalogue,
         environment,
         (next) => requested.push(next),
@@ -135,13 +142,22 @@ test("a press on a link whose route names an instance, as a Used by link does, r
   }
 });
 
-test("an embedded press on a viewer link that leaves the page during its click still requests its route", (t) => {
+test("a link that leaves the page during its click stays with its owner, the viewer or a host's portal", (t) => {
   registerDom(t);
-  const { elements, inside } = links();
-  elements.root.current = document.createElement("div");
-  document.body.append(elements.root.current);
-  inside.remove();
-  const root = embedded(elements);
-  root.press(inside);
-  assert.deepEqual(root.requested(), [VARIANT]);
+  const { elements } = links();
+  const shell = document.createElement("div");
+  document.body.append(shell);
+  elements.root.current = shell;
+  for (const [owner, parent, requested] of [
+    ["viewer", shell, [VARIANT]],
+    ["host", document.body, []],
+  ] as const) {
+    const root = embedded(elements);
+    const link = document.createElement("a");
+    link.href = viewHref(VARIANT);
+    // A browser fixes the path as it sends the click, before the link leaves.
+    const path = [link, parent, document.body, document, window];
+    root.press(link, { composedPath: () => path });
+    assert.deepEqual(root.requested(), requested, owner);
+  }
 });

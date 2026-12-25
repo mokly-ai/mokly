@@ -134,18 +134,18 @@ export class ShellElements {
   }
 
   /**
-   * Whether a node is host content: it stands in a slot or in the marker
-   * layer, or it stands outside the shell's root, where only a portal that
-   * host content draws can put it, because the shell draws no portal. A node
-   * that left the page during its click tells nothing, so it is the shell's.
+   * Whether a click's path misses the shell's root. Only a portal that host
+   * content draws can send such a click, because the shell draws no portal.
+   * The path holds also when the clicked link leaves the page meanwhile.
    */
+  outsideRoot(event: Pick<Event, "composedPath">): boolean {
+    const root = this.root.current;
+    return root !== null && !event.composedPath().includes(root);
+  }
+
   inHostSlot(target: Node): boolean {
     return Boolean(
-      this.slots.contains(target) ||
-      this.markers.current?.contains(target) ||
-      (target.isConnected &&
-        this.root.current &&
-        !this.root.current.contains(target)),
+      this.slots.contains(target) || this.markers.current?.contains(target),
     );
   }
 }

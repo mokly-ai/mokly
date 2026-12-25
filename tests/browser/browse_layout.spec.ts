@@ -284,13 +284,11 @@ test("in forced colors the panel's lone tab shows its whole focus outline and it
         box.right + reach - clip.right,
         box.bottom + reach - clip.bottom,
       ].map((distance) => Math.max(0, distance)),
-      rule: rule.backgroundColor,
-      ruleHeight: rule.height,
+      rule: [rule.content, rule.height, rule.backgroundColor],
       outline: style.outlineColor,
     };
   });
   expect(marks.past).toEqual([0, 0, 0, 0]);
   // The rule takes the outline's system highlight, not the panel's colour.
-  expect(marks.rule).toBe(marks.outline);
-  expect(marks.ruleHeight).toBe("2px");
+  expect(marks.rule).toEqual(['""', "2px", marks.outline]);
 });
