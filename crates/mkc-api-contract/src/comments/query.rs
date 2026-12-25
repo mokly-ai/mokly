@@ -14,7 +14,8 @@ use crate::openapi::parameters::page_limit;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
 pub struct ThreadQuery {
-    /// Branch name. Supply exactly one of this and `pullRequest`.
+    /// Branch name of at most 2048 UTF-8 bytes, with no control characters.
+    /// Supply exactly one of this and `pullRequest`.
     #[param(nullable = false, min_length = 1, max_length = 2048)]
     pub branch: Option<String>,
     /// Pull request number. Supply exactly one of this and `branch`.

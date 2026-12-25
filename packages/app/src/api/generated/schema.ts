@@ -857,7 +857,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read commit or upload history for one reference. */
+        /**
+         * Read commit or upload history for one reference.
+         * @description Supply exactly one of `branch` and `pullRequest`.
+         */
         get: operations["listHistory"];
         put?: never;
         post?: never;
@@ -6424,7 +6427,9 @@ export interface operations {
     listHistory: {
         parameters: {
             query?: {
+                /** @description Branch name of at most 2048 UTF-8 bytes, with no control characters. Supply exactly one of this and `pullRequest`. */
                 branch?: string;
+                /** @description Pull request number. Supply exactly one of this and `branch`. */
                 pullRequest?: number;
                 /** @description Only rows of this full commit SHA. */
                 commit?: string;
@@ -7768,7 +7773,10 @@ export interface operations {
     listThreads: {
         parameters: {
             query?: {
-                /** @description Branch name. Supply exactly one of this and `pullRequest`. */
+                /**
+                 * @description Branch name of at most 2048 UTF-8 bytes, with no control characters.
+                 *     Supply exactly one of this and `pullRequest`.
+                 */
                 branch?: string;
                 /** @description Pull request number. Supply exactly one of this and `branch`. */
                 pullRequest?: number;

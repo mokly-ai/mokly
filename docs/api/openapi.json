@@ -4923,6 +4923,7 @@
           "Workspace"
         ],
         "summary": "Read commit or upload history for one reference.",
+        "description": "Supply exactly one of `branch` and `pullRequest`.",
         "operationId": "listHistory",
         "parameters": [
           {
@@ -4937,6 +4938,7 @@
           {
             "name": "branch",
             "in": "query",
+            "description": "Branch name of at most 2048 UTF-8 bytes, with no control characters. Supply exactly one of this and `pullRequest`.",
             "required": false,
             "schema": {
               "type": "string",
@@ -4947,6 +4949,7 @@
           {
             "name": "pullRequest",
             "in": "query",
+            "description": "Pull request number. Supply exactly one of this and `branch`.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -8676,7 +8679,7 @@
           {
             "name": "branch",
             "in": "query",
-            "description": "Branch name. Supply exactly one of this and `pullRequest`.",
+            "description": "Branch name of at most 2048 UTF-8 bytes, with no control characters.\nSupply exactly one of this and `pullRequest`.",
             "required": false,
             "schema": {
               "type": "string",
