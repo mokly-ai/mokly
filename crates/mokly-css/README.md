@@ -253,8 +253,15 @@ also fails when that exception no longer differs.
   `sourcePackages` entries in layout order.
 - [`src/workspace_sources.rs`](./src/workspace_sources.rs) checks for a matching
   source when a package target names a build file. It tries the
-  `sourcePackages` entries of the package, then the detected layout. It also
+  `sourcePackages` entries of the package, then the detected layouts. It also
   provides `workspace_package_name`.
+- [`src/workspace_tsconfig.rs`](./src/workspace_tsconfig.rs) reads the layout
+  folders of a package from its `tsconfig.json` chain.
+  [`src/workspace_extends.rs`](./src/workspace_extends.rs) lists the files that
+  an `extends` value can select, as `extendsCandidates` of the sidecar does, and
+  [`src/workspace_files.rs`](./src/workspace_files.rs) finds each file in the
+  sources or in the selected installation. The sidecar and this crate share the
+  cases of `tests/fixtures/workspace-sources.json`.
 - [`src/modules.rs`](./src/modules.rs) provides `scope` and `scoped_name`, the
   CSS Modules renamer.
 - [`src/rule_collection.rs`](./src/rule_collection.rs) and

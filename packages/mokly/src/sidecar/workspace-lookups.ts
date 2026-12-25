@@ -8,6 +8,8 @@ import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
 import { PhysicalInputs } from "./physical-inputs.js";
+import { recordFolder, WorkspaceFiles } from "./workspace-files.js";
+import type { LayoutFile } from "./workspace-layouts.js";
 import type { WorkspaceSourceFiles } from "./workspace-sources.js";
 
 type Probe =
@@ -22,8 +24,15 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
   private readonly observed = new Set<string>();
   private readonly metadataFiles = new Map<string, boolean>();
   private readonly buildFiles = new Set<string>();
+  private readonly files: WorkspaceFiles;
 
-  constructor(private readonly paths: ModulePaths) {}
+  constructor(private readonly paths: ModulePaths) {
+    this.files = new WorkspaceFiles(paths);
+  }
+
+  get configurationDirectory(): string {
+    return this.paths.configurationDirectory;
+  }
 
   recordInto(capture: PhysicalInputs): void {
     this.capture = capture;
@@ -40,11 +49,26 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
             this.capture.identityInputs.get(probe.real),
         ];
     }
+    yield* this.files.installed;
   }
 
-  regular(file: string): string | undefined {
-    const result = this.observeFile(file);
-    return result.kind === "file" ? result.real : undefined;
+  configuration(file: string): LayoutFile | undefined {
+    const located = this.files.locate(file);
+    if (located.kind !== "source")
+      return this.files.read(located, this.capture);
+    if (located.selected !== located.file)
+      this.capture.canonicalFile(located.selected);
+    if (this.folder(located.file)) return undefined;
+    const result = this.observeFile(located.file);
+    if (result.kind !== "file") return undefined;
+    return {
+      directory: path.dirname(result.real),
+      text: this.read(result.real),
+    };
+  }
+
+  present(file: string): boolean {
+    return this.observe(file).kind === "file";
   }
 
   /** Record the manifest digest or absence when the caller needs lookup evidence. */
@@ -93,13 +117,31 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     return result;
   }
 
-  metadata(file: string): void {
+  metadata(written: string): void {
+    const located = this.files.locate(written);
+    if (located.kind === "outside") return;
+    const { file } = located;
+    if (located.kind !== "source") {
+      if (this.files.installed.has(file)) this.paths.lookups.file(file);
+      return;
+    }
     let available = this.metadataFiles.get(file);
     if (available === undefined) {
-      available = this.observeFile(file).kind !== "unavailable";
+      available =
+        !this.folder(file) && this.observeFile(file).kind !== "unavailable";
       this.metadataFiles.set(file, available);
     }
     if (available) this.paths.lookups.file(file);
+  }
+
+  /** Record a folder of this side in the place of a configuration file. */
+  private folder(file: string): boolean {
+    if (this.probe(file).kind !== "unavailable" || !this.confined(file))
+      return false;
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.isDirectory())
+      return false;
+    recordFolder(file, this.capture);
+    return true;
   }
 
   private observeFile(file: string): Probe {
@@ -187,7 +229,7 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     return confined;
   }
 
-  read(file: string): string {
+  private read(file: string): string {
     try {
       return this.contents(file);
     } finally {
