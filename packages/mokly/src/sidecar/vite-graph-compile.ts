@@ -93,6 +93,7 @@ export async function compileViteGraph(
     input,
     setup.state,
     graphFiles,
+    "",
     storybookInputs,
     entry.previewProbe,
   );

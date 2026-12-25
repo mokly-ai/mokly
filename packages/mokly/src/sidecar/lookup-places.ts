@@ -4,6 +4,7 @@ import path from "node:path";
 import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import type { CanonicalCandidate } from "./resolution-inputs.js";
+import type { DirectoryListing } from "./resolution-lookups.js";
 
 type Places = Map<string, CanonicalCandidate | undefined>;
 
@@ -50,6 +51,31 @@ export function recordLookupPlace(
     return place.file;
   }
   paths.lookups.vacancy(place.file);
+}
+
+/** Record a directory where a new file can win, with its entries at the lookup. */
+export function recordLookupDirectory(
+  paths: ModulePaths,
+  directory: string,
+): void {
+  paths.lookups.directory(directory);
+  const { listings } = paths.lookups;
+  const file = lookupPlace(paths, directory)?.file;
+  if (file === undefined || listings.has(file)) return;
+  const entries = listing(file);
+  if (entries) listings.set(file, entries);
+}
+
+function listing(directory: string): DirectoryListing | undefined {
+  try {
+    return new Map(
+      fs
+        .readdirSync(directory, { withFileTypes: true })
+        .map((entry) => [entry.name, entry.isDirectory()]),
+    );
+  } catch (error) {
+    return missingFile(error) ? new Map() : undefined;
+  }
 }
 
 /** One request reads each folder one time, and nothing below an absent folder. */

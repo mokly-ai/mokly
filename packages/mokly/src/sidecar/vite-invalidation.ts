@@ -59,7 +59,12 @@ export async function snapshotViteInputs(
       await Promise.all(
         Object.keys(metadata.inputDirectories).map(
           async (directory) =>
-            [directory, await membership(directory)] as const,
+            [
+              directory,
+              metadata.listings.has(directory)
+                ? [...metadata.listings.get(directory)!.keys()].sort()
+                : await membership(directory),
+            ] as const,
         ),
       ),
     ),

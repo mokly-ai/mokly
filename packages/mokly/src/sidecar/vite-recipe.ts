@@ -16,6 +16,7 @@ import { storybookInputsAgree } from "./storybook-inputs.js";
 import type { OpenViteGraph } from "./vite-contexts.js";
 import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
+import { mergeLookupListings } from "./vite-lookup-listings.js";
 
 export interface CompiledViteGraph {
   plan: Awaited<ReturnType<typeof viteEntries>>["graphs"][number];
@@ -41,7 +42,7 @@ export function viteRecipe(
     ...Object.assign({}, ...graphs.map(({ compile }) => compile.previews)),
   };
   const storybook = require.storybook();
-  const mergeMetadata = (field: keyof GraphCompile["metadata"]) =>
+  const mergeMetadata = (field: "inputs" | "metadataInputs") =>
     Object.assign({}, ...graphs.map(({ compile }) => compile.metadata[field]));
   const inputs = mergeMetadata("inputs");
   const metadataInputs = mergeMetadata("metadataInputs");
@@ -145,8 +146,10 @@ export function viteRecipe(
         ...(storybook?.dependencyDirectories ?? []),
       ]),
     ].sort(),
-    inputDirectories: mergeMetadata("inputDirectories"),
-    metadataDirectories: mergeMetadata("metadataDirectories"),
+    ...mergeLookupListings(
+      input,
+      graphs.map(({ compile }) => compile.metadata),
+    ),
     inputs,
     metadataInputs,
   };

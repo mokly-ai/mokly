@@ -206,6 +206,7 @@ export class ViteCssTransform {
         input,
         setup.state,
         new Set([file, ...inputs]),
+        stylesheet,
       );
       const sourceDigest = await metadataDigest(
         file,

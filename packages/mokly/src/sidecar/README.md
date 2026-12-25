@@ -1170,6 +1170,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-invalidation.ts`](./vite-invalidation.ts) compares the last input snapshot
   with the disk. It invalidates virtual, changed, and unsnapshotted modules, or
   all modules when a directory list changes.
+  [`vite-lookup-listings.ts`](./vite-lookup-listings.ts) replaces the list of a
+  lookup directory that changed during the request with the entries that
+  `recordLookupDirectory` read at the first lookup, in the metadata and in the
+  snapshot. `ViteLookup.changedDirectories` holds these directories for each
+  stylesheet and for the modules. A directory that also changed during the last
+  request keeps its later list, so a plugin that writes into it starts no
+  rebuild loop. `mergeLookupListings` applies the same rule to a directory that
+  changed between two graphs of one bundle.
   [`vite-configured-targets.ts`](./vite-configured-targets.ts) records whether
   each workspace target of an importer was a configured file. `compileViteGraph`
   transforms an importer again when that answer changes for the request.
@@ -1409,7 +1417,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   public file of a path from the root. Vite asks this resolver only for a path
   that its list of public files lacks. So when the file exists in a kept setup,
   the hook sets `ViteCssTransform.stalePublicFiles`, and `ViteCompiler` sends
-  `fresh-worker-required`, also when the transform fails.
+  `fresh-worker-required`, also when the transform fails. `ViteContext` sends
+  it when a public file that an earlier request read is gone.
+  [`vite-public-imports.ts`](./vite-public-imports.ts) reports the public files
+  that the lightningcss transformer imports, because Vite reports them only with
+  PostCSS. It reads the `@import` paths from the root in the stylesheet, in each
+  stylesheet that Vite reports, and in each public file.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
   class map and the inline CSS. A late `@import` that Vite drops is a failure.

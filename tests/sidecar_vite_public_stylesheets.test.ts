@@ -106,6 +106,81 @@ testViteVersions(
 );
 
 testViteVersions(
+  "each CSS transformer reports the public files that a stylesheet imports",
+  async (context, vite) => {
+    const colors = "public/assets/colors.css";
+    const nested = "public/assets/nested.css";
+    const relative = "public/assets/relative.css";
+    for (const transformer of ["postcss", "lightningcss"]) {
+      const fixture = await lookupFixture(context, vite);
+      const requests = {
+        stylesheet: async () => {
+          const { text, dependencies } = await fixture.transform(first);
+          return { text, inputs: dependencies };
+        },
+        module: async () => {
+          const bundle = await fixture.compile();
+          return {
+            text: (await fixture.render(bundle)).html,
+            inputs: {
+              ...bundle.compiled.metadataInputs,
+              ...Object.fromEntries(
+                bundle.modules.map(({ path, digest }) => [path, digest]),
+              ),
+            },
+          };
+        },
+      };
+      await fixture.write(
+        "vite.config.ts",
+        `export default { css: { transformer: "${transformer}" } };`,
+      );
+      await fixture.write(
+        "src/review.mockup.ts",
+        reviewPage("css", 'import css from "./styles/first.css?inline";'),
+      );
+      await fixture.write(
+        first,
+        '/* @import "/assets/comment.css"; */ @import "./later.css";',
+      );
+      await fixture.write(later, "@import url(/assets/colors.css);");
+      await fixture.write("public/assets/comment.css", ".comment {}");
+      await fixture.write("assets/nested.css", ".source { color: olive }");
+      for (const [name, request] of Object.entries(requests)) {
+        const label = `${transformer} ${name}`;
+        await fixture.write(
+          colors,
+          `@import '/assets/nested.css'; @import "./relative.css";`,
+        );
+        await fixture.write(relative, ".relative { color: navy }");
+        await fixture.write(nested, ".nested { color: maroon }");
+        await fixture.replaceWorker();
+        const before = await request();
+        assert.match(before.text, /color: maroon/u, label);
+        for (const file of [colors, nested, relative])
+          assert.equal(
+            typeof before.inputs[file],
+            "string",
+            `${label} ${file}`,
+          );
+        assert.ok(!Object.hasOwn(before.inputs, "public/assets/comment.css"));
+        await fixture.write(nested, ".nested { color: purple }");
+        assert.match((await request()).text, /color: purple/u, label);
+        await fs.rm(path.join(fixture.root, nested));
+        await assert.rejects(
+          request(),
+          { code: "fresh-worker-required" },
+          label,
+        );
+        await fixture.replaceWorker();
+        assert.match((await request()).text, /color: olive/u, label);
+      }
+      await fixture.sidecar.call("shutdown");
+    }
+  },
+);
+
+testViteVersions(
   "a public path that Vite does not select keeps the setup",
   async (context, vite) => {
     const fixture = await lookupFixture(context, vite);

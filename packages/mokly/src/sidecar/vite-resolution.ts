@@ -19,6 +19,7 @@ import {
   viteKeepsResult,
   viteMissingImport,
 } from "./vite-lookup-paths.js";
+import type { ChangedDirectories } from "./vite-lookup-listings.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import { viteContainerResolver } from "./vite-resolve-dispatch.js";
@@ -44,13 +45,12 @@ export class ViteLookup {
   root = "";
   dedupe: readonly string[] = [];
   ownerAliases: ViteOwnerAliases | undefined;
-  /**
-   * The lookups of the config modules. Node keeps those modules, so no later
-   * request repeats the lookups.
-   */
+  /** The lookups of the config modules, which Node keeps for later requests. */
   setupLookups = new LookupRecord();
   mockPackages: ReadonlySet<string> = new Set();
   mockFiles: ReadonlySet<string> = new Set();
+  /** The directories that changed during the last request of each owner. */
+  changedDirectories: ChangedDirectories = new Map();
   readonly configuredTargets = new ViteConfiguredTargets();
 
   constructor(

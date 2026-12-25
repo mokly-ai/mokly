@@ -6,6 +6,7 @@ import { recordPreviewInputs } from "./storybook-folders.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { recordStorybookInputs } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
+import { keepLookupListings } from "./vite-lookup-listings.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { SetupSnapshot } from "./vite-setup-snapshot.js";
@@ -15,6 +16,7 @@ export async function viteMetadata(
   input: ViteInputs,
   setup: SetupSnapshot,
   graphFiles: ReadonlySet<string>,
+  owner: string,
   storybookInputs?: StorybookInputs,
   previewProbe?: PreviewProbe,
 ) {
@@ -56,6 +58,11 @@ export async function viteMetadata(
     metadataInputs,
     lookups,
   );
+  const listings = keepLookupListings(
+    input.lookup,
+    owner,
+    directories.inputDirectories,
+  );
   for (const [file, digest] of input.pluginInputs)
     metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
   for (const { name, file, digest } of setup.inputs) {
@@ -84,5 +91,11 @@ export async function viteMetadata(
       directories.inputDirectories[directory]!,
     ]),
   );
-  return { inputs, metadataInputs, ...directories, lookupDirectories };
+  return {
+    inputs,
+    metadataInputs,
+    ...directories,
+    lookupDirectories,
+    listings,
+  };
 }

@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { missingFile } from "./file-digests.js";
-import { recordLookupPlace } from "./lookup-places.js";
+import { recordLookupDirectory, recordLookupPlace } from "./lookup-places.js";
 import { OutsideRootsError } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { recordNearerPackages } from "./nearer-packages.js";
@@ -73,8 +73,8 @@ export function recordPackageRoots(paths: ModulePaths, source: string): void {
   if (!bareSpecifier(source) || source.includes("\0")) return;
   for (const root of paths.dependencyRoots) {
     const pkg = path.join(root, packageName(source));
-    paths.lookups.directory(root);
-    paths.lookups.directory(pkg);
+    recordLookupDirectory(paths, root);
+    recordLookupDirectory(paths, pkg);
     paths.lookups.file(path.join(pkg, "package.json"));
   }
 }
@@ -163,11 +163,12 @@ export async function recordVitePath(
   if (info?.isFile()) return;
   const parent = path.dirname(local);
   if (selected !== undefined && path.dirname(selected) === parent) {
-    paths.lookups.directory(parent);
+    recordLookupDirectory(paths, parent);
     return;
   }
   for (const directory of [parent, local])
-    if (await viteProbe(paths, directory)) paths.lookups.directory(directory);
+    if (await viteProbe(paths, directory))
+      recordLookupDirectory(paths, directory);
 }
 
 /**
