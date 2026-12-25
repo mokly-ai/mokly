@@ -178,7 +178,7 @@ test("a new instance highlight reports only its own failures, not one that a mar
   );
 });
 
-test("an instance highlight whose measurement fails after a usage update ends and reports one error", async (t) => {
+test("an instance highlight stays and reports one error when its measurement fails after a usage update", async (t) => {
   let failing = false;
   const { calls, mounted } = recordingMount();
   mounted.listInstanceBoundaries = async () => {
@@ -198,9 +198,14 @@ test("an instance highlight whose measurement fails after a usage update ends an
   failing = true;
   host.update(readyUpdate());
   await settle();
-  assert.deepEqual(calls, ["update", "highlight", "off"]);
-  assert.deepEqual(
-    host.errors.map(({ code }) => code),
-    ["frame"],
-  );
+  const updated = {
+    calls: [...calls],
+    errors: host.errors.map(({ code }) => code),
+  };
+  // Clear before asserting: a highlight still shown at teardown can stop the failure report.
+  await act(() => host.handle().highlightInstances([]));
+  assert.deepEqual(updated, {
+    calls: ["update", "highlight"],
+    errors: ["frame"],
+  });
 });

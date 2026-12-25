@@ -7,7 +7,6 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { InstanceRef, PickEnd } from "../host/types.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
-import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import {
   matchesFrameInstance,
   validFrameUsage,
@@ -41,7 +40,6 @@ interface EvidenceRestorationHookInput {
   presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
   publish(presentation: ViewerInspectionPresentation): void;
   registry: ShellFrameRegistry | undefined;
-  reportFrameError(error: unknown): void;
 }
 
 interface EvidenceRestorationInput {
@@ -51,7 +49,6 @@ interface EvidenceRestorationInput {
   pickClaim: ViewerPickClaim;
   presentation: Exclude<ViewerInspectionPresentation, { kind: "elements" }>;
   registry: ShellFrameRegistry;
-  reportFrameError(error: unknown): void;
 }
 
 /** Coordinate successive evidence revisions with public operation ownership. */
@@ -71,7 +68,6 @@ export function useViewerEvidenceRestoration({
   presentation,
   publish,
   registry,
-  reportFrameError,
 }: EvidenceRestorationHookInput): (
   sessions: readonly ShellFrameSession[],
 ) => void {
@@ -136,7 +132,6 @@ export function useViewerEvidenceRestoration({
         pickClaim,
         presentation: currentPresentation,
         registry,
-        reportFrameError,
       })
         .then(() => {
           if (current() && currentPresentation.kind === "pick")
@@ -167,7 +162,6 @@ export function useViewerEvidenceRestoration({
       presentation,
       publish,
       registry,
-      reportFrameError,
     ],
   );
 }
@@ -184,11 +178,7 @@ export function viewerInstanceSessions(
     );
 }
 
-/**
- * Reapply masks and geometry after retained sessions adopt newer evidence. A
- * failed measurement ends the presentation before the layer draws again, so
- * the restore reports it.
- */
+/** Reapply masks and geometry after retained sessions adopt newer evidence. */
 async function restoreViewerEvidence({
   current,
   geometry,
@@ -196,22 +186,8 @@ async function restoreViewerEvidence({
   pickClaim,
   presentation,
   registry,
-  reportFrameError,
 }: EvidenceRestorationInput): Promise<readonly ShellFrameSession[]> {
   checkCurrent(current);
-  const measure = async (
-    claim: ShellInspectionClaim,
-    sessions: readonly ShellFrameSession[],
-  ) => {
-    geometry.begin(sessions);
-    try {
-      await inspection.run(claim, () => registry.geometry.refresh(sessions));
-    } catch (error) {
-      if (current()) reportFrameError(error);
-      throw error;
-    }
-    checkCurrent(current);
-  };
   if (presentation.kind === "pick") {
     const sessions = inspection.visibleSessions();
     // The restore takes the pick's claim again; it is not another owner.
@@ -222,7 +198,9 @@ async function restoreViewerEvidence({
     checkCurrent(current);
     const claim = inspection.getSnapshot().active;
     if (!claim || claim.kind !== "pick") throw new FrameError("unavailable");
-    await measure(claim, sessions);
+    geometry.begin(sessions);
+    await inspection.run(claim, () => registry.geometry.refresh(sessions));
+    checkCurrent(current);
     return sessions;
   }
 
@@ -231,7 +209,17 @@ async function restoreViewerEvidence({
   );
   checkCurrent(current);
   if (!activation) throw new FrameError("missing-instance");
-  await measure(activation.claim, activation.sessions);
+  geometry.begin(activation.sessions);
+  try {
+    await inspection.run(activation.claim, () =>
+      registry.geometry.refresh(activation.sessions),
+    );
+  } catch (error) {
+    // A failed measurement keeps the highlight, as every other refresh of it
+    // does, so that the layer reports the failure.
+    if (error instanceof ObsoleteInspection) throw error;
+  }
+  checkCurrent(current);
   return activation.sessions;
 }
 

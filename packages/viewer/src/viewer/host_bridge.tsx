@@ -210,7 +210,6 @@ export function ViewerHostBridge({
     presentation: presentationRef,
     publish: publishPresentation,
     registry,
-    reportFrameError,
   });
 
   useHostBridgeLifecycle({
