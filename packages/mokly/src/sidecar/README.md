@@ -1116,14 +1116,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   converts URLs, IDs, query variants, and virtual names to files and logical
   names. `viteModuleName`
   keeps the query variant of a module on its logical name.
-  [`vite-errors.ts`](./vite-errors.ts) reports transform and resolve failures
-  with the logical module, plugin, and, once loaded, the installed and tested
-  Vite versions. For evaluation, it reports `bundle-failed` with the logical
+  [`vite-errors.ts`](./vite-errors.ts) reports load, transform, and resolve
+  failures with the logical module, plugin, and, once loaded, the installed and
+  tested Vite versions. For evaluation, it reports `bundle-failed` with the logical
   module that failed and the error text. A failure outside a module uses the
   label `Vite evaluation` and gives the installed version and tested range.
   The label of a module without a file is `virtual module` with the nearest file
   that imports it, which `ViteVirtualImporters` of `vite-urls.ts` finds. Only
-  Mokly's virtual entry is the `entry module`.
+  Mokly's virtual entry is the `entry module`. A load failure names the module
+  that failed to load, and an import that does not resolve names its importer.
+  Vite adds no plugin name to a load error, so the message then says `vite`.
   The formatters rewrite absolute paths to logical names. `pathEnd` of
   [`diagnostic-paths.ts`](./diagnostic-paths.ts) gives them and the failure
   reasons of [`story-reason.ts`](./story-reason.ts) one rule for the end of a path.
@@ -1367,14 +1369,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   it reads each path of each registration with the same defining module in
   the live exports of the graph of the lookup. When the paths of several
   registrations reach the value, it takes the only registration whose present
-  paths reach no other value, else the first match. `key` picks one key for
-  the split clause, and a definition prefers the key from the module that
-  defines it. `styleAdapters` takes a graph and keeps the style libraries of
-  that graph. `imports` takes the `ViteImportResolution` records of a graph.
+  paths reach no other value, else the first match. `styleAdapters` takes a
+  graph and keeps the style libraries of that graph. `imports` takes the
+  `ViteImportResolution` records of a graph.
   `split` gives the clause that names a split between two graphs: a record of
   each graph with the same written specifier, and for a relative specifier
-  with importers in the same directory. The clause names a graph by its
-  Storybook folder, or the graph of an app setup by its base folder.
+  with importers in the same directory. It searches each module that declares
+  or defines the failing value and the registered definitions. The clause
+  names a graph by its Storybook folder, or the graph of an app setup by its
+  base folder.
   [`src/sidecar/registry-paths.ts`](./registry-paths.ts) holds the path
   helpers of the bridge. `walkDeclaringPaths` visits, in sorted order, every
   path of at most three own data properties from each declaring export, and it
