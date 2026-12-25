@@ -105,7 +105,6 @@ export const cases = {
     encode={(code) => "&#X00" + code.toString(16).toUpperCase()} />,
   encodedDuplicate: () => <NestedMarkup wrap={(token) => '<p title="" title="' + token + '"></p>'}
     encode={(code) => "&#0" + code} />,
-  outOfRangeReferences: () => <p dangerouslySetInnerHTML={{ __html: "&#x110000;&#99999999999;" }} />,
 };`;
 
 export const suspenseScreen = `

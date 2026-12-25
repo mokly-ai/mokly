@@ -3,10 +3,13 @@ import type { RenderSession } from "../authoring/runtime.js";
 import { boundaryTokens, TOKEN_BYTES } from "./boundary-tokens.js";
 
 const prefix = "mokly-boundary-";
-const tokenPattern = new RegExp(`${prefix}[a-f0-9]{${2 * TOKEN_BYTES}}`, "gu");
 
-/** Numeric references of HTML, which need no closing semicolon. */
-const numericReference = /&#(?:x([\da-f]+)|(\d+));?/giu;
+/** A token in raw HTML, each character literal or as a numeric reference. */
+const tokenPattern = new RegExp(
+  Array.from(prefix, characterPattern).join("") +
+    `(?:${Array.from("0123456789abcdef", characterPattern).join("|")}){${2 * TOKEN_BYTES}}`,
+  "gu",
+);
 
 /** One token pool for the sidecar process, shared by its render sessions. */
 const nextToken = boundaryTokens();
@@ -15,14 +18,20 @@ export function markerToken(): string {
   return prefix + nextToken();
 }
 
-/** Tokens are ASCII, and no named reference gives one of their characters. */
-function decodeAscii(html: string): string {
-  return html.replace(
-    numericReference,
-    (reference, hex: string | undefined, decimal: string) => {
-      const code = hex ? Number.parseInt(hex, 16) : Number(decimal);
-      return code < 0x80 ? String.fromCharCode(code) : reference;
-    },
+/** HTML needs no semicolon after a reference and accepts leading zeros. */
+function characterPattern(character: string): string {
+  const code = character.charCodeAt(0);
+  const hex = code
+    .toString(16)
+    .replace(/[a-f]/gu, (digit) => `[${digit}${digit.toUpperCase()}]`);
+  return `(?:${character}|&#(?:[xX]0*${hex}|0*${code});?)`;
+}
+
+function decodeReferences(token: string): string {
+  return token.replace(
+    /&#(?:x([\da-f]+)|(\d+));?/giu,
+    (_, hex: string | undefined, decimal: string) =>
+      String.fromCharCode(hex ? Number.parseInt(hex, 16) : Number(decimal)),
   );
 }
 
@@ -36,8 +45,10 @@ export function checkMarkerTokens(
       throw new Error("render dropped a Mokly marker");
 
   const authentic = new Set(used);
-  for (const [token] of decodeAscii(html).matchAll(tokenPattern))
+  for (const [text] of html.matchAll(tokenPattern)) {
+    const token = decodeReferences(text);
     if (markers.has(token) && !authentic.delete(token))
       throw new Error("render dropped a Mokly marker");
+  }
   if (authentic.size) throw new Error("render dropped a Mokly marker");
 }

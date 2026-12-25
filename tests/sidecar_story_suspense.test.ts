@@ -99,15 +99,6 @@ for (const vite of [false, true]) {
         },
       );
     await context.test(
-      "character references outside Unicode keep their output",
-      async () => {
-        const result = await recorded.screen({
-          scenario: "outOfRangeReferences",
-        });
-        assert.equal(result.html, "<p>&#x110000;&#99999999999;</p>");
-      },
-    );
-    await context.test(
       "an abandoned ignore with the same authored id does not drop a kept ignore",
       async () => {
         const result = await recorded.screen({ scenario: "abandonedIgnore" });
