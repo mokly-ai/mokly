@@ -1,5 +1,7 @@
 # Component Inspection Boundary
 
+Status: When several frames measure in one cycle, a host's instance highlight or instance pick can keep the old bounds of a frame that answers after another frame, until the next measurement. The late frame item (`plans/follow-ups/instance-layer-misses-late-frames.md`) draws the bounds of each frame when it answers.
+
 This continues the
 [component pages and screen inspection contract](./mokly-component-explorer.md#highlight-components).
 It fixes how the shell draws the masks of a highlight and where their bounds

@@ -1,6 +1,6 @@
 # CLI Progress
 
-Status: `build` and `publish` with Changes do not print the four phases and the lines after a base failure that this page gives yet. They run the base preparation and the view pass under `Comparing with <base>`, and the view pass shows no count. The view pass progress and timings item (`plans/follow-ups/view-pass-progress-and-timings.md`) prints the phases, the count, and those lines.
+Status: `build` and `publish` with Changes do not print the four phases and the lines after a base failure that this page gives yet. They run the base preparation and the view pass under `Comparing with <base>`, and the view pass shows no count. The view pass progress and timings item (`plans/follow-ups/view-pass-progress-and-timings.md`) prints the phases, the count, and those lines. In redraw mode, the CLI reads the terminal width only once, when the command starts. So a line can wrap and leave a row behind after the terminal gets narrower. The progress row item (`plans/follow-ups/progress-rows-assume-width-and-console-mode.md`) reads the width before each write.
 
 This contract defines the progress that `build` and `publish` report while
 they run: the phases, the counts, the plain progress lines, and the redraw
