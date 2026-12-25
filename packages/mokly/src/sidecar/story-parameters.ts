@@ -4,11 +4,11 @@ import type { IgnoredParameter } from "../generated/sidecar/IgnoredParameter.js"
 
 type Globals = Record<string, unknown>;
 
-const viewNames = {
+export const viewNames = {
   viewports: ["mobile", "desktop"],
   colorSchemes: ["light", "dark"],
 };
-const fields = ["contentSlots", ...Object.keys(viewNames)];
+export const parameterFields = ["contentSlots", ...Object.keys(viewNames)];
 
 export function readStoryParameters(value: unknown) {
   const ignoredParameters: IgnoredParameter[] = [];
@@ -24,7 +24,7 @@ export function readStoryParameters(value: unknown) {
     return result;
   }
 
-  for (const [field, mapping] of supportedEntries(value, fields)) {
+  for (const [field, mapping] of supportedEntries(value, parameterFields)) {
     const path = `mokly.${field.toWellFormed()}`;
     if (field === "contentSlots") {
       if (typeof mapping === "boolean") result.contentSlots = mapping;
@@ -69,7 +69,9 @@ function supportedEntries(
   ]);
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+export function isPlainObject(
+  value: unknown,
+): value is Record<string, unknown> {
   if (value === null || typeof value !== "object") return false;
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
