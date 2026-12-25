@@ -1,11 +1,8 @@
-import { useMemo } from "react";
-
 import type { PullRequest } from "../../api/types";
 import type { PublicationRef } from "../../data/publications";
 import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import type { ViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import type { DraftGuard } from "../../viewer/comments/discard";
-import { commentEntries } from "../../viewer/comments/entries";
 import { useViewerComments } from "../../viewer/comments/use-viewer-comments";
 import type { ViewerComments } from "../../viewer/comments/use-viewer-comments";
 import type { ViewerEntry } from "../../viewer/entry";
@@ -13,6 +10,7 @@ import { panelProps, usePanelOwner } from "../../viewer/panel-owner";
 import { shownCommit } from "../../viewer/shown-commit";
 
 import type { ViewerAddressState } from "./address-state";
+import { useCommentEntries } from "./comment-entries";
 import type { ViewerCatalogue } from "./viewer-catalogue";
 
 type AgentInput = Omit<Parameters<typeof useViewerAgent>[0], "panel">;
@@ -53,12 +51,7 @@ export function useViewerTabs(
     pullRequest: input.pullRequest,
   });
   const { selection } = address.state;
-  const index = snapshot?.index;
-  const entries = useMemo(
-    () =>
-      index === undefined ? new Map<string, never>() : commentEntries(index),
-    [index],
-  );
+  const entries = useCommentEntries(catalogue);
   const owner = usePanelOwner();
   const agent = useViewerAgent({
     session,

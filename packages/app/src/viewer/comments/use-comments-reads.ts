@@ -16,8 +16,8 @@ import type { ShownCommit } from "../shown-commit";
 import { commentsAccess, probeAnswer } from "./access";
 import { useThreadAddress } from "./address";
 import type { ThreadAddress } from "./address";
-import { threadHome } from "./entries";
-import type { CommentEntries } from "./entries";
+import { noCommentEntries, threadHome } from "./entries";
+import type { CommentEntriesRead } from "./entries";
 import { useOpenThread } from "./use-open-thread";
 
 /** What the comments know of the shown screens and their reader. */
@@ -47,14 +47,17 @@ export function useCommentsReads(input: {
   project: Project;
   /** The reference and the commit of the shown screens. */
   shown: ShownCommit | null | undefined;
-  entries: CommentEntries;
+  entries: CommentEntriesRead;
   screen: string | undefined;
   pathname: string;
   /** Whether the Comments tab is the right panel's current tab. */
   current: boolean;
   selectScreen: (screen: string) => void;
 }): CommentsReads {
-  const { project, shown: place, entries, screen } = input;
+  const { project, shown: place, screen } = input;
+  const pending = input.entries.status === "pending";
+  const entries =
+    input.entries.status === "ready" ? input.entries.entries : noCommentEntries;
   const [probe, setProbe] = useState<{ project: string; member: boolean }>();
   const answered =
     probe?.project !== project.id
@@ -90,7 +93,7 @@ export function useCommentsReads(input: {
     };
   }, [project.id, branch, number]);
   const watch = useThreadWatch(
-    following && scope !== undefined
+    !pending && following && scope !== undefined
       ? {
           ...scope,
           entry:
@@ -111,6 +114,7 @@ export function useCommentsReads(input: {
     address,
     refused: said === "none" || answered === "none",
     list: shown ? watch.state : undefined,
+    pending,
     scope,
     screen,
     home: ({ anchor }) => threadHome(entries, anchor, screen),

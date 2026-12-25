@@ -102,6 +102,11 @@ set, so its list holds the threads of each row. A use case holds the threads on
 its steps. A thread on a step shows in the list of its screen only when no use
 case of the shown catalogue has that step. The list keeps the order of the read: newest first.
 
+Before the first index answers, the viewer starts no comment read or member
+probe and does not move or remove a thread link. A change of source keeps
+using the installed index until the new one installs. If the first index
+fails, or access is refused or blocked, the list uses screen paths alone.
+
 Each row is one link, which opens its thread. A row shows the avatar, the name
 and the age of the thread author, the first comment on two lines at most, the
 [part name](./screen-comments.md#part-names) with its view and its place words, and the replies: the avatars of

@@ -24,8 +24,8 @@ import { commentCopy } from "./copy";
 import { useDiscardQuestion } from "./discard";
 import type { DraftGuard } from "./discard";
 import { useDrafts, useNow } from "./drafts";
-import { screenAnchor, shownView } from "./entries";
-import type { CommentEntries } from "./entries";
+import { noCommentEntries, screenAnchor, shownView } from "./entries";
+import type { CommentEntriesRead } from "./entries";
 import type { ThreadFilter } from "./list";
 import { apiCalls, newThreadParts } from "./new-thread";
 import { commentPerson } from "./parts";
@@ -76,7 +76,7 @@ export function useViewerComments(input: {
   /** What the stage shows: its screen, view and scheme. */
   selection: ViewerSelection;
   /** The catalogue's entries, by their path. */
-  entries: CommentEntries;
+  entries: CommentEntriesRead;
   /** The shown screens' entry details, for the picked instance. */
   detail: ViewerSourceSnapshot["readDetail"] | undefined;
   ownsDetail?: () => boolean;
@@ -90,7 +90,9 @@ export function useViewerComments(input: {
   /** The guard of the changes of the screen and of the commit. */
   guard: DraftGuard;
 }): ViewerComments {
-  const { session, project, selection, panel, entries } = input;
+  const { session, project, selection, panel } = input;
+  const entries =
+    input.entries.status === "ready" ? input.entries.entries : noCommentEntries;
   const { screen } = selection;
   const entry = screen === undefined ? undefined : entries.get(screen);
   const current = panel.tab === commentsTabId;
