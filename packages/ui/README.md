@@ -437,8 +437,8 @@ line in the composer's place or above it; and `AgentRefusal` the frame of a
 refused send, at rest too, with the host's rows above the host's
 write-failure fragment and its control, in one column whose fragment the
 host lays out, under the log or, `plain`, in a host's frame. `AgentComposer` draws the
-composer's frame around the host's attachments over the field, attach clip
-with its popover above it, model menu and end controls, and the host's drop
+composer's frame around the host's attachments over the field, attach clip,
+model menu and end controls, and the host's drop
 zone over all of them while the reader drags files over the composer: under
 the log in the `panel` frame, as the `box` alone inside a host's frame, or
 `plain` in a dialog's body. Its words are the host's, so a dialog that writes
@@ -453,7 +453,7 @@ and words. Both lists take a host's `lead` chip before the files,
 such as `AgentContextChip`, the chip of the message's context: the host's
 glyph of what it names, the name, its place, and Remove in the composer.
 `AgentModelFace` draws the model, its effort and a chevron inside the host's
-menu control, and `AgentPopoverStatus` the popover's one line as a status.
+menu control.
 
 `CanvasSelection` draws the selection on a frame: a signal outline with
 square handles and a size tag below its middle. A selected instance or
@@ -1063,10 +1063,9 @@ override the desktop layout rules.
   notice, the quiet line over the composer, the aside under the log, and the
   frame of a refused send around its control
 - [`src/agent-composer/agent-composer.tsx`](./src/agent-composer/agent-composer.tsx)
-  — `AgentComposer`, `AgentModelFace`, and `AgentPopoverStatus`: the
-  composer's frame in its three frames, the model menu's face, and the
-  popover's status line, with `AgentComposerAttachments` and `AgentDropZone`
-  of `agent-composer-attachments.tsx`
+  — `AgentComposer` and `AgentModelFace`: the composer's frame in its three
+  frames and the model menu's face, with `AgentComposerAttachments` and
+  `AgentDropZone` of `agent-composer-attachments.tsx`
 - [`src/agent-context/agent-context.tsx`](./src/agent-context/agent-context.tsx)
   — `AgentContextChip`, the chip of a message's context in the composer and
   under a sent message

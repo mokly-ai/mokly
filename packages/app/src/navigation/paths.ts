@@ -81,6 +81,12 @@ export function liveProjectPath(projectId: string): string {
   return `/v1/live/projects/${segment(projectId)}`;
 }
 
+/** The project's upload route of the files of agent messages, on the API origin. */
+export function attachmentUploadUrl(origin: string, projectId: string): URL {
+  const project = encodeURIComponent(projectId);
+  return new URL(`/v1/projects/${project}/agent-attachments`, origin);
+}
+
 /** The project's WebSocket endpoint on the API origin. */
 export function liveProjectUrl(origin: string, projectId: string): URL {
   const url = new URL(liveProjectPath(projectId), origin);
