@@ -1109,7 +1109,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Vite versions. For evaluation, it reports `bundle-failed` with the logical
   module that failed and the error text. A failure outside a module uses the
   label `Vite evaluation` and gives the installed version and tested range.
-  The formatters rewrite absolute paths to logical names.
+  The label of a module without a file is `virtual module` with the nearest file
+  that imports it, which `ViteVirtualImporters` of `vite-urls.ts` finds. Only
+  Mokly's virtual entry is the `entry module`.
+  The formatters rewrite absolute paths to logical names. `pathEnd` of
+  [`diagnostic-paths.ts`](./diagnostic-paths.ts) gives them and the failure
+  reasons of [`story-reason.ts`](./story-reason.ts) one rule for the end of a path.
   `viteStylesheetFailure` uses the requested stylesheet path instead. When the
   failure has a line and a column in a file inside the side's source root, it
   names that file with the line and the column. A location in a virtual module

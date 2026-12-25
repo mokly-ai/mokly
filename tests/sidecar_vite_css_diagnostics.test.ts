@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 
-import { viteStylesheetFailure } from "../packages/mokly/src/sidecar/vite-errors.js";
+import {
+  viteFailure,
+  viteStylesheetFailure,
+} from "../packages/mokly/src/sidecar/vite-errors.js";
 import { viteCss, viteUrl } from "../packages/mokly/src/sidecar/vite-urls.js";
 
 test("Vite stylesheet diagnostics omit positions outside the repository or in a virtual module", () => {
@@ -25,4 +28,59 @@ test("Vite stylesheet diagnostics omit positions outside the repository or in a 
   const message =
     "Vite plugin vite failed for src/site.scss: cannot transform; fix the Vite setup or the stylesheet";
   assert.deepEqual(messages, [message, message]);
+});
+
+test("Vite diagnostics keep each path whole and name a joined path apart", () => {
+  const sourceRoot = path.resolve("repository");
+  const paths = {
+    sourceRoot,
+    name(file: string) {
+      const name = path.relative(sourceRoot, file).split(path.sep).join("/");
+      if (name.startsWith("..")) throw new Error("outside sourceRoot");
+      return name;
+    },
+  };
+  const inside = (...parts: string[]) => path.join(sourceRoot, ...parts);
+  const outside = path.resolve("elsewhere", "secret.json");
+  const cases = [
+    [
+      `at ${inside("app", "(marketing)", "page.tsx")}:3:7`,
+      "at app/(marketing)/page.tsx:3:7",
+    ],
+    [
+      `at (${inside("app", "([[...slug]])", "page.tsx")}:3:7)`,
+      "at (app/([[...slug]])/page.tsx:3:7)",
+    ],
+    [`[${inside("src", "a.ts")}] failed`, "[src/a.ts] failed"],
+    [
+      `path ${inside("src", "lib")}:${outside}|${inside("src", "a.ts")}`,
+      "path src/lib:secret.json|src/a.ts",
+    ],
+    [`${inside("src", "(C:/opt/secret")} failed`, "src/(secret failed"],
+    [
+      String.raw`${inside("src", "a.ts")}|\\münchen\share\key.json \\d+`,
+      String.raw`src/a.ts|key.json \\d+`,
+    ],
+    ["at /@fs/C:/project/page.ts:3:7", "at page.ts:3:7"],
+    [`${path.resolve("/", "[x]", "key.json")} failed`, "key.json failed"],
+    [`${inside("src")}${path.sep} is missing`, "src/ is missing"],
+    [`${sourceRoot}${path.sep} is missing`, "./ is missing"],
+  ] as const;
+  for (const [input, expected] of cases)
+    assert.equal(
+      viteStylesheetFailure(new Error(input), paths, "src/site.scss").message,
+      `Vite plugin vite failed for src/site.scss: ${expected}; fix the Vite setup or the stylesheet`,
+    );
+});
+
+test("a Vite message names only Mokly's virtual entry the entry module", () => {
+  const paths = { name: () => "src/a.ts" };
+  assert.equal(
+    viteFailure(
+      new Error("[\0mokly-entry] and \0mokly-entry: and \0mokly-entry-2"),
+      paths,
+      path.resolve("src/a.ts"),
+    ).message,
+    "src/a.ts: vite: [entry module and entry module and virtual module",
+  );
 });

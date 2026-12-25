@@ -164,7 +164,7 @@ impl LinkResolver for Resolver<'_> {
             if let Err(reason) = self.policy.check(&public_path) {
                 return Err(self.resource_error(destination, reason.reason()));
             }
-            let href = routes::relative(
+            let href = routes::relative_url(
                 &namespace::generated(self.route),
                 &format!("static/{public_path}"),
             );

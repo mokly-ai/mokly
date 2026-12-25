@@ -92,7 +92,7 @@ impl StylesheetRoutes {
                     .and_then(|preview| self.modules.get(preview)),
             )
             .chain(self.modules.get(document.module))
-            .map(|css| routes::relative(document.route, css))
+            .map(|css| routes::relative_url(document.route, css))
             .collect()
     }
 
