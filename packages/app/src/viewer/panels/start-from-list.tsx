@@ -9,9 +9,9 @@ import type { DropdownListEntry } from "@firna/ui/dropdown";
 import { InputFrame } from "@firna/ui/input";
 import type { InputFrameProps } from "@firna/ui/input";
 import { Search } from "lucide-react-native";
-import { useId, useMemo } from "react";
-import type { ReactNode, RefObject } from "react";
-import type { View } from "react-native";
+import { useCallback, useId, useMemo, useRef } from "react";
+import type { MouseEvent, ReactNode, RefObject } from "react";
+import type { TextInput, View } from "react-native";
 
 import { Pending } from "../../components/page-parts";
 import { DropdownRowPlaceholder } from "../../components/placeholder-rows";
@@ -104,7 +104,9 @@ function ReadFailed() {
  * While a read runs, one placeholder row stands under the search, and after
  * a failed read, the cause leads the list over Try again. The list takes
  * keys from the whole document while it is open, so Tab or Shift+Tab out of
- * the search closes it, and the dialog's own trap moves the focus.
+ * the search closes it, and the dialog's own trap moves the focus. A pointer
+ * press moves the focus at `mousedown`, so the list cancels that default
+ * everywhere but in the search itself, and the press still runs its row.
  */
 export function StartFromList({
   anchor,
@@ -132,10 +134,20 @@ export function StartFromList({
   onRetry: () => void;
 }) {
   const listId = useId();
+  const search = useRef<TextInput>(null);
+  // Assistive technology can move the focus onto Try again, whose row goes
+  // while the retry reads, so the search takes the focus back first.
+  const retry = useCallback(() => {
+    search.current?.focus();
+    onRetry();
+  }, [onRetry]);
   const entries = useMemo(
-    () => listEntries(rows, start, onPick, onRetry),
-    [rows, start, onPick, onRetry],
+    () => listEntries(rows, start, onPick, retry),
+    [rows, start, onPick, retry],
   );
+  const keepFocus = (event: MouseEvent) => {
+    if (!Object.is(event.target, search.current)) event.preventDefault();
+  };
   const onKeyPress = (event: KeyPress) => {
     if (event.nativeEvent.key === "Tab") onLeave();
   };
@@ -146,54 +158,60 @@ export function StartFromList({
     open,
   });
   return (
-    <DropdownPortal
-      anchorRef={anchor}
-      minWidth={listWidth}
-      maxWidth={listWidth}
-      maxHeight={listHeight}
-      onClose={onClose}
-      open={open}
-    >
-      {(placement) => (
-        <>
-          <DropdownList
-            label={newBranchCopy.startFrom}
-            listId={listId}
-            activeId={navigation.activeId}
-            onActiveIdChange={navigation.setActiveId}
-            highlightVariant="ringFill"
-            maxHeight={placement.maxHeight}
-            onClose={onClose}
-            entries={entries}
-            header={rows.status === "error" ? <ReadFailed /> : undefined}
-            search={
-              <InputFrame
-                accessibilityLabel={newBranchCopy.search}
-                placeholder={newBranchCopy.search}
-                prefixIcon={Search}
-                size="sm"
-                value={query}
-                onChangeText={onQuery}
-                onKeyPress={onKeyPress}
-                autoFocus
-                {...comboboxInputA11y({
-                  activeDescendant: dropdownRowDomId(
-                    listId,
-                    navigation.activeId,
-                  ),
-                  controls: listId,
-                  open,
-                })}
-              />
-            }
-          />
-          {rows.status === "loading" && (
-            <BranchesWait>
-              <DropdownRowPlaceholder />
-            </BranchesWait>
-          )}
-        </>
-      )}
-    </DropdownPortal>
+    // The portal's own padding is above its content, so the handler stands
+    // around the portal, whose events reach it through the React tree.
+    <div style={{ display: "contents" }} onMouseDown={keepFocus}>
+      <DropdownPortal
+        testID="start-from-list"
+        anchorRef={anchor}
+        minWidth={listWidth}
+        maxWidth={listWidth}
+        maxHeight={listHeight}
+        onClose={onClose}
+        open={open}
+      >
+        {(placement) => (
+          <>
+            <DropdownList
+              label={newBranchCopy.startFrom}
+              listId={listId}
+              activeId={navigation.activeId}
+              onActiveIdChange={navigation.setActiveId}
+              highlightVariant="ringFill"
+              maxHeight={placement.maxHeight}
+              onClose={onClose}
+              entries={entries}
+              header={rows.status === "error" ? <ReadFailed /> : undefined}
+              search={
+                <InputFrame
+                  inputRef={search}
+                  accessibilityLabel={newBranchCopy.search}
+                  placeholder={newBranchCopy.search}
+                  prefixIcon={Search}
+                  size="sm"
+                  value={query}
+                  onChangeText={onQuery}
+                  onKeyPress={onKeyPress}
+                  autoFocus
+                  {...comboboxInputA11y({
+                    activeDescendant: dropdownRowDomId(
+                      listId,
+                      navigation.activeId,
+                    ),
+                    controls: listId,
+                    open,
+                  })}
+                />
+              }
+            />
+            {rows.status === "loading" && (
+              <BranchesWait>
+                <DropdownRowPlaceholder />
+              </BranchesWait>
+            )}
+          </>
+        )}
+      </DropdownPortal>
+    </div>
   );
 }

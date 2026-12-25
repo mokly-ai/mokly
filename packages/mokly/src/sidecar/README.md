@@ -800,10 +800,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the pinned registry once. Its `roots` walks the ancestors of the start
   folder and copies no PnP locator, fallback, or ignore rule.
   [`src/sidecar/pnp-inputs.ts`](./pnp-inputs.ts) holds `PnpInputs`, the PnP
-  capture and audit owner of a `full` compile. Its `capture` records the
+  capture and audit owner of a `full` compile. It observes the state-file
+  chain of the configuration folder first. Its `capture` records the
   folder maps of each reachable root after a fresh read confirms the pinned
-  state file and manifest. For a matching folder root that is not reachable,
-  `discover` observes only the state-file chain. `covered(pkg)` records the
+  state file and manifest. `covered(pkg)` records the
   canonical manifest of a covered root. Its `finish` checks each native bare
   selection through a read-only `PackageFolders` that borrows the
   `ConfigInputs` of `ResolutionEvidence`. It makes the evidence incomplete for
@@ -836,8 +836,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/physical-input-reader.ts`](./physical-input-reader.ts),
   which uses bounded reads and `realpathSync.native` for canonical paths. Its
   `currentEvidence` reads the evidence again for a reuse check, through a new
-  `PhysicalInputReader` with no capture cache and no saved kind. Its
-  `pathKinds` map holds the first-touch kinds, of the `CaptureKind` type in
+  `PhysicalInputReader` with no capture cache and no saved kind.
+  `physicalEntry` in [`src/sidecar/physical-entry.ts`](./physical-entry.ts)
+  gives the facts of a folder member. `PathSpellings` in
+  [`src/sidecar/path-spellings.ts`](./path-spellings.ts) records the entries
+  that share a name with a part of a visited path, for each folder without a
+  whole listing. Only `ResolutionEvidence` uses it. The `pathKinds` map of the
+  reader holds the first-touch kinds, of the `CaptureKind` type in
   [`src/sidecar/capture-kind.ts`](./capture-kind.ts).
   [`src/sidecar/file-digests.ts`](./file-digests.ts) hashes 64 KiB chunks.
   Four workers overlap first reads. Other reads are synchronous, with yields.

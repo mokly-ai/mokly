@@ -269,6 +269,7 @@ export function useHostProps(
     hostKeys,
     props.singleKeyShortcuts,
     onSingleKeysChange,
+    guardedTabs,
   );
   return { callbacks, ref, slots, markers, tabs: guardedTabs, keys };
 }

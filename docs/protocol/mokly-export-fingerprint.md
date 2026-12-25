@@ -31,8 +31,9 @@ fingerprint excludes JavaScript modules that the sidecar bundles from
 `.gitignore` and the Git index, ancestor `tsconfig.json` files, ancestor
 `package.json` files that PostCSS module resolution does not name, other
 missing resolution candidates, the file list of a directory that a PostCSS
-plugin reports, files that a PostCSS plugin reads without reporting them, and
-files that a render callback reads without an import. An edit to one of these
+plugin reports, files that a PostCSS plugin reads without reporting them and
+without a [read witness](./mokly-sidecar-postcss.md#read-evidence), and files
+that a render callback reads without an import. An edit to one of these
 during a build is not detected. These include an installed stylesheet that a
 PostCSS plugin inlines. Decision: the fingerprint covers only the build's
 inputs. A walk of every repository file was rejected because it hashes
