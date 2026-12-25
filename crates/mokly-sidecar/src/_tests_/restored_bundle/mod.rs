@@ -194,6 +194,7 @@ fn full(id: u64, generation: &str, source: &Request) -> Result<Frame> {
             "generation": generation,
             "compiled": source.compiled,
             "modules": source.modules,
+            "reused": false,
             "unmappedDependencyDirectories": source.compiled.unmapped_dependency_directories.clone().unwrap_or_default(),
         }),
     )
@@ -233,7 +234,7 @@ fn exact(result: &results::Bundle, source: &Request, generation: &str) {
     assert_eq!(result.plan, None);
     assert_eq!(result.epoch, 0);
     assert_eq!(result.cache, None);
-    assert_eq!(result.compile_count, 0);
+    assert!(result.reused);
 }
 
 fn protocol_error(result: Result<MethodResult>) {
