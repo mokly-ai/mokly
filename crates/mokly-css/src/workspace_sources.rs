@@ -149,7 +149,7 @@ fn package_root<'a>(
     {
         if let Some(manifest) = regular_file(tree, repo_root, &directory.join("package.json")) {
             let package = Package::parse(&tree.read(&manifest).ok()?)?;
-            return Some((directory, package.name()?.to_owned()));
+            return Some((directory, package.name()?));
         }
     }
     None

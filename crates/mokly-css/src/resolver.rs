@@ -125,7 +125,7 @@ impl SourceResolver {
             };
             if let Some(package) = package {
                 if let Some(exports) = package.exports() {
-                    match package_exports::select(exports, &subpath, &self.settings) {
+                    match package_exports::select(&exports, &subpath, &self.settings) {
                         Selection::File(target) => {
                             if let Some(path) =
                                 paths::resolve(&format!("{base}/package.json"), &target)
@@ -141,7 +141,7 @@ impl SourceResolver {
                 }
                 if subpath == "." {
                     for main in package.mains(&self.settings) {
-                        if let Some(path) = paths::resolve(&format!("{base}/package.json"), main)
+                        if let Some(path) = paths::resolve(&format!("{base}/package.json"), &main)
                             && let Some(selected) = file(&path)
                         {
                             return Ok(selected);

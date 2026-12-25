@@ -45,3 +45,37 @@ async fn a_target_in_a_new_folder_publishes_without_another_edit() {
     }
     serve.stop().await;
 }
+
+/// An installation outside the repository is watched only through its dependency root.
+#[tokio::test]
+async fn a_package_that_appears_in_an_outside_installation_publishes_without_another_edit() {
+    let installation = tempfile::tempdir().unwrap();
+    let mut serve = Serve::options("", "1", "rich", &|root, _| {
+        fs::remove_file(root.join("specs/home.mockup.tsx")).unwrap();
+        fs::remove_file(root.join("node_modules")).unwrap();
+        std::os::unix::fs::symlink(installation.path(), root.join("node_modules")).unwrap();
+        write(
+            &root.join("mokly.config.json"),
+            r#"{"stylesheets":[{"match":"**","stylesheets":["theme.css"]}]}"#,
+        );
+        write(&root.join("theme.css"), ".theme { color: red }");
+        write(
+            &root.join("specs/home.screen.html"),
+            "---\ntitle: Home\n---\n<p>Home</p>",
+        );
+    })
+    .await;
+    serve.listening().await;
+    serve.ready(0, "Home").await;
+    let before = revision(&serve).await;
+    let start = serve.log_count();
+    write(&serve.path("theme.css"), "@import 'fresh/theme.css';");
+    serve.wait_line(start, FAILURE).await;
+    let package = installation.path().join("fresh");
+    fs::create_dir(&package).unwrap();
+    write(&package.join("theme.css"), ".repaired { color: blue }");
+    serve.ready(before - 1, "Home").await;
+    let css = get(&serve.host, "/static/mokly-generated/styles/theme.css").await;
+    assert!(css.contains(".repaired"), "{css}");
+    serve.stop().await;
+}

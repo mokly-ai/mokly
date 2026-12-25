@@ -32,6 +32,11 @@ fn a_manifest_reads_as_esbuild_reads_it() {
             Some("a.css"),
         ),
         (r#"{"exports":""}"#, "theme", None),
+        (
+            r#"{"unused":[1e999,"\ud800"],"style":"./a.css"}"#,
+            "theme",
+            Some("a.css"),
+        ),
         (r#"["./a.css"]"#, "theme", Some("index.css")),
     ] {
         let resolver = resolver_with_files(

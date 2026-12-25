@@ -145,6 +145,7 @@ fn a_package_name_reads_as_esbuild_reads_it() {
         (r#"{"name":"","name":"ui"}"#, None),
         (r#"{"name":1,"name":"ui"}"#, None),
         (r#"{"private":true}"#, None),
+        (r#"{"name":"ui","unused":[1e999,"\ud800"]}"#, Some("ui")),
         (r#"["ui"]"#, None),
     ] {
         let files = BTreeMap::from([("packages/ui/package.json".into(), manifest.into())]);

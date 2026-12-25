@@ -5,11 +5,13 @@ use std::iter;
 
 use serde::Deserialize;
 use serde::de::{Deserializer, MapAccess, SeqAccess, Visitor};
+use serde_json::value::RawValue;
 
 use crate::resolution::Resolution;
 
-/// The fields of one `package.json`, under esbuild's rules for a manifest.
-pub(crate) struct Package(Vec<(String, Json)>);
+/// The fields of one `package.json`, under esbuild's rules for a manifest. A field stays
+/// unread until a lookup asks for it, so an unused field cannot change a result.
+pub(crate) struct Package(Vec<(String, Box<RawValue>)>);
 
 /// A manifest value that keeps the order and every repeated key of each object.
 pub(crate) enum Json {
@@ -22,22 +24,18 @@ pub(crate) enum Json {
 }
 
 impl Package {
-    /// Read a manifest, or nothing for bytes that are not JSON. A value that is no object has
-    /// no fields.
+    /// Read a manifest, or nothing for bytes that are no JSON object.
     pub(crate) fn parse(bytes: &[u8]) -> Option<Self> {
         let text = str::from_utf8(bytes).ok()?.trim_start_matches('\u{feff}');
-        Some(match serde_json::from_str(text).ok()? {
-            Json::Map(entries) => Self(entries),
-            _ => Self(Vec::new()),
-        })
+        serde_json::from_str(text).ok()
     }
 
-    pub(crate) fn name(&self) -> Option<&str> {
+    pub(crate) fn name(&self) -> Option<String> {
         self.text("name")
     }
 
     /// The root files that the main fields name, in the order of the lookup.
-    pub(crate) fn mains(&self, settings: &Resolution) -> Vec<&str> {
+    pub(crate) fn mains(&self, settings: &Resolution) -> Vec<String> {
         let fields = if settings.main_fields.is_empty() {
             vec!["style", "main", "module"]
         } else {
@@ -52,13 +50,13 @@ impl Package {
     }
 
     /// The `exports` field. A `null` counts as absent.
-    pub(crate) fn exports(&self) -> Option<&Json> {
+    pub(crate) fn exports(&self) -> Option<Json> {
         self.field("exports")
             .filter(|exports| !matches!(exports, Json::Null))
     }
 
     /// The text of a field. An empty text counts as absent.
-    fn text(&self, field: &str) -> Option<&str> {
+    fn text(&self, field: &str) -> Option<String> {
         match self.field(field)? {
             Json::Text(text) if !text.is_empty() => Some(text),
             _ => None,
@@ -66,9 +64,29 @@ impl Package {
     }
 
     /// The first value of a repeated field counts.
-    fn field(&self, field: &str) -> Option<&Json> {
+    fn field(&self, field: &str) -> Option<Json> {
         let (_, value) = self.0.iter().find(|(name, _)| name == field)?;
-        Some(value)
+        serde_json::from_str(value.get()).ok()
+    }
+}
+
+impl<'de> Deserialize<'de> for Package {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_map(PackageVisitor)
+    }
+}
+
+struct PackageVisitor;
+
+impl<'de> Visitor<'de> for PackageVisitor {
+    type Value = Package;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a package manifest")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, entries: A) -> Result<Package, A::Error> {
+        ordered(entries).map(Package)
     }
 }
 
@@ -119,11 +137,18 @@ impl<'de> Visitor<'de> for JsonVisitor {
         Ok(Json::List(list))
     }
 
-    fn visit_map<A: MapAccess<'de>>(self, mut entries: A) -> Result<Json, A::Error> {
-        let mut map = Vec::new();
-        while let Some(entry) = entries.next_entry()? {
-            map.push(entry);
-        }
-        Ok(Json::Map(map))
+    fn visit_map<A: MapAccess<'de>>(self, entries: A) -> Result<Json, A::Error> {
+        ordered(entries).map(Json::Map)
     }
+}
+
+/// Keep the order and every repeated key of an object.
+fn ordered<'de, A: MapAccess<'de>, V: Deserialize<'de>>(
+    mut entries: A,
+) -> Result<Vec<(String, V)>, A::Error> {
+    let mut map = Vec::new();
+    while let Some(entry) = entries.next_entry()? {
+        map.push(entry);
+    }
+    Ok(map)
 }

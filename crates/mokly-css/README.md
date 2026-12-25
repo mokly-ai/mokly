@@ -40,7 +40,8 @@ directories. Imports inside a logical dependency root try package-local
 ancestors. This keeps package CSS and JavaScript on the same copy.
 `Package` reads each package manifest with esbuild's rules. It removes a
 leading byte order mark, takes the first value of a repeated field, and counts
-an empty main field as absent. `package_exports` selects the target of a
+an empty main field as absent. It decodes only the fields that a lookup asks
+for. `package_exports` selects the target of a
 package export with esbuild's rules from the ordered entries that `Package`
 keeps.
 Workspace package stylesheets can resolve to sources in the selected tree.
