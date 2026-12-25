@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use mokly_css::error::{CssError, InternalError};
 use mokly_css::resolution::Resolution;
+use mokly_css::types::StylesheetRoot;
 use mokly_sidecar::methods::ModuleResolution;
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::read_states::{FileState, FileStatesMock, ReadStates};
@@ -162,5 +163,84 @@ fn a_mapped_stylesheet_and_its_real_file_get_their_states_at_the_mapping() {
     version.store(2, Ordering::Relaxed);
     for path in [ALIAS, REAL] {
         assert!(reads.changed(Path::new(path)), "{path}");
+    }
+}
+
+/// The repository holds only `app/style.css`, with the source `css`.
+fn failed_compile(css: &'static str, reads: Option<Arc<ReadStates>>) -> CssError {
+    let project = |_: &Unimock, path: &Path| {
+        let kind = [
+            ("/repo", FileKind::Directory),
+            ("/repo/app", FileKind::Directory),
+            ("/repo/app/style.css", FileKind::File),
+        ]
+        .into_iter()
+        .find_map(|(known, kind)| (path == Path::new(known)).then_some(kind));
+        Ok(kind.map(|kind| Node {
+            identity: path.into(),
+            kind,
+            lexical_kind: kind,
+        }))
+    };
+    let tree = Arc::new(Unimock::new((
+        SourceTreeMock::project
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(project)),
+        SourceTreeMock::read
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                if path == Path::new("/repo/app/style.css") {
+                    return Ok(css.into());
+                }
+                Err(SourceError::Io {
+                    operation: "read",
+                    path: path.into(),
+                    source: io::Error::from(io::ErrorKind::NotFound),
+                })
+            })),
+    )));
+    let compiler: &dyn RootCompiler = &CapturingCompiler {
+        tree: tree.clone(),
+        root: "/repo".into(),
+        resolution: Resolution::default(),
+        postcss: None,
+        watch_sources: reads.is_some().then_some(tree),
+        read_states: reads,
+        side: side(),
+        deferred_sources: None,
+    };
+    let result = compiler.compile(&StylesheetRoot {
+        path: "app/style.css".into(),
+        vite_folder: None,
+        stylesheets: vec!["app/style.css".into()],
+        excluded: Default::default(),
+        local_css: true,
+        postcss: None,
+    });
+    result.err().expect("the import has no target")
+}
+
+#[test]
+fn a_failed_import_gives_serve_the_files_that_can_repair_it() {
+    let reads = || {
+        let absent = FileStatesMock::state
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok(None));
+        Arc::new(ReadStates::new(Arc::new(Unimock::new(absent))))
+    };
+    for (css, target) in [
+        ("@import './new/gone.css';", "app/new/gone.css"),
+        ("@import 'theme/x.css';", "node_modules/theme/x.css"),
+    ] {
+        let error = failed_compile(css, Some(reads()));
+        let files = &error
+            .lookups()
+            .expect("a Serve head records them")
+            .inputs
+            .files;
+        for file in ["app/style.css", target] {
+            assert!(files.contains(file), "{file} for {css}: {files:?}");
+        }
+        assert!(failed_compile(css, None).lookups().is_none(), "{css}");
     }
 }

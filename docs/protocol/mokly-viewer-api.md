@@ -1,7 +1,5 @@
 # Embeddable Viewer API
 
-Status: A press on a catalogue link that a host tab's content draws through a portal still opens the entry in the viewer, which the follow-up item for portal links (`plans/follow-ups/host-portal-links-open-entries.md`) fixes.
-
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md), with the rules of [host
 tabs](#host-tab) and of [the panel](#show-the-panel). The [host

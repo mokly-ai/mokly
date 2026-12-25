@@ -1,6 +1,6 @@
 # Embeddable Mokly Viewer
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) owns that fix. A press on a catalogue link that slot content draws through a portal still opens the entry in the viewer, which the follow-up item for portal links (`plans/follow-ups/host-portal-links-open-entries.md`) fixes. A viewer mounted inside another viewer's slot can still take the outer viewer's right panel width before it sets its own, which the follow-up item for a nested viewer (`plans/follow-ups/nested-viewer-inherits-panel-width.md`) fixes.
+Status: Some cleanup errors from removed host content can become catalogue failures. The host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) owns that fix. A viewer mounted inside another viewer's slot can still take the outer viewer's right panel width before it sets its own, which the follow-up item for a nested viewer (`plans/follow-ups/nested-viewer-inherits-panel-width.md`) fixes.
 
 ## Package And Props
 

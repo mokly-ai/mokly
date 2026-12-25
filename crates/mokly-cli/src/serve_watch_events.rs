@@ -6,7 +6,8 @@ use mokly_server::error::ServerError;
 use mokly_watch::error::Error;
 use mokly_watch::event::{Action, Event, Kind};
 
-use crate::serve_watch::{State, failure};
+use crate::serve_watch::failure;
+use crate::serve_watch_state::State;
 
 type Accepted = Vec<(Event, Action)>;
 pub(super) fn drain(state: Arc<Mutex<State>>) -> (Accepted, Vec<ServerError>, bool) {
@@ -16,7 +17,7 @@ pub(super) fn drain(state: Arc<Mutex<State>>) -> (Accepted, Vec<ServerError>, bo
         let refresh = std::mem::take(&mut state.refresh);
         state.plan.resources(&pending);
         (
-            state.plan.clone(),
+            state.active_plan(),
             state.observer.clone(),
             state.failed,
             !pending.is_empty() || refresh,
