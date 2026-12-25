@@ -17,6 +17,7 @@ import type { AgentPanelProps } from "../../../viewer/agent-panel";
 import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
+import { noFiles } from "./files-fixture";
 
 /*
  * The Agent tab's read of the shown branch in a DOM, as the drawings
@@ -64,6 +65,7 @@ function tabState(): AgentTabState {
       label: (resting) => resting,
       around: (control) => control,
     },
+    files: () => noFiles,
     sendFrom: nothing,
     sendAgain: nothing,
     again: undefined,

@@ -85,6 +85,11 @@ const wideText = [
   [0xfe, 0xff],
 ];
 
+/** Whether the bytes start as a PNG, JPEG, GIF or WebP file does. */
+export function isPicture(bytes: Uint8Array): boolean {
+  return [png, jpeg, ...gifs, webp].some((one) => starts(bytes, one));
+}
+
 /**
  * Whether the bytes are what the name says: a picture of one of the four
  * types, whichever of them the name gives, a zip archive, or text, which
@@ -93,7 +98,7 @@ const wideText = [
 function holds(kind: FileKind, bytes: Uint8Array): boolean {
   switch (kind) {
     case "picture":
-      return [png, jpeg, ...gifs, webp].some((one) => starts(bytes, one));
+      return isPicture(bytes);
     case "file":
       return zips.some((one) => starts(bytes, one));
     case "text":

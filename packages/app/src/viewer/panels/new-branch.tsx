@@ -10,8 +10,8 @@ import { MessageField, sendOnEnter } from "../../components/message-field";
 import { writeFailure } from "../../components/write-failure";
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import { writeLabel } from "../../settings/write";
-import { ModelMenu, useAttachClip } from "../agent/composer-parts";
-import { composerContext } from "../agent/context";
+import { AttachArea, composerChips } from "../agent/attachments";
+import { AttachClip, ModelMenu } from "../agent/composer-parts";
 import { composerCopy, noticeCopy } from "../agent/copy";
 import {
   LimitRows,
@@ -72,8 +72,7 @@ function FirstMessage({
   limit: Extract<AgentFoot, { kind: "composer" }>["limit"];
   paused: Extract<AgentFoot, { kind: "composer" }>["paused"];
 }) {
-  const attach = useAttachClip();
-  const { create } = state;
+  const { create, files } = state;
   const own = create.error && !state.refusal ? create.error : undefined;
   const shown = limit ? limit.error : own;
   const cause = limit
@@ -93,6 +92,7 @@ function FirstMessage({
   const refused =
     state.start === undefined ||
     state.message.trim() === "" ||
+    files.held ||
     paused?.held === true;
   return (
     <>
@@ -105,44 +105,59 @@ function FirstMessage({
           {writeFailure(
             cause,
             shown,
-            <AgentComposer
-              frame="plain"
-              attachments={composerContext(state.context)}
-              field={
-                <MessageField
-                  name={composerCopy.field}
-                  value={state.message}
-                  onChange={state.setMessage}
-                  onSubmit={sendOnEnter(refused, create, state.send)}
-                  rows={4}
-                  disabled={create.working}
-                  testID="new-branch-message"
-                />
-              }
-              attach={attach.clip}
-              popover={attach.popover}
-              model={
-                <ModelMenu choice={state.model} onChoose={state.setModel} />
-              }
-              end={
-                <Action
-                  label={label}
-                  tone="primary"
-                  size="sm"
-                  write={create}
-                  operation={newBranchCopy.creatingHeard}
-                  disabled={refused}
-                  onPress={state.send}
-                  testID="new-branch-create"
-                  content={
-                    <span className="fo-new-branch-create">
-                      <ToneLabel label={label} tone="primary" size="sm" />
-                      <AgentIcon name="enter" size={14} />
-                    </span>
+            <AttachArea files={files} disabled={create.working}>
+              {(drop) => (
+                <AgentComposer
+                  frame="plain"
+                  attachments={composerChips(
+                    state.context,
+                    files,
+                    create.working,
+                  )}
+                  drop={drop}
+                  field={
+                    <MessageField
+                      name={composerCopy.field}
+                      value={state.message}
+                      onChange={state.setMessage}
+                      onSubmit={sendOnEnter(refused, create, state.send)}
+                      rows={4}
+                      disabled={create.working}
+                      testID="new-branch-message"
+                    />
+                  }
+                  attach={
+                    <AttachClip
+                      label={composerCopy.attach}
+                      disabled={create.working}
+                      onFiles={files.add}
+                      testID="new-branch"
+                    />
+                  }
+                  model={
+                    <ModelMenu choice={state.model} onChoose={state.setModel} />
+                  }
+                  end={
+                    <Action
+                      label={label}
+                      tone="primary"
+                      size="sm"
+                      write={create}
+                      operation={newBranchCopy.creatingHeard}
+                      disabled={refused}
+                      onPress={state.send}
+                      testID="new-branch-create"
+                      content={
+                        <span className="fo-new-branch-create">
+                          <ToneLabel label={label} tone="primary" size="sm" />
+                          <AgentIcon name="enter" size={14} />
+                        </span>
+                      }
+                    />
                   }
                 />
-              }
-            />,
+              )}
+            </AttachArea>,
           )}
         </div>
       </AgentRefusal>

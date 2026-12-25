@@ -102,6 +102,8 @@ test("prescribed text, status, control and focus combinations meet contrast requ
       ["info", "infoSoft"],
     ] as const)
       assert.ok(contrast(colors[status], colors[soft]) >= 4.5);
+    for (const [name, { fill, ink }] of Object.entries(colors.notice))
+      assert.ok(contrast(ink, fill) >= 4.5, name + " notice");
   }
 });
 

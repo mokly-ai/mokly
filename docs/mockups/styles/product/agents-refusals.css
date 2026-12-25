@@ -58,7 +58,8 @@
    refusal frame: the fragment in one column, each part as wide as the frame
    and 8px apart, and Details with no margin of its own, so the cause stands
    directly above the composer and Details directly beneath it. */
-[data-color-scheme] .fo-agent-send-failure {
+[data-color-scheme] .fo-agent-send-failure,
+[data-color-scheme] .fo-agent-attach-area {
   display: contents;
 }
 [data-color-scheme] .fo-agent-send-failure > .fo-write-failure {

@@ -18,7 +18,8 @@ import type {
   AgentSessionEvent,
 } from "../../data/agent-sessions";
 
-import { SentContext } from "./context";
+import { SentChips } from "./attachments";
+import type { AttachmentRead } from "./attachments";
 import { agentCopy, agentName, sandboxLines, stopLines } from "./copy";
 import { TurnFiles } from "./file-diff";
 import type { DiffRead } from "./file-diff";
@@ -159,10 +160,12 @@ function Entry({
   entry,
   onRetry,
   readDiff,
+  readAttachment,
 }: {
   entry: LogEntry;
   onRetry: ((messages: readonly SentMessage[]) => void) | undefined;
   readDiff: TurnDiffRead | undefined;
+  readAttachment: AttachmentRead | undefined;
 }) {
   switch (entry.kind) {
     case "prompt":
@@ -173,7 +176,11 @@ function Entry({
           >
             {entry.body}
           </AgentPrompt>
-          <SentContext context={entry.context} />
+          <SentChips
+            context={entry.context}
+            attachments={entry.attachments}
+            read={readAttachment}
+          />
         </>
       );
     case "sandbox":
@@ -200,7 +207,8 @@ function Entry({
  * The log of one session. `onRetry` sends the messages that started a failed
  * turn again, oldest first, for the session's starter only. `readDiff` reads
  * the diff of a changed file of the session's turns, which every reader of
- * the log may read; without it, the chips open nothing. While a message waits
+ * the log may read; without it, the chips open nothing. `readAttachment` reads
+ * a picture of a message in the same way. While a message waits
  * for its turn, as while the sandbox starts, the log ends with Working, as a
  * running turn does.
  */
@@ -209,12 +217,14 @@ export function SessionLog({
   readerId,
   onRetry,
   readDiff,
+  readAttachment,
   waits = false,
 }: {
   events: readonly AgentSessionEvent[];
   readerId: string;
   onRetry: ((messages: readonly SentMessage[]) => void) | undefined;
   readDiff?: TurnDiffRead;
+  readAttachment?: AttachmentRead;
   /** Whether the session's activity says that a message waits or a turn runs. */
   waits?: boolean;
 }) {
@@ -227,6 +237,7 @@ export function SessionLog({
           entry={entry}
           onRetry={onRetry}
           readDiff={readDiff}
+          readAttachment={readAttachment}
         />
       ))}
       {since !== undefined && <RunningTime since={since} />}
