@@ -1,4 +1,4 @@
-//! Actual compilation distinguishes reuse even when runtime keys are unknown.
+//! The reply distinguishes reuse even when runtime keys are unknown.
 
 use std::sync::Arc;
 
@@ -12,17 +12,17 @@ use crate::workers::WorkerMock;
 use super::{answer, bundle, pool, unchanged_hit};
 
 #[test]
-fn compile_events_override_runtime_key_inference() {
-    for (runtime, compile_count, expected) in [
-        ("unknown", 0, CacheOutcome::Memory),
-        ("seed", 1, CacheOutcome::StampMismatch),
+fn the_reply_overrides_runtime_key_inference() {
+    for (runtime, reused, expected) in [
+        ("unknown", true, CacheOutcome::Memory),
+        ("seed", false, CacheOutcome::StampMismatch),
     ] {
         let worker = Unimock::new((
             WorkerMock::request
                 .each_call(matching!(_, _))
                 .answers_arc(Arc::new(move |_, request, _| {
                     Ok(match request.call {
-                        Call::Bundle(_) => answer(runtime, compile_count),
+                        Call::Bundle(_) => answer(runtime, reused),
                         _ => MethodResult::Empty,
                     })
                 })),
@@ -35,11 +35,11 @@ fn compile_events_override_runtime_key_inference() {
         assert_eq!(
             result.cache,
             Some(expected),
-            "runtime={runtime}, compile_count={compile_count}"
+            "runtime={runtime}, reused={reused}"
         );
         assert_eq!(
             pool.lock().slots[0].as_ref().unwrap().last_compilation,
-            (compile_count != 0).then_some(result.epoch)
+            (!reused).then_some(result.epoch)
         );
     }
 }

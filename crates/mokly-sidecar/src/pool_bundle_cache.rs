@@ -148,7 +148,7 @@ impl Pool {
         attempt: &BundleAttempt,
     ) {
         let runtime = &result.compiled.runtime_key;
-        let reused = (result.compile_count == 0).then(|| {
+        let reused = result.reused.then(|| {
             if attempt
                 .disk
                 .as_ref()
