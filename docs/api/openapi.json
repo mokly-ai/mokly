@@ -6977,8 +6977,8 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Start, resume or return the view sandbox of a branch or an open pull request from the project's repository, at its head or at one commit.",
-        "description": "Needs project read access. A reader with no credential may start the view sandbox of a public project.",
+        "summary": "Start a view sandbox or prepare the observed head of a reference.",
+        "description": "Needs project read access. A reader with no credential can call it for a public project. Without a mode, the route starts, resumes or returns the view sandbox. Background mode requires the exact observed head and never resumes a sandbox. Its answer names no build or build details.",
         "operationId": "startViewSandbox",
         "parameters": [
           {
@@ -6988,6 +6988,18 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "The optional mode of a view sandbox start. When absent, the request is a foreground start.",
+              "enum": [
+                "background"
+              ]
             }
           },
           {
@@ -7022,11 +7034,11 @@
         },
         "responses": {
           "200": {
-            "description": "The view sandbox, as it starts or runs.",
+            "description": "The view sandbox, or the outcome of background preparation.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ViewSandbox"
+                  "$ref": "#/components/schemas/StartViewSandboxAnswer"
                 }
               }
             }
@@ -17075,11 +17087,24 @@
               "string",
               "null"
             ],
-            "description": "The pinned commit that the sandbox checks out, or null for the head of the reference.",
+            "description": "The pinned commit that the sandbox checks out, or null for the head of the reference.\nBackground preparation requires the full SHA of the observed head.",
             "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           }
         },
         "additionalProperties": false
+      },
+      "StartViewSandboxAnswer": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ViewSandbox",
+            "description": "Foreground start or resume."
+          },
+          {
+            "$ref": "#/components/schemas/ViewSandboxPreparation",
+            "description": "Background preparation of the exact observed head."
+          }
+        ],
+        "description": "The answer to a view sandbox start in foreground or background mode."
       },
       "Subscription": {
         "type": "object",
@@ -17631,6 +17656,91 @@
           }
         },
         "additionalProperties": false
+      },
+      "ViewSandboxPreparation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A new or existing record, which preparation did not resume.",
+            "required": [
+              "sandbox",
+              "outcome"
+            ],
+            "properties": {
+              "sandbox": {
+                "$ref": "#/components/schemas/ViewSandbox",
+                "description": "The record to follow, even when it is paused or lost."
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "sandbox"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A build of that commit is getting it ready.",
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "waiting"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The commit could not get ready.",
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "failed"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The commit already has a ready publication.",
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "ready"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The reference no longer has this head.",
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "stale"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "What a visible viewer needs to know about preparation of the exact head."
       },
       "ViewSandboxReference": {
         "oneOf": [

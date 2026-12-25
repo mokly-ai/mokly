@@ -12,7 +12,7 @@ import {
   ResourceInvalidationProvider,
 } from "../../data/resource-invalidation";
 import { useResource } from "../../data/use-resource";
-import { branchPath } from "../../navigation/paths";
+import { branchPath, referencePath } from "../../navigation/paths";
 import type { ViewerAddress } from "../../viewer/entry";
 import { shownRef } from "../../viewer/entry-parts";
 import { latestPollIntervalMs, useViewLatest } from "../../viewer/latest";
@@ -127,6 +127,24 @@ test("View latest at one commit opens the branch's own address", async (t) => {
   await app.tick(latestPollIntervalMs);
   await act(async () => result.current.latest?.open?.());
   assert.deepEqual(followed, [branchPath("acme", "web", name)]);
+});
+
+test("View latest opens the offered commit when the ready alias still shows another commit", async (t) => {
+  const { app, first, name, result, followed } = await viewerAt(t, {
+    commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
+  });
+  app.state.observedHead = nextSha;
+  app.save("next", "other-branch", nextSha);
+  await app.tick(latestPollIntervalMs);
+  assert.deepEqual(result.current.entry, {
+    kind: "publication",
+    publication: first,
+  });
+  assert.equal(result.current.latest?.state, "ready");
+  await act(async () => result.current.latest?.open?.());
+  assert.deepEqual(followed, [
+    referencePath("acme", "web", { kind: "branch", name }, nextSha),
+  ]);
 });
 
 test("a newer publication of the shown commit offers nothing", async (t) => {

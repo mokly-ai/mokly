@@ -87,8 +87,8 @@ The commit must be the observed head of the reference or in its
 [commit list](./viewer-history.md#the-commit-list), so that an anonymous
 reader of a public project cannot build any SHA. A project gets at most one
 `open` build of each commit, ever, and none while a build of that commit is
-active or after one failed or timed out. It does not depend on Automatic
-builds and posts no GitHub check. A reference that gets no view sandbox gets
+active or while a failed or timed-out build of that commit is retained. It
+does not depend on Automatic builds and posts no GitHub check. A reference that gets no view sandbox gets
 no `open` build. Decision: a build behind the first open, rather than a view
 sandbox at each open, because a stored render needs no sandbox (Cal,
 2026-12-23).

@@ -21,21 +21,11 @@ export function readerCanStartLive(
   );
 }
 
-/**
- * Whether the reader can have a view sandbox of `reference`, as
- * `viewer-chrome-live-stage.md` gives it: the reader can, and a pull request
- * is open and from the project's repository. A pull request whose row is not
- * read yet gets none.
- */
-export function canStartLive(input: {
-  viewSandbox: boolean | undefined;
-  project: Pick<Project, "repositoryConnected" | "publishingAllowed">;
-  reference: PublicationRef | undefined;
-  /** The row of the reference, which says how a pull request stands. */
-  row: ReferenceRow | undefined;
-}): boolean {
-  const { project, reference, row } = input;
-  if (!readerCanStartLive(input.viewSandbox, project)) return false;
+/** A pull request needs an open row from the same repository. */
+export function referenceCanStartLive(
+  reference: PublicationRef | undefined,
+  row: ReferenceRow | undefined,
+): boolean {
   if (reference === undefined) return false;
   if (reference.kind === "branch") return true;
   if (

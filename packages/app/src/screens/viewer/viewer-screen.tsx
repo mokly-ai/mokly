@@ -63,7 +63,6 @@ export function ViewerScreen({
     session,
     project,
     named,
-    pullRequest,
     pullRequests,
   });
   const { entry, reload, onLatest, liveStart, behind, sandboxes } = screen;

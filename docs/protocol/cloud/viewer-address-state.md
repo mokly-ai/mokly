@@ -202,10 +202,9 @@ selection key unchanged. `thread` names the
 [open thread](./screen-comments-notices.md#the-thread-address).
 
 When the shown reference has a newer head, the commit and the selection stay,
-and the bar offers the head, as [The newest commit](./viewer-chrome-live-stage.md#the-newest-commit)
-says. At one commit, **View latest** opens the alias. The visible tab polls
-the shown reference every sixty seconds; a hidden tab does not. Never move a
-reader silently.
+and the bar offers the head. [The newest commit](./viewer-chrome-live-stage.md#the-newest-commit)
+owns the offer and its destination. An [agent branch](./viewer-chrome-live-stage.md#the-stage-and-the-pill)
+has its own stage rule.
 
 ## Sharing
 

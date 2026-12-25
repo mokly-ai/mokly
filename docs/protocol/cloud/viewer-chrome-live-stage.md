@@ -28,9 +28,8 @@ and while [the newest commit](#the-newest-commit) gets ready.
   notice socket is down or live screens are absent. Resolve the publication
   candidates when live screens are absent. If a poll, notice, or resync
   finds a newer publication, keep the current publication and selection
-  and offer **View latest**, as
-  [Viewer address state](./viewer-address-state.md#panels-settings-and-history)
-  says. **View latest** resolves the stage again at the branch address and
+  and offer **View latest**. On an agent branch, **View latest** resolves
+  the stage again at the branch address and
   keeps the selection. A card switches when a publication is ready. Live
   screens replace the current stage as soon as they are ready.
 - A failed background read keeps the last good stage and its notice
@@ -96,8 +95,10 @@ the agent reads serve's errors through its Mokly MCP server
 - While the stage shows the view sandbox, the app reports a reader once a
   minute from a visible tab, and reads the view sandbox as
   [Live notices](./view-sandboxes.md#live-notices) says.
-- While the stage shows the start's card, a publication of the commit that
-  becomes ready replaces the card. Once the stage shows live screens, it stays
+- While the stage shows an opening, failed, minutes or repository card, a
+  ready publication of the card's exact commit replaces the card. The card
+  uses the pinned commit, the checked-out head, or the head seen when the
+  address resolved if the sandbox could not check it out. Once the stage shows live screens, it stays
   live until the reader opens another commit or loads the page again. A build
   that publishes moves nobody from live screens to stored screens, because the
   two show the same commit and a change would drop the reader's prop edits.
@@ -144,25 +145,31 @@ the agent reads serve's errors through its Mokly MCP server
   shows that [ready target](./viewer-read-model.md#ready-target) at once, and
   the pill names its short SHA. An agent branch follows
   [The Stage And The Pill](#the-stage-and-the-pill) instead.
-- While a build of the head is queued or runs, the app waits for it.
-  Otherwise it starts the view sandbox of the head, pinned to the head SHA,
-  also for a reader with no credential of a public project. A page starts it
-  once for each head, from a visible tab, and reports no reader. A paused
-  head sandbox stays paused until View latest opens it.
+- The app polls the shown reference every 60 seconds in a visible tab.
+- A visible viewer that finds a head with no ready publication asks the
+  [background start route](./view-sandboxes.md#routes) about that exact
+  commit. It waits for a build or follows the sandbox record that the route
+  returns. Each viewer asks when it mounts and finds the head. It keeps
+  following a returned sandbox when that sandbox's `open` build begins.
+  It reports no reader. A paused sandbox stays paused and its reads wait
+  60 seconds between polls.
 - Beside the pill, the full bar says "{short SHA} getting ready" with a
   turning glyph, as a polite status. The compact bar has no room, so a small
   note says the same above the dock of a phone and above the canvas controls
   of a narrow window.
 - When the head is ready, because its publication is ready or its view
-  sandbox is `running` with serve ready, the words become View latest. A
-  pause later keeps them.
+  sandbox has live screens ready after install, the words become View latest.
+  A paused record also offers View latest.
 - When its build fails, its view sandbox cannot start, or the reader can have
   no view sandbox, the bar and the note say "{short SHA} couldn’t get ready"
   with View latest.
-- View latest of a ready publication shows the head in place, with the
-  selection and without its snapshot. At one commit, it opens the alias.
-- View latest of a head that only its view sandbox gets ready, or that
-  couldn’t get ready, opens the address of the head's commit. Its stage
+- When the alias's ready target shows the offered commit, View latest
+  resolves the alias or project address again, with the selection and
+  without its snapshot. At one commit, it opens the alias.
+- Otherwise, View latest opens the offered commit's address. This includes
+  a ready publication when the alias still points to another commit,
+  a head that only its view sandbox gets ready, and a head that couldn’t
+  get ready. The commit's stage
   shows the running view sandbox of the head, or the stage that the
   [reference order](./viewer-builds.md#references-without-a-ready-publication)
   chooses, which says why. Decision: the address of the commit, because it

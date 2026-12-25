@@ -52,7 +52,7 @@ function reads(
   };
 }
 
-test("the newest commit is the observed head, and its publication, its build or its reference say how ready it is", async () => {
+test("the newest commit is the observed head and needs preparation without its own publication", async () => {
   const at = (over: Partial<Branch>) =>
     branchRow("main", { headSha: head, ...over });
   const cases: [string, LatestReads, unknown][] = [
@@ -60,32 +60,32 @@ test("the newest commit is the observed head, and its publication, its build or 
     [
       "a published head",
       reads(at({}), [head]),
-      { sha: head, readiness: "ready" },
+      { sha: head, readiness: "ready", atAlias: false },
     ],
     [
       "a queued build of the head",
       reads(at({ newestBuild: summary({ headSha: head, state: "queued" }) })),
-      { sha: head, readiness: "building" },
+      { sha: head, readiness: "prepare" },
     ],
     [
       "a failed build of the head",
       reads(at({ newestBuild: summary({ headSha: head, state: "failed" }) })),
-      { sha: head, readiness: "failed" },
+      { sha: head, readiness: "prepare" },
     ],
     [
       "a running build of an older commit",
       reads(at({ newestBuild: summary({ headSha: shown, state: "running" }) })),
-      { sha: head, readiness: "live" },
+      { sha: head, readiness: "prepare" },
     ],
     [
       "a closed pull request",
       reads(pullRow({ headSha: head, state: "closed" })),
-      { sha: head, readiness: "failed" },
+      { sha: head, readiness: "prepare" },
     ],
     [
       "a pull request from a fork",
       reads(pullRow({ headSha: head, fork: true })),
-      { sha: head, readiness: "failed" },
+      { sha: head, readiness: "prepare" },
     ],
     ["no row", reads(undefined), undefined],
   ];
@@ -108,7 +108,7 @@ test("without an observed head, the newest commit is the commit of the ready tar
           newestPublication: attempt({ id: "p2", headSha: head }),
         }),
       ),
-      { sha: head, readiness: "ready" },
+      { sha: head, readiness: "ready", atAlias: true },
     ],
     [
       "a ready target behind newer failed attempts",
@@ -120,7 +120,7 @@ test("without an observed head, the newest commit is the commit of the ready tar
         [],
         [target],
       ),
-      { sha: head, readiness: "ready" },
+      { sha: head, readiness: "ready", atAlias: true },
     ],
     [
       "a ready target of the shown commit",
@@ -181,7 +181,7 @@ test("the poll follows reference pages and stops at the matching row", async () 
     try {
       assert.deepEqual(
         await readNewestCommit("scoped-project", ref, shown),
-        { sha: head, readiness: "ready" },
+        { sha: head, readiness: "ready", atAlias: false },
         ref.kind,
       );
       assert.deepEqual(requested, [

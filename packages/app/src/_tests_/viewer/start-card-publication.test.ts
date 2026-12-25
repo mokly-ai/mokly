@@ -56,7 +56,13 @@ function card(t: TestContext, ready: Set<string>) {
   const reload = () => void (reloads += 1);
   const hook = renderHook(
     ({ stage, commit }: { stage: ViewSandboxStage; commit: string | null }) =>
-      usePublishedWhileStarting("proj", stage, commit, reload, reads),
+      usePublishedWhileStarting(
+        "proj",
+        stage,
+        { pinned: commit },
+        reload,
+        reads,
+      ),
     { initialProps: { stage: { kind: "starting" }, commit: pinned } },
   );
   t.after(hook.unmount);

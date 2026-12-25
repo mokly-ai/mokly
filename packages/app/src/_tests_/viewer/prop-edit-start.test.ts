@@ -8,11 +8,15 @@ import { act, renderHook } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
 
 import { api } from "../../api/client";
+import { ConfigurationProvider } from "../../data/configuration-provider";
 import type { ViewSandbox } from "../../data/view-sandboxes";
+import { useScreenEntry } from "../../screens/viewer/screen-entry";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
+import { configuration } from "../data/agent-fixtures";
 import { carried } from "../error-data-fixtures";
 
-import { branchRow } from "./build-fixtures";
+import { project } from "./agent-access-fixtures";
+import { branchRow, pullRow } from "./build-fixtures";
 import { publication } from "./fixtures";
 
 /*
@@ -44,6 +48,8 @@ function backend(t: TestContext, first: ViewSandbox | Response) {
   let answer = first;
   const http: Middleware = {
     async onRequest({ request, schemaPath }) {
+      if (schemaPath === "/v1/configuration")
+        return Response.json(configuration());
       const call = request.method + " " + schemaPath.split("/").at(-1);
       if (schemaPath.includes("/view-sandboxes")) {
         const body =
@@ -60,6 +66,8 @@ function backend(t: TestContext, first: ViewSandbox | Response) {
           ],
           nextCursor: null,
         });
+      if (schemaPath.endsWith("/publications"))
+        return Response.json({ items: [stored], nextCursor: null });
       return Response.json(stored);
     },
   };
@@ -208,4 +216,72 @@ test("a reader who can have no view sandbox gets no live start", async (t) => {
   const viewer = await mount(t, false);
   assert.equal(viewer.result.current.liveStart, undefined);
   assert.deepEqual(api.calls, []);
+});
+
+test("the project address starts live Props for the branch it resolves", async (t) => {
+  const { calls } = backend(
+    t,
+    viewSandbox({ state: "starting", step: "cloning", link: null }),
+  );
+  const { result, unmount } = renderHook(
+    () =>
+      useScreenEntry({
+        session: undefined,
+        project: { ...project, id: stored.projectId },
+        named: {},
+        pullRequests: undefined,
+      }),
+    { wrapper: ConfigurationProvider },
+  );
+  t.after(unmount);
+  await act(async () => undefined);
+  assert.equal(result.current.entry.kind, "publication");
+  assert.equal(result.current.liveStart?.state, "idle");
+  assert.deepEqual(calls, []);
+
+  await act(async () => result.current.liveStart?.start());
+  assert.deepEqual(calls, [
+    {
+      call: "POST view-sandboxes",
+      body: { reference: { kind: "branch", name: "topic" }, commit },
+    },
+  ]);
+});
+
+test("stored Props on a pull request wait for its matching route row", async (t) => {
+  const { calls } = backend(
+    t,
+    viewSandbox({ state: "starting", step: "cloning", link: null }),
+  );
+  const ref = { kind: "pull-request", number: 14 } as const;
+  const { result, rerender, unmount } = renderHook(
+    ({ rows }) =>
+      useViewerEntry(
+        {
+          projectId: stored.projectId,
+          ref,
+          commit,
+          publishingAllowed: true,
+          viewSandbox: true,
+        },
+        { kind: "off" },
+        { status: "ready", value: { items: rows, truncated: false } },
+        true,
+        false,
+        true,
+      ),
+    { initialProps: { rows: [pullRow({ number: 15 })] } },
+  );
+  t.after(unmount);
+  await act(async () => undefined);
+  const withoutMatch = result.current;
+  assert.equal(withoutMatch.entry.kind, "publication");
+  assert.equal(withoutMatch.liveStart, undefined);
+
+  rerender({ rows: [pullRow({ number: 15 }), pullRow({ number: 14 })] });
+  assert.equal(result.current.liveStart?.state, "idle");
+  await act(async () => result.current.liveStart?.start());
+  assert.deepEqual(calls, [
+    { call: "POST view-sandboxes", body: { reference: ref, commit } },
+  ]);
 });

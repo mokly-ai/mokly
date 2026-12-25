@@ -80,10 +80,11 @@ attempt failed.
 
 ### Ready Target
 
-A publication belongs to its commit, whichever branch or pull request uploaded
-it. Decision: the commit finds the publication, rather than the reference with
-the commit, so a published commit shows at once (Cal, 2026-12-22). The ready
-target of a reference is the newer of these ready, unexpired publications:
+A publication belongs to its commit, whichever reference uploaded it (Cal,
+2026-12-22). An `open` build for a commit other than the observed head when
+scheduled supplies only the commit address and History. It does not count as a
+reference's newest build or publication, or as its ready target, even after
+build retention. The ready target is the newer of these ready, unexpired publications:
 
 - The newest one whose upload named the reference, at its admission time.
 - The one of the reference's observed head commit, at the time when that

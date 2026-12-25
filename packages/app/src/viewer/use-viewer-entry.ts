@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ViewerLiveStart } from "@mokly/viewer";
 
-import type { PullRequest } from "../api/types";
+import type { Publication, PullRequest } from "../api/types";
 import { getAgentBranch } from "../data/agent-branches";
 import { grantedDiscovery } from "../data/agent-discovery";
 import type { DiscoveryAnswer } from "../data/agent-discovery";
@@ -26,6 +26,7 @@ import { useSettled } from "../data/use-settled";
 
 import { resolveEntry } from "./entry";
 import type { EntryReads, ViewerAddress, ViewerEntry } from "./entry";
+import { referenceCanStartLive } from "./live-eligibility";
 import {
   propEditLiveStart,
   storedCommit,
@@ -104,9 +105,10 @@ function decidedEntry(
  * again. A reference that shows its view sandbox starts and follows it here:
  * `repositoryConnected` says whether it can start, and `noticed` whether the
  * project's socket admits the reader. On the stored screens of a commit, a
- * reader who `canStartLive` gets a live start, which starts the view sandbox
- * pinned to that commit at the first prop edit; its live screens then show
- * as a view sandbox over the stored screens, and the address stays.
+ * reader who `canStartProjectLive` gets a live start if the resolved
+ * reference allows it. A pull request uses its row from the route's list.
+ * The first prop edit starts a view sandbox pinned to that commit. Its live
+ * screens show over the stored screens at the same address.
  */
 export function useViewerEntry(
   address: ViewerAddress,
@@ -114,7 +116,7 @@ export function useViewerEntry(
   pullRequests: Resource<PagedItems<PullRequest>> | undefined,
   repositoryConnected: boolean,
   noticed: boolean,
-  canStartLive: boolean,
+  canStartProjectLive: boolean,
 ): {
   entry: ViewerEntry;
   reload: () => void;
@@ -132,7 +134,7 @@ export function useViewerEntry(
     key,
     !(showsBranch(address) && discovery.kind === "pending"),
   );
-  const { reload: reloadEntry } = resource;
+  const { reload: reloadEntry, set: setEntry } = resource;
   const first: ViewerEntry =
     resource.state.status === "loading"
       ? { kind: "loading" }
@@ -145,12 +147,20 @@ export function useViewerEntry(
     address.publishingAllowed,
     apiReads,
   );
-  const stored = canStartLive ? storedCommit(first, address.ref) : undefined;
+  const candidate = canStartProjectLive
+    ? storedCommit(first, address.ref)
+    : undefined;
+  const ref = candidate?.reference;
+  const pull =
+    ref?.kind === "pull-request" && pullRequests?.status === "ready"
+      ? pullRequests.value.items.find((row) => row.number === ref.number)
+      : undefined;
+  const stored = referenceCanStartLive(ref, pull) ? candidate : undefined;
   const storedKey = stored ? storedCommitKey(stored) : undefined;
   const [requested, setRequested] = useState<string>();
   const asked = stored !== undefined && requested === storedKey;
-  const visit =
-    first.kind === "view-sandbox" ? first : asked ? stored : undefined;
+  const sandboxEntry = first.kind === "view-sandbox" ? first : undefined;
+  const visit = sandboxEntry ?? (asked ? stored : undefined);
   const view = useViewSandbox(
     visit && {
       projectId,
@@ -162,11 +172,26 @@ export function useViewerEntry(
     },
   );
   const startLive = useCallback(() => setRequested(storedKey), [storedKey]);
+  const showPublished = useCallback(
+    (publication: Publication) => {
+      if (!sandboxEntry) return;
+      setRequested(undefined);
+      setEntry({
+        kind: "publication",
+        publication,
+        reference: sandboxEntry.reference,
+      });
+    },
+    [sandboxEntry, setEntry],
+  );
   usePublishedWhileStarting(
     projectId,
-    first.kind === "view-sandbox" ? view.stage : undefined,
-    first.kind === "view-sandbox" ? first.commit : null,
-    reloadEntry,
+    sandboxEntry ? view.stage : undefined,
+    {
+      pinned: sandboxEntry?.commit ?? null,
+      observedHead: view.headSha ?? sandboxEntry?.observedHead,
+    },
+    showPublished,
   );
   const invalidate = useInvalidateResources();
   const latest = useRef({ address, key, pullRequests });
