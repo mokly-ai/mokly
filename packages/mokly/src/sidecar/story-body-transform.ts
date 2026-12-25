@@ -1,39 +1,18 @@
-import { parse } from "@babel/parser";
 import traverseModule from "@babel/traverse";
 import type { Program } from "@babel/types";
 
-import type { ModulePaths } from "./module-paths.js";
-import { StoryBodyEdits } from "./story-body-edits.js";
+import {
+  parseModule,
+  registeredEdits,
+  uniqueName,
+  type ModuleForm,
+} from "./module-edits.js";
+import { StoryBodyEdits, type EditedModule } from "./story-body-edits.js";
 import { instrumentClass, instrumentFunction } from "./story-body-functions.js";
 import { componentValue, runtimeExpression } from "./story-body-values.js";
 import { passSpreadKeys } from "./story-spread-keys.js";
 
 const traverse = traverseModule.default;
-
-export function storyBodySource(file: string): boolean {
-  return /\.(?:[cm]?[jt]s|[jt]sx)$/u.test(file) && !/\.d\.[cm]?ts$/u.test(file);
-}
-
-export function transformEsbuildStoryBodies(
-  bytes: Uint8Array,
-  file: string,
-  loader: string,
-  paths: ModulePaths,
-): string | undefined {
-  if (
-    !paths.repositoryOwned(file) ||
-    !storyBodySource(file) ||
-    !["js", "jsx", "ts", "tsx"].includes(loader)
-  )
-    return;
-  return transformStoryBodies(
-    Buffer.from(bytes).toString("utf8"),
-    file,
-    "source",
-    loader.startsWith("ts"),
-    loader.endsWith("x"),
-  );
-}
 
 const componentName = (name: string) => /^[A-Z]/u.test(name);
 
@@ -79,37 +58,15 @@ function exportedComponents({ body }: Program): Set<string> {
 export function transformStoryBodies(
   source: string,
   file: string,
-  moduleForm: "esm" | "source",
-  typescript = /\.[cm]?tsx?$/u.test(file),
-  jsx = !/\.[cm]?ts$/u.test(file),
-): string | undefined {
-  let ast: ReturnType<typeof parse>;
-  try {
-    ast = parse(source, {
-      sourceType: "unambiguous",
-      tokens: true,
-      plugins: [
-        "decorators-legacy",
-        "deprecatedImportAssert",
-        ...(typescript ? (["typescript"] as const) : []),
-        ...(jsx ? (["jsx"] as const) : []),
-      ],
-    });
-  } catch {
-    // The selected compiler remains responsible for the module's syntax.
-    return;
-  }
+  form: ModuleForm,
+): EditedModule | undefined {
+  const ast = parseModule(source, form);
+  if (!ast) return;
   const { program } = ast;
   const names = exportedComponents(program);
   const include = (name: string) => componentName(name) || names.has(name);
-  const unique = (base: string) => {
-    let name = base;
-    while (source.includes(name)) name += "_";
-    return name;
-  };
-  const helper = unique("__moklyStory");
-  const locations = unique("__moklySites");
-  const defaultName = unique("__moklyDefault");
+  const helper = uniqueName(source, "__moklyStory");
+  const defaultName = uniqueName(source, "__moklyDefault");
   const edits = new StoryBodyEdits(source, ast.tokens ?? []);
   traverse(ast, {
     noScope: true,
@@ -161,7 +118,7 @@ export function transformStoryBodies(
     if (value.kind === "class") {
       instrumentClass(edits, value.node, helper);
     } else if (offset !== undefined) {
-      const captured = unique(`${helper}Binding${captures.length}`);
+      const captured = uniqueName(source, `${helper}Binding${captures.length}`);
       captures.push(captured);
       instrumentFunction(edits, value.node, `${captured}??${name}`, helper);
       save = `;${captured}=${name};`;
@@ -261,20 +218,10 @@ export function transformStoryBodies(
     }
   }
   if (!edits.changed) return;
-  const start = program.body[0]!.start!;
-  const commonjs = moduleForm === "source" && program.sourceType === "script";
-  const runtime = "react/jsx-dev-runtime";
-  const requireHelper = commonjs
-    ? `const ${helper}=require("${runtime}").moklyStory;`
-    : "";
   const captureBindings = captures.length ? `let ${captures.join(",")};` : "";
-  edits.insert(
-    start,
-    `;${requireHelper}${captureBindings}${helper}.sites(${JSON.stringify(file)},${locations}());${declarations.join("")}`,
-  );
-  const { code, sites } = edits.finish();
-  const importHelper = commonjs
-    ? ""
-    : `import {moklyStory as ${helper}} from "${runtime}";\n`;
-  return `${code}\n${importHelper}function ${locations}(){return ${JSON.stringify(sites)};}\n`;
+  return registeredEdits(source, edits, program, file, form, {
+    helper,
+    before: captureBindings,
+    after: declarations.join(""),
+  });
 }

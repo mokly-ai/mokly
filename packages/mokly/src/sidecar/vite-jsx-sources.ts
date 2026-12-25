@@ -13,6 +13,9 @@ export class ViteJsxSources {
     }
   >();
 
+  /** The repository modules whose current source `transformViteSource` edited. */
+  readonly edited = new Set<string>();
+
   has(id: string): boolean {
     return this.sources.has(id);
   }
@@ -24,12 +27,13 @@ export class ViteJsxSources {
     importer: string | undefined,
     file: string,
   ): string | undefined {
-    if (!compile.storyUses || source.startsWith("react/")) return;
+    if (source.startsWith("react/")) return;
     const mode = jsxRuntimeMode(source);
     const caller = importer && viteFile(importer);
     if (
       !mode ||
       !caller ||
+      !(compile.storyUses || this.edited.has(caller)) ||
       !paths.repositoryOwned(caller) ||
       paths.repositoryOwned(file)
     )
@@ -39,13 +43,16 @@ export class ViteJsxSources {
     return id;
   }
 
-  source({ params, paths }: ViteInputs, id: string): string | undefined {
+  source(
+    { params, paths, compile }: ViteInputs,
+    id: string,
+  ): string | undefined {
     const source = this.sources.get(id);
     if (!source) return;
     return jsxModuleSource(
       paths.sourceRoot,
       params.configurationDirectory,
-      true,
+      compile.storyUses ? "stories" : "repository",
       source.mode,
       source.original,
     );

@@ -16,7 +16,8 @@ import { plannedResult } from "./native-plan.js";
 import { importCallbackKey, nativeResolution } from "./native-resolution.js";
 import type { Resolution } from "./native-resolution.js";
 import type { ConsumerRequire } from "./paths.js";
-import { transformEsbuildStoryBodies } from "./story-body-transform.js";
+import { transformEsbuildSource } from "./source-transform.js";
+import type { Edit } from "./story-body-edits.js";
 import { styleAdaptersPlugin } from "./style-adapters-plugin.js";
 import { generatedNamespace, stylesheetLoader } from "./stylesheet-loader.js";
 import {
@@ -28,6 +29,8 @@ import {
 export interface BundleInputs {
   files: Map<string, Uint8Array>;
   cssModules: Set<string>;
+  /** The edits of each repository module that Mokly changed before the compile. */
+  edits: Map<string, readonly Edit[]>;
   virtualOrigins: Map<string, VirtualOrigin>;
 }
 
@@ -43,9 +46,10 @@ export function consumerPlugins(
   handledImports?: Set<string>,
 ): Plugin[] {
   const root = params.sourceRoot;
+  const storyUses = params.storiesFiles.length > 0;
   return [
     require.peerPlugin,
-    jsxSourcesPlugin(params, paths, inputs.virtualOrigins),
+    jsxSourcesPlugin(params, paths, inputs.virtualOrigins, inputs.edits),
     styleAdaptersPlugin(params, inputs.virtualOrigins),
     {
       name: "mokly-consumer",
@@ -104,10 +108,18 @@ export function consumerPlugins(
               contents: assetModule(paths.name(args.path), inputs.files),
               loader: "text",
             };
-          const code = params.storiesFiles.length
-            ? transformEsbuildStoryBodies(contents, args.path, loader, paths)
-            : undefined;
-          return { contents: code ?? contents, loader: loader as Loader };
+          const edited = transformEsbuildSource(
+            contents,
+            args.path,
+            loader,
+            paths,
+            storyUses,
+          );
+          if (edited) inputs.edits.set(args.path, edited.edits);
+          return {
+            contents: edited?.code ?? contents,
+            loader: loader as Loader,
+          };
         });
         // A repository-owned importer of `@mokly/mokly` (real path in the
         // repository, outside node_modules, dependency roots and this package)
@@ -144,17 +156,18 @@ export function consumerPlugins(
           return { path: runtimeKey + args.path, external: true };
         });
         build.onResolve({ filter: /^react\/jsx-dev-runtime$/ }, (args) => ({
-          path:
-            !params.storiesFiles.length || paths.repositoryOwned(args.importer)
-              ? "jsx"
-              : "dependency",
+          path: paths.repositoryOwned(args.importer) ? "jsx" : "dependency",
           namespace: "mokly-jsx",
         }));
         build.onLoad({ filter: /.*/, namespace: "mokly-jsx" }, (args) => ({
           contents: jsxModuleSource(
             root,
             params.configurationDirectory,
-            args.path === "jsx" && params.storiesFiles.length > 0,
+            args.path === "dependency"
+              ? "package"
+              : storyUses
+                ? "stories"
+                : "repository",
             "development",
           ),
           resolveDir: root,

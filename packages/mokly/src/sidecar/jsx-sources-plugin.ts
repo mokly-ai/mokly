@@ -11,12 +11,17 @@ import type { ModulePaths } from "./module-paths.js";
 const namespace = "mokly-jsx-source";
 const original = "mokly:jsx-source";
 
-/** Route repository JSX through the selected installed runtime and style adapter. */
+/**
+ * Route the JSX of a repository module through the selected installed runtime and style
+ * adapter, when the module can record story uses or is in `edited`.
+ */
 export function jsxSourcesPlugin(
   params: BundleParams,
   paths: ModulePaths,
   origins: Map<string, VirtualOrigin>,
+  edited: ReadonlyMap<string, unknown>,
 ): Plugin {
+  const storyUses = params.storiesFiles.length > 0;
   const wrappers = new Map<
     string,
     {
@@ -27,7 +32,6 @@ export function jsxSourcesPlugin(
   return {
     name: namespace,
     setup(build) {
-      if (!params.storiesFiles.length) return;
       build.onResolve(
         { filter: /^mokly:jsx-source$/, namespace },
         (args) => wrappers.get(args.importer)?.resolved,
@@ -37,6 +41,7 @@ export function jsxSourcesPlugin(
           args.pluginData !== undefined ||
           args.namespace !== "file" ||
           args.path.startsWith("react/") ||
+          !(storyUses || edited.has(args.importer)) ||
           !paths.repositoryOwned(args.importer)
         )
           return;
@@ -64,7 +69,7 @@ export function jsxSourcesPlugin(
         contents: jsxModuleSource(
           params.sourceRoot,
           params.configurationDirectory,
-          true,
+          storyUses ? "stories" : "repository",
           wrappers.get(args.path)!.mode,
           original,
         ),

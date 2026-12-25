@@ -4,6 +4,9 @@ import { spreadKeyMark } from "./story-spread-keys.js";
 
 type JsxMode = "development" | "production";
 
+/** Whose JSX a shim takes: a package's, or a repository module's with or without story uses. */
+export type JsxCaller = "package" | "repository" | "stories";
+
 export function jsxRuntimeMode(specifier: string): JsxMode | undefined {
   if (specifier.endsWith("/jsx-dev-runtime")) return "development";
   if (specifier.endsWith("/jsx-runtime")) return "production";
@@ -12,11 +15,17 @@ export function jsxRuntimeMode(specifier: string): JsxMode | undefined {
 export function jsxModuleSource(
   root: string,
   configurationDirectory: string,
-  recordStoryUses: boolean,
+  caller: JsxCaller,
   mode: JsxMode,
   original?: string,
 ): string {
   const runtime = JSON.stringify(original ?? "react/jsx-runtime");
+  const recordStoryUses = caller === "stories";
+  // Repository modules can hold edits, which move the compiled columns.
+  const edited = caller !== "package";
+  const authored = edited
+    ? "moklyStory.source(located(site))"
+    : "located(site)";
   // Without story uses and a wrapped jsxDEV, only Mokly components read the call site.
   const componentSitesOnly =
     mode === "development" && !recordStoryUses && !original;
@@ -32,9 +41,8 @@ export function jsxModuleSource(
         ? `export function jsxDEV(type, props, key, staticChildren, source) {
           return record(staticChildren ? factory.jsxs : factory.jsx, type, props, key, source);
         }`
-        : `export function jsxDEV(type, props, key, staticChildren, source, self) {
-          let site = located(source);
-          ${recordStoryUses ? "site = moklyStory.source(site);" : ""}
+        : `export function jsxDEV(type, props, key, staticChildren, site, self) {
+          site = ${authored};
           const create = ${
             original
               ? "(type, props, key) => factory.jsxDEV(type, props, key, staticChildren, site, self)"
@@ -44,13 +52,13 @@ export function jsxModuleSource(
         }`;
   return `import * as factory from ${runtime};
         import { resolve } from "node:path";
-        ${recordStoryUses ? 'import runtime from "mokly:runtime";\n        export const moklyStory = runtime.storyUses;' : ""}
+        ${edited ? 'import runtime from "mokly:runtime";\n        export const moklyStory = runtime.storyUses;' : ""}
         ${original || mode === "production" ? `export * from ${runtime}; export default factory.default;` : ""}
         export const Fragment = factory.Fragment;
         const locate = source => ({...source, fileName: resolve(${JSON.stringify(path.resolve(root, configurationDirectory))}, source.fileName)});
         const located = source => source && typeof source.fileName === "string" ? locate(source) : undefined;
         ${
-          recordStoryUses
+          edited
             ? `// React's createElement fills these defaults, and its JSX factories do not.
         function createdProps(type, props) {
           delete props[${spreadKeyMark}];
@@ -60,20 +68,18 @@ export function jsxModuleSource(
             : ""
         }
         function record(create, type, props, key, site) {
-          ${recordStoryUses ? "let created = false;" : ""}
           if (props && Object.hasOwn(props, "key")) {
             const { key: spread, ...supplied } = props;
             props = supplied;
             if (spread !== undefined) key = spread;
             ${
-              recordStoryUses
-                ? `created = Object.hasOwn(props, ${spreadKeyMark});
-            if (created) createdProps(type, props);`
+              edited
+                ? `if (Object.hasOwn(props, ${spreadKeyMark})) createdProps(type, props);`
                 : ""
             }
           }
-          if (type && type[Symbol.for("mokly.component")]${recordStoryUses ? " && !created" : ""}) {
-            ${componentSitesOnly ? "site = located(site);" : ""}
+          if (type && type[Symbol.for("mokly.component")]) {
+            ${componentSitesOnly ? `site = ${authored};` : ""}
             return create(type, {...props, __moklyKey: key,
               ...(site ? {__moklySource: site} : {})}, key);
           }

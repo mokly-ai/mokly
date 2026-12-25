@@ -1098,8 +1098,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   split. Both send a JSX runtime import of a repository module through
   `ViteJsxSources`. In the module runner, the fetch of `vite-fetch.ts` calls
   `resolveViteLibrary` and then `resolveViteJsxSource`, which gives the JSX
-  shim of such an import. The `transform` hook of `moklyVitePlugin` runs the
-  story body transform, and its `load` hook serves the JSX shims.
+  shim of such an import. The `transform` hook of `moklyVitePlugin` runs
+  `transformViteSource`, and its `load` hook serves the JSX shims.
   [`vite-resolve-dispatch.ts`](./vite-resolve-dispatch.ts) runs that lookup
   with the active hook's `this.resolve` and its request options, or with
   Vite's own skip history when no hook is active. It also serves the virtual modules and
@@ -1372,16 +1372,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   imports to Mokly's own virtual modules, the JSX shims included.
 - [`src/sidecar/jsx-module-source.ts`](./jsx-module-source.ts) holds
   `jsxModuleSource`, which generates the JSX shim that both compilers share.
-  Its development entry resolves the invocation location of an element from
-  the configuration directory. Without story uses and without a wrapped
+  Its `caller` argument tells whether the shim takes the JSX of installed
+  packages, or of repository modules with or without story uses. Its
+  development entry resolves the invocation location of an element from the
+  configuration directory. For a repository module, it then maps the compiled
+  column to the authored column with `moklyStory.source`. Without story uses and without a wrapped
   runtime, only a `defineComponent` wrapper reads the location, so the shim
   resolves it for those elements alone. The shim moves a `key` that a spread supplies
   into the key argument, and it gives the location and the `key` to a
   `defineComponent` wrapper. For props that `passSpreadKeys` marked, it removes
-  the mark and fills the `defaultProps` of the type, as `createElement` does,
-  and it gives a wrapper no `key` and no location. When the generation records
-  story uses, it maps the compiled column of each location to the authored
-  column, and it passes each element to `moklyStory.element`. It creates each element with React's
+  the mark and fills the `defaultProps` of the type, as `createElement` does.
+  When the generation records story uses, it passes each other element to
+  `moklyStory.element`. It creates each element with React's
   factory, or with the factory of the installed JSX runtime that it wraps.
   `jsxRuntimeMode` tells a `jsx-dev-runtime` import from a `jsx-runtime`
   import.
@@ -1499,13 +1501,24 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 These modules record each JSX use of a story component as an instance of its
 stories entry, under the
 [story component use rules](../../../../docs/protocol/mokly-story-component-uses.md).
-Both compile paths apply the story body transform, and send the imports of
-installed JSX runtimes other than React's through the JSX shims, only when
-the catalogue has stories files.
+Both compile paths apply the story body transform only when the catalogue has
+stories files. Without them, `transformSpreadKeys` edits only the modules that
+hold a `key` after a spread. The imports of installed JSX runtimes other than
+React's go through the JSX shims with stories files, and in each edited module.
 
+- [`src/sidecar/source-transform.ts`](./source-transform.ts) selects the
+  transform of a repository module: `transformStoryBodies` with stories files,
+  and `transformSpreadKeys` without them. `transformEsbuildSource` runs in the
+  load callback of `consumerPlugins`, and `transformViteSource` in the
+  `transform` hook of `moklyVitePlugin`.
+- [`src/sidecar/module-edits.ts`](./module-edits.ts) holds what both
+  transforms share: `parseModule`, which parses a module with `@babel/parser`,
+  and `registeredEdits`, which adds the statement that gives the runtime the
+  authored JSX columns. Its `ModuleForm` tells whether a CommonJS script loads
+  the runtime with `require`.
 - [`src/sidecar/story-body-transform.ts`](./story-body-transform.ts) holds
   `transformStoryBodies`, the story body transform. It parses one
-  repository-owned JavaScript or TypeScript module with `@babel/parser`. It
+  repository-owned JavaScript or TypeScript module. It
   marks each component that the module defines at its top level, under a name
   or as its default export, as one that Mokly compiles, each class included.
   It reads a top-level binding whose name starts with an uppercase letter, or
@@ -1529,12 +1542,7 @@ the catalogue has stories files.
   edits text in place and adds no line. It puts its own statement at the first
   statement of the module, so leading comments, such as a `@jsxImportSource`
   pragma, stay first. It gives the runtime the authored column of each JSX
-  tag, and it passes each opening tag to `passSpreadKeys`. Its required module
-  form argument tells whether a CommonJS script loads the runtime with
-  `require`. `transformEsbuildStoryBodies` applies it with
-  the source form in the load callback of `consumerPlugins`, and the
-  `transform` hook of `moklyVitePlugin` applies it with the ES module form
-  under Vite. `storyBodySource` gives the file names that the transform reads.
+  tag, and it passes each opening tag to `passSpreadKeys`.
 - [`src/sidecar/story-body-values.ts`](./story-body-values.ts) holds
   `componentValue`, which classifies one top-level value for the transform
   after `runtimeExpression` removes the TypeScript-only syntax around it:
@@ -1553,9 +1561,16 @@ the catalogue has stories files.
   `createElement`, which reaches no JSX shim. So this function turns each
   `key` of such an element into a spread at the same place, with a symbol that
   marks it. The element then reaches the shim, and the later value still wins.
+- [`src/sidecar/spread-key-transform.ts`](./spread-key-transform.ts) holds
+  `transformSpreadKeys`, which applies `passSpreadKeys` in a catalogue without
+  stories files. A text check for a spread and a later `key` skips the parse of
+  the other modules.
 - [`src/sidecar/story-body-edits.ts`](./story-body-edits.ts) holds
-  `StoryBodyEdits`, which applies the insertions of the transform. It also
-  maps the compiled column of each JSX tag to its authored column.
+  `StoryBodyEdits`, which applies the edits of a transform. It also maps the
+  compiled column of each JSX tag to its authored column. `authoredColumn` maps
+  any compiled column, so that `bundleDetail` of
+  [`src/sidecar/bundle-errors.ts`](./bundle-errors.ts) gives an esbuild error
+  its authored position.
 - [`src/sidecar/story-use.ts`](./story-use.ts) holds `StoryUses`, the story
   use runtime. Evaluation makes one for each graph. The JSX shims and the
   transformed modules call it as `moklyStory`. `element` takes each element
@@ -1671,14 +1686,16 @@ the catalogue has stories files.
   `jsxSourcesPlugin`, which `consumerPlugins` adds on the esbuild path. It
   sends each `{source}/jsx-runtime` or `{source}/jsx-dev-runtime` import of a
   repository module, other than React's, to a JSX shim from `jsxModuleSource`
-  when that import resolves outside the repository. The shim imports the real
+  when that import resolves outside the repository. Without stories files, it
+  does so only for the modules that a transform edited. The shim imports the real
   factory through the original resolution, which can be the style adapter of
   `@emotion/react`.
 - [`src/sidecar/vite-jsx-sources.ts`](./vite-jsx-sources.ts) holds
   `ViteJsxSources`, which keeps the Vite JSX shims of the kept setup. Its
   `wrap` gives the same kind of import a virtual id under Vite, and its
   `source` gives the shim code of that id, with the original module as its
-  factory. The `load` hook of `moklyVitePlugin` serves that code.
+  factory. Its `edited` set names the modules that get such a shim without
+  stories files. The `load` hook of `moklyVitePlugin` serves that code.
 - [`src/sidecar/story-use-props.ts`](./story-use-props.ts) holds
   `storyUseDataProps`, which gives the
   [recorded props](../../../../docs/protocol/mokly-story-component-recorded-props.md)
