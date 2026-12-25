@@ -16,6 +16,7 @@ import { viewerPage } from "../../navigation/viewer-path";
 import type { Person } from "../../presence/people";
 import {
   noPlace,
+  opensInPlace,
   placeLabel,
   readerPlace,
   sameScreens,
@@ -124,7 +125,9 @@ function useReaderPlace(input: ViewerPresenceInput): ReaderPlace | undefined {
 
 /**
  * Open the person's reference at their commit, with their screen, viewport
- * and scheme. The reader's view, search and tags stay on the same screens.
+ * and scheme. A page whose stage shows the same screens on the same
+ * reference opens them in place and keeps its address. The reader's view,
+ * search and tags stay on the same screens.
  */
 function placeOpener(
   input: ViewerPresenceInput,
@@ -146,9 +149,10 @@ function placeOpener(
     const here = viewerPage(pathname, search);
     const named = new URLSearchParams(here.query);
     const inPlace =
-      here.path === path &&
-      named.get("branch") === new URLSearchParams(query).get("branch") &&
-      named.get("commit") === location.commit;
+      opensInPlace(page, location) ||
+      (here.path === path &&
+        named.get("branch") === new URLSearchParams(query).get("branch") &&
+        named.get("commit") === location.commit);
     const reader = shownPlace(page);
     const same = reader && sameScreens(reader, location);
     const selection: ViewerSelection = {

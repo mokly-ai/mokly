@@ -190,6 +190,18 @@ export function samePlace(left: PresenceLocation, right: PresenceLocation) {
   );
 }
 
+/**
+ * Whether a page opens a place without a change of its address: its stage
+ * shows the same screens on the same branch or pull request.
+ */
+export function opensInPlace(
+  page: ReaderPlace | undefined,
+  place: PresenceLocation,
+): boolean {
+  const here = shownPlace(page);
+  return !!here && sameScreens(here, place) && sameReference(here, place);
+}
+
 /** Whether two reports of a page show or open the same place. */
 export function samePage(
   left: ReaderPlace | undefined,

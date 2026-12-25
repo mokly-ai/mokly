@@ -50,17 +50,19 @@ the viewer shows no people to them.
   person new to the list, arrive at the end.
 - A person's place is the place of the tab that the client heard last of
   their place, view or pointer on the stage, else of their last tab in the
-  list. Go to opens that place once. As the stage first shows a section
-  there, Go to gives it the reader's last view, which the stage takes only
-  where it shows that view's frame, and Follow sets the person's views
-  without that condition. Follow opens the place and each later place, and
-  sets the person's view each time it changes and once the stage shows a
-  section of the place. Follow stops on the reader's own view move or
-  navigation, on Stop, and when the reader leaves the project's pages. It
-  pauses while the socket is down or the list holds no tab of the person,
-  and it stops after 30 seconds of an open socket without one. While it
-  pauses, the bar keeps whom the reader follows, by the name that Follow
-  kept, with Stop.
+  list. Go to opens that place once, in place when the stage shows the same
+  screens on the same reference, as
+  [Go to and Follow](../../docs/protocol/cloud/live-presence.md#go-to-and-follow)
+  says. As the stage first shows a section there, Go to gives it the
+  reader's last view, which the stage takes only where it shows that view's
+  frame, and Follow sets the person's views without that condition. Follow
+  opens the place and each later place, and sets the person's view each time
+  it changes and once the stage shows a section of the place. Follow stops on
+  the reader's own view move or navigation, on Stop, and when the reader
+  leaves the project's pages. It pauses while the socket is down or the list
+  holds no tab of the person, and it stops after 30 seconds of an open socket
+  without one. While it pauses, the bar keeps whom the reader follows, by the
+  name that Follow kept, with Stop.
 - The people's menus, Account and More are the bar's menus, and one of them
   is open at most: opening one closes the one that is open. A menu's first
   row takes focus as it opens and as a row shows another menu in its place.
@@ -138,8 +140,8 @@ view that it sets, with whether it asked for the view's frame.
 `document-double.ts` in place of the document's registry. It checks that a
 page without a viewer keeps the reader present, that a reader without member
 access takes no part, and that leaving the pages ends Follow.
-`scope-open.test.ts` checks, on the viewer page, that Follow keeps going
-while a view sandbox starts. `src/_tests_/data/live-presence.test.ts`
+`scope-open.test.ts` checks, on the viewer page, that Go to opens the same
+screens in place and that Follow keeps going while a view sandbox starts. `src/_tests_/data/live-presence.test.ts`
 checks the live client's part, `src/_tests_/api/live-messages.test.ts` the
 parser, and `src/_tests_/viewer/presence-bar.test.ts` the bar's people as
 Node draws them. `src/_tests_/viewer/bar-menus.ts` draws the people and the

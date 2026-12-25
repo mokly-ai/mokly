@@ -73,6 +73,36 @@ async function onBranch(t: { after: (done: () => void) => void }) {
   };
 }
 
+test("Go to opens a place in place, with no commit in the address, when the stage shows the same screens on the same reference", async (t) => {
+  const { go, open, held, presence } = await onBranch(t);
+  act(() =>
+    held.socket.open(
+      tab("maya-1", "maya", { location: place("specs/pricing", commit) }),
+    ),
+  );
+  act(() => presence.goTo("maya"));
+  assert.equal(open.mock.callCount(), 0);
+  assert.deepEqual(
+    go.mock.calls.map((call) => call.arguments),
+    [
+      [
+        {
+          selection: {
+            view: "all",
+            screen: "specs/pricing",
+            viewport: "both",
+            scheme: "light",
+            search: "",
+            tags: [],
+          },
+          panel: undefined,
+        },
+        false,
+      ],
+    ],
+  );
+});
+
 test("Follow keeps going while the view sandbox of the commit that it opened starts, and the page sends no place until the live screens show", async (t) => {
   const { go, open, held, presence, show } = await onBranch(t);
   const target = place("specs/pricing", otherCommit);
