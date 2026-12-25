@@ -29,14 +29,19 @@ fn a_base_read_of_a_repository_file_keeps_the_path_and_the_root_of_the_read() {
         SourceTreeMock::project
             .each_call(matching!(_))
             .answers(&|_, path| {
-                let identity = match path.to_str().unwrap() {
-                    "/head/node_modules/ui/unidentified.txt" => {
-                        "/head/packages/ui/unidentified.txt"
-                    }
-                    same => same,
-                };
+                let linked = [
+                    (
+                        "/head/node_modules/ui/unidentified.txt",
+                        "/head/packages/ui/unidentified.txt",
+                    ),
+                    (
+                        "/head/node_modules/far/unidentified.txt",
+                        "/outside/unidentified.txt",
+                    ),
+                ];
+                let target = linked.iter().find(|(link, _)| path == Path::new(link));
                 Ok(Some(Node {
-                    identity: identity.into(),
+                    identity: target.map_or(path, |(_, file)| Path::new(file)).into(),
                     lexical_kind: FileKind::File,
                     kind: FileKind::File,
                 }))
@@ -53,6 +58,14 @@ fn a_base_read_of_a_repository_file_keeps_the_path_and_the_root_of_the_read() {
             canonical: Some(canonical.into()),
         }),
     };
+    let unverified = |path: &str| Read::WholeFile {
+        path: path.into(),
+        digest: "observed".into(),
+        identity: Some(postcss_evidence::FileIdentity {
+            object: "object".into(),
+            canonical: None,
+        }),
+    };
     let evidence = Evidence {
         reads: vec![
             read(
@@ -66,6 +79,9 @@ fn a_base_read_of_a_repository_file_keeps_the_path_and_the_root_of_the_read() {
             read("/install/node_modules/ui/unidentified.txt", None),
             read("/head/packages/ui/unidentified.txt", None),
             read("/install/node_modules/plain/data.txt", None),
+            read("/install/node_modules/far/unidentified.txt", None),
+            read("/head/packages/ui/opaque.txt", Some("/outside/opaque.txt")),
+            unverified("/head/packages/ui/other.txt"),
             read("/outside/link.txt", Some("/head/packages/ui/outside.txt")),
             read("/outside/opaque.txt", Some("/outside/opaque.txt")),
             read("/outside/unidentified.txt", None),

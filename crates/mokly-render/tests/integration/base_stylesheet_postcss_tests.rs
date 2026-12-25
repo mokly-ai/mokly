@@ -43,7 +43,7 @@ fn a_base_read_through_a_workspace_link_is_reused_until_its_file_changes() {
             ("packages/ui/data.txt", "first"),
         ],
         &|head| {
-            let link = head.root().join("vendor/node_modules/@acme/ui");
+            let link = head.repository().join("vendor/node_modules/@acme/ui");
             fs::create_dir_all(link.parent().unwrap()).unwrap();
             link_directory(&head.repository().join("packages/ui"), &link);
             head.write(

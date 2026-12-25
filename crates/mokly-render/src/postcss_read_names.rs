@@ -29,25 +29,28 @@ pub(crate) fn linked_source(
     baseline: &ReadBaseline,
 ) -> Option<String> {
     let roots = &side.repository_roots;
-    let canonical = baseline
-        .identity()
-        .and_then(|read| read.canonical.as_deref());
-    if let Some(file) = canonical {
-        return match logical(&file.to_string_lossy(), side) {
-            Some(_) => None,
-            None => source_paths::linked_name(roots, path)
-                .or_else(|| source_paths::linked_name(roots, file)),
-        };
+    if let Some(read) = baseline.identity() {
+        // Without a verified resolved name, the path can name another file than the read opened.
+        let file = read.canonical.as_deref()?;
+        if logical(&file.to_string_lossy(), side).is_some() {
+            return None;
+        }
+        let resolved = source_paths::linked_name(roots, file)?;
+        return source_paths::linked_name(roots, path).or(Some(resolved));
     }
     if path.starts_with(&side.source_root) {
         return None;
     }
-    let installed = side.logical_dependency(path).map(|name| root.join(name));
-    let own = installed.is_some_and(|name| match tree.project(&name) {
-        Ok(Some(node)) => node.identity == name,
-        _ => true,
-    });
-    (!own).then(|| source_paths::linked_name(roots, path))?
+    if let Some(name) = side.logical_dependency(path).map(|name| root.join(name))
+        && let Ok(Some(node)) = tree.project(&name)
+    {
+        let file = &node.identity;
+        let repository = file.starts_with(root) || source_paths::linked_name(roots, file).is_some();
+        if *file == name || !repository {
+            return None;
+        }
+    }
+    source_paths::linked_name(roots, path)
 }
 
 pub(crate) fn mapped_read(
