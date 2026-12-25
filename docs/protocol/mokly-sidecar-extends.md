@@ -37,7 +37,8 @@ evidence for the wrong base file.
 The sidecar cannot read a chain that has one of these:
 
 - an `extends` value that is not a string, or a written form that the list does
-  not cover, such as an invalid package name;
+  not cover: an invalid package name, or an absolute path with an empty, `.`,
+  or `..` segment;
 - a package name while a Yarn PnP file exists in a folder above the
   configuration that names it, or above the configuration directory;
 - a package map that it cannot walk, a base file that it cannot parse, or a
@@ -63,6 +64,16 @@ the chain of the configuration directory before the compile. A change of one
 entry, such as a package upgrade that moves a link, ends the reuse. These
 entries move no render input key and are not watch inputs, so the change takes
 effect at the next bundle.
+
+The sidecar reads each other chain after esbuild can have read it. Such a
+compilation carries no marker when a listed file, a folder or link on its path,
+or the nearest present folder of an absent file changed after the compile
+started or directly before it.
+Decision: this age rule covers only the files of an `extends` chain, so it can
+cost the marker only of a compilation that runs while such a file changes. A
+rule that withholds the marker of each chain that the sidecar reads late was
+rejected, because it removes the edit reuse of a monorepo whose packages extend
+a shared configuration.
 
 With several possible chains, the
 [mapped folder checks](./mokly-sidecar-recipes.md#reuse-and-identity) apply to

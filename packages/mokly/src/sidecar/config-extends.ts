@@ -48,7 +48,7 @@ export function* extendsCandidates(
     const fields = (json?.values("tsconfig") ?? [])
       .filter((field) => typeof field === "string" && field !== "")
       .map((field) => located(pkg, String(field)));
-    const written = path.join(root, extension);
+    const written = located(root, extension);
     for (const base of [written, ...fields]) {
       const certain = fields.length
         ? fields.length === 1 && base === fields[0]
@@ -64,14 +64,21 @@ function namesPath(extension: string): boolean {
   return path.isAbsolute(extension) || /^\.\.?(?:\/|$)/.test(extension);
 }
 
-/** Node and esbuild read a Windows path without a drive, and a last slash, in different ways. */
+/**
+ * The file name that esbuild forms for a written value. It cleans a relative
+ * value as text, as Node does. It uses an absolute value as written, so the
+ * filesystem reads each segment. Node can give another name for an absolute
+ * value with an empty, `.`, or `..` segment, or without a Windows drive.
+ */
 function located(directory: string, value: string): string {
+  if (!path.isAbsolute(value)) return path.resolve(directory, value);
+  const [root, ...segments] = value.split(path.sep === "\\" ? /[\\/]/ : "/");
   if (
-    path.isAbsolute(value) &&
-    (/[\\/]$/.test(value) || (path.sep === "\\" && /^[\\/]/.test(value)))
+    (path.sep === "\\" && !root) ||
+    segments.some((segment) => /^\.{0,2}$/.test(segment))
   )
     throw new Error("unsupported configuration extends");
-  return path.resolve(directory, value);
+  return path.resolve(value);
 }
 
 /** Find the present base files of `extends` values, and record what can change them. */

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
@@ -10,35 +9,18 @@ import { reuse } from "../packages/mokly/src/sidecar/compiled.js";
 import { evaluate } from "../packages/mokly/src/sidecar/evaluate.js";
 
 import {
-  link,
+  assertReuseEnds,
+  config,
+  extending,
+  manifest,
+  mapping,
+} from "./helpers/extends_project.js";
+import type { ExtendsCase } from "./helpers/extends_project.js";
+import {
   nativeParams,
   nativeRoot,
   write,
 } from "./helpers/native_resolution.js";
-
-type Files = Record<string, string>;
-
-interface ExtendsCase {
-  name: string;
-  /** The files of the project. `$ROOT` is the real root of the fixture. */
-  files: Files;
-  /** The files that appear or change after the first compile. */
-  change: Files;
-  /** The link of the installed `fixture-config`, before and after the change. */
-  store?: [string, string];
-}
-
-const config = "node_modules/fixture-config/";
-const extending = (extension: string | string[]) =>
-  JSON.stringify({ extends: extension });
-const mapping = (...targets: string[]) =>
-  JSON.stringify({
-    compilerOptions: {
-      paths: { fixture: targets.map((name) => `\${configDir}/src/${name}.js`) },
-    },
-  });
-const manifest = (fields: object) =>
-  JSON.stringify({ name: "fixture-config", ...fields });
 
 const cases: ExtendsCase[] = [
   {
@@ -164,60 +146,9 @@ const cases: ExtendsCase[] = [
   },
 ];
 
-for (const { name, files, change, store } of cases)
-  test(`package extends reuse ends when ${name}`, async (context) => {
-    for (const capture of ["full", "serveEdit"] as const) {
-      const root = await nativeRoot(context);
-      const save = async (entries: Files) => {
-        for (const [file, text] of Object.entries(entries))
-          await write(
-            path.join(root, file),
-            text.replaceAll("$ROOT", root.replaceAll("\\", "/")),
-          );
-      };
-      const installed = path.join(root, "node_modules/fixture-config");
-      await save({
-        "package.json": "{}",
-        "entry.mjs": "export {value} from 'fixture';",
-        "src/old.js": "export const value='old';",
-        "src/new.js": "export const value='new';",
-        ...files,
-      });
-      if (store) await link(path.join(root, store[0]), installed);
-      const params = nativeParams(root);
-      const compile = () =>
-        bundle(params, build, undefined, undefined, capture);
-      const value = ({ generation }: Awaited<ReturnType<typeof compile>>) =>
-        evaluate(generation).entries["entry.mjs"]!.value;
-
-      const first = await compile();
-      assert.equal(value(first), "old", capture);
-      const { complete, uncaptured } = first.result.compiled.reuseEvidence;
-      assert.deepEqual(
-        { complete, uncaptured },
-        capture === "full"
-          ? { complete: true, uncaptured: undefined }
-          : { complete: false, uncaptured: "serveEdit" },
-      );
-      assert.equal(
-        (await reuse([first.generation], params, capture))?.runtimeKey,
-        first.generation.runtimeKey,
-        `${capture} reuse without a change`,
-      );
-
-      if (store) {
-        await fs.rm(installed, { recursive: true });
-        await link(path.join(root, store[1]), installed);
-      }
-      await save(change);
-      assert.equal(value(await compile()), "new", capture);
-      assert.equal(
-        (await reuse([first.generation], params, capture))?.runtimeKey,
-        undefined,
-        `${capture} reuse after the change`,
-      );
-    }
-  });
+for (const fixture of cases)
+  test(`package extends reuse ends when ${fixture.name}`, (context) =>
+    assertReuseEnds(context, fixture));
 
 test("two possible package bases keep captured reuse and drop the edit marker", async (context) => {
   const root = await nativeRoot(context);

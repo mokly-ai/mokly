@@ -25,6 +25,7 @@ export class ServeEditImports {
   constructor(
     private readonly params: BundleParams,
     paths: ModulePaths,
+    started: bigint,
   ) {
     const aliases = Object.entries(paths.settings.aliases).sort(
       ([a], [b]) => b.length - a.length,
@@ -34,8 +35,7 @@ export class ServeEditImports {
       params.configurationDirectory,
     );
     // The base files are read before the compile, so a later edit ends the reuse.
-    this.configs = new ServeEditConfigs(paths);
-    this.configs.scope(directory);
+    this.configs = new ServeEditConfigs(paths, directory, started);
     this.plugin = {
       name: "mokly-serve-edit-imports",
       setup: (build) => {

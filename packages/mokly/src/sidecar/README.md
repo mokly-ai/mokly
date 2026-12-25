@@ -514,7 +514,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   scope lists each possible mapping, and `accept` stages the lookups of every
   one. A chain that Mokly cannot read gives no scope, and such an import adds
   nothing, also for a local `paths` map. Its `marked` adds the base files of
-  the chains to the private evidence. A configured selection without a
+  the chains to the private evidence. The constructor reads the chain of the
+  configuration directory before the compile. For a base file that a later
+  read adds, `marked` asks `MetadataProof` whether the file, or the nearest
+  present folder of an absent one, is older than the compile. A configured selection without a
   physical file, a selection outside the dependencies that no candidate
   proves or contains, or staged paths above the 8 MiB `EVIDENCE_LIMIT` make
   `accept` return false.
@@ -590,9 +593,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ConfigChain` merges the chain, once for each possible base file, and
   `ExtendsBases` in [`src/sidecar/config-extends.ts`](./config-extends.ts)
   finds and records those files. Its `extendsCandidates` lists what esbuild
-  can select for an `extends` value and needs only a manifest reader. It
-  resolves each value from the canonical folder of
-  the configuration that declares it. That folder is also the base for
+  can select for an `extends` value and needs only a manifest reader. Its
+  `located` forms each name as esbuild does, and it throws for a form that
+  Node can read in another way. Each value resolves from the canonical folder
+  of the configuration that declares it. That folder is also the base for
   `baseUrl` and for `paths` targets without a `baseUrl`. `ConfigInputs`
   expands a
   `${configDir}` prefix from the folder of the top-level configuration, as
