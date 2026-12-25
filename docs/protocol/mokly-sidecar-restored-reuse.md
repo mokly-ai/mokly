@@ -21,11 +21,11 @@ and the decode. A short result without the size check was rejected, because a
 restore alone does not prove that the full result fits.
 
 The core reads a short result as the full result with the exact `compiled` value
-and module graph of that restored generation, its own `readStates`, and no
-`plan`. Its `unmappedDependencyDirectories` are those of that `compiled` value,
-or an empty list when it has none. The core recomputes no member from current
-files. Every rule that reads a full result treats a short result in the same
-way, such as the stored plan of a
+and module graph of that restored generation, its own `readStates`, `reused` as
+`true`, and no `plan`. Its `unmappedDependencyDirectories` are those of that
+`compiled` value, or an empty list when it has none. The core recomputes no
+member from current files. Every rule that reads a full result treats a short
+result in the same way, such as the stored plan of a
 [warm start](./mokly-sidecar-plans.md#warm-start). So a short result changes no
 output, warning, diagnostic, or error.
 

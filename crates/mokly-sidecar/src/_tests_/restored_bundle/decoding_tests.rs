@@ -19,7 +19,7 @@ fn full_replies_keep_null_defaults_and_ignore_unknown_fields() {
         2,
         json!({
             "generation": "full", "compiled": source.compiled, "modules": source.modules,
-            "plan": null, "unmappedDependencyDirectories": null,
+            "reused": false, "plan": null, "unmappedDependencyDirectories": null,
             "restoredGeneration": {"unknownBeforeThisChange": true}, "extra": [1, false, null],
         }),
     )]);
@@ -37,7 +37,7 @@ fn full_replies_keep_null_defaults_and_ignore_unknown_fields() {
     assert_eq!(result.unmapped_dependency_directories, None);
     assert_eq!(result.epoch, 0);
     assert_eq!(result.cache, None);
-    assert_eq!(result.compile_count, 0);
+    assert!(!result.reused);
     script.finished(1);
 }
 
@@ -50,7 +50,7 @@ fn duplicate_full_fields_keep_the_last_payload_value() {
     let mut script = Script::new(vec![Ok(Frame::Response(Response::Success {
         id: 2,
         result: RawValue::from_string(format!(
-            r#"{{"generation":"first","generation":"last","compiled":{compiled},"modules":{modules},"plan":{{"paths":[],"imports":[]}},"plan":null,"unmappedDependencyDirectories":["old"],"unmappedDependencyDirectories":null}}"#
+            r#"{{"generation":"first","generation":"last","compiled":{compiled},"modules":{modules},"reused":true,"reused":false,"plan":{{"paths":[],"imports":[]}},"plan":null,"unmappedDependencyDirectories":["old"],"unmappedDependencyDirectories":null}}"#
         )).unwrap(),
     }))]);
     let result = accepted(script.client.request(&bundle(2)));
@@ -71,12 +71,12 @@ fn full_reply_sequences_keep_the_derived_bundle_shape() {
             null,
             source.compiled,
             "sequence",
-            source.modules
+            source.modules,
+            false
         ]))
         .unwrap(),
     };
-    let expected =
-        json!({"generation": "sequence", "compiled": source.compiled, "modules": source.modules});
+    let expected = json!({"generation": "sequence", "compiled": source.compiled, "modules": source.modules, "reused": false});
     let old = response
         .clone()
         .decode_result(&bundle(2), &Origins::default())
@@ -97,7 +97,7 @@ fn a_fresh_reply_carries_the_state_of_each_read_file() {
         2,
         json!({
             "generation": "full", "compiled": source.compiled, "modules": source.modules,
-            "readStates": {"entry.ts": "1:2:3:4"},
+            "reused": false, "readStates": {"entry.ts": "1:2:3:4"},
         }),
     )]);
     let result = accepted(script.client.request(&bundle(2)));

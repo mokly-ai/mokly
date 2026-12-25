@@ -92,7 +92,7 @@ fn worker(name: &'static str, events: Events, reply: fn() -> Result<MethodResult
                     .push(format!("{name}: {}", request.call));
                 match &request.call {
                     Call::PrepareContext(_) => reply(),
-                    Call::Bundle(_) => Ok(answer("seed", 0)),
+                    Call::Bundle(_) => Ok(answer("seed", true)),
                     _ => Ok(MethodResult::Empty),
                 }
             })),

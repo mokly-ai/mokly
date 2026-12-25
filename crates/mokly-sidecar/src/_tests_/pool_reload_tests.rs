@@ -56,7 +56,7 @@ fn worker(expected: &[&str], calls: usize) -> Unimock {
                         epoch: 0,
                         already_described: false,
                         cache: None,
-                        compile_count: 1,
+                        reused: false,
                         compiled: Arc::new(compiled("g")),
                         generation: "g".into(),
                         modules: Default::default(),

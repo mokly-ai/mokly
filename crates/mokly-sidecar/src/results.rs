@@ -91,16 +91,14 @@ pub struct Bundle {
     #[serde(skip)]
     #[ts(skip)]
     pub cache: Option<CacheOutcome>,
-    /// Compile events observed by the worker for this request. This count stays off the wire.
-    #[serde(skip)]
-    #[ts(skip)]
-    pub compile_count: u64,
     /// Immutable code for restoration and evaluation-only reuse.
     pub compiled: Arc<CompiledGeneration>,
     /// Content-addressed bundle id.
     pub generation: String,
     /// Complete module graph.
     pub modules: Arc<Vec<Module>>,
+    /// Whether the sidecar answered from an earlier compilation, so this request compiled nothing.
+    pub reused: bool,
     /// The file state of each module that the compile or the reuse proof read, by its logical
     /// name, taken before the read.
     #[serde(

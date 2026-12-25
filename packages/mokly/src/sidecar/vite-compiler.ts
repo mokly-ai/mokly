@@ -120,7 +120,10 @@ export class ViteCompiler {
         for (const { open } of compiledGraphs)
           for (const [file, state] of open.input.states ?? [])
             readStates[open.input.paths.name(file)] = state;
-        return { generation, result: bundleResult(generation, { readStates }) };
+        return {
+          generation,
+          result: bundleResult(generation, { readStates, reused: false }),
+        };
       });
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
