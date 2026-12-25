@@ -44,7 +44,7 @@ impl<'a> DocumentCss<'a> {
                     ReviewSide::Before,
                     before,
                     &resources.before,
-                    &resources.aliases,
+                    &resources.pairs.aliases,
                 )?,
                 css_documents::collect(
                     memo,
