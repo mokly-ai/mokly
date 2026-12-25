@@ -38,8 +38,9 @@ When several requests match, the clause names the first one in this order:
 1. The files of the failing value: the declaring files in path order, then the
    defining file. A defining file that also declares the value comes first.
 2. The other graphs, in the order of their first part in the configuration.
-3. The registered definitions of that graph, by entry module path and then in
-   source order, each with its files in the order of the first rule.
+3. The registered definitions of that graph, in the order of their entry
+   module paths and in export order within a module, each with its files in the
+   order of the first rule.
 4. The specifiers, in code unit order.
 
 The clause names the graph of the

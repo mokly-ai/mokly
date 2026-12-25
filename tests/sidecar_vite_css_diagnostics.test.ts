@@ -98,9 +98,13 @@ test("a Vite message labels a virtual id whose NUL character is escaped", () => 
       '{"id":"entry module"} and "virtual module"',
     ],
     [
-      String.raw`content: "\00a0" "\0A" in [\x00-\x1f] at src\0pages\a.ts`,
-      String.raw`content: "\00a0" "\0A" in [\x00-\x1f] at src\0pages\a.ts`,
+      String.raw`(\x00virtual:missing) and C:\app\dir(\x00repo)\private\key.json`,
+      "(virtual module) and key.json",
     ],
+    ...[
+      String.raw`content: "\00a0" "\00a0text" "\0Atext" "\0a"`,
+      String.raw`in [\x00-\x1f] or [\x00A-Z] at src\0pages\a.ts`,
+    ].map((text) => [text, text]),
   ] as const;
   for (const [input, expected] of labels)
     assert.equal(

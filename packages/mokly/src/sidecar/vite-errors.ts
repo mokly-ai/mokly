@@ -13,19 +13,18 @@ import {
   viteVirtualLabel,
 } from "./vite-urls.js";
 
+const virtualId =
+  /\0[^\s"'`<>),;]+|\b(?:virtual:|mokly:)[^\s"'`<>),;]+|\/@id\/[^\s"'`<>),;]+/g;
+/** The start of an absolute path, with a drive whose colon joins no other path. */
+const pathStart = `(?:(?<![\\w@./-])(?:file://)?(?:(?:/@fs/|/)?[A-Za-z]:[\\\\/]|/)|(?<!\\\\)\\\\\\\\(?=[^\\s"'\x60<>\\\\/]+\\\\[^\\\\/]))(?=${pathCharacter.source})`;
 /**
  * A NUL character that a message spells as an escape, as Node does, before an
  * id. A path, a CSS escape such as `\0A`, or a range such as `\x00-\x1f` has none.
  */
 const escapedNul =
-  /(?<![\w.:\\/)\]}-])\\(?:x00|u0000|0(?![\dA-Fa-f]+\b))(?=[\w@/])/;
-const virtualId = new RegExp(
-  `(?:\\0|${escapedNul.source}|\\b(?:virtual:|mokly:)|/@id/)[^\\s"'\`<>),;]+`,
-  "g",
-);
-/** The start of an absolute path, with a drive whose colon joins no other path. */
-const pathStart = new RegExp(
-  `(?:(?<![\\w@./-])(?:file://)?(?:(?:/@fs/|/)?[A-Za-z]:[\\\\/]|/)|(?<!\\\\)\\\\\\\\(?=[^\\s"'\x60<>\\\\/]+\\\\[^\\\\/]))(?=${pathCharacter.source})`,
+  /(?<![\w.:\\/)\]}-])\\(?:x00|u0000|0(?![\dA-F]|[a-f]+\b))(?=[\w@/])(?!\w-)/;
+const pathOrEscapedId = new RegExp(
+  `(?<id>${escapedNul.source}[^\\s"'\`<>),;]+)|${pathStart}`,
   "g",
 );
 
@@ -173,29 +172,32 @@ function viteDetail(
   message: string,
   stylesheet?: string,
 ): string {
-  const text = message.replace(
-    virtualId,
-    (id) => stylesheet ?? virtualName(id),
-  );
+  const label = (id: string) => stylesheet ?? virtualName(id);
+  const text = message.replace(virtualId, label);
   let output = "";
   let index = 0;
   for (;;) {
-    pathStart.lastIndex = index;
-    const start = pathStart.exec(text);
+    pathOrEscapedId.lastIndex = index;
+    const start = pathOrEscapedId.exec(text);
     if (!start) return output + text.slice(index);
-    const end = pathEnd(text, start.index + start[0].length);
-    const value = text.slice(start.index, end);
+    output += text.slice(index, start.index);
+    index = start.index + start[0].length;
+    const id = start.groups?.id;
+    if (id !== undefined) {
+      output += label(id.replace(escapedNul, "\0"));
+      continue;
+    }
+    index = pathEnd(text, index);
+    const value = text.slice(start.index, index);
     const location = /:\d+(?::\d+)?$/.exec(value)?.[0] ?? "";
     const file = value.slice(0, value.length - location.length);
-    output += text.slice(index, start.index);
     output += printedName(pathName(paths, file), file) + location;
-    index = end;
   }
 }
 
 /** The label of a virtual id in a message, which punctuation can follow. */
 function virtualName(id: string): string {
-  const name = viteId(id).replace(escapedNul, "\0");
+  const name = viteId(id);
   const entry =
     name.startsWith(viteEntry) && !/[\w-]/.test(name[viteEntry.length] ?? "");
   return viteVirtualLabel(entry ? viteEntry : id);
