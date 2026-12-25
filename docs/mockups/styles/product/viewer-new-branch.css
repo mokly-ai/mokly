@@ -16,13 +16,15 @@
   align-items: stretch;
   flex: 0 1 auto;
   min-width: 0;
+  isolation: isolate;
 }
 [data-color-scheme] .fo-pill-join > .fo-canvas-pill {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }
 /* The frame of the +: the pill's hairline, radius and muted surface, the
-   pill's height, and the press of the whole frame in the Mac app, so no
+   pill's height, the pill's hover, press and focus of `viewer-controls.css`,
+   and the press of the whole frame in the Mac app, so no
    part of it moves the window. */
 [data-color-scheme] .fo-new-branch-frame {
   display: flex;
@@ -42,12 +44,8 @@
 }
 @media (max-width: 767px) {
   [data-color-scheme] .fo-new-branch-frame {
-    height: 2.5rem;
-  }
-}
-@media (hover: hover) {
-  [data-color-scheme] .fo-new-branch-frame:not(.fo-new-branch-waiting):hover {
-    border-color: var(--fo-canvas-line-strong);
+    height: 40px;
+    min-height: 0;
   }
 }
 /* While a read decides the pill, the + waits with it: its frame holds the

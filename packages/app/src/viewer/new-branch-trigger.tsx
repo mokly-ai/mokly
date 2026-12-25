@@ -29,10 +29,11 @@ export type NewBranchPlace =
 /**
  * New branch: the quiet Button with the + alone, named and titled New branch,
  * in a frame of the pill's own look on the muted surface, whose theme gives
- * the Button the pill's hover and press washes, so the pill and the + share
- * one hairline, as the shared `viewer-new-branch.css` draws them. The frame
- * is the + slot, which a dismissed dialog returns focus to, and which a press
- * that begins on the cloud's own bar finishes on.
+ * the Button the pill's hover and press washes and leaves its focus to the
+ * frame, so the pill and the + share one hairline, as the shared
+ * `viewer-new-branch.css` draws them. The frame is the + slot, which a
+ * dismissed dialog returns focus to, and which a press that begins on the
+ * cloud's own bar finishes on.
  */
 function NewBranchTrigger({
   open,

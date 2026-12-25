@@ -2,6 +2,7 @@ import { SharedUiThemeProvider, useSharedUiTheme } from "@firna/ui/theme";
 import { quietOnMutedUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import type { ReactNode } from "react";
 
+import "../../../../styles/product/viewer-bar-depiction.css";
 import { Icon } from "../icons";
 
 import type { SlotBar } from "./published-bar";
