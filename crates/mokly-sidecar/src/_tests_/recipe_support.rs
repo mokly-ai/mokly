@@ -113,6 +113,7 @@ impl Fixture {
                         Call::Bundle(params) => {
                             let id = params.params.evaluation.as_deref().unwrap();
                             MethodResult::Bundle(Box::new(results::Bundle {
+                                read_states: None,
                                 plan: None,
                                 generation: id.into(),
                                 compiled: Arc::new(compiled(

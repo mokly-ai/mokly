@@ -8,6 +8,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import { assetModule, assetType, consumerLoader } from "./asset-imports.js";
 import type { VirtualOrigin } from "./bundle-errors.js";
 import { detail } from "./errors.js";
+import { fileState } from "./file-states.js";
 import { importPath, resolveImport } from "./importer-resolution.js";
 import { jsxModuleSource } from "./jsx-module-source.js";
 import { jsxSourcesPlugin } from "./jsx-sources-plugin.js";
@@ -29,6 +30,8 @@ export interface BundleInputs {
   files: Map<string, Uint8Array>;
   cssModules: Set<string>;
   virtualOrigins: Map<string, VirtualOrigin>;
+  /** The state of each module file before its read. The core reads the stylesheets itself. */
+  states?: Map<string, string>;
 }
 
 export function consumerPlugins(
@@ -80,6 +83,8 @@ export function consumerPlugins(
             };
           let contents = reads.get(args.path);
           if (contents === undefined) {
+            const state = inputs.states && fileState(args.path);
+            if (state) inputs.states?.set(args.path, state);
             try {
               contents = nodeFs.readFileSync(args.path);
             } catch {
