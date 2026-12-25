@@ -1,11 +1,13 @@
 //! Read custom property references from authored CSS tokens.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 use std::ops::Range;
 
 use cssparser::Token;
 
-use crate::token_tree::Tokens;
+use crate::token_grammar::custom_property;
+use crate::token_tree::{Node, Tokens};
 
 /// Names read by a declaration list and the aliases that read each name.
 #[derive(Default)]
@@ -24,39 +26,47 @@ impl DeclarationReaders {
         let mut remaining = tokens.root();
         let mut start = remaining.start;
         while let Some(index) = tokens.next(&mut remaining) {
-            if matches!(tokens.nodes[index].token, Token::Semicolon) {
-                self.declaration(&tokens, start..index);
-                start = remaining.start;
+            match tokens.nodes[index].token {
+                Token::Semicolon => {
+                    self.declaration(&tokens, start..index);
+                    start = remaining.start;
+                }
+                Token::CurlyBracketBlock if !custom_property(&tokens, start..index) => {
+                    start = remaining.start;
+                }
+                _ => {}
             }
         }
         self.declaration(&tokens, start..remaining.end);
     }
 
+    /// Keep the names of a declaration unless CSS drops it.
     fn declaration(&mut self, tokens: &Tokens<'_>, mut range: Range<usize>) {
-        let alias = tokens.next_significant(&mut range).and_then(|index| {
-            let Token::Ident(name) = &tokens.nodes[index].token else {
-                return None;
-            };
-            let colon = tokens.next_significant(&mut range)?;
-            (custom_name(name) && matches!(tokens.nodes[colon].token, Token::Colon))
-                .then_some(name.as_ref())
-        });
+        let Some(property) = header(tokens, &mut range) else {
+            return;
+        };
+        let mut names = BTreeSet::new();
+        let mut unreadable = false;
         for index in range {
-            if let Some(name) = var_name(tokens, index) {
-                match name {
-                    Some(name) => {
-                        if let Some(alias) = alias {
-                            self.aliases
-                                .entry(name.to_owned())
-                                .or_default()
-                                .insert(alias.to_owned());
-                        } else {
-                            self.names.insert(name.to_owned());
-                        }
-                    }
-                    None => self.unreadable = true,
+            match var_name(tokens, index) {
+                Some(VarName::Missing) => return,
+                Some(VarName::Unreadable) => unreadable = true,
+                Some(VarName::Name(name)) => {
+                    names.insert(name.to_owned());
                 }
+                Some(VarName::Invalid) | None => {}
             }
+        }
+        self.unreadable |= unreadable;
+        if custom_name(property) {
+            for name in names {
+                self.aliases
+                    .entry(name)
+                    .or_default()
+                    .insert(property.to_owned());
+            }
+        } else {
+            self.names.extend(names);
         }
     }
 }
@@ -74,7 +84,10 @@ pub(crate) fn opaque_names(source: &str, names: &mut BTreeSet<String>) -> bool {
         {
             names.insert(name.to_string());
         }
-        unreadable |= matches!(var_name(&tokens, index), Some(None));
+        unreadable |= matches!(
+            var_name(&tokens, index),
+            Some(VarName::Missing | VarName::Invalid | VarName::Unreadable)
+        );
     }
     unreadable
 }
@@ -83,12 +96,18 @@ pub(crate) fn opaque_names(source: &str, names: &mut BTreeSet<String>) -> bool {
 pub(crate) fn declared_value(source: &str) -> Option<(String, &str)> {
     let tokens = Tokens::new(source);
     let mut range = tokens.root();
-    let name = tokens.next_significant(&mut range)?;
-    let colon = tokens.next_significant(&mut range)?;
+    let name = header(&tokens, &mut range).filter(|name| custom_name(name))?;
+    Some((name.to_owned(), &source[tokens.offset(range.start)..]))
+}
+
+/// Take the property name and the colon that start a declaration.
+/// A browser can skip a stray `}` before the name.
+fn header<'a>(tokens: &'a Tokens<'_>, range: &mut Range<usize>) -> Option<&'a str> {
+    let name = iter::from_fn(|| tokens.next_significant(range))
+        .find(|index| !matches!(tokens.nodes[*index].token, Token::CloseCurlyBracket))?;
+    let colon = tokens.next_significant(range)?;
     match (&tokens.nodes[name].token, &tokens.nodes[colon].token) {
-        (Token::Ident(name), Token::Colon) if custom_name(name) => {
-            Some((name.to_string(), &source[tokens.nodes[colon].end..]))
-        }
+        (Token::Ident(name), Token::Colon) => Some(name.as_ref()),
         _ => None,
     }
 }
@@ -105,27 +124,55 @@ fn custom_name(name: &str) -> bool {
     name.starts_with("--") && name.len() > 2
 }
 
-/// Outer `None` skips tokens outside `var()` calls. Inner `None` marks an unreadable name.
+/// The first argument of a `var()` call.
+enum VarName<'a> {
+    /// A readable custom property name.
+    Name(&'a str),
+    /// No tokens. CSS drops the declaration.
+    Missing,
+    /// Plain tokens that are never one custom property name. The call reads only its fallback.
+    Invalid,
+    /// An escaped name, or a name that functions or a `{}` block give.
+    Unreadable,
+}
+
+/// Classify the name of a `var()` call; `None` for any other token.
 /// Check the authored spelling before normalization decodes escapes.
-fn var_name<'a>(tokens: &'a Tokens<'_>, index: usize) -> Option<Option<&'a str>> {
-    let node = &tokens.nodes[index];
-    let Token::Function(function) = &node.token else {
+fn var_name<'a>(tokens: &'a Tokens<'_>, index: usize) -> Option<VarName<'a>> {
+    let Token::Function(function) = &tokens.nodes[index].token else {
         return None;
     };
     if !function.eq_ignore_ascii_case("var") {
         return None;
     }
     let mut arguments = tokens.children(index);
-    Some((|| {
-        let name = &tokens.nodes[tokens.next_significant(&mut arguments)?];
-        let Token::Ident(value) = &name.token else {
-            return None;
-        };
-        let readable = custom_name(value)
-            && !tokens.source[name.start..name.end].contains('\\')
-            && tokens
-                .next_significant(&mut arguments)
-                .is_none_or(|next| matches!(tokens.nodes[next].token, Token::Comma));
-        readable.then_some(value.as_ref())
-    })())
+    let argument: Vec<_> = iter::from_fn(|| tokens.next_significant(&mut arguments))
+        .map(|index| &tokens.nodes[index])
+        .take_while(|node| !matches!(node.token, Token::Comma))
+        .collect();
+    Some(match argument.as_slice() {
+        [] => VarName::Missing,
+        [
+            Node {
+                token: Token::Ident(name),
+                start,
+                end,
+                ..
+            },
+        ] if custom_name(name) => {
+            if tokens.source[*start..*end].contains('\\') {
+                VarName::Unreadable
+            } else {
+                VarName::Name(name)
+            }
+        }
+        nodes
+            if nodes.iter().any(|node| {
+                matches!(node.token, Token::Function(_) | Token::CurlyBracketBlock)
+            }) =>
+        {
+            VarName::Unreadable
+        }
+        _ => VarName::Invalid,
+    })
 }

@@ -114,11 +114,16 @@ extend the closed list of
 
 - A stylesheet or a `<style>` element of the document cannot be read or
   parsed on either side. A syntax error in a `style` attribute does not keep
-  the token change `unresolved`. Decision: read each `var()` name of the
-  attribute without a parse, because a browser drops the malformed
-  declaration and the attribute can hide no reader. Rejected: an
-  `unresolved` record for the attribute, because it adds a row for a change
-  that cannot show.
+  the token change `unresolved`. Decision: read a declaration of the attribute
+  only when it has a property name, a colon, and a first argument in each of
+  its `var()` calls, because CSS drops the other declarations. CSS accepts
+  each other first argument and finds the name when it computes the value. A
+  name that a function or a `{}` block gives cannot be read. Any other first
+  argument that is not one custom property name names no property, so the call
+  reads only its fallback. A `{}` block outside a custom declaration ends its
+  statement, and the next declaration starts after it. The attribute can hide
+  no reader. Rejected: an `unresolved` record for the attribute, because it
+  adds a row for a change that cannot show.
 - A changed name appears in a selector-less at-rule, such as `@keyframes`,
   `@font-face`, `@property`, or `@page`.
 - A changed name appears in a condition prelude, such as

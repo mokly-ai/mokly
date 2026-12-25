@@ -127,3 +127,19 @@ fn a_mixed_rule_change_keeps_the_conservative_custom_property_behavior() {
         );
     }
 }
+
+#[test]
+fn a_name_that_a_function_or_a_block_gives_keeps_the_definition() {
+    let mut tree = tree();
+    for value in ["color:var(ident(\"--x\"))", "color:var({--x})"] {
+        tree.elements[4]
+            .attributes
+            .insert("style".into(), value.into());
+        let trees = [None, Some(&tree)];
+        assert_eq!(
+            proofs(matching(DEFINITIONS, trees, &readers(trees, &[]))),
+            [(":root".into(), true, vec![])],
+            "{value}"
+        );
+    }
+}
