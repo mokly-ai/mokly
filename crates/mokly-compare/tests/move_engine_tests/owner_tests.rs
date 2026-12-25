@@ -164,3 +164,35 @@ fn a_component_that_adds_or_drops_a_frame_with_other_images_ends_the_move() {
         }
     }
 }
+
+#[test]
+fn a_frame_that_another_component_loads_stays_equal_when_its_stylesheet_renames_an_image() {
+    let page = r#"<link rel="stylesheet" href="x.css"><p>Text</p>"#;
+    for (image, moves) in [("one", 1), ("two", 0)] {
+        let fixture = base(
+            &[
+                (
+                    "specs/hero.component.html",
+                    &component("hero", &frame("old/f.html")),
+                ),
+                (
+                    "specs/card.component.html",
+                    &component("card", "<ui-hero on=\"true\"></ui-hero>"),
+                ),
+                ("old/f.html", page),
+                ("old/x.css", "p{background:url(a.svg)}"),
+                ("old/a.svg", "one"),
+                ("new/f.html", page),
+                ("new/x.css", "p{background:url(b.svg)}"),
+                ("new/b.svg", image),
+            ],
+            r#"<ui-card on="true"></ui-card>"#,
+        );
+        fixture.edit(
+            "specs/card.component.html",
+            &component("card", &frame("new/f.html")),
+        );
+        let result = relocated(&fixture, "", r#"<ui-card on="true"></ui-card>"#);
+        assert_eq!(result.counts.moved, moves, "{image}");
+    }
+}

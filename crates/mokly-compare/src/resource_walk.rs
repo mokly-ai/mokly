@@ -40,8 +40,8 @@ pub(crate) struct Place {
 /// Pair the references that the two views write, through the address map. Files with equal bytes
 /// write the same addresses, so the files behind one address take the same place.
 ///
-/// A folded component can write a reference that has no pair. It needs any counterpart with
-/// equal files, and it gives no change of its own.
+/// A file that no pair reaches, as a folded component or a renderer seed can load, needs any
+/// counterpart with equal files. It gives no change of its own.
 pub(crate) fn pairs(
     closures: [&Closure; 2],
     memo: &dyn ResourceMemo,
@@ -54,43 +54,40 @@ pub(crate) fn pairs(
         memo,
         addresses: &addresses,
     };
-    let [before, after] = closures.map(roots);
-    let mut paired = Vec::new();
-    let mut single = Vec::new();
-    let mut unpaired: BTreeSet<_> = (0..after.len()).collect();
-    for left in &before {
+    let files = closures.map(files);
+    let mut after: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    for right in roots(closures[1], &files[1]) {
+        after
+            .entry((right.path.as_str(), component(right)))
+            .or_default()
+            .push(right);
+    }
+    let mut pending = Vec::new();
+    for left in roots(closures[0], &files[0]) {
         let owner = component(left).map(|owner| mapped(owner, paths));
-        let mut found = after.iter().enumerate().filter(|(_, right)| {
-            right.path == walk.counterpart(&left.path) && component(right) == owner.as_deref()
-        });
-        let same_instance = found
-            .clone()
-            .find(|(_, right)| right.instance_key == left.instance_key);
-        match same_instance.or_else(|| found.next()) {
-            Some((index, right)) => {
-                unpaired.remove(&index);
-                paired.push(place(left, right));
-            }
-            None => single.push(after.iter().map(|right| place(left, right)).collect()),
-        }
-    }
-    for index in unpaired {
-        let places: Vec<_> = before
+        let Some(found) = after.get(&(walk.counterpart(&left.path), owner.as_deref())) else {
+            continue;
+        };
+        let right = found
             .iter()
-            .map(|left| place(left, after[index]))
-            .collect();
-        single.push(places);
+            .find(|right| right.instance_key == left.instance_key)
+            .unwrap_or(&found[0]);
+        pending.push(place(left, right));
     }
-    let (mut equal, changes) = walk.compare(paired)?;
-    for places in single {
-        equal = equal && walk.any_equal(places)?;
-    }
+    let walked = walk.compare(pending)?;
+    let equal = walked.equal && walk.covers(&walked.visited, &files)?;
     Ok(ResourcePairs {
         aliases,
         addresses,
         equal,
-        changes,
+        changes: walked.changes,
     })
+}
+
+struct Walked {
+    equal: bool,
+    changes: BTreeSet<Place>,
+    visited: BTreeSet<Place>,
 }
 
 struct Walk<'a> {
@@ -104,41 +101,70 @@ impl Walk<'_> {
         self.addresses.get(before).map_or(before, String::as_str)
     }
 
-    fn any_equal(&self, places: Vec<Place>) -> Result<bool> {
-        for place in places {
-            if equal_bytes(self.memo, &place.before, &place.after)? && self.compare(vec![place])?.0
-            {
-                return Ok(true);
+    /// Whether each file that no visited place holds has a counterpart with equal files.
+    fn covers(&self, visited: &BTreeSet<Place>, files: &[BTreeSet<&str>; 2]) -> Result<bool> {
+        let mut missed = files.clone();
+        for place in visited {
+            missed[0].remove(place.before.as_str());
+            missed[1].remove(place.after.as_str());
+        }
+        if missed.iter().all(BTreeSet::is_empty) {
+            return Ok(true);
+        }
+        let mut copies: BTreeMap<_, Vec<&str>> = BTreeMap::new();
+        for after in &files[1] {
+            if let Some(digest) = self.memo.fact(ReviewSide::After, after)?.digest {
+                copies.entry(digest).or_default().push(after);
             }
         }
-        Ok(false)
+        for before in &files[0] {
+            let digest = self.memo.fact(ReviewSide::Before, before)?.digest;
+            let copies = digest.and_then(|digest| copies.get(&digest));
+            let paired = files[1].get(self.counterpart(before));
+            for after in paired.into_iter().chain(copies.into_iter().flatten()) {
+                if (missed[0].contains(before) || missed[1].contains(after))
+                    && self.compare(vec![entry_place(before, after)])?.equal
+                {
+                    missed[0].remove(before);
+                    missed[1].remove(after);
+                }
+            }
+        }
+        Ok(missed.iter().all(BTreeSet::is_empty))
     }
 
     /// Follow each place. Tell whether all files are equal, and give the changes.
-    fn compare(&self, mut pending: Vec<Place>) -> Result<(bool, BTreeSet<Place>)> {
-        let mut all_equal = true;
-        let mut changes = BTreeSet::new();
-        let mut visited = BTreeSet::new();
+    fn compare(&self, mut pending: Vec<Place>) -> Result<Walked> {
+        let mut walked = Walked {
+            equal: true,
+            changes: BTreeSet::new(),
+            visited: BTreeSet::new(),
+        };
+        let none = BTreeMap::new();
         while let Some(place) = pending.pop() {
-            if !visited.insert(place.clone()) {
+            if !walked.visited.insert(place.clone()) {
                 continue;
             }
             let (before, after) = (place.before.as_str(), place.after.as_str());
             let paired = self.counterpart(before) == after;
             let same_addresses = equal_bytes(self.memo, before, after)?;
-            let equal =
-                same_addresses || paired && self.memo.equal(before, after, self.addresses)?;
-            all_equal &= equal;
-            if !equal && !paired && !after.ends_with(".css") && self.readable(before, after)? {
-                changes.insert(place.clone());
-            }
             let [left, right] = [
-                self.references[0].get(before),
-                self.references[1].get(after),
+                self.references[0].get(before).unwrap_or(&none),
+                self.references[1].get(after).unwrap_or(&none),
             ];
-            let (Some(left), Some(right)) = (left, right) else {
-                continue;
+            let equal = if same_addresses {
+                left.keys().eq(right.keys())
+            } else {
+                paired && self.memo.equal(before, after, self.addresses)?
             };
+            walked.equal &= equal;
+            if !same_addresses
+                && !paired
+                && !after.ends_with(".css")
+                && self.readable(before, after)?
+            {
+                walked.changes.insert(place.clone());
+            }
             for (url, before) in left {
                 let after = if same_addresses {
                     right.get(url).copied()
@@ -155,7 +181,7 @@ impl Walk<'_> {
                 }
             }
         }
-        Ok((all_equal, changes))
+        Ok(walked)
     }
 
     fn readable(&self, before: &str, after: &str) -> Result<bool> {
@@ -178,18 +204,23 @@ pub(crate) fn references(closure: &Closure) -> References<'_> {
     references
 }
 
-/// The references that no loaded file writes.
-fn roots(closure: &Closure) -> Vec<&ResourceReach> {
-    let files: BTreeSet<_> = closure
+fn files(closure: &Closure) -> BTreeSet<&str> {
+    closure
         .evidence
         .iter()
         .map(|resource| resource.path.as_str())
-        .collect();
+        .collect()
+}
+
+/// The references that no loaded file writes.
+fn roots<'a>(
+    closure: &'a Closure,
+    files: &BTreeSet<&str>,
+) -> impl Iterator<Item = &'a ResourceReach> {
     closure
         .references
         .iter()
         .filter(|reference| !files.contains(reference.source.as_str()))
-        .collect()
 }
 
 fn component(reference: &ResourceReach) -> Option<&str> {
@@ -205,6 +236,15 @@ fn place(before: &ResourceReach, after: &ResourceReach) -> Place {
         after: after.path.clone(),
         component: component(after).map(str::to_owned),
         instances: [before, after].map(|reference| reference.instance_key.clone()),
+    }
+}
+
+fn entry_place(before: &str, after: &str) -> Place {
+    Place {
+        before: before.into(),
+        after: after.into(),
+        component: None,
+        instances: [None, None],
     }
 }
 

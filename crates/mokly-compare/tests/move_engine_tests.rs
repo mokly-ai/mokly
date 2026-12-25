@@ -21,6 +21,8 @@ mod moved_hint_tests;
 mod moved_screen;
 #[path = "move_engine_tests/owner_tests.rs"]
 mod owner_tests;
+#[path = "move_engine_tests/seed_tests.rs"]
+mod seed_tests;
 #[path = "move_engine_tests/style_tests.rs"]
 mod style_tests;
 #[path = "move_engine_tests/unreadable_tests.rs"]

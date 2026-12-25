@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use mokly_model::review::EntryChangeReason;
 
 use super::engine_support::{Fixture, entry};
-use super::moved_screen::{assert_no_move, assert_pure_move, declared, frame, moved};
+use super::moved_screen::{
+    assert_no_move, assert_pure_move, base, declared, frame, moved, relocated,
+};
 
 const TWO_IMAGES: &str = r#"<!doctype html><img src="a.svg"><img src="b.svg">"#;
 
@@ -216,4 +218,27 @@ fn a_moved_screen_stays_a_move_only_when_a_component_loads_equal_files() {
         let result = fixture.compare().unwrap();
         assert_eq!(result.counts.moved, moves, "{case}");
     }
+}
+
+#[test]
+fn a_frame_that_becomes_a_text_file_with_equal_bytes_ends_the_move() {
+    let image = r#"<img src="a.svg">"#;
+    let files = [
+        ("old/frame.html", image),
+        ("old/a.svg", "one"),
+        ("new/frame.txt", image),
+    ];
+    for page in ["", r#"<img src="../../old/a.svg">"#] {
+        let [before, after] =
+            ["old/frame.html", "new/frame.txt"].map(|path| [&frame(path), page].concat());
+        assert_no_move(&moved(&files, &before, &after), page);
+    }
+    let fixture = base(&files, &frame("old/frame.html"));
+    fixture.remove("old/a.svg");
+    let result = relocated(&fixture, "movedFrom: old\n", &frame("new/frame.txt"));
+    let path = "static/old/a.svg".into();
+    assert_eq!(
+        entry(&result, "new").reasons,
+        [EntryChangeReason::Dependency { path }]
+    );
 }
