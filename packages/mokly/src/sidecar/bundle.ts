@@ -188,7 +188,11 @@ async function bundleAttempt(
     }
     const { evidence } = capture;
     if (capture.mode === "serveEdit")
-      capture.editImports ??= new ServeEditImports(params, paths);
+      capture.editImports ??= new ServeEditImports(
+        params,
+        paths,
+        capture.started,
+      );
     const require = await consumerRequire(
       params,
       paths,
@@ -214,7 +218,7 @@ async function bundleAttempt(
         : undefined;
     const editImports =
       relative && capture.mode === "serveEdit"
-        ? new ServeEditImports(params, paths)
+        ? new ServeEditImports(params, paths, capture.started)
         : capture.editImports;
     const retryPlanned = () =>
       bundleAttempt(params, compile, measurements, resolution, capture, true);

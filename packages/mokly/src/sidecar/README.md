@@ -519,14 +519,21 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   cannot tell which candidate selected the module. When no later candidate
   proves the module, the containing folder places it. So a compilation keeps
   its marker when a mapped package folder selects its module through an entry
-  field. `ServeEditPaths.scope` gives no settings for a configuration chain
-  that it cannot read, such as one with a package `extends`, where
-  `readConfig` stops before the local `compilerOptions`. Such an import adds
-  nothing, also for a local `paths` map. A configured selection without a
-  physical file, a selection outside the dependencies that no candidate
-  proves or contains, or staged paths above the 8 MiB `EVIDENCE_LIMIT` make
-  `accept` return false. `ServeEditPaths.cachedScope` lends each valid
-  configuration scope that it read to the folder pass with no new read.
+  field. `ServeEditConfigs` in
+  [`src/sidecar/serve-edit-configs.ts`](./serve-edit-configs.ts) reads each
+  configuration scope of one edit once, and it lends the scopes to the
+  absolute specifier check, to `ServeEditPaths`, and to the folder pass. A
+  scope lists each possible mapping, and `accept` stages the lookups of every
+  one. A chain that Mokly cannot read gives no scope, and such an import adds
+  nothing, also for a local `paths` map. Its `marked` adds the base files of
+  the chains to the private evidence. The constructor reads the chain of the
+  configuration directory before the compile, and `marked` also checks that
+  the configuration files that selected it did not change. For a base file that a later read
+  adds, `marked` gives the path to `MetadataProof.usePath`, which proves that
+  the file, or the highest absent path to it, did not change since the compile
+  start. A configured selection without a physical file, a selection outside
+  the dependencies that no candidate proves or contains, or staged paths above
+  the 8 MiB `EVIDENCE_LIMIT` make `accept` return false.
 - [`src/sidecar/resolution-plan.ts`](./resolution-plan.ts) holds
   `PlanBuilder`, which interns importer and target paths in one table, and
   `PlanLookup`, which indexes imports by importer position, specifier, and
@@ -596,8 +603,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   applies written plugin names and aliases before built-in filtering.
   [`src/sidecar/config-inputs.ts`](./config-inputs.ts) records
   each `tsconfig.json` or `jsconfig.json` and its `extends` chain.
-  `ConfigChain` resolves relative `extends` from the canonical folder of
-  the configuration that declares it. That folder is also the base for
+  `ConfigChain` merges the chain, once for each possible base file, and
+  `ExtendsBases` in [`src/sidecar/config-extends.ts`](./config-extends.ts)
+  finds and records those files. Its `extendsCandidates` lists what esbuild
+  can select for an `extends` value and needs only a manifest reader. Its
+  `located` forms each name as esbuild does, and it throws for a form that
+  Node can read in another way. Each value resolves from the canonical folder
+  of the configuration that declares it. That folder is also the base for
   `baseUrl` and for `paths` targets without a `baseUrl`. `ConfigInputs`
   expands a
   `${configDir}` prefix from the folder of the top-level configuration, as

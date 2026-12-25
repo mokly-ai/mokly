@@ -144,8 +144,8 @@ export class ResolutionEvidence {
   }
 
   private capture(name: string, directory: string): void {
-    const config = this.configs.scope(directory);
-    this.candidates.request(name, config);
+    const configs = this.configs.scope(directory);
+    for (const config of configs) this.candidates.request(name, config);
     this.configs.manifest(directory);
     if (
       name.startsWith("#") ||
@@ -158,13 +158,15 @@ export class ResolutionEvidence {
       this.candidate(path.resolve(directory, name));
       return;
     }
-    for (const target of mappedPaths(config, name, "all"))
-      this.candidate(target);
+    for (const config of configs)
+      for (const target of mappedPaths(config, name, "all"))
+        this.candidate(target);
     if (absolute) {
       this.candidate(path.resolve(directory, name));
       return;
     }
-    if (config.baseUrl) this.candidate(path.resolve(config.baseUrl, name));
+    for (const { baseUrl } of configs)
+      if (baseUrl) this.candidate(path.resolve(baseUrl, name));
     const own = nearestPackage(this.physical, directory);
     if (own?.manifest.values("name").includes(packageName(name)))
       this.targets(own.directory, name, own.manifest);
