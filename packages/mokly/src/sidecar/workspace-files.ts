@@ -195,10 +195,18 @@ export class WorkspaceFiles {
   }
 }
 
-/** A folder can become a file. A file that it holds shows this change. */
+/**
+ * A folder can become a file, and a file that it holds then disappears. The
+ * evidence of a Serve edit accepts no folder list.
+ */
 export function recordFolder(folder: string, capture: PhysicalInputs): void {
-  const manifest = capture.file(path.join(folder, "package.json"));
-  if (manifest?.kind !== "file") capture.directory(folder);
+  const held = fs
+    .readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map(({ name }) => name)
+    .sort()[0];
+  if (held === undefined) capture.directory(folder);
+  else capture.canonicalFile(path.join(folder, held));
 }
 
 /** The folder of the innermost package on a path below `node_modules`. */

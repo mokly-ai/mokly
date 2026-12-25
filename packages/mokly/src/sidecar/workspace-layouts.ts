@@ -57,12 +57,12 @@ export class WorkspaceLayouts {
   read(pkg: string): PackageLayouts {
     let layouts = this.packages.get(pkg);
     if (!layouts) {
-      const chain = new LayoutChain(this.root, this.files, true);
-      const folders = [chain.folders(pkg)];
+      const chain = new LayoutChain(this.root, pkg, this.files, true);
+      const folders = [chain.folders()];
       const inputs = chain.inputs;
       if (chain.shared)
         folders.push(
-          new LayoutChain(this.root, this.files, false, inputs).folders(pkg),
+          new LayoutChain(this.root, pkg, this.files, false, inputs).folders(),
         );
       layouts = { folders, inputs };
       this.packages.set(pkg, layouts);
@@ -87,32 +87,48 @@ class LayoutChain {
         return { json, directory: found.directory };
       },
     },
-    layoutOptions,
+    (values, directory) => this.options(values, directory),
     { rootDir: undefined, outDir: undefined },
   );
 
   constructor(
     private readonly root: string,
+    private readonly pkg: string,
     private readonly files: LayoutFiles,
     private readonly followShared: boolean,
     readonly inputs = new Set<string>(),
   ) {}
 
-  folders(pkg: string): LayoutFolders | undefined {
-    const config = path.join(pkg, "tsconfig.json");
-    if (!this.file(config)) return undefined;
+  folders(): LayoutFolders | undefined {
     try {
-      const [options] = this.configs.read(config);
-      if (options?.rootDir === undefined || options.outDir === undefined)
-        return undefined;
-      const rootDir = configPath(options.rootDir, pkg);
-      const outDir = configPath(options.outDir, pkg);
-      return inside(pkg, rootDir) && inside(pkg, outDir)
+      const [options] = this.configs.read(path.join(this.pkg, "tsconfig.json"));
+      const { rootDir, outDir } = options ?? {};
+      return rootDir !== undefined &&
+        outDir !== undefined &&
+        inside(this.pkg, rootDir) &&
+        inside(this.pkg, outDir)
         ? { rootDir, outDir }
         : undefined;
     } catch {
       return undefined;
     }
+  }
+
+  /** Possible bases can spell one folder in different ways, so each value is a full path. */
+  private options(
+    values: Record<string, unknown>,
+    directory: string,
+  ): LayoutOptions {
+    const options: LayoutOptions = {};
+    for (const key of optionKeys) {
+      if (!Object.hasOwn(values, key)) continue;
+      const value = values[key];
+      options[key] =
+        typeof value === "string"
+          ? path.resolve(directory, configPath(value, this.pkg))
+          : undefined;
+    }
+    return options;
   }
 
   private bases(extension: string, directory: string): string[] {
@@ -177,22 +193,4 @@ class LayoutChain {
       }
     return false;
   }
-}
-
-function layoutOptions(
-  values: Record<string, unknown>,
-  directory: string,
-): LayoutOptions {
-  const options: LayoutOptions = {};
-  for (const key of optionKeys) {
-    if (!Object.hasOwn(values, key)) continue;
-    const value = values[key];
-    options[key] =
-      typeof value !== "string"
-        ? undefined
-        : value.startsWith("${configDir}")
-          ? value
-          : path.resolve(directory, value);
-  }
-  return options;
 }

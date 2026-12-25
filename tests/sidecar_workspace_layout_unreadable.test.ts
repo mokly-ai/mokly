@@ -161,11 +161,15 @@ test("a shared layout that replaces a link outside the repository ends the reuse
   await link(path.join(parent, "out"), path.join(root, installed));
 
   const params = nativeParams(root, {}, { dependencyRoot: root });
-  const compile = () => bundle(params, build, undefined, undefined, "full");
+  const compile = () =>
+    bundle(params, build, undefined, undefined, "serveEdit");
   const first = await compile();
   await fs.rm(path.join(root, installed), { recursive: true });
   await write(path.join(root, installed, "base.json"), layout);
-  assert.equal(await reuse([first.generation], params, "full"), undefined);
+  assert.equal(
+    (await reuse([first.generation], params, "serveEdit"))?.runtimeKey,
+    undefined,
+  );
   assert.deepEqual(moduleNames((await compile()).result).sort(), [
     "entry.mjs",
     `${pkg}/other/value.ts`,

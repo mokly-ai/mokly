@@ -160,10 +160,11 @@ unreadable, or when its possible base files give different folders. A package
 name is unreadable while a Yarn PnP file exists on the side in a folder above
 the configuration that names it, or above the configuration directory.
 
-A shared reference is each reference other than a relative path to a repository
-file outside `node_modules`. When a chain with a shared reference gives no
-source file, Mokly tries the layout that the chain gives with every shared
-reference unreadable.
+A shared reference is `.`, `..`, a value that starts with neither `./` nor
+`../`, or a value that leads into `node_modules` or outside the repository.
+When a chain with a shared reference gives no source file, Mokly tries the
+layout that the chain gives with every shared reference unreadable. This second
+read follows a value such as `.config/base` as a relative path.
 Decision: a shared configuration often serves only the type check, while a
 bundler builds `src` to `dist`. The shared folders alone were rejected, because
 such a package would then lose the source that the convention finds.

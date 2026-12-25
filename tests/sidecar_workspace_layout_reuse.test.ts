@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
@@ -132,9 +133,104 @@ for (const capture of ["serveEdit", "full"] as const)
       );
 
       await write(path.join(root, file), text);
-      assert.equal(await reused(), undefined);
+      assert.equal((await reused())?.runtimeKey, undefined);
       assert.deepEqual(moduleNames((await compile()).result).sort(), [
         "entry.mjs",
         "packages/widget/source/value.ts",
+      ]);
+    });
+
+interface LayoutChange {
+  name: string;
+  extends: string;
+  files: Record<string, string>;
+  link?: string | undefined;
+  change: (root: string) => Promise<void>;
+  modules: [before: string, after: string];
+}
+
+const built = "packages/widget/compiled/value.js";
+const source = "packages/widget/source/value.ts";
+const changes: LayoutChange[] = [
+  {
+    name: "a Yarn PnP file appears above the package configuration",
+    extends: "@acme/layout",
+    files: { [`${shared}/tsconfig.json`]: folders("compiled") },
+    change: (root) => write(path.join(root, "packages/widget/.pnp.cjs"), ""),
+    modules: [source, built],
+  },
+  {
+    name: "the link of the configuration package moves",
+    extends: "@acme/layout",
+    files: {
+      "packages/first/tsconfig.json": folders("other"),
+      "packages/second/tsconfig.json": folders("compiled"),
+    },
+    link: "packages/first",
+    change: async (root) => {
+      await fs.rm(path.join(root, shared));
+      await link(path.join(root, "packages/second"), path.join(root, shared));
+    },
+    modules: [built, source],
+  },
+  ...[undefined, "packages/first"].map((linked) => {
+    const directory = linked ?? shared;
+    return {
+      name: `a folder of ${directory} becomes the base file`,
+      extends: "@acme/layout/base",
+      files: {
+        [`${directory}/base.json`]: folders("other"),
+        [`${directory}/base/notes.txt`]: "",
+      },
+      link: linked,
+      change: async (root: string) => {
+        const file = path.join(root, directory, "base");
+        await fs.rm(file, { recursive: true });
+        await write(file, folders("compiled"));
+      },
+      modules: [built, source] as LayoutChange["modules"],
+    };
+  }),
+];
+for (const capture of ["serveEdit", "full"] as const)
+  for (const entry of changes)
+    test(`a ${capture} bundle stops reusing a shared workspace layout when ${entry.name}`, async (context) => {
+      const root = await nativeRoot(context);
+      for (const [file, text] of Object.entries({
+        "entry.mjs": 'export {value} from "widget";',
+        "packages/widget/package.json":
+          '{"name":"widget","exports":"./compiled/value.js"}',
+        "packages/widget/tsconfig.json": JSON.stringify({
+          extends: entry.extends,
+        }),
+        [built]: 'export const value = "Built";',
+        [source]: 'export const value = "Source";',
+        ...entry.files,
+      }))
+        await write(path.join(root, file), text);
+      await link(
+        path.join(root, "packages/widget"),
+        path.join(root, "node_modules/widget"),
+      );
+      if (entry.link)
+        await link(path.join(root, entry.link), path.join(root, shared));
+
+      const params = nativeParams(root, {}, { dependencyRoot: root });
+      const compile = () =>
+        bundle(params, build, undefined, undefined, capture);
+      const [before, after] = entry.modules;
+      const first = await compile();
+      assert.deepEqual(moduleNames(first.result).sort(), ["entry.mjs", before]);
+      const reused = () => reuse([first.generation], params, capture);
+      assert.equal(
+        (await reused())?.runtimeKey,
+        first.result.compiled.runtimeKey,
+      );
+
+      await entry.change(root);
+      assert.equal((await reused())?.runtimeKey, undefined);
+      assert.deepEqual(moduleNames((await compile()).result).sort(), [
+        "entry.mjs",
+        after,
       ]);
     });

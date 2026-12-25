@@ -200,6 +200,13 @@
     "packages/dot-suffix/configs/build.json": "{\"extends\": \".\"}",
     "packages/dot-suffix/configs.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
     "packages/dot-suffix/configs/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/absent\"}}",
+    "packages/two-spellings/package.json": "{\"name\": \"two-spellings\"}",
+    "packages/two-spellings/tsconfig.json": "{\"extends\": \"spelled-layouts\"}",
+    "packages/two-spellings/authoring/theme.css": "",
+    "packages/two-spellings/src/theme.css": "",
+    "node_modules/spelled-layouts/package.json": "{\"name\": \"spelled-layouts\", \"tsconfig\": \"./base.json\"}",
+    "node_modules/spelled-layouts/base.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/spelled-layouts/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist/\", \"rootDir\": \"../../packages/two-spellings/authoring\"}}",
     "unpackaged/src/widget.ts": ""
   },
   "links": {
@@ -441,6 +448,11 @@
       "name": "a dot reference does not select a file beside the folder",
       "target": "packages/dot-suffix/dist/theme.css",
       "expected": "packages/dot-suffix/src/theme.css"
+    },
+    {
+      "name": "possible base files can spell equal folders in different ways",
+      "target": "packages/two-spellings/dist/theme.css",
+      "expected": "packages/two-spellings/authoring/theme.css"
     },
     {
       "name": "an installed dependency is outside the rule",
