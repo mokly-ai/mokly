@@ -146,6 +146,7 @@ function recordLocalModule(url: string): void {
   )
     return;
 
+  if (paths.repositoryOwned(file)) scope.record.moduleScope(file);
   let digest: string | undefined;
   try {
     if (fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {

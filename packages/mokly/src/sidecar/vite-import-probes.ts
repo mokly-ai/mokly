@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,7 +9,7 @@ import { parsePackageJson } from "./package-json.js";
 import { inside } from "./path-scope.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { pnpFileNames } from "./pnp-files.js";
-import type { SetupRecord } from "./vite-setup-record.js";
+import type { Probe, SetupRecord } from "./vite-setup-record.js";
 
 const nextConfigNames = [
   "next.config.js",
@@ -84,6 +83,10 @@ export class ConfigImportProbes {
     for (const settings of [this.configs.scope(directory)].flat())
       for (const base of mappedCandidates(settings, specifier))
         if (this.target(base)) break;
+    if (!this.configs.readable)
+      this.record.notes.add(
+        `Mokly cannot read the whole "extends" chain of the TypeScript configuration that a Vite setup uses for the import of "${specifier}", so it can miss a new file that takes over this import. Restart Mokly after such an edit.`,
+      );
     for (const [file, input] of this.physical.inputs)
       if (input.kind === "file") this.record.settingRead(file, input.digest);
       else if (input.kind === "absent") this.record.settingRead(file, null);
@@ -114,7 +117,11 @@ export function probeNodeImport(
 ): void {
   const base = importedPath(specifier, parentURL, required);
   if (base === undefined || !paths.repositoryOwned(base)) return;
-  const file = (name: string) => present(record.probeAgain(name));
+  const file = (name: string) => {
+    if (!present(record.probeNative(name))) return false;
+    record.moduleScope(name);
+    return true;
+  };
   if (!required) {
     file(base);
     return;
@@ -159,9 +166,6 @@ function mainTarget(record: SetupRecord, folder: string): string | undefined {
   }
 }
 
-function present(real: string | null): boolean {
-  return (
-    real !== null &&
-    (fs.statSync(real, { throwIfNoEntry: false })?.isFile() ?? false)
-  );
+function present(found: Probe | null): boolean {
+  return found?.kind === "file";
 }

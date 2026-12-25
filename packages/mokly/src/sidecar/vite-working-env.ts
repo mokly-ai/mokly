@@ -208,7 +208,7 @@ function installHooks(): void {
       const observation = active.getStore()?.observation(args[0]);
       if (!observation) return Reflect.apply(read, fs, args);
       if (observation.file === null) throw absent(observation.candidate);
-      const selected = options(args[1]);
+      const selected = snapshotOptions(args[1]);
       if (!selected || (observation.stat && !observation.stat.isFile()))
         return Reflect.apply(read, fs, [observation.file, ...args.slice(1)]);
       if (!observation.stat) throw absent(observation.file);
@@ -220,6 +220,14 @@ function installHooks(): void {
     },
   });
   syncBuiltinESMExports();
+}
+
+/** Only Node knows the result of a read with another flag. */
+function snapshotOptions(value: unknown) {
+  const selected = options(value);
+  const raw = selected?.raw;
+  const flag = raw && typeof raw === "object" && "flag" in raw && raw.flag;
+  return flag && flag !== "r" ? undefined : selected;
 }
 
 function absent(file: string): Error {

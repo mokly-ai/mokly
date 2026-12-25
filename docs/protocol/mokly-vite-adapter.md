@@ -176,8 +176,8 @@ do not report the candidates that they probe. So, under the
 [reuse rules](./mokly-sidecar-recipes.md#reuse-and-identity), the
 [bundle cache](./mokly-base-cache.md#bundle-entries) never stores a Vite
 compile, and a `full` request never reuses it. A `serveEdit` request can reuse a
-marked one under the live checks, which include its preview link targets. A Vite
-compile emits the [operation event](./mokly-sidecar-recipes.md#operation-events)
+marked one under the live checks, which include its preview link targets and
+the files that its config lookups selected. A Vite compile emits the [operation event](./mokly-sidecar-recipes.md#operation-events)
 `vite`, as an esbuild call emits `esbuild`.
 
 ## Replaced Settings

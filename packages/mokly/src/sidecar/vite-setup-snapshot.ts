@@ -8,11 +8,12 @@ import type { ModulePaths } from "./module-paths.js";
 import { logical } from "./path-scope.js";
 import { directorySnapshots, metadataPath } from "./resolution-inputs.js";
 import { INSTALLED_INPUT_PREFIX } from "./source-dependencies.js";
+import { FreshViteWorker } from "./vite-errors.js";
 import type { VitePostcssLookup } from "./vite-postcss-lookup.js";
 import { setupCandidate, setupChanged } from "./vite-setup-input.js";
 import type { SetupInput } from "./vite-setup-input.js";
-import { realPath } from "./vite-setup-record.js";
-import type { SetupRecord } from "./vite-setup-record.js";
+import { reached, sameProbe } from "./vite-setup-record.js";
+import type { Probe, SetupRecord } from "./vite-setup-record.js";
 import type { ViteSetup } from "./vite-setup.js";
 import type { ViteEnv } from "./vite-working-env.js";
 
@@ -31,8 +32,8 @@ interface SetupObservations {
   configuration: Map<string, SetupInput>;
   /** The files that decide a lookup of the config load. */
   settings: Map<string, SetupInput>;
-  /** The real path of each lookup candidate, or `null` for an absent one. */
-  probes: Map<string, string | null>;
+  /** What each lookup candidate reaches, or `null` for an absent one. */
+  probes: Map<string, Probe | null>;
   env: Map<string, ViteEnvInput>;
   postcss: SetupInput[];
   rebuild: SetupInput[];
@@ -65,7 +66,7 @@ export async function setupSnapshot(
       setupCandidate(paths.metadataName(file), file),
     ),
     probes: new Map(
-      [...record.probes.keys()].map((file) => [file, realPath(file)]),
+      [...record.probes.keys()].map((file) => [file, reached(file)]),
     ),
     env: await files.env.snapshot(files.envFiles),
     postcss: await files.postcss.snapshot(),
@@ -113,14 +114,20 @@ export async function recordedSetup(
     lookupDirectories: current.lookupDirectories,
   });
   if (record.changed !== undefined) setupChanged(record.changed);
+  if (record.appeared) throw new FreshViteWorker();
   verifySnapshot(state, current, paths);
   return state;
 }
 
 export function setupEvidence(observed: SetupObservations) {
-  const { configuration, settings, probes, env, lookupDirectories } = observed;
+  const { probes, env, lookupDirectories } = observed;
+  // A FIFO at an absent candidate gives the setup nothing to read.
+  const settings = [...observed.settings.values()].map(({ name, digest }) => ({
+    name,
+    digest,
+  }));
   const inputs = [
-    ...configuration.values(),
+    ...observed.configuration.values(),
     ...observed.postcss,
     ...observed.rebuild,
   ];
@@ -128,14 +135,14 @@ export function setupEvidence(observed: SetupObservations) {
   const stamp = JSON.stringify([
     inputs,
     envInputs,
-    // A FIFO at an absent candidate gives the setup nothing to read.
-    [...settings.values()].map(({ name, digest }) => [name, digest]),
+    settings,
     [...probes],
     [...lookupDirectories],
   ]);
   const canonical = new Map<string, Set<string | null>>();
   for (const { name, digest } of [
     ...inputs,
+    ...settings,
     ...envInputs.filter((input) => input.render),
   ]) {
     const logical = name.startsWith(INSTALLED_INPUT_PREFIX)
@@ -196,8 +203,8 @@ function verifySnapshot(
   paths: ModulePaths,
 ): void {
   if (prior.stamp === current.stamp) return;
-  for (const [file, real] of prior.probes)
-    if (current.probes.get(file) !== real)
+  for (const [file, probe] of prior.probes)
+    if (!sameProbe(current.probes.get(file), probe))
       setupChanged(logical(paths.sourceRoot, file));
   verifyInputs(
     [...prior.configuration.values()],

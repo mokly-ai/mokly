@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
+
 import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
@@ -17,6 +19,12 @@ export interface EnvRead extends EnvSelection {
   digest: string | null;
 }
 
+/** What a lookup candidate reaches: its real path, and the kind of the entry there. */
+export interface Probe {
+  real: string;
+  kind: "file" | "directory" | "other";
+}
+
 /** The manifests and compiler settings that decide how a config import resolves. */
 const settingNames = ["package.json", "tsconfig.json", "jsconfig.json"];
 
@@ -29,15 +37,19 @@ export class SetupRecord {
   readonly files = new Map<string, string | null | undefined>();
   /** The digest of each file that decides a lookup without being a part of the setup. */
   readonly settings = new Map<string, string | null>();
-  /** The real path of each lookup candidate, or `null` for an absent one. */
-  readonly probes = new Map<string, string | null>();
+  /** What each lookup candidate reaches, or `null` for an absent one. */
+  readonly probes = new Map<string, Probe | null>();
+  /** The real target of each link on the path of a lookup candidate. */
+  readonly links = new Map<string, string>();
   readonly env = new Map<string, EnvRead>();
   /** Each dotenv file that Storybook's setup can read. */
   readonly storybookEnv = new Set<string>();
   /** The first path whose reads gave different results. */
   changed: string | undefined;
-  private readonly missed = new Set<string>();
-  private readonly folders = new Set<string>();
+  /** Whether a file appeared between two native lookups of the same candidate. */
+  appeared = false;
+  /** The gaps of this record that an author must know. */
+  readonly notes = new Set<string>();
 
   constructor(private readonly paths: ModulePaths) {}
 
@@ -53,7 +65,7 @@ export class SetupRecord {
 
   /** Whether a loader gave the bytes of a file, also through a link, to the record. */
   wasRead(file: string): boolean {
-    const real = this.probes.get(file) ?? file;
+    const real = this.probes.get(file)?.real ?? file;
     return typeof (this.files.get(file) ?? this.files.get(real)) === "string";
   }
 
@@ -78,28 +90,48 @@ export class SetupRecord {
   }
 
   /** Record the settings of a folder and of each folder above it in the source root. */
-  folderSettings(directory: string): void {
+  folderSettings(directory: string, names = settingNames): void {
     const { sourceRoot } = this.paths;
-    while (inside(sourceRoot, directory) && !this.folders.has(directory)) {
-      this.folders.add(directory);
-      for (const name of settingNames) this.setting(path.join(directory, name));
-      directory = path.dirname(directory);
+    while (inside(sourceRoot, directory)) {
+      for (const name of names) {
+        const file = path.join(directory, name);
+        if (!this.settings.has(file)) this.setting(file);
+      }
+      const parent = path.dirname(directory);
+      if (parent === directory) return;
+      directory = parent;
     }
   }
 
-  probe(file: string): string | null {
-    const real = realPath(file);
-    if (this.names(file)) this.observe(this.probes, file, real);
-    return real;
+  /** Node uses only the manifests above a module for its format and its imports. */
+  moduleScope(file: string): void {
+    this.folderSettings(path.dirname(file), ["package.json"]);
   }
 
-  /** A config can create the file of an import that failed, and import it again. */
-  probeAgain(file: string): string | null {
-    if (this.missed.delete(file)) this.probes.delete(file);
-    const known = this.probes.has(file);
-    const real = this.probe(file);
-    if (real === null && !known) this.missed.add(file);
-    return real;
+  probe(file: string): Probe | null {
+    const found = reached(file);
+    if (!this.names(file)) return found;
+    if (found && found.real !== file) this.linked(file);
+    const prior = this.probes.get(file);
+    if (prior === undefined) this.probes.set(file, found);
+    else if (!sameProbe(prior, found))
+      this.changed ??= logical(this.paths.sourceRoot, file);
+    return found;
+  }
+
+  /**
+   * A config can create the file of an import that failed, and import it again.
+   * The setup then holds two states of the file, so a new process must load it.
+   */
+  probeNative(file: string): Probe | null {
+    if (this.probes.get(file) === null) {
+      const found = reached(file);
+      if (found) {
+        this.appeared = true;
+        return found;
+      }
+    }
+    return this.probe(file);
   }
 
   envRead(candidate: string, read: EnvRead): void {
@@ -113,6 +145,16 @@ export class SetupRecord {
       this.changed ??= read.name;
   }
 
+  /** The selected file of each lookup and the links on its path, for a live reuse check. */
+  selections(): ReuseEvidence["inputs"] {
+    const inputs: ReuseEvidence["inputs"] = {};
+    for (const probe of this.probes.values())
+      if (probe?.kind === "file") inputs[probe.real] = { kind: "filePath" };
+    for (const [file, target] of this.links)
+      inputs[file] = { kind: "link", target };
+    return inputs;
+  }
+
   /** The files that a load read, for the direct lookup of Storybook's framework. */
   storybookInputs(): StorybookInputs {
     return new Map(
@@ -120,6 +162,17 @@ export class SetupRecord {
         digest === undefined ? [] : [[file, new Set([digest])]],
       ),
     );
+  }
+
+  private linked(file: string): void {
+    const parent = path.dirname(file);
+    if (parent === file) return;
+    const folder = realPath(parent);
+    const real = realPath(file);
+    if (folder === null || real === null) return;
+    if (folder !== parent) this.linked(parent);
+    const entry = path.join(folder, path.basename(file));
+    if (real !== entry && this.names(entry)) this.links.set(entry, real);
   }
 
   /** Only a path inside the allowed roots has a logical name. */
@@ -142,8 +195,26 @@ export class SetupRecord {
   }
 }
 
-/** The real path of a candidate, or `null` when it does not exist. */
-export function realPath(file: string): string | null {
+/** What a candidate reaches now, or `null` when it does not exist. */
+export function reached(file: string): Probe | null {
+  const real = realPath(file);
+  const stat =
+    real === null ? undefined : statSync(real, { throwIfNoEntry: false });
+  if (real === null || !stat) return null;
+  return {
+    real,
+    kind: stat.isFile() ? "file" : stat.isDirectory() ? "directory" : "other",
+  };
+}
+
+export function sameProbe(
+  left: Probe | null | undefined,
+  right: Probe | null | undefined,
+): boolean {
+  return left?.real === right?.real && left?.kind === right?.kind;
+}
+
+function realPath(file: string): string | null {
   try {
     return fs.realpathSync.native(file);
   } catch (error) {

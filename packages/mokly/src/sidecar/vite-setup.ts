@@ -90,6 +90,8 @@ export async function viteSetup(
       diagnostic(
         `Mokly did not see the read of ${name} by the Vite setup, so it can miss an edit of this file while the setup loads. Restart Mokly after such an edit.`,
       );
+    for (const note of record.notes) diagnostic(note);
+    record.notes.clear();
     return {
       ...setup,
       state,
