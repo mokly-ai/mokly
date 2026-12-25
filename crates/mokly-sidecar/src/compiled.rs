@@ -33,6 +33,7 @@ pub enum PhysicalInput {
     /// because it compares names without letter case.
     Spellings {
         /// The used entries and each other spelling of them, in filesystem order for each name.
+        /// Empty for a directory that cannot be listed.
         entries: Vec<PhysicalEntry>,
     },
     /// The canonical target of a lexical link in a candidate path.
@@ -65,7 +66,7 @@ pub struct PhysicalEntry {
     pub name: String,
     /// Its filesystem kind, which says for a link whether it reaches a directory.
     pub kind: PhysicalEntryKind,
-    /// The canonical target for a link, absent for other kinds.
+    /// The canonical target for a link, absent for other kinds and for a link without one.
     pub target: Option<String>,
 }
 

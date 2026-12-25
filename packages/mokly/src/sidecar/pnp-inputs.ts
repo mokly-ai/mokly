@@ -33,8 +33,10 @@ export class PnpInputs {
     this.locations = new PnpLocations(this.inputs, this.configuration, paths);
     this.locations.read();
     let present = this.locations.file !== undefined;
-    for (const { file } of pnpFiles(this.configuration))
+    for (const { file, present: regular } of pnpFiles(this.configuration)) {
+      if (!regular && this.inputs.entry(file)) continue;
       if (this.inputs.file(file)?.kind === "file") present = true;
+    }
     this.inspectNative = present;
   }
 

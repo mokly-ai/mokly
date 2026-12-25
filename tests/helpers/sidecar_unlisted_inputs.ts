@@ -57,16 +57,41 @@ export const unlistedCases: InputCase[] = [
       };
     },
   },
+  ...["new", "folder replaced by a", "link that reaches a"].map(
+    (kind): InputCase => ({
+      name: `a ${kind} Yarn PnP manifest above sourceRoot`,
+      module: "vendor/chosen.js",
+      skip: kind.startsWith("link") && process.platform === "win32",
+      async prepare({ root, params, write }) {
+        params.sourceRoot = path.join(root, "source");
+        await write("source/entry.ts", "export {value} from 'chosen';");
+        await write("source/node_modules/chosen/index.js", "exports.value=1;");
+        await write("source/vendor/package.json", '{"main":"chosen.js"}');
+        await write("source/vendor/chosen.js", "exports.value='manifest';");
+        const manifest = path.join(root, ".pnp.data.json");
+        if (kind.startsWith("folder")) await fs.mkdir(manifest);
+        if (kind.startsWith("link"))
+          await fs.symlink(path.join(root, "state.json"), manifest);
+        return async () => {
+          if (kind.startsWith("folder")) await fs.rmdir(manifest);
+          await write(
+            kind.startsWith("link") ? "state.json" : ".pnp.data.json",
+            pnpManifest,
+          );
+        };
+      },
+    }),
+  ),
   {
-    name: "a new Yarn PnP manifest above sourceRoot",
-    module: "vendor/chosen.js",
-    async prepare({ root, params, write }) {
-      params.sourceRoot = path.join(root, "source");
-      await write("source/entry.ts", "export {value} from 'chosen';");
-      await write("source/node_modules/chosen/index.js", "exports.value=1;");
-      await write("source/vendor/package.json", '{"main":"chosen.js"}');
-      await write("source/vendor/chosen.js", "exports.value='manifest';");
-      return () => write(".pnp.data.json", pnpManifest);
+    name: "the list permission of a parent folder",
+    module: "area/kit/item.ts",
+    skip: process.platform !== "linux" || process.getuid?.() === 0,
+    async prepare({ root, write }) {
+      const area = path.join(root, "area");
+      await write("entry.ts", "export {value} from './area/kit/item.ts';");
+      await write("area/kit/item.ts", "export const value='exact';");
+      await fs.chmod(area, 0o111);
+      return () => fs.chmod(area, 0o755);
     },
   },
   ...["parent", "extensionless parent"].map((name): InputCase => ({

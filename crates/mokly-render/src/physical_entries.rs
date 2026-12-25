@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::fs::{self, DirEntry};
-use std::io;
+use std::io::{self, ErrorKind};
 use std::path::Path;
 
 use mokly_sidecar::compiled::{PhysicalEntry, PhysicalEntryKind};
@@ -32,33 +32,43 @@ pub(crate) fn facts(entry: &DirEntry) -> io::Result<(PhysicalEntryKind, Option<S
     Ok((kind, None))
 }
 
-/// A key that is equal for each two names that esbuild cannot tell apart, as `spelling` of the
-/// sidecar gives it.
-fn spelling(name: &str) -> String {
+/// The lowercase that esbuild compares, as `foldedName` of the sidecar gives it.
+fn folded(name: &str) -> String {
     name.chars()
-        .map(|letter| match letter {
-            '\u{212a}' => 'k',
-            '\u{130}' => 'i',
-            letter if letter.is_ascii() => letter.to_ascii_lowercase(),
-            _ => char::REPLACEMENT_CHARACTER,
+        .flat_map(|letter| match letter {
+            '\u{130}' => 'i'.to_lowercase(),
+            _ => letter.to_lowercase(),
         })
         .collect()
 }
 
-/// Whether the same entries still share the spellings of the recorded ones.
+/// Whether the same entries still share the spellings of the recorded ones. A record without an
+/// entry names a directory that nobody could list.
 pub(crate) fn spellings_match(path: &Path, expected: &[PhysicalEntry]) -> io::Result<bool> {
+    if Path::new(&real_path(path)?) != path {
+        return Ok(false);
+    }
+    let listing = match fs::read_dir(path) {
+        Err(error) if !matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+            return Ok(expected.is_empty());
+        }
+        listing => listing?,
+    };
     let mut saved: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for entry in expected.iter().rev() {
-        saved.entry(spelling(&entry.name)).or_default().push(entry);
+        saved.entry(folded(&entry.name)).or_default().push(entry);
     }
-    for entry in fs::read_dir(path)? {
+    for entry in listing {
         let entry = entry?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        let Some(entries) = saved.get_mut(&spelling(&name)) else {
+        let Some(entries) = saved.get_mut(&folded(&name)) else {
             continue;
         };
-        let (kind, target) = facts(&entry)?;
+        let (kind, target) = match facts(&entry) {
+            Err(_) if entry.file_type()?.is_symlink() => (PhysicalEntryKind::Link, None),
+            facts => facts?,
+        };
         let matched = entries.pop().is_some_and(|saved| {
             saved.name == name && saved.kind == kind && saved.target == target
         });
@@ -66,5 +76,5 @@ pub(crate) fn spellings_match(path: &Path, expected: &[PhysicalEntry]) -> io::Re
             return Ok(false);
         }
     }
-    Ok(saved.values().all(Vec::is_empty) && Path::new(&real_path(path)?) == path)
+    Ok(!expected.is_empty() && saved.values().all(Vec::is_empty))
 }

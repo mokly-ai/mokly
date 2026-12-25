@@ -13,6 +13,6 @@ name: string,
  */
 kind: PhysicalEntryKind,
 /**
- * The canonical target for a link, absent for other kinds.
+ * The canonical target for a link, absent for other kinds and for a link without one.
  */
 target: string | null, };

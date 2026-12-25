@@ -17,20 +17,24 @@ same parent folder whose name esbuild can take for it, with its exact name, its
 kind, the real target of a link, and whether the link reaches a folder. The
 order of the entries of one name counts. A change of these entries ends the
 reuse. Any other entry of the folder can appear, change, or leave. A folder with
-a recorded whole listing needs no such record. A folder that the sidecar cannot
-list, or a name whose entries it cannot read, gets no record.
+a recorded whole listing needs no such record. For a folder that the sidecar
+cannot list, the evidence records that fact, and the reuse ends when the folder
+can be listed. A link that reaches nothing is recorded without a target.
 
-Two names match when they are equal after these steps: each ASCII letter
-becomes lowercase, `U+212A` becomes `k`, `U+0130` becomes `i`, and each other
-character outside ASCII becomes one placeholder. Those two characters are the
-only ones outside ASCII whose lowercase form in esbuild is ASCII. The
-placeholder also matches some names that esbuild tells apart. The
+Two names match when their lowercase forms in esbuild are equal. esbuild
+lowercases each character alone, so `U+212A` matches `k`, `U+0130` matches `i`,
+and `ß` does not match `ss`. The
 [candidate names](./mokly-sidecar-plans.md#candidate-names) of a plan keep
 their own rule.
 
 Decision: the record holds only the entries that share a name, so an unrelated
 new file in a parent folder, such as the home folder, keeps the reuse. Whole
 listings of the parent folders were rejected, because each such file would end
-it. The lowercase tables of Rust and JavaScript were rejected, because they
-differ from the table of esbuild. A match that is too wide can only end a
-reuse. It never hides a change.
+it.
+
+## Yarn PnP State Files
+
+esbuild skips a `.pnp.data.json`, `.pnp.cjs`, or `.pnp.js` that is a folder or a
+link that reaches no file, and it goes on to the next candidate. The evidence
+records the kind of such an entry in its parent folder and also goes on. A
+change of that kind ends the reuse.
