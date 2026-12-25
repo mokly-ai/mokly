@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
-function carriesFiles(event: DragEvent): boolean {
+/** Whether a drag carries files, rather than a text or a link. */
+export function carriesFiles(event: {
+  dataTransfer: DataTransfer | null;
+}): boolean {
   return event.dataTransfer?.types.includes("Files") === true;
 }
 

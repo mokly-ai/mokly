@@ -167,7 +167,7 @@ export class ViteCompiler {
           () => css.run(setup, input, request.stylesheet, request.file),
         );
         for (const [candidate, graph] of opened) {
-          await verifySetup(graph.setup, graph.directory, graph.input.paths);
+          await verifySetup(graph.setup, graph.input.paths);
           if (candidate === graphSetup.key) continue;
           for (const { name, digest } of graph.setup.state.inputs)
             if (!Object.hasOwn(result.metadataInputs, name))

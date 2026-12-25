@@ -519,14 +519,21 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   cannot tell which candidate selected the module. When no later candidate
   proves the module, the containing folder places it. So a compilation keeps
   its marker when a mapped package folder selects its module through an entry
-  field. `ServeEditPaths.scope` gives no settings for a configuration chain
-  that it cannot read, such as one with a package `extends`, where
-  `readConfig` stops before the local `compilerOptions`. Such an import adds
-  nothing, also for a local `paths` map. A configured selection without a
-  physical file, a selection outside the dependencies that no candidate
-  proves or contains, or staged paths above the 8 MiB `EVIDENCE_LIMIT` make
-  `accept` return false. `ServeEditPaths.cachedScope` lends each valid
-  configuration scope that it read to the folder pass with no new read.
+  field. `ServeEditConfigs` in
+  [`src/sidecar/serve-edit-configs.ts`](./serve-edit-configs.ts) reads each
+  configuration scope of one edit once, and it lends the scopes to the
+  absolute specifier check, to `ServeEditPaths`, and to the folder pass. A
+  scope lists each possible mapping, and `accept` stages the lookups of every
+  one. A chain that Mokly cannot read gives no scope, and such an import adds
+  nothing, also for a local `paths` map. Its `marked` adds the base files of
+  the chains to the private evidence. The constructor reads the chain of the
+  configuration directory before the compile, and `marked` also checks that
+  the configuration files that selected it did not change. For a base file that a later read
+  adds, `marked` gives the path to `MetadataProof.usePath`, which proves that
+  the file, or the highest absent path to it, did not change since the compile
+  start. A configured selection without a physical file, a selection outside
+  the dependencies that no candidate proves or contains, or staged paths above
+  the 8 MiB `EVIDENCE_LIMIT` make `accept` return false.
 - [`src/sidecar/resolution-plan.ts`](./resolution-plan.ts) holds
   `PlanBuilder`, which interns importer and target paths in one table, and
   `PlanLookup`, which indexes imports by importer position, specifier, and
@@ -568,8 +575,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   unchanged. It tries the captured compilations first, and
   also checks their reuse evidence. Then a `serveEdit` request tries the
   marked compilations with these live checks, their private folder files, and
-  their preview link targets. A `full` request never takes a marked
-  compilation. `reuse` reads first the input that failed the last check of the
+  their preview link targets and Vite setup selections. A `full` request never
+  takes a marked compilation. `reuse` reads first the input that failed the last check of the
   process, then the inputs whose digests differ from another held generation of
   equal settings. The checks stop at the first difference, so this order changes
   no result. `reuse` gives the generation whose compilation passed these
@@ -597,8 +604,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   applies written plugin names and aliases before built-in filtering.
   [`src/sidecar/config-inputs.ts`](./config-inputs.ts) records
   each `tsconfig.json` or `jsconfig.json` and its `extends` chain.
-  `ConfigChain` resolves relative `extends` from the canonical folder of
-  the configuration that declares it. That folder is also the base for
+  `ConfigChain` merges the chain, once for each possible base file, and
+  `ExtendsBases` in [`src/sidecar/config-extends.ts`](./config-extends.ts)
+  finds and records those files. Its `extendsCandidates` lists what esbuild
+  can select for an `extends` value and needs only a manifest reader. Its
+  `located` forms each name as esbuild does, and it throws for a form that
+  Node can read in another way. Each value resolves from the canonical folder
+  of the configuration that declares it. That folder is also the base for
   `baseUrl` and for `paths` targets without a `baseUrl`. `ConfigInputs`
   expands a
   `${configDir}` prefix from the folder of the top-level configuration, as
@@ -824,8 +836,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 
 - [`vite-compiler.ts`](./vite-compiler.ts) compiles `vite` requests into a
   `ViteRecipe` with incomplete reuse evidence that holds only the link targets
-  of the preview probe. It keeps one `ViteContext` for each setup of the
-  parts. `probeStorybookSetups` finds the Storybook folders of the parts that
+  of the preview probe and, for a marked compile, the `selections` of each
+  `SetupRecord`. It keeps one `ViteContext` for each setup of the parts. `probeStorybookSetups` finds the Storybook folders of the parts that
   exist, and `partSetups` gives each part the setup of its folder, or the app
   setup of its base folder. It sends `fresh-worker-required` when the setups
   or a folder probe change. It also sends it when
@@ -902,9 +914,25 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   again after the request. An inherited value takes precedence.
   `viteSetupEnvironment` there holds the command and the mode of every setup,
   and `restoreEnvironment` puts back a saved `process.env`.
-  [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) checks setup observations
-  and derives the setup identity from logical names and digests. In the
-  configuration directory and in the root of the setup, it compares only the
+  [`vite-setup-record.ts`](./vite-setup-record.ts) holds `SetupRecord`, the one
+  record of what a setup read. Each loader adds its observation at the read: the
+  digest of a setup file, the digest of a manifest or a compiler setting, the
+  real path and the kind of the entry at a lookup candidate, or the dotenv file of
+  a candidate. Two different observations of one path fail the setup. When a native
+  import finds a file that an earlier import missed, the setup asks for a fresh
+  worker instead. A new loader must use this record. Its `selections` let the live
+  reuse checks see a link that reaches another file with equal bytes.
+  [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) derives the state of a
+  setup from that record: the setup digest, the metadata inputs, and the stamp
+  that decides the reuse. After the load, `recordedSetup` compares the record
+  with the files. `verifySetup` does the same at the end of each request.
+  [`vite-import-probes.ts`](./vite-import-probes.ts) records each candidate that
+  esbuild, Node, or Next.js tries before the file that it selects.
+  `probeNextConfig` also samples the selected config before Next.js reads it,
+  because Mokly cannot see that read in each Next.js version. For a `#` import,
+  [`package-import-target.ts`](./package-import-target.ts) gives the one file that
+  the active conditions select. In the
+  configuration directory and in the root of the setup, it records only the
   names that the config load can read, so an unrelated new file keeps the setup.
   [`vite-setup-input.ts`](./vite-setup-input.ts) digests a candidate, present or absent.
   [`vite-postcss-lookup.ts`](./vite-postcss-lookup.ts) tracks the candidates of
@@ -931,16 +959,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   esbuild for the config and local imports without writing a file. It runs the
   result as ESM or CommonJS by config type. Installed JavaScript stays external
   and resolves through `ViteLookup`. The bundle includes resolved JSON files and
-  records their bytes as setup inputs. It also probes each file that a relative
-  import tries, up to the selected one, so a new file that takes over an import
-  changes the setup.
+  records their bytes as setup inputs. `ConfigImportProbes` records each file that
+  a relative import or a TypeScript path mapping tries, up to the selected one, so
+  a new file that takes over an import changes the setup.
   For the optional file, `@mokly/mokly/vite` resolves to this package's own
   `vite.js`.
   [`vite-config-resolution.ts`](./vite-config-resolution.ts)
   routes native config imports through that lookup. Its resolve hook records
   each local file that Node resolves during setup, with the digest of the file
-  bytes at that moment. Under `recordStorybookSetup`, it also records each
-  module that Node resolves in a dependency directory, such as a preset
+  bytes at that moment. It also records each candidate of a path import, so a
+  file that was absent changes the setup when it appears, and the manifests above
+  each module, which decide its format and its `#` imports. Under
+  `recordStorybookSetup`, it also records each module that Node resolves in a dependency directory, such as a preset
   module. It adds no `load` hook, because a process-wide `load` hook breaks
   some CommonJS imports on Node 22.
   [`vite-config-source.ts`](./vite-config-source.ts) records the bytes of each

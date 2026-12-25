@@ -190,17 +190,22 @@ function mixed(front: string, percent: number, back: string): string {
 }
 
 /**
- * A quiet Button that stands on the muted surface, such as the publication
- * pill's. The library draws a plain Button's hover and press washes in `soft`
- * and `bg2`, which the mapping binds to that same surface, so they show
- * nothing there. This theme makes them the ink at 5% and at 7% over it: a
+ * A quiet Button that fills a frame on the muted surface, such as the
+ * publication pill's. The library draws a plain Button's hover and press
+ * washes in `soft` and `bg2`, which the mapping binds to that same surface, so
+ * they show nothing there. This theme makes them the ink at 5% and at 7% over it: a
  * hover fill of the Folio chrome rule, and a press one step deeper that keeps
- * muted text at 4.5:1. Other colors, fonts and radii stay unchanged.
+ * muted text at 4.5:1. The Button draws no focus indicator, because its frame
+ * draws the focus in the frame's own shape. Other colors, fonts and radii stay
+ * unchanged.
  */
 export function quietOnMutedUiTheme(base: SharedUiTheme): SharedUiTheme {
   const { ink, soft } = base.colors;
   return createSharedUiTheme(
-    { colors: { soft: mixed(ink, 5, soft), bg2: mixed(ink, 7, soft) } },
+    {
+      colors: { soft: mixed(ink, 5, soft), bg2: mixed(ink, 7, soft) },
+      focusIndicator: "none",
+    },
     base,
   );
 }
