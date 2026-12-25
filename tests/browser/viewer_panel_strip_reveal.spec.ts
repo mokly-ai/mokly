@@ -93,6 +93,32 @@ test("a tab that joins in front of the selected tab keeps it whole, and a scroll
   await expect.poll(() => shownWhole(root, "Agent")).toBe(true);
 });
 
+test("when tabs leave and the strip's end moves back, a reader's scroll that hid the selected tab still holds", async ({
+  page,
+}) => {
+  const kept = [REVIEW, ACCESSIBILITY, COMMENTS];
+  const root = await openSheet(page, fixture.host.url, [
+    ...kept,
+    AGENT,
+    hostTab("History"),
+  ]);
+  await nameTab(page, "review");
+  await expect.poll(() => shownWhole(root, "Review")).toBe(true);
+  await wheelStrip(page, root, 1);
+  await expect
+    .poll(() => stripPlace(root, "History"))
+    .toMatchObject({ after: false });
+  expect(await shownWhole(root, "Review")).toBe(false);
+  // The shorter strip ends sooner, so the browser moves it back to Review.
+  await setHostTabs(page, kept);
+  await expect.poll(() => shownWhole(root, "Review")).toBe(true);
+  const { start } = await stripPlace(root, "Browse");
+  await setHostTabs(page, [LONG, ...kept]);
+  await expect(root.getByRole("tab", { name: LONG.label })).toBeAttached();
+  expect(await stripPlace(root, "Browse")).toMatchObject({ start });
+  expect(await shownWhole(root, "Review")).toBe(false);
+});
+
 test("a strip that changes its width in the render that changes its tabs shows the selected tab whole, also after the reader scrolled it away", async ({
   page,
 }) => {

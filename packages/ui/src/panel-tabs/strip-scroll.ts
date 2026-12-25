@@ -26,11 +26,10 @@ interface Span {
 
 /** What the strip knows of its selected tab. */
 interface Kept {
-  /**
-   * The offset at which the tab last showed whole, none while a scroll of
-   * the reader hides it.
-   */
-  offset: number | undefined;
+  /** The strip's offset when it last kept the tab or noted a scroll. */
+  offset: number;
+  /** Whether the tab shows whole, or a scroll of the reader hides it. */
+  shown: boolean;
   tab: Element | null;
   /** The strip's width when it last kept the tab, 0 while it has no box. */
   width: number;
@@ -93,9 +92,9 @@ function revealTab(strip: HTMLElement, tab: Element): void {
 
 /** Note whether the selected tab shows whole at the strip's offset. */
 function noteOffset(strip: HTMLElement, kept: Kept): void {
-  const shown =
+  kept.shown =
     kept.tab !== null && Math.abs(revealDistance(strip, kept.tab)) <= EDGE;
-  kept.offset = shown ? strip.scrollLeft : undefined;
+  kept.offset = strip.scrollLeft;
 }
 
 /**
@@ -106,14 +105,16 @@ function noteOffset(strip: HTMLElement, kept: Kept): void {
 function keepSelected(strip: HTMLElement, kept: Kept): void {
   const { width } = strip.getBoundingClientRect();
   const tab = strip.querySelector('[role="tab"][aria-selected="true"]');
-  const due =
-    kept.tab !== tab || kept.width !== width || kept.offset !== undefined;
+  const due = kept.tab !== tab || kept.width !== width || kept.shown;
   kept.tab = tab;
   kept.width = width;
   if (width === 0) return;
   if (due) {
     if (tab) revealTab(strip, tab);
     noteOffset(strip, kept);
+  } else {
+    // A strip whose tabs leave can end sooner, which moves it back.
+    kept.offset = strip.scrollLeft;
   }
   markEdges(strip);
 }
@@ -129,7 +130,7 @@ export function useStripScroll(
   selected: string,
   tabs: string,
 ): (tab: Element) => void {
-  const kept = useRef<Kept>({ offset: undefined, tab: null, width: 0 });
+  const kept = useRef<Kept>({ offset: 0, shown: false, tab: null, width: 0 });
   const sizes = useRef<ResizeObserver>(undefined);
   // Before paint, so the strip first shows with the selected tab whole.
   useLayoutEffect(() => {
@@ -138,8 +139,8 @@ export function useStripScroll(
   useEffect(() => {
     const element = strip.current;
     if (!element) return;
-    // The event of the strip's own scroll can come after a tab changed its
-    // width, so it leaves the note at that offset as it is.
+    // The event of a scroll that the reader did not make can come after the
+    // strip kept its tab at that offset, so it leaves the note as it is.
     const scroll = () => {
       if (element.scrollLeft !== kept.current.offset)
         noteOffset(element, kept.current);
