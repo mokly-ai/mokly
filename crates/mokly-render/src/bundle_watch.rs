@@ -8,6 +8,7 @@ use mokly_source_interface::error;
 use crate::bundle::BundleState;
 use crate::error::{InternalError, Result};
 use crate::listed_projections::ListedProjections;
+use crate::physical_inputs;
 use crate::runtime::Runtime;
 use crate::side::{SideInputs, dependency_roots};
 use crate::watch_mapping::{self, Reads};
@@ -22,7 +23,7 @@ pub(crate) struct BundleWatch {
 }
 
 /// Map the recorded names for this delivery. A runtime without watch mapping keeps them.
-/// `read_states` holds the states that the sidecar gave with a fresh compile.
+/// `read_states` holds the states that the sidecar gave with the bundle.
 pub(crate) fn inputs(
     runtime: &Runtime,
     side: &SideInputs,
@@ -42,6 +43,10 @@ pub(crate) fn inputs(
     let reads = runtime.read_states.as_deref().map(|states| Reads {
         states,
         consumed: read_states,
+        moved: physical_inputs::moved_links(
+            &bundle.reuse_evidence,
+            runtime.physical_inputs.as_ref(),
+        ),
     });
     match mapped(
         runtime,

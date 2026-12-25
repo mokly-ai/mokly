@@ -4,11 +4,8 @@ import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
+import type { BundleReply } from "../packages/mokly/src/generated/sidecar/BundleReply.js";
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
-import {
-  bundleResult,
-  restore,
-} from "../packages/mokly/src/sidecar/compiled.js";
 import { fileState } from "../packages/mokly/src/sidecar/file-states.js";
 import { checkRecipeSize } from "../packages/mokly/src/sidecar/recipe-size.js";
 
@@ -65,10 +62,15 @@ test("an oversized reply drops its read states before its reuse evidence", async
 });
 
 for (const vite of [false, true])
-  test(`a fresh reply with vite=${vite} gives the state of each module that is not a stylesheet`, async (context) => {
+  test(`a new and a restored compile with vite=${vite} give the state of each module that is not a stylesheet`, async (context) => {
     const sidecar = startSidecar(context);
     await sidecar.call("hello");
-    const params = bundleParams({ entryFiles: ["screen.mockup.tsx"], vite });
+    const settings = bundleParams({
+      entryFiles: ["screen.mockup.tsx"],
+      storiesFiles: [],
+      vite,
+    });
+    const params = { ...settings, capture: "serveEdit" };
     const result = await sidecar.call<BundleResult>("bundle", params);
     const files = result.modules
       .map((module) => module.path)
@@ -82,8 +84,16 @@ for (const vite of [false, true])
         fileState(path.join(params.sourceRoot, name)),
         name,
       );
-    const reused = bundleResult(
-      restore(params, result.compiled, result.modules),
-    );
-    assert.ok(!Object.hasOwn(reused, "readStates"));
+    const next = startSidecar(context);
+    await next.call("hello");
+    await next.call("restoreGeneration", {
+      generation: "restored",
+      params: settings,
+      compiled: result.compiled,
+      modules: result.modules,
+    });
+    const reply = await next.call<BundleReply>("bundle", params);
+    assert.ok("restoredGeneration" in reply);
+    for (const name of files)
+      assert.equal(reply.readStates?.[name], result.readStates![name], name);
   });

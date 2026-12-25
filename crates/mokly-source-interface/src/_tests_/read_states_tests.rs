@@ -120,3 +120,14 @@ fn a_compiler_read_of_a_file_that_left_its_place_changes_every_place() {
     assert!(reads.changed(Path::new("installed")));
     assert!(reads.changed(Path::new("absent")));
 }
+
+#[test]
+fn a_path_whose_bytes_a_compiler_did_not_read_changed() {
+    let (reads, disk) = record();
+    let path = Path::new("file");
+    put(&disk, "file", state("1:1"));
+    reads.observe(path);
+    reads.replaced(path);
+    reads.observe(path);
+    assert!(reads.changed(path));
+}

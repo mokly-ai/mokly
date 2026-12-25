@@ -10,7 +10,7 @@ use mokly_source_interface::read_states::{FileState, ReadStates};
 use mokly_source_interface::tree::SourceTree;
 
 use crate::side::SideInputs;
-use crate::source_paths::INSTALLED_INPUT_PREFIX;
+use crate::source_paths::{self, INSTALLED_INPUT_PREFIX};
 use crate::watch_candidate::optional;
 
 /// The real path of a watch path, none for an absent path, or a failed projection.
@@ -21,17 +21,32 @@ pub(crate) struct Reads<'a> {
     pub(crate) states: &'a ReadStates,
     /// The state of each file that the sidecar read, by its logical name.
     pub(crate) consumed: Option<&'a BTreeMap<String, String>>,
+    /// The links that moved after the module resolution followed them, and their earlier
+    /// targets. Each input below one of these paths counts as replaced.
+    pub(crate) moved: Vec<&'a Path>,
 }
 
 impl Reads<'_> {
-    /// Record the places of `name`. An earlier read of a place keeps its state.
-    fn record(&self, name: &str, places: &BTreeSet<PathBuf>) {
+    /// Record the places of `name`. An earlier read of a place keeps its state. The places of
+    /// an `installed` name are aliases of one file, so each of them must hold the file that the
+    /// sidecar read, also when a moved link left the old file at another place.
+    fn record(&self, name: &str, places: &BTreeSet<PathBuf>, installed: bool) {
         if let Some(state) = self.consumed.and_then(|consumed| consumed.get(name)) {
-            self.states
-                .consumed(places, &FileState::from(state.clone()));
+            let state = FileState::from(state.clone());
+            if installed {
+                for place in places {
+                    self.states.consumed(&[place.clone()].into(), &state);
+                }
+            } else {
+                self.states.consumed(places, &state);
+            }
         }
         for place in places {
-            self.states.observe(place);
+            if self.moved.iter().any(|moved| place.starts_with(moved)) {
+                self.states.replaced(place);
+            } else {
+                self.states.observe(place);
+            }
         }
     }
 }
@@ -94,7 +109,9 @@ fn visit<'n>(
             }
         }
         if let Some(reads) = reads {
-            reads.record(name, &places);
+            let installed = source_paths::installed(name)
+                .is_some_and(|(index, _)| index < side.dependency_roots.len());
+            reads.record(name, &places, installed);
         }
     }
     Ok(inputs)

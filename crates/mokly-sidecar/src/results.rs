@@ -101,8 +101,8 @@ pub struct Bundle {
     pub generation: String,
     /// Complete module graph.
     pub modules: Arc<Vec<Module>>,
-    /// The file state of each file that a fresh compile read, by its logical name, taken before
-    /// the read. A reused compilation has none.
+    /// The file state of each module that the compile or the reuse proof read, by its logical
+    /// name, taken before the read.
     #[serde(
         default,
         rename = "readStates",

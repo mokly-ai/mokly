@@ -85,6 +85,31 @@ impl SourceSnapshot {
         }
     }
 
+    /// A compiler that never read the bytes of this snapshot read a file that was replaced.
+    fn observe_versions(&self, path: &Path, baselines: &BTreeSet<ReadBaseline>) {
+        let Some(states) = &self.states else { return };
+        let cell = {
+            let digests = self
+                .digests
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            digests.get(path).cloned()
+        };
+        let Some(cell) = cell else { return };
+        let known = cell.value.lock().unwrap_or_else(|error| error.into_inner());
+        let mut read = baselines
+            .iter()
+            .filter_map(ReadBaseline::whole_digest)
+            .peekable();
+        if read.peek().is_some()
+            && known
+                .as_deref()
+                .is_some_and(|known| read.all(|read| read != known))
+        {
+            states.replaced(path);
+        }
+    }
+
     fn digest_value(&self, path: &Path, unretained: bool) -> Result<String> {
         let cell = {
             let mut digests = self
@@ -128,6 +153,7 @@ impl SourceTree for SourceSnapshot {
     }
 
     fn observe_inputs(&self, path: &Path, baselines: &BTreeSet<ReadBaseline>) -> Result<()> {
+        self.observe_versions(path, baselines);
         self.source.observe_inputs(path, baselines)
     }
     fn observe_pinned_input(

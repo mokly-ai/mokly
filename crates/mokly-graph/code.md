@@ -191,7 +191,8 @@ The [crate README](./README.md) describes the public entry points and usage.
 - [`src/source_snapshot.rs`](./src/source_snapshot.rs) defines
   `SourceSnapshot`, the generation-scoped source reader. Its
   `recording` option records the state of each file in a `ReadStates` before
-  the first read.
+  the first read. When a compiler reports only other bytes of a file than the
+  snapshot read, that record counts the file as replaced.
 - [`src/asset_delivery.rs`](./src/asset_delivery.rs) defines `AssetRead`, the
   digest-checked opaque asset stream.
 - [`src/error.rs`](./src/error.rs) defines `GraphError`, which keeps the

@@ -94,15 +94,15 @@ Only a directory that cannot map produces the
 These records never enter source inventory. A restored or reused compilation
 reports the same records.
 
-The `bundle` result of a new compile can include `readStates`. It maps the
-logical name of each file that the compile read to the state of that file,
-taken before the read. A Vite compile takes it before its final check of the
-read bytes. The state is `device:file:length:modified` in decimals, with the
-modification time in nanoseconds since 1970. An esbuild compile gives no
-state for a stylesheet, because the core reads stylesheets itself. Missing
-data means that no state is known. A result over the frame limit drops this
-field before its reuse evidence. No recipe holds it, and a restored or reused
-compilation has none. The binary uses it for the
+A `bundle` result can include `readStates`. It maps the logical name of each
+module that the request read to the state of its file, taken before the read. A
+Vite compile takes it before its final check of the read bytes. A reused
+compilation gives the states that its reuse checks took. The state is
+`device:file:length:modified` in decimals, with the modification time in
+nanoseconds since 1970. An esbuild compile gives no state for a stylesheet,
+because the core reads stylesheets itself. Missing data means that no state is
+known. A result over the frame limit drops this field before its reuse evidence.
+No recipe holds it. The binary uses it for the
 [watch readiness check](./mokly-watch.md#watch-targets-and-readiness).
 
 Source-side tsconfig paths take precedence over package lookup. A mapped bare

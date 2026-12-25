@@ -27,7 +27,7 @@ generation: string,
  */
 modules: Array<Module>,
 /**
- * The file state of each file that a fresh compile read, by its logical name, taken before
- * the read. A reused compilation has none.
+ * The file state of each module that the compile or the reuse proof read, by its logical
+ * name, taken before the read.
  */
 readStates?: { [key in string]: string }, };

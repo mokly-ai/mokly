@@ -1,5 +1,7 @@
 //! Bundle wire replies distinguish full data from an installed restore reference.
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -24,4 +26,9 @@ pub struct RestoredBundle {
     pub generation: String,
     /// Installed restore whose unchanged compilation passed the reuse proof.
     pub restored_generation: String,
+    /// The file state of each module that the reuse proof read, by its logical name, taken
+    /// before the read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub read_states: Option<BTreeMap<String, String>>,
 }

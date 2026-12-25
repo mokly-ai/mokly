@@ -5,8 +5,8 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::Path;
 
-use super::module_watch_tests::{installed, rebuilds};
-use super::support::{Serve, get, write};
+use super::module_watch_tests::{install_before_the_core_gets, installed, rebuilds};
+use super::support::{Serve, get, source, write};
 
 const SCREEN: &str = "---\ntitle: Home\n---\n<p>Home</p>";
 
@@ -81,4 +81,34 @@ async fn a_package_stylesheet_moved_during_the_first_preparation_publishes_with_
         )
     })
     .await;
+}
+
+/// Vite read the import, and no watcher observes `lib/palette` yet.
+#[tokio::test]
+async fn a_stylesheet_that_vite_imported_publishes_a_replacement_with_one_rebuild() {
+    let mut serve = Serve::configured(&source("Home"), &|root, sidecar| {
+        fs::create_dir_all(root.join("lib/palette")).unwrap();
+        fs::create_dir(root.join("lib/staged")).unwrap();
+        let target = root.join("lib/palette/colors.css");
+        installed(&target, ":root { --theme: before }");
+        let next = root.join("lib/staged/next");
+        installed(&next, ":root { --theme: after }");
+        write(
+            &root.join("theme.css"),
+            "@import './lib/palette/colors.css';",
+        );
+        write(
+            &root.join("mokly.config.json"),
+            r#"{"compiler":"vite","stylesheets":[{"match":"**","stylesheets":["theme.css"]}]}"#,
+        );
+        let reply = r#""lib/palette/colors.css":"#;
+        install_before_the_core_gets(reply, sidecar, &next, &target);
+    })
+    .await;
+    serve.listening().await;
+    serve.ready(0, "Home").await;
+    assert_eq!(rebuilds(&serve).await, 1);
+    let css = get(&serve.host, "/static/mokly-generated/styles/theme.css").await;
+    assert!(css.contains("--theme: after"), "{css}");
+    serve.stop().await;
 }

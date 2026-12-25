@@ -89,6 +89,11 @@ impl ReadStates {
         }
     }
 
+    /// Record that a compiler read other bytes at `path` than this preparation did.
+    pub fn replaced(&self, path: &Path) {
+        self.lock().insert(path.into(), Seen::Several);
+    }
+
     /// Whether `path` does not have the recorded state now. A path without a record and a failed
     /// read of the state give no change.
     pub fn changed(&self, path: &Path) -> bool {

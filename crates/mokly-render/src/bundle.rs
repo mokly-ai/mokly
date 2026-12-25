@@ -169,7 +169,7 @@ pub(crate) fn describe(
     };
     if needs_evaluation {
         params.evaluation = Some(evaluation(&class_maps_digest));
-        (result, epoch) = bundle_attempt::reevaluate(runtime, &params, result.read_states)?;
+        (result, epoch) = bundle_attempt::request(runtime, &params, None)?;
         bundle_attempt::record_usage(runtime, &side, &result);
         modules = bundle_attempt::modules(&result);
         folder_graphs = vite_folder_graphs::graphs(&result);

@@ -119,7 +119,7 @@ export class ViteCompiler {
         const readStates: Record<string, string> = {};
         for (const { open } of compiledGraphs)
           for (const [file, state] of open.input.states ?? [])
-            readStates[paths.name(file)] = state;
+            readStates[open.input.paths.name(file)] = state;
         return { generation, result: bundleResult(generation, { readStates }) };
       });
     } catch (error) {

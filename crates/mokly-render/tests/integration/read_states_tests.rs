@@ -86,6 +86,9 @@ fn only_a_module_that_differs_from_its_sidecar_read_changed() {
         let (_second, changed) = prepare(&consumer, &runtime, true);
         assert_eq!(changed, [consumer.repository().join(MODULE)], "{compiler}");
         let (_reused, changed) = prepare(&consumer, &runtime, true);
-        assert_eq!(changed, none, "{compiler}: a reused compile read nothing");
+        assert_eq!(
+            changed, none,
+            "{compiler}: the core checked the retained bundle itself"
+        );
     }
 }

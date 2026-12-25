@@ -14,7 +14,8 @@ use crate::runtime::Runtime;
 use crate::side::SideInputs;
 use crate::stylesheet_compiler::StylesheetPreparation;
 
-/// `read_states` holds what a fresh compile read, and nothing for a reused compilation.
+/// `read_states` holds the states that the sidecar gave with the bundle, and nothing for a
+/// bundle that the core retained.
 pub(crate) fn finish(
     runtime: &Runtime,
     side: SideInputs,

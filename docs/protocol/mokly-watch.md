@@ -197,54 +197,54 @@ unobserved directory during the preparation would stay unseen.
 An exact input file outside the roots can lie in a directory that the active
 watcher did not observe when the preparation began. After the candidate's
 watcher attaches, Serve treats each such regular file as changed when its
-modification time falls between the start of the preparation and the moment
-of the check. The window opens 100 milliseconds before the start, because
-writes carry times from a coarse clock, or two seconds before the start for
-a time with no sub-second part, because some file systems keep whole
-seconds. Serve rebuilds for that change after it adopts the candidate, at
-startup and on every rebuild. When Serve prepares again, the check follows
-the second preparation.
-Decision: modification times decide for exact files. Requiring their
-directories in the coverage rule was rejected, because every catalogue then
-prepares twice again. Comparing content digests was rejected, because the
-core and the sidecar read the files and no one record holds every digest. A
-two-second window for every file was rejected, because files written just
-before startup, such as a generated catalogue, would rebuild it once more.
+modification time falls between the start of the preparation and the moment of
+the check. The window opens 100 milliseconds before the start, because writes
+carry times from a coarse clock, or two seconds before the start for a time with
+no sub-second part, because some file systems keep whole seconds. Serve rebuilds
+for that change after it adopts the candidate, at startup and on every rebuild.
+When Serve prepares again, the check follows the second preparation.
+Decision: modification times decide for exact files. Requiring their directories
+in the coverage rule was rejected, because every catalogue then prepares twice
+again. Comparing content digests was rejected, because the core and the sidecar
+read the files and no one record holds every digest. A two-second window for
+every file was rejected, because files written just before startup, such as a
+generated catalogue, would rebuild it once more.
 
-An installation can move or link files into place with old modification
-times. So the check also starts that rebuild when one of these inputs in such
-a directory changed:
+An installation can keep old modification times. So the check also starts that
+rebuild when one of these inputs in such a directory changed:
 
 - an exact input file whose device, file number, length, or modification time
-  changed after its first read by the core or the sidecar. A file that a
-  PostCSS plugin or a metadata lookup reads in the sidecar counts only from
-  the moment when the core records it;
-- a resolution file of the JavaScript bundle whose real path is not the one
-  that the preparation found, also when the file appeared or vanished;
-- a directory whose file names are not the ones that the bundle recorded, or
-  a directory link whose real path is not the one that the preparation found,
-  also when the link vanished or became a directory.
+  changed after its first read by the core or the sidecar. A read of a PostCSS
+  plugin or a metadata lookup counts only when the core records it;
+- an import of a stylesheet whose bytes in the Vite transform are not the bytes
+  that the core read;
+- an input of the JavaScript bundle below a link of its reuse evidence that has
+  another target now;
+- a resolution file of the JavaScript bundle whose real path is not the one that
+  the preparation found, also when the file appeared or vanished;
+- a directory whose file names are not the ones that the bundle recorded, or a
+  directory link whose real path is not the one that the preparation found, also
+  when the link vanished or became a directory.
 
 Initial startup selects its port under the
-[package contract](./mokly-package.md#cli). Exhausting the range or another
-bind error fails with `server-failed` without leaking watchers. The resolved
-port stays stable for the life of the process.
+[package contract](./mokly-package.md#cli). Exhausting the range or another bind
+error fails with `server-failed` without leaking watchers. The resolved port
+stays stable for the life of the process.
 
 The repository's `npm run dev` command runs watched Serve on
 `examples/basic/mokly.config.json`; arguments after `--` are forwarded to Serve,
 for example `npm run dev -- --port 0`. Before Serve starts, the command runs
-`npm ci` when no install completed or `package-lock.json` changed after the
-last install. It then runs `npm run build` when an output that Serve needs is
+`npm ci` when no install completed or `package-lock.json` changed after the last
+install. It then runs `npm run build` when an output that Serve needs is
 missing, no complete build is recorded, or an install completed after the last
 complete build. A build that skips every unchanged package build still
-completes. Each step prints its
-reason first. A failed step stops the command with exit status 1, and Serve
-does not start. A change to Mokly's own sources does not start a build; run
-`npm run build` after it.
+completes. Each step prints its reason first. A failed step stops the command
+with exit status 1, and Serve does not start. A change to Mokly's own sources
+does not start a build; run `npm run build` after it.
 Decision: the command builds only when an output is missing or older than the
-install. A build on every start was rejected, because every start then waits
-for a complete build, and the build cannot replace the binary that another
-Serve runs.
+install. A build on every start was rejected, because every start then waits for
+a complete build, and the build cannot replace the binary that another Serve
+runs.
 
 Rebuild actions, configuration changes, Git observation, publication, and
 shutdown continue in [Watch Runtime And Recovery](./mokly-watch-runtime.md).

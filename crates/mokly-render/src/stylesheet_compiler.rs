@@ -107,6 +107,7 @@ impl RootCompiler for CapturingCompiler {
         let reads = self.read_states.as_deref().map(|states| Reads {
             states,
             consumed: None,
+            moved: Vec::new(),
         });
         let sources = sources.as_ref();
         match watch_mapping::inputs(files, &self.root, &self.side, sources, reads.as_ref()) {

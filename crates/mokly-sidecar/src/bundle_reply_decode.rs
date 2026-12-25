@@ -48,8 +48,7 @@ impl Fields {
         let full = self.compiled.is_some()
             || self.modules.is_some()
             || self.plan.is_some()
-            || self.unmapped.is_some()
-            || self.read_states.is_some();
+            || self.unmapped.is_some();
         if !full && let Some(reference) = self.restored_generation {
             if self.restored_duplicate {
                 return Err(de::Error::duplicate_field("restoredGeneration"));
@@ -61,6 +60,7 @@ impl Fields {
             return Ok(BundleReply::Restored(RestoredBundle {
                 generation,
                 restored_generation,
+                read_states: self.read_states.flatten(),
             }));
         }
         Ok(BundleReply::Full(Box::new(Bundle {
