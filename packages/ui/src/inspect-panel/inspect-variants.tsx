@@ -5,6 +5,8 @@
 
 import type { Ref } from "react";
 
+import { PlainList } from "../plain-list/plain-list.js";
+
 /** One row of the Variants list: the entry itself or one of its variants. */
 export interface InspectVariant {
   /**
@@ -132,13 +134,13 @@ export function InspectVariants({
         Variants{" "}
         <span className="mbk-inspect-count mbk-reset">{variants.length}</span>
       </h3>
-      <ul className="mbk-inspect-variants mbk-reset">
+      <PlainList className="mbk-inspect-variants">
         {variants.map((variant) => (
           <li className="mbk-reset" key={variant.key}>
             <VariantRow variant={variant} />
           </li>
         ))}
-      </ul>
+      </PlainList>
     </section>
   );
 }

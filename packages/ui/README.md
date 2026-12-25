@@ -55,7 +55,11 @@ system. Each component puts the reset class `mbk-reset`
 on every element that it renders, apart from the host slots, whose content
 stays the host's. The class gives the element border-box sizing and the
 reader's reduced motion, resets links and text blocks, and gives a focusable
-element the focus glow. No rule reaches the host page or host slot content. A
+element the focus glow. Safari exposes a list without markers as a group, so
+each list that a component draws without markers is a `PlainList`, or an
+`EvidenceList` in the comparison evidence. Both state the list role. A list
+inside a navigation landmark needs neither, because Safari keeps it a list.
+No rule reaches the host page or host slot content. A
 host that renders a component outside a viewer root puts it inside an element
 with the viewer root class, or declares the tokens itself, as `design.css` of
 the design mockups does.
@@ -975,6 +979,10 @@ override the desktop layout rules.
 - [`src/reset/reset.css`](./src/reset/reset.css) — the reset class: border-box
   sizing, the reader's reduced motion, the link and text block resets, and
   the focus glow with its baseline focus rule and forced-colours outline
+- [`src/plain-list/plain-list.tsx`](./src/plain-list/plain-list.tsx) —
+  `PlainList`: a list without markers and without an indent, which keeps its
+  list role in every browser; each list gives the class of its own layout.
+  It is internal to the package
 - [`src/palette/palette.ts`](./src/palette/palette.ts) — `palettes`, the named
   palettes, with the `PaletteColors`, `PaletteFonts`, and `Palette` types;
   `canvas` is the only palette and the source of the generated stylesheets

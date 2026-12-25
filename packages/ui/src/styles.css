@@ -1,6 +1,7 @@
 /* The imports below define the cascade order of styles.css. */
 @import "./theme/theme.css";
 @import "./reset/reset.css";
+@import "./plain-list/plain-list.css";
 @import "./key-cap/key-cap.css";
 @import "./appearance-selector/appearance-selector.css";
 @import "./change-mark/change-mark.css";
