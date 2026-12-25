@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { planLabel, roleLabel } from "../../api/labels";
 import type { Workspace } from "../../api/types";
 import { Action } from "../../components/action";
+import type { FactRow } from "../../components/fact";
 import { Field } from "../../components/field";
 import { formFailure } from "../../components/form-failure";
 import { Facts } from "../../components/page-parts";
@@ -45,7 +46,7 @@ function WorkspaceLayout({
   projects,
 }: {
   name: ReactNode;
-  facts: readonly (readonly [string, ReactNode])[];
+  facts: readonly FactRow[];
   save: ReactNode;
   projects: ReactNode;
 }) {
@@ -151,6 +152,7 @@ export function WorkspacePane({ workspace }: { workspace: Workspace }) {
               />
             )}
           </span>,
+          administers ? "control" : undefined,
         ],
         [
           "GitHub accounts",
@@ -163,6 +165,7 @@ export function WorkspacePane({ workspace }: { workspace: Workspace }) {
               ) : undefined
             }
           />,
+          "control",
         ],
         ["Your role", roleLabel(workspace.role)],
       ]}

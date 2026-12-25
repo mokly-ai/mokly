@@ -90,6 +90,7 @@ export function WorkspaceForm({
                         size="sm"
                       />
                     </span>,
+                    "control",
                   ],
                   [
                     "GitHub accounts",
@@ -102,6 +103,7 @@ export function WorkspaceForm({
                       role={role}
                       read={accounts}
                     />,
+                    "control",
                   ],
                 ]
           }
