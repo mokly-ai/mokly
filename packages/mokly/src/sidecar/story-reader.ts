@@ -10,11 +10,11 @@ import { orderedExports } from "./export-order.js";
 import { storybookTitle } from "./story-ids.js";
 import {
   isRecord,
+  mergeableParameters,
   storyInput,
   wrapBeforeEach,
   type ProjectAnnotations,
 } from "./story-input.js";
-import { mergeableParameters } from "./story-parameters.js";
 import { previewSetupHooks } from "./story-setup.js";
 import { storybookFolder, storybookPeer } from "./storybook-folders.js";
 import { withStorybookIo } from "./storybook-load.js";

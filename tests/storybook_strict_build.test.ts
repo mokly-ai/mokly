@@ -157,7 +157,7 @@ export default {
 export const Excluded = { tags: ["!mokly"], parameters: { mokly: null } };
 export const Primary = {
   parameters: {
-    mokly: { get layout() { throw new Error("read an ignored story field"); } },
+    mokly: { get toString() { throw new Error("read an ignored story field"); } },
   },
 };
 export const InvalidMap = {
@@ -188,7 +188,7 @@ export const InvalidRoot = { parameters: { mokly: [] } };
       'parameter "mokly.colorSchemes.sepia" is ignored: unknown colour scheme',
     ],
     [parent, unknownField],
-    [parent, 'parameter "mokly.layout" is ignored: unknown field'],
+    [parent, 'parameter "mokly.toString" is ignored: unknown field'],
     [parent, invalidViewport],
     [parent, unknownViewport],
     [

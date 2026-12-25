@@ -4,11 +4,11 @@ import type { IgnoredParameter } from "../generated/sidecar/IgnoredParameter.js"
 
 type Globals = Record<string, unknown>;
 
-const viewNames = {
+export const viewNames = {
   viewports: ["mobile", "desktop"],
   colorSchemes: ["light", "dark"],
 };
-const fields = ["contentSlots", ...Object.keys(viewNames)];
+export const parameterFields = ["contentSlots", ...Object.keys(viewNames)];
 
 export function readStoryParameters(value: unknown) {
   const ignoredParameters: IgnoredParameter[] = [];
@@ -24,7 +24,7 @@ export function readStoryParameters(value: unknown) {
     return result;
   }
 
-  for (const [field, mapping] of supportedEntries(value, fields)) {
+  for (const [field, mapping] of supportedEntries(value, parameterFields)) {
     const path = `mokly.${field.toWellFormed()}`;
     if (field === "contentSlots") {
       if (typeof mapping === "boolean") result.contentSlots = mapping;
@@ -58,46 +58,6 @@ export function readStoryParameters(value: unknown) {
   return result;
 }
 
-/**
- * The parameters of one level for Storybook's merge, which reads each value of
- * the `mokly` parameter when two levels set it.
- */
-export function mergeableParameters<T extends { mokly?: unknown }>(
-  parameters: T,
-): T {
-  if (!Object.hasOwn(parameters, "mokly")) return parameters;
-  const copy = { ...parameters };
-  copy.mokly = mergeableMap(copy.mokly, fields, (field, value) =>
-    field === "viewports" || field === "colorSchemes"
-      ? mergeableMap(value, viewNames[field])
-      : value,
-  );
-  return copy;
-}
-
-/** A copy of a map that runs no authored getter under or in an unsupported name. */
-function mergeableMap(
-  value: unknown,
-  names: readonly string[],
-  read = (_name: string, supported: unknown) => supported,
-): unknown {
-  if (!isPlainObject(value)) return value;
-  const copy: Globals = {};
-  for (const name of Object.keys(value))
-    Object.defineProperty(copy, name, {
-      configurable: true,
-      enumerable: true,
-      get: () =>
-        names.includes(name)
-          ? read(name, value[name])
-          : mergeableMap(
-              Object.getOwnPropertyDescriptor(value, name)?.value,
-              [],
-            ),
-    });
-  return copy;
-}
-
 /** The entries of a map. An authored getter of an unsupported name does not run. */
 function supportedEntries(
   value: Record<string, unknown>,
@@ -109,7 +69,9 @@ function supportedEntries(
   ]);
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+export function isPlainObject(
+  value: unknown,
+): value is Record<string, unknown> {
   if (value === null || typeof value !== "object") return false;
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;

@@ -111,12 +111,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   and the story through `storyInput`. For a render, it also wraps the
   `beforeEach` hooks of the project, and it adds a first project loader that
   gives the render the context that `load()` prepares.
-- [`src/sidecar/story-input.ts`](./story-input.ts) holds `storyInput`, which
-  copies a meta or a story for one composition when it must change it. It
-  gives the copy the parameters of `mergeableParameters`. For a render, it
-  wraps the `beforeEach` hooks with `wrapBeforeEach`, so that each returned
-  cleanup goes to the cleanup list of that render. It handles the annotations
-  under the deprecated `story` property in the same way.
+- [`src/sidecar/story-input.ts`](./story-input.ts) prepares what Storybook
+  composes. `mergeableParameters` prepares the parameters of one level.
+  Storybook reads each value of the `mokly` parameter when two levels set it.
+  So this function puts `null` in place of an authored getter of an unknown
+  name, or inside its value. It keeps the name for the warning. It reads
+  property descriptors only, so it runs no authored code, and it does not
+  look behind a getter. `storyInput` applies it to a meta or a story, and to
+  the annotations under the deprecated `story` property. For a render,
+  `storyInput` also wraps the `beforeEach` hooks, so that each returned cleanup
+  goes to the cleanup list of that render. An object without a change stays
+  the authored object. Stories that a `definePreview` preview creates merge
+  their parameters while their module loads, before Mokly can prepare them.
 - [`src/sidecar/story-ids.ts`](./story-ids.ts) caches published IDs from
   Storybook's source indexer and the first matching stories entry.
 - [`src/sidecar/stories.ts`](./stories.ts) holds `describeStoryFile`,
@@ -130,11 +136,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/story-parameters.ts`](./story-parameters.ts) holds
   `readStoryParameters`, which reads a story's `mokly` parameter into the
   globals of each viewport and colour scheme, and into the ignored values with
-  their paths and reasons. It reads no value under an unknown name. The file
-  also holds `mergeableParameters`. Storybook reads each value of the
-  parameter when two levels set it, so this function copies the parameter of
-  one level first. The copy keeps each name. An authored getter of an unknown
-  name, or inside its value, gives `undefined` there and does not run.
+  their paths and reasons. It reads no value under an unknown name.
 - [`src/sidecar/story-setup.ts`](./story-setup.ts) holds
   `previewSetupHooks`, which reads `beforeAll` hooks from the core annotations
   first. For a `definePreview` preview, it then reads the addons and the
