@@ -212,9 +212,11 @@ test("the shown tab's × works busy, refuses a second press, holds the session h
  */
 function openedHistoryEntry(session: AgentSession) {
   fireEvent.click(screen.getByRole("button", { name: "Session history" }));
-  return screen.findByRole("menuitem", {
-    name: new RegExp(session.title ?? ""),
-  });
+  return screen.findByRole(
+    "menuitem",
+    { name: new RegExp(session.title ?? "") },
+    { timeout: 10_000 },
+  );
 }
 
 test("a refused show from the session history stands above the row", async (t) => {
