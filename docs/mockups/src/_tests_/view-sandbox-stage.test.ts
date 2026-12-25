@@ -57,14 +57,15 @@ test("a starting view sandbox shows its setup steps and no action", () => {
         where,
       );
       assert.deepEqual(
-        byClass(canvas, "mbk-agent-start-step").map((step) => [
+        byClass(canvas, "mbk-step").map((step) => [
           label(step),
+          attribute(step, "aria-current"),
           attribute(step, "data-step"),
         ]),
         [
-          [viewSandboxCopy.steps[0], "done"],
-          [viewSandboxCopy.steps[1], "running"],
-          [viewSandboxCopy.steps[2], "waiting"],
+          [viewSandboxCopy.steps[0] + ", Done", undefined, "done"],
+          [viewSandboxCopy.steps[1] + ", Running", "step", "running"],
+          [viewSandboxCopy.steps[2] + ", Waiting", undefined, "waiting"],
         ],
         where,
       );

@@ -1,5 +1,4 @@
-/* The start of the sandbox: its title on the muted surface, then its steps,
-   a done step's glyph in the signal ink and a waiting step in muted ink. */
+/* The start of the sandbox: its title on the muted surface, then its steps. */
 .mbk-agent-start {
   display: grid;
   justify-items: start;
@@ -19,26 +18,18 @@
   line-height: 20px;
 }
 
-.mbk-agent-start-steps {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0 0 0 4px;
-  list-style: none;
+/* The steps stand under the title's glyph. On the card a glyph keeps its own
+   size, in the middle of its label. */
+.mbk-agent-start > .mbk-step-list {
+  padding-left: 4px;
 }
 
-.mbk-agent-start-step {
-  display: flex;
+.mbk-agent-start .mbk-step {
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 18px;
+  overflow-wrap: inherit;
 }
 
-.mbk-agent-start-step[data-step="done"] > .mbk-agent-glyph {
-  color: var(--cv-signal-deep);
-}
-
-.mbk-agent-start-step[data-step="waiting"] {
-  color: var(--cv-text-muted);
+.mbk-agent-start .mbk-step > .mbk-agent-glyph {
+  width: auto;
+  height: auto;
 }

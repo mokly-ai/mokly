@@ -58,6 +58,7 @@ mod stylesheet_scan_tests;
 mod stylesheet_watch_alias_tests;
 mod stylesheet_watch_mode_tests;
 mod stylesheet_watch_nested_tests;
+mod stylesheet_watch_vite_tests;
 mod supplier_containment_tests;
 mod support;
 mod validation_tests;

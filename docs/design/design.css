@@ -1,6 +1,6 @@
 /* Mokly shell design language for the design mockups: the semantic interface
-   palette and the base rules. The @mokly/ui theme and reset class come
-   first, as in the package's styles.css: an artboard's root carries the
+   palette and the base rules. The @mokly/ui theme, reset class and plain list
+   come first, as in the package's styles.css: an artboard's root carries the
    theme's root class, so the package components draw in the shipped palette,
    and each of their elements carries the reset class. The shell root, its
    body, and its main region are the shipped ones, from the shell layout
@@ -15,6 +15,7 @@
    interface appearance. */
 @import "../../packages/ui/src/theme/theme.css";
 @import "../../packages/ui/src/reset/reset.css";
+@import "../../packages/ui/src/plain-list/plain-list.css";
 /* Geist and Geist Mono, the faces that the shipped theme and the sans and
    mono stacks below name. Every design route links this sheet, so it alone
    imports them, and each design document declares each face once. */
