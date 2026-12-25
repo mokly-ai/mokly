@@ -176,7 +176,6 @@ test("a layer list rejects with the usage error and a marker error", (t) => {
 
 test("a list holds at most 1,000,000 layers and rejects a larger list with limit", () => {
   const HTML = "http://www.w3.org/1999/xhtml";
-  const getAttribute = () => null;
   // A body of empty `i` elements, with only the fields that a walk reads.
   const element = (nextSibling: object | null) => ({
     nodeType: 1,
@@ -184,14 +183,17 @@ test("a list holds at most 1,000,000 layers and rejects a larger list with limit
     localName: "i",
     firstChild: null,
     nextSibling,
-    getAttribute,
   });
   const last = element(null);
   let first = last;
   for (let count = 1; count < 1_000_000; count++) first = element(first);
   const body = { ...element(null), localName: "body", firstChild: first };
   const html = { ...element(null), localName: "html", firstChild: body };
-  const doc = { body, firstChild: html };
+  const doc = {
+    body,
+    defaultView: { Element: { prototype: { getAttribute: () => null } } },
+    firstChild: html,
+  };
   const elements = elementInspection(doc as unknown as Document);
   const list = () => elements.__layers({ ranges: [], links: [] }).layers;
   assert.equal(list().length, 1_000_000);

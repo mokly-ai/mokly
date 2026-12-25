@@ -3,6 +3,7 @@ import type { ElementBoundary } from "../frame_adapter.js";
 import { boxListBudget, checkBoxEntry } from "./box_budget.js";
 import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
 import { elementGeometry } from "./geometry.js";
+import { rectsOf } from "./reference_boxes.js";
 
 /**
  * The measurements of the elements that `find` resolves by session id: the
@@ -30,6 +31,6 @@ export const elementRequests = (
   boxModel: (element: number) => measureBoxModel(find(element)),
   scroll(element: number): void {
     const node = find(element);
-    scrollFirstBox(doc, () => node.getClientRects()[0], node);
+    scrollFirstBox(doc, () => rectsOf(node)[0], node);
   },
 });

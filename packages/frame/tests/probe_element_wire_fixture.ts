@@ -12,6 +12,8 @@ import {
   type MessageBody,
 } from "../dist/probe/schema.js";
 
+import { followOwnMethods } from "./own_methods.js";
+
 const bundle = readFileSync(
   new URL("../dist/browser/frame-probe.js", import.meta.url),
   "utf8",
@@ -26,6 +28,7 @@ export function probeDocument(t: TestContext) {
   t.after(() => dom.happyDOM.close());
   const win = dom as unknown as Window & typeof globalThis;
   const doc = win.document;
+  followOwnMethods(win);
   doc.head.innerHTML = `<template data-mokly-frame-probe>{"ranges":[],"links":[]}</template>
     <style>* { visibility: visible; opacity: 1; }</style>`;
   doc.body.style.display = "contents";

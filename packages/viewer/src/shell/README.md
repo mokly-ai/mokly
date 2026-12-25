@@ -1259,7 +1259,11 @@ the smallest rectangle of its boxes, from the frame's listed layers.
 reader and to the hover outline. Both readers share the reading type
 `BoxReading` and the core of `frame_box_reader.ts`, which measures again after
 each `geometry` event, coalesces the requests, and rejects stale session
-results.
+results. A rectangle of boxes needs a boundary list, which measures the whole
+page. `frame_boundary_lists.ts` holds the latest list of each mounted frame. The
+box readers and the instance scheduler take it when it started after the change
+that they answer, so several outlines, the markers and the labels of one frame
+measure its page once for each change.
 The registry has one geometry scheduler for each boundary kind. Workspace masks
 and labels, public instance inspection, and instance markers share the
 scheduler of instance targets. Host element markers and element highlights

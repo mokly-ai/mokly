@@ -1,3 +1,4 @@
+import { elementMethods } from "../dom_methods.js";
 import type { InstanceBoxModel } from "../frame_adapter.js";
 
 import { boundedBox, boundedPixel, scrollport } from "./clipping.js";
@@ -8,10 +9,11 @@ import {
   type Escape,
 } from "./containing_blocks.js";
 import { edges, type Edges } from "./edges.js";
+import { boundsOf, rectsOf } from "./reference_boxes.js";
 
 export function measureBoxModel(element: Element): InstanceBoxModel | null {
-  if (!element.getClientRects().length) return null;
-  const rect = element.getBoundingClientRect();
+  if (!rectsOf(element).length) return null;
+  const rect = boundsOf(element);
   const style = element.ownerDocument.defaultView!.getComputedStyle(element);
   const sides = (border: boolean) => {
     const widths = (["Top", "Right", "Bottom", "Left"] as const).map((side) => {
@@ -73,7 +75,8 @@ export function scrollFirstBox(
     if (!port) continue;
     const rect = edges(box);
     const { bounds, scaleX, scaleY } = port;
-    element.scrollBy(
+    elementMethods(doc).scrollBy.call(
+      element,
       scaleX ? nearest(rect, bounds, 0) / scaleX : 0,
       scaleY ? nearest(rect, bounds, 1) / scaleY : 0,
     );
