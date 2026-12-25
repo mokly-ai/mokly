@@ -5,6 +5,11 @@ export interface Edit {
   text: string;
 }
 
+/** An edit that opens or closes a wrap. `other` is the position of its other end. */
+interface PlacedEdit extends Edit {
+  wrap?: { side: "open" | "close"; other: number };
+}
+
 interface Token {
   start: number;
   end: number;
@@ -48,8 +53,20 @@ export function authoredColumn(
   return column - shift;
 }
 
+/** At one position, inner wraps close first, then come other edits, then outer wraps open. */
+function inOrder(left: PlacedEdit, right: PlacedEdit): number {
+  const rank = ({ wrap }: PlacedEdit) =>
+    wrap ? (wrap.side === "close" ? 0 : 2) : 1;
+  return (
+    left.start - right.start ||
+    left.end - right.end ||
+    rank(left) - rank(right) ||
+    (right.wrap?.other ?? 0) - (left.wrap?.other ?? 0)
+  );
+}
+
 export class StoryBodyEdits {
-  private edits: Edit[] = [];
+  private edits: PlacedEdit[] = [];
 
   constructor(
     private readonly source: string,
@@ -84,10 +101,21 @@ export class StoryBodyEdits {
     this.edits.push({ start, end, text });
   }
 
-  finish(): EditedModule & { sites: StorySite[] } {
-    const edits = this.edits.sort(
-      (left, right) => left.start - right.start || left.end - right.end,
+  /** Put text around a node, outside the wraps of the nodes in it. */
+  wrap(
+    { start, end }: { start?: number | null; end?: number | null },
+    open: string,
+    close: string,
+  ): void {
+    const [from, to] = [start!, end!];
+    this.edits.push(
+      { start: from, end: from, text: open, wrap: { side: "open", other: to } },
+      { start: to, end: to, text: close, wrap: { side: "close", other: from } },
     );
+  }
+
+  finish(): EditedModule & { sites: StorySite[] } {
+    const edits = this.edits.sort(inOrder);
     const code: string[] = [];
     let from = 0;
     for (const edit of edits) {

@@ -24,7 +24,8 @@ pub(crate) mod matching;
 mod readers;
 mod sources;
 
-pub(crate) const ROOT: &str = "root";
+/// The identity of the view itself, which has another route on each side of a move.
+const ROOT: &str = "root";
 
 #[derive(Clone, Copy)]
 pub(crate) struct RootDocument<'a> {
@@ -36,29 +37,37 @@ pub(crate) struct RootDocument<'a> {
 }
 
 pub(crate) struct CssDocument<'a> {
-    pub(crate) id: String,
+    /// The current route of the document, or `ROOT` for the view, and its place in the view: its
+    /// frame chain and its `srcdoc` positions. A `srcdoc` document keeps the route of its parent.
+    pub(crate) id: [String; 2],
     pub(crate) source: String,
+    /// The component that loads the frame. The view and its `srcdoc` documents have none.
+    pub(crate) component: Option<String>,
     pub(crate) tree: Arc<MatchTree>,
     pub(crate) sources: StyleSources<'a>,
     /// Validated stylesheets, or none for a move candidate, whose check matches no linked rule.
     pub(crate) sheets: Sheets,
-    /// Every stylesheet that the document reaches, under its name on the current side.
-    pub(crate) stylesheets: BTreeSet<String>,
 }
 
 impl<'a> CssDocument<'a> {
     pub(crate) fn from_root(root: RootDocument<'a>) -> Option<Self> {
         Some(Self {
-            id: ROOT.into(),
+            id: [ROOT.into(), String::new()],
             source: root.source.into(),
+            component: None,
             tree: root.tree?.clone(),
             sources: StyleSources::read(root.nodes, root.source, root.ignored),
             sheets: Sheets::default(),
-            stylesheets: BTreeSet::new(),
         })
     }
 
-    fn embedded(id: String, source: String, html: &str, element: &MatchElement) -> Self {
+    fn embedded(
+        id: [String; 2],
+        source: String,
+        component: Option<String>,
+        html: &str,
+        element: &MatchElement,
+    ) -> Self {
         let nodes = parse::html(DeliveredHtml::document(html));
         Self {
             id,
@@ -69,8 +78,8 @@ impl<'a> CssDocument<'a> {
             )),
             sources: StyleSources::read(&nodes, &source, &BTreeSet::new()).into_owned(),
             source,
+            component,
             sheets: Sheets::default(),
-            stylesheets: BTreeSet::new(),
         }
     }
 }
@@ -88,18 +97,12 @@ pub(crate) fn collect<'a>(
         .map(|document| (document, Vec::new()))
         .into_iter()
         .collect();
-    let mut visited = BTreeSet::from([ROOT.to_owned()]);
+    let mut visited = BTreeSet::new();
     let mut documents = Vec::new();
     while let Some((mut document, ancestors)) = queue.pop_front() {
         let mut named = document.sources.named_sheets();
         named.retain(|route| closure.evidence.iter().any(|item| item.path == *route));
         document.sheets.follow(memo, side, named)?;
-        document.stylesheets = document
-            .sheets
-            .routes()
-            .iter()
-            .map(|route| aliases.get(route).unwrap_or(route).clone())
-            .collect();
         let mut frames = 0;
         for element in document
             .tree
@@ -119,11 +122,13 @@ pub(crate) fn collect<'a>(
             let reference = match embedded {
                 EmbeddedDocument::Blank => continue,
                 EmbeddedDocument::Inline(html) => {
-                    let id = format!("{}#srcdoc-{frame}", document.id);
+                    let [route, chain] = &document.id;
+                    let id = [route.clone(), format!("{chain}#srcdoc-{frame}")];
                     if visited.insert(id.clone()) {
                         let source = document.source.clone();
+                        let component = document.component.clone();
                         queue.push_back((
-                            CssDocument::embedded(id, source, html, element),
+                            CssDocument::embedded(id, source, component, html, element),
                             ancestors.clone(),
                         ));
                     }
@@ -138,8 +143,8 @@ pub(crate) fn collect<'a>(
             {
                 continue;
             }
-            let identity = aliases.get(&route).unwrap_or(&route);
-            let id = frame_id(identity, &element.regions, &element.owner);
+            let current = aliases.get(&route).unwrap_or(&route).clone();
+            let id = [current, frame_chain(&element.regions, &element.owner)];
             if !visited.insert(id.clone()) {
                 continue;
             }
@@ -148,8 +153,13 @@ pub(crate) fn collect<'a>(
             };
             let mut ancestors = ancestors.clone();
             ancestors.push(route.clone());
+            let component = match &element.owner {
+                EvidenceOwner::Entry => None,
+                EvidenceOwner::Component { path } => Some(path.clone()),
+            };
+            let html = String::from_utf8_lossy(&bytes);
             queue.push_back((
-                CssDocument::embedded(id, route, &String::from_utf8_lossy(&bytes), element),
+                CssDocument::embedded(id, route, component, &html, element),
                 ancestors,
             ));
         }
@@ -160,19 +170,19 @@ pub(crate) fn collect<'a>(
 
 /// One document for each route and frame chain. Linked CSS attribution reads only the frame
 /// owner and the path and root flag of each region, so frames that agree on these share one
-/// document, and both sides pair by the same key. A top-level entry frame keeps its route.
-fn frame_id(route: &str, regions: &ContainmentPath, owner: &EvidenceOwner) -> String {
+/// document, and both sides pair by the same key. A top-level entry frame has an empty chain.
+fn frame_chain(regions: &ContainmentPath, owner: &EvidenceOwner) -> String {
+    let mut chain = String::new();
     if regions.is_empty() && *owner == EvidenceOwner::Entry {
-        return route.to_owned();
+        return chain;
     }
-    let mut id = format!("{route}\u{1f}");
     if let EvidenceOwner::Component { path } = owner {
-        id.push_str(path);
+        chain.push_str(path);
     }
     for region in regions.iter() {
-        id.push('\u{1f}');
-        id.push_str(&region.path);
-        id.push(if region.root { '!' } else { '.' });
+        chain.push('\u{1f}');
+        chain.push_str(&region.path);
+        chain.push(if region.root { '!' } else { '.' });
     }
-    id
+    chain
 }

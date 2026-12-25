@@ -716,6 +716,10 @@ changed.
   also words a failed rebuild for the record.
   [`src/serve_rebuild_action.rs`](./src/serve_rebuild_action.rs) runs one
   rebuild and returns its `Outcome`.
+- [`src/serve_watch_state.rs`](./src/serve_watch_state.rs) holds the `State` of
+  the active watch. After a failed stylesheet import, `Repairs` adds the paths
+  that [`src/import_lookups.rs`](./src/import_lookups.rs) finds in the
+  `BuildError`, until the next adopted candidate.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the
