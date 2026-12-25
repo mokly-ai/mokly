@@ -50,19 +50,29 @@ export function viteImporter(
   return result.file ?? result.id;
 }
 
-/** The importer that Vite recorded first for each virtual module of a graph. */
+/**
+ * The importer that Vite recorded first for each virtual module of a graph.
+ * Query variants share one importer id, so variants of two importers have none.
+ */
 export class ViteVirtualImporters {
-  private readonly importers = new Map<string, string>();
+  private readonly importers = new Map<
+    string,
+    { id: string; importer?: string }
+  >();
 
   record(result: ViteFetchResult, importer: string | null | undefined): void {
     if (!("code" in result) || viteFile(result.id) || !importer) return;
     const id = viteImporter(result);
-    if (!this.importers.has(id)) this.importers.set(id, importer);
+    const recorded = this.importers.get(id);
+    if (!recorded) this.importers.set(id, { id: result.id, importer });
+    else if (recorded.id !== result.id && recorded.importer !== importer)
+      delete recorded.importer;
   }
 
   /** The file at `id`, or the nearest file that imports the virtual module `id`. */
   file(id: string | undefined): string | undefined {
-    while (id !== undefined && !viteFile(id)) id = this.importers.get(id);
+    while (id !== undefined && !viteFile(id))
+      id = this.importers.get(id)?.importer;
     return id;
   }
 }

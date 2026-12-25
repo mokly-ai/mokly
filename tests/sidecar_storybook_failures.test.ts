@@ -206,6 +206,7 @@ test("story reasons remove absolute paths and retain their delimiters", async (c
       `Search path ${source}=C://Users/John/x.json`,
       "Search path src/data.json=…",
     ],
+    ["See q://example.org/a", "See q://example.org/a"],
     [`Could not open ${vite}[product]/x.json`, `Could not open ${vite}…`],
     [
       `See ${source}:https://example.com/tmp/x`,

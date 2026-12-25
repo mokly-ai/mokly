@@ -38,7 +38,7 @@ async function virtualFixture(
 for (const [scenario, entry, hooks, plugin, broken] of [
   [
     "a transform failure",
-    'import "virtual:set";',
+    'import "virtual:set?light"; import "virtual:set";',
     'transform: (code, id) => (id === "\\0virtual:broken" ? fail(id) : undefined),',
     "icons",
     "virtual module",
@@ -76,7 +76,11 @@ for (const [scenario, entry, hooks, plugin, broken] of [
     const fixture = await virtualFixture(
       context,
       entry,
-      { "virtual:set": 'import "virtual:broken";', "virtual:broken": "" },
+      {
+        "virtual:set?light": "",
+        "virtual:set": 'import "virtual:broken";',
+        "virtual:broken": "",
+      },
       hooks,
     );
     await assert.rejects(fixture.compile(), {
@@ -85,6 +89,25 @@ for (const [scenario, entry, hooks, plugin, broken] of [
     });
     await fixture.sidecar.call("shutdown");
   });
+
+test("a failure below one of two query variants names no file that imports the other", async (context) => {
+  const fixture = await virtualFixture(
+    context,
+    'import "virtual:set?light"; import "./dark.js";',
+    {
+      "virtual:set?light": "",
+      "virtual:set?dark": 'import "virtual:broken";',
+      "virtual:broken": "",
+    },
+    'transform: (code, id) => (id === "\\0virtual:broken" ? fail(id) : undefined),',
+  );
+  await fixture.write("src/dark.ts", 'import "virtual:set?dark";');
+  await assert.rejects(fixture.compile(), {
+    code: "bundle-failed",
+    message: `virtual module: icons: cannot read virtual module from entry module (Vite ${viteTestVersion("vite")}; tested range ${testedViteRange})`,
+  });
+  await fixture.sidecar.call("shutdown");
+});
 
 test("an evaluation failure of a virtual module names the file at the end of the import chain", async (context) => {
   const fixture = await virtualFixture(context, 'import "virtual:set";', {

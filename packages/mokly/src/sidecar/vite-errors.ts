@@ -17,7 +17,7 @@ const virtualId =
   /\0[^\s"'`<>),;]+|\b(?:virtual:|mokly:)[^\s"'`<>),;]+|\/@id\/[^\s"'`<>),;]+/g;
 /** The start of an absolute path, with a drive whose colon joins no other path. */
 const pathStart = new RegExp(
-  `(?:(?<![\\w@./-])(?:file://)?(?:/?[A-Za-z]:[\\\\/]|/)|(?<!\\\\)\\\\\\\\(?=[\\w.$-]+\\\\[^\\\\/]))(?=${pathCharacter.source})`,
+  `(?:(?<![\\w@./-])(?:file://)?(?:(?:/@fs/|/)?[A-Za-z]:[\\\\/]|/)|(?<!\\\\)\\\\\\\\(?=[^\\s"'\x60<>\\\\/]+\\\\[^\\\\/]))(?=${pathCharacter.source})`,
   "g",
 );
 
@@ -185,11 +185,11 @@ function viteDetail(
   }
 }
 
-/** The label of a virtual id in a message, which can end with punctuation. */
+/** The label of a virtual id in a message, which punctuation can follow. */
 function virtualName(id: string): string {
   const name = viteId(id);
   const entry =
-    name.startsWith(viteEntry) && /^[.:]*$/.test(name.slice(viteEntry.length));
+    name.startsWith(viteEntry) && !/[\w-]/.test(name[viteEntry.length] ?? "");
   return viteVirtualLabel(entry ? viteEntry : id);
 }
 

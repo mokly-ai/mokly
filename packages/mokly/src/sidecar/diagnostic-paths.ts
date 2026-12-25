@@ -6,8 +6,7 @@ export const pathStart = /(?:file:(?=\/|[a-z]:[\\/])|[a-z]:[\\/]|\\\\|\/)/;
 export const pathPrefix = new RegExp(
   `${pathStart.source}(?:[\\\\/]*[a-z]:(?=[\\\\/]))?`,
 );
-/** The start of another URL. A scheme of one letter is a drive. */
-export const urlStart = /\b(?!file:)[a-z][a-z\d+.-]+:\/\//;
+export const urlStart = /\b(?!file:)[a-z][a-z\d+.-]*:\/\//;
 /** A character that can start the rest of a path. */
 export const pathCharacter = /[^\s"'`<>\]«»),;]/;
 

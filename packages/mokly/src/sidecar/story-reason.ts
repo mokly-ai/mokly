@@ -31,6 +31,7 @@ const rootEnd = new RegExp(
 );
 const authorityDrive = /\/(?=[a-z]:[\\/]|\\\\)/;
 const leadingAuthorityDrive = new RegExp(`^${authorityDrive.source}`, "iu");
+const joinedDrive = /^[a-z]:[\\/]/iu;
 const names = new WeakMap<Generation, ModulePaths>();
 
 interface KnownRoot {
@@ -51,6 +52,7 @@ export function storyReason(generation: Generation, error: unknown): string {
   function namePaths(text: string): string {
     let output = "";
     let index = 0;
+    let join = -1;
     for (;;) {
       matcher.lastIndex = index;
       const match = matcher.exec(text);
@@ -64,13 +66,18 @@ export function storyReason(generation: Generation, error: unknown): string {
         output += quote + nameQuoted(quoted) + quote;
         continue;
       }
-      if (url) {
+      // `C://` starts a URL, except where it joins the path before it.
+      const drive =
+        match.index === join ? joinedDrive.exec(value)?.[0] : undefined;
+      if (url && !drive) {
         output += url;
         continue;
       }
+      if (drive) index = match.index + drive.length;
       const known = viteRoot ?? authorityRoot ?? bareRoot;
       if (known === undefined || /[\\/]/u.test(text[index] ?? ""))
         index = pathEnd(text, index);
+      join = /[:=|([]/u.test(text[index] ?? "") ? index + 1 : -1;
       const file = text.slice(
         match.index + (route ?? authority ?? "").length,
         index,
