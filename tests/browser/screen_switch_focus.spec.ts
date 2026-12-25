@@ -10,10 +10,10 @@ import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { openWelcome } from "./canvas_selection_actions.js";
+import { hold } from "./page_clock.js";
 import {
   expectShown,
   frameElement,
-  hold,
   isPicture,
 } from "./screen_switch_actions.js";
 import { canvasFrame } from "./workspace_actions.js";

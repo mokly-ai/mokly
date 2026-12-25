@@ -14,10 +14,10 @@ import { expect, type Page } from "@playwright/test";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { hold, runClock } from "./page_clock.js";
 import {
   expectPaintedSwitch,
   frameElement,
-  hold,
   PICTURES,
   sameElement,
   type PaintedSwitch,
@@ -220,6 +220,7 @@ for (const held of ["stylesheet", "document"] as const) {
     test(`${name}: while the new cross-origin page's ${held} waits, the frame paints the old page, and then the new page with no blank picture`, async ({
       page,
     }) => {
+      await runClock(page);
       await openViewer(page);
       await settled(page, "Home");
       await expectPaintedSwitch(
@@ -233,6 +234,7 @@ for (const held of ["stylesheet", "document"] as const) {
     test(`${direction}: while the new cross-origin page's ${held} waits, the frame paints the old page, and then the new page with no blank picture`, async ({
       page,
     }) => {
+      await runClock(page);
       await openViewer(page, true);
       await settled(page, "Home");
       await openFromCatalogue(page, "other");
@@ -252,6 +254,7 @@ for (const held of ["stylesheet", "document"] as const) {
     page,
   }) => {
     await page.setViewportSize(NARROW_WINDOW);
+    await runClock(page);
     await openViewer(page);
     await settled(page, "Home");
     await expectPaintedSwitch(page, page.locator(FRAME), {

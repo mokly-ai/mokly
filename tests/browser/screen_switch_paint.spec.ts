@@ -4,13 +4,15 @@
  * or its document waits, the frame paints the old page unchanged. Once it
  * arrives, the frame shows the new page with no blank picture between. This
  * holds at a first and a second visit, at Back and Forward, for a link in a
- * frame, for a variant, and in the compact layout.
+ * frame, for a variant, and in the compact layout. The page's clock runs,
+ * and it pauses only while the new page's read waits.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { openWelcome, WELCOME } from "./canvas_selection_actions.js";
+import { runClock } from "./page_clock.js";
 import {
   expectPaintedSwitch,
   PICTURES,
@@ -22,6 +24,8 @@ const DETAILS = "/view/example/screens/details/";
 const WELCOME_HEADING = "Welcome to Mokly";
 const DETAILS_HEADING = "Example catalogue details";
 const EMPTY_HEADING = "Create your first workspace";
+
+test.beforeEach(({ page }) => runClock(page));
 
 /** What a test holds of the new page: its stylesheet or its document. */
 type Held = "stylesheet" | "document";

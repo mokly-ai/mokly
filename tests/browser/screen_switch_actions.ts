@@ -11,9 +11,9 @@ import {
   type ElementHandle,
   type Locator,
   type Page,
-  type Route,
 } from "@playwright/test";
 
+import { hold, pausedWhile } from "./page_clock.js";
 import {
   changedPixels,
   frameClip,
@@ -21,18 +21,6 @@ import {
   nextPaint,
   recordPaint,
 } from "./screen_switch_pixels.js";
-
-/** Hold each read of `pattern` until the test lets it through. */
-export async function hold(
-  page: Page,
-  pattern: string | RegExp,
-): Promise<Route[]> {
-  const held: Route[] = [];
-  await page.route(pattern, (route) => {
-    held.push(route);
-  });
-  return held;
-}
 
 /** The element that `frame` finds now, to compare with a later one. */
 export async function frameElement(
@@ -141,7 +129,10 @@ export interface PaintedSwitch {
  * Switch while a read of the new page waits. Until it goes through, the
  * frame paints the old page unchanged, over the new page's element. Then
  * the frame shows the new page, the picture goes, and no picture that the
- * page painted in between is blank.
+ * page painted in between is blank. The page's clock, which `runClock`
+ * installs, is paused from the switch until the comparison ends, so the
+ * frame does not become late while the test reads it. Then it runs again
+ * before the held read goes through, so the handoff keeps the page's pace.
  */
 export async function expectPaintedSwitch(
   page: Page,
@@ -155,11 +146,20 @@ export async function expectPaintedSwitch(
   const before = await page.screenshot({ clip });
   const held = await hold(page, pattern);
   const pictures = await recordPaint(page, async (paused) => {
-    await act();
-    await expect.poll(() => held.length).toBeGreaterThan(0);
-    await expect(page.locator(PICTURES).first()).toBeAttached();
-    const during = await paused(() => page.screenshot({ clip }));
-    expect(await changedPixels(page, before, during)).toBe(0);
+    await pausedWhile(page, async () => {
+      await act();
+      // A link in a frame starts its switch in a zero-delay timer, so the
+      // paused clock moves in small steps until the held read starts.
+      await expect
+        .poll(async () => {
+          if (!held.length) await page.clock.runFor(16);
+          return held.length;
+        })
+        .toBeGreaterThan(0);
+      await expect(page.locator(PICTURES).first()).toBeAttached();
+      const during = await paused(() => page.screenshot({ clip }));
+      expect(await changedPixels(page, before, during)).toBe(0);
+    });
     for (const route of held.splice(0)) await route.continue();
     await page.unroute(pattern);
     for (const route of held.splice(0)) await route.continue();

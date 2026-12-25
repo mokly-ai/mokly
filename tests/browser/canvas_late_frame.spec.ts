@@ -7,9 +7,10 @@
  * page's clock runs the second, so no test waits for it.
  */
 
-import { expect, type Locator, type Page, type Route } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { hold, pauseClock } from "./page_clock.js";
 import {
   canvasFrame,
   chooseScheme,
@@ -17,21 +18,6 @@ import {
 } from "./workspace_actions.js";
 
 const GENERATED = "**/static/mokly-generated/example";
-
-/** Install the page's clock, paused, so only `fastForward` moves its timers. */
-async function installPausedClock(page: Page): Promise<void> {
-  await page.clock.install({ time: 0 });
-  await page.clock.pauseAt(1_000);
-}
-
-/** Hold each read of `pattern` until the test lets it through. */
-async function hold(page: Page, pattern: string): Promise<Route[]> {
-  const held: Route[] = [];
-  await page.route(pattern, (route) => {
-    held.push(route);
-  });
-  return held;
-}
 
 /** The canvas frame that holds the `<iframe>` of `frame`. */
 function figure(page: Page, frame: string): Locator {
@@ -55,7 +41,7 @@ test("a frame with no page is late after one second with the note alone and no v
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await installPausedClock(page);
+  await pauseClock(page);
   const held = await hold(
     page,
     `${GENERATED}/screens/welcome/index.desktop.html`,
@@ -91,7 +77,7 @@ test("a frame with no page is late after one second with the note alone and no v
 test("an active frame that loads again in place is late over its earlier page, under the veil", async ({
   page,
 }) => {
-  await installPausedClock(page);
+  await pauseClock(page);
   const held = await hold(page, `${GENERATED}/workspace-guide/index.dark.html`);
   await page.goto("/view/example/workspace-guide/");
   const reading = page.locator(DOCUMENT_FRAME);

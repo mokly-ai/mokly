@@ -17,12 +17,12 @@ import {
   WELCOME,
 } from "./canvas_selection_actions.js";
 import { chooseLayer, markedLayer } from "./layers_actions.js";
+import { hold, pauseClock } from "./page_clock.js";
 import {
   expectReplaced,
   expectShown,
   frameElement,
   historyLength,
-  hold,
   isPicture,
   sameElement,
   shownAddress,
@@ -40,12 +40,6 @@ const DETAILS = "/view/example/screens/details/";
 const SETTINGS = "/view/example/screens/workspace-settings/";
 const WELCOME_HEADING = "Welcome to Mokly";
 const DETAILS_HEADING = "Example catalogue details";
-
-/** Pause the page's clock, so only a test moves its timers. */
-async function pauseClock(page: Page): Promise<void> {
-  await page.clock.install({ time: 0 });
-  await page.clock.pauseAt(1_000);
-}
 
 /**
  * Wait until `frame` is ready, then move the paused clock past the animation

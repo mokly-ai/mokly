@@ -11,11 +11,11 @@ import { expect } from "@playwright/test";
 
 import { comparisonPaths, test } from "./comparison_test.js";
 import { chooseMode, expectNoCompareModes, showMode } from "./comparison_ui.js";
+import { hold } from "./page_clock.js";
 import {
   expectReplaced,
   frameElement,
   historyLength,
-  hold,
   isPicture,
   PICTURES,
   shownAddress,
