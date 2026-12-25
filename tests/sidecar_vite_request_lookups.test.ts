@@ -204,38 +204,42 @@ testViteVersions(
   },
 );
 
-test("a later bundle reports the workspace lookups of a kept module", async (context) => {
-  const fixture = await workspace(context, probe);
-  const params = fixture.params("head");
-  await fixture.write(
-    "head",
-    `${pkg}/tsconfig.json`,
-    '{"extends":"./config/base.json"}',
-  );
-  await fixture.write("head", `${pkg}/config/base.json`, "{}");
-  for (const name of ["dropped", "kept"])
+for (const [kind, extension, layout] of [
+  ["local", "./config/base.json", `${pkg}/config/base.json`],
+  ["installed", "layouts/base.json", "node_modules/layouts/base.json"],
+] as const)
+  test(`a later bundle reports the workspace lookups of a kept module and its ${kind} layout file`, async (context) => {
+    const fixture = await workspace(context, probe);
+    const params = fixture.params("head");
     await fixture.write(
       "head",
-      `src/${name}.ts`,
-      `export { value as ${name} } from "local";`,
+      `${pkg}/tsconfig.json`,
+      JSON.stringify({ extends: extension }),
     );
-  await fixture.write(
-    "head",
-    entry,
-    'export { dropped } from "./dropped"; export { kept } from "./kept";',
-  );
-  const worker = await viteFixtureWorker(context, params.sourceRoot);
-  const compile = () => worker.sidecar.call<BundleResult>("bundle", params);
-  await compile();
-  await fixture.write("head", entry, 'export { kept } from "./kept";');
-  const kept = inputs(await compile());
-  await worker.replaceWorker();
-  assert.deepEqual(kept, inputs(await compile()));
-  await worker.sidecar.call("shutdown");
-  for (const name of ["config/base.json", "dist/package.json"])
-    assert.ok(Object.hasOwn(kept.metadataInputs ?? {}, `${pkg}/${name}`), name);
-  assert.ok(Object.hasOwn(kept.metadataDirectories ?? {}, `${pkg}/src`));
-});
+    await fixture.write("head", layout, "{}");
+    for (const name of ["dropped", "kept"])
+      await fixture.write(
+        "head",
+        `src/${name}.ts`,
+        `export { value as ${name} } from "local";`,
+      );
+    await fixture.write(
+      "head",
+      entry,
+      'export { dropped } from "./dropped"; export { kept } from "./kept";',
+    );
+    const worker = await viteFixtureWorker(context, params.sourceRoot);
+    const compile = () => worker.sidecar.call<BundleResult>("bundle", params);
+    await compile();
+    await fixture.write("head", entry, 'export { kept } from "./kept";');
+    const kept = inputs(await compile());
+    await worker.replaceWorker();
+    assert.deepEqual(kept, inputs(await compile()));
+    await worker.sidecar.call("shutdown");
+    for (const name of [layout, `${pkg}/dist/package.json`])
+      assert.ok(Object.hasOwn(kept.metadataInputs ?? {}, name), name);
+    assert.ok(Object.hasOwn(kept.metadataDirectories ?? {}, `${pkg}/src`));
+  });
 
 test("a later bundle reports the owner alias lookups of a kept module, and a stylesheet its own", async (context) => {
   const fixture = await ownerAliasSidecar(

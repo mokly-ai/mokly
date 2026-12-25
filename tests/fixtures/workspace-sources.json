@@ -56,7 +56,162 @@
     "node_modules/installed/package.json": "{\"name\": \"installed\"}",
     "node_modules/installed/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"../../packages/reset-layout/compiled\"}}",
     "node_modules/installed/src/widget.ts": "",
+    "packages/by-name/package.json": "{\"name\": \"by-name\"}",
+    "packages/by-name/tsconfig.json": "{\"extends\": \"@acme/layouts/tsconfig.json\"}",
+    "packages/by-name/authoring/theme.css": "",
+    "packages/by-name/first/theme.css": "",
+    "packages/by-folder/package.json": "{\"name\": \"by-folder\"}",
+    "packages/by-folder/tsconfig.json": "{\"extends\": \"@acme/layouts\"}",
+    "packages/by-folder/authoring/theme.css": "",
+    "packages/by-suffix/package.json": "{\"name\": \"by-suffix\"}",
+    "packages/by-suffix/tsconfig.json": "{\"extends\": \"@acme/layouts/tsconfig\"}",
+    "packages/by-suffix/authoring/theme.css": "",
+    "packages/by-field/package.json": "{\"name\": \"by-field\"}",
+    "packages/by-field/tsconfig.json": "{\"extends\": \"field-layouts\"}",
+    "packages/by-field/authoring/theme.css": "",
+    "packages/by-export/package.json": "{\"name\": \"by-export\"}",
+    "packages/by-export/tsconfig.json": "{\"extends\": \"export-layouts/library\"}",
+    "packages/by-export/authoring/theme.css": "",
+    "packages/nearest/package.json": "{\"name\": \"nearest\"}",
+    "packages/nearest/tsconfig.json": "{\"extends\": \"@acme/layouts/tsconfig.json\"}",
+    "packages/nearest/authoring/theme.css": "",
+    "packages/nearest/first/theme.css": "",
+    "packages/nearest/node_modules/@acme/layouts/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/compiled\", \"rootDir\": \"${configDir}/first\"}}",
+    "packages/installed-path/package.json": "{\"name\": \"installed-path\"}",
+    "packages/installed-path/tsconfig.json": "{\"extends\": \"../../node_modules/@acme/layouts/tsconfig.json\"}",
+    "packages/installed-path/authoring/theme.css": "",
+    "packages/absolute/package.json": "{\"name\": \"absolute\"}",
+    "packages/absolute/tsconfig.json": "{\"extends\": \"{root}/configs/layout\"}",
+    "packages/absolute/authoring/theme.css": "",
+    "packages/absolute-installed/package.json": "{\"name\": \"absolute-installed\"}",
+    "packages/absolute-installed/tsconfig.json": "{\"extends\": \"{root}/node_modules/@acme/layouts/tsconfig.json\"}",
+    "packages/absolute-installed/authoring/theme.css": "",
+    "configs/layout.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/compiled\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "packages/linked/package.json": "{\"name\": \"linked\"}",
+    "packages/linked/tsconfig.json": "{\"extends\": \"@acme/linked/library.json\"}",
+    "packages/linked/authoring/theme.css": "",
+    "packages/linked-config/library.json": "{\"extends\": \"./base.json\"}",
+    "packages/linked-config/base.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/compiled\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "packages/stored/package.json": "{\"name\": \"stored\"}",
+    "packages/stored/tsconfig.json": "{\"extends\": \"@acme/stored/tsconfig.json\"}",
+    "packages/stored/authoring/theme.css": "",
+    "node_modules/.store/stored/node_modules/@acme/stored/tsconfig.json": "{\"extends\": \"peer-layouts/tsconfig.json\"}",
+    "node_modules/.store/stored/node_modules/peer-layouts/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/compiled\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "packages/dot/package.json": "{\"name\": \"dot\"}",
+    "packages/dot/tsconfig.json": "{\"extends\": \"./configs/build.json\"}",
+    "packages/dot/authoring/theme.css": "",
+    "packages/dot/configs/build.json": "{\"extends\": \".\"}",
+    "packages/dot/configs/tsconfig.json": "{\"extends\": \"./deep/build.json\"}",
+    "packages/dot/configs/deep/build.json": "{\"extends\": \"../shared/deep/build.json\"}",
+    "packages/dot/configs/shared/deep/build.json": "{\"extends\": \"..\"}",
+    "packages/dot/configs/shared/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/compiled\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/dist-layouts/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "packages/plug-and-play/package.json": "{\"name\": \"plug-and-play\"}",
+    "packages/plug-and-play/tsconfig.json": "{\"extends\": \"dist-layouts/tsconfig.json\"}",
+    "packages/plug-and-play/authoring/theme.css": "",
+    "packages/plug-and-play/src/theme.css": "",
+    "packages/plug-and-play/.pnp.cjs": "",
+    "packages/two-exports/package.json": "{\"name\": \"two-exports\"}",
+    "packages/two-exports/tsconfig.json": "{\"extends\": \"choice-layouts/different\"}",
+    "packages/two-exports/authoring/theme.css": "",
+    "packages/two-exports/src/theme.css": "",
+    "packages/equal-exports/package.json": "{\"name\": \"equal-exports\"}",
+    "packages/equal-exports/tsconfig.json": "{\"extends\": \"choice-layouts/equal\"}",
+    "packages/equal-exports/authoring/theme.css": "",
+    "packages/equal-exports/src/theme.css": "",
+    "packages/escaped-export/package.json": "{\"name\": \"escaped-export\"}",
+    "packages/escaped-export/tsconfig.json": "{\"extends\": \"choice-layouts/escaped\"}",
+    "packages/escaped-export/authoring/theme.css": "",
+    "packages/escaped-export/src/theme.css": "",
+    "packages/missing-package/package.json": "{\"name\": \"missing-package\"}",
+    "packages/missing-package/tsconfig.json": "{\"extends\": [\"./layout.json\", \"missing-layouts/tsconfig.json\"]}",
+    "packages/missing-package/authoring/theme.css": "",
+    "packages/missing-package/src/theme.css": "",
+    "packages/missing-package/layout.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "packages/bundled/package.json": "{\"name\": \"bundled\"}",
+    "packages/bundled/tsconfig.json": "{\"extends\": \"root-layouts/tsconfig.json\"}",
+    "packages/bundled/src/theme.css": "",
+    "node_modules/root-layouts/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}\"}}",
+    "node_modules/@acme/layouts/package.json": "{\"name\": \"@acme/layouts\"}",
+    "node_modules/@acme/layouts/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/compiled\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/field-layouts/package.json": "\uFEFF{\"name\": \"field-layouts\", \"tsconfig\": \"./configs/layout\"}",
+    "node_modules/field-layouts/configs/layout.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/compiled\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/export-layouts/package.json": "{\"name\": \"export-layouts\", \"exports\": {\"./*\": \"./configs/*.json\"}}",
+    "node_modules/export-layouts/configs/library.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/compiled\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/choice-layouts/package.json": "{\"name\": \"choice-layouts\", \"exports\": {\"./different\": {\"import\": \"./dist.json\", \"default\": \"./other.json\"}, \"./equal\": [\"./dist.json\", {\"default\": \"./same.json\"}], \"./escaped\": \"./di%73t.json\"}}",
+    "node_modules/choice-layouts/dist.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/choice-layouts/same.json": "{\"extends\": \"./out.json\", \"compilerOptions\": {\"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/choice-layouts/out.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\"}}",
+    "node_modules/choice-layouts/other.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/compiled\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/choice-layouts/di%73t.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "packages/escaped-name/package.json": "{\"name\": \"escaped-name\"}",
+    "packages/escaped-name/tsconfig.json": "{\"extends\": \"escaped%41/tsconfig.json\"}",
+    "packages/escaped-name/authoring/theme.css": "",
+    "packages/escaped-name/src/theme.css": "",
+    "node_modules/escaped%41/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "packages/plug-and-play-path/package.json": "{\"name\": \"plug-and-play-path\"}",
+    "packages/plug-and-play-path/tsconfig.json": "{\"extends\": \"../../node_modules/dist-layouts/tsconfig.json\"}",
+    "packages/plug-and-play-path/authoring/theme.css": "",
+    "packages/plug-and-play-path/src/theme.css": "",
+    "packages/plug-and-play-path/.pnp.cjs": "",
+    "packages/plug-and-play-catalogue/package.json": "{\"name\": \"plug-and-play-catalogue\"}",
+    "packages/plug-and-play-catalogue/tsconfig.json": "{\"extends\": \"dist-layouts/tsconfig.json\"}",
+    "packages/plug-and-play-catalogue/authoring/theme.css": "",
+    "packages/plug-and-play-catalogue/src/theme.css": "",
+    "catalogue/.pnp.cjs": "",
+    "packages/root-export/package.json": "{\"name\": \"root-export\"}",
+    "packages/root-export/tsconfig.json": "{\"extends\": \"root-export-layouts/tsconfig.json\"}",
+    "packages/root-export/authoring/theme.css": "",
+    "packages/root-export/src/theme.css": "",
+    "node_modules/root-export-layouts/package.json": "{\"name\": \"root-export-layouts\", \"exports\": \"./other.json\"}",
+    "node_modules/root-export-layouts/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/root-export-layouts/other.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/wrong\"}}",
+    "packages/field-or-folder/package.json": "{\"name\": \"field-or-folder\"}",
+    "packages/field-or-folder/tsconfig.json": "{\"extends\": \"two-layouts\"}",
+    "packages/field-or-folder/authoring/theme.css": "",
+    "packages/field-or-folder/src/theme.css": "",
+    "node_modules/two-layouts/package.json": "{\"name\": \"two-layouts\", \"tsconfig\": \"./field.json\"}",
+    "node_modules/two-layouts/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/two-layouts/field.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/wrong\"}}",
+    "packages/own-field/package.json": "{\"name\": \"own-field\"}",
+    "packages/own-field/tsconfig.json": "{\"extends\": \"own-layouts\"}",
+    "packages/own-field/authoring/theme.css": "",
+    "packages/own-field/src/theme.css": "",
+    "node_modules/own-layouts/package.json": "{\"name\": \"own-layouts\", \"tsconfig\": \".\"}",
+    "node_modules/own-layouts/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/own-layouts.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/wrong\"}}",
+    "packages/export-folder/package.json": "{\"name\": \"export-folder\"}",
+    "packages/export-folder/tsconfig.json": "{\"extends\": \"folder-layouts/configs/layout.json\"}",
+    "packages/export-folder/authoring/theme.css": "",
+    "packages/export-folder/src/theme.css": "",
+    "node_modules/folder-layouts/package.json": "{\"name\": \"folder-layouts\", \"exports\": {\"./\": \"./wide/\", \"./configs/\": \"./narrow/\"}}",
+    "node_modules/folder-layouts/narrow/layout.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/folder-layouts/wide/configs/layout.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/wrong\"}}",
+    "packages/invalid-export/package.json": "{\"name\": \"invalid-export\"}",
+    "packages/invalid-export/tsconfig.json": "{\"extends\": \"invalid-layouts/tsconfig.json\"}",
+    "packages/invalid-export/authoring/theme.css": "",
+    "packages/invalid-export/src/theme.css": "",
+    "node_modules/invalid-layouts/package.json": "{\"name\": \"invalid-layouts\", \"exports\": {\"./tsconfig.json\": true}}",
+    "node_modules/invalid-layouts/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "packages/dot-suffix/package.json": "{\"name\": \"dot-suffix\"}",
+    "packages/dot-suffix/tsconfig.json": "{\"extends\": \"./configs/build.json\"}",
+    "packages/dot-suffix/authoring/theme.css": "",
+    "packages/dot-suffix/src/theme.css": "",
+    "packages/dot-suffix/configs/build.json": "{\"extends\": \".\"}",
+    "packages/dot-suffix/configs.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "packages/dot-suffix/configs/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/absent\"}}",
+    "packages/two-spellings/package.json": "{\"name\": \"two-spellings\"}",
+    "packages/two-spellings/tsconfig.json": "{\"extends\": \"spelled-layouts\"}",
+    "packages/two-spellings/authoring/theme.css": "",
+    "packages/two-spellings/src/theme.css": "",
+    "node_modules/spelled-layouts/package.json": "{\"name\": \"spelled-layouts\", \"tsconfig\": \"./base.json\"}",
+    "node_modules/spelled-layouts/base.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist\", \"rootDir\": \"${configDir}/authoring\"}}",
+    "node_modules/spelled-layouts/tsconfig.json": "{\"compilerOptions\": {\"outDir\": \"${configDir}/dist/\", \"rootDir\": \"../../packages/two-spellings/authoring\"}}",
     "unpackaged/src/widget.ts": ""
+  },
+  "links": {
+    "node_modules/@acme/linked": "packages/linked-config",
+    "node_modules/@acme/stored": "node_modules/.store/stored/node_modules/@acme/stored"
   },
   "cases": [
     {
@@ -152,6 +307,152 @@
       "name": "a tsconfig folder outside the package falls back to the convention",
       "target": "packages/outside/dist/widget.js",
       "expected": "packages/outside/src/widget.ts"
+    },
+    {
+      "name": "a package file supplies the inherited folders",
+      "target": "packages/by-name/compiled/theme.css",
+      "expected": "packages/by-name/authoring/theme.css"
+    },
+    {
+      "name": "a package name selects its tsconfig.json",
+      "target": "packages/by-folder/compiled/theme.css",
+      "expected": "packages/by-folder/authoring/theme.css"
+    },
+    {
+      "name": "a package file name can omit its json suffix",
+      "target": "packages/by-suffix/compiled/theme.css",
+      "expected": "packages/by-suffix/authoring/theme.css"
+    },
+    {
+      "name": "the tsconfig field of a package selects its base file",
+      "target": "packages/by-field/compiled/theme.css",
+      "expected": "packages/by-field/authoring/theme.css"
+    },
+    {
+      "name": "an exports pattern of a package selects its base file",
+      "target": "packages/by-export/compiled/theme.css",
+      "expected": "packages/by-export/authoring/theme.css"
+    },
+    {
+      "name": "a relative path can reach an installed base file",
+      "target": "packages/installed-path/compiled/theme.css",
+      "expected": "packages/installed-path/authoring/theme.css"
+    },
+    {
+      "name": "an absolute path inside the repository supplies the folders",
+      "target": "packages/absolute/compiled/theme.css",
+      "expected": "packages/absolute/authoring/theme.css"
+    },
+    {
+      "name": "an absolute path can reach an installed base file",
+      "target": "packages/absolute-installed/compiled/theme.css",
+      "expected": "packages/absolute-installed/authoring/theme.css"
+    },
+    {
+      "name": "a linked workspace package supplies the folders of its own chain",
+      "target": "packages/linked/compiled/theme.css",
+      "expected": "packages/linked/authoring/theme.css"
+    },
+    {
+      "name": "an installed base file finds its own packages from its real folder",
+      "target": "packages/stored/compiled/theme.css",
+      "expected": "packages/stored/authoring/theme.css"
+    },
+    {
+      "name": "a dot reference selects the tsconfig.json of that folder",
+      "target": "packages/dot/compiled/theme.css",
+      "expected": "packages/dot/authoring/theme.css"
+    },
+    {
+      "name": "the nearest installed copy supplies the folders",
+      "target": "packages/nearest/compiled/theme.css",
+      "expected": "packages/nearest/first/theme.css"
+    },
+    {
+      "name": "folders of an installed base file resolve from its own folder",
+      "target": "packages/reset-layout/compiled/widget.js",
+      "expected": "packages/reset-layout/authoring/widget.ts"
+    },
+    {
+      "name": "a Yarn PnP file above the package keeps the convention",
+      "target": "packages/plug-and-play/dist/theme.css",
+      "expected": "packages/plug-and-play/src/theme.css"
+    },
+    {
+      "name": "possible base files with different folders keep the convention",
+      "target": "packages/two-exports/dist/theme.css",
+      "expected": "packages/two-exports/src/theme.css"
+    },
+    {
+      "name": "possible base files with equal folders supply them",
+      "target": "packages/equal-exports/dist/theme.css",
+      "expected": "packages/equal-exports/authoring/theme.css"
+    },
+    {
+      "name": "an escaped exports target keeps the convention",
+      "target": "packages/escaped-export/dist/theme.css",
+      "expected": "packages/escaped-export/src/theme.css"
+    },
+    {
+      "name": "a package that is not installed clears earlier inherited folders",
+      "target": "packages/missing-package/dist/theme.css",
+      "expected": "packages/missing-package/src/theme.css"
+    },
+    {
+      "name": "the convention applies when shared folders give no source",
+      "target": "packages/bundled/dist/theme.css",
+      "expected": "packages/bundled/src/theme.css"
+    },
+    {
+      "name": "an escaped package name keeps the convention",
+      "target": "packages/escaped-name/dist/theme.css",
+      "expected": "packages/escaped-name/src/theme.css"
+    },
+    {
+      "name": "a path reads an installed base file below a Yarn PnP file",
+      "target": "packages/plug-and-play-path/dist/theme.css",
+      "expected": "packages/plug-and-play-path/authoring/theme.css"
+    },
+    {
+      "name": "a Yarn PnP file of the catalogue keeps the convention",
+      "configurationDirectory": "catalogue",
+      "target": "packages/plug-and-play-catalogue/dist/theme.css",
+      "expected": "packages/plug-and-play-catalogue/src/theme.css"
+    },
+    {
+      "name": "an exports value for the package root leaves a named file",
+      "target": "packages/root-export/dist/theme.css",
+      "expected": "packages/root-export/authoring/theme.css"
+    },
+    {
+      "name": "a tsconfig field that differs from the package folder keeps the convention",
+      "target": "packages/field-or-folder/dist/theme.css",
+      "expected": "packages/field-or-folder/src/theme.css"
+    },
+    {
+      "name": "a tsconfig field that names the package folder ends the lookup",
+      "target": "packages/own-field/dist/theme.css",
+      "expected": "packages/own-field/authoring/theme.css"
+    },
+    {
+      "name": "the longest exports folder selects the base file",
+      "target": "packages/export-folder/dist/theme.css",
+      "expected": "packages/export-folder/authoring/theme.css"
+    },
+    {
+      "name": "an exports value that is not a target keeps the convention",
+      "target": "packages/invalid-export/dist/theme.css",
+      "expected": "packages/invalid-export/src/theme.css"
+    },
+    {
+      "name": "a dot reference does not select a file beside the folder",
+      "target": "packages/dot-suffix/dist/theme.css",
+      "expected": "packages/dot-suffix/src/theme.css"
+    },
+    {
+      "name": "possible base files can spell equal folders in different ways",
+      "target": "packages/two-spellings/dist/theme.css",
+      "expected": "packages/two-spellings/authoring/theme.css"
     },
     {
       "name": "an installed dependency is outside the rule",

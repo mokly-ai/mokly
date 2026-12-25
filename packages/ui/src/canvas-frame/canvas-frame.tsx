@@ -106,6 +106,7 @@ export function CanvasFrame({
   selected = false,
   side,
   step,
+  unsized = false,
   wheelPans = false,
   width,
 }: {
@@ -212,6 +213,12 @@ export function CanvasFrame({
   /** The number of a use case's step, which leads the label in a dark tag. */
   step?: number | undefined;
   /**
+   * Whether the host does not know the frame's size yet, such as while it
+   * measures a component's document that loaded out of sight. The frame keeps
+   * its place and its document's layout, and nothing of it shows.
+   */
+  unsized?: boolean;
+  /**
    * Whether the wheel over the frame pans the canvas, not the frame's
    * document, as for each frame but the active one. While the wheel or a
    * pinch moves the canvas, the document of such a frame then takes no
@@ -239,6 +246,7 @@ export function CanvasFrame({
       data-late={late}
       data-preview-color-scheme={scheme}
       data-selected={selected ? "" : undefined}
+      data-unsized={unsized ? "" : undefined}
       data-wheel-pans={wheelPans ? "" : undefined}
       style={sizeStyle(width, height)}
     >

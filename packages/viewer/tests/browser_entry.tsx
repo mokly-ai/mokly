@@ -1,5 +1,6 @@
 import { StrictMode, createRef } from "react";
 import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 
@@ -229,6 +230,8 @@ function Thrower({ error }: { error: unknown }): ReactNode {
     host?.root.unmount();
     document.getElementById(id)?.remove();
   },
+  hostTab: harnessHostTab,
+  flush: (change: () => void) => flushSync(change),
   thrower: (error: unknown) => <Thrower error={error} />,
 };
 installFrameHookHarness();

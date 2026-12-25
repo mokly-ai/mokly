@@ -101,10 +101,12 @@ catalogue's sheet in the compact layout, and asks `nav_scroll.ts` to focus
 the folder row.
 `nav_scroll.ts` also scrolls the catalogue to the row of a new route. While the
 catalogue hides, such as in a closed sheet, that scroll waits until it shows,
-and a folder reveal takes its place.
+and a folder reveal takes its place. Both scroll through `scroll_within.ts`,
+which moves the catalogue's scroller only, so the host's page stays in place.
 An embedded reveal proposes the cleared query as a whole; `nav_scroll.ts`
 keeps the reveal pending until the host commits a selection that shows the
-row, and gives up when a commit leaves it hidden.
+row, and gives up when a commit leaves it hidden. A new route ends a reveal
+that still waits.
 `disclosure_keys.ts` derives section-scoped folder disclosure keys by matching
 fixed prefixes and complete paths; display labels never enter a key. It rejects
 empty path segments and every earlier key form on restore.
@@ -751,8 +753,17 @@ so the reader's pointer, keys, and focus do not reach the page, and the
 canvas's own wheel and pinch act over the frame. A route's fragment
 opens the routed entry's frames at it, and not the other rows of a variant
 set. Once each document of
-a component frame is ready, the mount hook's `onReady` hears of it, and the
-frame asks the mounted frame's `contentBox` once; `componentFrameSize` of
+a component frame is ready, the mount hook's `onReady` hears of it, and
+`useFrameMeasure` of `canvas_live_frame.tsx` asks the mounted frame's
+`contentBox` once, while the canvas shows the frame, as `useFrameAway` says. A
+document in a hidden
+frame, or under a comparison's state, has no layout, so the
+measurement of a frame that loaded hidden waits until the frame first shows,
+and `CanvasFrame`'s `unsized` keeps the frame out of sight until the answer,
+or for five seconds when no answer comes. When the frame appears,
+`useFrameReveal` refreshes the registry's geometry, so the highlight and the markers draw over
+it also when its size stays the same.
+`componentFrameSize` of
 `canvas_frame_size.ts` turns the box into the frame's size, the document's
 own size with its fractions, which the size tag rounds. An adapter
 without the measurement, a failed measurement, and a document without
