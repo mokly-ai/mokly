@@ -46,7 +46,7 @@ export default defineScreen({
       slug: "not-here",
       title: "Branch · Comments · Places · Not on this screen",
       description:
-        "Comments — the promo banner's thread open. This publication has no banner, so the stage keeps its view, and the note under its heading says Not on this screen, with View original. View original opens the publication where the thread started, at its screen and view, with View latest in the bar. Replies and Resolve stay.",
+        "Comments — the promo banner's thread open. This publication has no banner, so the stage keeps its view, and the note under its heading says Not on this screen, with View original. View original opens the branch at the commit where the thread started, on its screen and view. Replies and Resolve stay.",
       tags,
       props: { state: "not-here" },
     },

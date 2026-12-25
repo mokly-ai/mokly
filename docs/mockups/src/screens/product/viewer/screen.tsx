@@ -64,6 +64,8 @@ type ViewerScreenProps = {
       comments?: CommentsView;
       /** Whether the reader has the Comments tab, a reader with member access. */
       commentsTab?: boolean;
+      /** The view that the address names, such as `desktop-light`. */
+      addressedView?: string;
       publication?: never;
       cloud?: never;
       children?: never;
@@ -82,6 +84,7 @@ type ViewerScreenProps = {
       inspect?: never;
       comments?: never;
       commentsTab?: never;
+      addressedView?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
       /**
@@ -116,6 +119,7 @@ export function ViewerScreen({
   inspect,
   comments,
   commentsTab,
+  addressedView,
   publication,
   cloud,
   waiting,
@@ -149,6 +153,7 @@ export function ViewerScreen({
           {...(inspect === undefined ? {} : { inspect })}
           {...(comments === undefined ? {} : { comments })}
           {...(commentsTab === undefined ? {} : { commentsTab })}
+          {...(addressedView === undefined ? {} : { addressedView })}
         />
       ) : (
         <main id="main" className="fo-viewer-main">

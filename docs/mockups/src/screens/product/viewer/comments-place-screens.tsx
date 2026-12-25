@@ -2,16 +2,22 @@ import type { Viewport } from "@mokly/mokly";
 
 import { commentCopy } from "../../../fixtures/comment-copy";
 import { guessedThread } from "../../../fixtures/comment-places";
-import { bannerThread, heroThread } from "../../../fixtures/comments";
+import {
+  bannerOrigin,
+  bannerThread,
+  heroThread,
+} from "../../../fixtures/comments";
+import { historyBranch } from "../../../fixtures/commit-history";
 import { CommentGlyph } from "../comment-icons";
 import { Action } from "../page-parts";
 
-import { placePath, viewerPath } from "./comments-destinations";
+import { placePath } from "./comments-destinations";
 import { ThreadList } from "./comments-list";
 import { ListPage } from "./comments-list-screens";
 import { commentsStage } from "./comments-places";
 import { PlaceNote } from "./comments-tab";
 import { OpenThreadPage } from "./comments-thread-page";
+import { viewerDestination } from "./viewer-destinations";
 
 // status: "ahead" (comments)
 
@@ -31,10 +37,13 @@ const placeLinks = {
 };
 
 /**
- * View original opens the thread's first publication at its screen and
- * view: an earlier publication of the branch, with View latest in the bar.
+ * View original opens the banner thread's reference at the commit where the
+ * thread started, on its screen and view.
  */
-const originalPath = viewerPath + "/latest";
+const originalPath = viewerDestination({
+  project: historyBranch.project,
+  ...bannerOrigin,
+});
 
 /** The list, whose rows say where this publication has each thread. */
 export function CommentsPlaceScreen({ viewport }: { viewport: Viewport }) {

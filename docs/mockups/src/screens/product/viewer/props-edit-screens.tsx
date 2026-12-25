@@ -5,7 +5,7 @@ import { EditStatus } from "@mokly/ui/edit-status";
 import { CatalogueLinks } from "../../../components/catalogue-links";
 import type { CloudState } from "../../../fixtures/cloud-machine";
 import { sample } from "../../../fixtures/product";
-import { propEditCopy } from "../../../fixtures/prop-edit";
+import { heroEditChange, propEditCopy } from "../../../fixtures/prop-edit";
 import { publication } from "../../../fixtures/publications";
 
 import type { PropsForm } from "./props-edit-panel";
@@ -54,7 +54,7 @@ function PropsPage({
       }}
       inspect={{
         panel: <PropsInspect viewport={viewport} form={form} />,
-        edited,
+        ...(edited ? { change: heroEditChange } : {}),
         selected: "hero",
         ...(updating
           ? { status: <EditStatus status={propEditCopy.updating} /> }

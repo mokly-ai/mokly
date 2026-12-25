@@ -56,6 +56,8 @@ type ViewerChromeProps = {
       comments?: CommentsView;
       /** Whether the reader has the Comments tab, a reader with member access. */
       commentsTab?: boolean;
+      /** The view that the address names, such as `desktop-light`. */
+      addressedView?: string;
       publication?: never;
       cloud?: never;
       waiting?: never;
@@ -69,6 +71,7 @@ type ViewerChromeProps = {
       inspect?: never;
       comments?: never;
       commentsTab?: never;
+      addressedView?: never;
       publication: ReactNode;
       /** What the cloud machine behind the reference does, where it has one. */
       cloud?: CloudState;
@@ -112,6 +115,7 @@ export function ViewerChrome({
   inspect,
   comments,
   commentsTab,
+  addressedView,
 }: ViewerChromeProps) {
   if (waiting !== undefined)
     return (
@@ -157,6 +161,7 @@ export function ViewerChrome({
           {...(inspect === undefined ? {} : { inspect })}
           {...(comments === undefined ? {} : { comments })}
           {...(commentsTab === undefined ? {} : { commentsTab })}
+          {...(addressedView === undefined ? {} : { addressedView })}
         />
       ) : (
         <ViewerStage

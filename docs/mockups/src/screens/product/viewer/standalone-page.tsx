@@ -51,6 +51,7 @@ export function StandalonePage({
   access,
   comments,
   commentsTab,
+  addressedView,
   cloud,
 }: {
   state: ScreenState;
@@ -99,6 +100,8 @@ export function StandalonePage({
   comments?: CommentsView;
   /** Whether the reader has the Comments tab, a reader with member access. */
   commentsTab?: boolean;
+  /** The view that the address names, such as `desktop-light`. */
+  addressedView?: string;
   /** What the cloud machine behind the reference does, where it has one. */
   cloud?: CloudState;
 }) {
@@ -125,6 +128,7 @@ export function StandalonePage({
         {...(access === undefined ? {} : { access })}
         {...(comments === undefined ? {} : { comments })}
         {...(commentsTab === undefined ? {} : { commentsTab })}
+        {...(addressedView === undefined ? {} : { addressedView })}
         publishedSubject={{
           ...(cloud === undefined ? {} : { cloud: { state: cloud } }),
           label: name,

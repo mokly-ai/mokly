@@ -2,6 +2,7 @@ import { defineScreen } from "@mokly/mokly";
 
 import {
   ViewerLatestFailedScreen,
+  ViewerLatestOlderScreen,
   ViewerLatestScreen,
   ViewerLatestStartingScreen,
   ViewerLatestWaitingScreen,
@@ -13,6 +14,7 @@ const screens = {
   waiting: ViewerLatestWaitingScreen,
   starting: ViewerLatestStartingScreen,
   failed: ViewerLatestFailedScreen,
+  older: ViewerLatestOlderScreen,
 };
 
 export default defineScreen({
@@ -25,7 +27,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "waiting", "starting", "failed"] },
+      state: { enum: ["default", "waiting", "starting", "failed", "older"] },
     },
   } as const,
   props: { state: "default" },
@@ -57,6 +59,14 @@ export default defineScreen({
         "Standalone — the newest commit could not get ready, because its build or its live start failed: its short SHA with couldn’t get ready, and View latest, which opens the commit, whose stage says what failed and offers its own retry. A machine that failed to start has none, so the bar draws no cloud.",
       tags: ["product", "canvas", "viewer", "latest"],
       props: { state: "failed" },
+    },
+    {
+      slug: "older",
+      title: "Branch · View latest · Older commit",
+      description:
+        "Standalone — an address that pins an older commit of the branch at one view, as View original opens the promo banner's thread: the commit where the thread started, on Home at Desktop · Light, the view that the address names. The stage shows the desktop frames, with Mobile off in the Frames filter, because the scheme toggles start on at a load, and a phone shows the desktop light frame. The address names no thread, so the right panel opens on Browse. The newest commit's build runs, so the bar offers it as getting ready.",
+      tags: ["product", "canvas", "viewer", "latest"],
+      props: { state: "older" },
     },
   ],
 });

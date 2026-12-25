@@ -4,14 +4,22 @@ import type {
 } from "../../../fixtures/commit-history";
 import {
   commits,
+  currentCommit,
+  currentUpload,
+  historyBranch,
   historyDays,
+  newestCommit,
   olderCommit,
   uploads,
+  uploadsBranch,
 } from "../../../fixtures/commit-history";
 
+import type { LatestCommit } from "./latest-offer";
+import type { PaletteViewer } from "./palette-frame";
 import { PaletteGroup, waitingRow } from "./palette-groups";
 import { PanelList } from "./panel-rows";
 import type { LoadedPanelRow, PanelRow } from "./panel-rows";
+import { viewerDestination } from "./viewer-destinations";
 
 /**
  * The History tab of the command palette: the commits of the open branch by
@@ -20,9 +28,16 @@ import type { LoadedPanelRow, PanelRow } from "./panel-rows";
  * end in the danger tone.
  */
 
-/** What a commit's row opens: its stored render, or its live screens. */
-function commitTarget(commit: CommitRecord): string {
-  return commit.stored ? "app/viewer/branch" : "app/viewer/branch/live/commit";
+/**
+ * Where a row leads: the drawing of its own project, branch and commit, or
+ * nowhere where no drawing shows that commit, so the row is no link.
+ */
+function rowTarget(
+  branch: typeof historyBranch | typeof uploadsBranch,
+  sha: string,
+): { to?: string } {
+  const to = viewerDestination({ ...branch, commit: sha });
+  return to === undefined ? {} : { to };
 }
 
 /**
@@ -37,7 +52,7 @@ function commitRow(commit: CommitRecord, active: boolean): PanelRow {
     title: commit.title,
     detail: commit.author + " · " + commit.time,
     sha: commit.sha,
-    to: commitTarget(commit),
+    ...rowTarget(historyBranch, commit.sha),
     ...(commit.current
       ? { current: true, mark: "Current", active }
       : commit.buildFailed
@@ -68,7 +83,7 @@ function uploadRow(upload: UploadRecord, active: boolean): PanelRow {
     id,
     title: upload.time,
     sha: upload.sha,
-    to: "app/viewer/branch",
+    ...rowTarget(uploadsBranch, upload.sha),
     ...(upload.current ? { current: true, mark: "Current", active } : {}),
   };
 }
@@ -133,3 +148,48 @@ export function OlderCommitGroups({ active }: { active: boolean }) {
 
 /** History's placeholder row, in the row's shape: a title, a line, a SHA. */
 export const waitingCommitRow: PanelRow = { ...waitingRow, sha: "" };
+
+/**
+ * The newest commit of History's branch, newer than every commit that the
+ * stage shows in these drawings: its build runs, so the bar offers it as
+ * getting ready.
+ */
+export const historyOffer: LatestCommit = {
+  sha: newestCommit.sha,
+  state: "waiting",
+};
+
+/** The viewer of History's branch at one commit, with the offer. */
+function branchViewer(commit: string): PaletteViewer {
+  return {
+    subject: {
+      label: historyBranch.reference,
+      meta: { sha: commit },
+      kind: "branch",
+      latest: historyOffer,
+    },
+    access: "start",
+    close: viewerDestination({ ...historyBranch, commit }),
+  };
+}
+
+/**
+ * The viewer beneath each History drawing that lists rows: the branch at
+ * the commit that its Current row names. An unlinked project has no
+ * repository to push to, so its reader has no New branch and no Agent tab,
+ * and keeps Comments.
+ */
+export const historyViewers = {
+  default: branchViewer(currentCommit.sha),
+  older: branchViewer(olderCommit.sha),
+  uploads: {
+    subject: {
+      label: uploadsBranch.reference,
+      meta: { sha: currentUpload.sha },
+      kind: "branch",
+    },
+    access: "none",
+    commentsTab: true,
+    close: viewerDestination({ ...uploadsBranch, commit: currentUpload.sha }),
+  },
+} as const satisfies Record<string, PaletteViewer>;

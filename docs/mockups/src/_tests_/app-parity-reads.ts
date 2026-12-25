@@ -7,7 +7,7 @@ import {
   openThreads,
   resolvedThreads,
 } from "../fixtures/comments";
-import { commits } from "../fixtures/commit-history";
+import { commits, olderCommit } from "../fixtures/commit-history";
 import { manyPeople } from "../fixtures/presence";
 import { sample } from "../fixtures/product";
 import {
@@ -173,6 +173,7 @@ const interpolated = [
   viewBranch.sha,
   viewBranch.name,
   ...commits.map((commit) => commit.sha),
+  olderCommit.sha,
   ...presenceValues,
   ...commentValues,
   ...onboarding.configPaths,

@@ -15,6 +15,7 @@ import { PaletteScreen } from "./palette-frame";
 import { PaletteGroup, paletteRefGroups, waitingRow } from "./palette-groups";
 import {
   CommitGroups,
+  historyViewers,
   OlderCommitGroups,
   UploadGroups,
   waitingCommitRow,
@@ -232,6 +233,11 @@ export function PaletteTabScreen({
 }) {
   const listed = state !== "empty" && state !== "loading" && state !== "error";
   const active = listed && viewport === "desktop";
+  const beneath =
+    tab === "history" &&
+    (state === "default" || state === "older" || state === "uploads")
+      ? historyViewers[state]
+      : undefined;
   return (
     <PaletteScreen
       screen={screenPath(tab, state)}
@@ -239,6 +245,7 @@ export function PaletteTabScreen({
       query={queryOf(tab, state)}
       viewport={viewport}
       rowActive={active}
+      {...(beneath === undefined ? {} : { beneath })}
     >
       {state === "loading" ? (
         <Waiting tab={tab} />

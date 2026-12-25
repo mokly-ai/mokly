@@ -4,7 +4,6 @@ import { expect, test } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 
 import { attachedFiles, attachmentCopy } from "../fixtures/agent-attachments";
-import { commits, historyDays } from "../fixtures/commit-history";
 import { sample } from "../fixtures/product";
 import { publicationLink } from "../fixtures/publication-screens";
 
@@ -18,8 +17,9 @@ import {
 } from "./viewer-switcher-checks";
 
 /**
- * The four panels the viewer's slots open over the stage: the switcher, the
- * history, Share and the projects panel, and where each of their rows leads.
+ * The panels the viewer's slots open over the stage: the switcher, Share
+ * and the projects panel, and where each of their rows leads. History has
+ * its own spec, `viewer-history.spec.ts`.
  * Last, the touch targets of the Agent tab's attachment chips on a phone.
  */
 
@@ -89,40 +89,6 @@ for (const viewport of ["desktop", "mobile"] as const)
         const searchable = state === "empty" || state === "no-branches";
         await expectSwitcherWithoutRows(page, searchable);
       });
-
-    test(
-      "history lists the commits by day, each opening its commit: " + label,
-      async ({ page }) => {
-        await page.setViewportSize(size);
-        await page.goto(url("menus/command-palette/history"));
-        const rows = page.locator(".content-list-row");
-        await expect(rows).toHaveCount(commits.length);
-        await expect(
-          page.locator(".fo-palette-results .fo-group-label"),
-        ).toHaveText([...historyDays]);
-        const targets = async (text: string) =>
-          rows
-            .filter({ hasText: text })
-            .getByRole("link")
-            .evaluateAll((links) =>
-              links.map((link) => link.getAttribute("data-mokly-link")),
-            );
-        // A stored commit opens at once, also the current one, and a commit
-        // with no stored render opens its live screens. Build failed is a
-        // link of its own, beside the row's link, never inside it.
-        for (const commit of commits)
-          expect(await targets(commit.title), commit.title).toEqual([
-            commit.stored
-              ? "app/viewer/branch"
-              : "app/viewer/branch/live/commit",
-            ...(commit.buildFailed ? ["app/viewer/branch/build/failed"] : []),
-          ]);
-        await expect(rows.filter({ hasText: "Current" })).toHaveCount(1);
-        const failed = rows.filter({ hasText: "Build failed" });
-        await expect(failed).toHaveCount(1);
-        await expect(failed.locator("a a")).toHaveCount(0);
-      },
-    );
 
     test(
       "share offers and links the screens of the document's view: " + label,
