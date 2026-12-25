@@ -110,9 +110,15 @@ test("an element out of view in both directions scrolls in one call, and one wit
   const element = document.createElement("div");
   scroller.append(element);
   const scrolls = t.mock.method(scroller, "scrollBy", () => {});
-  let boxes = [new DOMRect(-30, -40, 10, 10)];
+  scroller.getBoundingClientRect = () => new DOMRect(100, 100, 0, 0);
+  // As in a browser, an element without a box measures an empty rectangle.
+  let boxes = [new DOMRect(70, 60, 10, 10)];
   t.mock.method(element, "getClientRects", () => boxes);
-  t.mock.method(element, "getBoundingClientRect", () => boxes[0]);
+  t.mock.method(
+    element,
+    "getBoundingClientRect",
+    () => boxes[0] ?? new DOMRect(),
+  );
   scrollToNearestWithin(scroller, element);
   boxes = [];
   scrollToNearestWithin(scroller, element);

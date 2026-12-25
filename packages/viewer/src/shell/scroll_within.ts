@@ -66,8 +66,9 @@ export function scrollToNearestWithin(
       margin.bottom +
       padding.bottom,
   );
-  // One call, because a second one ends a smooth scroll of the first.
-  if (left !== 0 || top !== 0) scroller.scrollBy({ left, top });
+  // One call, because a second one ends a smooth scroll of the first. A row in
+  // view makes it too, so an earlier smooth scroll does not carry it away.
+  scroller.scrollBy({ left, top });
 }
 
 /**
