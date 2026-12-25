@@ -52,10 +52,12 @@ export function useWorkspaceInspectionGeometry(
 
 /**
  * Render again after each geometry measurement while `listening`, and once
- * as it starts to listen, for a measurement that came before.
+ * as it starts to listen, for a measurement that came before. The frames of
+ * one cycle settle apart with the same cycle number, so the hook counts the
+ * measurements and does not keep that number.
  */
 export function useGeometryCycle(
-  geometry: ShellFrameGeometryController | undefined,
+  geometry: Pick<ShellFrameGeometryController, "subscribe"> | undefined,
   listening: boolean,
 ): void {
   const [, setTick] = useState(0);

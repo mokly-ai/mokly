@@ -1,12 +1,6 @@
 /** Declarative masks and labels for registry-backed public viewer inspection. */
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import type { Box } from "@mokly/frame";
 import { HighlightLabel, LabelLayer } from "@mokly/ui/highlight-label";
@@ -27,6 +21,7 @@ import type {
 } from "../shell/frame_registry.js";
 import { useShellRoot } from "../shell/root_context.js";
 import { useLabelMeasures } from "../shell/use_label_measures.js";
+import { useGeometryCycle } from "../shell/workspace_inspection_geometry.js";
 
 import { ViewerElementHighlight } from "./inspection_element_highlight.js";
 import {
@@ -93,7 +88,6 @@ function InstanceInspectionLayer({
   const owner = useRef({});
   const demand = useRef<readonly ShellFrameSession[]>([]);
   const reported = useRef(new Set<number>());
-  const [, setGeometryCycle] = useState(0);
   const registryRevision = useSyncExternalStore(
     registry.subscribe.bind(registry),
     registry.snapshot,
@@ -121,14 +115,9 @@ function InstanceInspectionLayer({
   useEffect(() => {
     const root = elements?.root.current;
     if (!root) return;
-    const geometry = registry.geometry;
-    const release = geometry.acquire(owner.current, root, () => demand.current);
-    const unsubscribe = geometry.subscribe(setGeometryCycle);
-    return () => {
-      unsubscribe();
-      release();
-    };
+    return registry.geometry.acquire(owner.current, root, () => demand.current);
   }, [elements, registry]);
+  useGeometryCycle(registry.geometry, current !== undefined);
 
   useEffect(() => {
     if (!sessions.length) return;
