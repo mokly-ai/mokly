@@ -13,7 +13,7 @@ type PaletteScreenComponent = (props: { viewport: Viewport }) => ReactElement;
 /**
  * The screen component of one tab in one situation. Each drawing of the
  * palette is its own screen, so each gets its own component, which draws
- * `PaletteTabScreen` with its tab and its situation. All and Screens also
+ * `PaletteTabScreen` with its tab and its situation. All, Threads and Screens also
  * draw a search. Actions reads nothing, so it draws no wait and no failure.
  */
 function paletteScreen(
@@ -31,13 +31,11 @@ export const PaletteAllLoadingScreen = paletteScreen("all", "loading");
 export const PaletteAllErrorScreen = paletteScreen("all", "error");
 export const PaletteAllSearchScreen = paletteScreen("all", "search");
 
-export const PaletteBranchesScreen = paletteScreen("branches", "default");
-export const PaletteBranchesEmptyScreen = paletteScreen("branches", "empty");
-export const PaletteBranchesLoadingScreen = paletteScreen(
-  "branches",
-  "loading",
-);
-export const PaletteBranchesErrorScreen = paletteScreen("branches", "error");
+export const PaletteThreadsScreen = paletteScreen("threads", "default");
+export const PaletteThreadsEmptyScreen = paletteScreen("threads", "empty");
+export const PaletteThreadsLoadingScreen = paletteScreen("threads", "loading");
+export const PaletteThreadsErrorScreen = paletteScreen("threads", "error");
+export const PaletteThreadsSearchScreen = paletteScreen("threads", "search");
 
 export const PaletteHistoryScreen = paletteScreen("history", "default");
 export const PaletteHistoryEmptyScreen = paletteScreen("history", "empty");

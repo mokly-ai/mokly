@@ -162,6 +162,7 @@ export function ComposerFrame({
   field,
   clip,
   menu,
+  after,
   end,
   attachments = {},
 }: {
@@ -171,6 +172,8 @@ export function ComposerFrame({
   /** The drawing that a press on the clip leads to. */
   clip?: string;
   menu?: MenuState;
+  /** A control of the foot after the model menu. */
+  after?: ReactNode;
   end: ReactNode;
   attachments?: ComposerAttachments;
 }) {
@@ -200,10 +203,13 @@ export function ComposerFrame({
         />
       }
       model={
-        <ModelMenu
-          instance={prefix + "-model"}
-          {...(menu === undefined ? {} : { menu })}
-        />
+        <>
+          <ModelMenu
+            instance={prefix + "-model"}
+            {...(menu === undefined ? {} : { menu })}
+          />
+          {after}
+        </>
       }
       end={end}
     />

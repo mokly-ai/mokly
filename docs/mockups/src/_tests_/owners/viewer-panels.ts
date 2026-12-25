@@ -48,14 +48,6 @@ export const viewerPanelOwners = {
       "viewer/panels/palette-actions.tsx",
     ],
   },
-  "app/viewer/menus/command-palette/branches": {
-    region: "panel",
-    files: ["viewer/panels/switcher.tsx", "components/resource-state.tsx"],
-  },
-  "app/viewer/menus/command-palette/history": {
-    region: "panel",
-    files: ["viewer/panels/history.tsx", "components/resource-state.tsx"],
-  },
   "app/viewer/menus/command-palette/screens": {
     region: "panel",
     files: [

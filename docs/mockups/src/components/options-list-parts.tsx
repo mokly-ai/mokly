@@ -21,6 +21,7 @@ export interface Option {
   id: string;
   label: string;
   detail?: string;
+  disabled?: boolean;
 }
 
 /**
@@ -40,6 +41,7 @@ export function listEntries(
     type: "item",
     selected: option.id === selected,
     onPress: staticNoop,
+    ...(option.disabled === true ? { disabled: true } : {}),
   });
   if (sections.length === 0) return options.map(row);
   return sections.flatMap((section, index) => [

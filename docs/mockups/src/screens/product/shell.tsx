@@ -14,9 +14,12 @@ const slots = ["lead", "middle", "trail"] as const;
  */
 export function ViewerStage({
   bar,
+  rail,
   children,
 }: {
   bar?: ReactNode;
+  /** The Threads panel, floating at the canvas's start. */
+  rail?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -31,7 +34,10 @@ export function ViewerStage({
           ))}
         </div>
       )}
-      <div className="fo-stage-canvas">{children}</div>
+      <div className="fo-stage-canvas">
+        {rail && <aside className="fo-stage-rail">{rail}</aside>}
+        {children}
+      </div>
     </div>
   );
 }

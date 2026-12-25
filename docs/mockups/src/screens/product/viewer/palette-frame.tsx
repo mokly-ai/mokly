@@ -15,11 +15,14 @@ import {
   paletteTabs,
   phonePlaceholders,
 } from "../../../fixtures/command-palette";
+import { publication } from "../../../fixtures/publications";
+import { sydneyThread } from "../../../fixtures/threads";
 import { icons } from "../icons";
 import { Action } from "../page-parts";
 
 import { ViewerChrome } from "./chrome";
 import { KeyStrip } from "./panel-screen";
+import { ThreadsPanel } from "./threads-panel";
 
 /** The palette's name, which its dialog and its heading carry. */
 const title = "Search";
@@ -62,7 +65,7 @@ function PaletteSearch({
 
 /**
  * The tabs under the field, each a link to the palette open on that tab, in
- * the order All, Branches, History, Screens and Actions. The open tab takes
+ * the order All, Threads, History, Screens and Actions. The open tab takes
  * the filled background. The query stays when the reader changes the tab.
  */
 function PaletteTabs({ tab }: { tab: PaletteTab }) {
@@ -83,8 +86,8 @@ function PaletteTabs({ tab }: { tab: PaletteTab }) {
 }
 
 /**
- * The command palette over the ready viewer: one search over the branches
- * and pull requests, the history of the open branch, the screens of its
+ * The command palette over the ready viewer: one search over the threads,
+ * branches and pull requests, the history of the open branch, the screens of its
  * catalogue and the viewer's actions. A desktop draws it as a dialog near the
  * top of the window, over the dimmed viewer, with the key strip at its foot.
  * A phone draws it as the panel's bottom sheet, without keys. The viewer
@@ -111,7 +114,18 @@ export function PaletteScreen({
   return (
     <div className="folio-root fo-viewer-screen" data-mkc-screen={screen}>
       <LayerBeneath className="fo-viewer-backdrop">
-        <ViewerChrome viewport={viewport} published layered />
+        <ViewerChrome
+          viewport={viewport}
+          published
+          layered
+          publishedSubject={{
+            label: publication.branch,
+            thread: sydneyThread.title,
+            meta: { sha: publication.sha },
+            kind: "branch",
+          }}
+          threads={{ panel: <ThreadsPanel current={sydneyThread.id} /> }}
+        />
       </LayerBeneath>
       <div
         id="main"

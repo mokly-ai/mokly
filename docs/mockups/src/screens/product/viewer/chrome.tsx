@@ -19,6 +19,7 @@ import type {
   AgentAccess,
   AgentTab,
   CommentsView,
+  ThreadsView,
 } from "./published-viewer-types";
 import { StageCard } from "./stage-card";
 
@@ -53,7 +54,10 @@ type ViewerChromeProps = {
       comments?: CommentsView;
       /** Whether the reader has the Comments tab, a reader with member access. */
       commentsTab?: boolean;
+      /** The Threads panel above the catalogue. */
+      threads?: ThreadsView;
       publication?: never;
+      rail?: never;
       cloud?: never;
       waiting?: never;
     }
@@ -65,7 +69,10 @@ type ViewerChromeProps = {
       agent?: never;
       comments?: never;
       commentsTab?: never;
+      threads?: never;
       publication: ReactNode;
+      /** The Threads panel beside a stage with no catalogue. */
+      rail?: ReactNode;
       /** What the cloud machine behind the reference does, where it has one. */
       cloud?: CloudState;
       /** The project read the route still runs, which the frame waits for. */
@@ -92,6 +99,7 @@ export function ViewerChrome({
   viewport,
   heading,
   publication,
+  rail,
   cloud,
   account = defaultReader,
   workspace = sample.workspace,
@@ -107,6 +115,7 @@ export function ViewerChrome({
   agent,
   comments,
   commentsTab,
+  threads,
 }: ViewerChromeProps) {
   if (waiting !== undefined)
     return (
@@ -151,9 +160,11 @@ export function ViewerChrome({
           {...(agent === undefined ? {} : { agent })}
           {...(comments === undefined ? {} : { comments })}
           {...(commentsTab === undefined ? {} : { commentsTab })}
+          {...(threads === undefined ? {} : { threads })}
         />
       ) : (
         <ViewerStage
+          rail={rail}
           bar={
             <ViewerBar
               viewport={viewport}

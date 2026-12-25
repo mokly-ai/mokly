@@ -22,6 +22,8 @@ const optionSchema = {
     id: { type: "string" },
     label: { type: "string" },
     detail: { type: "string" },
+    /** The row stays in the list and refuses the press. */
+    disabled: { type: "boolean" },
   },
 } as const;
 

@@ -29,9 +29,10 @@ export type ProductSituation = {
    * as it keeps Create project disabled while Private is chosen on the free
    * plan, on the page itself or on the page beneath its open layer. Every
    * other control of the drawing is drawn enabled, but the one that
-   * `unavailable` names.
+   * `unavailable` names. A control whose label is shorter on a phone gives
+   * both labels.
    */
-  gated?: string;
+  gated?: string | readonly string[];
   /**
    * The label of the one control that the deployment keeps disabled in the
    * drawing, as it keeps Upgrade disabled where it has no billing to start

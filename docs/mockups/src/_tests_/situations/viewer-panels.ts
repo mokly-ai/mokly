@@ -30,12 +30,20 @@ export const viewerPanelSituations = [
     states: ["default"],
   },
   {
-    path: "app/viewer/menus/command-palette/branches",
+    path: "app/viewer/menus/command-palette/threads",
     family: "viewer",
     screen: "menus/command-palette",
-    name: "branches",
+    name: "threads",
     states: ["default", "empty", "loading", "error"],
     sibling: true,
+  },
+  {
+    path: "app/viewer/menus/command-palette/threads/search",
+    family: "viewer",
+    screen: "menus/command-palette",
+    name: "search",
+    states: ["default"],
+    parent: "app/viewer/menus/command-palette/threads",
   },
   {
     path: "app/viewer/menus/command-palette/history",

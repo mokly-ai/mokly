@@ -38,7 +38,7 @@ export default defineScreen({
       slug: "empty",
       title: "History · Empty",
       description:
-        "History of a branch with no earlier publication, which offers the Branches tab.",
+        "History of a branch with no earlier publication, which offers the Threads tab.",
       tags: ["product", "canvas", "viewer", "empty"],
       props: { state: "empty" },
     },

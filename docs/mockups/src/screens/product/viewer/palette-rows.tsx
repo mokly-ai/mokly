@@ -10,25 +10,18 @@ import {
 } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 
-import { agentBranches } from "../../../fixtures/agent-session";
 import { feedbackCopy, feedbackPath } from "../../../fixtures/feedback";
-import {
-  branches,
-  listBranches,
-  pullRequests,
-} from "../../../fixtures/publications";
 import { site } from "../../../fixtures/site";
+import { newThreadPath, threadCopy } from "../../../fixtures/threads";
 import { viewerCatalogue } from "../../../fixtures/viewer-catalogue";
 import { Icon, iconSize, iconStroke } from "../icons";
 import type { IconName } from "../icons";
 
-import { newBranchPath } from "./new-branch-trigger";
 import type { PanelRow } from "./panel-rows";
 
 /**
  * The rows of the command palette that no panel lists today: the screens of
- * the catalogue and the viewer's actions, and the branches that the palette
- * shares with the switcher.
+ * the catalogue and the viewer's actions.
  */
 
 /** A glyph that the product's icon set has no name for. */
@@ -42,12 +35,6 @@ function Glyph({ shape: Shape }: { shape: LucideIcon }) {
     />
   );
 }
-
-/** The branches that the Branches tab lists, in the API's order. */
-export const paletteBranches = listBranches([...branches, ...agentBranches]);
-
-/** The pull requests that the Branches tab lists, in the API's order. */
-export const palettePullRequests = pullRequests;
 
 /**
  * The screens of the open publication's catalogue, in catalogue order. A row
@@ -96,10 +83,10 @@ export function paletteActions(
       label: "This branch",
       actions: [
         {
-          id: "new-branch",
-          label: "New branch",
+          id: "new-thread",
+          label: threadCopy.add,
           glyph: Plus,
-          to: newBranchPath,
+          to: newThreadPath,
         },
         {
           id: "share",

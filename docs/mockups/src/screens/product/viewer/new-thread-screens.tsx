@@ -1,0 +1,119 @@
+import type { Viewport } from "@mokly/mokly";
+
+import { newThreadPath } from "../../../fixtures/threads";
+
+import { NewThreadBox } from "./new-thread-box";
+
+/**
+ * The drawings of the New thread box: with a title and a message, with a
+ * title alone, with a message alone, with the list of start branches open,
+ * while its write runs, and the four answers that stop or refuse it. Each is
+ * one screen component that renders in both viewports.
+ */
+
+/** The box with its title and a first message. */
+export function NewThreadScreen({ viewport }: { viewport: Viewport }) {
+  return <NewThreadBox viewport={viewport} screen={newThreadPath} />;
+}
+
+/** A title alone: the thread starts with no turn. */
+export function NewThreadTitleScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/title"}
+      message=""
+    />
+  );
+}
+
+/** A message alone: Claude names the thread. */
+export function NewThreadMessageScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/message"}
+      title=""
+    />
+  );
+}
+
+/** The list of start branches, open from the foot. */
+export function NewThreadStartFromScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/start-from"}
+      list
+    />
+  );
+}
+
+/** The write runs. */
+export function NewThreadCreatingScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/creating"}
+      state="creating"
+    />
+  );
+}
+
+/** The box as it opens, with nothing typed. */
+export function NewThreadBlankScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/blank"}
+      state="blank"
+      title=""
+      message=""
+    />
+  );
+}
+
+/** GitHub refused the new branch. */
+export function NewThreadFailedScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/failed"}
+      state="failed"
+    />
+  );
+}
+
+/** Two branches run turns, so the first message waits for one to end. */
+export function NewThreadLimitScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/failed/limit"}
+      state="limit"
+    />
+  );
+}
+
+/** No session minutes are left: the title alone still creates the thread. */
+export function NewThreadSpentScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/failed/spent"}
+      state="spent"
+      message=""
+    />
+  );
+}
+
+/** Mokly cannot use the reader's GitHub token. */
+export function NewThreadSignInScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/failed/sign-in"}
+      state="sign-in"
+    />
+  );
+}

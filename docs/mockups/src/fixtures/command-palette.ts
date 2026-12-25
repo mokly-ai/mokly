@@ -7,7 +7,7 @@
 /** The tabs of the palette, in their order. */
 export const paletteTabs = [
   "all",
-  "branches",
+  "threads",
   "history",
   "screens",
   "actions",
@@ -17,7 +17,7 @@ export type PaletteTab = (typeof paletteTabs)[number];
 
 export const paletteTabLabels: Readonly<Record<PaletteTab, string>> = {
   all: "All",
-  branches: "Branches",
+  threads: "Threads",
   history: "History",
   screens: "Screens",
   actions: "Actions",
@@ -29,7 +29,7 @@ export const paletteTabLabels: Readonly<Record<PaletteTab, string>> = {
  */
 export const paletteTabPaths: Readonly<Record<PaletteTab, string>> = {
   all: "app/viewer/menus/command-palette",
-  branches: "app/viewer/menus/command-palette/branches",
+  threads: "app/viewer/menus/command-palette/threads",
   history: "app/viewer/menus/command-palette/history",
   screens: "app/viewer/menus/command-palette/screens",
   actions: "app/viewer/menus/command-palette/actions",
@@ -40,8 +40,8 @@ export const paletteTabPaths: Readonly<Record<PaletteTab, string>> = {
  * the long words of All, so it says only "Search".
  */
 export const palettePlaceholders: Readonly<Record<PaletteTab, string>> = {
-  all: "Search branches, history, screens and actions",
-  branches: "Search branches and pull requests",
+  all: "Search threads, branches, screens and actions",
+  threads: "Search threads, branches and pull requests",
   history: "Search history",
   screens: "Search screens",
   actions: "Search actions",
@@ -50,11 +50,12 @@ export const palettePlaceholders: Readonly<Record<PaletteTab, string>> = {
 export const phonePlaceholders: Readonly<Record<PaletteTab, string>> = {
   ...palettePlaceholders,
   all: "Search",
+  threads: "Search threads and branches",
 };
 
 /**
- * The text that the search drawings type. "co" finds two branches at the
- * start of a word and one inside a word, one screen and one action, and no
+ * The text that the search drawings type. "co" finds two threads and
+ * one archived thread, one screen and one action, and no
  * entry of History, so History's group does not show. Nothing matches
  * "refund".
  */

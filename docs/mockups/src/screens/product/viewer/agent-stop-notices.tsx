@@ -125,11 +125,13 @@ function SpentNotice({
   plan,
   owner = true,
   frame,
+  tone = "primary",
 }: {
   plan: SpentPlan;
   /** Whether the reader is an owner, who can change the plan or the limit. */
   owner?: boolean;
   frame: AgentNoticeFrame;
+  tone?: "primary" | "secondary";
 }) {
   const { copy, to } = spentNotices[plan];
   return owner ? (
@@ -142,7 +144,7 @@ function SpentNotice({
           instance={plan === "free" ? "agent-upgrade" : "agent-open-billing"}
           label={copy.action}
           to={to}
-          tone="primary"
+          tone={tone}
           size="sm"
         />
       }
@@ -190,9 +192,12 @@ function SignInNotice({ frame }: { frame: AgentNoticeFrame }) {
 export function StopNoticeBlock({
   notice,
   frame = "panel",
+  tone = "primary",
 }: {
   notice: StopNotice;
   frame?: AgentNoticeFrame;
+  /** The spent notice's action, which a filled action beside it outranks. */
+  tone?: "primary" | "secondary";
 }) {
   switch (notice.kind) {
     case "sign-in":
@@ -202,6 +207,7 @@ export function StopNoticeBlock({
         <SpentNotice
           plan={notice.plan}
           frame={frame}
+          tone={tone}
           {...(notice.owner === undefined ? {} : { owner: notice.owner })}
         />
       );

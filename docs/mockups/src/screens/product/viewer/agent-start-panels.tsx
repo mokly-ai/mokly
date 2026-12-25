@@ -33,6 +33,7 @@ export function BranchDraftPanel({
   onBranch = false,
   message,
   notice,
+  sheet,
 }: {
   viewport: Viewport;
   /** The shown branch, which the new branch starts from or Claude works on. */
@@ -43,10 +44,13 @@ export function BranchDraftPanel({
   message?: string;
   /** A notice in the place of the line and the composer. */
   notice?: StopNotice;
+  /** Whether a phone's sheet is open on the tab, as by default, or closed. */
+  sheet?: "open" | "closed";
 }) {
   return (
     <AgentPanel
       viewport={viewport}
+      {...(sheet === undefined ? {} : { sheet })}
       under={
         notice === undefined
           ? {

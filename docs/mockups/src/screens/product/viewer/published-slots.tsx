@@ -20,6 +20,8 @@ import { ReferenceTrigger } from "./reference-trigger";
 /** The publication facts the cloud-owned package slots render. */
 export interface PublishedSubject {
   label: string;
+  /** The title of the thread that the branch belongs to, before the branch. */
+  thread?: string;
   /**
    * What the pill says after the reference: the short SHA of the commit
    * that the stage shows, or none over live screens.
@@ -145,6 +147,9 @@ export function PublishedSlotCenter({
               kind={subject.kind}
               reference={subject.label}
               meta={subject.meta}
+              {...(subject.thread === undefined
+                ? {}
+                : { thread: subject.thread })}
             />
           </JoinedPill>
           {!bar.compact && subject.github && (

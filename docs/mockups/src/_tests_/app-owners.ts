@@ -28,6 +28,7 @@ import { viewerCommentsOwners } from "./owners/viewer-comments";
 import { viewerPanelOwners } from "./owners/viewer-panels";
 import { viewerPresenceOwners } from "./owners/viewer-presence";
 import { viewerStageOwners } from "./owners/viewer-stage";
+import { viewerThreadsOwners } from "./owners/viewer-threads";
 import { workspaceOwners } from "./owners/workspace";
 import { productFamilies, productStates, screenPath } from "./product-families";
 import { productSituations, situationStatePaths } from "./product-situations";
@@ -47,6 +48,7 @@ const owners = {
   ...viewerStageOwners,
   ...buildOwners,
   ...viewerPanelOwners,
+  ...viewerThreadsOwners,
   ...viewerPresenceOwners,
   ...viewerCommentsOwners,
   ...agentPanelOwners,

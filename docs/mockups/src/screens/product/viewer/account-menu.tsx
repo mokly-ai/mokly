@@ -203,14 +203,17 @@ function MoreRows({
 /** A popover in the package's surface chrome, named by its trigger's menu. */
 export function Popover({
   label,
+  place = placement,
   children,
 }: {
   label: string;
+  /** Where the popover opens in its layer, and its width. */
+  place?: ViewStyle;
   children: ReactNode;
 }) {
   const chrome = useDropdownSurfaceStyles();
   return (
-    <View style={[chrome.surface, placement]}>
+    <View style={[chrome.surface, place]}>
       <PopoverSurface label={label}>
         <div className="fo-canvas-menu-body">{children}</div>
       </PopoverSurface>

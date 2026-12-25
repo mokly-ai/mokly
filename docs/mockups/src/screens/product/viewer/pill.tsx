@@ -120,6 +120,33 @@ export function PillReference({
 }
 
 /**
+ * A thread as the pill draws it: its title in semibold sans, then, in the
+ * full pill, a hairline and its branch in small muted mono. The branch gives
+ * way first where the bar is narrow.
+ */
+export function PillThread({
+  title,
+  reference,
+}: {
+  title: string;
+  reference?: string;
+}) {
+  return (
+    <>
+      <span className="fo-canvas-pill-name fo-canvas-pill-thread" dir="auto">
+        {title}
+      </span>
+      {reference !== undefined && (
+        <span className="fo-canvas-pill-of">
+          <span className="fo-canvas-pill-rule" />
+          <code className="fo-canvas-pill-of-branch">{reference}</code>
+        </span>
+      )}
+    </>
+  );
+}
+
+/**
  * What the full pill shows after its reference: a hairline and the short SHA
  * in mono when the stage shows a commit, then the chevron at the pill's end.
  * The compact pill leaves it out and draws its chevron after the reference.

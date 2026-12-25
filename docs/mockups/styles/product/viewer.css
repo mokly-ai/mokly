@@ -43,6 +43,7 @@
 @import "viewer-canvas-presence.css";
 @import "viewer-canvas-comments-panel.css";
 @import "viewer-canvas-comments-pins.css";
+@import "viewer-threads.css";
 .fo-viewer-main {
   display: flex;
   flex-direction: column;

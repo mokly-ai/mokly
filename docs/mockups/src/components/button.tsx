@@ -29,6 +29,7 @@ export const buttonIcons = [
   "pick",
   "resolve",
   "back",
+  "more",
 ] as const;
 
 /** Every glyph a Button can draw, by its serializable name. */

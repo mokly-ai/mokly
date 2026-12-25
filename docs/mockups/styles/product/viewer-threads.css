@@ -1,0 +1,372 @@
+/* The Threads panel at the top of the viewer's left panel, the publication
+   pill of a thread, and the New thread box. The panel stands over the
+   package's catalogue in one floating panel, so it keeps that list's grid:
+   a 44px head, rows of 27px with a 15px glyph column, and the soft accent
+   on the current row. Beside a stage with no catalogue it floats alone.
+   `viewer.css` imports this sheet, so the application and every product
+   drawing draw threads from the same rules. Every rule is scoped to the
+   element that carries `data-color-scheme` and styles cloud elements only,
+   never a registered control's own parts or a package part. */
+[data-color-scheme] .fo-threads {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--mk-color-text);
+  font-family: var(--mk-font-sans);
+}
+/* Above the catalogue the list takes its rows' height, and at most half of
+   the panel until the reader drags the slider. */
+[data-color-scheme] .fo-threads-split {
+  max-height: calc((100dvh - 64px) / 2);
+}
+[data-color-scheme] .fo-threads-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border-bottom: 1px solid var(--mk-color-border);
+}
+[data-color-scheme] .fo-threads-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: var(--mk-font-semibold);
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+}
+[data-color-scheme] .fo-threads-list {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+/* One row: the avatar or the branch glyph, the title and, at its end, the
+   time, the working glyph or the row's menu. */
+[data-color-scheme] .fo-thread {
+  position: relative;
+  flex: none;
+  margin: 0;
+}
+[data-color-scheme] .fo-thread-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--mk-color-text-secondary);
+  font-size: 13px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+[data-color-scheme] a.fo-thread-row:hover,
+[data-color-scheme] .fo-thread-row[aria-current="page"] {
+  background: var(--mk-color-accent-soft);
+}
+[data-color-scheme] .fo-thread-row[aria-current="page"] {
+  color: var(--mk-color-text);
+  font-weight: var(--mk-font-semibold);
+}
+[data-color-scheme] a.fo-thread-row:focus-visible {
+  outline: 2px solid var(--mk-color-focus);
+  outline-offset: -2px;
+}
+[data-color-scheme] .fo-thread-lead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  color: var(--mk-color-text-muted);
+}
+[data-color-scheme] .fo-thread-row[aria-current="page"] .fo-thread-lead {
+  color: var(--mk-color-accent);
+}
+[data-color-scheme] .fo-thread-lead .fo-presence-thread {
+  width: 16px;
+  height: 16px;
+  margin: 0 -0.5px;
+  font-size: 7px;
+  letter-spacing: 0;
+  line-height: 16px;
+  box-shadow: none;
+}
+[data-color-scheme] .fo-thread-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-thread-time {
+  flex: none;
+  color: var(--mk-color-text-muted);
+  font-size: 12px;
+  font-weight: var(--mk-font-regular);
+  font-variant-numeric: tabular-nums;
+}
+[data-color-scheme] .fo-thread-working {
+  display: flex;
+  flex: none;
+  color: var(--mk-color-accent-solid);
+}
+/* The row's menu takes the place of the time. Its glyph ends where the
+   times end, and its fill stays inside the row's. */
+[data-color-scheme] .fo-thread-with-more .fo-thread-row {
+  padding-inline-end: 32px;
+}
+[data-color-scheme] .fo-thread-more {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+}
+/* The title's field, in the row that it renames. */
+[data-color-scheme] .fo-thread-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  height: 21px;
+  margin: 0 -4px;
+  padding: 0 3px;
+  border: 1px solid var(--mk-color-focus);
+  border-radius: 4px;
+  background: var(--mk-color-surface);
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--mk-color-accent-solid) 25%, transparent);
+}
+/* A failed read of the threads, under the default branch. */
+[data-color-scheme] .fo-threads-failure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0 2px 8px;
+  color: var(--mk-color-text-secondary);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+/* The slider between the threads and the catalogue: the hairline of the two
+   lists with a grip on it. */
+[data-color-scheme] .fo-threads-slider {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: -4px;
+  height: 8px;
+  cursor: row-resize;
+}
+[data-color-scheme] .fo-threads-slider::before {
+  position: absolute;
+  inset-inline: 0;
+  top: 3px;
+  height: 1px;
+  background: var(--mk-color-border);
+  content: "";
+}
+[data-color-scheme] .fo-threads-slider::after {
+  position: absolute;
+  top: 2px;
+  left: calc(50% - 16px);
+  width: 32px;
+  height: 3px;
+  border-radius: var(--mk-radius-pill);
+  background: color-mix(
+    in srgb,
+    var(--mk-color-text-muted) 60%,
+    var(--mk-color-surface)
+  );
+  content: "";
+}
+
+/* In the phone's sheet the panel's first head keeps clear of the sheet's
+   Close, and the rows are touch targets. */
+@media (width < 56.25rem) {
+  [data-color-scheme] .fo-threads-split {
+    max-height: calc(64dvh / 2);
+  }
+  [data-color-scheme] .fo-threads-split .fo-threads-head {
+    padding-right: 52px;
+  }
+}
+
+/* Beside a stage with no catalogue, the panel floats alone at the canvas's
+   start, as the left panel of a ready viewer does, and the stage's card
+   keeps clear of it. A narrow window has no room for it, so there the pill
+   opens the threads. */
+[data-color-scheme] .fo-stage-rail {
+  display: none;
+}
+@media (width >= 56.25rem) {
+  [data-color-scheme] .fo-stage-canvas:has(> .fo-stage-rail) {
+    position: relative;
+    padding-inline-start: 268px;
+  }
+  [data-color-scheme] .fo-stage-rail {
+    position: absolute;
+    inset-block: 8px;
+    inset-inline-start: 8px;
+    display: flex;
+    flex-direction: column;
+    width: 252px;
+    overflow: hidden;
+    border-radius: var(--fo-canvas-radius);
+    background: var(--mk-color-surface);
+    box-shadow:
+      0 0 0 1px var(--mk-color-border),
+      var(--fo-canvas-shadow-float);
+  }
+}
+
+/* The pill of a thread: its title, then its branch, which gives way first. */
+[data-color-scheme] .fo-canvas-pill-thread {
+  flex: 0 1 auto;
+  font-weight: var(--mk-font-semibold);
+}
+[data-color-scheme] .fo-canvas-pill-of {
+  display: flex;
+  flex: 0 1000 auto;
+  align-items: center;
+  gap: var(--mk-space-2);
+  min-width: 0;
+}
+[data-color-scheme] .fo-canvas-pill-of-branch {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mk-color-text-muted);
+  font-family: var(--mk-font-mono);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+/* A row's menu and the list of Change branch, open at the row's end over
+   the canvas. The layer stands at the viewer's root, because the panel's
+   list clips its content. `--fo-thread-top` is the row's place. */
+[data-color-scheme] .fo-thread-menu-layer {
+  position: absolute;
+  z-index: 12;
+  top: var(--fo-thread-top);
+  left: 224px;
+}
+[data-color-scheme] .fo-thread-branches {
+  position: relative;
+  width: 330px;
+  margin-top: -6px;
+}
+
+/* The New thread box: the title over the message on one text column, with no
+   line between them, and the foot, whose first control starts its glyph on
+   that column. It stands near the top of the viewer, as the command palette
+   does. */
+@media (min-width: 768px) {
+  [data-color-scheme] .fo-viewer-surface.fo-new-thread {
+    align-items: flex-start;
+    padding-top: 18vh;
+  }
+}
+[data-color-scheme] .fo-new-thread .fo-viewer-modal {
+  max-width: 620px;
+  max-height: none;
+  overflow: visible;
+}
+[data-color-scheme] .fo-new-thread .fo-viewer-panel-bar {
+  min-height: 0;
+  padding: 18px 20px 0;
+  border-bottom: 0;
+}
+[data-color-scheme] .fo-new-thread .fo-viewer-panel-heading {
+  flex: 1 1 auto;
+}
+[data-color-scheme] .fo-new-thread .fo-viewer-panel-body {
+  overflow: visible;
+  padding: 0 20px 16px;
+}
+[data-color-scheme] .fo-new-thread-title {
+  flex: 1;
+  min-width: 0;
+}
+/* The foot's quiet controls reach into the gutter by their own padding, so
+   the clip's glyph stands on the text column. */
+[data-color-scheme] .fo-new-thread .mbk-agent-composer-foot {
+  margin-inline-start: -8px;
+}
+/* The message field leads with its own 10px. What stands in its place, or
+   over it, keeps the same room under the title. */
+[data-color-scheme]
+  .fo-new-thread
+  .fo-new-branch-body:not(:has(> .mbk-agent-composer-plain)) {
+  padding-top: 10px;
+}
+[data-color-scheme] .fo-new-thread-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline-start: -13px;
+}
+/* The branch control: "from" and the start branch, quiet as the model menu
+   beside it is. */
+[data-color-scheme] .fo-new-thread-start {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+[data-color-scheme] .fo-new-thread-from {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--mk-color-text-muted);
+  font: var(--mk-font-regular) 12px/16px var(--mk-font-sans);
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-new-thread-from b {
+  overflow: hidden;
+  color: var(--mk-color-text);
+  font-weight: var(--mk-font-medium);
+  text-overflow: ellipsis;
+}
+[data-color-scheme] .fo-new-thread-list {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  left: 0;
+  width: min(330px, 80vw);
+}
+@media (max-width: 767px) {
+  [data-color-scheme] .fo-new-thread .fo-viewer-panel-bar {
+    padding: 14px 8px 0 16px;
+  }
+  [data-color-scheme] .fo-new-thread .fo-viewer-panel-body {
+    padding: 0 16px 20px;
+  }
+  /* The title stands in the middle of the 44px of Close, so the body moves
+     up to it, and the clip's touch target is wider. */
+  [data-color-scheme] .fo-new-thread .fo-new-branch-body {
+    margin-top: -10px;
+  }
+  [data-color-scheme] .fo-new-thread .mbk-agent-composer-foot {
+    margin-inline-start: -15px;
+  }
+  /* The list spans the sheet and ends over the foot. */
+  [data-color-scheme] .fo-new-thread-start {
+    position: static;
+  }
+  [data-color-scheme] .fo-new-thread-list {
+    top: calc(100% - 288px);
+    width: 100%;
+  }
+}

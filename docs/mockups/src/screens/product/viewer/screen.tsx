@@ -15,6 +15,7 @@ import type {
   AgentAccess,
   AgentTab,
   CommentsView,
+  ThreadsView,
 } from "./published-viewer-types";
 
 /**
@@ -61,7 +62,10 @@ type ViewerScreenProps = {
       comments?: CommentsView;
       /** Whether the reader has the Comments tab, a reader with member access. */
       commentsTab?: boolean;
+      /** The Threads panel above the catalogue. */
+      threads?: ThreadsView;
       publication?: never;
+      rail?: never;
       cloud?: never;
       children?: never;
       waiting?: never;
@@ -69,6 +73,8 @@ type ViewerScreenProps = {
   | ({
       published?: false;
       publication: ReactNode;
+      /** The Threads panel beside a stage with no catalogue. */
+      rail?: ReactNode;
       /** What the cloud machine behind the reference does, where it has one. */
       cloud?: CloudState;
       publishedSubject?: never;
@@ -78,6 +84,7 @@ type ViewerScreenProps = {
       agent?: never;
       comments?: never;
       commentsTab?: never;
+      threads?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
       /**
@@ -111,7 +118,9 @@ export function ViewerScreen({
   agent,
   comments,
   commentsTab,
+  threads,
   publication,
+  rail,
   cloud,
   waiting,
   children,
@@ -143,6 +152,7 @@ export function ViewerScreen({
           {...(agent === undefined ? {} : { agent })}
           {...(comments === undefined ? {} : { comments })}
           {...(commentsTab === undefined ? {} : { commentsTab })}
+          {...(threads === undefined ? {} : { threads })}
         />
       ) : (
         <main id="main" className="fo-viewer-main">
@@ -154,6 +164,7 @@ export function ViewerScreen({
             workspace={workspace}
             project={project}
             waiting={waiting}
+            rail={rail}
             {...(cloud === undefined ? {} : { cloud })}
           >
             {children}

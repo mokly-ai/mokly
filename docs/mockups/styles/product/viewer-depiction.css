@@ -18,6 +18,19 @@
   z-index: 9;
   display: flex;
 }
+/* On a phone the Threads panel stands first in the catalogue's sheet and
+   keeps clear of the sheet's Close, so the catalogue's head, further down,
+   needs no room for it. The package's own sheet takes this rule when the
+   threads ship. */
+@media (width < 56.25rem) {
+  [data-color-scheme]
+    .fo-published-viewer
+    [data-mokly-slot="railStart"]:not(:empty)
+    ~ .mbk-nav
+    .mbk-nav-head {
+    padding-right: 14px;
+  }
+}
 /* The sample fills the frame's document box, which holds the frame's
    nominal size, so it lays out as the page at that size would and the frame
    scales it with the canvas's zoom. */

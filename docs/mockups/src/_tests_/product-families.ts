@@ -14,6 +14,7 @@ export const productFamilies = {
     "menus/history",
     "menus/share",
     "menus/command-palette",
+    "threads",
   ],
   account: [
     "sign-up",

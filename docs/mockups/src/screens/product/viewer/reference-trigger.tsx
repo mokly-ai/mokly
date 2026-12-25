@@ -7,6 +7,7 @@ import {
   pillName,
   PillReference,
   PillState,
+  PillThread,
 } from "./pill";
 import type { PillMeta, ReferenceKind } from "./pill";
 import { compactLabel } from "./published-bar";
@@ -33,6 +34,7 @@ export function ReferenceTrigger({
   kind,
   reference,
   meta,
+  thread,
   to,
 }: {
   bar: SlotBar;
@@ -41,10 +43,13 @@ export function ReferenceTrigger({
   reference: string;
   /** What the pill says about the commit the stage shows. */
   meta: PillMeta;
+  /** The title of the thread that the reference belongs to. */
+  thread?: string;
   /** The catalogue entry the pill opens. A published slot opens none. */
   to?: string;
 }) {
-  const name = pillName(reference, meta);
+  const name =
+    (thread === undefined ? "" : thread + ", ") + pillName(reference, meta);
   return (
     <Pill part={bar.part} title={name}>
       <Action
@@ -58,12 +63,24 @@ export function ReferenceTrigger({
         to={to}
         content={
           <span className="fo-canvas-pill-content">
-            {kind && <PillGlyph kind={kind} />}
-            <PillReference
-              reference={bar.compact ? compactLabel(reference) : reference}
-              kind={kind}
-            />
-            {bar.compact ? <PillChevron /> : <PillState meta={meta} />}
+            {thread === undefined ? (
+              <>
+                {kind && <PillGlyph kind={kind} />}
+                <PillReference
+                  reference={bar.compact ? compactLabel(reference) : reference}
+                  kind={kind}
+                />
+                {bar.compact ? <PillChevron /> : <PillState meta={meta} />}
+              </>
+            ) : (
+              <>
+                <PillThread
+                  title={thread}
+                  {...(bar.compact ? {} : { reference })}
+                />
+                <PillChevron />
+              </>
+            )}
           </span>
         }
       />

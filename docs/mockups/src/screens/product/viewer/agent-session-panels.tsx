@@ -250,13 +250,17 @@ export function ReaderPanel({
 export function ReviewerPanel({
   viewport,
   screen,
+  sheet,
 }: {
   viewport: Viewport;
   screen: string;
+  /** Whether a phone's sheet is open on the tab, as by default, or closed. */
+  sheet?: "open" | "closed";
 }) {
   return (
     <BranchPanel
       viewport={viewport}
+      {...(sheet === undefined ? {} : { sheet })}
       head={{
         ...pushedHead(screen),
         reader: reviewerReader,

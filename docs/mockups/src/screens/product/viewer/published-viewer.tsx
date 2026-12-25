@@ -37,6 +37,7 @@ import type {
   AgentAccess,
   AgentTab,
   CommentsView,
+  ThreadsView,
 } from "./published-viewer-types";
 import { PublishedWorkspace, shownTab } from "./published-workspace";
 
@@ -51,6 +52,9 @@ const closedCatalogue: FloatingPanelSheet = {
   onExpandedChange: staticNoop,
   open: false,
 };
+
+/** The same sheet open, with the threads above the catalogue. */
+const openCatalogue: FloatingPanelSheet = { ...closedCatalogue, open: true };
 
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
@@ -125,6 +129,7 @@ export function PublishedViewer({
   agent,
   comments,
   commentsTab = access !== "none",
+  threads,
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
@@ -143,7 +148,10 @@ export function PublishedViewer({
   comments?: CommentsView;
   /** Whether the reader has the Comments tab: a reader with member access. */
   commentsTab?: boolean;
+  /** The Threads panel above the catalogue, whose + replaces New branch's. */
+  threads?: ThreadsView;
 }) {
+  const sheet = threads?.sheet === true;
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "browse";
   const hostTab =
@@ -156,7 +164,7 @@ export function PublishedViewer({
     <div className="fo-published-viewer">
       <EmbeddedLayout
         announcement=""
-        catalogueSheet={closedCatalogue}
+        catalogueSheet={sheet ? openCatalogue : closedCatalogue}
         colorScheme={colorScheme}
         dock={
           <CanvasDock
@@ -167,7 +175,7 @@ export function PublishedViewer({
             tab={hostTab ?? shownTab(tab)}
           />
         }
-        drawerOpen={false}
+        drawerOpen={sheet}
         emptyStateShown={false}
         interactive={false}
         main={
@@ -217,6 +225,7 @@ export function PublishedViewer({
           />
         }
         slots={{
+          ...(threads === undefined ? {} : { railStart: threads.panel }),
           topBarStart: (
             <PublishedSlotStart
               viewport={viewport}
@@ -230,7 +239,7 @@ export function PublishedViewer({
               viewport={viewport}
               subject={subject}
               {...(presence === undefined ? {} : { presence })}
-              newBranch={access === "start"}
+              newBranch={access === "start" && threads === undefined}
               {...(comments?.pickCancelTo === undefined
                 ? {}
                 : { pickCancelTo: comments.pickCancelTo })}
@@ -251,7 +260,7 @@ export function PublishedViewer({
         theme={colorScheme}
         topBar={(host) => (
           <TopBar
-            drawerOpen={false}
+            drawerOpen={sheet}
             host={host}
             interactive={false}
             navigationId={ids.navigation}

@@ -30,6 +30,16 @@ export interface AgentTab {
 }
 
 /**
+ * The Threads panel that a drawing shows above the catalogue, in the same
+ * floating panel. On a phone the two share one sheet, which `sheet` draws
+ * open.
+ */
+export interface ThreadsView {
+  panel: ReactNode;
+  sheet?: boolean;
+}
+
+/**
  * What a comments drawing adds to the ready viewer: the right panel on the
  * cloud's Comments tab, the pins in the `markers` slot, which show while
  * the tab is current, also with a phone's sheet closed, the canvas's view,
