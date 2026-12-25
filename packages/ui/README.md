@@ -382,7 +382,8 @@ in a tab that is not selected moves nothing. `request` calls its `serve` at
 once where the scroller has a box, and otherwise when the scroller gets one.
 It calls it once, with the scroller, and a new request takes the place of one
 that still waits. `cancel` drops the request that waits. The Layers tree's
-marked row and the viewer's scroll of the details to Selection use it.
+marked row, the viewer's scroll of the details to Selection, and its scroll of
+the catalogue to the current row use it.
 
 ```tsx
 const details = useRef<HTMLDivElement>(null);
@@ -400,7 +401,10 @@ control that the host draws, such as a button, the message field or a failure
 frame, as a slot, so the host's own controls and icons stand in them. A glyph
 prop stands in a frame that assistive technology skips. `AgentTab` draws the
 tab's column: its `head`, which a hairline closes, a body that scrolls
-between the head and its `foot`, and `AgentTabState`, the glyph, title,
+between the head and its `foot`, and a status that only assistive technology
+reads. The status is always present, so a host that sets `status` when work
+starts has that word announced, and a host leaves it out again so that nobody
+hears it twice. The same part gives `AgentTabState`, the glyph, title,
 optional line and optional action that the body shows where it holds no log.
 `AgentSessionTabs` draws the session tab row, a navigation region named by
 `label`: one tab for each session with its glyph and title, the `current`
@@ -444,8 +448,8 @@ Markdown: headings, paragraphs, lists, quotes, code blocks, tables and rules,
 with strong, emphasised, struck and code runs and links, drawn as elements and
 never as host HTML, where only an `http`, `https` or `mailto` link opens;
 `AgentWorking`, the line of a running turn or of a message that waits
-for its turn, with its word as a status, which announces it once, and its
-time beside it, outside the status; `AgentTurnFoot`, a
+for its turn, with its word and its time, which announces neither, because
+the status of `AgentTab` announces the start; `AgentTurnFoot`, a
 finished turn's time and a toggle chip for each changed file with
 `+{added} −{removed}`, or no counts for a file with neither, pressed while
 its diff shows, which asks for its file or, pressed, for none through
@@ -1073,8 +1077,8 @@ override the desktop layout rules.
   `strip-scroll.ts` scrolls the strip to the selected tab and marks the edges
   that fade
 - [`src/agent-tab/agent-tab.tsx`](./src/agent-tab/agent-tab.tsx) —
-  `AgentTab` and `AgentTabState`: the Agent tab's column with its head, body
-  and foot, and the state of a body without a log
+  `AgentTab` and `AgentTabState`: the Agent tab's column with its status,
+  head, body and foot, and the state of a body without a log
 - [`src/agent-session-tabs/agent-session-tabs.tsx`](./src/agent-session-tabs/agent-session-tabs.tsx)
   — `AgentSessionTabs`: the session tab row, as buttons, links, or the
   pictures of a static depiction
