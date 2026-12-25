@@ -58,9 +58,11 @@ export async function readUntilTeam(
     accept(value);
     if (value.plan === "team") return true;
     if (started >= finalFrom) return false;
-    const beforeFinal = Math.max(0, finalFrom - Date.now());
-    await pause(Math.min(confirmIntervalMs, beforeFinal));
-    if (!live()) return undefined;
+    const beforeFinal = finalFrom - Date.now();
+    if (beforeFinal > 0) {
+      await pause(Math.min(confirmIntervalMs, beforeFinal));
+      if (!live()) return undefined;
+    }
     // A pause can run past the limit, for example while the computer sleeps.
     if (Date.now() > deadline) return false;
   }

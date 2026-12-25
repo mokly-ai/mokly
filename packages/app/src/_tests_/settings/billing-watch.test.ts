@@ -192,46 +192,37 @@ test("the wait after Checkout ends after thirty seconds while a read is pending"
   });
 });
 
-test("the wait for Team answers false at thirty seconds while a read is pending", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
-  const answers: (boolean | undefined)[] = [];
-  void readUntilTeam(
-    () => new Promise<Billing>(() => undefined),
-    () => undefined,
-    () => true,
-  ).then((answer) => void answers.push(answer));
-  t.mock.timers.tick(29_999);
-  await settle();
-  assert.deepEqual(answers, []);
-  t.mock.timers.tick(1);
-  await settle();
-  assert.deepEqual(answers, [false]);
-});
-
 for (const { name, readMs, writtenAt, lastReads, answer } of [
   {
-    name: "after a pause finds Team",
+    name: "a pending read ends the wait at its limit",
+    readMs: 40_000,
+    writtenAt: Infinity,
+    lastReads: [0],
+    answer: false,
+  },
+  {
+    name: "a final read after a pause finds Team",
     readMs: 700,
     writtenAt: 28_000,
     lastReads: [27_000, 29_000],
     answer: true,
   },
   {
-    name: "right after an earlier read finds Team",
+    name: "a final read right after an earlier read finds Team",
     readMs: 600,
     writtenAt: 29_000,
     lastReads: [28_600, 29_200],
     answer: true,
   },
   {
-    name: "that answers Free ends the wait",
+    name: "a final read that answers Free ends the wait",
     readMs: 700,
     writtenAt: Infinity,
     lastReads: [27_000, 29_000],
     answer: false,
   },
 ]) {
-  test(`a final read ${name}`, async (t) => {
+  test(name, async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
     const starts: number[] = [];
     const answers: (boolean | undefined)[] = [];
