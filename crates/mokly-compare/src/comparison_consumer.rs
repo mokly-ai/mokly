@@ -70,8 +70,7 @@ impl ViewConsumer for Consumer<'_> {
         } = prepared;
         let [before_document, after_document] = comparison_documents::documents(&artifacts);
         if self.moved {
-            resources.aliases =
-                comparison_resources::aliases(&resources.before, &resources.after, self.memo)?;
+            resources.pair(self.memo, self.paths)?;
         }
         result
             .warnings
@@ -121,7 +120,7 @@ impl ViewConsumer for Consumer<'_> {
                 right,
                 [&before_source, &after_source],
                 self.paths,
-                &resources.aliases,
+                &resources.pairs.addresses,
                 self.transparent,
                 &ignored,
             )),
@@ -179,7 +178,7 @@ impl ViewConsumer for Consumer<'_> {
                 ignored_ids,
                 evidence: ViewEvidence {
                     rules: Vec::new(),
-                    resources: evidence,
+                    resources: comparison_resources::with_changes(evidence, &resources.pairs),
                 },
                 same_document,
             },

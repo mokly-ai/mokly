@@ -366,7 +366,13 @@ attributes, and it finds the readers of the token among them under
 Each closure names the ignore regions around its evidence, because one side
 does not know which regions the other side holds. `Resources::join` in the private
 `comparison_resources` module joins the two closures of a view and drops the
-evidence inside each region that pairs by id.
+evidence inside each region that pairs by id. For a moved view, the private
+`resource_pairing` module finds the current file that replaces each base file.
+The private `resource_walk` module then walks the references of both views
+together, under the
+[move normalisation rule](../../docs/protocol/mokly-moves.md#normalisation). It
+tells whether the views load equal files at each place, and it gives the files
+that differ behind one address of two equal files.
 Registry rule ownership stays separate from delivery style groups. Both the
 shared document codec and the head comparison retain these rule records.
 The head comparison names each viewer face by its artifact path on both
