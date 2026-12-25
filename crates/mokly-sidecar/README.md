@@ -105,8 +105,8 @@ and each input that the call needs, then another worker with that epoch.
 A `bundle` or `transformViteCss` call on the head root prefers the idle head
 worker that compiled last, then older compilers, under the
 [head bundle rank](../../docs/protocol/mokly-sidecar-root-scheduling.md#head-bundle-affinity).
-A successful head bundle counts as a compile unless its `cache` field is
-`memory` or `hit`. A new process starts without a compile. Ties and other
+A successful head bundle counts as a compile unless its reply is a reuse. A
+new process starts without a compile. Ties and other
 calls without a generation keep queue order. A call can use another available
 slot while the worker that holds its generation is busy. The launch root is
 the head root.

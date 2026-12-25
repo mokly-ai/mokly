@@ -9,7 +9,7 @@ use crate::client::SidecarClient;
 use crate::client_origins::Origins;
 use crate::wire::{Frame, Response};
 
-use super::{Script, accepted, bundle, reply, restore, restored};
+use super::{Script, accepted, bundle, protocol_error, reply, restore, restored};
 
 #[test]
 fn full_replies_keep_null_defaults_and_ignore_unknown_fields() {
@@ -38,6 +38,20 @@ fn full_replies_keep_null_defaults_and_ignore_unknown_fields() {
     assert_eq!(result.epoch, 0);
     assert_eq!(result.cache, None);
     assert!(!result.reused);
+    script.finished(1);
+}
+
+#[test]
+fn a_full_reply_without_its_outcome_is_malformed() {
+    let source = restore(1, "source", "full");
+    let source = restored(&source);
+    let mut script = Script::new(vec![reply(
+        2,
+        json!({
+            "generation": "full", "compiled": source.compiled, "modules": source.modules,
+        }),
+    )]);
+    protocol_error(script.client.request(&bundle(2)));
     script.finished(1);
 }
 

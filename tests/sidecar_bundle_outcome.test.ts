@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
@@ -26,7 +27,7 @@ const compilers: Record<string, (context: TestContext) => Promise<Project>> = {
   async Vite(context) {
     const { params, write } = await reviewFixture(context);
     return {
-      params,
+      params: { ...params, sourceRoot: await fs.realpath(params.sourceRoot) },
       edit: (value) => write("src/review.mockup.ts", reviewPage(`'${value}'`)),
     };
   },
