@@ -107,8 +107,8 @@ export class ViteLookup {
     const selectedSource = await this.withOwnerAlias(source, importer);
     const target = await this.aliased(selectedSource, importer);
     const candidates = this.importers(target, importer);
-    if (!bareSpecifier(target))
-      await listVitePath(this, target, candidates.importers[0]!);
+    const [from] = candidates.importers;
+    const local = await listVitePath(this, target, from!);
     for (const [index, candidate] of candidates.importers.entries()) {
       const request = { source: selectedSource, target, candidate, importer };
       let resolved = await dispatch(request);
@@ -130,7 +130,7 @@ export class ViteLookup {
       )
         continue;
       if (file && selected) {
-        await recordViteImport(this, target, candidates.importers[0]!, file);
+        await recordViteImport(this, target, from!, file, local);
         const confined = await this.resolveFile(
           file,
           target,

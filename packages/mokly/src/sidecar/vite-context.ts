@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
@@ -38,6 +39,8 @@ interface Setup extends Awaited<ReturnType<typeof viteSetup>> {
   stylesheets: Map<string, ViteStylesheetSnapshot>;
   observed: Map<string, string | null>;
   resolutions: ViteInputs["resolutions"];
+  /** Each public file that a request read since the setup loaded. */
+  publicFiles: Set<string>;
 }
 
 export type ViteChanges = Awaited<ReturnType<typeof changedViteInputs>>;
@@ -84,11 +87,9 @@ export class ViteContext {
       runtimeKey: string;
       changed: ViteChanges;
       events: ReadonlyMap<string, ViteWatchEvent>;
-      /** The files that a request of any graph read and that are gone. */
-      removed: ReadonlySet<string>;
     },
   ) {
-    const { entry, changed, events, removed } = options;
+    const { entry, changed, events } = options;
     const directory = path.resolve(
       paths.sourceRoot,
       params.configurationDirectory,
@@ -170,7 +171,7 @@ export class ViteContext {
     const reloadSetup =
       !previous ||
       changed.metadata ||
-      removedPublicFile(previous.server.config.publicDir, removed) ||
+      removedPublicFile(previous) ||
       previous.state.stamp !==
         (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
@@ -205,6 +206,7 @@ export class ViteContext {
         stylesheets: new Map(),
         observed: new Map(),
         resolutions: input.resolutions,
+        publicFiles: new Set(),
       };
     }
     const setup = this.setup;
@@ -261,11 +263,16 @@ export class ViteContext {
 }
 
 /** Vite lists the public files once, so its next lookup still selects the file. */
-function removedPublicFile(
-  publicDir: string,
-  removed: ReadonlySet<string>,
-): boolean {
+function removedPublicFile(setup: Setup): boolean {
+  const { publicFiles, snapshot, stylesheets } = setup;
+  const { publicDir } = setup.server.config;
   if (!publicDir) return false;
   const directory = candidateLocation(publicDir);
-  return [...removed].some((file) => inside(directory, file));
+  for (const files of [
+    snapshot?.files ?? [],
+    ...[...stylesheets.values()].map(({ dependencies }) => dependencies),
+  ])
+    for (const [file, read] of files)
+      if (read !== null && inside(directory, file)) publicFiles.add(file);
+  return [...publicFiles].some((file) => !fs.existsSync(file));
 }

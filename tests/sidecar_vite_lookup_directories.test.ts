@@ -110,7 +110,7 @@ testViteVersions(
   },
 );
 
-for (const [moment, plugin] of [
+for (const [moment, plugin, winner = "value.mjs"] of [
   [
     "its lookup resolves",
     `async resolveId(source, importer) {
@@ -119,6 +119,16 @@ for (const [moment, plugin] of [
       write();
       return resolved;
     }`,
+  ],
+  [
+    "its exact path resolves to another file",
+    `async resolveId(source, importer) {
+      if (source !== "./shared/value") return;
+      const resolved = await this.resolve(source, importer, { skipSelf: true });
+      write();
+      return resolved;
+    }`,
+    "value",
   ],
   [
     "Vite keeps its importer",
@@ -138,7 +148,7 @@ for (const [moment, plugin] of [
     await fixture.write(
       "vite.config.ts",
       `import fs from "node:fs";
-      const winner = new URL("./${directory}/value.mjs", import.meta.url);
+      const winner = new URL("./${directory}/${winner}", import.meta.url);
       const write = () => fs.writeFileSync(winner, 'export default "new";');
       export default { plugins: [{ name: "writer", enforce: "pre", ${plugin} }] };`,
     );

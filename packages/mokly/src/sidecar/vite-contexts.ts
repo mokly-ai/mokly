@@ -66,9 +66,6 @@ export class ViteContexts {
     const events = new Map<string, ViteWatchEvent>();
     for (const change of changes.values())
       for (const [file, event] of change.events) events.set(file, event);
-    const removed = new Set(
-      [...changes.values()].flatMap((change) => [...change.removed]),
-    );
     let peers: VitePeers | undefined;
     const runtimeKey = `mokly:runtime:${randomBytes(24).toString("hex")}`;
     const opened = new Map<string, OpenViteGraph>();
@@ -85,7 +82,6 @@ export class ViteContexts {
           runtimeKey,
           changed: changes.get(setup.key)!,
           events,
-          removed,
         },
       );
       const { lookup } = graph.input;

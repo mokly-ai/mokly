@@ -148,16 +148,11 @@ export async function viteProbe(
  * folder at the path: a `package.json` or an index file.
  */
 export async function recordVitePath(
-  lookup: ViteLookup,
-  target: string,
-  from: string,
+  { paths }: ViteLookup,
+  local: string | undefined,
   selected: string | undefined,
 ): Promise<void> {
-  const { paths } = lookup;
-  const local = lookupPath(lookup, target, from);
   if (local === undefined || local === selected) return;
-  const info = await fs.stat(local).catch(() => undefined);
-  if (info?.isFile()) return;
   const parent = path.dirname(local);
   if (selected !== undefined && path.dirname(selected) === parent) {
     recordLookupDirectory(paths, parent);
@@ -168,18 +163,25 @@ export async function recordVitePath(
       recordLookupDirectory(paths, directory);
 }
 
-/** Keep the entries of the directories that `recordVitePath` can record. */
+/**
+ * Before a lookup of a path that names no file exactly, keep the entries of the
+ * directories that `recordVitePath` can record. Return the path for it. Only a
+ * stylesheet import reads a bare name as a path.
+ */
 export async function listVitePath(
   lookup: ViteLookup,
   target: string,
   from: string,
-): Promise<void> {
+  bare = false,
+): Promise<string | undefined> {
+  if (!bare && bareSpecifier(target)) return;
   const local = lookupPath(lookup, target, from);
   if (local === undefined) return;
   const info = await fs.stat(local).catch(() => undefined);
   if (info?.isFile()) return;
   for (const directory of [path.dirname(local), local])
     listLookupDirectory(lookup.paths, directory);
+  return local;
 }
 
 /** The path that a lookup names, when a request can report it. */
@@ -244,9 +246,10 @@ export async function recordViteImport(
   target: string,
   from: string,
   selected: string,
+  local: string | undefined,
 ): Promise<void> {
   if (bareSpecifier(target)) recordVitePackage(lookup, target, from, selected);
-  else await recordVitePath(lookup, target, from, selected);
+  else await recordVitePath(lookup, local, selected);
 }
 
 export function viteLookupImporter(

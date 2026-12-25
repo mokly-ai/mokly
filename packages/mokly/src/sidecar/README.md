@@ -1424,10 +1424,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that its list of public files lacks. So when the file exists in a kept setup,
   the hook sets `ViteCssTransform.stalePublicFiles`, and `ViteCompiler` sends
   `fresh-worker-required`, also when the transform fails. `ViteContext` sends
-  it when a public file that an earlier request read is gone.
+  it when a public file that a request of the setup read is gone.
   [`vite-public-imports.ts`](./vite-public-imports.ts) reports the public files
   that the lightningcss transformer reads, because Vite reports them only with
-  PostCSS. It takes them from the source map of the transform.
+  PostCSS. It observes `fs.readFileSync` while the native transform runs.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
   class map and the inline CSS. A late `@import` that Vite drops is a failure.

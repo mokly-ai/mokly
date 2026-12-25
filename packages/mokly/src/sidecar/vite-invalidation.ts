@@ -69,7 +69,6 @@ export async function changedViteInputs(
 ) {
   const files = new Map<string, string | null>();
   const directories = new Map<string, DirectoryEntries>();
-  const removed = new Set<string>();
   const events = new Map<string, ViteWatchEvent>();
   const sources = new Map<string, string>();
   const stylesheetDependencies = new Map<string, string | null>();
@@ -104,7 +103,6 @@ export async function changedViteInputs(
       dependencyBefore === undefined || stylesheetManifests.has(file)
         ? await fileDigest(file)
         : await currentViteReportDigest(file);
-    if (after === null && (before ?? dependencyBefore)) removed.add(file);
     if (before !== undefined && after !== before) {
       files.set(file, after ?? null);
       events.set(file, fileEvent(before, after));
@@ -151,8 +149,6 @@ export async function changedViteInputs(
     files,
     directories,
     events,
-    /** The files that a request read and that are gone. */
-    removed,
     metadata,
     stylesheetDependenciesChanged,
   };

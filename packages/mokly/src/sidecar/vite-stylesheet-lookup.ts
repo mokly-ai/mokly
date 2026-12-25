@@ -29,11 +29,11 @@ export async function resolveViteStylesheet(
   source = await lookup.withOwnerAlias(source, importer);
   const from = viteLookupImporter(lookup.directory, importer);
   const target = await lookup.aliased(source, importer);
-  await listVitePath(lookup, target, from);
+  const local = await listVitePath(lookup, target, from, true);
   const preferred = await preferRelative(source, from);
   // A bare name also selects a local file, which wins over the package.
   const chosen = preferred && viteFile(preferred);
-  await recordVitePath(lookup, target, from, chosen);
+  await recordVitePath(lookup, local, chosen);
   if (preferred) {
     const file = viteFile(preferred);
     if (!file) return preferred;

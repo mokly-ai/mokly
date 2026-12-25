@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import type { Plugin } from "vite";
@@ -9,31 +10,44 @@ type Transform = Exclude<
   { handler: unknown }
 >;
 
+let observer: ((file: string) => void) | undefined;
+let installed = false;
+
 /**
  * Report each public file that the lightningcss transformer reads. Vite reports
  * such a file with PostCSS, but its lightningcss resolver returns the file
- * without a report. The source map names each file that the transformer read, so
- * ask for one, and drop it from the result when the setup asks for none.
+ * without a report. So report it when Vite reads its bytes. The callbacks of the
+ * transformer keep no async context, but one native transform runs at a time.
  */
 export function reportPublicImports(transform: Transform): Transform {
   return async function (code, id, options) {
-    const { css, publicDir, root } = this.environment.getTopLevelConfig();
+    const { css, publicDir } = this.environment.getTopLevelConfig();
     if (css.transformer !== "lightningcss" || !publicDir)
       return transform.call(this, code, id, options);
-    const { devSourcemap } = css;
-    css.devSourcemap = true;
+    observeReads();
+    const reported = new Set<string>();
+    observer = (file) => {
+      if (reported.has(file) || !inside(publicDir, file)) return;
+      reported.add(file);
+      this.addWatchFile(file);
+    };
     try {
-      const result = await transform.call(this, code, id, options);
-      if (!result || typeof result === "string") return result;
-      const { map } = result;
-      if (map && typeof map === "object" && "sources" in map)
-        for (const source of map.sources ?? []) {
-          const file = source && path.resolve(root, source);
-          if (file && inside(publicDir, file)) this.addWatchFile(file);
-        }
-      return devSourcemap ? result : { ...result, map: null };
+      return await transform.call(this, code, id, options);
     } finally {
-      css.devSourcemap = devSourcemap;
+      observer = undefined;
     }
   };
+}
+
+function observeReads(): void {
+  if (installed) return;
+  installed = true;
+  const read = fs.readFileSync;
+  Object.defineProperty(fs, "readFileSync", {
+    value: (...args: unknown[]): unknown => {
+      const result: unknown = Reflect.apply(read, fs, args);
+      if (typeof args[0] === "string") observer?.(path.normalize(args[0]));
+      return result;
+    },
+  });
 }
