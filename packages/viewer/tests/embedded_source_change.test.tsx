@@ -1,145 +1,31 @@
 import assert from "node:assert/strict";
-import { test, type TestContext } from "node:test";
+import { test } from "node:test";
 
-import { act, fireEvent, render, within } from "@testing-library/react";
-import { createRef } from "react";
+import { act, fireEvent, render } from "@testing-library/react";
 
-import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
-
-import {
-  MoklyViewer,
-  serveLiveSource,
-  type MoklyLiveViewerProps,
-  type MoklyViewerHandle,
-  type MoklyViewerProps,
-  type ViewerError,
-} from "../src/index.js";
+import { MoklyViewer, type ViewerSourceChange } from "../src/index.js";
 
 import { flush } from "./data_fakes.js";
 import {
   COMPONENT_PATH,
+  COMPONENT_FAMILY,
   DETAILS_PATH,
   editableEmbeddedServe,
   INDEX_URL,
   json,
-  RENDER_PATH,
+  reply,
   SERVE_ORIGIN,
-  type EmbeddedServe,
 } from "./embedded_serve.js";
 import { registerServeDom, stubFrameAdapter } from "./embedded_serve_view.js";
+import {
+  gate,
+  liveSource,
+  mountSource,
+  renders,
+  storedSource,
+  STORED_ORIGIN,
+} from "./embedded_source_fixture.js";
 import { openPropsTab } from "./props_tab.js";
-
-const STORED_ORIGIN = "https://stored.catalogues.example";
-const viewport = "desktop" as const;
-
-/** The stored screens of the same commit, read by the host as objects. */
-/** The source props of one change; the other props stay. */
-interface StoredProps {
-  index: CatalogueReadModel;
-  baseUrl: string;
-  detail: NonNullable<MoklyViewerProps["detail"]>;
-}
-type SourceProps =
-  StoredProps | Pick<MoklyLiveViewerProps, "index" | "live" | "transport">;
-
-function storedSource(serve: EmbeddedServe): StoredProps {
-  const { live: _live, ...live } = structuredClone(serve.index);
-  const index: CatalogueReadModel = {
-    ...live,
-    deploymentId: "5".repeat(64),
-    screens: live.screens.map((screen) =>
-      screen.path === DETAILS_PATH
-        ? { ...screen, title: "Stored details" }
-        : screen,
-    ),
-  };
-  return {
-    index,
-    baseUrl: STORED_ORIGIN,
-    detail: (path) => {
-      const detail: EntryDetailV6 | undefined = serve.details.current[path];
-      assert.ok(detail, path);
-      return { ...detail, revision: index.revision };
-    },
-  };
-}
-
-function liveSource(serve: EmbeddedServe): SourceProps {
-  return {
-    index: INDEX_URL,
-    live: serveLiveSource({ origin: SERVE_ORIGIN }),
-    transport: serve.transport,
-  };
-}
-
-/** A read that waits until the test opens it. */
-function gate(): { promise: Promise<void>; resolve(): void } {
-  let resolve!: () => void;
-  const promise = new Promise<void>((open) => (resolve = open));
-  return { promise, resolve };
-}
-
-/** Mount one viewer and change only its source, as a host does. */
-async function mountSource(
-  t: TestContext,
-  serve: EmbeddedServe,
-  first: SourceProps,
-  onError?: (error: ViewerError) => void,
-) {
-  registerServeDom(t, serve);
-  const ref = createRef<MoklyViewerHandle>();
-  const shared = {
-    ref,
-    onError: (error: ViewerError) => onError?.(error),
-    frameAdapter: stubFrameAdapter,
-  };
-  const element = (source: SourceProps, screenPath = COMPONENT_PATH) => {
-    const props = { ...shared, defaultSelection: { screenPath, viewport } };
-    return "live" in source ? (
-      <MoklyViewer {...source} {...props} />
-    ) : (
-      <MoklyViewer {...source} {...props} />
-    );
-  };
-  const view = render(element(first));
-  await act(flush);
-  const viewer = within(view.container);
-  return {
-    viewer,
-    shell: () => view.container.querySelector("[data-mokly-shell]"),
-    frameOrigins: () => [
-      ...new Set(
-        [...view.container.querySelectorAll("iframe")]
-          .filter((frame) => !frame.closest("[hidden]") && frame.src)
-          .map((frame) => new URL(frame.src).origin),
-      ),
-    ],
-    selectedTab: () =>
-      viewer
-        .getAllByRole("tab", { selected: true })
-        .map((tab) => tab.getAttribute("aria-label") ?? tab.textContent),
-    async select(screenPath: string) {
-      await act(async () => {
-        ref.current?.select({ screenPath });
-        await flush();
-      });
-    },
-    async change(source: SourceProps, screenPath?: string) {
-      await act(async () => {
-        view.rerender(element(source, screenPath));
-        await flush();
-      });
-    },
-  };
-}
-
-function renders(serve: EmbeddedServe) {
-  return serve.requests
-    .filter(
-      ({ method, url }) => method === "POST" && url.pathname === RENDER_PATH,
-    )
-    .map(({ body }) => JSON.parse(String(body)) as { overrides: unknown });
-}
 
 test("stored screens that change to live screens keep the shell, the panel tab and the selection, and stay until the live index loads", async (t) => {
   const serve = editableEmbeddedServe(5);
@@ -212,9 +98,9 @@ test("a detail that the live source answers after the change to stored screens c
   assert.ok(live);
   live.title = "Live details";
   const errors: string[] = [];
-  const stage = await mountSource(t, serve, liveSource(serve), (error) =>
-    errors.push(error.code),
-  );
+  const stage = await mountSource(t, serve, liveSource(serve), {
+    onError: (error) => errors.push(error.code),
+  });
   const late = gate();
   const detailUrl = serve.detailUrl(DETAILS_PATH);
   const answer = { ...serve.details.current[DETAILS_PATH], schemaVersion: 99 };
@@ -288,5 +174,115 @@ test("a removed record that the stored screens do not hold keeps the shell after
   assert.match(
     view.container.querySelector("[data-mokly-shell]")?.textContent ?? "",
     /Item not found/,
+  );
+});
+
+for (const failedRead of ["index", "detail"] as const)
+  test(`a failed candidate ${failedRead} keeps the stored stage and the waiting edit`, async (t) => {
+    const serve = editableEmbeddedServe(5);
+    const stored = storedSource(serve);
+    const errors: string[] = [];
+    let starts = 0;
+    const start = () => starts++;
+    const onSourceChange = (event: ViewerSourceChange) =>
+      errors.push(event.error.code);
+    const stage = await mountSource(t, serve, stored, {
+      liveStart: { state: "idle", start },
+      onSourceChange,
+    });
+    const shell = stage.shell();
+    const active = () =>
+      stage.viewer.getByRole<HTMLInputElement>("checkbox", { name: "Active" });
+    await act(async () => {
+      fireEvent.click(stage.viewer.getByRole("tab", { name: "Inspect" }));
+      await flush();
+    });
+    openPropsTab(stage.container);
+    fireEvent.click(active());
+    assert.equal(starts, 1);
+    const url =
+      failedRead === "index"
+        ? new URL(INDEX_URL)
+        : serve.detailUrl(COMPONENT_FAMILY);
+    const read = gate();
+    serve.responses.set(url.href, async () => {
+      await read.promise;
+      return reply(url, 503);
+    });
+
+    await stage.change(liveSource(serve), undefined, {
+      liveStart: { state: "starting", start },
+      onSourceChange,
+    });
+    assert.equal(active().checked, true);
+    assert.match(stage.container.textContent, /Updating preview/);
+    await act(async () => {
+      read.resolve();
+      await flush();
+    });
+    assert.deepEqual(errors, ["catalogue"]);
+    assert.ok(stage.shell() === shell);
+    assert.deepEqual(stage.frameOrigins(), [STORED_ORIGIN]);
+    assert.equal(serve.streams.length, 0);
+
+    await stage.change(stored, undefined, {
+      liveStart: { state: "failed", start },
+      onSourceChange,
+    });
+    assert.equal(active().checked, true);
+    assert.equal(active().disabled, true);
+    fireEvent.click(stage.viewer.getByRole("button", { name: "Try again" }));
+    assert.equal(starts, 2);
+    serve.responses.delete(url.href);
+    await stage.change(liveSource(serve), undefined, {
+      liveStart: { state: "starting", start },
+      onSourceChange,
+    });
+    assert.deepEqual(stage.frameOrigins(), [SERVE_ORIGIN]);
+    assert.deepEqual(
+      renders(serve).map(({ overrides }) => overrides),
+      [{ active: { kind: "set", value: true } }],
+    );
+  });
+
+test("navigation during handoff keeps the newer stored route until its live details arrive", async (t) => {
+  const serve = editableEmbeddedServe(5);
+  const stage = await mountSource(t, serve, storedSource(serve));
+  const earlier = gate();
+  const later = gate();
+  const firstUrl = serve.detailUrl(COMPONENT_FAMILY);
+  const nextUrl = serve.detailUrl(DETAILS_PATH);
+  serve.responses.set(firstUrl.href, async () => {
+    await earlier.promise;
+    return json(firstUrl, {
+      ...serve.details.current[COMPONENT_FAMILY],
+      revision: 5,
+    });
+  });
+  serve.responses.set(nextUrl.href, async () => {
+    await later.promise;
+    return json(nextUrl, {
+      ...serve.details.current[DETAILS_PATH],
+      revision: 5,
+    });
+  });
+  await stage.change(liveSource(serve));
+  assert.ok(serve.reads.some(({ url }) => url.href === firstUrl.href));
+  await stage.select(DETAILS_PATH);
+  await act(async () => {
+    earlier.resolve();
+    await flush();
+  });
+
+  assert.deepEqual(stage.frameOrigins(), [STORED_ORIGIN]);
+  assert.match(stage.viewer.getByRole("main").textContent, /Stored details/);
+  await act(async () => {
+    later.resolve();
+    await flush();
+  });
+  assert.deepEqual(stage.frameOrigins(), [SERVE_ORIGIN]);
+  assert.doesNotMatch(
+    stage.viewer.getByRole("main").textContent,
+    /Stored details/,
   );
 });

@@ -161,6 +161,7 @@ interface HostedLiveScreens {
   origin: string;
   transport: ViewerLiveTransport;
   onError: (error: ViewerError) => void;
+  onSourceFailure?: (error: ViewerError) => void;
 }
 
 /** The catalogue the package may mount after the stage confirms access. */

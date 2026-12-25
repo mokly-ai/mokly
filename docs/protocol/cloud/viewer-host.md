@@ -124,9 +124,9 @@ remaining time. A failed renewal keeps the viewer mounted. The app retries
 after one second while the page is visible and doubles the delay up to 60
 seconds. A successful exchange resets the retry delay.
 
-A `catalogue` error keeps the live viewer mounted with its own unavailable
-state and **Try again**. The package reloads a replacement Serve deployment
-itself and keeps the selection.
+A `catalogue` error without stored screens gives the live viewer its own
+retry. The package reloads a replacement Serve deployment itself and keeps
+the selection.
 
 ### One Viewer For Each Address
 
@@ -137,14 +137,15 @@ itself and keeps the selection.
   deployment. The store keeps the screen, the selection, the tab of the right
   panel, the phone sheet, the scroll and the prop edits, as
   [Viewer shell state](../mokly-viewer-shell-state.md#shell-tree-and-state) says.
-- While the access exchange of the new source runs, the old source stays on
-  the stage. The host draws no card in its place.
+- While the new source gets access and prepares the current route, the old
+  source stays on the stage. The host draws no card in its place.
 - Over stored screens that a reader can make live, the app passes the
   package's [live start](../mokly-viewer-live.md#live-start-over-a-stored-source):
-  `starting` while the view sandbox starts and while the access exchange of
-  its live screens runs, `failed` after a failed start or a refused access,
+  `starting` until the live screens install, `failed` after a failed start,
+  refused access or a failed source change,
   and `unavailable` with "Live screens resume on {date}" after a
-  minutes refusal. A live source gets no live start.
+  minutes refusal. After a failed install or reload it supplies the stored
+  source again, and the edit stays.
 - Another reference, another commit in the address or another project mounts
   a new viewer. Decision: one store for each address, rather than one for each
   source, so that a change of source keeps what the reader did.
@@ -168,10 +169,8 @@ filled button is the cloud's Share, as
 widths Share sits in **More**, and the cloud does not promote another action
 to fill that budget. The app does not deep-import package rendering code.
 
-The package has no ready or loading callback, and the host does not
-manufacture lifecycle events. Cloud consumes only the documented `onError`
-codes: `catalogue`, `version`, `selection`, `frame`, `comparison` and
-`markers`.
+The host uses the package's `onSourceChange` failure report to return to the
+stored source. It uses the documented `onError` codes for other errors.
 
 ### Host Keys
 

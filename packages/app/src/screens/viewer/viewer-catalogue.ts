@@ -122,7 +122,7 @@ export function useViewerCatalogue(
         : undefined;
   const published = usePublishedCatalogue(project, publication);
   const live = useLiveScreenAccess(project.id, sandbox, holdReady);
-  const { state, retry, report, failure } = live;
+  const { state, retry, report, failure, failSource } = live;
   const granted =
     sandbox !== undefined && state.status === "granted" && !failure
       ? state
@@ -172,9 +172,13 @@ export function useViewerCatalogue(
             origin: granted.origin,
             transport: granted.transport,
             onError: report,
+            onSourceFailure: stored ? failSource : undefined,
           },
         }
       : {}),
     ...liveCatalogue,
+    ...(stored
+      ? { liveStart: { state: "starting", start: liveStart?.start ?? retry } }
+      : {}),
   };
 }

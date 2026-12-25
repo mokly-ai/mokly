@@ -20,6 +20,7 @@ import type {
   StageSelection,
   StageViewEvent,
   ViewerError,
+  ViewerSourceChange,
   ViewerTransport,
 } from "@mokly/viewer";
 
@@ -56,6 +57,7 @@ interface MountedSource {
       };
   frameAdapter: FrameAdapter;
   onError: (error: ViewerError) => void;
+  onSourceFailure?: (error: ViewerError) => void;
 }
 
 /**
@@ -192,16 +194,16 @@ export function ViewerHost(props: ViewerHostProps) {
       : liveSources;
   const opened =
     status === "ready" && sourceProps && frameAdapter
-      ? { sourceProps, frameAdapter, onError: error }
+      ? {
+          sourceProps,
+          frameAdapter,
+          onError: error,
+          onSourceFailure: live?.onSourceFailure,
+        }
       : undefined;
   if (opened || status !== "loading") held.current = opened;
   const mounted = held.current;
   if (!mounted) return <PlaceholderViewer {...props} />;
-  const { liveStart } = props;
-  const shownProps =
-    "live" in mounted.sourceProps || !liveStart
-      ? mounted.sourceProps
-      : { ...mounted.sourceProps, liveStart };
   if (holdReady) {
     return (
       <PlaceholderViewer
@@ -218,12 +220,16 @@ export function ViewerHost(props: ViewerHostProps) {
     <div className="fo-published-viewer" {...viewerHostProps}>
       <SingleKeysContext.Provider value={singleKeys.singleKeyShortcuts}>
         <MoklyViewer
-          {...shownProps}
+          {...mounted.sourceProps}
+          liveStart={props.liveStart}
           frameAdapter={mounted.frameAdapter}
           theme={theme}
           selection={packaged}
           onSelectionChange={change}
           onError={mounted.onError}
+          onSourceChange={(event: ViewerSourceChange) =>
+            mounted.onSourceFailure?.(event.error)
+          }
           slots={composed}
           ref={handleRef}
           remoteCursors={canvas.cursors}

@@ -67,9 +67,9 @@ export function useLiveScreenAccess(
   useEffect(() => watch?.(), [watch]);
 
   const retry = useCallback(() => setTries((key) => key + 1), []);
-  const report = useCallback(
+  const failSource = useCallback(
     (error: ViewerError) => {
-      if (!attempt || error.code !== "version") return;
+      if (!attempt) return;
       const failure =
         error.details === undefined ? {} : { details: error.details };
       setVersion((current) =>
@@ -78,5 +78,11 @@ export function useLiveScreenAccess(
     },
     [attempt],
   );
-  return { state, retry, report, failure };
+  const report = useCallback(
+    (error: ViewerError) => {
+      if (error.code === "version") failSource(error);
+    },
+    [failSource],
+  );
+  return { state, retry, report, failure, failSource };
 }

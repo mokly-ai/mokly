@@ -49,4 +49,5 @@ export {
   type ViewerLiveStart,
 } from "./host/live_source.js";
 export type * from "./host/types.js";
+export type { ViewerSourceChange } from "./host/source_change.js";
 export type * from "./host/presence.js";

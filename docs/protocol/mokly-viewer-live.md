@@ -59,9 +59,8 @@ shows read-only Props controls, unless the host gives a live start.
 
 ## Live Start Over A Stored Source
 
-A host that can start a Serve of the shown catalogue passes `liveStart`, an
-optional prop of `MoklyViewerProps`, with a source that has no `live`. The
-[viewer API](./mokly-viewer-api.md) gives the other props. The viewer then
+A host that can start a Serve of the shown catalogue passes the optional
+`liveStart` prop. The viewer then
 offers the Props form of the entry and of its
 [instances](./mokly-component-instance-edits.md) over the stored frames:
 
@@ -73,10 +72,16 @@ offers the Props form of the entry and of its
 | `unavailable` | The saved props, read-only, with `reason` as the note; waiting edits go             |
 
 `Try again` calls `start()` again. While an edit waits, the stage keeps the
-stored frames. When the host replaces the source with a live source of the
-same catalogue, the viewer keeps its
+stored frames. The host keeps `liveStart` at `starting` when it supplies
+the live source. The viewer installs that source only when the index and
+the details of the current route agree and are ready. It keeps its
 [state](./mokly-viewer-shell-state.md#shell-tree-and-state) and sends the
-waiting edits in one render request. Decision: the host starts Serve and the
+waiting edits in one render request.
+
+On a `failed` event from `onSourceChange`, the host supplies the stored
+source and sets `liveStart` to `failed`. This applies to a failed switch and
+to a failed reload or detail version check after the live source installs.
+Decision: the host starts Serve and the
 viewer holds the edit, because only the host can start a Serve, and only the
 viewer holds the edit.
 

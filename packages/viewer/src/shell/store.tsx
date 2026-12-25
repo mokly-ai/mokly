@@ -1,7 +1,7 @@
 /** Shell-scoped React state for standalone and application-owned roots. */
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { MutableRefObject, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import type { FrameAdapter } from "@mokly/frame";
 import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
@@ -21,7 +21,6 @@ import type { ComparisonMode } from "./comparison_presentation.js";
 import type { ShellContext } from "./context.js";
 import { initialSnapshot, shellStateForSource } from "./data_commit.js";
 import { ShellDataBoundary } from "./data_context.js";
-import { routeDetailRequests } from "./data_requests.js";
 import type { ShellDataSource } from "./data_source.js";
 import { useShellDataStore } from "./data_store.js";
 import { DisplaySelection } from "./display_context.js";
@@ -77,10 +76,7 @@ interface ShellStoreProviderProps {
   source?: ShellDataSource;
   /** Details of `index` that were accepted before `source` replaced another. */
   sourceDetails?: readonly HeldDetailFile[];
-  /** Receives the detail requests of the shown route while the shell is mounted. */
-  routeRequests?: MutableRefObject<
-    ((index: CatalogueReadModel) => readonly DetailRequest[]) | undefined
-  >;
+  onRouteChange?: (route: ShellRoute | undefined) => void;
   /** The route the shell starts on, resolved in the starting catalogue. */
   route: (catalogue: Catalogue) => ShellRoute;
 }
@@ -111,11 +107,11 @@ function ShellStoreContents({
   initialState,
   interactive,
   onLiveDeploymentChanged,
+  onRouteChange,
   onVersionError,
   panelTab,
   previewAdapter,
   route,
-  routeRequests,
   source,
   sourceDetails,
 }: ShellStoreProviderProps) {
@@ -163,15 +159,10 @@ function ShellStoreContents({
     state,
     stateRef,
   });
-  useLayoutEffect(() => {
-    if (!routeRequests) return;
-    const requests = (installed: CatalogueReadModel) =>
-      routeDetailRequests(installed, stateRef.current.route);
-    routeRequests.current = requests;
-    return () => {
-      if (routeRequests.current === requests) routeRequests.current = undefined;
-    };
-  }, [routeRequests]);
+  useLayoutEffect(
+    () => onRouteChange?.(state.route),
+    [onRouteChange, state.route],
+  );
   const activeCatalogue = data.snapshot.catalogue;
   const model = activeCatalogue.publicModel;
   const { screenPath, snapshotId } = state.selection;
