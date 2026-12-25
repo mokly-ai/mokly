@@ -104,6 +104,11 @@ fn style_exports_select_and_block_the_same_targets_as_esbuild() {
             None,
         ),
         (r#"{"module":5,"default":"./a.css"}"#, None),
+        (r#"{"import":null,"default":"./a.css"}"#, Some("a.css")),
+        (
+            r#"{"import":{"style":null},"default":"./a.css"}"#,
+            Some("a.css"),
+        ),
         (r#"{".":null,"./*":"./*.css"}"#, None),
         ("null", Some("main.css")),
         ("5", None),

@@ -116,7 +116,12 @@ impl Target {
             Self::Conditions(conditions) => conditions
                 .iter()
                 .filter(|(condition, _)| active(condition, settings))
-                .map(|(_, target)| target.resolve(subpath, settings))
+                .map(
+                    |(condition, target)| match target.resolve(subpath, settings) {
+                        Selection::Blocked if !blocks(condition, settings) => Selection::Unmatched,
+                        selection => selection,
+                    },
+                )
                 .find(|selection| !matches!(selection, Selection::Unmatched))
                 .unwrap_or(Selection::Unmatched),
             Self::Blocked => Selection::Blocked,
@@ -125,7 +130,12 @@ impl Target {
 }
 
 fn active(condition: &str, settings: &Resolution) -> bool {
-    matches!(condition, "style" | "default" | "node" | "import")
+    condition == "import" || blocks(condition, settings)
+}
+
+/// esbuild applies `import` to a stylesheet import only when the consumer configures it.
+fn blocks(condition: &str, settings: &Resolution) -> bool {
+    matches!(condition, "style" | "default" | "node")
         || match &settings.conditions {
             Some(conditions) => conditions.iter().any(|name| name == condition),
             None => condition == "module",
