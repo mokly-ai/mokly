@@ -24,6 +24,21 @@ function canvasTokens(scheme: TokenColorScheme) {
   };
 }
 
+/**
+ * The solid fills of the operator's notice bar and the ink on each. They are
+ * the same in both schemes, so every reader sees the color that the operator
+ * chose.
+ */
+const notice = {
+  blue: { fill: "#175cd3", ink: "#ffffff" },
+  green: { fill: "#067a45", ink: "#ffffff" },
+  amber: { fill: "#f2c14e", ink: "#121214" },
+  red: { fill: "#b42332", ink: "#ffffff" },
+} as const;
+
+/** A notice color with a fill of its own. The neutral bar has none. */
+export type NoticeFill = keyof typeof notice;
+
 /** Canonical visual values shared by the catalogue, application and site. */
 export const tokens = {
   color: {
@@ -51,6 +66,7 @@ export const tokens = {
       windowClose: "#ff5f57",
       windowMinimize: "#febc2e",
       windowZoom: "#28c840",
+      notice,
     },
     dark: {
       ...canvasTokens("dark"),
@@ -76,6 +92,7 @@ export const tokens = {
       windowClose: "#ff5f57",
       windowMinimize: "#febc2e",
       windowZoom: "#28c840",
+      notice,
     },
   },
   font: {

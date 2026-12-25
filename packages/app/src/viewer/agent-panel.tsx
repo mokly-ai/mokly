@@ -7,6 +7,7 @@ import { AgentTab } from "@mokly/ui/agent-tab";
 import { formError } from "../api/form-error";
 import type { Project } from "../api/types";
 import { writeFailure } from "../components/write-failure";
+import { getAgentSessionAttachment } from "../data/agent-attachments";
 import type {
   AgentFollowState,
   AgentFollowWrite,
@@ -213,6 +214,17 @@ export function AgentPanel(props: AgentPanelProps) {
                   current.session.id,
                   turnId,
                   index,
+                )
+            : undefined
+        }
+        readAttachment={
+          "session" in current
+            ? (attachmentId, signal) =>
+                getAgentSessionAttachment(
+                  project.id,
+                  current.session.id,
+                  attachmentId,
+                  signal,
                 )
             : undefined
         }

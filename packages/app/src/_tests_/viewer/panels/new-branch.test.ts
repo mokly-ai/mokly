@@ -1,153 +1,19 @@
 import "../../dom";
 
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
-import type { TestContext } from "node:test";
 
-import { SharedUiThemeProvider } from "@firna/ui/theme";
-import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import type { Middleware } from "openapi-fetch";
-import { createElement } from "react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 
-import { api, setCsrfToken } from "../../../api/client";
-import { ConfigurationProvider } from "../../../data/configuration-provider";
-import { apiFailure } from "../../api-responses";
-import { configuration } from "../../data/agent-fixtures";
-import { noContext } from "../agent/context-fixture";
+import { heldUploads } from "../../data/upload-double";
 import { reduceMotion } from "../agent/own-session";
-import { building } from "../stage-view-fixtures";
+
+import { answering, create, drawDialog, write } from "./new-branch-fixtures";
 
 /*
- * The New branch dialog in a DOM, with its own state and its one write, under
- * the app's configuration answer, and the API's answers: one page of start
- * branches, and a start that Mokly refuses because it is busy, or because
- * the operator paused agent messages. Expo Router resolves to the
- * press doubles, and `@mokly/ui`, which exports only its ES modules, through
- * its `import` condition. The hook belongs to this file's own test process.
+ * The New branch dialog: what holds Create, how Enter presses it, and how a
+ * refused start ends.
  */
-const pressDoubles = new URL("../../press-doubles.ts", import.meta.url).href;
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === "expo-router")
-      return { url: pressDoubles, shortCircuit: true };
-    if (specifier.startsWith("@mokly/ui/"))
-      return next(specifier, {
-        ...context,
-        conditions: [...context.conditions, "import"],
-      });
-    return next(specifier, context);
-  },
-});
-
-/**
- * Answer the dialog's reads, with the configuration answer that `paused`
- * gives, and refuse each start with `reason`. Return the starts, in order,
- * and the configuration reads.
- */
-function answering(
-  t: TestContext,
-  {
-    reason = "unavailable",
-    paused = false,
-  }: {
-    reason?: "unavailable" | "agent-messages-paused";
-    paused?: boolean;
-  } = {},
-): Request[] & { reads: number } {
-  const starts = Object.assign([] as Request[], { reads: 0 });
-  const middleware: Middleware = {
-    onRequest({ request, schemaPath }) {
-      switch (schemaPath) {
-        case "/v1/configuration":
-          starts.reads += 1;
-          return Response.json(configuration({ agentMessages: !paused }));
-        case "/v1/projects/{projectId}/start-branches":
-          return Response.json({
-            items: [{ name: "main", default: true, committedAt: null }],
-            nextCursor: null,
-          });
-        case "/v1/projects/{projectId}/agent-branches": {
-          starts.push(request);
-          const { status, body } = apiFailure(reason);
-          return new Response(body, {
-            status,
-            headers: { "content-type": "application/json" },
-          });
-        }
-        default:
-          throw new Error(`[app/tests] the dialog sent ${schemaPath}`);
-      }
-    },
-  };
-  api.use(middleware);
-  setCsrfToken("test-token");
-  t.after(() => {
-    api.eject(middleware);
-    setCsrfToken("");
-  });
-  return starts;
-}
-
-/**
- * The dialog for a reader who can start a branch, on the bar's `main`, while
- * the page's answer says `paused` or not.
- */
-async function drawDialog(paused = false): Promise<void> {
-  const { NewBranchDialog } = await import("../../../viewer/panels/new-branch");
-  const nothing = () => undefined;
-  const dialog = createElement(NewBranchDialog, {
-    project: building,
-    access: {
-      kind: "can-start",
-      owner: false,
-      signInRequired: false,
-      spent: null,
-    },
-    readerId: "reader",
-    named: "main",
-    kept: undefined,
-    onClose: nothing,
-    onStarted: nothing,
-    onSpent: nothing,
-    exits: {
-      openBilling: nothing,
-      openAgents: nothing,
-      recheckSpent: nothing,
-    },
-    paused,
-    context: noContext,
-  });
-  render(
-    createElement(SharedUiThemeProvider, {
-      theme: paletteUiTheme("light"),
-      children: createElement(ConfigurationProvider, null, dialog),
-    }),
-  );
-}
-
-/** Write the reader's words in the dialog's message field. */
-function write(words: string): void {
-  fireEvent.change(screen.getByRole("textbox", { name: "Message Claude" }), {
-    target: { value: words },
-  });
-}
-
-/** Create's name, and whether it is disabled. */
-function create(): { label: string | null; disabled: boolean } {
-  const control = screen.getByTestId("new-branch-create");
-  return {
-    label: control.getAttribute("aria-label"),
-    disabled: control.getAttribute("aria-disabled") === "true",
-  };
-}
 
 test("Create is disabled while the message field is blank, empty or only white space, also after the start-branch read ends and while it reads Try again", async (t) => {
   reduceMotion(t);
@@ -187,6 +53,38 @@ test("Create is disabled while the message field is blank, empty or only white s
   assert.deepEqual(create(), { label: "Try again", disabled: true });
   write("");
   assert.deepEqual(create(), { label: "Try again", disabled: true });
+});
+
+test("Create waits for the upload of an attached file, then gives its ID with the first message", async (t) => {
+  reduceMotion(t);
+  const starts = answering(t);
+  const uploads = heldUploads(t);
+  await drawDialog();
+  await screen.findByRole(
+    "button",
+    { name: "Start from main" },
+    { timeout: 10_000 },
+  );
+  write("Match this");
+  await act(async () => {
+    fireEvent.change(screen.getByTestId("new-branch-files"), {
+      target: { files: [new File(["hi"], "a.log")] },
+    });
+  });
+  assert.equal(create().disabled, true);
+  await act(async () => uploads[0]?.accept("a"));
+  assert.equal(create().disabled, false);
+  await act(async () => {
+    fireEvent.click(screen.getByTestId("new-branch-create"));
+  });
+  await waitFor(() => assert.equal(starts.length, 1));
+  assert.deepEqual(await starts[0]?.json(), {
+    startBranch: "main",
+    message: "Match this",
+    attachments: ["a"],
+    model: "opus",
+    effort: "high",
+  });
 });
 
 /** Press Enter in the message field. Return whether the press may start a line. */
