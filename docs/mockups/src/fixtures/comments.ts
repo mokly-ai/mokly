@@ -74,10 +74,6 @@ export type ThreadPart =
 export type ThreadPlace = "exact" | "guess" | "away";
 
 /**
- * One thread of the shown screen. `author` started it, and stays its
- * author after the first comment is deleted.
- */
-/**
  * Where a thread started: its reference, the commit, the screen and the view
  * of its part, which View original opens.
  */
@@ -88,6 +84,10 @@ export interface ThreadOrigin {
   view: string;
 }
 
+/**
+ * One thread of the shown screen. `author` started it, and stays its
+ * author after the first comment is deleted.
+ */
 export interface DrawnThread {
   id: string;
   author: CommentAuthor;

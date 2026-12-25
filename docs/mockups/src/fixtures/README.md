@@ -77,6 +77,7 @@ The workspace's `manageUrl` is the organization's.
   History lists them. The newest commit is the running build's head, the
   commit on the stage is the published build's, and the commit whose build
   failed is the failed build's, so a SHA never names two commits.
+  The older commit also holds the promo banner that View original shows on Home.
 - `causeSentences` holds each cause's sentence from the
   [Viewer builds cause table](../../../protocol/cloud/viewer-builds.md#build-card),
   including its `output-limit` row. A policy test compares them word for word.

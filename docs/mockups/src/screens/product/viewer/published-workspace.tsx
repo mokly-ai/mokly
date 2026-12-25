@@ -73,6 +73,7 @@ export function shownTab(tab: DrawnPanelTab): DrawnPanelTab {
 export function PublishedWorkspace({
   viewport,
   colorScheme,
+  commit,
   overlay,
   previewNote,
   tab = "browse",
@@ -89,6 +90,7 @@ export function PublishedWorkspace({
   viewport: Viewport;
   /** The scheme that the reader asked for, the document's own. */
   colorScheme: ColorScheme;
+  commit: string | undefined;
   overlay?: ReactNode;
   previewNote?: ReactNode;
   tab?: DrawnPanelTab;
@@ -161,7 +163,7 @@ export function PublishedWorkspace({
           routed
           section={{
             compact,
-            frames: sectionFrames(frames, change, selected),
+            frames: sectionFrames(frames, commit, change, selected),
             interactive: false,
             kind: "screen",
             path: currentScreen.path,

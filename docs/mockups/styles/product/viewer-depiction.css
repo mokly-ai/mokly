@@ -136,6 +136,14 @@
   border-radius: var(--mk-radius-medium);
   background: var(--fo-sample-fill);
 }
+.fo-sample-banner {
+  display: grid;
+  place-items: center;
+  background: var(--fo-sample-ink);
+  color: var(--fo-sample-surface);
+  font-size: var(--mk-type-heading1-size);
+  font-weight: var(--mk-font-semibold);
+}
 
 /* A screenshot of the sample screen's hero, which a member attaches to a
    message: drawn in its own box, each part placed in shares of the box, so

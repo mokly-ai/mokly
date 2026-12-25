@@ -19,10 +19,12 @@ import type { SampleSelection } from "./sample-screen";
  */
 export function PublishedFrame({
   frame,
+  commit,
   change,
   selected,
 }: {
   frame: ScreenFrame;
+  commit: string | undefined;
   change: SampleChange | undefined;
   selected?: SampleSelection | undefined;
 }) {
@@ -38,6 +40,7 @@ export function PublishedFrame({
       <SampleScreen
         viewport={frame.viewport}
         scheme={frame.scheme}
+        commit={commit}
         change={change}
         selected={selected}
       />
@@ -51,6 +54,7 @@ export function PublishedFrame({
  */
 export function sectionFrames(
   frames: readonly ScreenFrame[],
+  commit: string | undefined,
   change: SampleChange | undefined,
   selected?: SampleSelection,
 ): CanvasSectionFrame[] {
@@ -62,6 +66,7 @@ export function sectionFrames(
     node: (
       <PublishedFrame
         frame={frame}
+        commit={commit}
         change={change}
         selected={index === 0 ? selected : undefined}
       />

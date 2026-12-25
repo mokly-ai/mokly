@@ -197,6 +197,7 @@ export function PublishedViewer({
             <PublishedWorkspace
               viewport={viewport}
               colorScheme={colorScheme}
+              commit={subject.meta.sha}
               overlay={agent?.cover}
               previewNote={
                 inspect?.status ??

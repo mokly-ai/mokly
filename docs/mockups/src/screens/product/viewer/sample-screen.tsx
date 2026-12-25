@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 
 import type { ColorScheme, Viewport } from "@mokly/mokly";
 
+import { olderCommit } from "../../../fixtures/commit-history";
 import {
   currentScreen,
   sampleScreen,
@@ -51,7 +52,7 @@ function samplePalette(scheme: ColorScheme, accent: boolean): SamplePalette {
 }
 
 /**
- * The publication's current screen inside a canvas frame: a sample of the
+ * The drawn commit's Home screen inside a canvas frame: a sample of the
  * page that the frame would load, laid out for the frame's own viewport at
  * the frame's nominal size and painted in the scheme of the view that the
  * frame shows. It is one picture, so its title and links stay out of the
@@ -63,15 +64,19 @@ function samplePalette(scheme: ColorScheme, accent: boolean): SamplePalette {
 export function SampleScreen({
   viewport,
   scheme,
+  commit,
   change,
   selected,
 }: {
   viewport: Viewport;
   scheme: ColorScheme;
+  commit: string | undefined;
   change?: SampleChange | undefined;
   selected?: SampleSelection | undefined;
 }) {
   const accent = change?.tone === "accent";
+  const banner =
+    commit === olderCommit.sha ? olderCommit.homeBanner : undefined;
   const mark = (part: SampleSelection) =>
     selected === part ? " fo-sample-selected" : "";
   const cards = Array.from(
@@ -115,9 +120,15 @@ export function SampleScreen({
         />
       </div>
       <div className="fo-sample-cards">
-        {cards.map((card) => (
-          <span className="fo-sample-card" key={card} />
-        ))}
+        {cards.map((card) =>
+          card === 0 && banner !== undefined ? (
+            <span className="fo-sample-card fo-sample-banner" key={card}>
+              {banner}
+            </span>
+          ) : (
+            <span className="fo-sample-card" key={card} />
+          ),
+        )}
       </div>
     </div>
   );
