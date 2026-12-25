@@ -58,6 +58,46 @@ export function readStoryParameters(value: unknown) {
   return result;
 }
 
+/**
+ * The parameters of one level for Storybook's merge, which reads each value of
+ * the `mokly` parameter when two levels set it.
+ */
+export function mergeableParameters<T extends { mokly?: unknown }>(
+  parameters: T,
+): T {
+  if (!Object.hasOwn(parameters, "mokly")) return parameters;
+  const copy = { ...parameters };
+  copy.mokly = mergeableMap(copy.mokly, fields, (field, value) =>
+    field === "viewports" || field === "colorSchemes"
+      ? mergeableMap(value, viewNames[field])
+      : value,
+  );
+  return copy;
+}
+
+/** A copy of a map that runs no authored getter under or in an unsupported name. */
+function mergeableMap(
+  value: unknown,
+  names: readonly string[],
+  read = (_name: string, supported: unknown) => supported,
+): unknown {
+  if (!isPlainObject(value)) return value;
+  const copy: Globals = {};
+  for (const name of Object.keys(value))
+    Object.defineProperty(copy, name, {
+      configurable: true,
+      enumerable: true,
+      get: () =>
+        names.includes(name)
+          ? read(name, value[name])
+          : mergeableMap(
+              Object.getOwnPropertyDescriptor(value, name)?.value,
+              [],
+            ),
+    });
+  return copy;
+}
+
 /** The entries of a map. An authored getter of an unsupported name does not run. */
 function supportedEntries(
   value: Record<string, unknown>,

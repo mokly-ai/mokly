@@ -106,11 +106,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   for each render. So it never composes an excluded story, and a render
   composes only its own story. It keeps Storybook names, tags, descriptions,
   the folder, and the `beforeAll` hooks that `previewSetupHooks` reads. It
-  passes the cache from `describeStoryFile` to `orderedExports`. For a render,
-  it wraps the `beforeEach` hooks of the project, the meta, and the story, so
-  that each returned cleanup goes to the cleanup list of that render. It also
-  adds a first project loader that gives the render the context that `load()`
-  prepares.
+  passes the cache from `describeStoryFile` to `orderedExports`. It gives
+  Storybook the preview parameters through `mergeableParameters`, and the meta
+  and the story through `storyInput`. For a render, it also wraps the
+  `beforeEach` hooks of the project, and it adds a first project loader that
+  gives the render the context that `load()` prepares.
+- [`src/sidecar/story-input.ts`](./story-input.ts) holds `storyInput`, which
+  copies a meta or a story for one composition when it must change it. It
+  gives the copy the parameters of `mergeableParameters`. For a render, it
+  wraps the `beforeEach` hooks with `wrapBeforeEach`, so that each returned
+  cleanup goes to the cleanup list of that render. It handles the annotations
+  under the deprecated `story` property in the same way.
 - [`src/sidecar/story-ids.ts`](./story-ids.ts) caches published IDs from
   Storybook's source indexer and the first matching stories entry.
 - [`src/sidecar/stories.ts`](./stories.ts) holds `describeStoryFile`,
@@ -124,7 +130,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/story-parameters.ts`](./story-parameters.ts) holds
   `readStoryParameters`, which reads a story's `mokly` parameter into the
   globals of each viewport and colour scheme, and into the ignored values with
-  their paths and reasons. It reads no value under an unknown name.
+  their paths and reasons. It reads no value under an unknown name. The file
+  also holds `mergeableParameters`. Storybook reads each value of the
+  parameter when two levels set it, so this function copies the parameter of
+  one level first. The copy keeps each name. An authored getter of an unknown
+  name, or inside its value, gives `undefined` there and does not run.
 - [`src/sidecar/story-setup.ts`](./story-setup.ts) holds
   `previewSetupHooks`, which reads `beforeAll` hooks from the core annotations
   first. For a `definePreview` preview, it then reads the addons and the
@@ -1534,6 +1544,7 @@ the catalogue has stories files.
   It attaches nothing to an instance whose own `render` is an accessor, or is
   neither configurable nor writable, because it cannot replace such a
   `render`. Such an instance renders as in the product and records no use.
+  A call of the wrapper without a receiver runs the original function.
 - [`src/sidecar/story-use-instance.ts`](./story-use-instance.ts) holds
   `prepareStoryUse`, which prepares one use in a render session. It selects
   the stories entry of the use, and it gives the use its id and its placement.
