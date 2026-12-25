@@ -22,6 +22,7 @@ pub(crate) fn reuse_usage(
     details: &mut BTreeMap<String, EntryDetail>,
     index: &CatalogueReadModel,
     keys: &BTreeMap<String, String>,
+    documents: &dyn Documents,
     previous: Option<&Snapshot>,
 ) -> BTreeMap<String, Completion> {
     let mut completed = BTreeMap::new();
@@ -50,9 +51,10 @@ pub(crate) fn reuse_usage(
                 .iter()
                 .find(|old| old.viewport == view.viewport && old.color_scheme == view.color_scheme)
                 && matches!(old.usage, CatalogueUsage::Ready { .. })
-                && !previous.documents.probe_refused(&route)
+                && let Some(usage) =
+                    reusable(documents, previous.documents.as_ref(), &route, &old.usage)
             {
-                view.usage = old.usage.clone();
+                view.usage = usage;
                 completed.insert(route, Completion::Ready);
             }
         }
@@ -67,6 +69,24 @@ pub(crate) fn reuse_usage(
         }
     }
     completed
+}
+
+/// The usage that a replacement can publish for a view with published ready usage. With
+/// a host origin, it is the usage that the new backend took together with its record, so
+/// a later probe verdict of either generation reaches it. Otherwise no verdict exists.
+fn reusable(
+    documents: &dyn Documents,
+    previous: &dyn Documents,
+    route: &str,
+    published: &CatalogueUsage,
+) -> Option<CatalogueUsage> {
+    if previous.render_record(route).is_some() {
+        documents
+            .reused_usage(route)
+            .map(|usage| usage.as_ref().clone())
+    } else {
+        Some(published.clone())
+    }
 }
 
 pub(crate) fn encode_details(

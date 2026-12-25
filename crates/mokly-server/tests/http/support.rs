@@ -159,6 +159,7 @@ impl Harness {
             public.clone(),
             host_origin.clone(),
             &host_output,
+            None,
         );
         let projector: &dyn SnapshotFactory = &Projector {
             deployment_id: "a".repeat(64),
@@ -237,6 +238,7 @@ impl Harness {
             self.public.clone(),
             self.host_origin.clone(),
             &self.host_output,
+            Some(&previous),
         );
         let projector = Projector {
             deployment_id: "a".repeat(64),
