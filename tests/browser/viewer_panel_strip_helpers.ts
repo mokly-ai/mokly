@@ -6,6 +6,8 @@
 
 import type { Locator, Page } from "@playwright/test";
 
+import type { HarnessHostTab } from "../../packages/viewer/tests/browser_host_tab.js";
+
 import type {} from "./viewer_harness.js";
 
 /** The fade's width at an edge past which tabs stand. */
@@ -26,6 +28,32 @@ export async function nameTab(page: Page, panelTab: string) {
     Object.assign(host.props, { panelTab: next });
     host.render();
   }, panelTab);
+}
+
+/** Give the viewer another list of host tabs, as the host. */
+export async function setHostTabs(
+  page: Page,
+  hostTabs: readonly HarnessHostTab[],
+) {
+  await page.evaluate((tabs) => {
+    const host = window.viewerHarness.get("one");
+    host.props.slots = {
+      ...host.props.slots,
+      hostTabs: tabs.map(window.viewerHarness.hostTab),
+    };
+    host.render();
+  }, hostTabs);
+}
+
+/** The distance of the label of a tab from each edge of the strip. */
+export function labelPlace(root: Locator, label: string) {
+  return panelStrip(root)
+    .getByText(label, { exact: true })
+    .evaluate((text) => {
+      const strip = text.closest('[role="tablist"]')!.getBoundingClientRect();
+      const shown = text.getBoundingClientRect();
+      return { start: shown.left - strip.left, end: strip.right - shown.right };
+    });
 }
 
 /**

@@ -10,7 +10,7 @@ import { useRef, type KeyboardEvent, type Ref } from "react";
 import { useKeyTooltip, type KeyHints } from "../key-tooltip/key-tooltip.js";
 
 import type { PanelStripTab, PanelTabItem } from "./panel-tabs.js";
-import { useStripScroll } from "./strip-scroll.js";
+import { revealTab, useStripScroll } from "./strip-scroll.js";
 import { keyedTab } from "./tab-keys.js";
 
 /** A tab's label, which keeps the width of its bold form. */
@@ -80,6 +80,7 @@ function tabHints(
 function TabButton({
   chosen,
   keyHints,
+  onKeyDown,
   onSelect,
   panelId,
   selectedRef,
@@ -88,6 +89,7 @@ function TabButton({
 }: {
   chosen: boolean;
   keyHints: KeyHints<PanelStripTab> | undefined;
+  onKeyDown(event: KeyboardEvent): void;
   onSelect(tab: PanelStripTab): void;
   panelId(tab: PanelStripTab): string;
   selectedRef: Ref<HTMLButtonElement> | undefined;
@@ -112,6 +114,7 @@ function TabButton({
         data-panel-tab={tab.id}
         id={tabId(tab.id)}
         onClick={() => onSelect(tab.id)}
+        onKeyDown={onKeyDown}
         ref={chosen ? selectedRef : undefined}
         role="tab"
         tabIndex={chosen ? 0 : -1}
@@ -126,7 +129,8 @@ function TabButton({
 
 /**
  * The strip of a page that runs script: a tab list of tab buttons, which
- * scrolls sideways to show the selected tab whole.
+ * scrolls sideways to show the selected tab whole, and the tab that a key
+ * focuses.
  */
 export function InteractiveTabs({
   keyHints,
@@ -153,32 +157,42 @@ export function InteractiveTabs({
     selected,
     JSON.stringify(tabs.map(({ id, label: name }) => [id, name])),
   );
-  const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = tabs.findIndex(({ id }) => id === selected);
-    const nextIndex = keyedTab(event.key, index, tabs.length);
+  // A key starts from the tab that hears it, which holds the focus, because
+  // the host can keep another tab selected.
+  const keyDown = (event: KeyboardEvent, index: number) => {
+    const list = strip.current;
+    if (!list) return;
+    const nextIndex = keyedTab(
+      event.key,
+      index,
+      tabs.length,
+      getComputedStyle(list).direction === "rtl",
+    );
     const next = nextIndex === undefined ? undefined : tabs[nextIndex];
     if (nextIndex === undefined || !next) return;
     event.preventDefault();
     onSelect(next.id);
-    // The next tab's button stands at its place in the tab list that heard
-    // the key, whatever its id holds.
-    const buttons =
-      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    buttons[nextIndex]?.focus();
+    // The next tab's button stands at its place in the strip, whatever its
+    // id holds. The browser's own scroll to it can pass the least distance.
+    const button =
+      list.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex];
+    if (!button) return;
+    button.focus({ preventScroll: true });
+    revealTab(list, button);
   };
   return (
     <div
       aria-label={label}
       className="mbk-panel-tabs mbk-reset"
-      onKeyDown={keyDown}
       ref={strip}
       role="tablist"
     >
-      {tabs.map((tab) => (
+      {tabs.map((tab, index) => (
         <TabButton
           chosen={tab.id === selected}
           key={tab.id}
           keyHints={keyHints}
+          onKeyDown={(event) => keyDown(event, index)}
           onSelect={onSelect}
           panelId={panelId}
           selectedRef={selectedRef}
