@@ -59,7 +59,8 @@ export function WorkingPanel({
 /**
  * The first message of the new branch while its sandbox starts. The
  * composer is ready, with Send disabled while its field is blank, and a
- * message sent now joins the first turn.
+ * message sent now joins the first turn. A screen reader hears that Claude
+ * works.
  */
 export function StartingPanel({
   viewport,
@@ -73,6 +74,7 @@ export function StartingPanel({
       viewport={viewport}
       head={newHead(screen, true)}
       under={blankComposerAtRest}
+      status={agentCopy.working}
     >
       <SessionLog>
         <StartingTurn />
