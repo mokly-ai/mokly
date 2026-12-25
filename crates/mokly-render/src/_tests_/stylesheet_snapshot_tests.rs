@@ -71,7 +71,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                         read_states: None,
                         plan: None,
                         cache: None,
-                        compile_count: 1,
+                        reused: false,
                         unmapped_dependency_directories: None,
                         epoch: 0,
                         already_described: false,

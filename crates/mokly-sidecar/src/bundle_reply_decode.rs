@@ -24,6 +24,7 @@ enum Field {
     Plan,
     UnmappedDependencyDirectories,
     ReadStates,
+    Reused,
     #[serde(other)]
     Other,
 }
@@ -38,6 +39,7 @@ struct Fields {
     plan: Option<Option<Arc<ResolutionPlan>>>,
     unmapped: Option<Option<Vec<String>>>,
     read_states: Option<Option<BTreeMap<String, String>>>,
+    reused: Option<bool>,
 }
 
 impl Fields {
@@ -71,13 +73,15 @@ impl Fields {
             modules: self
                 .modules
                 .ok_or_else(|| de::Error::missing_field("modules"))?,
+            reused: self
+                .reused
+                .ok_or_else(|| de::Error::missing_field("reused"))?,
             plan: self.plan.flatten(),
             unmapped_dependency_directories: self.unmapped.flatten(),
             read_states: self.read_states.flatten(),
             epoch: 0,
             already_described: false,
             cache: None,
-            compile_count: 0,
         })))
     }
 }
@@ -125,6 +129,7 @@ impl<'de> Visitor<'de> for BundleVisitor {
                     "unmappedDependencyDirectories",
                 )?,
                 Field::ReadStates => read(&mut fields.read_states, &mut map, "readStates")?,
+                Field::Reused => read(&mut fields.reused, &mut map, "reused")?,
                 Field::Other => {
                     map.next_value::<IgnoredAny>()?;
                 }

@@ -61,9 +61,10 @@ pub struct ModuleResolution {
     /// Module aliases.
     #[serde(default)]
     pub aliases: BTreeMap<String, String>,
-    /// Ordered package conditions.
-    #[serde(default)]
-    pub conditions: Vec<String>,
+    /// Ordered package conditions. Omission keeps the bundler's default, unlike an empty list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub conditions: Option<Vec<String>>,
     /// Consumer loader overrides.
     #[serde(default)]
     pub loaders: BTreeMap<String, String>,

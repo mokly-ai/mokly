@@ -41,7 +41,7 @@ fn result(cache: CacheOutcome) -> MethodResult {
         epoch: 7,
         already_described: false,
         cache: Some(cache),
-        compile_count: u64::from(!matches!(cache, CacheOutcome::Memory | CacheOutcome::Hit)),
+        reused: matches!(cache, CacheOutcome::Memory | CacheOutcome::Hit),
         modules: Default::default(),
         unmapped_dependency_directories: None,
         compiled: Arc::new(CompiledGeneration {

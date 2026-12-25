@@ -47,7 +47,7 @@ export async function resolvePlugin(
     platform: "node",
     mainFields: ["main"],
     ...resolutionOptions(sources.sourceRoot, sources.settings),
-    conditions: ["node", "node-addons", ...sources.settings.conditions],
+    conditions: ["node", "node-addons", ...(sources.settings.conditions ?? [])],
     logLevel: "silent",
     plugins: [
       {
