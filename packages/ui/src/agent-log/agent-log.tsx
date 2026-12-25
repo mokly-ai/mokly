@@ -86,10 +86,9 @@ export function AgentNote({ children }: { children: ReactNode }) {
 
 /**
  * The line that ends a running turn, or a message that waits for its turn:
- * its word, such as "Working", and the time. Only the word is a status, so
- * assistive technology announces it once when the line shows, and not at each
- * update of the time, which a reader still reads in the line. The line is not
- * busy, because assistive technology can ignore a status in a busy element.
+ * its word, such as "Working", and the time. The line announces nothing, so no
+ * update of the time interrupts a reader. The status of `AgentTab`, which
+ * stands before the line shows, announces the start.
  */
 export function AgentWorking({
   glyph,
@@ -105,9 +104,7 @@ export function AgentWorking({
   return (
     <p className="mbk-agent-working mbk-reset">
       <AgentGlyph>{glyph}</AgentGlyph>
-      <span className="mbk-agent-working-label mbk-reset" role="status">
-        {label}
-      </span>
+      <span className="mbk-agent-working-label mbk-reset">{label}</span>
       <span className="mbk-agent-time mbk-reset">{time}</span>
     </p>
   );

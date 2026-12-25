@@ -9,6 +9,20 @@ import { AgentTab, AgentTabState } from "../src/agent-tab/agent-tab.js";
 
 import { assertSameElement } from "./dom-assertions.js";
 
+test("the tab's status stands before any word, is the same element when it says one, and shows nothing to a sighted reader", () => {
+  const { rerender } = render(<AgentTab>Log</AgentTab>);
+  const status = screen.getByRole("status");
+  assert.equal(status.textContent, "");
+  rerender(
+    <AgentTab head={<p>Sessions</p>} status="Working">
+      Log
+    </AgentTab>,
+  );
+  assertSameElement(screen.getByRole("status"), status);
+  assert.equal(status.textContent, "Working");
+  assert.ok(status.classList.contains("mbk-agent-hidden"));
+});
+
 test("the tab's column holds the head, the body and the foot in order, and leaves out an absent head and foot", () => {
   const { container, rerender } = render(
     <AgentTab foot={<p>Composer</p>} head={<p>Sessions</p>}>
@@ -18,7 +32,7 @@ test("the tab's column holds the head, the body and the foot in order, and leave
   const column = container.firstElementChild!;
   assert.deepEqual(
     [...column.children].map((part) => part.textContent),
-    ["Sessions", "Log", "Composer"],
+    ["", "Sessions", "Log", "Composer"],
   );
   rerender(
     <AgentTab>
@@ -27,7 +41,7 @@ test("the tab's column holds the head, the body and the foot in order, and leave
   );
   assert.deepEqual(
     [...column.children].map((part) => part.textContent),
-    ["Log"],
+    ["", "Log"],
   );
 });
 
