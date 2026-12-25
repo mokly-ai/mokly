@@ -1,6 +1,6 @@
 # Storybook Main Files
 
-Status: Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The Storybook stories function item (`plans/follow-ups/storybook-stories-function-not-read.md`) adds both. Mokly's tests cover only Storybook 10.6.2, the floor of the Storybook range that a failure message names, and no newer Storybook 10 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range. Mokly does not find a `main.*` folder with an entry file, such as `main.js/index.js`, yet when no `main.*` file stands beside it. The main folder entry item (`plans/follow-ups/storybook-main-folder-entry.md`) selects, checks, and loads such a folder as Storybook does.
+Status: Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The Storybook stories function item (`plans/follow-ups/storybook-stories-function-not-read.md`) adds both. Mokly's tests cover only Storybook 10.6.2, the floor of the Storybook range that a failure message names, and no newer Storybook 10 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range.
 
 This page continues the [Storybook stories contract](./mokly-storybook.md). It
 defines each read of the `main.*` file of a
@@ -12,6 +12,11 @@ read runs, what a failure gives, and which edits load the file again.
 Mokly finds the `main.*` file of a Storybook folder as Storybook does. It reads
 the file with Storybook's own loader from the project's installed `storybook`
 package. Mokly reads two fields of it: `stories` and `framework`.
+
+As in Storybook, `main.*` can be a folder with an entry file, such as
+`main.js/index.js` or the file that `main` in the `package.json` of the folder
+names. Mokly does not run a `main.*` file, or such an entry file, that resolves
+outside the source root.
 
 The imports of `main.*` resolve as Node resolves them, from the side's
 selected installation with its repository mapping. Mokly's aliases,
@@ -117,7 +122,9 @@ adds a new error.
 
 `main.*`, each other candidate name of `main.*`, and each local file that its
 load reads are inputs of a read before discovery and of a framework lookup
-that loads `main.*` itself. When such a load reads a file through a link with
+that loads `main.*` itself. For a `main.*` folder, the entry file and the
+`package.json` of the folder are inputs too, also when that `package.json` is
+absent. When such a load reads a file through a link with
 Node's `fs` module, the link and its target inside the repository are both
 inputs. A file that such a load opens for reading with `fs.open`,
 `fs.openSync`, or `fs.promises.open` is an input. Its digest covers the whole

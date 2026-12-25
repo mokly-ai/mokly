@@ -37,6 +37,7 @@ import {
 } from "./frame_element_host_fixture.js";
 import { elementMount } from "./frame_elements_fixture.js";
 import { RegistryHarnessFrame } from "./frame_registry_harness.js";
+import { Root } from "./host_highlight_fixture.js";
 
 /** The revision of the latest ready usage that `readyUpdate` built. */
 let revision = 0;
@@ -188,7 +189,13 @@ export async function usageUpdateHost(
     );
   }
 
-  const shell = renderInShell(adapter, screenPath, <Runtime />);
+  const shell = renderInShell(
+    adapter,
+    screenPath,
+    <Root>
+      <Runtime />
+    </Root>,
+  );
   unmount = shell.unmount;
   await act(flush);
   return {
