@@ -31,6 +31,7 @@ export async function reviewFixture(
   context: TestContext,
   side: "head" | "base" = "head",
   vite: ViteTestPackage = "vite",
+  env?: NodeJS.ProcessEnv,
 ): Promise<ReviewFixture> {
   const expectedVersion = viteTestVersion(vite);
   const fixture = await viteFixture(context, vite);
@@ -58,7 +59,7 @@ export async function reviewFixture(
       ...(side === "base" ? { dependencyRoot: fixture.root } : {}),
     },
   };
-  const worker = await viteFixtureWorker(context, root);
+  const worker = await viteFixtureWorker(context, root, env);
   const compile = async () => {
     const bundle = await worker.sidecar.call<BundleResult>("bundle", params);
     assert.equal(

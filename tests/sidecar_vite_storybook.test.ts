@@ -237,6 +237,16 @@ for (const [name, options] of [
   });
 }
 
+test("a new Next.js config between a project and the source root replaces the setup", async (context) => {
+  const fixture = await storySidecar(context, {
+    "next.config.mjs": "export default {};",
+    [`${folder}/main.ts`]: storyMain("next", "@storybook/nextjs-vite"),
+  });
+  await fixture.compile();
+  await fixture.write("packages/next.config.mjs", "export default {};");
+  await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+});
+
 test("a Next.js story of the source root keeps the dotenv order of its own Storybook", async (context) => {
   const fixture = await storySidecar(
     context,

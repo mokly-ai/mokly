@@ -90,12 +90,13 @@ async function linkViteFloor(root: string): Promise<void> {
 export async function viteFixtureWorker(
   context: TestContext,
   root: string,
+  env?: NodeJS.ProcessEnv,
 ): Promise<{
   readonly sidecar: ReturnType<typeof startSidecar>;
   replaceWorker(): Promise<void>;
 }> {
   const start = async () => {
-    const worker = startSidecar(context, root);
+    const worker = startSidecar(context, root, env);
     await worker.call("hello");
     return worker;
   };

@@ -26,7 +26,7 @@ import { excludeRebuildFiles } from "./vite-setup.js";
 import { viteEntry, viteFile, viteModuleName, viteUrl } from "./vite-urls.js";
 
 export async function compileViteGraph(
-  { setup, input, directory }: OpenViteGraph,
+  { setup, input }: OpenViteGraph,
   entry: Awaited<ReturnType<typeof entryModule>>,
   version: string,
   storybookInputs: StorybookInputs | undefined,
@@ -83,7 +83,7 @@ export async function compileViteGraph(
     mocks?.codeSources,
   );
   await verifyViteInputs(input);
-  await verifySetup(setup, directory, paths);
+  await verifySetup(setup, paths);
   const pluginSources = [...input.pluginInputs].flatMap(([file, digest]) =>
     digest === null ? [] : [paths.name(file)],
   );
