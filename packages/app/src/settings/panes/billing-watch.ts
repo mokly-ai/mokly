@@ -54,7 +54,9 @@ export async function readUntilTeam(
     const left = deadline - Date.now();
     await pause(Math.min(confirmIntervalMs, left));
     if (!live()) return undefined;
-    if (left < confirmIntervalMs) return false;
+    // A short pause reached the limit, and a pause can run past it, for example
+    // while the computer sleeps. No read can answer in time after either.
+    if (left < confirmIntervalMs || Date.now() > deadline) return false;
   }
 }
 

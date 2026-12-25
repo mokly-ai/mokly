@@ -219,6 +219,23 @@ test("the wait for Team answers false at thirty seconds, in a read or a pause", 
   assert.deepEqual(answers, { read: false, pause: false });
 });
 
+test("a pause that runs past the thirty seconds starts no read", async (t) => {
+  const subject = pane(t, ["free"]);
+  await withWindowAsync(subject.page, async () => {
+    subject.mount();
+    subject.opened();
+    subject.focus();
+    await settle();
+    t.mock.timers.tick(30_001);
+    await settle();
+    assert.deepEqual(subject.log, ["read", "accept free"]);
+    subject.focus();
+    await settle();
+    assert.deepEqual(subject.log, ["read", "accept free", "reload"]);
+    subject.unmount();
+  });
+});
+
 test("a failed read in the wait hands over to the pane's own read", async (t) => {
   const subject = pane(t, ["free", "fail"]);
   await withWindowAsync(subject.page, async () => {
