@@ -411,7 +411,7 @@ with no control, and whose open state the host holds in the same way;
 Markdown: headings, paragraphs, lists, quotes, code blocks, tables and rules,
 with strong, emphasised, struck and code runs and links, drawn as elements and
 never as host HTML, where only an `http`, `https` or `mailto` link opens;
-`AgentWorking`, the busy line of a running turn or of a message that waits
+`AgentWorking`, the line of a running turn or of a message that waits
 for its turn, with its word as a status, which announces it once, and its
 time beside it, outside the status; `AgentTurnFoot`, a
 finished turn's time and a toggle chip for each changed file with
@@ -425,8 +425,11 @@ content in the counts' place and in
 one line, a quiet `note` in place of the lines, or a `failure` alert with the
 host's action and details; `AgentNote`, a quiet line; `AgentFailure`, a
 failed turn as an alert with the host's action and details; and
-`AgentStartSteps`, the start of a view sandbox on the stage's card with each
-step done, running or waiting. `AgentPictureView` draws the larger view of a
+`AgentStartSteps`, the start of a view sandbox on the stage's card: its title
+over a `StepList`. `StepList` draws the steps of a start in their order, each
+done, running or waiting, with the host's glyph of the state and the host's
+word for it, which only assistive technology reads, and marks the step that
+runs as the current step. `AgentPictureView` draws the larger view of a
 picture inside the host's dialog: the host's picture, named by its own text,
 on the muted surface. Under the log, `AgentNotice` draws a notice of what stops the next
 message, with its title, an optional line, the host's rows, actions and
@@ -1058,6 +1061,8 @@ override the desktop layout rules.
   of its lines
 - [`src/agent-start-steps/agent-start-steps.tsx`](./src/agent-start-steps/agent-start-steps.tsx)
   — `AgentStartSteps`: the start of a view sandbox and its steps
+- [`src/step-list/step-list.tsx`](./src/step-list/step-list.tsx) — `StepList`:
+  the steps of a start, which asks for a glyph and a word for each state
 - [`src/agent-notices/agent-notices.tsx`](./src/agent-notices/agent-notices.tsx)
   — `AgentNotice`, `AgentLine`, `AgentAside`, and `AgentRefusal`: the
   notice, the quiet line over the composer, the aside under the log, and the
