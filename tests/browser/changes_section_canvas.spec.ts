@@ -52,6 +52,9 @@ test("Side by side shows a pair for each shown frame, and the Frames filter alon
   await page.goto(`/view/${comparisonPaths.changed}/`);
   await openChanges(page);
   await showMode(page, "Side by side", 8);
+  await expect(page.getByRole("group", { name: "Compared frame" })).toHaveCount(
+    0,
+  );
   await expect
     .poll(() => placedFrames(page))
     .toEqual([

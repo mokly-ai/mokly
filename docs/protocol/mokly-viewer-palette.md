@@ -200,7 +200,7 @@ validation alert are labels rather than controls: each names its own state in
 information and is held to the decorative hairline standard. The badges draw
 `--chrome-border`, and the alert draws `--mbk-danger-edge`.
 
-Six controls keep a hairline boundary. These draw `--chrome-border`: the
+Five controls keep a hairline boundary. These draw `--chrome-border`: the
 segmented control group of the All/Changes filter; the compare-mode row of the
 Changes section; a pressed icon control, such as an embedded document's Dark
 preview toggle; and a resting tag chip. The resting resize grip on the floating

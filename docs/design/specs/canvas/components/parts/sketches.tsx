@@ -22,12 +22,11 @@ import { COMPACT_SAVED } from "./props.js";
 /**
  * The zooms in percent that fit Side by side, in the way that `SET_FITS`
  * fits a set: every pair on the stage of a desktop, and on a phone the picked
- * frame's pair, whose versions stand 24px apart. The set's pairs take the
- * width of its widest variant, Default, and Compact's the narrower width of
- * its only version.
+ * frame's pair. The set's pairs take the width of its widest variant,
+ * Default, and Compact's the narrower width of its only version.
  */
 export const PAIR_FITS = {
-  default: { zoom: 75, phone: 72 },
+  default: { zoom: 75, phone: 74 },
   compact: { zoom: 100, phone: 100 },
 } as const;
 

@@ -177,13 +177,12 @@ export function comparisonFrames(
       rowDecision(data, details, path, own),
     ]),
   );
-  return shown.flatMap(({ entry, key, scheme, viewport }) => {
+  return shown.flatMap(({ entry, scheme, viewport }) => {
     const decision = decisions.get(entry.path);
     return decision?.compares
       ? [
           {
             entry: { path: entry.path },
-            key,
             scheme,
             viewport,
             ...(decision.historical ? { historical: true } : {}),

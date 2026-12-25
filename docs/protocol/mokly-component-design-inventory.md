@@ -156,9 +156,9 @@ build, because its links would reach the editable forms.
 - Expanded is the first of the branch's two changes, and Disabled the second,
   so each opens the other through the change stepper. The Changes section of
   Expanded links Current, `app/viewer/stories/failed`, and Side by side,
-  `app/viewer/stories/failed/side-by-side`, which has a chip for each of
-  Expanded's frames. No artboard shows the pair of Expanded · Dark or another
-  compare mode, so that chip and the other modes are pictures.
+  `app/viewer/stories/failed/side-by-side`, which shows the pair of each of
+  Expanded's frames. No artboard shows another compare mode, so the other modes
+  are pictures.
 - The Menu's own page is unmodified, but its set shows the changed Expanded
   row, so its Browse has a Changes section, whose modes are pictures. It is not
   in Changes, so it has no change stepper. No artboard shows the Menu's page on

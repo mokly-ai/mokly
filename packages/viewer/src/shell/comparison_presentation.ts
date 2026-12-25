@@ -6,7 +6,6 @@
 import type { CompareMode } from "@mokly/ui/compare-modes";
 
 import type { ComparisonScope } from "./comparison_request.js";
-import type { ComparedFramePlan } from "./comparison_selection.js";
 
 /**
  * Available comparison presentations, exactly the modes that the Changes section
@@ -24,8 +23,12 @@ export interface ComparisonPresentation {
   viewport: "both" | "desktop" | "mobile";
 }
 
-/** A shown frame whose row compares. */
-export interface ComparisonFrameDemand extends ComparedFramePlan {
+/** A shown frame whose row compares: its row's entry and its view's axes. */
+export interface ComparisonFrameDemand {
+  /** The row whose view the frame shows: a screen, or a row of a variant set. */
+  entry: { path: string };
+  scheme: "dark" | "light";
+  viewport: "desktop" | "mobile";
   /** The row's entry is a removed record, so its scope uses the index's `comparisonUrl`. */
   historical?: boolean;
 }

@@ -84,8 +84,10 @@ test("another saved variant's row in the open sheet shows its frame at the size 
   page,
 }) => {
   const secondary = async () => {
+    // The measured width has at most three digits, and the width that the
+    // frame holds before its measurement has four.
     await expect(anyDrawnSelection(page)).toHaveAccessibleName(
-      /^Secondary · Light selected, \d+ by \d+$/u,
+      /^Secondary · Light selected, \d{1,3} by \d+$/u,
     );
     const box = await anyDrawnSelection(page).boundingBox();
     return box && { height: box.height, width: box.width };

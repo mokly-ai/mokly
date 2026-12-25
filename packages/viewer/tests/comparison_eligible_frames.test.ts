@@ -180,7 +180,6 @@ test("a variant set compares its Changed rows and the rows that changed componen
   });
   const desktop = (path: string, scheme: "dark" | "light") => ({
     entry: { path },
-    key: `${path}:${scheme}`,
     scheme,
     viewport: "desktop",
   });
@@ -204,7 +203,6 @@ test("a screen compares its shown frames and leaves out the frames that the view
   assert.deepEqual(shown(HOME, "desktop"), [
     {
       entry: { path: HOME },
-      key: "desktop-light",
       scheme: "light",
       viewport: "desktop",
     },
@@ -215,7 +213,6 @@ test("a variant set offers its compare while any shown row compares, and a scree
   const compared = (path: string): ComparisonFrameDemand[] => [
     {
       entry: { path },
-      key: `${path}:light`,
       scheme: "light",
       viewport: "desktop",
     },

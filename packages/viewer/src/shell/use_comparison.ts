@@ -71,8 +71,7 @@ export interface ComparisonOptions {
   entryId: string;
   /**
    * The shown frames whose rows compare, in canvas order. The comparison
-   * requests one generation for each of their rows; Side by side requests only
-   * the row of the compared frame. Without `frames`, the comparison holds the
+   * requests one generation for each of their rows. Without `frames`, the comparison holds the
    * routed entry's row alone (`entryId`, with `historical`), keyed on the
    * selection's axes.
    */

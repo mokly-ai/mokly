@@ -104,8 +104,7 @@ for (const [width, viewport] of FIT_CASES)
       for (const label of ["Side by side", "Overlay", "Difference"] as const) {
         await chooseMode(page, label);
         const mode = COMPARE_MODES[label];
-        // The stacked modes compare every shown frame, and Side by side the
-        // first one, each with both versions.
+        // Each mode compares every shown frame, with both versions.
         const compared = comparedViewports(width, viewport);
         await expect(comparisonFrames(page)).toHaveCount(compared.length * 2);
         for (const paneViewport of compared) {

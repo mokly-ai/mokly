@@ -98,13 +98,11 @@
    the frame picker keeps its kind tag's glyph alone, so the status stays
    clear of the picker; the tag keeps its words for assistive technology.
    Side by side shows the picked frame's two versions next to each other, at
-   the compact zoom that fits both, with room between them for a narrow
-   frame's label. */
+   the compact zoom that fits both. */
 @container cv (width < 56.25rem) {
   .cv-work:has([data-cv-frame-pick])
     .cv-frames[data-cv-kind="component"][data-cv-compare="side-by-side"] {
     display: flex;
-    gap: 24px;
     justify-content: center;
   }
 
