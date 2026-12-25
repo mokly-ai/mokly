@@ -1,7 +1,7 @@
 //! Validate both resource closures, prove relocation aliases, and collect rule evidence.
 
 use mokly_css::attribution::{PageObservation, observe};
-use mokly_css::rules;
+use mokly_css::rules::RuleDiff;
 use mokly_graph::closure::Closure;
 use mokly_graph::comparison_input::RetainedComparisonInput;
 use mokly_graph::types::RenderGeneration;
@@ -11,11 +11,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::comparison_error::CompareResult;
 use crate::comparison_read_limit::{self, SideReadLimit};
-use crate::css_documents::matching::DocumentCss;
+use crate::css_documents::matching::{DocumentCss, DocumentPair, LoadedSheet};
 use crate::error::Result;
 use crate::material::mapped;
 use crate::resource_memo::ResourceMemo;
-use crate::resource_walk::ResourcePairs;
+use crate::resource_pairing::ResourcePairs;
 use crate::{material_urls, resource_pairing, resource_walk};
 
 /// Per-pair closure evidence that counts, outside the ignore regions of both sides.
@@ -49,6 +49,24 @@ impl Resources {
         let addresses = resource_pairing::addresses(closures, memo, &aliases)?;
         self.pairs = resource_walk::pairs(closures, memo, aliases, addresses, paths)?;
         Ok(())
+    }
+
+    /// Whether both views load equal files at each place, and the bytes of every file are known.
+    pub(crate) fn prove_equal(&self, memo: &dyn ResourceMemo) -> Result<bool> {
+        if !self.pairs.equal {
+            return Ok(false);
+        }
+        for (side, closure) in [
+            (ReviewSide::Before, &self.before),
+            (ReviewSide::After, &self.after),
+        ] {
+            for resource in &closure.evidence {
+                if memo.fact(side, &resource.path)?.unavailable {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
     }
 }
 
@@ -93,103 +111,145 @@ pub(crate) fn evidence(
     css: &mut DocumentCss<'_>,
     observation: &mut PageObservation,
 ) -> Result<Vec<ResourceEvidence>> {
-    let resources = input.resources;
-    if resources.pairs.equal {
+    let pairs = &input.resources.pairs;
+    if pairs.equal {
         return Ok(Vec::new());
     }
-    let mut candidates: BTreeSet<_> = resources
-        .before
-        .evidence
-        .iter()
-        .map(|resource| {
-            resources
-                .pairs
-                .aliases
-                .get(&resource.path)
-                .unwrap_or(&resource.path)
-                .clone()
-        })
-        .collect();
-    candidates.extend(
-        resources
-            .after
-            .evidence
-            .iter()
-            .map(|resource| resource.path.clone()),
-    );
-    let inverse: BTreeMap<_, _> = resources
-        .pairs
+    let candidates = candidates(&input);
+    let inverse: BTreeMap<_, _> = pairs
         .aliases
         .iter()
         .map(|(before, after)| (after, before))
         .collect();
+    let placed = observe_places(pairs, css, observation)?;
     let mut output = Vec::new();
-    for path in candidates {
+    for (path, rows) in candidates {
         let before_path = inverse.get(&path).copied().unwrap_or(&path);
-        if css
-            .memo
-            .equal(before_path, &path, &resources.pairs.aliases)?
-        {
-            continue;
-        }
+        let sheets = [before_path.as_str(), &path];
+        let equal = |css: &DocumentCss<'_>| css.memo.equal(before_path, &path, &pairs.aliases);
         if path.ends_with(".css") {
-            let diff = css
-                .memo
-                .diff(before_path, &path, &resources.pairs.aliases)?;
-            if matches!(diff.as_ref(), rules::RuleDiff::Resolved { added, removed, changed } if added.is_empty() && removed.is_empty() && changed.is_empty())
-            {
+            let mut contexts = css.contexts(sheets);
+            contexts.retain(|context| {
+                css.loaded(*context, sheets)
+                    .iter()
+                    .any(|loaded| !placed.contains(loaded) || css.open(loaded, &pairs.open))
+            });
+            if (contexts.is_empty() && rows.is_empty()) || equal(css)? {
                 continue;
             }
-            for context in css.contexts(&path) {
-                let matches = css.matching(&context, &diff);
-                let [left, right] = css.trees(&context);
-                observation
-                    .rules
-                    .extend(observe(&path, &matches, left, right));
-            }
-        } else {
-            for (side, paths) in [
-                (&resources.before.evidence, input.paths),
-                (&resources.after.evidence, &BTreeMap::new()),
-            ] {
-                for reference in side.iter().filter(|reference| {
-                    resources
-                        .pairs
-                        .aliases
-                        .get(&reference.path)
-                        .unwrap_or(&reference.path)
-                        == &path
-                }) {
-                    let owner = match &reference.owner {
-                        EvidenceOwner::Entry => EvidenceOwner::Entry,
-                        EvidenceOwner::Component { path } => EvidenceOwner::Component {
-                            path: mapped(path, paths),
-                        },
-                    };
-                    output.push(ResourceEvidence {
-                        path: path.clone(),
-                        owner,
-                    });
-                }
-            }
+            let diff = css.memo.diff(before_path, &path, &pairs.aliases)?;
+            observe_rules(&path, contexts, &diff, css, observation);
+            continue;
+        }
+        if !rows.is_empty() && !equal(css)? {
+            output.extend(rows);
         }
     }
     sort(&mut output);
     Ok(output)
 }
 
-/// Add the files that differ behind one address of two equal files.
+/// The rows of each file by its current path, one for each owner that loads it. A file that its
+/// places compare has none.
+fn candidates(input: &ResourceInput<'_>) -> BTreeMap<String, Vec<ResourceEvidence>> {
+    let pairs = &input.resources.pairs;
+    let unmapped = BTreeMap::new();
+    let mut candidates: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    for (side, closure, aliases, paths) in [
+        (
+            ReviewSide::Before,
+            &input.resources.before,
+            &pairs.aliases,
+            input.paths,
+        ),
+        (
+            ReviewSide::After,
+            &input.resources.after,
+            &unmapped,
+            &unmapped,
+        ),
+    ] {
+        for reference in &closure.evidence {
+            let component = match &reference.owner {
+                EvidenceOwner::Entry => None,
+                EvidenceOwner::Component { path } => Some(mapped(path, paths)),
+            };
+            let current = aliases.get(&reference.path).unwrap_or(&reference.path);
+            let rows = candidates.entry(current.clone()).or_default();
+            let usage = (side, reference.path.clone(), component);
+            if !pairs.placed.contains(&usage) {
+                rows.push(row(current, usage.2));
+            }
+        }
+    }
+    candidates
+}
+
+/// Observe the changed rules of each stylesheet in the documents that load it at one place. Give
+/// each stylesheet that such a document loads.
+fn observe_places(
+    pairs: &ResourcePairs,
+    css: &mut DocumentCss<'_>,
+    observation: &mut PageObservation,
+) -> Result<BTreeSet<LoadedSheet>> {
+    let mut placed = BTreeSet::new();
+    for (place, targets) in &pairs.styles {
+        let sheets = [place.before.as_str(), &place.after];
+        let contexts = css.placed(place);
+        for context in &contexts {
+            placed.extend(css.loaded(*context, sheets));
+        }
+        let Some(targets) = targets else {
+            continue;
+        };
+        if !css.memo.equal(sheets[0], sheets[1], targets)? {
+            let diff = css.memo.diff(sheets[0], sheets[1], targets)?;
+            observe_rules(sheets[1], contexts, &diff, css, observation);
+        }
+    }
+    Ok(placed)
+}
+
+fn observe_rules(
+    path: &str,
+    contexts: BTreeSet<DocumentPair>,
+    diff: &RuleDiff,
+    css: &mut DocumentCss<'_>,
+    observation: &mut PageObservation,
+) {
+    if matches!(diff, RuleDiff::Resolved { added, removed, changed } if added.is_empty() && removed.is_empty() && changed.is_empty())
+    {
+        return;
+    }
+    for context in contexts {
+        let matches = css.matching(context, diff);
+        let [left, right] = css.trees(context);
+        observation
+            .rules
+            .extend(observe(path, &matches, left, right));
+    }
+}
+
+fn row(path: &str, component: Option<String>) -> ResourceEvidence {
+    ResourceEvidence {
+        path: path.into(),
+        owner: component.map_or(EvidenceOwner::Entry, |path| EvidenceOwner::Component {
+            path,
+        }),
+    }
+}
+
+/// Add the images and documents that differ at one place.
 pub(crate) fn with_changes(
     mut evidence: Vec<ResourceEvidence>,
     pairs: &ResourcePairs,
 ) -> Vec<ResourceEvidence> {
-    evidence.extend(pairs.changes.iter().map(|place| ResourceEvidence {
-        path: place.after.clone(),
-        owner: match &place.component {
-            None => EvidenceOwner::Entry,
-            Some(path) => EvidenceOwner::Component { path: path.clone() },
-        },
-    }));
+    evidence.extend(
+        pairs
+            .changes
+            .iter()
+            .map(|place| row(&place.after, place.component.clone())),
+    );
     sort(&mut evidence);
     evidence
 }
