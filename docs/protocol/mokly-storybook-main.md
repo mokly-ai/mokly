@@ -40,7 +40,8 @@ only for a part with `url`, because a part without `url` needs no Storybook
 id.
 
 Mokly reads each Storybook folder at most once before discovery, also when
-several parts name it.
+several parts name it. A read before discovery takes only `stories`, so it does
+not read `framework`.
 
 On the base side, a read before discovery runs the base commit's own `main.*`
 from the [extracted base sources](./mokly-base-preparation.md#sources). It

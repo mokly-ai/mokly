@@ -2,8 +2,6 @@
 
 use std::future::Future;
 use std::io::{self, BufRead, IsTerminal, Read};
-#[cfg(unix)]
-use std::os::unix::process::CommandExt;
 use std::pin::Pin;
 use std::time::Duration;
 
@@ -195,7 +193,6 @@ async fn open_browser(url: &Url) -> bool {
         return false;
     };
     command
-        .process_group(0)
         .env_remove("MOKLY_TOKEN")
         .env_remove("MOKLY_CONNECT_CODE");
     tokio::process::Command::from(command)

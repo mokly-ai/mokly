@@ -1,7 +1,5 @@
 # Storybook Links
 
-Status: A literal Storybook id that is empty, that holds a tab, a line feed, or a carriage return, or that ends in another control character from U+0000 to U+001F can still give a story URL, which opens another story or none. The link id check item (`plans/follow-ups/storybook-link-id-url-check.md`) keeps a URL only when it gives back the exact id.
-
 This page continues the [Storybook stories contract](./mokly-storybook.md). It
 defines how each page of a stories entry links the same story in the
 published Storybook of its [part](./mokly-configuration-parts.md). The
@@ -84,7 +82,9 @@ opens a missing story, and so was a warning, because it would fail
 
 A page has a story URL when the part of its stories file gives `url` and its
 story has an id the Storybook manager can open. Each half of the id, on each
-side of `--`, must match Storybook's sanitized form. The story URL is the configured
+side of `--`, must match Storybook's sanitized form. The id must not be empty,
+and the URL parser must give it back unchanged. For example, that parser
+removes a tab and a line feed. The story URL is the configured
 `url`, with a `/` added to its path when the path does not end with one, then
 `?path=/story/` and the Storybook id. For example, the URL
 `https://example.com/storybook` and the Storybook id `example-menu--collapsed`
@@ -93,8 +93,8 @@ give `https://example.com/storybook/?path=/story/example-menu--collapsed`.
 This address opens the story in Storybook's own manager. The configured path,
 such as `/storybook/`, stays.
 
-Decision: a literal id outside the sanitized form gives no link or warning,
-because the link would open a missing story. Encoding the id was rejected
+Decision: a literal id that the manager cannot open gives no link or warning,
+because the link would open another story or none. Encoding the id was rejected
 because the manager passes the decoded id to its preview unencoded.
 
 ## The Story Field
