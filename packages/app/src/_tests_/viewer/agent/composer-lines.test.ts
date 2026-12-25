@@ -77,6 +77,7 @@ function tabState(selected: string): AgentTabState {
     context: noContext,
     refusal: undefined,
     sentKey: undefined,
+    started: undefined,
   };
 }
 

@@ -21,6 +21,11 @@ export interface AgentFollowState {
     sessionId: string;
     state: Resource<readonly AgentSessionEvent[]>;
   };
+  /**
+   * The session whose log a read brought up to date since the tab shows it. A
+   * log that shows again keeps its old events until that read ends.
+   */
+  caughtUp?: string;
 }
 
 export type AgentFollowWrite =

@@ -63,6 +63,8 @@ export interface AgentTabState {
   refusal: PlacedRefusal | undefined;
   /** The key of the place whose send the last refusal or failure belongs to. */
   sentKey: string | undefined;
+  /** The last session that the draft tab started on this branch. */
+  started: string | undefined;
 }
 
 export function useAgentTab(input: {
@@ -186,6 +188,7 @@ export function useAgentTab(input: {
           apply({ kind: "session", session });
           change(scope, () => ({
             choice: { selected: session.id, draft: false },
+            started: session.id,
           }));
         } else {
           onStarted(
@@ -282,5 +285,6 @@ export function useAgentTab(input: {
     context,
     refusal,
     sentKey,
+    started: held.started,
   };
 }

@@ -124,6 +124,7 @@ function tabState(): AgentTabState {
     context: noContext,
     refusal: undefined,
     sentKey: undefined,
+    started: undefined,
   };
 }
 
@@ -251,8 +252,9 @@ test("while a show from the session history runs, the × waits disabled and a sc
     "true",
   );
   assert.deepEqual(
+    // The tab's own status, which stands first, says nothing.
     screen.queryAllByRole("status").map((status) => status.textContent),
-    ["Showing the tab…"],
+    ["", "Showing the tab…"],
   );
 });
 

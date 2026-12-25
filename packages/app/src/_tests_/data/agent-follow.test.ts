@@ -252,3 +252,33 @@ test("switching the selected session discards its pending log and keeps branch f
   await subject.read();
   assert.deepEqual(subject.state(), held);
 });
+
+test("a log that shows again is caught up only after a read got its newest events", async () => {
+  const { session } = agentStart();
+  let failed = false;
+  const subject = follow({
+    initial: agentStart(),
+    tab: { kind: "open", sessionId: session.id },
+    reads: {
+      getAgentBranch: async () => agentBranch(),
+      listAgentSessions: async () => ({ items: [session], nextCursor: null }),
+      listAgentSessionEvents: async () => {
+        if (failed) throw unexpectedError();
+        return { items: [agentMessage(1)], nextCursor: null };
+      },
+    },
+  });
+  assert.equal(subject.state().caughtUp, undefined);
+  await subject.read();
+  assert.equal(subject.state().caughtUp, session.id);
+
+  subject.select({ kind: "closed" });
+  subject.select({ kind: "open", sessionId: session.id });
+  assert.equal(subject.state().caughtUp, undefined);
+  failed = true;
+  await subject.read();
+  assert.equal(subject.state().caughtUp, undefined);
+  failed = false;
+  await subject.read();
+  assert.equal(subject.state().caughtUp, session.id);
+});

@@ -72,6 +72,7 @@ function tabState(): AgentTabState {
     context: noContext,
     refusal: undefined,
     sentKey: undefined,
+    started: undefined,
   };
 }
 
@@ -140,7 +141,11 @@ test("while the Agent tab reads the branch, its body is the waiting region aroun
   // The region is the body's one part, and it holds the state part alone.
   assert.ok(aloneInParent(region), "the region is not the body's one part");
   assert.equal(region.textContent, "Reading the agent branch");
-  assert.equal(screen.queryAllByRole("status").length, 0);
+  // The tab's own status stands outside the region and says nothing.
+  assert.deepEqual(
+    screen.queryAllByRole("status").map((status) => status.textContent),
+    [""],
+  );
   assert.equal(
     region.querySelectorAll("svg").length,
     0,

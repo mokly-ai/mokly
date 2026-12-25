@@ -9,6 +9,8 @@ export interface BranchTab {
   choice: TabChoice;
   texts: Readonly<Record<string, string>>;
   sentKey: string | undefined;
+  /** The last session that the draft tab started. */
+  started: string | undefined;
   again: readonly SentMessage[] | undefined;
 }
 
@@ -18,6 +20,7 @@ export function cleanTab(scope: string): BranchTab {
     choice: noChoice,
     texts: {},
     sentKey: undefined,
+    started: undefined,
     again: undefined,
   };
 }

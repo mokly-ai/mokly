@@ -113,9 +113,8 @@ export function followAgentBranch(input: AgentFollowInput) {
       log &&
       sessionsOnBranch.has(log.sessionId) &&
       log.sessionId === selectedAgentSession(tab)
-    ) {
+    )
       return log.follow.read(current);
-    }
   }
 
   async function readTab(
@@ -123,8 +122,9 @@ export function followAgentBranch(input: AgentFollowInput) {
     current: () => boolean,
   ) {
     const events = readEvents(current);
-    await Promise.all([readSessions(first, current), events]);
-    if (!events && current()) await readEvents(current);
+    const [, read] = await Promise.all([readSessions(first, current), events]);
+    const caughtUp = events ? read : current() && (await readEvents(current));
+    if (caughtUp && current()) publish({ caughtUp: log?.sessionId });
   }
 
   async function read(): Promise<void> {
@@ -289,7 +289,7 @@ export function followAgentBranch(input: AgentFollowInput) {
       tab = next;
       requests.invalidate();
       selectLog();
-      publish();
+      publish({ caughtUp: undefined });
       return true;
     },
     stop() {

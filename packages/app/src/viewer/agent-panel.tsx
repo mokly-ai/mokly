@@ -38,6 +38,7 @@ import {
 import { TabRow } from "./agent/tab-row";
 import type { RowWrite } from "./agent/tab-row";
 import type { AgentTabState } from "./agent/use-agent-tab";
+import { works } from "./agent/working";
 import { viewerCheckout } from "./upgrade";
 
 /** What the Agent tab reads and how it reaches the rest of the viewer. */
@@ -49,6 +50,8 @@ export interface AgentPanelProps {
   follow: AgentFollowState | undefined;
   apply: (write: AgentFollowWrite) => void;
   refresh: () => void;
+  /** What the tab says to a screen reader as work starts, if anything. */
+  status?: string | undefined;
   /** The line of a skipped login over the reader's composer, if any. */
   skipped?: SkippedLogin;
   onRetryWorkspace: () => void;
@@ -228,16 +231,13 @@ export function AgentPanel(props: AgentPanelProps) {
                 )
             : undefined
         }
-        waits={
-          "session" in current &&
-          (current.session.activity === "waiting" ||
-            current.session.activity === "running")
-        }
+        waits={"session" in current && works(current.session)}
       />
     );
 
   return (
     <AgentTab
+      status={props.status}
       head={
         <>
           <div className="fo-agent-head-failure">
