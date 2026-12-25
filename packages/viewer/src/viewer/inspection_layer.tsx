@@ -135,7 +135,6 @@ function InstanceInspectionLayer({
     for (const session of sessions) {
       const snapshot = registry.geometry.snapshot(session);
       if (
-        snapshot.pending ||
         snapshot.result?.kind !== "error" ||
         reported.current.has(snapshot.cycle)
       )

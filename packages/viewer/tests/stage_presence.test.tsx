@@ -153,12 +153,12 @@ test("unmount clears the reported selection, view and pointer once", async (t) =
   t.mock.method(
     frame,
     "getBoundingClientRect",
-    () => new DOMRect(533, 603, 100, 100),
+    () => new DOMRect(50, 50, 100, 100),
   );
   fireEvent.pointerOver(frame, {
     pointerType: "mouse",
-    clientX: 543,
-    clientY: 623,
+    clientX: 60,
+    clientY: 70,
   });
   mount.onEvent({
     type: "canvas-pointer",
