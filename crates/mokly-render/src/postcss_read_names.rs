@@ -90,3 +90,7 @@ pub(crate) fn logical(file: &str, side: &SideInputs) -> Option<String> {
             .then(|| relative(&path, &side.source_root))
     })
 }
+
+#[cfg(test)]
+#[path = "_tests_/postcss_linked_read_tests.rs"]
+mod postcss_linked_read_tests;
