@@ -41,7 +41,7 @@ pub enum ReadOutcome {
     HitWithStoreFault(Arc<Artifact>),
     /// Absent, contended, cancelled, or disabled storage.
     Miss,
-    /// Rejected entry. The next render still uses sources.
+    /// Rejected entry. A base can still read its own entry. Otherwise, the next render uses sources.
     Rejected(EntryFault),
     /// Entry rejection and its retirement also produced a store fault.
     RejectedWithStoreFault(EntryFault),

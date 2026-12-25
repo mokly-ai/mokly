@@ -7,7 +7,7 @@ use mokly_html::prepared_root::PreparedRoot;
 use crate::cache::Artifact;
 use crate::cache_handle::{RenderOrigin, RenderRead};
 use crate::document_composition;
-use crate::document_store::{ReadOutcome, StoreKey};
+use crate::document_store::StoreKey;
 use crate::error::{GraphError, Result, absent_route};
 use crate::session::Session;
 use crate::session_render::record_axes;
@@ -36,10 +36,9 @@ impl Session {
             }
             return Ok(DocumentRead::Hit(read));
         }
-        let key = self.stored_key(route);
-        if let (Some(key), Some(persistence)) = (&key, &self.state.inputs.persistence)
-            && let ReadOutcome::Hit(artifact) | ReadOutcome::HitWithStoreFault(artifact) =
-                persistence.store.load(key)
+        let keys = self.stored_keys(route);
+        if let (Some(keys), Some(persistence)) = (&keys, &self.state.inputs.persistence)
+            && let Some(artifact) = keys.load(persistence.store.as_ref())
         {
             if artifact
                 .document
@@ -56,7 +55,7 @@ impl Session {
             }
             return Ok(DocumentRead::Hit(RenderRead::local(artifact)));
         }
-        Ok(DocumentRead::Miss(key))
+        Ok(DocumentRead::Miss(keys.map(|keys| keys.own)))
     }
 
     pub(crate) fn compose_miss(
