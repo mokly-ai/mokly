@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
 
@@ -8,7 +7,6 @@ import type { BuildOptions, ImportKind } from "esbuild";
 
 import {
   bundleSelection,
-  nodeSelection,
   packageExportTarget,
 } from "../packages/mokly/src/sidecar/package-export-target.js";
 import { parsePackageJson } from "../packages/mokly/src/sidecar/package-json.js";
@@ -53,15 +51,24 @@ const cases: Array<[string, string?, string[]?]> = [
   ['"./a.js"'],
   ['["./a.js","./b.js"]'],
   ['"./%61.js"'],
+  ['"./f%2Fz.js"'],
+  ['"./f%5Cz.js"'],
+  ['"./a%.js"'],
+  ['{"node":["./f%2Fz.js","./a.js"]}'],
   ['"./a.js"', "/b.js"],
   ['{"./x":"./a.js"}', "/y"],
   ['{"./*":"./*.js","./f/*":null}', "/f/z"],
   ['{"./*":{"node":null},"./f/*":"./f/*.js"}', "/f/z"],
   ['{"./*":"./*.js","./f/z":{"require":"./a.js"}}', "/f/z"],
   ['{"./*":"./f/*.js"}', "/z"],
+  ['{"./*":"./*.js"}', "/f%2Fz"],
+  ['{"./*":"./a.js"}', "/*"],
+  ['{"./*/*":"./a.js"}', "/x/*"],
+  ['{"./x":"./a.js","./x":"./b.js"}', "/x"],
+  ['{"node":"./a.js","node":"./b.js"}'],
 ];
 
-test("the active export target equals the file that esbuild and Node select", async (context) => {
+test("the active export target equals the file that esbuild selects", async (context) => {
   const root = await nativeRoot(context);
   for (const [index, [exports, tail = "", conditions]] of cases.entries()) {
     const side = path.join(root, String(index));
@@ -70,7 +77,7 @@ test("the active export target equals the file that esbuild and Node select", as
     await write(path.join(pkg, "package.json"), manifest);
     for (const file of [
       ...["types", "custom", "browser", "module", "require", "import"],
-      ...["a", "b", "f/z", "node_modules/b"],
+      ...["a", "b", "f/z", "f%2Fz", "a%", "node_modules/b"],
     ])
       await write(path.join(pkg, `${file}.js`), "");
     const [parsed] = parsePackageJson(manifest).values("exports");
@@ -84,6 +91,7 @@ test("the active export target equals the file that esbuild and Node select", as
     const kinds: ImportKind[] = [
       ...(["import-statement", "dynamic-import", "entry-point"] as const),
       ...(["require-call", "require-resolve", "import-rule"] as const),
+      ...(["composes-from", "url-token"] as const),
     ];
     const native = await esbuildTargets(options, kinds, "pkg" + tail, side);
     for (const [position, kind] of kinds.entries())
@@ -92,20 +100,6 @@ test("the active export target equals the file that esbuild and Node select", as
         native[position],
         JSON.stringify([exports, tail, conditions, kind]),
       );
-
-    let required: string | undefined;
-    try {
-      required = createRequire(path.join(side, "entry.js")).resolve(
-        "pkg" + tail,
-      );
-    } catch {
-      // Node selects no file.
-    }
-    assert.equal(
-      target(nodeSelection.conditions),
-      required,
-      JSON.stringify([exports, tail, "Node"]),
-    );
   }
 });
 

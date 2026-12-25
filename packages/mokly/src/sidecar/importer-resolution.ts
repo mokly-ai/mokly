@@ -11,7 +11,7 @@ import {
   packageDirectory,
   resolveInPackage,
 } from "./package-directory.js";
-import { bundleSelection, nodeSelection } from "./package-export-target.js";
+import { bundleSelection } from "./package-export-target.js";
 import { PackageScope } from "./package-scope.js";
 import { inside, logical } from "./path-scope.js";
 import { bareSpecifier } from "./specifier.js";
@@ -237,7 +237,7 @@ function retryRequire(
       error = failure;
     }
   }
-  const source = workspaceImport(paths, pkg, name, nodeSelection);
+  const source = workspaceImport(paths, pkg, name, { mainFields: ["main"] });
   if (source !== undefined) return { file: source.file };
   throw error;
 }

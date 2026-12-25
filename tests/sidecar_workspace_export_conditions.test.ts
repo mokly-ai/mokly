@@ -107,7 +107,7 @@ test("a missing workspace build keeps the native error when the export is not el
   await sidecar.call("shutdown");
 });
 
-test("a restored runtime require recovers the source of the target that Node selects", async (context) => {
+test("a restored runtime require keeps Node's error when export targets select different sources", async (context) => {
   const root = await unbuiltPackage(
     context,
     { import: "./dist/first.cjs", require: "./dist/second.cjs" },
@@ -119,6 +119,6 @@ test("a restored runtime require recovers the source of the target that Node sel
   await sidecar.call("hello");
   const result = await sidecar.call<BundleResult>("bundle", params);
   const runtime = restore(params, result.compiled, result.modules).require;
-  assert.equal(runtime("workspace-local"), "second");
+  assert.throws(() => runtime("workspace-local"), { code: "MODULE_NOT_FOUND" });
   await sidecar.call("shutdown");
 });

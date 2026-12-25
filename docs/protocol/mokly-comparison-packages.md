@@ -72,9 +72,10 @@ ends the walk, and an array skips such an entry. For a package without
 root, and the layout order must map all of them to the same source file. Mokly
 never recovers a TypeScript declaration target. Without a source file, it keeps
 the native error. For a require that Node loads, the recovery starts only after
-`MODULE_NOT_FOUND` and uses the conditions of Node's `require` instead.
+`MODULE_NOT_FOUND`, and the layout order must map all declared targets of the
+matched export key to the same source file.
 
-Decision: the recovery reads only the active target, so it loads no source that
+Decision: the bundled recovery reads only the active target, so it loads no source that
 the package blocks for the import. Rejected: all declared targets must agree,
 because an inactive target, such as `types`, then stops a valid import.
 

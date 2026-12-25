@@ -4,33 +4,32 @@ import { PackageJson, packageFolderKey } from "./package-json.js";
 import { packageTarget, selectedKey } from "./package-map.js";
 import { substituteTarget } from "./path-pattern.js";
 
-/** The manifest fields and the export conditions that one lookup uses. */
+/** How a failed lookup selects its build targets. */
 export interface PackageSelection {
   mainFields: readonly string[];
-  conditions: ReadonlySet<string>;
+  /** Without conditions, every declared target of the matched export key counts. */
+  conditions?: ReadonlySet<string>;
 }
 
-/** Node's selection for a CommonJS `require`. */
-export const nodeSelection: PackageSelection = {
-  mainFields: ["main"],
-  conditions: new Set([
-    "node",
-    "require",
-    "node-addons",
-    ...(process.features.require_module ? ["module-sync"] : []),
-  ]),
-};
+const importKinds: ReadonlySet<ImportKind> = new Set([
+  "entry-point",
+  "import-statement",
+  "dynamic-import",
+] as const);
+
+const requireKinds: ReadonlySet<ImportKind> = new Set([
+  "require-call",
+  "require-resolve",
+] as const);
 
 /** The selection of a Node-platform esbuild bundle for one kind of import. */
 export function bundleSelection(
   options: Pick<BuildOptions, "conditions" | "mainFields">,
   kind: ImportKind | undefined,
-): PackageSelection {
+): Required<PackageSelection> {
   const conditions = new Set(["node", ...(options.conditions ?? ["module"])]);
-  if (kind === "require-call" || kind === "require-resolve")
-    conditions.add("require");
-  else if (kind !== "import-rule" && kind !== "url-token")
-    conditions.add("import");
+  if (kind && importKinds.has(kind)) conditions.add("import");
+  if (kind && requireKinds.has(kind)) conditions.add("require");
   return { mainFields: options.mainFields ?? ["main", "module"], conditions };
 }
 
@@ -46,11 +45,12 @@ export function packageExportTarget(
   if (!keys.some((key) => key.startsWith("."))) {
     const target =
       subpath === "." ? activeTarget(exports, conditions, false) : undefined;
-    return target ? packageTarget(directory, target) : undefined;
+    return target ? targetFile(directory, target) : undefined;
   }
   if (
     !(exports instanceof PackageJson) ||
-    keys.some((key) => !key.startsWith("."))
+    keys.some((key) => !key.startsWith(".")) ||
+    subpath.includes("*")
   )
     return;
   const key = selectedKey(exports.entries, subpath);
@@ -61,7 +61,13 @@ export function packageExportTarget(
   const file = folder
     ? target + subpath.slice(key.length)
     : substituteTarget(key, target, subpath, "all");
-  return file === undefined ? undefined : packageTarget(directory, file);
+  return file === undefined ? undefined : targetFile(directory, file);
+}
+
+/** Like esbuild, reject a malformed escape and an escaped path separator. */
+function targetFile(directory: string, target: string): string | undefined {
+  if (/%(?:2f|5c|(?![\da-f]{2}))/i.test(target)) return;
+  return packageTarget(directory, target);
 }
 
 /** A string is the target, `null` blocks the export, and `undefined` matches no condition. */

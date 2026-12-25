@@ -250,13 +250,14 @@ function existingPath(file: string): string | undefined {
   }
 }
 
-/** The active export, or each declared main field of a package without `exports`. */
+/** The export targets of a selection, or the main fields of a package without `exports`. */
 function selectedTargets(
   { root, manifest, subpath }: WorkspacePackage,
   { mainFields, conditions }: PackageSelection,
 ): string[] {
-  const exports = manifest.values("exports")[0] ?? undefined;
+  const exports = manifest.values("exports")[0];
   if (exports !== undefined) {
+    if (!conditions) return [...exportTargets(manifest, root, subpath)];
     const target = packageExportTarget(root, exports, subpath, conditions);
     return target === undefined ? [] : [target];
   }
