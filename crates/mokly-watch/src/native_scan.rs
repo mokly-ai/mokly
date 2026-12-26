@@ -1,6 +1,6 @@
 //! Confined directory inventories exclude pruned and symlinked descendants.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use mokly_source_interface::tree::{FileKind, SourceTree};
@@ -100,6 +100,41 @@ pub(crate) fn extend(
     let appeared = !extended.is_subset(inventory);
     *inventory = extended;
     Ok(appeared)
+}
+
+/// The `added` directories that a scan would not admit, because a path now leads through a
+/// link. A root and the directories below it keep a link above the root.
+pub(crate) fn redirected(
+    tree: &dyn SourceTree,
+    plan: &Plan,
+    added: &BTreeSet<PathBuf>,
+) -> BTreeSet<PathBuf> {
+    let mut moved = BTreeMap::new();
+    for path in added {
+        if let Ok(Some(node)) = tree.project(path)
+            && node.identity != *path
+        {
+            moved.insert(path.clone(), node.identity);
+        }
+    }
+    if moved.is_empty() {
+        return BTreeSet::new();
+    }
+    let mut roots = Vec::new();
+    for root in &plan.roots {
+        if let Ok(Some(node)) = tree.project(root)
+            && node.lexical_kind == FileKind::Directory
+        {
+            roots.push((root, node.identity));
+        }
+    }
+    moved.retain(|path, identity| {
+        !roots.iter().any(|(root, real)| {
+            path.strip_prefix(root)
+                .is_ok_and(|suffix| *identity == real.join(suffix))
+        })
+    });
+    moved.into_keys().collect()
 }
 
 /// Add the `pending` directories and the ones below them, without the `visited` ones.
