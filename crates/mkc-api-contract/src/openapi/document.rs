@@ -5,6 +5,7 @@ use utoipa::{Modify, OpenApi};
 use super::metadata::{DeferredOperations, Metadata};
 use super::responses::ErrorResponse;
 use super::session_cookie::SessionCookie;
+use super::tagged::ClosedTaggedVariants;
 use super::{
     account, agent_attachments, agent_branch_list, agent_branch_readers, agent_file_diffs,
     agent_logins, agent_pull_requests, agent_session_tabs, agent_sessions, api_keys, approvals,
@@ -74,7 +75,7 @@ impl OpenApi for ApiDoc {
         ] {
             document.merge(area);
         }
-        comments::ClosedTaggedVariants.modify(&mut document);
+        ClosedTaggedVariants.modify(&mut document);
         DeferredOperations.modify(&mut document);
         SessionCookie.modify(&mut document);
         document
