@@ -1,6 +1,6 @@
 # Vite Adapter
 
-Status: CI tests the supported range `^8.1.7` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range.
+Status: CI tests the supported range `^8.1.7` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The version range item (`plans/follow-ups/vite-version-range-ci.md`) decides how CI tests the newest release of the range. When a project plugin moves the JSX in a `transform` hook with `order: "pre"`, the source of a use is its position after that hook, not in the authored file. The early transform item (`plans/follow-ups/vite-pre-order-transforms-shift-jsx-locations.md`) follows such a hook too.
 
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite

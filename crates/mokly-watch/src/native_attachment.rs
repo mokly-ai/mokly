@@ -19,7 +19,10 @@ pub(crate) fn update(
     let mut attached = if required_add.is_empty() && required_remove.is_empty() {
         BTreeSet::new()
     } else {
-        watcher.update(&required_add, &required_remove)?
+        match watcher.update(&required_add, &required_remove) {
+            Ok(paths) => paths,
+            Err(partial) => return Err(partial.error),
+        }
     };
     let advisory_add: BTreeSet<_> = add.intersection(advisory).cloned().collect();
     let advisory_remove: BTreeSet<_> = remove.intersection(advisory).cloned().collect();
@@ -28,7 +31,10 @@ pub(crate) fn update(
     }
     match watcher.update(&advisory_add, &advisory_remove) {
         Ok(paths) => attached.extend(paths),
-        Err(error) => inbox.send(Err(error)),
+        Err(partial) => {
+            attached.extend(partial.attached);
+            inbox.send(Err(partial.error));
+        }
     }
     Ok(attached)
 }
