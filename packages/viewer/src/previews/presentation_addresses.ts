@@ -1,3 +1,5 @@
+import { propertyOf } from "@mokly/frame/internal";
+
 import { rewriteCss } from "./presentation_css.js";
 import {
   asciiTrim,
@@ -35,7 +37,7 @@ export function rewriteDocumentAddresses(
       element.removeAttribute("href");
       changed = true;
     }
-    for (const attribute of element.attributes) {
+    for (const attribute of propertyOf(element, "attributes")) {
       const replacement = rewriteAttribute(element, attribute, walk.base);
       if (replacement !== undefined && replacement !== attribute.value) {
         attribute.value = replacement;

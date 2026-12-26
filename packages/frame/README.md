@@ -197,7 +197,7 @@ of spelling them in source.
 - [`src/internal.ts`](./src/internal.ts) — the entry for the frame operations
   that only the viewer uses: the frame session registry, `FrameError`,
   `frameUsage`, `cancelFrameMount`, `watchSameOriginRemount`, `localFramePath`,
-  `temporaryPreviewAdapter`, `temporaryPostMessageAdapter`, `clipNode`, the rectangle helpers, and the
+  `temporaryPreviewAdapter`, `temporaryPostMessageAdapter`, `clipNode`, `propertyOf`, the rectangle helpers, and the
   `LinkActivation` type. `measureContentBox` measures a document without a
   frame adapter.
 - [`src/keyboard.ts`](./src/keyboard.ts) defines key names, matching, text

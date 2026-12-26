@@ -5,9 +5,13 @@
  * direction. The browser scrolls that region itself.
  */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 import {
   isInnerRegion,
+  regionOffset,
   regionRange,
+  regionStyle,
   scrollsOn,
 } from "./comparison_scroll_regions.js";
 
@@ -50,7 +54,9 @@ export function keyStart(
   const focused = doc.activeElement;
   if (focused && focused !== doc.documentElement && focused !== doc.body)
     return focused;
-  return pointer?.isConnected && pointer.ownerDocument === doc
+  return pointer &&
+    propertyOf(pointer, "isConnected") &&
+    propertyOf(pointer, "ownerDocument") === doc
     ? pointer
     : undefined;
 }
@@ -61,19 +67,17 @@ export function keyStart(
  * minus its range.
  */
 export function canMove(region: Element, direction: ScrollDirection): boolean {
-  const style = region.ownerDocument.defaultView?.getComputedStyle(region);
+  const style = regionStyle(region);
   const range = regionRange(region);
+  const { x, y } = regionOffset(region);
   if (direction === "down" || direction === "up") {
     if (!scrollsOn(style?.overflowY)) return false;
-    return direction === "down"
-      ? region.scrollTop < range.y
-      : region.scrollTop > 0;
+    return direction === "down" ? y < range.y : y > 0;
   }
   if (!scrollsOn(style?.overflowX)) return false;
   const rtl = style?.direction === "rtl";
-  if (direction === "right")
-    return rtl ? region.scrollLeft < 0 : region.scrollLeft < range.x;
-  return rtl ? region.scrollLeft > -range.x : region.scrollLeft > 0;
+  if (direction === "right") return rtl ? x < 0 : x < range.x;
+  return rtl ? x > -range.x : x > 0;
 }
 
 /** The nearest region, from an element through its ancestors, that can move. */
@@ -81,7 +85,11 @@ export function movableRegion(
   start: Element,
   direction: ScrollDirection,
 ): Element | undefined {
-  for (let node: Element | null = start; node; node = node.parentElement)
+  for (
+    let node: Element | null = start;
+    node;
+    node = propertyOf(node, "parentElement")
+  )
     if (isInnerRegion(node) && canMove(node, direction)) return node;
   return;
 }

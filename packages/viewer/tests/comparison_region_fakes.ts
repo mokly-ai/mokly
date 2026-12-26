@@ -37,22 +37,23 @@ export interface ElementOptions {
   text?: string;
 }
 
-/** An element of a fake document. */
+/** An element of a fake document, with its DOM members on its prototype. */
 export class FakeElement extends FakeScroller {
   readonly attributes: Map<string, string>;
   readonly children: FakeElement[] = [];
-  clientLeft = 0;
-  clientTop = 0;
   computed: { direction: string; overflowX: string; overflowY: string };
   connected = true;
   layout: Layout;
-  readonly nodeType = 1;
-  parentElement: FakeElement | null = null;
+  parent: FakeElement | null = null;
   text: string;
+  #clientLeft = 0;
+  #clientTop = 0;
+  readonly #document: FakeRegionDocument;
+  readonly #tag: string;
 
   constructor(
-    readonly ownerDocument: FakeRegionDocument,
-    readonly localName: string,
+    ownerDocument: FakeRegionDocument,
+    localName: string,
     options: ElementOptions = {},
   ) {
     const layout = { height: 0, left: 0, top: 0, width: 0, ...options.layout };
@@ -61,6 +62,8 @@ export class FakeElement extends FakeScroller {
     const overflow = options.overflow ?? "visible";
     const axes =
       typeof overflow === "string" ? { x: overflow, y: overflow } : overflow;
+    this.#document = ownerDocument;
+    this.#tag = localName;
     this.attributes = new Map(Object.entries(options.attributes ?? {}));
     this.computed = {
       direction: options.direction ?? "ltr",
@@ -70,6 +73,38 @@ export class FakeElement extends FakeScroller {
     this.layout = layout;
     this.rtl = options.direction === "rtl";
     this.text = options.text ?? "";
+  }
+
+  get clientLeft(): number {
+    return this.#clientLeft;
+  }
+
+  set clientLeft(value: number) {
+    this.#clientLeft = value;
+  }
+
+  get clientTop(): number {
+    return this.#clientTop;
+  }
+
+  set clientTop(value: number) {
+    this.#clientTop = value;
+  }
+
+  get localName(): string {
+    return this.#tag;
+  }
+
+  get nodeType(): number {
+    return 1;
+  }
+
+  get ownerDocument(): FakeRegionDocument {
+    return this.#document;
+  }
+
+  get parentElement(): FakeElement | null {
+    return this.parent;
   }
 
   get isConnected(): boolean {
@@ -119,7 +154,7 @@ export class FakeElement extends FakeScroller {
   /** Append a child element, returning it. */
   add(localName: string, options: ElementOptions = {}): FakeElement {
     const child = new FakeElement(this.ownerDocument, localName, options);
-    child.parentElement = this;
+    child.parent = this;
     this.children.push(child);
     return child;
   }

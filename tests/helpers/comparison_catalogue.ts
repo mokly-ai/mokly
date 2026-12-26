@@ -211,7 +211,7 @@ export async function createComparisonCatalogue(
 <form action="https://example.com/form" method="get"><button>Send</button></form>
 <p><a href="#foot">Jump to the end</a></p>
 <div style="height:2400px">Historical body</div>
-<p id="foot">Historical end</p>
+<form id="foot"><input type="hidden" name="scrollIntoView">Historical end</form>
 </body></html>`,
     ),
   );
