@@ -23,8 +23,11 @@ interface ElementPickInput {
   end(reason: PickEnd, error?: unknown): void;
   focus(): void;
   registry: ShellFrameRegistry;
-  scope: readonly ShellFrameSession[];
+  /** The frames of the pick, which the pick reads after its wait. */
+  scope(): readonly ShellFrameSession[];
   setSessions(sessions: ReadonlySet<ShellFrameSession>): void;
+  /** Wait, under the pick's claim, until the shown frames can take the pick. */
+  wait(signal: AbortSignal): Promise<void>;
   /** Watch the pick's claim from the call that takes it. */
   watchClaim(
     inspection: ShellInspectionController,
@@ -68,26 +71,20 @@ export class ViewerElementPick {
     end,
     focus,
     registry,
-    scope,
+    scope: readScope,
     setSessions,
+    wait,
     watchClaim,
   }: ElementPickInput) {
-    if (!scope.length) throw new FrameError("unavailable");
     const inspection = registry.inspection;
-    const captures = scope.map(captureFrame);
     const enabled = new Map<ShellFrameSession, ElementMountedFrame>();
     const held = new Set<ShellFrameSession>();
+    // The claim holds from the call on, also through the wait.
     const claim = inspection.claim("pick");
     watchClaim(inspection, claim);
     const valid = () => current() && inspection.current(claim);
     let unwatch: (() => void) | undefined;
-    const unsubscribeRegistry = registry.subscribe(() => {
-      const mounted = new Set(registry.values());
-      if (scope.every((session) => mounted.has(session))) return;
-      queueMicrotask(() => {
-        if (valid()) end({ reason: "navigation" });
-      });
-    });
+    let unsubscribeRegistry = () => {};
     this.active = {
       held,
       release() {
@@ -109,7 +106,19 @@ export class ViewerElementPick {
       },
     };
 
-    await inspection.run(claim, async () => {
+    await inspection.run(claim, async (_current, signal) => {
+      await wait(signal);
+      if (!valid()) throw new ObsoleteInspection();
+      const scope = readScope();
+      if (!scope.length) throw new FrameError("unavailable");
+      const captures = scope.map(captureFrame);
+      unsubscribeRegistry = registry.subscribe(() => {
+        const mounted = new Set(registry.values());
+        if (scope.every((session) => mounted.has(session))) return;
+        queueMicrotask(() => {
+          if (valid()) end({ reason: "navigation" });
+        });
+      });
       await registry.elements.waitForPickStop();
       if (!valid()) throw new ObsoleteInspection();
       const states = await Promise.all(

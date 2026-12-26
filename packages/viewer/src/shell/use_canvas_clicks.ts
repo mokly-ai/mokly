@@ -80,5 +80,5 @@ export function useCanvasClicks(
         reveal: true,
       });
     });
-  }, [registry]);
+  }, [dispatch, registry]);
 }

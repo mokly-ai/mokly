@@ -56,6 +56,8 @@ export interface WorkspaceInspectionInput extends WorkspaceInspectionContext {
    * Inspect, each label only draws.
    */
   onLabel?: ((label: WorkspaceHighlightLabel) => void) | undefined;
+  /** The owner of the entry's state: another one ends the highlight. */
+  owner: string;
 }
 
 export interface WorkspaceInspectionResult {

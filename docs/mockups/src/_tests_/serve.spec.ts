@@ -21,15 +21,19 @@ const screenshots = resolve(
 const wrapper = "[data-color-scheme][data-viewport]";
 
 /**
+ * The page of a canvas frame. During a switch between two screens, the frame
+ * also holds the old page's element as an inert picture, which this leaves
+ * out.
+ */
+const PAGE = 'iframe:not([aria-hidden="true"])';
+
+/**
  * The document of one frame of a screen on Browse's canvas, by the label
  * that the frame shows, such as `Desktop · Light`. The canvas shows the
  * screen's Desktop and Mobile frames in Light and in Dark at once.
  */
 function canvasFrame(page: Page, label: string): FrameLocator {
-  return page
-    .getByRole("figure", { name: label })
-    .locator("iframe")
-    .contentFrame();
+  return page.getByRole("figure", { name: label }).locator(PAGE).contentFrame();
 }
 
 test("browse a settings pane on the canvas in both schemes", async ({

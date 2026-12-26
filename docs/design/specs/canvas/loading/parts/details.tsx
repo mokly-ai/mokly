@@ -14,6 +14,9 @@ import type { CanvasDestination } from "../../parts/destinations.js";
 export type PendingDetails =
   { status: "loading" } | { status: "failed"; retry: CanvasDestination };
 
+/** The route's details after their load failed, which replaces the section. */
+export type FailedDetails = Extract<PendingDetails, { status: "failed" }>;
+
 /** The address of Try again after a failed load; a load in flight has none. */
 export function retryHref(details: PendingDetails): string | undefined {
   return details.status === "failed" ? mockLink(details.retry) : undefined;
