@@ -118,6 +118,7 @@ mod css_boundaries;
 mod selector_nesting;
 
 mod lookup_roots;
+mod relative_import;
 
 mod rename_rules;
 mod rule_walk;

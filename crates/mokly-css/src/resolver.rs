@@ -5,11 +5,13 @@ use std::sync::Arc;
 
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
+use crate::delivery_record::physical_path;
 use crate::error::{CssError, Result};
 use crate::file_lookup::{FileLookup, Names, Selected, join};
 use crate::own_package::OwnPackage;
 use crate::package::{Json, Package};
 use crate::package_exports::{self, Selection};
+use crate::relative_import::{Place, Places};
 use crate::resolution::Resolution;
 use crate::{lookup_roots, paths, workspace_sources};
 
@@ -76,13 +78,40 @@ impl SourceResolver {
         }
     }
 
-    /// Resolve the `request` that the aliases give for `specifier`.
+    /// Resolve the `request` that the aliases give for `specifier`. The file comes from the real
+    /// path of the stylesheet, with the name that the written path gives for the same file.
     fn lookup(
         &self,
         importer: &str,
         specifier: &str,
         request: &str,
         aliased: bool,
+    ) -> Result<Import> {
+        let search = |place| self.search(importer, specifier, request, aliased, place);
+        if aliased {
+            return search(None);
+        }
+        let places = Places::of(&self.files(None), importer, request);
+        if places.same {
+            return search(places.written).or_else(|_| search(places.real));
+        }
+        let found = search(places.real)?;
+        let physical =
+            |import: &Import| physical_path(self.tree.as_ref(), &self.repo_root, &import.file.path);
+        let named = places.written.and_then(|place| search(Some(place)).ok());
+        Ok(named
+            .filter(|named| physical(named) == physical(&found))
+            .unwrap_or(found))
+    }
+
+    /// Look at the `place` beside the stylesheet, and then in the packages.
+    fn search(
+        &self,
+        importer: &str,
+        specifier: &str,
+        request: &str,
+        aliased: bool,
+        place: Option<Place>,
     ) -> Result<Import> {
         let failure = |package| match package {
             Some(package) => CssError::WorkspaceImport {
@@ -103,7 +132,7 @@ impl SourceResolver {
             importer.into()
         };
         let mut last = None;
-        if !aliased && let Some((path, names)) = beside(&relative_source, request) {
+        if let Some((path, names)) = place {
             let files = self.files(None);
             let import = |file| Import {
                 file,
@@ -266,23 +295,4 @@ impl SourceResolver {
         let node = self.tree.project(&self.repo_root.join(path)).ok()??;
         (node.kind == FileKind::Directory).then_some(node)
     }
-}
-
-/// The path that an import names beside its importer. As in esbuild, the path can hold empty
-/// segments, and with a slash at its end it names only a folder. A relative path also does with a
-/// dot segment at its end.
-fn beside(importer: &str, specifier: &str) -> Option<(String, Names)> {
-    if specifier.is_empty() {
-        return Some((importer.into(), Names::FileOrFolder));
-    }
-    if specifier.starts_with('/') || specifier.contains([':', '\0']) {
-        return None;
-    }
-    let folder = importer.rsplit_once('/').map_or("", |(folder, _)| folder);
-    let names = match specifier.rsplit('/').next() {
-        Some("") => Names::Folder,
-        Some("." | "..") if specifier.starts_with('.') => Names::Folder,
-        _ => Names::FileOrFolder,
-    };
-    Some((paths::inside(folder, specifier)?, names))
 }
