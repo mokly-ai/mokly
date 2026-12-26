@@ -4,14 +4,19 @@
  * frames whose documents commit, parse and load on demand.
  */
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
+
 /** An element that has its members on its prototype, as a DOM element has. */
 export const fakeTarget = <T extends object>(members: T): T =>
   Object.create(members) as T;
 
-/** Hide members of an element, as controls with their names do on a form. */
-export function nameControls(element: object, ...names: string[]): void {
+/**
+ * Hide members of an element or a document, as controls with their names do
+ * on a form, and images with their names on a document.
+ */
+export function nameControls(node: object, ...names: string[]): void {
   for (const name of names)
-    Object.defineProperty(element, name, { value: { localName: "input" } });
+    Object.defineProperty(node, name, { value: { localName: "input" } });
 }
 
 /** Scroll events queued by writes, dispatched by `flushScrolls`. */
@@ -220,40 +225,52 @@ class DocumentScroller extends FakeScroller {
   }
 }
 
-/** A presented document: its root may await the parser. */
+/**
+ * A presented document, with its DOM members on its prototype: its root may
+ * await the parser.
+ */
 export class FakeDocument extends EventTarget {
-  URL = "about:srcdoc";
-  body: { localName: string } | null = null;
+  declare readonly URL: string;
+  declare readonly fonts: EventTarget;
   canvas = { body: "rgba(0, 0, 0, 0)", root: "rgba(0, 0, 0, 0)" };
-  documentElement: { clientWidth: number; localName: string } | null = null;
-  readonly fonts = new EventTarget();
   readonly scroller: DocumentScroller;
-  readonly defaultView = {
-    getComputedStyle: (element: unknown) =>
-      (element as { computed?: object }).computed ?? {
-        backgroundColor:
-          element === this.documentElement
-            ? this.canvas.root
-            : this.canvas.body,
-      },
-  };
+  #body: { localName: string } | null = null;
+  #root: { clientWidth: number; localName: string } | null = null;
 
   constructor(size: { height: number; width: number }) {
     super();
     this.scroller = new DocumentScroller(this, size);
+    const getComputedStyle = (element: unknown) =>
+      (element as { computed?: object }).computed ?? {
+        backgroundColor:
+          element === this.#root ? this.canvas.root : this.canvas.body,
+      };
+    withMembers(this, {
+      URL: "about:srcdoc",
+      defaultView: { getComputedStyle },
+      fonts: new EventTarget(),
+    });
+  }
+
+  get body() {
+    return this.#body;
+  }
+
+  get documentElement() {
+    return this.#root;
   }
 
   get scrollingElement(): DocumentScroller | null {
-    return this.documentElement ? this.scroller : null;
+    return this.#root ? this.scroller : null;
   }
 
   /** Create the root and body, as the parser does, with a content size. */
   parse(content: { height: number; width: number }): void {
-    this.documentElement = {
+    this.#root = {
       clientWidth: this.scroller.clientWidth,
       localName: "html",
     };
-    this.body = { localName: "body" };
+    this.#body = { localName: "body" };
     this.scroller.contentHeight = content.height;
     this.scroller.contentWidth = content.width;
   }

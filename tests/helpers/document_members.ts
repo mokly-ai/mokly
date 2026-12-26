@@ -2,8 +2,8 @@ const prototypes = new WeakSet<object>();
 
 /**
  * Give a document or another node these members on a prototype of its own. A
- * page can hide a member on the node itself, so the frame code reads the
- * prototype.
+ * page can hide a member on the node itself, so the frame code and the viewer
+ * read the prototype.
  */
 export function withMembers<T extends object>(node: T, members: object): T {
   let prototype = Object.getPrototypeOf(node) as object;

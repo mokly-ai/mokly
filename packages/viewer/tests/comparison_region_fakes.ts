@@ -168,8 +168,8 @@ export class FakeElement extends FakeScroller {
 
 /** A parsed fake document whose body holds an element tree. */
 export class FakeRegionDocument extends FakeDocument {
-  activeElement: unknown;
   readonly elements: FakeElement[] = [];
+  #focused: unknown;
 
   constructor(
     size = { height: 700, width: 1000 },
@@ -178,6 +178,14 @@ export class FakeRegionDocument extends FakeDocument {
     super(size);
     this.parse(content);
     this.activeElement = this.body;
+  }
+
+  get activeElement(): unknown {
+    return this.#focused;
+  }
+
+  set activeElement(element: unknown) {
+    this.#focused = element;
   }
 
   /** Parsing creates a new root and body, and focus rests on the body. */

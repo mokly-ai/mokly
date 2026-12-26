@@ -3,7 +3,8 @@ import test, { type TestContext } from "node:test";
 import v8 from "node:v8";
 import vm from "node:vm";
 
-import { withMembers } from "./document_members.js";
+import { withMembers } from "../../../tests/helpers/document_members.js";
+
 import { inner, runtimeFixture } from "./probe_runtime_fixture.js";
 
 const buttonBox = { x: 10, y: 20, width: 40, height: 20 };
