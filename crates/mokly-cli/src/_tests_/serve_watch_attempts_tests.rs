@@ -53,6 +53,9 @@ impl Attempts {
             ObserverMock::replace
                 .each_call(matching!(_))
                 .answers(&|_, _| Ok(())),
+            ObserverMock::rescan
+                .each_call(matching!(_))
+                .answers(&|_, _| Ok(())),
             ObserverMock::take
                 .each_call(matching!())
                 .answers_arc(Arc::new(move |_| {
@@ -83,7 +86,7 @@ impl Attempts {
         let watch = watch(Arc::new(observer), files);
         // The resolution of an adopted module reads the names of this folder.
         watch.state.lock().unwrap().plan.resolution(
-            &BTreeSet::new(),
+            &BTreeSet::from([INPUT.into()]),
             &BTreeMap::from([("specs".into(), BTreeSet::new())]),
             &BTreeMap::new(),
             None,
@@ -112,14 +115,15 @@ impl Attempts {
     }
 
     fn write(&self, file: &str, present: bool) {
+        self.change(file, Kind::File, present);
+    }
+
+    fn change(&self, file: &str, kind: Kind, present: bool) {
         let mut disk = self.disk.lock().unwrap();
         let path = Path::new("/repo").join(file);
         let now = disk.now;
         disk.files.insert(path.clone(), (now, present));
-        disk.events.push(Event {
-            path,
-            kind: Kind::File,
-        });
+        disk.events.push(Event { path, kind });
     }
 
     /// Move `file` into its place, with a time before every rebuild.
@@ -145,25 +149,46 @@ impl Attempts {
     }
 }
 
+/// The output of a failed rebuild with an index: its path, its kind, and whether it still exists.
+type Output<'a> = &'a dyn Fn(usize) -> (String, Kind, bool);
+
 #[tokio::test]
 async fn an_output_of_a_failed_rebuild_starts_one_more_rebuild_for_each_failure() {
-    let name = |file: &str| file.to_owned();
-    let cases: [(&str, &dyn Fn(usize) -> (String, bool), usize); 5] = [
-        ("a file that nothing names", &|_| (name(OUTPUT), true), 2),
-        ("a file that the failure names", &|_| (name(NAMED), true), 2),
+    let kept = |path: &str, kind| (path.to_owned(), kind, true);
+    let cases: [(&str, Output<'_>, usize); 7] = [
+        (
+            "a file that nothing names",
+            &|_| kept(OUTPUT, Kind::File),
+            2,
+        ),
+        (
+            "a file that the failure names",
+            &|_| kept(NAMED, Kind::File),
+            2,
+        ),
         (
             "a removed file",
-            &|run| (format!("specs/{run}.tmp"), false),
+            &|run| (format!("specs/{run}.tmp"), Kind::File, false),
             2,
         ),
         (
             "a new name in each run",
-            &|run| (format!("specs/{run}.txt"), true),
+            &|run| kept(&format!("specs/{run}.txt"), Kind::File),
+            3,
+        ),
+        (
+            "a folder in a source root",
+            &|_| kept("specs/gen", Kind::Directory),
+            2,
+        ),
+        (
+            "a new folder name in each run",
+            &|run| kept(&format!("specs/{run}"), Kind::Directory),
             3,
         ),
         (
             "a file beside a named one",
-            &|_| ("gen/other.txt".into(), true),
+            &|_| kept("gen/other.txt", Kind::File),
             1,
         ),
     ];
@@ -171,8 +196,10 @@ async fn an_output_of_a_failed_rebuild_starts_one_more_rebuild_for_each_failure(
         let project = Attempts::new();
         let mut runs = 0;
         loop {
-            let (file, present) = output(runs);
-            project.fail("broken", &[(&file, present)]);
+            let (path, kind, present) = output(runs);
+            project.watch.begin();
+            project.change(&path, kind, present);
+            project.fail("broken", &[]);
             runs += 1;
             if runs == 10 || !project.starts().await {
                 break;

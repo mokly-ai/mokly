@@ -64,15 +64,15 @@ pub(super) struct Retry {
 }
 
 impl Retry {
-    /// Whether `event` changes an input of the adopted candidate. A new file beside an input is
-    /// none, also when the resolution of that input reads the names of the folder.
+    /// Whether `event` changes an input of the adopted candidate. A new path in a source root or
+    /// beside an input is none, because a failed rebuild can create it.
     pub(super) fn adopted(&self, event: &Event) -> bool {
-        self.adopted.input(event)
+        self.adopted.requires(&event.path)
     }
 
     /// Whether the failure names the file of `event`.
     pub(super) fn named(&self, event: &Event) -> bool {
-        self.active.input(event)
+        self.active.requires(&event.path)
     }
 
     pub(super) fn accepts(&self, event: &Event) -> bool {

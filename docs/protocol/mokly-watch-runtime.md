@@ -45,7 +45,7 @@ looked for:
   that something wrote after the attempt started is not one of them, unless a
   plugin whose result was good reported it.
 - A setting names a file, a package root, or its `package.json`, and nothing exists
-  at that path. The file is that path.
+  at that path. The file is that path, and its real path behind a linked folder.
 
 So a new target starts a fresh attempt also in a folder that did not exist, in an
 unwatched folder, and in a package that was not installed, and so does a repair of
@@ -61,8 +61,8 @@ that a person saves while the failing attempt runs.
 
 A failed attempt can also write files itself, in a plugin or a module. An input of
 the last good candidate always starts the next attempt, and so does a file that
-changes after the failure. Another file that changed during the failed attempt starts
-one attempt. It starts no second one while the text of the failure stays the same and
+changes after the failure. Another file or folder that changed during the failed attempt
+starts one attempt. It starts no second one while the text of the failure stays the same and
 no other change starts an attempt. So Serve stops after the same failure twice. When
 the attempt creates a file with a new name each time, Serve stops after the third
 failure.

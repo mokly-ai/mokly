@@ -148,6 +148,12 @@ impl Plan {
         })
     }
 
+    /// Whether `path` is a required path or an ancestor of one. The other paths that `classify`
+    /// accepts only match a source root, a lookup directory, or a rule.
+    pub fn requires(&self, path: &Path) -> bool {
+        self.exact.contains_key(path) || self.ancestors.contains_key(path)
+    }
+
     /// Classify a descriptor after the native adapter resolves raw renames.
     pub fn classify(&self, event: &Event) -> Option<Action> {
         if let Some(action) = self.exact.get(&event.path) {
@@ -156,33 +162,20 @@ impl Plan {
         if let Some(action) = self.ancestors.get(&event.path) {
             return Some(*action);
         }
-        if self.renames(event) {
+        if let Some(names) = event
+            .path
+            .parent()
+            .and_then(|path| self.resolution_directories.get(path))
+            && (event.kind == Kind::Membership
+                || (event.kind == Kind::File
+                    && event
+                        .path
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .is_none_or(|name| !names.contains(name))))
+        {
             return Some(Action::Rebuild);
         }
-        self.matched(event)
-    }
-
-    /// Whether `event` changes a required path, a source root, or a path that a rule names. The
-    /// other events that `classify` accepts only change the names in a lookup directory.
-    pub fn input(&self, event: &Event) -> bool {
-        self.exact.contains_key(&event.path)
-            || self.ancestors.contains_key(&event.path)
-            || self.matched(event).is_some()
-    }
-
-    /// Whether `event` changes the names in a lookup directory.
-    fn renames(&self, event: &Event) -> bool {
-        let directory = event.path.parent();
-        let Some(names) = directory.and_then(|path| self.resolution_directories.get(path)) else {
-            return false;
-        };
-        let name = event.path.file_name().and_then(|name| name.to_str());
-        event.kind == Kind::Membership
-            || event.kind == Kind::File && name.is_none_or(|name| !names.contains(name))
-    }
-
-    /// The action of a source root, a reported directory, or a rule that covers `event`.
-    fn matched(&self, event: &Event) -> Option<Action> {
         if self.denied(&event.path, event.kind == Kind::Directory) {
             return None;
         }

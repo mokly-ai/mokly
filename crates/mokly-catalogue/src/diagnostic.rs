@@ -151,12 +151,12 @@ pub struct Issue {
     /// One-based source coordinate, when available.
     pub location: Option<SourceLocation>,
     /// Final entry identity, separate from the exact diagnostic text.
-    pub entry_path: Option<String>,
+    pub entry_path: Option<Box<str>>,
     /// The owning contract includes source attribution in the exact text.
     pub message_has_location: bool,
     /// The absolute path that a setting names and that holds nothing. A file there can repair the
     /// issue. No text prints it.
-    pub missing: Option<PathBuf>,
+    pub missing: Option<Box<PathBuf>>,
 }
 
 impl Issue {
@@ -176,7 +176,7 @@ impl Issue {
 
     /// Name the absent path that can repair the issue.
     pub fn missing(mut self, path: PathBuf) -> Self {
-        self.missing = Some(path);
+        self.missing = Some(Box::new(path));
         self
     }
 

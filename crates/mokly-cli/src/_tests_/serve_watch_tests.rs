@@ -23,7 +23,6 @@ use crate::serve_rebuild::RebuildReporterMock;
 use crate::warning_support::record;
 
 use super::{CandidateWatch, State, WatchInputs, WatchedInputs};
-use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_files::ObserversMock;
 
 fn config(dir: &str) -> ResolvedConfig {
@@ -93,7 +92,7 @@ pub(crate) fn watch(observer: Arc<dyn Observer>, factory: Unimock) -> Arc<Watche
             pending: BTreeSet::new(),
             refresh: false,
             failed: false,
-            attempts: Attempts::default(),
+            attempts: Default::default(),
             attach_reported: false,
             closed: false,
             started: SystemTime::UNIX_EPOCH,
