@@ -1,4 +1,5 @@
 import { entryReader, type CodeChange, type MapEntry } from "./change-maps.js";
+import { TextLines } from "./text-lines.js";
 
 /** The start and the length of a JSX tag, up to the end of its name. */
 export interface Tag {
@@ -25,7 +26,8 @@ export function originalTags(
   file: string,
   tags: readonly (Tag | undefined)[],
 ): (Tag | undefined)[] {
-  const places = mapped(change, file) ?? unchanged(change);
+  const places =
+    transformed(change) ?? mapped(change, file) ?? unchanged(change);
   return tags.map((tag) => {
     const offset = tag && places.get(tag.offset);
     return offset === undefined ? undefined : { ...tag!, offset };
@@ -34,6 +36,18 @@ export function originalTags(
 
 /** The offset in the old code of each tag of the new code that has a proven place. */
 type Places = Map<number, number>;
+
+function transformed({ before, after, sites }: CodeChange): Places | undefined {
+  if (!sites) return;
+  const old = new TextLines(before);
+  const now = new TextLines(after);
+  return new Map(
+    sites.map(([line, compiled, authored]) => [
+      now.offset(line - 1, compiled - 1),
+      old.offset(line - 1, authored - 1),
+    ]),
+  );
+}
 
 function mapped(change: CodeChange, file: string): Places | undefined {
   const entryAt = entryReader(change, file);

@@ -4,13 +4,16 @@ import path from "node:path";
 import type { Rollup } from "vite";
 
 import { jsonObject } from "./config-json.js";
-import { TextLines, type Position } from "./text-lines.js";
+import type { Edit, StorySite } from "./story-body-edits.js";
+import { TextLines } from "./text-lines.js";
 
 /** One change of a module's code, and the source map that came with it. */
 export interface CodeChange {
   before: string;
   after: string;
   map?: unknown;
+  /** The JSX tags of the new code, when the source transform made the change. */
+  sites?: readonly StorySite[] | undefined;
 }
 
 /** The map entry in front of a position in the new code. */
@@ -90,26 +93,39 @@ function equalLength(
   return length;
 }
 
-/** Move the entries of a source map behind text that was inserted at a position, without a line break. */
-export function insertedMap(
+/** The source map of `code` after edits, in source order, that each stay on one line. */
+export function editedMap(
   map: Rollup.SourceMapInput,
-  [line, column]: Position,
-  length: number,
+  code: string,
+  edits: readonly Edit[],
 ): Rollup.SourceMapInput {
   const value = mapObject(map);
   if (!value) return map;
   const lines = value.mappings.split(";");
-  const entries = lines[line]?.split(",") ?? [];
-  let generated = 0;
-  for (const [index, entry] of entries.entries()) {
-    const [delta, end] = firstNumber(entry);
-    generated += delta;
-    if (generated < column) continue;
-    entries[index] = `${encoded(delta + length)}${entry.slice(end)}`;
-    lines[line] = entries.join(",");
-    return { ...value, mappings: lines.join(";") };
+  const text = new TextLines(code);
+  const shifts = new Map<number, [column: number, length: number][]>();
+  for (const { start, end, text: added } of edits) {
+    const [line, column] = text.position(end);
+    const moves = shifts.get(line) ?? [];
+    moves.push([column, added.length - (end - start)]);
+    shifts.set(line, moves);
   }
-  return map;
+  for (const [line, moves] of shifts) {
+    let generated = 0;
+    let next = 0;
+    const entries = lines[line]?.split(",") ?? [];
+    for (const [index, entry] of entries.entries()) {
+      const [delta, end] = firstNumber(entry);
+      generated += delta;
+      let shift = 0;
+      while (next < moves.length && moves[next]![0] <= generated)
+        shift += moves[next++]![1];
+      if (shift)
+        entries[index] = `${encoded(delta + shift)}${entry.slice(end)}`;
+    }
+    if (entries.length) lines[line] = entries.join(",");
+  }
+  return { ...value, mappings: lines.join(";") };
 }
 
 function mapObject(
@@ -127,8 +143,11 @@ function mapObject(
   }
 }
 
-/** Without a source root, a map can name the file from its folder or from another folder above it. */
-function namesFile(name: unknown, root: unknown, file: string): boolean {
+/**
+ * Whether a map or a compiled call names the file. Without a source root, it can
+ * name the file from its folder or from another folder above it.
+ */
+export function namesFile(name: unknown, root: unknown, file: string): boolean {
   if (typeof name !== "string" || !name) return !root;
   const [source = ""] = name.replace(/^file:\/\//u, "").split(/[?#]/u);
   const base = typeof root === "string" ? root.replace(/^file:\/\//u, "") : "";

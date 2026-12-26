@@ -32,7 +32,7 @@ export function make() {
 export const constant = <Card label="constant" />;
 `,
   "screen.mockup.tsx": `import { defineScreen } from "@mokly/mokly";
-import { constant } from "./constant.js";
+import { constant } from "./constant.js?variant";
 import { make as makeBoth } from "./both.js";
 import { make } from "./factory.js";
 const Uses = () => <>{Object.values(make("rows")())}{makeBoth()}{constant}</>;
@@ -48,16 +48,16 @@ const authored = {
   constant: ["constant.tsx", 4, 25],
 };
 
-const babel = (options: string) => `{
+const babel = (options: string, order = "null") => `{
   name: "print-again", enforce: "pre",
-  transform(code, id) {
-    if (!/\\/(?:factory|both|constant)\\.tsx$/.test(id)) return;
+  transform: { order: ${order}, handler(code, id) {
+    if (!/\\/(?:factory|both|constant)\\.tsx(?:\\?variant)?$/.test(id)) return;
     const result = transformSync(code, {
       filename: id, babelrc: false, configFile: false, sourceMaps: true,
       parserOpts: { plugins: ["typescript", "jsx"] }, plugins: [${options}],
     });
     return { code: result.code, map: result.map };
-  },
+  } },
 }`;
 const reactCompiler = babel(
   `[ReactCompiler, { compilationMode: "annotation" }]`,
@@ -65,11 +65,25 @@ const reactCompiler = babel(
 const config = (plugins: string) => `
 import { transformSync } from "@babel/core";
 import ReactCompiler from "babel-plugin-react-compiler";
+import { transformWithOxc } from "vite";
 export default { plugins: [${plugins}] };`;
 
 for (const [name, plugins] of [
+  ["a plugin that changes no code", `{ name: "none" }`],
   ["@babel/core", babel("")],
   ["React Compiler", reactCompiler],
+  ["an early hook of @babel/core", babel("", `"pre"`)],
+  [
+    "a compiler that names the file without its query",
+    `${babel("")}, {
+      name: "compile", enforce: "pre",
+      transform: (code, id) => /\\.tsx\\?variant$/.test(id)
+        ? transformWithOxc(code, id.replace("?variant", ""), {
+            jsx: { runtime: "automatic", development: true },
+          })
+        : undefined,
+    }`,
+  ],
 ] as const)
   test(`Vite gives a story use only its authored position after ${name}`, async (context) => {
     const fixture = await storyUseFixture(context, {

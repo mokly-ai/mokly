@@ -4,19 +4,21 @@ import { transformWithOxc, type Plugin } from "vite";
 
 import { JsxSites } from "../../packages/mokly/src/sidecar/jsx-sites.js";
 import type { ModuleForm } from "../../packages/mokly/src/sidecar/module-edits.js";
+import { transformStoryBodies } from "../../packages/mokly/src/sidecar/story-body-transform.js";
 import {
   followJsx,
+  placeJsx,
   reportJsxMoves,
 } from "../../packages/mokly/src/sidecar/vite-moved-jsx.js";
 
-const file = "/app/use.tsx";
-const form: ModuleForm = {
+export const file = "/app/use.tsx";
+const formOf = (siteName: string): ModuleForm => ({
   file,
-  siteName: file,
+  siteName,
   kind: "esm",
   typescript: true,
   jsx: true,
-};
+});
 type Hook = (this: object, code: string, id: string) => unknown;
 type HookResult = string | { code: string; map?: unknown } | undefined;
 
@@ -31,6 +33,16 @@ export const compile = {
       jsx: { runtime: "automatic", development: true },
     });
     return { code: compiled, map };
+  },
+};
+
+/** The source transform of Mokly. */
+export const sourceTransform = {
+  name: "mokly",
+  transform(this: object, code: string, id: string) {
+    const result = transformStoryBodies(code, formOf(id));
+    if (result) placeJsx(this as never, result.sites);
+    return result?.code;
   },
 };
 
@@ -68,17 +80,18 @@ export async function run(
   text: string,
   /** Plugins that Vite does not run for this module. */
   others: readonly object[] = [],
+  id = file,
 ) {
   const list = plugins as Plugin[];
   reportJsxMoves([...list, ...(others as Plugin[])]);
   const context = {};
-  followJsx(context as never, form, text, undefined);
+  followJsx(context as never, formOf(id), text);
   let result: Exclude<HookResult, string | undefined> = { code: text };
   for (const plugin of list) {
     const next = (await hookOf(plugin).call(
       context,
       result.code,
-      file,
+      id,
     )) as HookResult;
     if (next) result = typeof next === "string" ? { code: next } : next;
   }
@@ -92,13 +105,14 @@ export function positions(code: string) {
     /\.jsxSites\.add\(("[^"]*"),(\[[\d,[\]]*\]),("[^"]*")\)/u.exec(code) ?? [];
   if (list)
     sites.add(JSON.parse(name!), JSON.parse(list), JSON.parse(authoredFile!));
+  const [, constant] = /_jsxFileName = ("[^"]*")/u.exec(code) ?? [];
   const calls = code.matchAll(
-    /label: "(\w+)"[^]*?lineNumber: (\d+),\s*columnNumber: (\d+)/gu,
+    /label: "(\w+)"[^]*?fileName: ([^,]+),\s*lineNumber: (\d+),\s*columnNumber: (\d+)/gu,
   );
   return Object.fromEntries(
-    Array.from(calls, ([, label, line, column]) => {
+    Array.from(calls, ([, label, name, line, column]) => {
       const place = sites.source({
-        fileName: file,
+        fileName: JSON.parse(name === "_jsxFileName" ? constant! : name!),
         lineNumber: Number(line),
         columnNumber: Number(column),
       });

@@ -25,7 +25,7 @@ import {
   resolveViteLibrary,
   resolveViteModule,
 } from "./vite-module-resolve.js";
-import { followJsx, reportJsxMoves } from "./vite-moved-jsx.js";
+import { followJsx, placeJsx, reportJsxMoves } from "./vite-moved-jsx.js";
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { VitePeers } from "./vite-react-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
@@ -150,13 +150,10 @@ export function moklyViteFirstPlugin(
   };
 }
 
-/** Provide Mokly's virtual source modules and record consumed files. */
-export function moklyVitePlugin(
-  current: () => ViteInputs,
-  css: ViteCssTransform,
-): Plugin {
+/** Follow the JSX of each repository module from its authored code to its compiler. */
+export function moklyViteJsxPlugin(current: () => ViteInputs): Plugin {
   return {
-    name: "mokly",
+    name: "mokly-jsx",
     enforce: "pre",
     configureServer: {
       order: "pre",
@@ -165,12 +162,30 @@ export function moklyVitePlugin(
           reportJsxMoves(plugins);
       },
     },
+    transform: {
+      order: "pre",
+      handler(code, id) {
+        const form = viteModuleForm(viteId(id), current().paths);
+        if (form) followJsx(this, form, code);
+      },
+    },
+  };
+}
+
+/** Provide Mokly's virtual source modules and record consumed files. */
+export function moklyVitePlugin(
+  current: () => ViteInputs,
+  css: ViteCssTransform,
+): Plugin {
+  return {
+    name: "mokly",
+    enforce: "pre",
     transform(code, id) {
       const { compile, paths } = current();
       const form = viteModuleForm(viteId(id), paths);
       if (!form) return;
       const edited = transformSource(code, form, compile.storyUses);
-      followJsx(this, form, code, edited);
+      if (edited) placeJsx(this, edited.sites);
       return edited?.code;
     },
     async load(id) {

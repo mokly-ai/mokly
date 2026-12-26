@@ -1,10 +1,10 @@
 import traverseModule from "@babel/traverse";
-import type { Node } from "@babel/types";
+import type { File, Node, StringLiteral } from "@babel/types";
 
-import { entryReader, type CodeChange } from "./change-maps.js";
+import { entryReader, namesFile, type CodeChange } from "./change-maps.js";
 import { parseModule, uniqueName, type ModuleForm } from "./module-edits.js";
 import { enoughFound, jsxTags, type Tag } from "./moved-positions.js";
-import type { StorySite } from "./story-body-edits.js";
+import type { Edit, StorySite } from "./story-body-edits.js";
 import { TextLines } from "./text-lines.js";
 
 const traverse = traverseModule.default;
@@ -21,6 +21,8 @@ interface DevelopmentCall {
   column: number;
   start: number;
   type: string;
+  /** The string with the file name of the call. */
+  fileName: StringLiteral | undefined;
 }
 
 /**
@@ -48,8 +50,9 @@ export function compiledTags(
       moved: false,
     };
 
-  const calls = developmentCalls(after, form);
-  if (!calls?.length) return;
+  const ast = parseModule(after, form);
+  const calls = ast ? developmentCalls(after, ast) : [];
+  if (!calls.length) return;
   const entryAt = entryReader(change, form.file);
   const mapped = calls.map((call) => {
     const entry = entryAt?.(call.start);
@@ -69,7 +72,10 @@ export function compiledTags(
   return {
     tags: calls.map((call, index) => ({ ...call, tag: known[index] })),
     moved: calls.some(
-      (call, index) => !known[index] || known[index] !== namedTag(call),
+      (call, index) =>
+        !known[index] ||
+        known[index] !== namedTag(call) ||
+        call.fileName?.value !== form.siteName,
     ),
   };
 }
@@ -85,35 +91,39 @@ function hasType(name: string, { type }: DevelopmentCall): boolean {
   return name === type || (name === ">" && /(?:^|\W|_)Fragment$/u.test(type));
 }
 
-function developmentCalls(
-  code: string,
-  form: ModuleForm,
-): DevelopmentCall[] | undefined {
-  const ast = parseModule(code, form);
-  if (!ast) return;
+function developmentCalls(code: string, ast: File): DevelopmentCall[] {
   const calls: DevelopmentCall[] = [];
+  const strings = stringConstants(ast);
   traverse(ast, {
     noScope: true,
     CallExpression({ node }) {
       const [type, , , , source] = node.arguments;
       if (!type || source?.type !== "ObjectExpression") return;
       if (!/jsxDEV\w*\)?$/u.test(textOf(code, node.callee))) return;
-      const [line, column] = ["lineNumber", "columnNumber"].map((name) => {
+      const [name, line, column] = [
+        "fileName",
+        "lineNumber",
+        "columnNumber",
+      ].map((name) => {
         const property = source.properties.find(
           (property) =>
             property.type === "ObjectProperty" &&
             property.key.type === "Identifier" &&
             property.key.name === name,
         );
-        return property?.type === "ObjectProperty" &&
-          property.value.type === "NumericLiteral"
-          ? property.value.value
-          : undefined;
+        return property?.type === "ObjectProperty" ? property.value : undefined;
       });
-      if (line === undefined || column === undefined) return;
+      if (line?.type !== "NumericLiteral" || column?.type !== "NumericLiteral")
+        return;
       calls.push({
-        line,
-        column,
+        line: line.value,
+        column: column.value,
+        fileName:
+          name?.type === "Identifier"
+            ? strings.get(name.name)
+            : name?.type === "StringLiteral"
+              ? name
+              : undefined,
         start: node.start!,
         type: type.type === "StringLiteral" ? type.value : textOf(code, type),
       });
@@ -126,26 +136,56 @@ function textOf(code: string, { start, end }: Node): string {
   return code.slice(start!, end!);
 }
 
-/** Text that a compiled module needs before its first statement. */
-export interface Registration {
-  start: number;
-  text: string;
+/** The strings that the variables of a module hold, such as `_jsxFileName`. */
+function stringConstants({ program }: File): Map<string, StringLiteral> {
+  return new Map(
+    program.body
+      .flatMap((node) =>
+        node.type === "VariableDeclaration" ? node.declarations : [],
+      )
+      .flatMap(({ id, init }) =>
+        id.type === "Identifier" && init?.type === "StringLiteral"
+          ? [[id.name, init] as const]
+          : [],
+      ),
+  );
 }
 
-/** The statement that gives the runtime the authored positions of a compiled module. */
-export function siteRegistration(
+/**
+ * The edits that give the runtime the authored positions of a compiled module.
+ * Each call then names its own query variant, whose positions can differ from
+ * those of another variant of the file.
+ */
+export function siteEdits(
   code: string,
   form: ModuleForm,
   sites: readonly StorySite[],
-): Registration | undefined {
-  const start = parseModule(code, form)?.program.body[0]?.start;
-  if (typeof start !== "number") return;
+): Edit[] | undefined {
+  const ast = parseModule(code, form);
+  const start = ast?.program.body[0]?.start;
+  if (!ast || typeof start !== "number") return;
+  const { file, siteName } = form;
   const helper = uniqueName(code, "__moklyMoved");
-  const args = [form.siteName, sites, form.file].map((value) =>
-    JSON.stringify(value),
+  const args = [siteName, sites, file].map((value) => JSON.stringify(value));
+  const names = new Set(
+    developmentCalls(code, ast).flatMap(({ fileName }) =>
+      fileName &&
+      fileName.value !== siteName &&
+      namesFile(fileName.value, undefined, file)
+        ? [fileName]
+        : [],
+    ),
   );
-  return {
-    start,
-    text: `;import {moklyStory as ${helper}} from "react/jsx-dev-runtime";${helper}.jsxSites.add(${args.join(",")});`,
-  };
+  return [
+    {
+      start,
+      end: start,
+      text: `;import {moklyStory as ${helper}} from "react/jsx-dev-runtime";${helper}.jsxSites.add(${args.join(",")});`,
+    },
+    ...Array.from(names, ({ start, end }) => ({
+      start: start!,
+      end: end!,
+      text: JSON.stringify(siteName),
+    })),
+  ];
 }

@@ -1215,7 +1215,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ViteJsxSources`. In the module runner, the fetch of `vite-fetch.ts` calls
   `resolveViteLibrary` and then `resolveViteJsxSource`, which gives the JSX
   shim of such an import. The `transform` hook of `moklyVitePlugin` runs
-  `transformSource` and `followJsx`, and its `load` hook serves the JSX shims.
+  `transformSource` and `placeJsx`, and its `load` hook serves the JSX shims.
   [`vite-resolve-dispatch.ts`](./vite-resolve-dispatch.ts) runs that lookup
   with the active hook's `this.resolve` and its request options, or with
   Vite's own skip history when no hook is active. It also serves the virtual modules and
@@ -1815,22 +1815,28 @@ and its location in development JSX.
   gives the authored form of a call site. A call site of a registered module
   that has no authored position gives none.
 - [`src/sidecar/vite-moved-jsx.ts`](./vite-moved-jsx.ts) finds the authored
-  positions again when a Vite plugin moves the JSX after the source transform.
-  `reportJsxMoves` wraps the `transform` hook of each plugin of an environment,
-  and `followJsx` starts a module at the source transform. Each later change
-  keeps its code and its own source map. Vite's combined map cannot serve here,
-  because Vite skips a plugin that returns no map, and the later entries then
-  lead to wrong lines. When a plugin compiles JSX that moved, the wrapper
-  registers the new positions in front of the first statement, where they win
-  over those of the source transform. A wrapped hook stays on its own object,
-  and a hook that returns its result at once still does. A read-only hook stays
-  as it is, and its change then counts as one without a map.
+  positions again when a Vite plugin moves the JSX before or after the source
+  transform. The `mokly-jsx` plugin calls it. `reportJsxMoves` wraps the
+  `transform` hook of each plugin of an environment. `followJsx` starts a module
+  in a hook with `order: "pre"` that runs before those of the project, so it gets
+  the authored code. Each change keeps its code and its own source map. The
+  source transform gives its tags with `placeJsx` in place of a map. Vite's
+  combined map cannot serve here, because Vite skips a plugin that returns no
+  map, and the later entries then lead to wrong lines. When a plugin compiles
+  JSX that moved, the wrapper registers the new positions in front of the first
+  statement, where they win over those of the source transform. A wrapped hook
+  stays on its own object, and a hook that returns its result at once still does.
+  A read-only hook stays as it is, and its change then counts as one without a
+  map.
 - [`src/sidecar/compiled-jsx.ts`](./compiled-jsx.ts) holds `compiledTags`,
   which finds the JSX tag of each development call that a plugin compiled. The
   compiler of Vite, `vite:oxc`, names positions in its input. Another plugin can
   move the JSX and compile it in one hook, as `@vitejs/plugin-react` does with
   its `compiler` option, so there only the source map leads a call to its tag.
-  `siteRegistration` gives the statement for the new positions.
+  `siteEdits` gives the statement for the new positions. It also gives each call
+  that names the file the full Vite id of its module. A compiler can omit the
+  query from that name, and the variants of one file can have different
+  positions.
 - [`src/sidecar/moved-positions.ts`](./moved-positions.ts) holds `originalTags`,
   which leads the JSX tags of a module through one change of its code. A tag
   takes the position of its own map entry. Without an own entry, it must be part
@@ -1841,7 +1847,7 @@ and its location in development JSX.
   only when the changed lines hold no tag.
 - [`src/sidecar/change-maps.ts`](./change-maps.ts) reads the source map of one
   change with `entryReader`, which skips each source that is not the input of
-  the change. `insertedMap` moves the entries of a map behind inserted text.
+  the change. `editedMap` moves the entries of a map behind edits of the code.
   [`src/sidecar/text-lines.ts`](./text-lines.ts) holds `TextLines`, which
   changes offsets into lines and columns.
 - [`src/sidecar/story-class-renders.ts`](./story-class-renders.ts) holds
