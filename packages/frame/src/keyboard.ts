@@ -1,4 +1,4 @@
-import { closestToTarget, elementMethods } from "./dom_methods.js";
+import { closestToTarget, elementMethods, propertyOf } from "./dom_methods.js";
 import type { CanvasKeyEvent } from "./frame_adapter.js";
 import type { WireVersion } from "./probe/schema.js";
 
@@ -173,12 +173,11 @@ export function inTextField(event: KeyEventPath): boolean {
   const field:
     | (EventTarget & {
         localName?: string;
-        isContentEditable?: boolean;
         type?: string;
       })
     | null = event.composedPath()[0] ?? event.target;
   if (!field) return false;
-  if (field.isContentEditable) return true;
+  if (propertyOf(field as HTMLElement, "isContentEditable")) return true;
   if (field.localName === "input")
     return !NON_TEXT_INPUTS.has(field.type ?? "text");
   return field.localName === "textarea" || field.localName === "select";
@@ -210,8 +209,8 @@ export function ownsActivationKey(event: KeyEventPath): boolean {
   if (path.length > 0)
     return (path as Node[]).some(
       (node) =>
-        node.nodeType === 1 &&
-        elementMethods(node.ownerDocument!).matches.call(
+        propertyOf(node, "nodeType") === 1 &&
+        elementMethods(propertyOf(node, "ownerDocument")!).matches.call(
           node,
           ACTIVATION_CONTROLS,
         ),
