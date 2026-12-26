@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { act, fireEvent, within } from "@testing-library/react";
 import { createPortal } from "react-dom";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import type { ViewerPanelTab, ViewerSelection } from "../src/host/types.js";
 
 import { flush } from "./data_fakes.js";
@@ -112,7 +113,7 @@ test("while the host tab is current, a click on a frame selects the instance, an
   // Inspect's body is hidden while the host tab shows, so the queries reach
   // into hidden content.
   const action = { name: "Action", hidden: true };
-  assert.equal(within(selection).queryByRole("link", action), null);
+  assertSameElement(within(selection).queryByRole("link", action), null);
   await viewer.clickInstance();
   assert.equal(
     within(selection).getByRole("link", action).getAttribute("href"),

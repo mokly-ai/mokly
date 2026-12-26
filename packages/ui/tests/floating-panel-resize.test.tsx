@@ -11,6 +11,8 @@ import {
   type FloatingPanelSheet,
 } from "../src/floating-panel/floating-panel.js";
 
+import { assertSameElement } from "./dom-assertions.js";
+
 const SHEET: FloatingPanelSheet = {
   expanded: false,
   onClose() {},
@@ -107,10 +109,10 @@ test("the right panel's separator names its range, and a move to the left widens
 
 test("a static right panel, or one whose bounds leave no range, draws the picture of its grip, and a panel without resize draws none", () => {
   const { container, rerender } = render(rightPanel([], false));
-  assert.equal(screen.queryByRole("separator"), null);
+  assertSameElement(screen.queryByRole("separator"), null);
   // A shell too narrow for the panel's range: the minimum is the maximum.
   rerender(rightPanel([], true, 240, 240));
-  assert.equal(screen.queryByRole("separator"), null);
+  assertSameElement(screen.queryByRole("separator"), null);
   assert.equal(
     container
       .querySelector("[data-mokly-panel-resize]")
@@ -118,7 +120,7 @@ test("a static right panel, or one whose bounds leave no range, draws the pictur
     "true",
   );
   rerender(<FloatingPanel noun="panel" sheet={SHEET} side="right" />);
-  assert.equal(container.querySelector("[data-mokly-panel-resize]"), null);
+  assertSameElement(container.querySelector("[data-mokly-panel-resize]"), null);
   assert.equal(
     container
       .querySelector("[data-floating-panel]")

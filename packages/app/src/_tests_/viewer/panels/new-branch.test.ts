@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import { heldUploads } from "../../data/upload-double";
 import { reduceMotion } from "../agent/own-session";
 
@@ -178,7 +179,7 @@ test("a start refused as paused keeps the message, shows the line and reads the 
     ).value,
     "Give the cards one height",
   );
-  assert.deepEqual(screen.queryAllByRole("alert"), []);
+  assert.equal(screen.queryAllByRole("alert").length, 0);
   await waitFor(() => assert.equal(starts.reads, 2));
 });
 
@@ -203,7 +204,7 @@ test("a search text that the start branches route refuses matches no branch, and
     );
   search("release\t2");
   await waitFor(() => assert.equal(list.textContent, "No branches match"));
-  assert.equal(screen.queryByRole("alert"), null);
+  assertSameElement(screen.queryByRole("alert"), null);
   search("release");
   await screen.findByText("The branches couldn’t load");
   assert.equal(list.textContent, "Try again");
@@ -224,7 +225,7 @@ test("a press on the branch control that closes the Start from list clears its s
   fireEvent.click(control);
   fireEvent.change(await search(), { target: { value: "cards" } });
   fireEvent.click(control);
-  assert.equal(screen.queryByRole("listbox"), null);
+  assertSameElement(screen.queryByRole("listbox"), null);
   fireEvent.click(control);
   assert.equal((await search()).value, "");
 });

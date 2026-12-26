@@ -249,7 +249,7 @@ test("frame failures end picking once and reject one handle with one safe error"
     ),
   );
   expect(result).toEqual([{ reason: "error" }]);
-  const failures = await awaitViewerWork(page, () =>
+  const failed = await awaitViewerWork(page, () =>
     window.holdViewerWork(
       (async () => {
         const host = window.viewerHarness.get("one");
@@ -266,21 +266,27 @@ test("frame failures end picking once and reject one handle with one safe error"
         };
         host.render();
         await attempt;
-        try {
-          await host.ref.current.startPick();
-        } catch {
-          /* The assertion below checks the one reported failure. */
-        }
-        return host.events
-          .filter((event) => event.name === "error")
-          .map((event) => event.value);
+        const outcome = await host.ref.current.startPick().then(
+          () => "fulfilled",
+          (error: unknown) => `rejected with ${error}`,
+        );
+        return {
+          errors: host.events
+            .filter((event) => event.name === "error")
+            .map((event) => event.value),
+          outcome,
+        };
       })(),
     ),
   );
-  expect(failures).toEqual([
-    {
-      code: "frame",
-      message: "This instance is unavailable in the current view.",
-    },
-  ]);
+  expect(failed).toEqual({
+    errors: [
+      {
+        code: "frame",
+        message: "This instance is unavailable in the current view.",
+      },
+    ],
+    outcome:
+      "rejected with Error: This instance is unavailable in the current view.",
+  });
 });

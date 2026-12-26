@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import type { ViewerHostTab, ViewerPanelTab } from "../src/host/types.js";
 
 import {
@@ -186,7 +187,7 @@ test("while the second host tab is current, a click on a frame selects the insta
   );
   assert.ok(selection);
   const action = { name: "Action", hidden: true };
-  assert.equal(within(selection).queryByRole("link", action), null);
+  assertSameElement(within(selection).queryByRole("link", action), null);
   await viewer.clickInstance();
   assert.equal(
     within(selection).getByRole("link", action).getAttribute("href"),

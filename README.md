@@ -64,8 +64,7 @@ count, and hosts the viewer for the branches and pull requests of each project.
 - **Inspect reusable components.** Declare a prop schema, saved variants, and
   slots, inspect each instance's props, and see where each component is used.
 - **Keep delivery simple.** `build` writes a static site that any host serves
-  without a Mokly server, a source checkout, or a Git installation. Nothing is
-  written into your repository.
+  without a Mokly server, a source checkout, or a Git installation.
 - **Stay app-independent.** A Rust core renders HTML; JavaScript runs only in
   a sidecar that bundles your components with your module resolution and your
   React.
@@ -171,10 +170,10 @@ follow the command, for example `mokly build --config tools/mokly.config.json`.
 
 The CLI uses stable plain output in CI and a richer interactive display in a
 terminal. Warnings print on standard error without changing the exit status;
-`--strict` turns them into a failed command. No command writes into the
-repository: `build` writes its output directory and the
-`.mokly-export-reservations/` directory, which Git must ignore, and the
-caches live in the operating system's cache directory. `publish` requires
+`--strict` turns them into a failed command. [No Writes](./docs/protocol/mokly-runtime.md#no-writes)
+lists the files that commands write into the repository. Git must ignore the
+output directory of `build` and its `.mokly-export-reservations/` directory.
+The caches live in the operating system's cache directory. `publish` requires
 a clean Git checkout.
 
 Detailed command references:
