@@ -1049,6 +1049,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   worker instead. A new loader must use this record. Its `selections` let the live
   reuse checks see a link that reaches another file with equal bytes, and a file
   or a link that takes the place of a folder or of an absent candidate.
+  `loopedLink` in [`looped-links.ts`](./looped-links.ts) tells a link that leads back
+  to itself, which counts as an absent file, from a chain that is only too long for
+  the operating system, whose error stays. The mapped lookup of a config import
+  stops at a looped setting and misses candidates. The record is then not
+  `reusable`, and `ViteContext.open` asks for a fresh worker for each later request.
   [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) derives the state of a
   setup from that record: the setup digest, the metadata inputs, and the stamp
   that decides the reuse. After the load, `recordedSetup` compares the record
@@ -1260,6 +1265,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   entry imports that file. The worker cannot see which module uses text that a plugin
   keeps in its own memory. `ViteContext.open` therefore gives the files of the last
   bundle to the next one, without the other files that a plugin reported itself.
+  A plugin can also keep such text for a later stylesheet. So `stylesheetFiles` gives
+  the files that the hooks of every stylesheet so far transformed.
+  `recordNestedInputs` in [`vite-nested-inputs.ts`](./vite-nested-inputs.ts) reports
+  each of them that did not change during the request. `reported` keeps their states,
+  `settleNestedInputs` takes them again in every setup after a stylesheet request, and
+  `nestedInputsChanged` compares them before the next one. So a stylesheet plugin
+  that writes the file in each request starts no fresh worker and no rebuild loop.
 - [`vite-inputs.ts`](./vite-inputs.ts) records consumed bytes, rejects inconsistent
   reads, and verifies the files again after compilation. [`vite-metadata.ts`](./vite-metadata.ts)
   builds digests for setup files, plugin inputs, React manifests, the preview
@@ -1283,6 +1295,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   It checks each of the `LayoutFacts` of the last bundle and of the last request
   for each stylesheet, links included. A changed one invalidates all modules. A
   changed one of the setup needs a fresh worker.
+  [`vite-compiler-options.ts`](./vite-compiler-options.ts) holds
+  `ViteCompilerOptions`, the compiler settings of each layout file that a request of
+  the setup read. Vite keeps the options that a `tsconfig.json` extends, so
+  `ViteContext.open` asks for a fresh worker when an edit changes them. It ignores
+  the format of the file, the order of its options, `outDir`, and `rootDir`. `ViteContexts.settleOptions`
+  takes the settings at the end of each request, so a write by a plugin starts no
+  fresh worker.
   [`vite-lookup-listings.ts`](./vite-lookup-listings.ts) holds
   `settleDirectories`, which reads the directories one time at the end of a
   stylesheet request, or of a bundle after its last graph. A lookup directory
@@ -1536,7 +1555,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that its list of public files lacks. So when the file exists in a kept setup,
   the hook sets `ViteCssTransform.stalePublicFiles`, and `ViteCompiler` sends
   `fresh-worker-required`, also when the transform fails. `ViteContext` sends
-  it when a public file that a request of the setup read is gone.
+  it when `removedPublicFile` finds that a public file that a request of the setup
+  read is gone.
   [`vite-public-imports.ts`](./vite-public-imports.ts) reports the public files
   that the lightningcss transformer reads, because Vite reports them only with
   PostCSS. It observes `fs.readFileSync` while the native transform runs.

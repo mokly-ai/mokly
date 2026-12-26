@@ -153,7 +153,8 @@ pub fn bundle(
                         )),
                 });
             }
-            let rewritten = prepared.asset(path, &reference.value)?;
+            // The adapter writes each path from the name that it gives the stylesheet.
+            let rewritten = prepared.asset(path, &reference.value, paths::resolve)?;
             edits.push((
                 reference.start,
                 reference.end,

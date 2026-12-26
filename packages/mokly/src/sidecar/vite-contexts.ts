@@ -135,7 +135,21 @@ export class ViteContexts {
         if (Object.hasOwn(snapshot.metadata, file))
           snapshot.metadata[file] = inputs[file]!;
     }
+    this.settleOptions(graphs.map(({ open }) => open));
     return { directories: entries, changedLayouts };
+  }
+
+  /** Keep the compiler options at the end of a request that compiled `graphs`. */
+  settleOptions(graphs: readonly OpenViteGraph[]): void {
+    for (const { setup, input } of graphs)
+      setup.compilerOptions.add(input.paths.lookups.layouts.values());
+    for (const context of this.contexts.values()) context.settleOptions();
+  }
+
+  /** Keep the nested inputs at the end of a stylesheet request, for every setup. */
+  async settleNestedInputs(): Promise<void> {
+    for (const context of this.contexts.values())
+      await context.settleNestedInputs();
   }
 
   /** Whether a lookup found a public file that a kept setup does not list. */

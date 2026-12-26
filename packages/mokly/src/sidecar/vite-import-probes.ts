@@ -113,7 +113,9 @@ export class ConfigImportProbes {
     for (const settings of [this.configs.scope(directory)].flat())
       for (const base of mappedCandidates(settings, specifier))
         if (this.target(base)) break;
-    if (!this.configs.readable)
+    if (!this.configs.readable && this.record.loopedSettings)
+      this.record.reusable = false;
+    else if (!this.configs.readable)
       this.record.notes.add(
         `Mokly cannot read the whole "extends" chain of the TypeScript configuration that a Vite setup uses for the import of "${specifier}", so it can miss a new file that takes over this import. Restart Mokly after such an edit.`,
       );

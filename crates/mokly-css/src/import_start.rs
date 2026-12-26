@@ -1,5 +1,5 @@
-//! Find the place that an import names beside its stylesheet. As in esbuild, the import starts
-//! from the real path of the stylesheet.
+//! Find where a reference of a stylesheet starts. As in esbuild, it starts from the real path of
+//! the stylesheet.
 
 use std::path::Path;
 
@@ -9,32 +9,51 @@ use crate::file_lookup::{FileLookup, Names};
 use crate::{lookup_roots, paths};
 
 /// A path beside a stylesheet, and what it can name.
-pub(crate) type Place = (String, Names);
+type Place = (String, Names);
 
-/// The place that an import names beside its stylesheet, from both paths of the stylesheet.
-pub(crate) struct Places {
-    /// The place from the real path.
-    pub(crate) real: Option<Place>,
-    /// The place from the written path, when it is another path.
-    pub(crate) written: Option<Place>,
-    /// Whether both paths lead to one place.
-    pub(crate) same: bool,
+/// Where the lookup of an import starts.
+pub(crate) struct Start {
+    /// The logical name of the file whose folders hold the packages.
+    pub(crate) file: String,
+    /// The places beside the stylesheet, in the lookup order.
+    pub(crate) places: Vec<Place>,
 }
 
-impl Places {
+/// The starts of an import from both paths of its stylesheet.
+pub(crate) struct Starts {
+    pub(crate) real: Start,
+    /// The start from the written path, when it can give another name.
+    pub(crate) written: Option<Start>,
+}
+
+impl Starts {
     pub(crate) fn of(files: &FileLookup<'_>, importer: &str, specifier: &str) -> Self {
-        let real = beside_real(files, importer, specifier);
-        let written = beside(importer, specifier).filter(|path| real.as_ref() != Some(path));
-        let same = match (&written, &real) {
-            (Some(written), Some(real)) => same_place(files, written, real),
-            _ => false,
-        };
         let names = names(specifier);
-        let place = |path| (path, names);
+        let start = |file, places: [Option<String>; 2]| Start {
+            file,
+            places: places
+                .into_iter()
+                .flatten()
+                .map(|path| (path, names))
+                .collect(),
+        };
+        let file = real_name(files, importer);
+        let real = beside_real(files, &file, specifier, beside);
+        let written = beside(importer, specifier).filter(|path| real.as_ref() != Some(path));
+        if written.is_none() && file == importer {
+            return Self {
+                real: start(file, [real, None]),
+                written: None,
+            };
+        }
+        // One place can have a link on its real path that Mokly does not follow.
+        let same = match (&written, &real) {
+            (Some(written), Some(real)) if same_place(files, written, real) => Some(written),
+            _ => None,
+        };
         Self {
-            real: real.map(place),
-            written: written.map(place),
-            same,
+            real: start(file, [same.cloned(), real.clone()]),
+            written: Some(start(importer.into(), [written.or(real), None])),
         }
     }
 }
@@ -61,20 +80,30 @@ fn beside(file: &str, specifier: &str) -> Option<String> {
     paths::inside(folder, specifier)
 }
 
-/// The logical name of the path that an import names beside the real file of a stylesheet. Mokly
-/// reads no stylesheet through a link outside `node_modules`, so another path is the real one.
-fn beside_real(files: &FileLookup<'_>, importer: &str, specifier: &str) -> Option<String> {
-    let file = if importer.split('/').any(|part| part == "node_modules") {
+/// The logical name of the real file of a stylesheet. Mokly reads no stylesheet through a link
+/// outside `node_modules`, so another path is the real one.
+pub(crate) fn real_name(files: &FileLookup<'_>, importer: &str) -> String {
+    if importer.split('/').any(|part| part == "node_modules") {
         files.physical(importer)
     } else {
         importer.into()
-    };
-    let Some(repository) = lookup_roots::repository_path(&file, files.settings) else {
+    }
+}
+
+/// The logical name of the path that a reference names beside a real file. `join` reads the
+/// reference from the path of the file.
+pub(crate) fn beside_real(
+    files: &FileLookup<'_>,
+    file: &str,
+    reference: &str,
+    join: fn(&str, &str) -> Option<String>,
+) -> Option<String> {
+    let Some(repository) = lookup_roots::repository_path(file, files.settings) else {
         // A root outside the repository has only its logical name, and nothing above it.
         let root = |path: &str| lookup_roots::root(path, files.settings).cloned();
-        return beside(&file, specifier).filter(|path| root(path) == root(&file));
+        return join(file, reference).filter(|path| root(path) == root(file));
     };
-    let path = beside(&repository, specifier)?;
+    let path = join(&repository, reference)?;
     Some(lookup_roots::logical_name(&path, files.settings))
 }
 

@@ -2,11 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { fileDigest, missingFile } from "./file-digests.js";
+import { loopedLink } from "./looped-links.js";
 
 export interface SetupInput {
   name: string;
   file: string | undefined;
   digest: string | null;
+  /** The file is a link that leads back to itself. */
+  looped?: true;
 }
 
 export function setupChanged(name: string): never {
@@ -36,4 +39,14 @@ export async function setupCandidate(
     if (!missingFile(error)) throw error;
   }
   return { name, file, digest: await fileDigest(file) };
+}
+
+/** A manifest or a compiler setting, which each tool skips when it links to itself. */
+export async function setupSetting(
+  name: string,
+  file: string,
+): Promise<SetupInput> {
+  return loopedLink(file)
+    ? { name, file, digest: null, looped: true }
+    : setupCandidate(name, file);
 }
