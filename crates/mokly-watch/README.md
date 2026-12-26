@@ -40,9 +40,7 @@ A link can replace a directory in the same time, and the registration follows
 the link. So the observer checks the real path of each directory that it
 registered. It keeps a directory only when its path leads through no link, or
 when it is a root or lies below one and each link is above that root. A batch
-of its own removes each other watch. FSEvents keeps one watch for each real
-path. So on macOS, the handle ends no watch that another path still needs. It
-adds that path again, and the watch then reports it.
+of its own removes each other watch.
 It replaces the native observer only when effective roots change.
 `covers` reports whether its registrations already hold every directory that
 the roots of a plan need. Serve uses it to decide whether a candidate with
@@ -55,8 +53,8 @@ directories of modules. An input outside the repository needs the dependency
 folder that admits it, outside the cache locations.
 
 `dyn WatchFactory` and `dyn DirectoryWatch` own native handle creation and
-batched updates. Existing paths remain attached. Linux and Windows renew
-replaced directories: one batch removes the watch and then adds it again.
+batched updates. Existing paths remain attached. The observer renews replaced
+directories: one batch removes the watch and then adds it again.
 `NotifyFactory` is the platform `notify` adapter. Its handles send each
 batch to `update_paths` in one call. When an operation fails, `notify`
 returns that operation and the operations that it did not try. The handle
@@ -73,6 +71,15 @@ failed operation, the handle cannot tell which operations of that call
 succeeded. It then tries none of them again and keeps its attachment state
 from before that call. It returns the first error, and a later update can try
 those operations again.
+
+FSEvents reports a whole tree for each path that it watches, keeps one watch for
+each real path, and fails when a process watches some hundred paths. So on
+macOS, `NotifyFactory` registers the real path of each directory. Only a
+directory with no attached directory above it gets a recursive watch, which
+covers the attached ones below it. The handle reports each event under every
+attached path of its directory. It drops the events of the other directories,
+such as pruned ones, but no rescan notice. The results are then the same as with
+one watch for each directory.
 
 Unspecified directory writes are discarded before classification. Unknown
 platform create and remove kinds use node lookup. An event with the rescan

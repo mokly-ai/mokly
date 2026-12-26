@@ -1,7 +1,6 @@
 //! One watch for each real directory, shared by every path that leads to it.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::ops::Bound;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -33,15 +32,6 @@ impl SharedPaths {
         }
         names
     }
-
-    /// Whether a directory is attached at `changed` or below it.
-    fn below(&self, changed: &Path) -> bool {
-        let paths = self.0.lock().unwrap_or_else(|error| error.into_inner());
-        paths
-            .range::<Path, _>((Bound::Included(changed), Bound::Unbounded))
-            .next()
-            .is_some_and(|(path, _)| path.starts_with(changed))
-    }
 }
 
 /// Reports each event of an attached directory under every path that leads to it. The watch of
@@ -54,20 +44,16 @@ pub(crate) struct SharedEvents {
 impl NativeEvents for SharedEvents {
     fn send(&self, event: notify::Result<notify::Event>) {
         let mut event = match event {
-            Ok(event) if !event.paths.is_empty() => event,
+            Ok(event) if !event.need_rescan() && !event.paths.is_empty() => event,
             other => return self.events.send(other),
         };
-        if event.need_rescan() {
-            event.paths.retain(|path| self.paths.below(path));
-        } else {
-            let names: BTreeSet<_> = event
-                .paths
-                .iter()
-                .flat_map(|path| self.paths.names(path))
-                .collect();
+        let names: BTreeSet<_> = event
+            .paths
+            .iter()
+            .flat_map(|path| self.paths.names(path))
+            .collect();
+        if !names.is_empty() {
             event.paths = names.into_iter().collect();
-        }
-        if !event.paths.is_empty() {
             self.events.send(Ok(event));
         }
     }
@@ -105,7 +91,7 @@ impl DirectoryWatch for SharedWatch {
         };
         for (path, real) in &self.targets {
             if gone.contains(real) && watched.contains(real) {
-                targets.insert(path.clone(), real.clone());
+                targets.entry(path.clone()).or_insert_with(|| real.clone());
             }
         }
         targets.retain(|_, real| {

@@ -73,8 +73,7 @@ fn an_event_has_every_attached_name_and_none_outside_an_attached_directory() {
         (&created, "/repo/real", &["/repo/link", "/repo/real"]),
         (&created, "/repo/src/dist", &["/repo/src/dist"]),
         (&created, "/repo/src/dist/a", &[]),
-        (&rescan, "/repo/src/dist", &[]),
-        (&rescan, "/repo/src", &["/repo/src"]),
+        (&rescan, "/repo/src/dist", &["/repo/src/dist"]),
         (&rescan, "/", &["/"]),
     ] {
         events.send(Ok(event.clone().add_path(path.into())));
