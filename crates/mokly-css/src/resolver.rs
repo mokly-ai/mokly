@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
-use crate::delivery_record::physical_path;
 use crate::error::{CssError, Result};
 use crate::file_lookup::{FileLookup, Names, Selected, join};
 use crate::own_package::OwnPackage;
@@ -66,7 +65,7 @@ struct Candidate {
 
 impl SourceResolver {
     fn select(&self, importer: &str, specifier: &str) -> Result<Import> {
-        let (request, aliased) = self.alias(specifier);
+        let (request, aliased) = self.settings.alias(specifier);
         let found = self.lookup(importer, specifier, &request, aliased);
         // esbuild drops an end slash that is the whole rest of an aliased import.
         let target = specifier
@@ -91,17 +90,29 @@ impl SourceResolver {
         if aliased {
             return search(None);
         }
-        let places = Places::of(&self.files(None), importer, request);
+        let files = self.files(None);
+        let places = Places::of(&files, importer, request);
+        let Some(written) = places.written else {
+            return search(places.real);
+        };
+        let written = search(Some(written));
         if places.same {
-            return search(places.written).or_else(|_| search(places.real));
+            return written.or_else(|_| search(places.real));
         }
-        let found = search(places.real)?;
-        let physical =
-            |import: &Import| physical_path(self.tree.as_ref(), &self.repo_root, &import.file.path);
-        let named = places.written.and_then(|place| search(Some(place)).ok());
-        Ok(named
-            .filter(|named| physical(named) == physical(&found))
-            .unwrap_or(found))
+        let physical = |import: &Import| files.physical(&import.file.path);
+        let readable = |import: &Import| import.package || files.confined(&import.file.path);
+        let named = written.ok().filter(readable);
+        let same = |found: &Import| {
+            let named = named.as_ref();
+            named.is_some_and(|named| physical(named) == physical(found))
+        };
+        let mut found = search(places.real)?;
+        // A link outside `node_modules` gives no file, so the packages follow.
+        if !same(&found) && !readable(&found) {
+            found = search(None)?;
+        }
+        let keeps_name = same(&found);
+        Ok(named.filter(|_| keeps_name).unwrap_or(found))
     }
 
     /// Look at the `place` beside the stylesheet, and then in the packages.
@@ -270,23 +281,6 @@ impl SourceResolver {
         Path::new(path).starts_with(lookup_root) || self.folder(lookup_root).is_some()
     }
 
-    fn alias(&self, specifier: &str) -> (String, bool) {
-        if let Some((name, replacement)) = self
-            .settings
-            .aliases
-            .iter()
-            .filter(|(name, _)| {
-                specifier == *name
-                    || specifier
-                        .strip_prefix(name.as_str())
-                        .is_some_and(|rest| rest.starts_with('/'))
-            })
-            .max_by_key(|(name, _)| name.len())
-        {
-            return (replacement.clone() + &specifier[name.len()..], true);
-        }
-        (specifier.into(), false)
-    }
     fn workspace(&self, package: &str) -> Option<PathBuf> {
         let node = self.folder(package)?;
         workspace_sources::repository_path(&self.repo_root, &node.identity).then_some(node.identity)
