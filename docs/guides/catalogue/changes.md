@@ -177,10 +177,10 @@ Current.
 
 In Serve, you get comparison snapshots on demand when you choose a mode
 other than Current. Each compared row gets snapshots of its own views and
-resources. When you change the shown frames, the compared frame or the mode,
-Mokly renews each row's snapshots as needed before using them. Mokly reloads
-an expired comparison for you. In a static build, each compared row uses the
-before snapshots that the build includes and the build's current pages.
+resources. When you change the shown frames or the mode, Mokly renews each row's
+snapshots as needed before using them. Mokly reloads an expired comparison for
+you. In a static build, each compared row uses the before snapshots that the
+build includes and the build's current pages.
 
 If a row's comparison fails, its frames show the error while the other rows
 still compare. Choose Try again on that row to load its comparison again.
@@ -193,14 +193,14 @@ Its divider stays at the same position in every compared frame. Drag any
 grip to move every divider. You can also focus a grip and use the arrow keys,
 Home and End.
 
-In Side by side, the Changes section has a chip for each shown frame of a
-compared row. Choose a chip to see that frame's two versions next to each
-other, tagged Before and Current. Pages and scrolling panels move
-together by default. Each version keeps the size of its frame, so full-height
-sections, fixed bars, and sticky headers look just as they do in Current; a
-component's frame takes the larger width and height of its two versions. The
-wheel over a compared frame pans the canvas until you click in either
-version. Both versions then scroll, and the page of every other frame dims. The wheel, touch, scroll keys, and anchors
+Side by side shows each compared frame's two versions next to each other, tagged
+Before and Current. To see fewer and larger frames, hide a viewport or a scheme
+in Frames. Pages and scrolling panels move together by default. Each version
+keeps the size of its frame, so full-height sections, fixed bars, and sticky
+headers look just as they do in Current; a component's frame takes the larger
+width and height of its two versions. The wheel over a compared frame pans the
+canvas until you click in either version. Both versions then scroll, and the
+page of every other frame dims. The wheel, touch, scroll keys, and anchors
 use the panel you are working in before moving the whole page.
 
 Every mode other than Current adds **Scroll together** and Refresh to the

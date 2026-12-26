@@ -10,6 +10,9 @@ interface FileSites {
 export class JsxSites {
   private readonly files = new Map<string, FileSites>();
 
+  /** `fileOf` gives the file of a module id that a call site can name. */
+  constructor(private readonly fileOf?: (name: string) => string | undefined) {}
+
   /**
    * Register the call sites that name the file `name`, and their authored
    * file. A module can register twice: first the sites that a later plugin
@@ -23,10 +26,18 @@ export class JsxSites {
     this.files.set(name, { fileName, places });
   }
 
-  /** The authored form of a compiled call site. An unknown site of a registered file has none. */
+  /**
+   * The authored form of a compiled call site. An unknown site has none when its
+   * file is registered or when Mokly gave it the id of its module.
+   */
   source(site: JsxSource | undefined): JsxSource | undefined {
-    const file = site && this.files.get(site.fileName);
-    if (!file) return site;
+    if (!site) return;
+    const file = this.files.get(site.moklyModule ?? site.fileName);
+    if (!file) {
+      if (site.moklyModule !== undefined) return;
+      const fileName = this.fileOf?.(site.fileName) ?? site.fileName;
+      return fileName === site.fileName ? site : { ...site, fileName };
+    }
     const place = file.places.get(`${site.lineNumber}:${site.columnNumber}`);
     return place && { fileName: file.fileName, ...place };
   }

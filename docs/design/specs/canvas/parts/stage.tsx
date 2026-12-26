@@ -148,7 +148,7 @@ interface CanvasStageProps {
    * dims: by default the frame that holds the drawn `selection`, because a
    * selection makes its frame active. A tab that keeps a selection without
    * drawing it, or a press in a frame's page, names the frame. In Side by
-   * side, both versions of the compared frame stay clear. Nothing dims in
+   * side, both versions of the active frame stay clear. Nothing dims in
    * the compact form, where every frame is active.
    */
   active?: string | undefined;
@@ -166,8 +166,8 @@ interface CanvasStageProps {
   view?: DepictedView | undefined;
   /**
    * The compare mode of the Changes section. In Side by side, the stage shows
-   * the picked frame's two versions, and the compact frame picker picks
-   * another frame's pair in place.
+   * each compared frame's two versions as a pair, and the compact form the
+   * picked frame's pair, which its frame picker swaps in place.
    */
   compare?: CompareMode | undefined;
   /**
@@ -180,7 +180,7 @@ interface CanvasStageProps {
 /**
  * A frame's part in the stage's active frame: active, dimmed while another
  * frame is active, or neither while no frame is active. Both versions of a
- * Side by side pair belong to the one compared frame.
+ * Side by side pair belong to one compared frame.
  */
 function activeState(
   frame: CanvasFrameSpec,
@@ -243,7 +243,6 @@ export function CanvasStage({
       </div>
       <div
         className="cv-frames"
-        data-cv-chosen={compare === "side-by-side" ? picked : undefined}
         data-cv-compare={compare}
         data-cv-kind={entry.kind}
       >

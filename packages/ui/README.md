@@ -117,17 +117,17 @@ shows `value` at every render.
 `ChangesSection` draws the Changes section of the right panel's Browse tab,
 with its parts in a fixed order under its heading: the host's `changesStart`
 slot; the `CompareModes`, one row of icons whose tooltips give the names and
-the keys, then the frame chips of Side by side, Scroll together and Refresh;
-and the comparison details. The host puts the details of a screen, a component
-or a page in `ComparisonDetails`, a native disclosure that starts closed and
-counts the changed `files`, such as `1 file`, and it gives a use case's changed
-steps without that fold. An absent part draws nothing, and the host draws the
-section only for an entry that has something to compare or to say. The slot's
-container is the `changesStart` container of `HostSlot`, which carries no
-reset class, because its content stays the host's: the section draws no
+the keys, then Scroll together and Refresh; and the comparison details. The host
+puts the details of a screen, a component or a page in `ComparisonDetails`, a
+native disclosure that starts closed and counts the changed `files`, such as `1
+file`, and it gives a use case's changed steps without that fold. An absent part
+draws nothing, and the host draws the section only for an entry that has
+something to compare or to say. The slot's container is the `changesStart`
+container of `HostSlot`, which carries no reset class, because its content stays
+the host's: the section draws no
 container for an absent slot, hides a container that the host's component
-leaves empty, and gives the container to `slotRef`. The host holds the mode,
-the compared frame and the switch, and binds the mode keys.
+leaves empty, and gives the container to `slotRef`. The host holds the mode and
+the switch, and binds the mode keys.
 
 `ChangeStepper` draws the change stepper on the canvas, a raised group named
 Changes that reads `Change N of M` with Previous change and Next change, which
@@ -1247,10 +1247,9 @@ override the desktop layout rules.
   change and Next change as links, disabled buttons at the ends, or pictures of
   a static depiction
 - [`src/compare-modes/compare-modes.tsx`](./src/compare-modes/compare-modes.tsx)
-  — `CompareModes`, `CompareMode`, `COMPARE_MODES`, and `CompareFrame`: the
-  row of icons of `mode-button.tsx`, each with its key tooltip, the frame chips
-  of `frame-chips.tsx`, Scroll together and Refresh of `compare-sync.tsx`, with
-  the private glyphs of `compare-icons.tsx`
+  — `CompareModes`, `CompareMode`, and `COMPARE_MODES`: the row of icons of
+  `mode-button.tsx`, each with its key tooltip, Scroll together and Refresh of
+  `compare-sync.tsx`, with the private glyphs of `compare-icons.tsx`
 - [`src/text-button/text-button.tsx`](./src/text-button/text-button.tsx) —
   `TextButton`, the text button of the right panel's sections
 - [`src/canvas-stage/canvas-stage.tsx`](./src/canvas-stage/canvas-stage.tsx)

@@ -185,7 +185,7 @@ the compare modes, which apply to every frame of a compared row: Current, Side
 by side, Overlay, Difference and Swipe, with the keys 1 to 5. Current starts
 selected. A row that does not compare keeps its current frames. Overlay,
 Difference and Swipe show both versions in each compared frame; Side by side
-shows one chosen frame's pair. Diffs load on demand on the same canvas while
+shows them next to each other. Diffs load on demand on the same canvas while
 navigation and both tabs stay available. The [comparison
 lifecycle](./mokly-comparison-panes.md#lifecycle) gives the
 loading state and its recovery. Static catalogues without comparison data have

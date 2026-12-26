@@ -213,8 +213,9 @@ test("a pending renewal cannot restore a previously selected saved variant", asy
     await openChanges(page);
     await expectCurrent(/^Current Card · Dark\b/u, "Card content");
     await pending.release();
-    // Choosing the sibling cancelled the renewal before its response.
-    expect(pending.outcomes()).toEqual(["cancelled"]);
+    // The canvas still shows both compared rows of the Card set, so each row
+    // keeps its own renewal.
+    expect(pending.outcomes()).toEqual(["delivered", "delivered"]);
     await expect(page).toHaveURL(new RegExp(`/view/${card}/$`, "u"));
     await expectCurrent(/^Current Card · Dark\b/u, "Card content");
   } finally {

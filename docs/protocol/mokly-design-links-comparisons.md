@@ -27,16 +27,15 @@ Action's Default variant opens `app/viewer/components/compare/current`,
 `app/viewer/components/compare` for Overlay, and
 `app/viewer/components/compare/difference`. The moved Invoice opens
 `app/viewer/outcomes/moved` for Overlay and
-`app/viewer/outcomes/moved/current` for Current. In Side by side, the chip of
-the compared frame opens its own artboard, and the other chips are
-depictions. The Inspect tab of a comparison opens the same entry on Inspect
-where an artboard shows it: Welcome's opens `app/viewer/layers/default`, the
-Default variant's in Current opens `app/viewer/components/usage/inspect`, and
-the Default variant's in Overlay opens `app/viewer/components/compare/props`,
-where Inspect shows the current frames. The Browse tab of that Inspect returns
-to Overlay, because the chosen mode stays. The change stepper stands on the
-canvas of every entry that the Changes filter lists. Its Previous change and
-Next change open the artboard of the neighbouring change in the order of that
+`app/viewer/outcomes/moved/current` for Current. The Inspect tab of a comparison
+opens the same entry on Inspect where an artboard shows it: Welcome's opens
+`app/viewer/layers/default`, the Default variant's in Current opens
+`app/viewer/components/usage/inspect`, and the Default variant's in Overlay
+opens `app/viewer/components/compare/props`, where Inspect shows the current
+frames. The Browse tab of that Inspect returns to Overlay, because the chosen
+mode stays. The change stepper stands on the canvas of every entry that the
+Changes filter lists. Its Previous change and Next change open the artboard of
+the neighbouring change in the order of that
 filter, on the shown tab where that change has an artboard on it, and on
 Browse otherwise. A change without an artboard is a depiction.
 

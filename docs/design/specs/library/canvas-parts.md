@@ -39,8 +39,8 @@ by the zoom, in the frame's own scheme, and an unclipped overlay, such as a
 selection, that its caller places at the frame's scale; a component's frame
 takes its document's measured size, names its saved variant, or the
 component's title for its own example, such as `Action · Light`, and keeps
-its whole label also where the frame is narrower; the frame that holds the
-selection lights its label; in a comparison the frame
+its whole label also where the frame is narrower, except in Side by side; the
+frame that holds the selection lights its label; in a comparison the frame
 holds both versions in the shipped stacked layers, or names its version in a
 tag in Side by side; a use case's step frame leads its label with the step
 number, links its title to the step's screen, and reads its description below
@@ -89,15 +89,13 @@ or a host's tab with the host's icon and label, and Fit while the canvas
 holds a section that is not a fixed document; `changes/change-stepper`, the pill on the
 canvas with the entry's place among the branch's changes, Previous change
 and Next change; `changes/compare-modes`, the compare modes as one row of
-icons whose tooltips give their names and keys, the compared frame's chips in
-Side by side, which name a screen's four frames or a variant set's frames as
-their labels do, and Scroll together and Refresh; `changes/changes-section`,
-the section that holds a host's content, the compare modes and the comparison
-details, whose fold `changes/comparison_fold.tsx` renders from the package;
-`inspector/frames-filter`, the viewport and scheme toggles with the
-Highlight components switch, which a use case draws as two pairs of radio
-buttons, one viewport and one scheme; and `inspector/box-model`, the
-selected instance's padding on each side around its content size inside the
+icons whose tooltips give their names and keys, and Scroll together and Refresh;
+`changes/changes-section`, the section that holds a host's content, the compare
+modes and the comparison details, whose fold `changes/comparison_fold.tsx`
+renders from the package; `inspector/frames-filter`, the viewport and scheme
+toggles with the Highlight components switch, which a use case draws as two
+pairs of radio buttons, one viewport and one scheme; and `inspector/box-model`,
+the selected instance's padding on each side around its content size inside the
 border and the padding; and `inspector/layers-tree`, the shipped `@mokly/ui`
 Layers tree of the frames that the canvas shows, drawn as a static depiction:
 its head with the label `Layers`, the count of the frames, and one line at
@@ -202,9 +200,9 @@ outcome line of each compared frame, such as
 `../canvas/parts/frame_outcomes.ts` words from the frames of the stage. The
 compare modes apply to the frames: Overlay and Difference stack both versions
 in each frame in the shipped layers, Swipe splits each frame at one divider,
-and Side by side shows the compared frame's two versions next to each other,
-while the stage holds every frame's pair, so the compact frame picker picks
-another pair in place. A comparison cannot be highlighted.
+and Side by side shows each compared frame's two versions next to each other,
+which the compact frame picker narrows to one pair. A comparison cannot be
+highlighted.
 
 The change stepper stands on the canvas, left of the zoom pill, on every entry
 that the Changes filter lists, in every tab, also while the entry loads. On a

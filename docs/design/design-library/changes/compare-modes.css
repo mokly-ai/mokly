@@ -1,4 +1,3 @@
 /* The compare modes of the Changes section: the @mokly/ui stylesheet of the
-   row of icons, the compared frame's chips, and Scroll together with
-   Refresh. */
+   row of icons, and Scroll together with Refresh. */
 @import "../../../../packages/ui/src/compare-modes/compare-modes.css";

@@ -133,16 +133,10 @@ components. Their key list is the one of the
    the zoom pill, or above the dock on a phone. The first change's Previous
    change and the last change's Next change are disabled.
 10. **Compare modes:** mode `current/side-by-side/overlay/difference/swipe`,
-    the Scroll together state, a destination for each mode, and, in Side by
-    side, the compared frame, its destination, and an optional list of the
-    frames that its chips name. A frame record has an id, a label and a kind
-    `desktop/mobile/component`. Without a list, the chips name a screen's four
-    frames by viewport and scheme. A variant set gives its own frames, named
-    as their labels name them, such as `Action · Light` and `Default · Light`.
-    Controls: mode and Scroll together. The modes are one row of icons, each
-    with its name and its key in its tooltip. The compared frame's chip links
-    to its destination, and every other chip is a picture of itself. A mode
-    other than Current adds the Scroll together switch and Refresh.
+    the Scroll together state, and a destination for each mode. Controls: mode
+    and Scroll together. The modes are one row of icons, each
+    with its name and its key in its tooltip. A mode other than Current adds the
+    Scroll together switch and Refresh.
 11. **Changes section:** no props. Slots: `host`, a host's own content, such
     as a check's result, `modes`, the compare modes, and `details`, the
     comparison details in their fold or a use case's changed steps. It draws

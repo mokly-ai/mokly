@@ -33,7 +33,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => fixture?.close());
 
-test("markers of a row that does not compare stay in Overlay, Difference and Swipe", async ({
+test("markers of a row that does not compare stay in every compare mode", async ({
   page,
 }) => {
   // The build has no earlier version, so the test gives the one before.
@@ -87,7 +87,12 @@ test("markers of a row that does not compare stay in Overlay, Difference and Swi
   await expectMarkerState(page, "kept", "visible");
 
   const kept = `${canvasFrame("desktop")}[data-workspace-variant="${KEPT}"]`;
-  for (const mode of ["Overlay", "Difference", "Swipe"] as const) {
+  for (const mode of [
+    "Overlay",
+    "Difference",
+    "Swipe",
+    "Side by side",
+  ] as const) {
     await showMode(page, mode, 4);
     await awaitPaneDocuments(page);
     await expectMarkerUnavailable(page, "compared", "comparison");
@@ -96,9 +101,6 @@ test("markers of a row that does not compare stay in Overlay, Difference and Swi
     await expectMarkerAligned(page, "kept", kept, "Inside");
   }
 
-  // Side by side hides every current frame.
-  await chooseMode(page, "Side by side");
-  await expectMarkerUnavailable(page, "kept", "comparison");
   await chooseMode(page, "Current");
   await expectMarkerState(page, "compared", "visible");
   await expectMarkerState(page, "kept", "visible");

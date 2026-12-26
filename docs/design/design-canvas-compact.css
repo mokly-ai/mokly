@@ -363,7 +363,6 @@
      leaves out the viewport's glyph and the entry's slug. */
   .cv-frames[data-cv-compare="side-by-side"] {
     display: flex;
-    gap: 14px;
     justify-content: center;
   }
 

@@ -1,7 +1,5 @@
 # Vite Adapter Stylesheets
 
-Status: A stylesheet whose CSS is several megabytes can still fail its transform with `Maximum call stack size exceeded`. The large stylesheet item (`plans/follow-ups/large-inline-stylesheet-overflows-the-stack.md`) removes the limit.
-
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines how the setup of the adapter transforms stylesheets.
 

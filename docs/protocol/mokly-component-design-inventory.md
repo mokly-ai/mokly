@@ -23,7 +23,7 @@ order.
 | ----------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------- | ------- | ----------------- |
 | `app/viewer/components/compare`                       | Component explorer            | The changed Default in Overlay on every frame of its variant set          | Browse  | None              |
 | `app/viewer/components/compare/current`               | Component explorer (variant)  | Default's Changes section in Current                                      | Browse  | Browse            |
-| `app/viewer/components/compare/side-by-side`          | Component explorer (variant)  | Default · Light's two versions side by side, a chip for each frame        | Browse  | None              |
+| `app/viewer/components/compare/side-by-side`          | Component explorer (variant)  | Every frame's two versions side by side                                   | Browse  | None              |
 | `app/viewer/components/compare/difference`            | Component explorer (variant)  | Difference on every frame of the set                                      | Browse  | None              |
 | `app/viewer/components/compare/props`                 | Component explorer (variant)  | Inspect while Overlay stays chosen: the current frames                    | Inspect | Inspect           |
 | `app/viewer/components/usage`                         | Component explorer            | Default in Current: Used by and the affected screens                      | Browse  | Browse            |
@@ -87,9 +87,8 @@ order.
   frames included. Each compared frame holds both versions of its view at one
   size, the larger width and the larger height of the two. On the Action
   branch, no version before is larger than its current version, so each frame
-  keeps the size of its current version. In Side by side, a chip names each
-  frame of a compared row as the frame's label does, the own example's frames
-  first.
+  keeps the size of its current version. In Side by side, each row holds its
+  Light pair before its Dark pair.
 - The changed Default's compare modes link Current to
   `app/viewer/components/compare/current`, Side by side to
   `app/viewer/components/compare/side-by-side`, Overlay to
@@ -157,9 +156,9 @@ build, because its links would reach the editable forms.
 - Expanded is the first of the branch's two changes, and Disabled the second,
   so each opens the other through the change stepper. The Changes section of
   Expanded links Current, `app/viewer/stories/failed`, and Side by side,
-  `app/viewer/stories/failed/side-by-side`, which has a chip for each of
-  Expanded's frames. No artboard shows the pair of Expanded · Dark or another
-  compare mode, so that chip and the other modes are pictures.
+  `app/viewer/stories/failed/side-by-side`, which shows the pair of each of
+  Expanded's frames. No artboard shows another compare mode, so the other modes
+  are pictures.
 - The Menu's own page is unmodified, but its set shows the changed Expanded
   row, so its Browse has a Changes section, whose modes are pictures. It is not
   in Changes, so it has no change stepper. No artboard shows the Menu's page on
