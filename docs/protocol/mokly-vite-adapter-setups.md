@@ -1,5 +1,7 @@
 # Vite Adapter Setups
 
+Status: Some Vite configs load in Mokly but fail in Vite. Mokly can find a file that a config imports through the path settings of a `tsconfig.json` or `jsconfig.json`, and Vite's default loader does not use these settings. The config import mapping item (`plans/follow-ups/vite-config-tsconfig-mapping.md`) decides whether Mokly keeps this.
+
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the setup of each part, the app setup, and the command, the mode, and
 the Vite root of each setup. The
