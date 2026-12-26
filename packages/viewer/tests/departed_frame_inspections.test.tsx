@@ -124,16 +124,28 @@ test("an instance pick ends once with navigation when one of its frames leaves d
   assert.deepEqual(host.heard, ["start", { reason: "navigation" }]);
 });
 
-test("a newer owner keeps its claim when a frame of the highlight before it leaves", async (t) => {
+test("a newer owner keeps its claim and its measurements when a frame of the highlight before it leaves", async (t) => {
   const { desktop, host } = await twoFrames(t);
   await act(() => host.handle().highlightInstances(both));
-  const { inspection } = host.registry();
+  const registry = host.registry();
+  const { geometry, inspection } = registry;
+  const [session] = registry.values();
+  const measured = () => geometry.snapshot(session!).result?.kind;
+  assert.equal(measured(), "ready");
   const claim = inspection.claim("workspace");
   desktop.calls.length = 0;
+  const answer = deferred<void>();
+  desktop.mounted.listInstanceBoundaries = async () => {
+    await answer.promise;
+    return [];
+  };
   host.mountMobile(0);
   await settle();
   assert.equal(inspection.current(claim), true);
+  assert.equal(measured(), "ready");
   assert.deepEqual(desktop.calls, []);
+  answer.resolve();
+  await settle();
 });
 
 test("a highlight call that still measures rejects with disposed when one of its frames leaves", async (t) => {

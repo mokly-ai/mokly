@@ -52,8 +52,7 @@ export function useDepartedFrames({
       queueMicrotask(() => {
         if (!subscribed || presentation.current !== shown) return;
         if (shown.kind === "pick") return picking.end({ reason: "navigation" });
-        const { claim } = geometry;
-        geometry.clear();
+        const claim = geometry.release();
         publish(undefined);
         if (claim) registry.inspection.release(claim);
       });

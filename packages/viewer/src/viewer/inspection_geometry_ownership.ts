@@ -10,7 +10,7 @@ import type {
 export class ViewerInspectionGeometryOwnership {
   private sessions: readonly ShellFrameSession[] = [];
   /** The claim of the instance highlight that owns the geometry. */
-  claim: ShellInspectionClaim | undefined;
+  private claim: ShellInspectionClaim | undefined;
 
   constructor(private readonly registry: ShellFrameRegistry | undefined) {}
 
@@ -31,6 +31,17 @@ export class ViewerInspectionGeometryOwnership {
     this.supersede(true);
     this.sessions = [];
     this.claim = undefined;
+  }
+
+  /**
+   * Give up the geometry without a new measurement, because a newer owner can
+   * draw from it, and return the claim. Its release ends the pending reads.
+   */
+  release(): ShellInspectionClaim | undefined {
+    const { claim } = this;
+    this.sessions = [];
+    this.claim = undefined;
+    return claim;
   }
 
   private supersede(refresh: boolean): void {
