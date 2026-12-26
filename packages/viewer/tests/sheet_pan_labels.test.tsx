@@ -92,22 +92,45 @@ async function drawLabels(
   stop();
 }
 
-testPan(
+/**
+ * A test of a pan that waits for the labels. The clock stands still, so only
+ * the test ends the limit of the wait.
+ */
+function testLabels(
+  name: string,
+  run: (
+    pan: WaitingPan,
+    labels: Awaited<ReturnType<typeof panBeforeLabels>>,
+  ) => Promise<void>,
+) {
+  testPan(
+    name,
+    async (pan) => {
+      mock.timers.enable({ apis: ["setTimeout"] });
+      try {
+        const labels = await panBeforeLabels(pan);
+        await run(pan, labels);
+        labels.release();
+      } finally {
+        mock.timers.reset();
+      }
+    },
+    USAGE,
+  );
+}
+
+testLabels(
   "after a page scroll, a pan waits until the highlight labels are measured again and places their new marks, although the drawn box is the new one",
-  async (pan) => {
-    const labels = await panBeforeLabels(pan);
+  async (pan, labels) => {
     await drawLabels(pan, labels);
     // The label's bottom, the lowest mark, stands 8px above the sheet.
     assert.deepEqual(pan.probe.pans, [[0, -174, "host"]]);
-    labels.release();
   },
-  USAGE,
 );
 
-testPan(
+testLabels(
   "a pan waits for the highlight labels also when new usage of the frame supersedes their read",
-  async (pan) => {
-    const labels = await panBeforeLabels(pan);
+  async (pan, labels) => {
     const { layout, probe, session } = pan;
     session.usageRevision += 1;
     await act(async () => {
@@ -120,33 +143,22 @@ testPan(
     assert.deepEqual(probe.pans, []);
     await drawLabels(pan, labels);
     assert.deepEqual(probe.pans, [[0, -174, "host"]]);
-    labels.release();
   },
-  USAGE,
 );
 
-testPan(
+testLabels(
   "a pan whose highlight labels are never measured again moves at the end of the limit",
-  async (pan) => {
-    mock.timers.enable({ apis: ["setTimeout"] });
-    try {
-      const { release } = await panBeforeLabels(pan);
-      const { layout, probe } = pan;
-      const wait = async (time: number) => {
-        await act(async () => {
-          mock.timers.tick(time);
-          await flush();
-        });
-        layout.runFrames();
-      };
-      await wait(LABELS_READ_LIMIT - 1);
-      assert.deepEqual(probe.pans, []);
-      await wait(1);
-      assert.deepEqual(probe.pans, [[0, -274, "host"]]);
-      release();
-    } finally {
-      mock.timers.reset();
-    }
+  async ({ layout, probe }) => {
+    const wait = async (time: number) => {
+      await act(async () => {
+        mock.timers.tick(time);
+        await flush();
+      });
+      layout.runFrames();
+    };
+    await wait(LABELS_READ_LIMIT - 1);
+    assert.deepEqual(probe.pans, []);
+    await wait(1);
+    assert.deepEqual(probe.pans, [[0, -274, "host"]]);
   },
-  USAGE,
 );

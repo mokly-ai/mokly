@@ -111,12 +111,11 @@ test("a title, a story name and a variant name that are one long word wrap insid
   const panel = page.getByRole("region", { name: "Panel", exact: true });
   await expect.poll(async () => (await panel.boundingBox())?.width).toBe(284);
   const details = panel.getByRole("region", { name: "Details" });
+  const variants = panel.getByRole("region", { name: "Variants" });
   const parts = {
     title: details.getByRole("heading", { name: LONG_NAMES.title }),
     story: details.getByText(LONG_NAMES.story, { exact: true }),
-    variant: panel
-      .getByRole("region", { name: "Variants" })
-      .getByRole("link", { name: LONG_NAMES.variant }),
+    variant: variants.getByRole("link", { name: LONG_NAMES.variant }),
   };
   for (const [name, part] of Object.entries(parts))
     expect(await textPlace(part), name).toEqual({
@@ -124,6 +123,9 @@ test("a title, a story name and a variant name that are one long word wrap insid
       inPart: true,
       wraps: true,
     });
+  // A row with one line keeps its height.
+  const short = variants.getByRole("link", { name: "Short", exact: true });
+  expect((await short.boundingBox())?.height).toBe(30);
   // A line wider than the panel makes its body scroll sideways.
   expect(
     await details.evaluate((element) => {

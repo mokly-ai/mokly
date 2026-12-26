@@ -99,6 +99,7 @@ export const Expanded = {};
 
 export const First = { name: "${LONG_NAMES.story}" };
 export const Second = { name: "${LONG_NAMES.variant}" };
+export const Third = { name: "Short" };
 `,
   );
   await fs.symlink(
