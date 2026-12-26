@@ -5,9 +5,10 @@ import path from "node:path";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { missingFile } from "./file-digests.js";
+import type { LayoutFacts } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
-import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
 import { PhysicalInputs } from "./physical-inputs.js";
+import { mergedEvidence } from "./workspace-evidence.js";
 import { recordFolder, WorkspaceFiles } from "./workspace-files.js";
 import type { LayoutFile } from "./workspace-layouts.js";
 import type { WorkspaceSourceFiles } from "./workspace-sources.js";
@@ -52,23 +53,41 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     yield* this.files.installed;
   }
 
-  configuration(file: string): LayoutFile | undefined {
+  configuration(file: string, facts: LayoutFacts): LayoutFile | undefined {
     const located = this.files.locate(file);
+    this.files.recordLinks(file, facts);
     if (located.kind !== "source")
-      return this.files.read(located, this.capture);
+      return this.files.read(located, this.capture, facts);
     if (located.selected !== located.file)
       this.capture.canonicalFile(located.selected);
-    if (this.folder(located.file)) return undefined;
+    if (this.folder(located.file)) {
+      facts.content(located.file, null);
+      return undefined;
+    }
     const result = this.observeFile(located.file);
+    if (result.kind === "absent") facts.content(located.file, null);
+    if (result.kind === "unavailable") facts.target(located.file);
     if (result.kind !== "file") return undefined;
-    return {
-      directory: path.dirname(result.real),
-      text: this.read(result.real),
-    };
+    facts.link(located.file, result.real);
+    try {
+      return {
+        directory: path.dirname(result.real),
+        text: this.read(result.real),
+      };
+    } finally {
+      facts.content(located.file, this.digests.get(result.real));
+    }
   }
 
-  present(file: string): boolean {
-    return this.observe(file).kind === "file";
+  present(file: string, facts: LayoutFacts): boolean {
+    const { kind } = this.observe(file);
+    if (kind === "unavailable") facts.target(file);
+    else facts.presence(file, kind === "file");
+    return kind === "file";
+  }
+
+  layout(facts: LayoutFacts): void {
+    this.paths.lookups.layout(facts);
   }
 
   /** Record the manifest digest or absence when the caller needs lookup evidence. */
@@ -271,21 +290,6 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     if (!this.capture.markedCurrent({ ...evidence, inputs: workspace }))
       return undefined;
 
-    const inputs = { ...evidence.inputs };
-    for (const [file, entry] of this.capture.inputs) {
-      const prior = inputs[file];
-      if (prior?.kind === "file" && entry.kind === "filePath") continue;
-      if (
-        prior &&
-        !(prior.kind === "filePath" && entry.kind === "file") &&
-        JSON.stringify(prior) !== JSON.stringify(entry)
-      )
-        return undefined;
-      inputs[file] = entry;
-    }
-    const combined = { ...evidence, inputs };
-    return Buffer.byteLength(JSON.stringify(combined)) <= EVIDENCE_LIMIT
-      ? combined
-      : undefined;
+    return mergedEvidence(evidence, this.capture.inputs);
   }
 }

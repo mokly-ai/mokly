@@ -8,6 +8,8 @@ import type {
 } from "vite";
 
 import { fileDigest } from "./file-digests.js";
+import { layoutFactCurrent } from "./layout-facts.js";
+import type { LayoutFact } from "./layout-facts.js";
 import { directoryEntries } from "./lookup-places.js";
 import { inside } from "./path-scope.js";
 import type { DirectoryEntries } from "./resolution-lookups.js";
@@ -27,6 +29,8 @@ export interface ViteSnapshot {
   /** The entries that the settled bundle reported. */
   directories: Map<string, DirectoryEntries>;
   ownerAliasManifests: ReadonlyMap<string, string | null>;
+  /** What the layouts of the workspace packages were read from. */
+  layouts: readonly LayoutFact[];
 }
 
 export function snapshotViteInputs(
@@ -45,6 +49,7 @@ export function snapshotViteInputs(
     files: new Map(input.files),
     reports: new Set(input.pluginInputs.keys()),
     ownerAliasManifests,
+    layouts: [...paths.lookups.layouts.values()],
     metadata: Object.fromEntries(
       Object.entries(metadata.inputs).filter(
         ([file]) =>
@@ -127,6 +132,7 @@ export async function changedViteInputs(
             });
       if (current !== digest) metadata = true;
     }
+    if (!snapshot.layouts.every(layoutFactCurrent)) metadata = true;
     for (const [directory, before] of snapshot.directories) {
       const after = directoryEntries(directory);
       if (sameEntries(after, before)) continue;
