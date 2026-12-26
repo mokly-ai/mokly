@@ -52,7 +52,7 @@ export interface FrameElementsInput {
 }
 
 /** The first elements of a frame. */
-export function firstFrameElements(input: FrameElementsInput): FrameElements {
+function firstFrameElements(input: FrameElementsInput): FrameElements {
   return {
     frame: {
       source: input.source,
@@ -77,7 +77,7 @@ export function firstFrameElements(input: FrameElementsInput): FrameElements {
  * standby's view becomes known and the family's `detailId` is not the one
  * with which the standby loaded, the frame loads its page again.
  */
-export function nextFrameElements(
+function nextFrameElements(
   state: FrameElements,
   input: FrameElementsInput,
 ): FrameElements {
