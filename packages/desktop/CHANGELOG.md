@@ -1,5 +1,103 @@
 # Changelog
 
+## [0.13.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.12.0...desktop-v0.13.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **viewer:** `CompareModes` of `@mokly/ui/compare-modes` no longer takes `frame`, `frames`, `frameHref`, and `onFrame`, and `CompareFrame` is gone. Side by side shows a pair for every shown frame.
+* **viewer:** `panelTab` and `onPanelTabChange` of `MoklyViewer` no longer take or give `"changes"`. Use `"browse"`. `@mokly/ui/changes-panel` and `@mokly/ui/compared-rail` are gone. Use `@mokly/ui/changes-section`.
+* **viewer:** `g` opens the Changes tab in place of `c`. The viewer leaves out a host key named `g`, and `c` is free for a host.
+* **ui:** AgentStartSteps requires words, the word of each state. The Step and StepState types of @mokly/ui/step-list replace AgentStartStep and AgentStepState.
+* **app:** @mokly/ui removes AgentPopoverStatus and the popover prop of AgentComposer. They drew only the "Coming soon" popover, which the file picker replaces.
+
+### Features
+
+* **app:** attach files to a message to the agent ([#187](https://github.com/mokly-ai/mokly/issues/187)) ([4928b9b](https://github.com/mokly-ai/mokly/commit/4928b9b7392c8120c258e3bd979499b0a2f33386))
+* **app:** draw History as an icon with a key tooltip ([#171](https://github.com/mokly-ai/mokly/issues/171)) ([43934bf](https://github.com/mokly-ai/mokly/commit/43934bff5bacee23c18ec02eb134d8df83c08408))
+* **app:** keep the project list current in the background ([#157](https://github.com/mokly-ai/mokly/issues/157)) ([e730447](https://github.com/mokly-ai/mokly/commit/e730447ba380f47e8a96260e06084c3416255c60))
+* **app:** put ~ before a screen and escape each branch in the path ([#153](https://github.com/mokly-ai/mokly/issues/153)) ([28c3448](https://github.com/mokly-ai/mokly/commit/28c34481013c2e13f05612291357a739260c38d0))
+* **cloud:** color the operator's notice and let it stay open ([#188](https://github.com/mokly-ai/mokly/issues/188)) ([9522bf9](https://github.com/mokly-ai/mokly/commit/9522bf90e72984e0ec8878a3554e64406a1fc5c4))
+* **palette:** give the light theme the neutral greys of the dark theme ([#164](https://github.com/mokly-ai/mokly/issues/164)) ([a1a8fb1](https://github.com/mokly-ai/mokly/commit/a1a8fb1c6071d0aeaface021ba7c8cceaf3c2d06))
+* **ui:** say the state of each step in the step lists ([#224](https://github.com/mokly-ai/mokly/issues/224)) ([5781f7d](https://github.com/mokly-ai/mokly/commit/5781f7d5e98886cc4b08915f3ec42fe0688398f4))
+* **viewer:** highlight the components of a use case ([#317](https://github.com/mokly-ai/mokly/issues/317)) ([23e36c1](https://github.com/mokly-ai/mokly/commit/23e36c144edc7ea9b84d76cee96fc2ff4ce67ab1))
+* **viewer:** keep the old preview until the new screen paints ([#266](https://github.com/mokly-ai/mokly/issues/266)) ([07f623a](https://github.com/mokly-ai/mokly/commit/07f623a3a3ab8fb9c7685c41b1aa3c324f1d50cd))
+* **viewer:** key the viewer by commit, with live screens on demand ([#208](https://github.com/mokly-ai/mokly/issues/208)) ([50ce0b5](https://github.com/mokly-ai/mokly/commit/50ce0b53a8cd2530a8d902edb60f56c017d9387a))
+* **viewer:** move the comparison into the Browse tab ([#191](https://github.com/mokly-ai/mokly/issues/191)) ([00c0169](https://github.com/mokly-ai/mokly/commit/00c0169150ac1b1f6e075d20a26d8f63cd4bcc09))
+* **viewer:** open Comments with c and Changes with g ([#178](https://github.com/mokly-ai/mokly/issues/178)) ([bedbc00](https://github.com/mokly-ai/mokly/commit/bedbc00d3c8625aefdf3433c8a8573bd2bcbe108))
+* **viewer:** show a Side by side pair for every shown frame ([#221](https://github.com/mokly-ai/mokly/issues/221)) ([21b8a0c](https://github.com/mokly-ai/mokly/commit/21b8a0c88c1107b8de12ed18a25a7495d0e74e54))
+
+
+### Bug Fixes
+
+* **agent-tab:** announce Working once when work starts ([#236](https://github.com/mokly-ai/mokly/issues/236)) ([669a618](https://github.com/mokly-ai/mokly/commit/669a61828163254efd263f13c25214f0a4a30c0a))
+* **app,site:** keep the list role of lists without markers ([#329](https://github.com/mokly-ai/mokly/issues/329)) ([284b7f6](https://github.com/mokly-ai/mokly/commit/284b7f67548aec93c94c7cd9ab4252bfad674048))
+* **app:** check live access again when an offline link returns ([ec38134](https://github.com/mokly-ai/mokly/commit/ec381344c80891dca5bbf5f83d7c3aacb5ef40f8))
+* **app:** correct four faults of History, View latest and threads ([#318](https://github.com/mokly-ai/mokly/issues/318)) ([2b0d2b1](https://github.com/mokly-ai/mokly/commit/2b0d2b177d867fdfee6799efc8ff0397aa6ed7e7))
+* **app:** correct three rare faults of Follow and the pointer clear ([#316](https://github.com/mokly-ai/mokly/issues/316)) ([637b62d](https://github.com/mokly-ai/mokly/commit/637b62d54a24da740e1bbf3004a9ea9391fce5b8))
+* **app:** draw the viewer pill's hover and focus in its own shape ([#182](https://github.com/mokly-ai/mokly/issues/182)) ([f9d0c9a](https://github.com/mokly-ai/mokly/commit/f9d0c9a6281113236a4cf6f77a03e013dbd86540))
+* **app:** end the wait after Checkout while a read is pending ([#207](https://github.com/mokly-ai/mokly/issues/207)) ([bc49fb7](https://github.com/mokly-ai/mokly/commit/bc49fb7b0a512e916883f185b090e6d46fafb3b5))
+* **app:** hold the card of a refused view sandbox resume ([ec38134](https://github.com/mokly-ai/mokly/commit/ec381344c80891dca5bbf5f83d7c3aacb5ef40f8))
+* **app:** keep newer setup answers and follow an outside upgrade ([#175](https://github.com/mokly-ai/mokly/issues/175)) ([2b7753b](https://github.com/mokly-ai/mokly/commit/2b7753be4475a7ec64f4549a34a37d550db2b0a5))
+* **app:** keep the access check of the link's return ([d7a499b](https://github.com/mokly-ai/mokly/commit/d7a499b9ac1148caf8d5d7616797c9af0d4fb1f2))
+* **app:** keep the search focus, unsent messages and failed feedback ([#251](https://github.com/mokly-ai/mokly/issues/251)) ([bf672b5](https://github.com/mokly-ai/mokly/commit/bf672b535e0a38d5e2d784cbc126578b7e980f90))
+* **app:** lay the neutral Overlay scrim behind every dialog and panel ([#159](https://github.com/mokly-ai/mokly/issues/159)) ([ca82286](https://github.com/mokly-ai/mokly/commit/ca82286386be9ef022b46d25d061ac7a1e131c65))
+* **app:** list a row that moves between two page reads once ([#215](https://github.com/mokly-ai/mokly/issues/215)) ([bd40d5a](https://github.com/mokly-ai/mokly/commit/bd40d5a234e57a3c874078dab2b29afbd6f5c3c9))
+* **app:** mark and keep the right row of History ([#322](https://github.com/mokly-ai/mokly/issues/322)) ([7c318a3](https://github.com/mokly-ai/mokly/commit/7c318a36aaf95df8ff4078d0cddb6c9811ff22a0))
+* **app:** name each fact's control by the fact's label ([#223](https://github.com/mokly-ai/mokly/issues/223)) ([40ba31c](https://github.com/mokly-ai/mokly/commit/40ba31c2ab05fec1db7a9226da72e65597d6f744))
+* **app:** restart stopped live screens only after Try again ([d7a499b](https://github.com/mokly-ai/mokly/commit/d7a499b9ac1148caf8d5d7616797c9af0d4fb1f2))
+* **app:** restart stopped live screens only after Try again ([#326](https://github.com/mokly-ai/mokly/issues/326)) ([d7a499b](https://github.com/mokly-ai/mokly/commit/d7a499b9ac1148caf8d5d7616797c9af0d4fb1f2))
+* **app:** show a refused resume, reopen live screens on link return ([#320](https://github.com/mokly-ai/mokly/issues/320)) ([ec38134](https://github.com/mokly-ai/mokly/commit/ec381344c80891dca5bbf5f83d7c3aacb5ef40f8))
+* **app:** show a refused Start from search as no match ([30661dc](https://github.com/mokly-ai/mokly/commit/30661dc26d9ac10a4954f9c80b42b725f8dcb910))
+* **app:** show and hold a pause of agent messages by one newest fact ([#274](https://github.com/mokly-ai/mokly/issues/274)) ([146e1cf](https://github.com/mokly-ai/mokly/commit/146e1cf40d5c46fab990d1b2ae08122ea53959fe))
+* **app:** show when a cancelled Team plan ends ([#219](https://github.com/mokly-ai/mokly/issues/219)) ([48d1e62](https://github.com/mokly-ai/mokly/commit/48d1e6258fba0c1d4a45e05c515031e8d307e9a1))
+* **app:** start the Start from list on its pick, and end dead retries ([#267](https://github.com/mokly-ai/mokly/issues/267)) ([30661dc](https://github.com/mokly-ai/mokly/commit/30661dc26d9ac10a4954f9c80b42b725f8dcb910))
+* **desktop:** check the draft and the file set before the first upload ([#172](https://github.com/mokly-ai/mokly/issues/172)) ([14c78f4](https://github.com/mokly-ai/mokly/commit/14c78f4340116555d0a95d1f0dde16a94d70bf40))
+* **frame:** keep the highlight mode through a failed measurement ([#272](https://github.com/mokly-ai/mokly/issues/272)) ([2f2c89f](https://github.com/mokly-ai/mokly/commit/2f2c89f18b9cfaf7e67dc284c7484eb7705ed3f9))
+* **frame:** make highlight boxes and scrolls follow what the page shows ([#226](https://github.com/mokly-ai/mokly/issues/226)) ([91ccc4d](https://github.com/mokly-ai/mokly/commit/91ccc4d068e126d6ed5272321b44e9b9c8644734))
+* **frame:** read DOM properties past form controls ([#260](https://github.com/mokly-ai/mokly/issues/260)) ([1343ac5](https://github.com/mokly-ai/mokly/commit/1343ac588351e877e1321c5c6b9a6efb528d18d9))
+* **frame:** read the preview document past named elements ([#279](https://github.com/mokly-ai/mokly/issues/279)) ([3357e02](https://github.com/mokly-ai/mokly/commit/3357e02c896acbad82bfdf573f24c3e2053fff1b))
+* **frame:** treat equivalent key names alike in frames ([5c5a04a](https://github.com/mokly-ai/mokly/commit/5c5a04a35a853757d8dd3274e3df0b2afd8a884b))
+* **ui:** follow the Layers row again after a scroll back to its place ([1c27653](https://github.com/mokly-ai/mokly/commit/1c27653da6b5cdbb7bdaba36bbd19b2ebce92e80))
+* **ui:** keep a reader's strip scroll when tabs leave ([1fb8ff5](https://github.com/mokly-ai/mokly/commit/1fb8ff561fec2e7614ea5d6a08181d94388a6e04))
+* **ui:** keep the list role of each list without markers ([#228](https://github.com/mokly-ai/mokly/issues/228)) ([5ef6863](https://github.com/mokly-ai/mokly/commit/5ef6863c2f8855f58e75e04060304ae8f3883286))
+* **ui:** keep the list role of the last lists without markers ([23e36c1](https://github.com/mokly-ai/mokly/commit/23e36c144edc7ea9b84d76cee96fc2ff4ce67ab1))
+* **ui:** keep the panel's selected tab and its keys in view ([#240](https://github.com/mokly-ai/mokly/issues/240)) ([7308520](https://github.com/mokly-ai/mokly/commit/73085209a80ea3fb2ae2236902ea1907deab2a19))
+* **viewer:** end a highlight or an instance pick when one of its frames leaves ([#273](https://github.com/mokly-ai/mokly/issues/273)) ([7d52d00](https://github.com/mokly-ai/mokly/commit/7d52d0016584bf0cada58b5b0e2bba1b73964bf5))
+* **viewer:** end a lost element highlight while another call is pending ([064db52](https://github.com/mokly-ai/mokly/commit/064db52cebaaebb7605eaa182130c3c592e0713f))
+* **viewer:** fix four defects of highlights, hover tags, and markers ([#150](https://github.com/mokly-ai/mokly/issues/150)) ([064db52](https://github.com/mokly-ai/mokly/commit/064db52cebaaebb7605eaa182130c3c592e0713f))
+* **viewer:** give picks and highlights one end at a replaced frame ([#319](https://github.com/mokly-ai/mokly/issues/319)) ([074693a](https://github.com/mokly-ai/mokly/commit/074693a4e30c9f9fab4571dc856772db8034313d))
+* **viewer:** keep a dragged pointer and draw late highlight frames ([#211](https://github.com/mokly-ai/mokly/issues/211)) ([f20b9a5](https://github.com/mokly-ai/mokly/commit/f20b9a52a554b4e28ac7a933f58b5e7d938ddf4e))
+* **viewer:** keep a dragged pointer beside a clipped frame edge ([2ff55a0](https://github.com/mokly-ai/mokly/commit/2ff55a0442a61b5802e12dea4ae1e51bf6847a2b))
+* **viewer:** keep a waiting highlight and a pick through unrelated work ([#327](https://github.com/mokly-ai/mokly/issues/327)) ([c646564](https://github.com/mokly-ai/mokly/commit/c646564db98a9163a8f75ed4b168636d346d17dc))
+* **viewer:** keep an element highlight through a failed measurement ([064db52](https://github.com/mokly-ai/mokly/commit/064db52cebaaebb7605eaa182130c3c592e0713f))
+* **viewer:** keep browser keys working inside previews ([#249](https://github.com/mokly-ai/mokly/issues/249)) ([5c5a04a](https://github.com/mokly-ai/mokly/commit/5c5a04a35a853757d8dd3274e3df0b2afd8a884b))
+* **viewer:** keep focus, Fit, the skip link and host links in place ([#254](https://github.com/mokly-ai/mokly/issues/254)) ([8267038](https://github.com/mokly-ai/mokly/commit/8267038e6d1d37d2a63e5fe9043e33a416f9b23b))
+* **viewer:** keep the host's page still when the catalogue scrolls ([#245](https://github.com/mokly-ai/mokly/issues/245)) ([409ab8e](https://github.com/mokly-ai/mokly/commit/409ab8ea54fc7a73e01f1b17dbdd4c3e4506ca7e))
+* **viewer:** let an entry that the host opens at once win over a folder press ([409ab8e](https://github.com/mokly-ai/mokly/commit/409ab8ea54fc7a73e01f1b17dbdd4c3e4506ca7e))
+* **viewer:** make element markers unavailable when a list fails ([064db52](https://github.com/mokly-ai/mokly/commit/064db52cebaaebb7605eaa182130c3c592e0713f))
+* **viewer:** measure a hidden component frame when it first shows ([#222](https://github.com/mokly-ai/mokly/issues/222)) ([574f4f0](https://github.com/mokly-ai/mokly/commit/574f4f02d25353bf6e398f51656e80f76c5c638c))
+* **viewer:** read compared elements past form controls ([#268](https://github.com/mokly-ai/mokly/issues/268)) ([8a244bb](https://github.com/mokly-ai/mokly/commit/8a244bbd3442aa49566c36595c794dbfd3520bd6))
+* **viewer:** read compared pages past named elements ([#288](https://github.com/mokly-ai/mokly/issues/288)) ([ad3f616](https://github.com/mokly-ai/mokly/commit/ad3f6168705929b54563fd868a133fc1a136b2f6))
+* **viewer:** read saved and kept props by own name ([#173](https://github.com/mokly-ai/mokly/issues/173)) ([cdfb0a8](https://github.com/mokly-ai/mokly/commit/cdfb0a83e0d8e54bb4d455d46ea81ba0201f4069))
+* **viewer:** remove the green tint from the dark preview background ([#158](https://github.com/mokly-ai/mokly/issues/158)) ([fead479](https://github.com/mokly-ai/mokly/commit/fead4790f4375d000688c46c2dae6126dfb08322))
+* **viewer:** report each failed highlight measurement once ([#216](https://github.com/mokly-ai/mokly/issues/216)) ([2ff55a0](https://github.com/mokly-ai/mokly/commit/2ff55a0442a61b5802e12dea4ae1e51bf6847a2b))
+* **viewer:** report each failure of an instance highlight once ([#256](https://github.com/mokly-ai/mokly/issues/256)) ([1be22d2](https://github.com/mokly-ai/mokly/commit/1be22d22a555aa32fdd00140fd52a289e88d5c05))
+* **viewer:** report failures after a scheduler restart, a refused highlight and a failed pick ([#262](https://github.com/mokly-ai/mokly/issues/262)) ([10757fd](https://github.com/mokly-ai/mokly/commit/10757fdcb0c0e1d479ab66d0bbaaaa514f14af96))
+* **viewer:** scroll to the selection when a hidden panel opens ([#227](https://github.com/mokly-ai/mokly/issues/227)) ([f50e111](https://github.com/mokly-ai/mokly/commit/f50e111ee848e9b9fba76773e8237315bde314c5))
+* **viewer:** show a new entry in place of an older folder reveal ([409ab8e](https://github.com/mokly-ai/mokly/commit/409ab8ea54fc7a73e01f1b17dbdd4c3e4506ca7e))
+* **viewer:** show the current row when the phone catalogue opens ([#237](https://github.com/mokly-ai/mokly/issues/237)) ([1c27653](https://github.com/mokly-ai/mokly/commit/1c27653da6b5cdbb7bdaba36bbd19b2ebce92e80))
+* **viewer:** show true values for a prop named like toString ([#166](https://github.com/mokly-ai/mokly/issues/166)) ([cffbc45](https://github.com/mokly-ai/mokly/commit/cffbc45164d75d30a317217e0c2dfb4a2dfcc734))
+* **viewer:** tell a host when the reader returns to the tab it holds ([#244](https://github.com/mokly-ai/mokly/issues/244)) ([1fb8ff5](https://github.com/mokly-ai/mokly/commit/1fb8ff561fec2e7614ea5d6a08181d94388a6e04))
+* **viewer:** wrap an hour-long build time on a narrow card ([#270](https://github.com/mokly-ai/mokly/issues/270)) ([09deb2a](https://github.com/mokly-ai/mokly/commit/09deb2a7da399917a1c0d4527256606b8fac854d))
+* **viewer:** wrap long names in Inspect, pan after a label read ([#323](https://github.com/mokly-ai/mokly/issues/323)) ([34f8197](https://github.com/mokly-ai/mokly/commit/34f81977c1906a906a1b6291f757eb46b46cbaef))
+
+
+### Performance Improvements
+
+* **frame:** make the first click on a large page about twice as fast ([#242](https://github.com/mokly-ai/mokly/issues/242)) ([604792b](https://github.com/mokly-ai/mokly/commit/604792b2ac74c0b4a07c97c4bb709c52133a3d33))
+* **viewer:** measure a frame once for all outlines of other readers ([#252](https://github.com/mokly-ai/mokly/issues/252)) ([d079d8f](https://github.com/mokly-ai/mokly/commit/d079d8fc8606da38c623f822895442b0ed308a55))
+
 ## [0.12.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.11.0...desktop-v0.12.0) (2026-12-24)
 
 
