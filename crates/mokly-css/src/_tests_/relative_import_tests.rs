@@ -36,6 +36,8 @@ fn an_import_that_leaves_a_linked_folder_starts_from_its_real_path() {
             ("shared/entry.css", ""),
             ("shared/x.css", ""),
             ("node_modules/files/x.css", ""),
+            ("libs/group/deep/entry.css", ""),
+            ("libs/shared/linked.css", ""),
         ],
         &[
             ("node_modules/ui", "packages/ui"),
@@ -55,6 +57,10 @@ fn an_import_that_leaves_a_linked_folder_starts_from_its_real_path() {
             ("node_modules/files/plain.css", "packages/plain.css"),
             ("node_modules/other", "libs/other"),
             ("packages/other", "libs/shared"),
+            ("node_modules/twice.css", "libs/shared/x.css"),
+            ("packages/twice.css", "libs/shared/x.css"),
+            ("node_modules/deep", "libs/group/deep"),
+            ("shared/linked.css", "libs/shared/linked.css"),
         ],
     );
     for (importer, request, expected) in [
@@ -119,6 +125,17 @@ fn an_import_that_leaves_a_linked_folder_starts_from_its_real_path() {
             "node_modules/ui/entry.css",
             "../shared",
             Some("node_modules/shared/x.css"),
+        ),
+        // Only one of the two names of the file can be read.
+        (
+            "node_modules/ui/entry.css",
+            "../twice",
+            Some("node_modules/twice.css"),
+        ),
+        (
+            "node_modules/deep/entry.css",
+            "../../shared/linked",
+            Some("libs/shared/linked.css"),
         ),
         // The link `packages/other` gives no file. A bare import then goes on to the packages.
         ("node_modules/ui/entry.css", "../other/x.css", None),

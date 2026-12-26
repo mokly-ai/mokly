@@ -99,15 +99,20 @@ impl SourceResolver {
         if places.same {
             return written.or_else(|_| search(places.real));
         }
-        // A link outside `node_modules` gives no file, so the packages follow.
-        let found = Some(search(places.real)?)
-            .filter(|found| found.package || files.confined(&found.file.path))
-            .map_or_else(|| search(None), Ok)?;
         let physical = |import: &Import| files.physical(&import.file.path);
-        let named = written.ok();
-        Ok(named
-            .filter(|named| physical(named) == physical(&found))
-            .unwrap_or(found))
+        let readable = |import: &Import| import.package || files.confined(&import.file.path);
+        let named = written.ok().filter(readable);
+        let same = |found: &Import| {
+            let named = named.as_ref();
+            named.is_some_and(|named| physical(named) == physical(found))
+        };
+        let mut found = search(places.real)?;
+        // A link outside `node_modules` gives no file, so the packages follow.
+        if !same(&found) && !readable(&found) {
+            found = search(None)?;
+        }
+        let keeps_name = same(&found);
+        Ok(named.filter(|_| keeps_name).unwrap_or(found))
     }
 
     /// Look at the `place` beside the stylesheet, and then in the packages.
