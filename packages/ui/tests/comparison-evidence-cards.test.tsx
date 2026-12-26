@@ -41,7 +41,6 @@ function Evidence({
 }) {
   return (
     <ComparisonEvidence
-      base=""
       files={{
         lead: "Changes to these files may affect this screen:",
         stylesheets,
@@ -99,7 +98,6 @@ test("a lone stylesheet with outcomes starts open, also beside a file without ou
 test("a file without outcomes and an examined and excluded file are static cards without a toggle", () => {
   const { container } = render(
     <ComparisonEvidence
-      base=""
       excluded={{
         paths: ["styles/print.css"],
         sentence:

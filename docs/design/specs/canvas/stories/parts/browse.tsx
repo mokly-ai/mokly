@@ -13,6 +13,7 @@ import {
   storyMarked,
   type MenuStory,
 } from "./branch.js";
+import { StoryChanges, type ExpandedComparison } from "./changes.js";
 import { STORY_PAGES as S, type StoryDestination } from "./destinations.js";
 
 /**
@@ -61,7 +62,8 @@ function StoryHead({ story }: { story: MenuStory }) {
 }
 
 /**
- * Browse for the Menu's variant set: the shown story's head, the three
+ * Browse for the Menu's variant set: the shown story's head, its Changes
+ * section in Current unless the artboard compares the story, the three
  * stories, and the six frames. A story in Variants opens its own page,
  * which selects its Light frame, and on a phone its frame of the
  * appearance's scheme, and Browse checks it. No artboard shows the Menu's
@@ -70,7 +72,14 @@ function StoryHead({ story }: { story: MenuStory }) {
  * components is unavailable. The panel opens at its head, so the Story and
  * Storybook rows show beside the selected frame.
  */
-export function MenuBrowse({ story }: { story: MenuStory }) {
+export function MenuBrowse({
+  comparison,
+  story,
+}: {
+  /** Side by side of the failed Expanded story; Current by default. */
+  comparison?: ExpandedComparison | undefined;
+  story: MenuStory;
+}) {
   const variant = (shown: MenuStory, to: StoryDestination) => ({
     changed: storyMarked(shown),
     label: shown.title,
@@ -80,6 +89,7 @@ export function MenuBrowse({ story }: { story: MenuStory }) {
   return (
     <>
       <StoryHead story={story} />
+      <StoryChanges comparison={comparison} story={story} />
       <InspectVariants
         variants={[
           { label: MENU.title },
@@ -89,7 +99,10 @@ export function MenuBrowse({ story }: { story: MenuStory }) {
       />
       <InspectFrames
         count={6}
-        filter={{ ...SET_FILTER, unavailable: "empty" }}
+        filter={{
+          ...SET_FILTER,
+          unavailable: comparison === undefined ? "empty" : "comparison",
+        }}
       />
       <UsageList affected={[]} usedBy={[]} />
     </>

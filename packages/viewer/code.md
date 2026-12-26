@@ -142,11 +142,12 @@ The [package README](./README.md) describes the public entry points and usage.
   [`src/shell/comparison_presentation.ts`](./src/shell/comparison_presentation.ts)
   — the comparison-mode owner, the mode that the canvas shows, request
   identity, and current and comparison presentation
-- [`src/shell/changes_tab.tsx`](./src/shell/changes_tab.tsx) and
-  [`src/shell/compare_modes.tsx`](./src/shell/compare_modes.tsx) — the right
-  panel's Changes tab: the change stepper, the host's `changesStart` slot,
-  the Compared rail, the compare modes with their keys, and the comparison
-  details
+- [`src/shell/changes_section.tsx`](./src/shell/changes_section.tsx) and
+  [`src/shell/compare_modes.tsx`](./src/shell/compare_modes.tsx) — the
+  Changes section of the Browse tab: the host's `changesStart` slot, the
+  compare modes with their keys, and the comparison details
+- [`src/shell/change_stepper.tsx`](./src/shell/change_stepper.tsx) — the
+  change stepper on the canvas
 - [`src/shell/view_status.ts`](./src/shell/view_status.ts) — the combined
   status and eligibility of the displayed views from their index comparisons
 - [`src/shell/frame_instances.ts`](./src/shell/frame_instances.ts) — exact

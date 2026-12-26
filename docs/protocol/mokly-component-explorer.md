@@ -137,8 +137,8 @@ in the [Browse tab](./mokly-component-inspector-design.md#browse), and the
 switch keeps one state in every tab. It starts off. A component page
 highlights the registered components that its frames render; when they render
 none, the switch stays disabled and states that reason. While no
-[comparison shows](./mokly-changes-controls.md#changes-tab), turning it on dims
-each shown frame, and its registered component regions keep their original
+[comparison shows](./mokly-changes-controls.md#changes-section), turning it on
+dims each shown frame, and its registered component regions keep their original
 appearance. Outlines and labels identify visible regions. The
 [inspection boundary](./mokly-component-inspection-boundary.md) fixes how the
 shell draws the masks, where their bounds come from, and which frames it
@@ -185,28 +185,20 @@ under the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab):
 - In Inspect, a click selects highlighted components only. A click on an
   outlined region selects its instance, and Selection shows the instance. A
   component row of the Layers tree selects its instance too.
-- In Changes, a click on an outlined region does not follow its product link,
-  and it selects nothing. Normal frame navigation returns when the switch is
-  off.
+- While a comparison shows, the highlight is off, as below.
 
 A highlight label is a shell control over the frame, except in
 [an entry without an Inspect tab](./mokly-component-inspector-design.md#right-panel),
 such as a use case. There a label only draws, and the clicks over it reach the
 page. A label that is a control takes the clicks over its own area, also where
-it covers a page link. In Inspect, it selects its component. In the Browse tab
-and in Changes, it selects its component and selects Inspect. Decision of the
+it covers a page link. In Inspect, it selects its component. In the Browse tab,
+it selects its component and selects Inspect. Decision of the
 element inspection orchestrator on 2026-12-02: a label in the Browse tab also
 selects Inspect, because the selected component shows in Selection, which
 Inspect holds.
 
-Decision of the element inspection orchestrator on 2026-12-08: a label in
-Changes also selects its component and selects Inspect, for the same reason,
-and because Changes draws no component selection. A selection that Changes
-neither draws nor shows, and a label that only draws in Changes, were
-rejected.
-
 Escape ends the highlight in every tab. In the Browse tab, it returns focus to
-the switch. In Inspect and in Changes, where the switch does not show, focus
+the switch. In Inspect, where the switch does not show, focus
 stays where it is. When one of the highlight's labels has focus there, focus
 moves to the selected tab of the right panel, because the label goes with the
 highlight. Decision of the element inspection orchestrator on 2026-12-08: the
@@ -228,7 +220,7 @@ Turning off highlighting removes all masks and listeners and returns the
 unmodified screen. Route changes and a full page load turn it off and clear
 stale instance selection. A viewport or theme change rebinds usage to the new
 document; preserve a selection only if its identity still exists. When a
-[comparison shows](./mokly-changes-controls.md#changes-tab), highlighting
+[comparison shows](./mokly-changes-controls.md#changes-section), highlighting
 turns off. The switch is unavailable while it shows, and its snapshots stay
 unmodified. Removed screens also disable it because there is no current
 preview to inspect.

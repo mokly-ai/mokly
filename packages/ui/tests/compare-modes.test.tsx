@@ -22,7 +22,6 @@ const FRAMES: readonly CompareFrame[] = [
 /** The props of a modes panel; every callback records into `calls`. */
 function props(mode: CompareMode, calls: unknown[][] = []) {
   return {
-    comparable: true,
     loaded: true,
     mode,
     onFrame: (key: string) => calls.push(["frame", key]),
@@ -37,44 +36,64 @@ function modeGroup() {
   return screen.getByRole("group", { name: "Comparison mode" });
 }
 
-/** Each tile: its mode, its key badge, its pressed state, and its shortcut. */
-function tiles() {
+/** The keys of the row and of the sync controls, as the shell binds them. */
+const KEYS = {
+  current: ["1"],
+  side: ["2"],
+  overlay: ["3"],
+  difference: ["4"],
+  swipe: ["5"],
+  refresh: ["r"],
+  scrollTogether: ["s"],
+};
+
+/** Each mode of the row: its name, its pressed state, and its shortcut. */
+function modes() {
   return within(modeGroup())
     .getAllByRole("button")
-    .map((tile) => [
-      tile.getAttribute("data-diff-mode"),
-      tile.querySelector("kbd")?.textContent,
-      tile.getAttribute("aria-pressed"),
-      tile.getAttribute("aria-keyshortcuts"),
+    .map((button) => [
+      button.getAttribute("data-diff-mode"),
+      button.getAttribute("aria-label"),
+      button.getAttribute("aria-pressed"),
+      button.getAttribute("aria-keyshortcuts"),
     ]);
 }
 
-test("the tiles offer every mode in key order, each named by its mode with its key, and press the shown mode", () => {
-  render(<CompareModes {...props("overlay")} />);
-  assert.deepEqual(tiles(), [
-    ["current", "1", "false", "1"],
-    ["side", "2", "false", "2"],
-    ["overlay", "3", "true", "3"],
-    ["difference", "4", "false", "4"],
-    ["swipe", "5", "false", "5"],
+test("the row offers every mode in key order, each named by its mode with its key, and presses the shown mode", () => {
+  render(
+    <CompareModes
+      {...props("overlay")}
+      keyHints={{ keys: KEYS, platform: "apple", singleKeys: true }}
+    />,
+  );
+  assert.deepEqual(modes(), [
+    ["current", "Current", "false", "1"],
+    ["side", "Side by side", "false", "2"],
+    ["overlay", "Overlay", "true", "3"],
+    ["difference", "Difference", "false", "4"],
+    ["swipe", "Swipe", "false", "5"],
   ]);
-  const buttons = within(modeGroup()).getAllByRole("button");
-  ["Current", "Side by side", "Overlay", "Difference", "Swipe"].forEach(
-    (name, index) =>
-      assertSameElement(
-        within(modeGroup()).queryByRole("button", { name }),
-        buttons[index],
-        name,
-      ),
+});
+
+test("a hovered mode shows its name and its key", () => {
+  render(
+    <CompareModes
+      {...props("current")}
+      keyHints={{ keys: KEYS, platform: "apple", singleKeys: true }}
+    />,
+  );
+  fireEvent.pointerEnter(screen.getByRole("button", { name: "Side by side" }), {
+    pointerType: "mouse",
+  });
+  assert.deepEqual(
+    [...(document.querySelector(".mbk-key-tip")?.childNodes ?? [])].map(
+      (node) => node.textContent,
+    ),
+    ["Side by side", "2"],
   );
 });
 
-test("an entry that is not comparable offers Current alone, with key 1", () => {
-  render(<CompareModes {...props("current")} comparable={false} />);
-  assert.deepEqual(tiles(), [["current", "1", "true", "1"]]);
-});
-
-test("a tile press reports its mode", () => {
+test("a press on a mode reports its mode", () => {
   const calls: unknown[][] = [];
   render(<CompareModes {...props("side", calls)} />);
   for (const name of ["Swipe", "Difference", "Current"])
@@ -165,44 +184,17 @@ test("Scroll together and Refresh report through their callbacks and keep the co
   assert.deepEqual(calls, [["together", false], ["refresh"]]);
 });
 
-test("while single-key shortcuts are off the tiles dim their digits, and no tile, Scroll together or Refresh names a key", () => {
-  const keys = { refresh: ["r"], scrollTogether: ["s"] };
-  const { rerender } = render(
+test("while single-key shortcuts are off, no mode, Scroll together or Refresh names a key", () => {
+  render(
     <CompareModes
       {...props("overlay")}
-      keyHints={{ keys, platform: "apple", singleKeys: true }}
+      keyHints={{ keys: KEYS, platform: "apple", singleKeys: false }}
     />,
   );
-  const dimmed = () =>
-    [...document.querySelectorAll(".mbk-compare-key")].map((key) =>
-      key.hasAttribute("data-key-off"),
-    );
-  const tileKeys = () =>
-    [...document.querySelectorAll(".mbk-compare-tile")].map((tile) =>
-      tile.getAttribute("aria-keyshortcuts"),
-    );
-  assert.deepEqual(dimmed(), [false, false, false, false, false]);
-  assert.deepEqual(tileKeys(), ["1", "2", "3", "4", "5"]);
-  assert.equal(
-    screen
-      .getByRole("switch", { name: "Scroll together" })
-      .getAttribute("aria-keyshortcuts"),
-    "s",
+  assert.deepEqual(
+    modes().map((mode) => mode.at(-1)),
+    [null, null, null, null, null],
   );
-  assert.equal(
-    screen
-      .getByRole("button", { name: "Refresh comparison" })
-      .getAttribute("aria-keyshortcuts"),
-    "r",
-  );
-  rerender(
-    <CompareModes
-      {...props("overlay")}
-      keyHints={{ keys, platform: "apple", singleKeys: false }}
-    />,
-  );
-  assert.deepEqual(dimmed(), [true, true, true, true, true]);
-  assert.deepEqual(tileKeys(), [null, null, null, null, null]);
   assert.equal(
     screen
       .getByRole("switch", { name: "Scroll together" })

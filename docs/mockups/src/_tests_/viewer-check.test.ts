@@ -1,8 +1,8 @@
 /**
  * The cloud's Mokly check in the pull request drawing, and the settings
- * dialog's look over the viewer. The right panel opens on Changes, whose tab
- * holds the check card, and the embedded layout's side panel stays empty
- * while the comments panel is closed:
+ * dialog's look over the viewer. The right panel opens on Browse, whose
+ * Changes section holds the check card under its heading, and the embedded
+ * layout's side panel stays empty while the comments panel is closed:
  * the card's summary counts the drawing's catalogue as `changes-check.md`
  * words it, and its one link opens the pull request's checks on GitHub. A
  * phone draws the same tab in the panel's closed sheet. The settings drawing
@@ -58,7 +58,18 @@ function byId(node: Node, id: string): Element {
   return found;
 }
 
-test("a pull request's drawing shows the cloud's Mokly check in the Changes tab", () => {
+/** The one slot that the package gives the host in its Changes section. */
+function changesSlot(node: Node): Element {
+  const [found, ...more] = elements(
+    node,
+    (element) => attribute(element, "data-mokly-slot") === "changesStart",
+  );
+  assert.ok(found, "no changesStart slot");
+  assert.equal(more.length, 0, "more than one changesStart slot");
+  return found;
+}
+
+test("a pull request's drawing shows the cloud's Mokly check in the Changes section of Browse", () => {
   const changed = viewerCatalogue.screens.filter(
     (screen) => screen.changed,
   ).length;
@@ -73,14 +84,15 @@ test("a pull request's drawing shows the cloud's Mokly check in the Changes tab"
         (element) => attribute(element, "data-mokly-slot") === "sidePanel",
       ))
         assert.deepEqual(slot.childNodes, [], at);
-      // The right panel shows its Changes tab, which holds the one card.
+      // The right panel shows Browse, whose Changes section holds the card in
+      // the slot under its heading.
       assert.equal(
-        attribute(byId(drawn, "mkc-panel-tab-changes"), "aria-current"),
+        attribute(byId(drawn, "mkc-panel-tab-browse"), "aria-current"),
         "true",
         at,
       );
       const card = one(
-        byId(drawn, "mkc-panel-body-changes"),
+        changesSlot(byId(drawn, "mkc-panel-body-browse")),
         "fo-canvas-check",
       );
       assert.equal(byClass(drawn, "fo-canvas-check").length, 1, at);
@@ -111,7 +123,7 @@ test("a pull request's drawing shows the cloud's Mokly check in the Changes tab"
         0,
         at,
       );
-      // The tab already names Changes, so the card draws no heading.
+      // The section already names Changes, so the card draws no heading.
       assert.equal(
         elements(card, (element) => /^h[1-6]$/.test(element.tagName)).length,
         0,

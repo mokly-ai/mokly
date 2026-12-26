@@ -1,7 +1,7 @@
 /**
  * Tally's Affected destinations in the branch-point cases, and what each one
  * shows once its link opens it: the shown status, the compare modes that the
- * Changes tab's band offers, and the outcome line of each compared frame.
+ * Changes section offers, and the outcome line of each compared frame.
  * The wide canvas compares every shown frame of the routed entry's row: a
  * screen shows the column of the viewport that the link names (decision
  * 20 = A), and a variant set's row its Light and Dark frames. The compact
@@ -15,11 +15,11 @@ import { branchPointPaths as paths } from "../helpers/branch_point_sources.js";
 import type { BranchPointHost } from "./branch_point_ui.js";
 import { rowOutcomes, screenOutcomes } from "./comparison_outcomes.js";
 import {
-  expectCurrentAlone,
+  expectNoCompareModes,
   modeButton,
   outcomeLines,
 } from "./comparison_ui.js";
-import { openPanelTab } from "./workspace_actions.js";
+import { openChanges, openPanelTab } from "./workspace_actions.js";
 
 /** The layout breakpoint of the shell, in CSS pixels. */
 const COMPACT_BELOW = 900;
@@ -139,7 +139,7 @@ export const TALLY_AFFECTED: readonly Destination[] = [
 /**
  * Unmodified destinations offer the band for the linked view. Serve and the
  * copy open Side by side, which lists the outcome of each compared frame; a
- * React host opens Current. Added destinations offer Current alone.
+ * React host opens Current. Added destinations have no Changes section.
  */
 export async function expectAffectedBand(
   page: Page,
@@ -154,8 +154,8 @@ export async function expectAffectedBand(
   // Show the panel, which the compact layout holds in a sheet, so a check
   // of its band reads the panel's tabs.
   await openPanelTab(page, "Browse");
-  if (destination.comparison === null) return expectCurrentAlone(page);
-  await openPanelTab(page, "Changes");
+  if (destination.comparison === null) return expectNoCompareModes(page);
+  await openChanges(page);
   await expect(
     page.getByRole("group", { name: "Comparison mode" }),
   ).toBeVisible();

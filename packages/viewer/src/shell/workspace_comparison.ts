@@ -1,7 +1,7 @@
 /**
  * The compare of a screen's or a component's workspace on its canvas: the
  * frames that compare, the frame that Side by side compares, the outcome
- * line of each compared frame for the Changes tab, and the comparison
+ * line of each compared frame for the comparison details, and the comparison
  * controller with the setter of the compared frame.
  */
 
@@ -31,7 +31,7 @@ import { useShellStore } from "./store_context.js";
 import type { ComparisonController } from "./use_comparison.js";
 import type { WorkspaceData, WorkspaceVariant } from "./workspace_data.js";
 
-/** What the canvas and the Changes tab read of a workspace's compare. */
+/** What the canvas and the Changes section read of a workspace's compare. */
 export interface WorkspaceComparison {
   /** The props of `ComparisonCanvas`, less its children. */
   canvas: {

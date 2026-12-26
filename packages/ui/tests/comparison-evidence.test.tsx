@@ -7,11 +7,8 @@ import { render, screen } from "@testing-library/react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 
 import { ComparisonEvidence } from "../src/comparison-evidence/comparison-evidence.js";
-import { ComparisonHeading } from "../src/comparison-evidence/evidence-files.js";
 
 import { CHEVRON, part, staticItem, title } from "./evidence-card-fixture.js";
-
-const HEADING = '<h3 class="mbk-reset">Comparison details</h3>';
 
 const FILES = {
   lead: "Changes to these files may affect this component:",
@@ -36,36 +33,9 @@ const EXCLUDED = {
     "These stylesheets changed, but none of the changed styles apply to this variant.",
 };
 
-test("the shared heading names only a known branch point", () => {
-  for (const base of ["", " "])
-    assert.equal(
-      renderToStaticMarkup(<ComparisonHeading base={base} />),
-      HEADING,
-    );
-  assert.equal(
-    renderToStaticMarkup(<ComparisonHeading base="origin/main" />),
-    `${HEADING}<p class="mbk-reset">Compared with the branch point on origin/main.</p>`,
-  );
-});
-
-test("a hidden section holds nothing until facts are known", () => {
-  assert.equal(
-    renderToStaticMarkup(
-      <ComparisonEvidence
-        base="main"
-        hidden
-        mark="data-workspace-evidence"
-        reasons={[{ key: "material/0", text: "Rendered content changed." }]}
-      />,
-    ),
-    '<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence="" hidden=""></section>',
-  );
-});
-
 test("the facts follow the designs' order with the shell's text nodes", () => {
   const markup = renderToString(
     <ComparisonEvidence
-      base="main"
       changedComponents={[
         {
           href: "/view/components/action/",
@@ -75,7 +45,6 @@ test("the facts follow the designs' order with the shell's text nodes", () => {
       ]}
       excluded={EXCLUDED}
       files={FILES}
-      hidden={false}
       ignored={["clock", "ad"]}
       inputChanges={[
         {
@@ -102,7 +71,6 @@ test("the facts follow the designs' order with the shell's text nodes", () => {
   assert.equal(
     markup,
     '<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence="">' +
-      `${HEADING}<p class="mbk-reset">Compared with the branch point on <!-- -->main<!-- -->.</p>` +
       '<p class="mbk-reset">The previous version is at<!-- --> <code class="mbk-code mbk-reset">old/place</code>, where it was before the move.</p>' +
       '<p class="mbk-reset">Added to this branch.</p><p class="mbk-reset">Rendered content changed.</p>' +
       '<p class="mbk-reset">Changes to these files may affect this component:</p>' +
@@ -126,37 +94,33 @@ test("the facts follow the designs' order with the shell's text nodes", () => {
 
 test("a saved variant follows the reasons, and says when its saved props stayed the same", () => {
   const reasons = [{ key: "material/0", text: "Rendered content changed." }];
-  const heading = `${HEADING}<p class="mbk-reset">Compared with the branch point on main.</p>`;
   assert.equal(
     renderToStaticMarkup(
       <ComparisonEvidence
-        base="main"
         mark="data-workspace-evidence"
         reasons={reasons}
         savedVariant={{ savedPropsUnchanged: true, title: "Default" }}
       />,
     ),
-    `<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence="">${heading}<p class="mbk-reset">Rendered content changed.</p>` +
+    `<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence=""><p class="mbk-reset">Rendered content changed.</p>` +
       '<dl class="mbk-props mbk-reset"><div class="mbk-reset"><dt class="mbk-reset">Saved variant</dt><dd class="mbk-reset">Default</dd></div><div class="mbk-reset"><dt class="mbk-reset">Saved props</dt><dd class="mbk-reset">Unchanged</dd></div></dl></section>',
   );
   assert.equal(
     renderToStaticMarkup(
       <ComparisonEvidence
-        base="main"
         mark="data-workspace-evidence"
         savedVariant={{ savedPropsUnchanged: false, title: "Compact" }}
       />,
     ),
-    `<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence="">${heading}` +
+    `<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence="">` +
       '<dl class="mbk-props mbk-reset"><div class="mbk-reset"><dt class="mbk-reset">Saved variant</dt><dd class="mbk-reset">Compact</dd></div></dl></section>',
   );
 });
 
-test("a page's evidence is the heading, its files, its exclusions, and its terminal line", () => {
+test("a page's evidence is its files, its exclusions, and its terminal line", () => {
   assert.equal(
     renderToStaticMarkup(
       <ComparisonEvidence
-        base=""
         excluded={{
           paths: ["mockups/page.css"],
           sentence:
@@ -166,7 +130,7 @@ test("a page's evidence is the heading, its files, its exclusions, and its termi
         noChanges="No changes to this page."
       />,
     ),
-    `<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">${HEADING}<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this page.</p><p class="mbk-reset">Examined and excluded:</p>` +
+    `<section class="mbk-comparison-evidence mbk-reset" data-page-evidence=""><p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this page.</p><p class="mbk-reset">Examined and excluded:</p>` +
       `<ul class="mbk-evidence-list mbk-evidence-excluded mbk-reset" role="list">${staticItem("page.css", "mockups/")}</ul><p class="mbk-reset">No changes to this page.</p></section>`,
   );
 });
@@ -175,20 +139,18 @@ test("files and exclusions without entries draw nothing", () => {
   assert.equal(
     renderToStaticMarkup(
       <ComparisonEvidence
-        base=""
         excluded={{ paths: [], sentence: "unused" }}
         files={{ lead: "unused", stylesheets: [] }}
         mark="data-page-evidence"
       />,
     ),
-    `<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">${HEADING}</section>`,
+    `<section class="mbk-comparison-evidence mbk-reset" data-page-evidence=""></section>`,
   );
 });
 
 test("each changed component links to its page", () => {
   render(
     <ComparisonEvidence
-      base="main"
       changedComponents={[
         { href: "/view/components/action/", key: "a", title: "Action" },
         { href: "/view/components/badge/", key: "b", title: "Badge" },
@@ -205,17 +167,12 @@ test("each changed component links to its page", () => {
       ["Badge", "/view/components/badge/"],
     ],
   );
-  assert.equal(
-    screen.getByRole("heading", { name: "Comparison details" }).tagName,
-    "H3",
-  );
 });
 
 test("a use case's changed steps follow the reason sentences, each a link with its step's title, before the saved variant and the files", () => {
   assert.equal(
     renderToStaticMarkup(
       <ComparisonEvidence
-        base=""
         changedSteps={[
           {
             href: "/view/screens/welcome/",
@@ -242,7 +199,7 @@ test("a use case's changed steps follow the reason sentences, each a link with i
         savedVariant={{ savedPropsUnchanged: false, title: "Default" }}
       />,
     ),
-    `<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence="">${HEADING}` +
+    `<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence="">` +
       '<p class="mbk-reset">Page details or saved examples changed.</p>' +
       '<p class="mbk-reset">Changed step: <a class="mbk-reset" href="/view/screens/welcome/">Open the welcome screen</a></p>' +
       '<p class="mbk-reset">Changed step: <a class="mbk-reset" href="/view/screens/details/">Read the details</a></p>' +
@@ -251,10 +208,9 @@ test("a use case's changed steps follow the reason sentences, each a link with i
   );
 });
 
-test("the outcome line of each compared frame is a list named Compared frames, directly after the heading", () => {
+test("the outcome line of each compared frame is a list named Compared frames, before every other fact", () => {
   render(
     <ComparisonEvidence
-      base=""
       mark="data-workspace-evidence"
       outcomes={[
         "Desktop · Light · Screen changed",
@@ -272,7 +228,7 @@ test("the outcome line of each compared frame is a list named Compared frames, d
       "Mobile · Dark · No changes to this screen · Light only",
     ],
   );
-  assert.equal(list.previousElementSibling?.textContent, "Comparison details");
+  assert.equal(list.previousElementSibling, null);
   assert.equal(
     list.nextElementSibling?.textContent,
     "The previous version is at old/place, where it was before the move.",
@@ -280,13 +236,7 @@ test("the outcome line of each compared frame is a list named Compared frames, d
 });
 
 test("evidence without outcome lines draws no Compared frames list", () => {
-  render(
-    <ComparisonEvidence
-      base="main"
-      mark="data-workspace-evidence"
-      outcomes={[]}
-    />,
-  );
+  render(<ComparisonEvidence mark="data-workspace-evidence" outcomes={[]} />);
   assert.deepEqual(
     screen
       .queryAllByRole("list", { name: "Compared frames" })

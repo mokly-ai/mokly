@@ -99,15 +99,6 @@
   display: none;
 }
 
-/* ---- Comparison details ---------------------------------------------- */
-
-/* The shipped evidence names the saved variant in property rows, in
-   Inspect's type. Its changed component links take the link rule of the
-   comparison details in design-canvas-changes.css. */
-.cv-cx-evidence .mbk-comparison-evidence .mbk-props {
-  margin: 8px 0 0;
-}
-
 /* ---- Props ----------------------------------------------------------- */
 
 /* Saved props that cannot be edited here: the notice, then Switch to

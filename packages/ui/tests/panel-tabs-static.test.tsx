@@ -11,7 +11,7 @@ import { assertSameElement, assertSameList } from "./dom-assertions.js";
 
 const TABS = [
   { id: "inspect", label: "Inspect" },
-  { id: "changes", label: "Changes" },
+  { id: "browse", label: "Browse" },
 ] as const;
 
 test("a static strip draws each tab as a picture, and the selected tab is the current one", () => {
@@ -22,11 +22,11 @@ test("a static strip draws each tab as a picture, and the selected tab is the cu
         interactive={false}
         onSelect={(tab) => chosen.push(tab)}
         panelId={(tab) => `body-${tab}`}
-        selected="changes"
+        selected="browse"
         tabId={(tab) => `tab-${tab}`}
         tabs={TABS}
       />
-      <PanelTabBody id="body-changes" labelledBy="tab-changes">
+      <PanelTabBody id="body-browse" labelledBy="tab-browse">
         Band
       </PanelTabBody>
     </>,
@@ -46,12 +46,12 @@ test("a static strip draws each tab as a picture, and the selected tab is the cu
     ]),
     [
       ["SPAN", "Inspect", "Inspect", null, "tab-inspect", null],
-      ["SPAN", "Changes", "Changes", "true", "tab-changes", null],
+      ["SPAN", "Browse", "Browse", "true", "tab-browse", null],
     ],
   );
   // The selected tab's picture still names the body that it shows.
   assert.equal(
-    screen.getByRole("tabpanel", { name: "Changes" }).textContent,
+    screen.getByRole("tabpanel", { name: "Browse" }).textContent,
     "Band",
   );
   fireEvent.click(pictures[0]!);

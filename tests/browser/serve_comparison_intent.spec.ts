@@ -1,8 +1,8 @@
 /**
  * An Affected screens link's comparison intent belongs to the one navigation
  * that carried it. Honouring the intent opens the consumer in Side by side
- * and selects the right panel's Changes tab. After the reader selects Current
- * and returns to Inspect, a watched update applies the intent no more: it
+ * and selects the right panel's Browse tab. After the reader selects Current
+ * and opens Inspect, a watched update applies the intent no more: it
  * keeps Current and Inspect and requests no comparison.
  */
 
@@ -22,7 +22,7 @@ import {
   awaitSelectedComparison,
   selectedRequests,
 } from "./serve_comparison_ui.js";
-import { openPanelTab, openUsage } from "./workspace_actions.js";
+import { openChanges, openPanelTab, openUsage } from "./workspace_actions.js";
 
 /** A source outside Card and Consumer, so the update leaves both unchanged. */
 const STABLE_SOURCE = "specs/screens/stable.screen.html";
@@ -33,7 +33,6 @@ test("a watched update keeps Current after an Affected link opened Side by side"
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const requests = selectedRequests(page);
-  const changesTab = page.getByRole("tab", { name: "Changes", exact: true });
   const browseTab = page.getByRole("tab", { name: "Browse", exact: true });
   await page.goto(`/view/${changes.paths.component}/`);
   const link = usageRow(
@@ -43,10 +42,10 @@ test("a watched update keeps Current after an Affected link opened Side by side"
   await expect(link).toHaveAttribute("href", /[?&]comparison=side(?:&|$)/u);
   await awaitSelectedComparison(page, () => link.click());
   await expect(page).toHaveURL(/[?&]comparison=side(?:&|$)/u);
-  // Honouring the intent selects the Changes tab, and the canvas shows Side
+  // Honouring the intent selects the Browse tab, and the canvas shows Side
   // by side: the pair of the first shown frame, Mobile · Light, as the link
   // names its usage's Mobile view, whose column the canvas shows.
-  await expect(changesTab).toHaveAttribute("aria-selected", "true");
+  await expect(browseTab).toHaveAttribute("aria-selected", "true");
   await expect(modeButton(page, "Side by side")).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -58,7 +57,7 @@ test("a watched update keeps Current after an Affected link opened Side by side"
   expect(requests).toHaveLength(1);
 
   await chooseMode(page, "Current");
-  await openPanelTab(page, "Browse");
+  await openPanelTab(page, "Inspect");
 
   await changes.edit(
     STABLE_SOURCE,
@@ -71,15 +70,17 @@ test("a watched update keeps Current after an Affected link opened Side by side"
     "Stable renamed",
   );
   // The address still holds the intent; the update must not apply it again,
-  // so the Browse tab stays selected and the canvas shows no comparison.
+  // so Inspect stays selected and the canvas shows no comparison.
   await expect(page).toHaveURL(/[?&]comparison=side(?:&|$)/u);
   await expect(page.locator("[data-workspace-status]")).toHaveText(
     "Unmodified",
   );
-  await expect(browseTab).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.getByRole("tab", { name: "Inspect", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
   await expect(compareState(page)).toBeHidden();
   await expect(comparisonFrames(page)).toHaveCount(0);
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(
     page.getByRole("group", { name: "Comparison mode" }),
   ).toBeVisible();

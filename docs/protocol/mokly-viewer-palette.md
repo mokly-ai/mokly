@@ -201,11 +201,11 @@ information and is held to the decorative hairline standard. The badges draw
 `--chrome-border`, and the alert draws `--mbk-danger-edge`.
 
 Six controls keep a hairline boundary. These draw `--chrome-border`: the
-segmented control group of the All/Changes filter; the compare-mode tiles and
-frame chips of the Changes tab; a pressed icon control, such as an embedded
+segmented control group of the All/Changes filter; the compare-mode row and
+frame chips of the Changes section; a pressed icon control, such as an embedded
 document's Dark preview toggle; and a resting tag chip. The resting resize grip
 on the floating catalogue's edge draws `--chrome-border-strong`. The group
-fills its selected segment, a selected tile and a chosen frame chip draw a
+fills its selected segment, the shown mode and a chosen frame chip draw a
 `--mbk-accent-deep` edge, the chip also fills with `signalSoft`, and the grip
 draws the accent while hovered, focused or dragged. A pressed icon control
 fills with the accent tint and draws its glyph in the accent, and a selected

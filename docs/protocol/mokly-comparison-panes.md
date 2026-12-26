@@ -151,8 +151,8 @@ one frame stay available.
 
 Side by side compares one frame at a time: the version before beside the
 current version, each in its own frame, whose tag, Before or Current, comes
-before its label. The frame chips of the
-[Changes tab](./mokly-changes-controls.md#changes-tab) choose the compared
+before its label. The frame chips of the [Changes
+section](./mokly-changes-controls.md#changes-section) choose the compared
 frame. It starts on the first shown frame of a compared row, or on the picked
 frame in the compact layout, whose frame picker picks another frame's pair. The
 canvas shows the pair at the largest zoom that fits both versions. Decision:
@@ -170,7 +170,7 @@ side, such as the current side of a removed component variant, reads “This
 screen has been removed.”. A component comparison says “variant” in place of
 “screen”: “This variant did not exist before.” and “This variant has been
 removed.”. The removed Compact variant of the component explorer,
-`app/viewer/components/removed/changes`, depicts the missing Current side
+`app/viewer/components/removed/side-by-side`, depicts the missing Current side
 of a component comparison.
 
 An app shell may keep a zero-range page while its panels scroll. Those inner

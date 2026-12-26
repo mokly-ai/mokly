@@ -23,6 +23,7 @@ import {
 import {
   embeddedMarkup,
   heldEmbeddedMarkup,
+  CHANGES_SECTION,
   offeredModeTiles,
 } from "./presentation_v7_helpers.js";
 
@@ -278,6 +279,5 @@ test("the embedded viewer preserves comparison ineligibility while view evidence
   });
 
   assert.match(html, /data-workspace-status="">Changed</);
-  assert.match(html, /aria-label="Compared"/);
-  assert.deepEqual(offeredModeTiles(html), []);
+  assert.doesNotMatch(html, CHANGES_SECTION);
 });

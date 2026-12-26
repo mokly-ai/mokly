@@ -3,7 +3,7 @@
  * the copied comparison catalogue. The comparison wrapper stands around the
  * stage of every screen, so each frame loads the new page in a new `<iframe>`
  * element behind a picture of the old page, as on a screen without changes,
- * while the Changes tab shows. Back to the changed screen, its compare modes
+ * while the Browse tab shows. Back to the changed screen, its compare modes
  * work as before.
  */
 

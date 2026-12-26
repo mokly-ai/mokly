@@ -154,10 +154,15 @@ codes: `catalogue`, `version`, `selection`, `frame`, `comparison` and
 
 ### Host Keys
 
-The host passes the package three
+The host passes the package four
 [host keys](../mokly-viewer-api-host-keys.md), which the key sheet lists in
 its Project group:
 
+- `c`, labelled `Comments`, makes the
+  [Comments tab](./screen-comments-viewer.md#the-comments-tab) current while
+  the right panel offers it beside an entry. Its `tab` names the `comments`
+  host tab, so that tab's key hint names `c`. The host passes the key only to
+  a reader who has that tab.
 - `a`, labelled `Agent`, makes the
   [Agent tab](./viewer-chrome-agent.md#the-agent-tab) current while the right
   panel offers it beside an entry. Its `tab` names the `agent` host tab, so
@@ -171,10 +176,10 @@ its Project group:
   [key hint](../mokly-shell-key-sheet.md#key-hints) names Shift+H.
 
 Each key follows the package's key rules, the off switch included, so the
-cloud binds no key listener of its own. The host marks all three with
+cloud binds no key listener of its own. The host marks all four with
 `frames`, so they act also from a
 [canvas frame](../mokly-viewer-api-host-keys.md#keys-from-a-canvas-frame).
-Decision: all three, because each only shows a part of the viewer and changes
+Decision: all four, because each only shows a part of the viewer and changes
 no data.
 
 The host keeps the package's

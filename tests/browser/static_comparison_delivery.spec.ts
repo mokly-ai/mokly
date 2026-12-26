@@ -27,7 +27,7 @@ import {
 } from "./comparison_ui.js";
 import {
   chooseViewport,
-  openPanelTab,
+  openChanges,
   setFrames,
   viewportFrame,
 } from "./workspace_actions.js";
@@ -58,7 +58,7 @@ test("1280px: copied comparisons read lazily and Refresh re-reads the same immut
     mode: CompareMode,
     reads = 1,
   ) => {
-    await openPanelTab(page, "Changes");
+    await openChanges(page);
     const views = comparedViewports(1280, viewport, mode);
     await expect(comparisonFrames(page)).toHaveCount(views.length * 2);
     await expect(page.locator(`[data-diff-mode="${mode}"]`)).toHaveAttribute(
@@ -136,7 +136,7 @@ test("1280px: copied comparisons read lazily and Refresh re-reads the same immut
   await expectSelection("both", "dark", "difference");
   // Refresh presents the same immutable generation again, so each shown
   // document is read a second time.
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await refreshButton(page).click();
   await expectSelection("both", "dark", "difference", 2);
   for (const address of new Set([

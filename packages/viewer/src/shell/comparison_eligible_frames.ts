@@ -176,7 +176,7 @@ export function comparisonFrames(
 
 /**
  * Whether a workspace offers its compare modes, and with them its Changes
- * tab. A variant set with live frames offers them while one of its shown
+ * section. A variant set with live frames offers them while one of its shown
  * rows compares, whichever row the route names. A screen, and a removed
  * component or variant, which has no live frames, follow the eligibility of
  * the routed entry's shown views.

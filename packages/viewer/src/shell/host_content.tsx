@@ -100,7 +100,7 @@ function fixedSlotOutlets(): FixedOutlets {
   });
 }
 
-/** The outlet of the Changes tab's start slot, made once at its first use. */
+/** The outlet of the Changes section's slot, made once at its first use. */
 export function changesStartOutlet(): ReactNode {
   return (changesStart ??= <HostSlotOutlet name="changesStart" />);
 }
