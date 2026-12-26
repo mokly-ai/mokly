@@ -8,6 +8,12 @@
 export const fakeTarget = <T extends object>(members: T): T =>
   Object.create(members) as T;
 
+/** Hide members of an element, as controls with their names do on a form. */
+export function nameControls(element: object, ...names: string[]): void {
+  for (const name of names)
+    Object.defineProperty(element, name, { value: { localName: "input" } });
+}
+
 /** Scroll events queued by writes, dispatched by `flushScrolls`. */
 const queued = new Set<FakeScroller>();
 

@@ -6,6 +6,7 @@ import { CANVAS_PROPERTY } from "../src/shell/comparison_section_measure.js";
 import {
   fakeTarget,
   flushScrolls,
+  nameControls,
   stepAnimations,
 } from "./comparison_scroll_fakes.js";
 import { key, presented, setup } from "./comparison_sync_harness.js";
@@ -128,6 +129,7 @@ test("an anchor target moves every version to its document position", () => {
       top: 120,
     }),
   });
+  nameControls(target, "getBoundingClientRect");
   sync.reveal(
     shown.frame as unknown as HTMLIFrameElement,
     target as unknown as Element,
