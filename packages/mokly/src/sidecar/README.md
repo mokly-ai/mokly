@@ -254,7 +254,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   candidates. A required read returns `mainError` when the selected configuration
   cannot supply valid entries. An optional read can use empty entries in
   that case. [`src/sidecar/storybook-main-candidate.ts`](./storybook-main-candidate.ts)
-  reads each candidate and records whether it is readable, absent, or unreadable.
+  reads each candidate and records whether it is readable, a folder, absent, or
+  unreadable. `evaluatedMain` gives the file that Storybook evaluates, which is
+  the entry file for a folder, the files that decide it, and the paths that Node
+  skips before it and Serve can watch. For a folder without an entry file, it gives
+  the folder, so that the load fails with Storybook's own message.
 - [`src/sidecar/storybook-inputs.ts`](./storybook-inputs.ts) holds
   `recordStorybookInputs`, which `bundleRecipe` and `viteMetadata` call. It
   records the fallback's reads and the direct lookup's `package.json`
