@@ -91,7 +91,10 @@ impl FileLookup<'_> {
     /// The paths that the entry fields of a folder's own manifest name, in the lookup order.
     fn entries(&self, folder: &str) -> Vec<String> {
         let manifest = join(folder, "package.json");
-        if confined_file(self.tree, self.repo_root, &manifest).is_none() {
+        // The first check also records the manifest of an absent folder for watching.
+        if !regular(self.tree, &self.repo_root.join(&manifest))
+            || confined_file(self.tree, self.repo_root, &manifest).is_none()
+        {
             return Vec::new();
         }
         let file = self
