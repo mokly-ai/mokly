@@ -145,17 +145,25 @@ test("a highlight call that still measures rejects with disposed when one of its
     await answer.promise;
     return list();
   };
-  let pending!: Promise<void>;
+  let outcome = "pending";
   await act(async () => {
-    pending = host.handle().highlightInstances(both);
-    pending.catch(() => undefined);
+    void host
+      .handle()
+      .highlightInstances(both)
+      .then(
+        () => (outcome = "shown"),
+        (error: { code: string }) => (outcome = error.code),
+      );
     await flush();
   });
   await settle();
+  const measuring = outcome;
   host.mountMobile(0);
-  await act(() => assert.rejects(pending, { code: "disposed" }));
+  await settle();
+  const left = outcome;
   answer.resolve();
   await settle();
+  assert.deepEqual([measuring, left], ["pending", "disposed"]);
   assert.equal(desktop.calls.at(-1), "off");
   assert.deepEqual(host.heard, []);
 });
