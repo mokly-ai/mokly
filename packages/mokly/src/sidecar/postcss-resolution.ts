@@ -56,11 +56,16 @@ export async function resolvePlugin(
         setup(builder) {
           builder.onResolve({ filter: /.*/ }, async (args) => {
             if (args.pluginData === "resolved") return;
-            const resolved = await resolveRecorded(sources, builder, args.path, {
-              resolveDir: args.resolveDir,
-              kind: "import-statement",
-              pluginData: "resolved",
-            });
+            const resolved = await resolveRecorded(
+              sources,
+              builder,
+              args.path,
+              {
+                resolveDir: args.resolveDir,
+                kind: "import-statement",
+                pluginData: "resolved",
+              },
+            );
             if (resolved.errors.length) return { errors: resolved.errors };
             try {
               resolvedPath = await importPath(sources, name, resolved);
