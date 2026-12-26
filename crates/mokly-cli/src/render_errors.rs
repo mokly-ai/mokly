@@ -27,7 +27,7 @@ use crate::codes;
 use crate::html_errors::html;
 use crate::redaction::{LineFeeds, Message, PrintedKey};
 use crate::tag_prefixes::without_leading_tag;
-use crate::unprinted::{Unprinted, leading_tag};
+use crate::unprinted::{before, leading_tag};
 
 /// One render diagnostic: its terminal category and its message.
 pub(crate) struct Diagnostic {
@@ -152,17 +152,19 @@ fn collect(
             collect(source, entry, before, seen, output);
         }
         _ => {
-            let (subject, detail) = match error {
+            let message = presentation(error);
+            let (subject, key) = match error {
                 GraphError::Invalid { route, message, .. } => {
                     let message = message.joined();
+                    let detail = message.strip_prefix(route).unwrap_or(&message);
                     (
                         route
                             .rsplit_once("/index.")
                             .map_or(route.as_str(), |(entry, _)| entry),
-                        Message::new().input(message.strip_prefix(route).unwrap_or(&message)),
+                        Message::new().input(detail).printed_key(),
                     )
                 }
-                _ => (entry, presentation(error, Unprinted::Drop)),
+                _ => (entry, message.printed_key()),
             };
             let source = match error {
                 GraphError::Runtime { source }
@@ -174,8 +176,7 @@ fn collect(
             };
             let code = source.map_or(codes::Code::BuildInvalid, runtime_code);
             let (category, ..) = code.presentation();
-            let message = presentation(error, Unprinted::Keep);
-            if seen.insert((subject.into(), category, detail.printed_key())) {
+            if seen.insert((subject.into(), category, key)) {
                 output.push(Diagnostic {
                     code,
                     message: mem::take(before).append(message),
@@ -189,32 +190,33 @@ fn collect(
     }
 }
 
-fn presentation(error: &GraphError, unprinted: Unprinted) -> Message {
+fn presentation(error: &GraphError) -> Message {
     let text = error.text();
-    let before = |end: &MessageText| unprinted.before(&text, end);
+    let before = |end: &MessageText| Message::new().left_out_text(&before(&text, end));
     match error {
         GraphError::Attempt { .. } | GraphError::Document { .. } => Message::new(),
         GraphError::Invalid { message, .. } | GraphError::ResourceUnavailable { message, .. } => {
             before(message).text(message)
         }
         GraphError::Runtime { source } => before(&source.message).text(&source.message),
-        GraphError::Html { source } => before(&source.text()).append(html(source, unprinted)),
-        GraphError::Css { source } => before(&source.text()).append(css(source, unprinted)),
+        GraphError::Html { source } => before(&source.text()).append(html(source)),
+        GraphError::Css { source } => before(&source.text()).append(css(source)),
         GraphError::InputsChanged { path } => {
             let path = MessageText::new().input(path.display());
-            let words = fixed!("Source changed during delivery: ").into();
-            unprinted
-                .in_place_of(before(&path), &MessageText::new(), words)
+            let words = Message::from(fixed!("Source changed during delivery: "));
+            before(&path)
+                .in_place_of(&MessageText::new(), words)
                 .text(&path)
         }
         GraphError::Internal(source) => before(&source.text()).text(&source.text()),
     }
 }
 
-fn css(error: &CssError, unprinted: Unprinted) -> Message {
+fn css(error: &CssError) -> Message {
     let text = error.text();
-    let before = |end: &MessageText| unprinted.before(&text, end);
+    let before = |end: &MessageText| Message::new().left_out_text(&before(&text, end));
     match error {
+        CssError::Repairable { source, .. } => css(source),
         CssError::Internal(source) => before(&source.text()).text(&source.text()),
         CssError::Runtime { source } => before(&source.message).text(&source.message),
         CssError::Asset { message, .. } | CssError::Transform { message, .. } => {

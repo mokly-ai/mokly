@@ -232,10 +232,10 @@ listener of the page can hear such a click first. The click reports `element`
 under the rule of [the element under the pointer](#element-under-the-pointer).
 A stopped click with neither a key nor an element sends no event.
 
-An instance box limit leaves the element pick active. For this limit, the
-pick sends `hover` and `click` with `key: null` and `boxes: []`. The frame
-suppresses the `limit` event. A usage or marker error ends the pick, also
-when a request meets it. The request rejects with its code.
+An instance box limit leaves the element pick active, and it sets the instance
+mode `off`. For this limit, the pick sends `hover` and `click` with `key: null`
+and `boxes: []`. The frame suppresses the `limit` event. A usage or marker error
+ends the pick, also when a request meets it. The request rejects with its code.
 
 The viewer never runs an element pick and an instance pick in one frame at
 the same time. It sets the instance mode `off` before it starts an element
