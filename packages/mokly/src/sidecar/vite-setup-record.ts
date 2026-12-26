@@ -5,10 +5,13 @@ import path from "node:path";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { missingFile } from "./file-digests.js";
+import { followedPath, unfollowedLink } from "./link-chains.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import type { EnvSelection } from "./vite-base-env.js";
+import { setupCandidate } from "./vite-setup-input.js";
+import type { SetupInput } from "./vite-setup-input.js";
 
 // Storybook's setup replaces these functions of `fs` to record its own reads.
 const { readFileSync, statSync } = fs;
@@ -185,8 +188,8 @@ export class SetupRecord {
   private linked(file: string): void {
     const parent = path.dirname(file);
     if (parent === file) return;
-    const folder = realPath(parent);
-    const real = realPath(file);
+    const folder = followedPath(parent);
+    const real = followedPath(file);
     if (folder === null || real === null) return;
     if (folder !== parent) this.linked(parent);
     const entry = path.join(folder, path.basename(file));
@@ -213,15 +216,28 @@ export class SetupRecord {
   }
 }
 
+/** Node and esbuild read a manifest only as far as the operating system follows its links. */
 function fileBytes(file: string): Buffer | null {
+  if (path.basename(file) === "package.json" && unfollowedLink(file))
+    return null;
+  const real = followedPath(file);
   try {
-    return statSync(file, { throwIfNoEntry: false })?.isFile()
-      ? readFileSync(file)
+    return real !== null && statSync(real, { throwIfNoEntry: false })?.isFile()
+      ? readFileSync(real)
       : null;
   } catch (error) {
     if (missingFile(error)) return null;
     throw error;
   }
+}
+
+/** The state of a setting now, also behind links that the operating system does not follow. */
+export async function settingInput(
+  name: string,
+  file: string,
+): Promise<SetupInput> {
+  if (!unfollowedLink(file)) return setupCandidate(name, file);
+  return { name, file, digest: digestOf(fileBytes(file)), unfollowed: true };
 }
 
 function digestOf(bytes: Buffer | null): string | null {
@@ -230,7 +246,7 @@ function digestOf(bytes: Buffer | null): string | null {
 
 /** What a candidate reaches now, or `null` when it does not exist. */
 export function reached(file: string): Probe | null {
-  const real = realPath(file);
+  const real = followedPath(file);
   const stat =
     real === null ? undefined : statSync(real, { throwIfNoEntry: false });
   if (real === null || !stat) return null;
@@ -245,13 +261,4 @@ export function sameProbe(
   right: Probe | null | undefined,
 ): boolean {
   return left?.real === right?.real && left?.kind === right?.kind;
-}
-
-function realPath(file: string): string | null {
-  try {
-    return fs.realpathSync.native(file);
-  } catch (error) {
-    if (missingFile(error)) return null;
-    throw error;
-  }
 }

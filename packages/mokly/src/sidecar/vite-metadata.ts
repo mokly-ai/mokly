@@ -61,9 +61,11 @@ export async function viteMetadata(
     metadataInputs[name] = digest;
     if (file) inputs[file] = digest;
   }
-  for (const { name, file, digest } of setup.settings.values()) {
-    metadataInputs[name] = digest;
-    if (file) inputs[file] = digest;
+  for (const { name, file, digest, unfollowed } of setup.settings.values()) {
+    // The core cannot read such a file, so no reuse check accepts the compile.
+    if (file && unfollowed) paths.lookups.loop(file);
+    metadataInputs[name] = unfollowed ? null : digest;
+    if (file) inputs[file] = metadataInputs[name]!;
   }
   for (const [file, probe] of setup.probes) {
     // A file at a candidate that reached none must start a new request.

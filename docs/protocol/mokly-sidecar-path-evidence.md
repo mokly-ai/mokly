@@ -120,12 +120,19 @@ esbuild also skips a link that leads back to itself, and the compile goes on
 without it. Mokly does the same for each manifest and configuration that it
 records, the React manifest and the inputs of a Vite stylesheet included. No
 manifest above it takes the place of a React manifest. The operating system
-gives the same error for a chain with too many links, but esbuild can follow such a chain to a `tsconfig.json` or a
-`jsconfig.json`. The sidecar cannot tell the two apart, so it cannot see an edit
-behind the link. The evidence of such a compile is incomplete and carries no
-marker, so no request uses the compile again. A Vite stylesheet records such a
-link as absent, because Vite follows only what the operating system follows. An
-error of Node or Vite for such a link stays an error.
+gives the same error for a chain with too many links, but esbuild can follow
+such a chain to a `tsconfig.json` or a `jsconfig.json`. The sidecar cannot tell
+the two apart, so it cannot see an edit behind the link. The evidence of such a
+compile is incomplete and carries no marker, so no request uses the compile
+again. A Vite stylesheet records such a link as absent, because Vite follows
+only what the operating system follows. An error of Node or Vite for such a link
+stays an error.
+
+A Vite setup follows such a chain to a `tsconfig.json` or a `jsconfig.json` as
+esbuild does, because esbuild reads these files for the Vite config. So it skips
+only a link that leads back to itself. A compile of that setup records the file
+as absent, and its evidence is incomplete too. Serve does not watch the file
+behind the chain. After an edit there, the next compile loads the setup again.
 
 ## Yarn PnP State Files
 

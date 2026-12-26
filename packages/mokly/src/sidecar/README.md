@@ -1049,6 +1049,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   worker instead. A new loader must use this record. Its `selections` let the live
   reuse checks see a link that reaches another file with equal bytes, and a file
   or a link that takes the place of a folder or of an absent candidate.
+  [`link-chains.ts`](./link-chains.ts) gives it the real path of a file as esbuild
+  finds it, also through more links than the operating system follows, and no path
+  for a link that leads back to itself. `settingInput` marks such a compiler
+  setting as `unfollowed`, and `viteMetadata` then keeps the compile from reuse.
   [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) derives the state of a
   setup from that record: the setup digest, the metadata inputs, and the stamp
   that decides the reuse. After the load, `recordedSetup` compares the record

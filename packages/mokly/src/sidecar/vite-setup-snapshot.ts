@@ -12,7 +12,7 @@ import { FreshViteWorker } from "./vite-errors.js";
 import type { VitePostcssLookup } from "./vite-postcss-lookup.js";
 import { setupCandidate, setupChanged } from "./vite-setup-input.js";
 import type { SetupInput } from "./vite-setup-input.js";
-import { reached, sameProbe } from "./vite-setup-record.js";
+import { reached, sameProbe, settingInput } from "./vite-setup-record.js";
 import type { Probe, SetupRecord } from "./vite-setup-record.js";
 import type { ViteSetup } from "./vite-setup.js";
 import type { ViteEnv } from "./vite-working-env.js";
@@ -63,7 +63,7 @@ export async function setupSnapshot(
       return setupCandidate(paths.metadataName(physical), physical);
     }),
     settings: await inputs(record.settings.keys(), (file) =>
-      setupCandidate(paths.metadataName(file), file),
+      settingInput(paths.metadataName(file), file),
     ),
     probes: new Map(
       [...record.probes.keys()].map((file) => [file, reached(file)]),

@@ -7,6 +7,8 @@ export interface SetupInput {
   name: string;
   file: string | undefined;
   digest: string | null;
+  /** The operating system cannot follow the links of the file, so only the setup sees it. */
+  unfollowed?: true;
 }
 
 export function setupChanged(name: string): never {
