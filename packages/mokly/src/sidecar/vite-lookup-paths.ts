@@ -8,8 +8,6 @@ import {
   recordLookupPlace,
 } from "./lookup-places.js";
 import { OutsideRootsError } from "./module-path-errors.js";
-import { missingImports } from "./missing-imports.js";
-import type { PathLookup } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
 import { recordNearerPackages } from "./nearer-packages.js";
 import { importerDirectory } from "./package-directory.js";
@@ -184,21 +182,6 @@ export async function listVitePath(
   for (const directory of [path.dirname(local), local])
     listLookupDirectory(lookup.paths, directory);
   return local;
-}
-
-/**
- * Record each file that can give `target` a target after a lookup of a path that found nothing.
- * Only a failed request reports them. An unmapped package or alias names no path.
- */
-export function recordMissingVitePath(
-  lookup: ViteLookup,
-  target: string,
-  from: string,
-  settings: PathLookup,
-): void {
-  const local = lookupPath(lookup, target, from);
-  if (local !== undefined)
-    missingImports(lookup.paths).recordPath(local, settings);
 }
 
 /** The path that a lookup names, when a request can report it. */

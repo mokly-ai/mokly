@@ -25,14 +25,6 @@ import { namedPackage, packageName } from "./specifier.js";
  */
 const IMPORT_LIMIT = 100;
 
-/** What a lookup of a path tries beside the path itself. */
-export interface PathLookup {
-  mainFields: string[];
-  resolveExtensions: readonly string[];
-  /** The start of another name that the lookup tries, such as `_` in Sass. */
-  prefix?: string;
-}
-
 const requests = new WeakMap<ModulePaths, MissingImports>();
 
 /** The imports of one request that gave no file. A good result never reports them. */
@@ -72,7 +64,9 @@ export class MissingImports {
   }
 
   record(name: string, directory: string): void {
-    if (!this.accepts([name, directory])) return;
+    const key = JSON.stringify([name, directory]);
+    if (this.recorded.has(key) || this.recorded.size >= IMPORT_LIMIT) return;
+    this.recorded.add(key);
     const { aliases } = this.paths.settings;
     const request = resolutionRequest(
       name,
@@ -82,34 +76,8 @@ export class MissingImports {
     );
     if (request.kind !== "lookup" || !path.isAbsolute(request.directory))
       return;
-    this.keep(this.places(request.name, request.directory));
-  }
-
-  /** Record each file that can give the absolute path `base` a target. */
-  recordPath(base: string, lookup: PathLookup): void {
-    if (!this.accepts([base, lookup])) return;
-    this.keep(this.module(base, lookup));
-    if (lookup.prefix)
-      this.keep(
-        this.module(
-          path.join(path.dirname(base), lookup.prefix + path.basename(base)),
-          lookup,
-        ),
-      );
-  }
-
-  /** Whether the record has a place for an import that it does not hold yet. */
-  private accepts(request: unknown[]): boolean {
-    const key = JSON.stringify(request);
-    if (this.recorded.has(key) || this.recorded.size >= IMPORT_LIMIT)
-      return false;
-    this.recorded.add(key);
-    return true;
-  }
-
-  private keep(places: Generator<string>): void {
     try {
-      for (const file of places)
+      for (const file of this.places(request.name, request.directory))
         if (!this.files.has(file)) this.files.set(file, pathState(file));
     } catch {
       // The failed import keeps its own error, with the places found so far.
@@ -174,15 +142,9 @@ export class MissingImports {
   }
 
   /** The files of a path and of its folder. esbuild also ignores a suffix that starts with `?` or `#`. */
-  private *module(
-    written: string,
-    {
-      mainFields,
-      resolveExtensions,
-      prefix = "",
-    }: PathLookup = this.paths.settings,
-  ): Generator<string> {
+  private *module(written: string): Generator<string> {
     const suffix = written.search(/[?#]/);
+    const { mainFields, resolveExtensions } = this.paths.settings;
     for (const base of suffix < 0
       ? [written]
       : [written, written.slice(0, suffix)]) {
@@ -195,8 +157,7 @@ export class MissingImports {
       for (const main of mains) yield* mappedFiles(main, resolveExtensions);
       for (const folder of [base, ...mains])
         for (const extension of resolutionExtensions(resolveExtensions))
-          for (const start of new Set(["", prefix]))
-            yield path.join(folder, start + "index" + extension);
+          yield path.join(folder, "index" + extension);
     }
   }
 
