@@ -1,12 +1,14 @@
 /** Authentication and identity transfer for immediate same-origin documents. */
 
+import { propertyOf } from "../dom_methods.js";
+import type { PageNode } from "../page_types.js";
+
 const authenticatedDocument: unique symbol = Symbol("authenticated-document");
-const authenticatedDocuments = new WeakSet<Document>();
+const authenticatedDocuments = new WeakSet<PageNode<Document>>();
 const mountedResources = new WeakMap<HTMLIFrameElement, string>();
 
 /** A document whose frame and assigned resource identity were authenticated. */
-export type AuthenticatedDocument = Document & {
-  readonly defaultView: Window;
+export type AuthenticatedDocument = PageNode<Document> & {
   readonly [authenticatedDocument]: true;
 };
 
@@ -18,7 +20,7 @@ export interface MountAuthentication {
   readonly transferredDocument: AuthenticatedDocument | undefined;
   /** Authenticate a candidate without promoting an excluded starting object. */
   authenticateAssignedDocument(
-    doc: Document | null | undefined,
+    doc: PageNode<Document> | null | undefined,
     expected: URL,
   ): AuthenticatedDocument | undefined;
 }
@@ -26,7 +28,7 @@ export interface MountAuthentication {
 /** Establish weak frame provenance and authentication rules for one mount. */
 export function createMountAuthentication(
   frame: HTMLIFrameElement,
-  startingDocument: Document | null | undefined,
+  startingDocument: PageNode<Document> | null | undefined,
   expected: URL,
 ): MountAuthentication {
   const previousResource = mountedResources.get(frame);
@@ -52,13 +54,13 @@ export function createMountAuthentication(
 /** Record one immediate candidate after its assigned resource matches. */
 function authenticateAssignedDocument(
   frame: HTMLIFrameElement,
-  doc: Document | null | undefined,
+  doc: PageNode<Document> | null | undefined,
   expected: URL,
 ): AuthenticatedDocument | undefined {
   if (
     !doc ||
-    doc.defaultView?.frameElement !== frame ||
-    !sameFrameResource(doc.URL, expected)
+    propertyOf(doc, "defaultView")?.frameElement !== frame ||
+    !sameFrameResource(propertyOf(doc, "URL"), expected)
   )
     return undefined;
   authenticatedDocuments.add(doc);
@@ -68,10 +70,10 @@ function authenticateAssignedDocument(
 /** Transfer a recorded document only while it remains in its owning frame. */
 function transferAuthenticatedDocument(
   frame: HTMLIFrameElement,
-  doc: Document | null | undefined,
+  doc: PageNode<Document> | null | undefined,
 ): AuthenticatedDocument | undefined {
   return doc &&
-    doc.defaultView?.frameElement === frame &&
+    propertyOf(doc, "defaultView")?.frameElement === frame &&
     authenticatedDocuments.has(doc)
     ? (doc as AuthenticatedDocument)
     : undefined;

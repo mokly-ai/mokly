@@ -12,6 +12,7 @@ import {
   type MessageBody,
 } from "../dist/probe/schema.js";
 
+import { withMembers } from "./document_members.js";
 import { followOwnMethods } from "./own_methods.js";
 
 const bundle = readFileSync(
@@ -32,7 +33,7 @@ export function probeDocument(t: TestContext) {
   doc.head.innerHTML = `<template data-mokly-frame-probe>{"ranges":[],"links":[]}</template>
     <style>* { visibility: visible; opacity: 1; }</style>`;
   doc.body.style.display = "contents";
-  Object.defineProperty(doc, "fonts", { value: new win.EventTarget() });
+  withMembers(doc, { fonts: new win.EventTarget() });
   return { doc, win };
 }
 

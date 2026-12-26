@@ -15,6 +15,7 @@ export interface PrGitDependencies {
   cwd: string;
   env: PrEnvironment;
   runCommand(command: AuditCommand): Promise<AuditCommandResult>;
+  logger: { error(message: string): void };
 }
 
 /** Branch operations use actual history and leases, including branch deletion. */

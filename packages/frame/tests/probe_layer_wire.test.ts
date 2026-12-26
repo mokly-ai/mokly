@@ -4,6 +4,7 @@ import test from "node:test";
 import { validFrameMessage } from "../dist/probe/frame_messages.js";
 import type { Message } from "../dist/probe/schema.js";
 
+import { withMembers } from "./document_members.js";
 import { probeDocument, probeWire } from "./probe_element_wire_fixture.js";
 
 /** The own-text digests of "" and "a", from FNV-1a. */
@@ -14,7 +15,7 @@ test("the built probe lists layers, names a hovered layer, and reports a layer c
   const { doc, win } = probeDocument(t);
   doc.body.innerHTML = '<p id="a" class="é">a</p>';
   const target = doc.querySelector("p")!;
-  doc.elementFromPoint = () => target;
+  withMembers(doc, { elementFromPoint: () => target });
   const { assertReply, reports, report, send, flush } = probeWire(t, win);
   assertReply(
     { type: "subscribe", requestId: 1, events: ["hover", "layers"] },

@@ -1,3 +1,5 @@
+import type { PageDocument, PageElement, PageMutation } from "../page_types.js";
+
 import { elementRequests } from "./element_requests.js";
 import { layerAt, layerRoot, listLayers } from "./layer_walk.js";
 import type { ProbeMetadata } from "./metadata.js";
@@ -8,8 +10,8 @@ import type { ProbeMetadata } from "./metadata.js";
  * `id` or `class` value of an element in `body`.
  */
 export const changesLayers = (
-  doc: Document,
-  { type, target, attributeName }: MutationRecord,
+  doc: PageDocument,
+  { type, target, attributeName }: PageMutation,
 ): boolean =>
   type === "attributes"
     ? (attributeName === "id" || attributeName === "class") &&
@@ -30,25 +32,25 @@ export const sessionIds = (): (() => number) => {
  * document. `nextId` gives each new id, and a mount shares it between its
  * documents, so a mount never gives an id twice.
  */
-export function elementInspection(doc: Document, nextId = sessionIds()) {
-  const ids = new WeakMap<Element, number>();
+export function elementInspection(doc: PageDocument, nextId = sessionIds()) {
+  const ids = new WeakMap<PageElement, number>();
   // The element of each id that the frame met since the last change of the
   // tree. A change drops it, so it keeps no removed element alive.
-  let elements = new Map<number, Element>();
+  let elements = new Map<number, PageElement>();
   let scanned = false;
-  const idOf = (element: Element): number => {
+  const idOf = (element: PageElement): number => {
     let id = ids.get(element);
     if (id === undefined) ids.set(element, (id = nextId()));
     elements.set(id, element);
     return id;
   };
-  const inTree = (element: Element | undefined): element is Element => {
+  const inTree = (element: PageElement | undefined): element is PageElement => {
     const body = layerRoot(doc);
     return !!element && element !== body && !!body?.contains(element);
   };
   // A moved element keeps its id, so one scan of the tree finds an element
   // that the frame did not meet since the last change.
-  const find = (id: number): Element => {
+  const find = (id: number): PageElement => {
     let element = elements.get(id);
     if (!inTree(element) && !scanned) {
       scanned = true;
@@ -70,7 +72,7 @@ export function elementInspection(doc: Document, nextId = sessionIds()) {
     /** Forget what a change of the tree can make stale. */
     __invalidate: reset,
     /** The session id of the innermost element with a layer that holds `target`. */
-    __at(target: Element | null): number | undefined {
+    __at(target: PageElement | null): number | undefined {
       const element = layerAt(doc, target);
       return element && idOf(element);
     },
