@@ -110,9 +110,10 @@ async function read(
     selecting = true;
     const evaluated = await evaluatedMain(main);
     selecting = false;
-    if (!inside(paths.sourceRoot, await fs.promises.realpath(evaluated.file)))
-      throw new Error("source is outside sourceRoot");
-    for (const file of evaluated.inputs) {
+    const local = (file: string) => inside(paths.sourceRoot, file);
+    for (const file of evaluated.skipped.filter(local))
+      observeStorybookInput(inputs, file, null);
+    for (const file of evaluated.inputs.filter(local)) {
       try {
         record(file);
       } catch (error) {
@@ -120,6 +121,8 @@ async function read(
         throw error;
       }
     }
+    if (!local(await fs.promises.realpath(evaluated.file)))
+      throw new Error("source is outside sourceRoot");
     const config: unknown = await loader.importModule(main);
     result =
       field === "stories"

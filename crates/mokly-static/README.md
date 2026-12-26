@@ -125,8 +125,9 @@ records matching regular files and folder records, then hashes those files and
 the configured inputs through `CapturedTree`. For a root without `dir`, it
 walks the roots from `main.*`. Before that walk, `CapturedTree::begin` checks
 all observed digests and absent candidates from Storybook discovery. It reads
-a present input through its resolved name, which must name a regular file
-inside the repository. A difference returns `InputsChanged`.
+a present input through its resolved name, which must name a regular file.
+The file must be inside the repository, unless only a link-only read of `main.*`
+used it. A difference returns `InputsChanged`.
 After the CLI expands the roots, `Transaction::protect_roots` adds the roots
 from `main.*` and the authored inputs to the output boundary and checks the
 output again. Inventoried sidecar modules retain the digests of the exact bundled bytes.
