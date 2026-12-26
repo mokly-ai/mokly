@@ -108,7 +108,7 @@ impl RootCompiler for CapturingCompiler {
     }
 
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation> {
-        self.compile_with(root, None, &BTreeSet::new)
+        self.compile_with(root, None, &Default::default)
     }
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
@@ -132,12 +132,13 @@ impl RootCompiler for CapturingCompiler {
 }
 
 impl CapturingCompiler {
-    /// `transformed` gives the inputs of the finished transforms of a root that fails later.
+    /// `transformed` gives the inputs of the finished transforms of a root that fails, and the
+    /// files of a failed transform with their states.
     pub(crate) fn compile_with(
         &self,
         root: &StylesheetRoot,
         transform: Option<&dyn Transform>,
-        transformed: &dyn Fn() -> BTreeSet<String>,
+        transformed: &dyn Fn() -> (BTreeSet<String>, FailedLookups),
     ) -> Result<Compilation> {
         let tree = Arc::new(RecordingTree::new(self.tree.clone(), self.root.clone()));
         let resolver: Arc<dyn ImportResolver> = Arc::new(SourceResolver {
@@ -177,9 +178,11 @@ impl CapturingCompiler {
                     let states = self.read_states.as_deref();
                     let settled = |path: &Path| states.is_some_and(|states| states.settled(path));
                     let plugins = postcss.as_ref().map(|postcss| postcss.lookups(&settled));
-                    let (mut files, failed) = plugins.unwrap_or_default();
+                    let (mut files, mut failed) = plugins.unwrap_or_default();
+                    let (inputs, transform) = transformed();
                     files.extend(self.captured(&capture));
-                    files.extend(transformed());
+                    files.extend(inputs);
+                    failed.extend(transform);
                     (files, failed)
                 }));
             }
@@ -232,7 +235,7 @@ impl CapturingCompiler {
     /// Give a failure the watch paths of its compile. Only a Serve head records them.
     /// The failure stays as it is when its paths cannot be mapped.
     /// `files` gives the files that the compile read or looked for, and those of a failed
-    /// PostCSS request with their states.
+    /// sidecar request with their states.
     fn with_lookups(
         &self,
         error: CssError,

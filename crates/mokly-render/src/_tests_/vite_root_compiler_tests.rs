@@ -5,10 +5,13 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, Once};
 
 use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
+use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::error::CssError;
 use mokly_css::resolution::Resolution;
 use mokly_css::types::StylesheetRoot;
 use mokly_model::material::digest;
+use mokly_sidecar::error::{Error, RemoteCode, RequestCode};
+use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::PoolMock;
 use mokly_sidecar::results::ViteCss;
@@ -33,18 +36,27 @@ enum Folder {
     Navy,
     /// A setup whose CSS names a missing asset.
     Rejected,
+    /// A setup that cannot compile the stylesheet.
+    Failed,
 }
 
-use Folder::{Absent, Navy, Rejected};
+use Folder::{Absent, Failed, Navy, Rejected};
 
 impl Folder {
-    fn css(self) -> ViteCss {
+    fn css(self) -> Result<ViteCss, Error> {
         let (color, target) = match self {
+            Failed => {
+                return Err(Error::Remote {
+                    code: RemoteCode::Request(RequestCode::BundleFailed),
+                    message: "broken".into(),
+                    lookups: Some(FailedLookups::from([("theme/gone.css".into(), None)])),
+                });
+            }
             Absent => ("olive", None),
             Navy => ("navy", Some("store/navy".into())),
             Rejected => ("url(./missing.png)", Some("store/rejected".into())),
         };
-        ViteCss {
+        Ok(ViteCss {
             text: format!(".theme {{ color: {color} }}\n"),
             class_map: BTreeMap::new(),
             named_exports: BTreeMap::new(),
@@ -59,7 +71,7 @@ impl Folder {
                 BTreeMap::from([("links/current".into(), Some("../store".into()))]),
             )]),
             env_inputs: None,
-        }
+        })
     }
 }
 
@@ -99,9 +111,8 @@ fn transforms(answers: &Answers) -> (Arc<ViteStylesheets>, SideInputs) {
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, call| {
                 assert!(matches!(call, Call::TransformViteCss(_)));
-                Ok(MethodResult::ViteCss(
-                    answers.lock().unwrap().remove(0).css(),
-                ))
+                let css = answers.lock().unwrap().remove(0).css();
+                css.map(MethodResult::ViteCss)
             })),
     );
     let runtime = Runtime::new(
@@ -222,12 +233,8 @@ fn a_root_checks_the_transforms_that_its_css_holds() {
     assert_eq!(result, (colors(["navy;", "navy;"]), true));
 }
 
-#[test]
-fn a_rejected_root_gives_the_links_of_its_storybook_folder_to_the_repair_watch() {
-    let mut compiler = compiler(
-        &transforms(&Arc::new(Mutex::new(vec![Rejected]))),
-        tree(|_| {}),
-    );
+/// The repair files of a root that must fail, and the failure.
+fn repairs(mut compiler: ViteRootCompiler) -> (CssError, Box<CompileLookups>) {
     compiler.base.watch_sources = Some(tree(|_| {}));
     let states = Unimock::new(FileStatesMock::state.stub(|each| {
         each.call(matching!(_)).answers(&|_, _| Ok(None));
@@ -239,10 +246,27 @@ fn a_rejected_root_gives_the_links_of_its_storybook_folder_to_the_repair_watch()
         .err()
         .unwrap();
     let CssError::Repairable { source, lookups } = error else {
-        panic!("a rejected stylesheet must give its repair files: {error}");
+        panic!("a failed stylesheet must give its repair files: {error}");
     };
-    assert!(matches!(*source, CssError::Asset { .. }));
+    (*source, lookups)
+}
+
+#[test]
+fn a_rejected_root_gives_the_links_of_its_storybook_folder_to_the_repair_watch() {
+    let answers = Arc::new(Mutex::new(vec![Rejected]));
+    let (source, lookups) = repairs(compiler(&transforms(&answers), tree(|_| {})));
+    assert!(matches!(source, CssError::Asset { .. }));
     for file in [".storybook", "links/current"] {
+        assert!(lookups.inputs.files.contains(file), "{file}");
+    }
+}
+
+#[test]
+fn a_failed_transform_gives_its_files_and_those_of_the_finished_ones() {
+    let answers = Arc::new(Mutex::new(vec![Navy, Failed]));
+    let (source, lookups) = repairs(compiler(&transforms(&answers), tree(|_| {})));
+    assert!(matches!(source, CssError::Runtime { .. }));
+    for file in [".storybook", "theme/gone.css"] {
         assert!(lookups.inputs.files.contains(file), "{file}");
     }
 }

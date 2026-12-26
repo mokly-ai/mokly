@@ -15,18 +15,27 @@ import { bundleParams, startSidecar } from "./helpers/sidecar.js";
 
 const SCREEN = "src/screen.mockup.tsx";
 
-/** The error and the lookups of a Vite bundle of a project with `files`. */
+/** The error and the lookups of a Vite bundle, or of one stylesheet, of a project with `files`. */
 async function failed(
   context: TestContext,
   vite: ViteTestPackage,
   files: Record<string, string>,
+  stylesheet?: string,
 ) {
   const { root, params } = await viteFixture(context, vite);
   for (const [file, text] of Object.entries(files))
     await write(path.join(root, file), text);
   const sidecar = startSidecar(context);
   await sidecar.call("hello");
-  return { root, ...(await failure(sidecar.call("bundle", params))) };
+  const request =
+    stylesheet === undefined
+      ? sidecar.call("bundle", params)
+      : sidecar.call("transformViteCss", {
+          setup: params,
+          stylesheet,
+          file: path.join(root, stylesheet),
+        });
+  return { root, ...(await failure(request)) };
 }
 
 const ALIAS = `export default { resolve: {
@@ -107,6 +116,40 @@ testViteVersions(
     assert.ok(!("src/theme/gone.ts" in lookups));
   },
 );
+
+testViteVersions(
+  "a failed stylesheet transform names what it read and the target of its import",
+  async (context, vite) => {
+    const { root, message, lookups } = await failed(
+      context,
+      vite,
+      {
+        "vite.config.ts": "export default {};",
+        "src/view.css": '@import "./theme/read.css";',
+        "src/theme/read.css": '@import "../new/gone.css";',
+      },
+      "src/view.css",
+    );
+    assert.match(message, /^Vite plugin vite:css failed for src\/view\.css: /);
+    assert.equal(lookups["src/new/gone.css"], null);
+    for (const file of ["src/theme/read.css", "vite.config.ts"])
+      assert.equal(lookups[file], fileState(path.join(root, file)), file);
+  },
+);
+
+test("a failed stylesheet transform names the export of a folder", async (context) => {
+  const { lookups } = await failed(
+    context,
+    "vite",
+    {
+      "vite.config.ts": "export default {};",
+      "lib/card/package.json": '{"exports":"./generated/card.scss"}',
+      "src/view.scss": '@use "../lib/card";',
+    },
+    "src/view.scss",
+  );
+  assert.equal(lookups["lib/card/generated/card.scss"], null);
+});
 
 test("a failed Vite bundle names the partial that Sass misses", async (context) => {
   const { lookups } = await failed(context, "vite", {
