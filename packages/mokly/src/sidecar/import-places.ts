@@ -110,7 +110,8 @@ export class ImportPlaces {
       yield* this.packages(name, directory, kind);
   }
 
-  private *packages(
+  /** The places in the `node_modules` packages of a package import. */
+  *packages(
     name: string,
     directory: string,
     kind: ImportKind,
@@ -135,6 +136,19 @@ export class ImportPlaces {
       }
       yield joined(path.resolve(pkg, subpath));
     }
+  }
+
+  /** The places in a package folder that another source gives, such as Yarn PnP. */
+  *inPackage(
+    pkg: string,
+    manifest: PackageJson | undefined,
+    name: string,
+    kind: ImportKind,
+  ): Generator<ImportPlace> {
+    const subpath = "." + name.slice(packageName(name).length);
+    const exports = usedExports(manifest);
+    if (exports === undefined) yield joined(path.resolve(pkg, subpath));
+    else yield* this.exported(pkg, exports, subpath, kind);
   }
 
   private *exported(
