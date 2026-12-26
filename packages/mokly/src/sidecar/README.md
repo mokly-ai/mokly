@@ -1160,7 +1160,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ViteJsxSources`. In the module runner, the fetch of `vite-fetch.ts` calls
   `resolveViteLibrary` and then `resolveViteJsxSource`, which gives the JSX
   shim of such an import. The `transform` hook of `moklyVitePlugin` runs
-  `transformViteSource`, and its `load` hook serves the JSX shims.
+  `transformSource` and `followJsx`, and its `load` hook serves the JSX shims.
   [`vite-resolve-dispatch.ts`](./vite-resolve-dispatch.ts) runs that lookup
   with the active hook's `this.resolve` and its request options, or with
   Vite's own skip history when no hook is active. It also serves the virtual modules and
@@ -1469,7 +1469,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   modules, with or without story uses, or of installed packages. Its
   development entry resolves the invocation location of an element from the
   configuration directory. For a repository module, it then maps the compiled
-  column to the authored column with `moklyStory.source`. Without story uses
+  position to the authored one with `moklyStory.jsxSites`. Without story uses
   and without a wrapped runtime, only a `defineComponent` wrapper reads the
   location, so the shim resolves it for those elements alone. The shim moves a
   `key` that a spread supplies into the key argument, and it gives the location
@@ -1607,8 +1607,8 @@ and its location in development JSX.
 - [`src/sidecar/source-transform.ts`](./source-transform.ts) selects the
   transform of a repository module: `transformStoryBodies` with stories files,
   and `transformSpreadKeys` without them. `transformEsbuildSource` runs in the
-  load callback of `consumerPlugins`, and `transformViteSource` in the
-  `transform` hook of `moklyVitePlugin`.
+  load callback of `consumerPlugins`. The `transform` hook of `moklyVitePlugin`
+  runs `transformSource` for each module with a `viteModuleForm`.
 - [`src/sidecar/module-edits.ts`](./module-edits.ts) holds what both
   transforms share: `parseModule`, which parses a module with `@babel/parser`,
   and `registeredEdits`, which adds the statement that gives the runtime the
@@ -1733,7 +1733,28 @@ and its location in development JSX.
   non-React classes and non-React functions with prototype members unchanged. A
   function proxy uses the original function for direct static accessor reads
   and `instanceof` checks. Inherited accessor reads keep the subclass as the
-  receiver. `sites` and `source` give an invocation source its authored column.
+  receiver. `jsxSites` gives an invocation source its authored position.
+- [`src/sidecar/jsx-sites.ts`](./jsx-sites.ts) holds `JsxSites`, the authored
+  positions of the JSX tags that moved before their compiler read them. A
+  module registers its tags with `add` before its first statement, and `source`
+  gives the authored form of a call site. A call site of a registered module
+  that has no authored position gives none.
+- [`src/sidecar/vite-moved-jsx.ts`](./vite-moved-jsx.ts) finds the authored
+  positions again when a Vite plugin moves the JSX after the source transform.
+  `reportJsxMoves` wraps the `transform` hook of each plugin of an environment,
+  and `followJsx` starts a module at the source transform. Each later change
+  keeps its code and its own source map. Vite's combined map cannot serve here,
+  because Vite skips a plugin that returns no map, and the later entries then
+  lead to wrong lines. The plugin whose output first holds `jsxDEV` calls
+  compiled the JSX, and its call sites name positions in its input. When the
+  JSX moved before that input, the wrapper registers the new positions in front
+  of the first statement, where they win over those of the source transform.
+- [`src/sidecar/moved-positions.ts`](./moved-positions.ts) holds `originalTags`,
+  which leads the JSX tags of a module through one change of its code. It takes
+  a position from a source map only when the tag has the same text at both
+  ends. When a map finds no more than half of the tags, it belongs to other code,
+  and no tag keeps a position. Without a source map, only the tags before the
+  first change and after the last one keep theirs.
 - [`src/sidecar/story-class-renders.ts`](./story-class-renders.ts) holds
   `StoryClassRenders`, which wraps the render function that a React class
   instance exposes: a method, a field, or a `render` of a base class. It reads

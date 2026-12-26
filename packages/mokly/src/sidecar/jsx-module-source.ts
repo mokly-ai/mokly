@@ -19,7 +19,7 @@ export function jsxRuntimeMode(specifier: string): JsxMode | undefined {
 function installedEntryPoints(mode: JsxMode): string {
   const site =
     mode === "development"
-      ? "moklyStory.source(located(rest[1]))"
+      ? "moklyStory.jsxSites.source(located(rest[1]))"
       : "undefined";
   return (mode === "development" ? ["jsxDEV"] : ["jsx", "jsxs"])
     .map(
@@ -45,7 +45,7 @@ export function jsxModuleSource(
   // Repository modules can hold edits, which move the compiled columns.
   const edited = caller !== "package";
   const authored = edited
-    ? "moklyStory.source(located(site))"
+    ? "moklyStory.jsxSites.source(located(site))"
     : "located(site)";
   // Without story uses and a wrapped jsxDEV, only Mokly components read the call site.
   const componentSitesOnly =
