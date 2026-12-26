@@ -2,7 +2,8 @@
 
 A standby is the page of the next screen in one canvas frame. The shell loads
 it behind the frame's live page when the reader shows the intent to open that
-screen. The screen that waits has a standby in each frame with a match. The click then only shows it. This page continues the
+screen. The click then only shows it. The screen that waits has a standby in
+each frame with a match. This page continues the
 [loading rule](./mokly-shell-device-chrome.md#canvas-frames) of the canvas
 frames.
 
