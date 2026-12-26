@@ -11,7 +11,8 @@
  * view. While the host holds the hand, a drag pans the canvas also over a
  * frame. A host that runs no script, such as a static mockup, cannot measure the
  * stage, so it gives the view that the canvas draws, and its zoom pill's
- * controls are pictures of themselves.
+ * controls are pictures of themselves. While a shown frame is late, the
+ * canvas holds one status for assistive technology, out of sight.
  */
 
 import {
@@ -110,6 +111,7 @@ export function CanvasStage<
   interactive = true,
   keptView,
   keyHints,
+  loading = false,
   onEmptyClick,
   onKeys,
   onScroll,
@@ -230,6 +232,9 @@ export function CanvasStage<
           >
             {sectionElement}
           </div>
+          <p className="mbk-canvas-status mbk-reset" role="status">
+            {loading ? "Loading preview…" : null}
+          </p>
           {overlay === undefined ? null : (
             <div className="mbk-canvas-overlay mbk-reset">{overlay}</div>
           )}

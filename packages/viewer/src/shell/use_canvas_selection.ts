@@ -18,7 +18,7 @@
  * show a variant set's selected frame alone.
  */
 
-import { useEffect, useMemo, useReducer, useRef, type Dispatch } from "react";
+import { useEffect, useMemo, useRef, type Dispatch } from "react";
 
 import { escapeAction } from "./canvas_escape_step.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
@@ -34,6 +34,7 @@ import {
   frameStatesSignature,
   routeSelection,
 } from "./canvas_selection_frames.js";
+import { useOwnedReducer } from "./entry_owner.js";
 import { readyFrameRanges } from "./frame_instances.js";
 import {
   useOptionalShellFrameRegistry,
@@ -104,15 +105,17 @@ export type WorkspacePicks = Omit<
 >;
 
 /**
- * The state of the canvas selection, which the workspace holds. `routed`
- * is what the route selects from the first render, such as a variant set's
- * routed saved variant's frame.
+ * The state of the canvas selection, which the workspace holds for the
+ * entry of `owner`. `routed` is what the route selects from the first
+ * render, such as a variant set's routed saved variant's frame. Another
+ * owner starts again from `routed`, in the render of the switch.
  */
 export function useCanvasSelectionState(
+  owner: string,
   routed: CanvasSelected | undefined,
 ): [CanvasSelectionState, Dispatch<CanvasSelectionAction>] {
-  return useReducer(canvasSelectionReducer, routed, (selected) =>
-    selected ? { ...NO_SELECTION, selected } : NO_SELECTION,
+  return useOwnedReducer(owner, canvasSelectionReducer, () =>
+    routed ? { ...NO_SELECTION, selected: routed } : NO_SELECTION,
   );
 }
 

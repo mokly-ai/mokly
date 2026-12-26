@@ -8,6 +8,7 @@ export const LOADING_PAGES = {
   loadingCatalogueFailed: "app/viewer/loading/catalogue/failed",
   loadingCatalogueVersion: "app/viewer/loading/catalogue/version",
   loadingEntry: "app/viewer/loading/entry",
+  loadingEntrySwitch: "app/viewer/loading/entry/switch",
   loadingEntryFailed: "app/viewer/loading/entry/failed",
   loadingEntryComponent: "app/viewer/loading/entry/component",
   loadingEntryComponentFailed: "app/viewer/loading/entry/component-failed",

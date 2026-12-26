@@ -6,7 +6,7 @@ export function resolveInstanceId(
   key: unknown,
   props: Record<string, unknown>,
   namingProps: readonly string[] = defaultNameProps,
-): { id: string; numbered: boolean } {
+): InstanceId {
   let name = normalizeName(key);
   for (const prop of namingProps) {
     if (name) break;
@@ -21,7 +21,7 @@ export function resolveWrapperInstanceId(
   seen: ReadonlySet<string>,
   explicit: unknown,
   key: unknown,
-): { id: string; numbered: boolean } {
+): InstanceId {
   const base = explicit ?? namedId(segment, normalizeName(key));
   if (
     typeof base !== "string" ||
@@ -35,13 +35,23 @@ function namedId(segment: string, name: string): string {
   return name ? `${segment}-${name}` : segment;
 }
 
-function numberInstanceId(
-  base: string,
-  seen: ReadonlySet<string>,
-): { id: string; numbered: boolean } {
-  let id = base;
-  for (let number = 2; seen.has(id); number += 1) id = `${base}-${number}`;
+export interface InstanceId {
+  id: string;
+  numbered: boolean;
+}
+
+function numberInstanceId(base: string, seen: ReadonlySet<string>): InstanceId {
+  const id = firstFreeId(base, seen);
   return { id, numbered: id !== base };
+}
+
+export function firstFreeId(
+  base: string,
+  taken: Pick<ReadonlySet<string>, "has">,
+): string {
+  let id = base;
+  for (let number = 2; taken.has(id); number += 1) id = `${base}-${number}`;
+  return id;
 }
 
 function normalizeName(value: unknown): string {

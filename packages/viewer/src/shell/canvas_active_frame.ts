@@ -4,12 +4,13 @@
  * Only the active frame takes the plain wheel as its own scroll. Every other
  * frame forwards it, so the wheel over it pans the canvas. A press in a
  * frame's document, or a move into it by Tab, activates the frame. A click
- * on the empty canvas, the canvas's Escape and a change between the compact
- * and the wide layout end it. The canvas's Escape first asks its owner, such
- * as a workspace's canvas selection, what the Escape does: an Escape that
- * steps the selection up keeps the frame active. In the compact layout, and on
- * a canvas that holds one document fixed, every frame is active. While one
- * frame is active, every other frame dims.
+ * on the empty canvas, the canvas's Escape, a change between the compact
+ * and the wide layout, and a move to another entry end it. The canvas's
+ * Escape first asks its owner, such as a workspace's canvas selection, what
+ * the Escape does: an Escape that steps the selection up keeps the frame
+ * active. In the compact layout, and on a canvas that holds one document
+ * fixed, every frame is active. While one frame is active, every other frame
+ * dims.
  */
 
 import {
@@ -20,6 +21,7 @@ import {
   useState,
 } from "react";
 
+import { useOwnedState } from "./entry_owner.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
 
@@ -55,12 +57,6 @@ export const CanvasActiveFrameContext = createContext<
   CanvasActiveFrame | undefined
 >(undefined);
 
-/** The active frame, by the entry that the canvas showed and its key. */
-interface ActiveKey {
-  key: string;
-  path: string;
-}
-
 /** The count of the shown frames of each key, after `change` for `key`. */
 function count(
   shown: ReadonlyMap<string, number>,
@@ -78,7 +74,9 @@ function count(
  * The active frame of one canvas that shows the entry of `path`, and `end`,
  * which ends it, such as for a click on the empty canvas. The active frame
  * belongs to its entry: frames of another entry can share its key, such as
- * the one reading frame of each page, and none of them is active.
+ * the one reading frame of each page, and none of them is active. A move to
+ * another entry ends it, so a return to the first entry finds no active
+ * frame.
  * `onEscape` hears each Escape of the canvas first, in the same listener, and
  * returns whether that Escape keeps the active frame, as a step up of the
  * selection does; without it, each Escape ends the active frame.
@@ -91,7 +89,9 @@ export function useCanvasActiveFrame(
   context: CanvasActiveFrame;
   end: () => void;
 } {
-  const [current, setCurrent] = useState<ActiveKey | null>(null);
+  // The active key belongs to the entry: a move to another entry drops it
+  // in the render of the move, so a return to the entry finds none.
+  const [current, setCurrent] = useOwnedState<string | null>(path, null);
   // The keys of the frames that the canvas shows, with the count of each, as
   // the panes of Side by side share one key.
   const [shown, setShown] = useState<ReadonlyMap<string, number>>(
@@ -101,17 +101,11 @@ export function useCanvasActiveFrame(
     setShown((old) => count(old, key, 1));
     return () => setShown((old) => count(old, key, -1));
   }, []);
-  const end = useCallback(() => setCurrent(null), []);
+  const end = useCallback(() => setCurrent(null), [setCurrent]);
   // A new entry gives `activate` a new identity, so its selected frame
   // activates again. A frame that is active already keeps the state, so a
   // press in it renders nothing.
-  const activate = useCallback(
-    (key: string) =>
-      setCurrent((old) =>
-        old?.key === key && old.path === path ? old : { key, path },
-      ),
-    [path],
-  );
+  const activate = useCallback((key: string) => setCurrent(key), [setCurrent]);
   const registry = useOptionalShellFrameRegistry();
   useShellKeyAction("escapeCanvas", () => {
     const inspection = registry?.inspection.getSnapshot().active?.kind;
@@ -122,8 +116,7 @@ export function useCanvasActiveFrame(
   useEffect(() => end, [everyActive, end]);
   const context = useMemo(() => {
     // The key of the active frame of this entry, if any, in the wide layout.
-    const key =
-      !everyActive && current?.path === path ? current.key : undefined;
+    const key = !everyActive && current !== null ? current : undefined;
     const clear = key === undefined || !shown.has(key);
     return {
       active: (frame: string) => everyActive || key === frame,
@@ -131,6 +124,6 @@ export function useCanvasActiveFrame(
       dimmed: (frame: string) => !clear && key !== frame,
       show,
     };
-  }, [activate, current, everyActive, path, show, shown]);
+  }, [activate, current, everyActive, show, shown]);
   return { context, end };
 }

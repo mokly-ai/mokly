@@ -62,10 +62,11 @@ second copy of the rules, and the two copies drift.
 For a source without `live`, `detail` supplies one detail file. The viewer
 calls it with the path of a current family's parent, or with a removed entry's
 path and its `snapshotId`, when it commits a selection whose file it does not
-hold. A current variant uses its parent's family file. The stage, Props, Used by
-and the text of the Browse tab's head that the details carry wait for all route
-details under the
-[route delivery rules](./mokly-shell-fences.md#fetch-and-fences).
+hold. A current variant uses its parent's family file. Props, Used by and the
+text of the Browse tab's head that the details carry wait for all route details
+under the [route delivery rules](./mokly-shell-fences.md#fetch-and-fences). The
+stage does not wait for them: it draws the section from the index and loads
+its frames beside the detail.
 The result is a detail object, a URL on
 the artifact origin root, or a promise of either. A URL is fetched under the
 fetch rules of the shell delivery contract: same origin, `credentials: "omit"`,
@@ -109,16 +110,16 @@ replaces the status. When the reader moved focus to another element in the
 meantime, focus stays there. An element that shows both the load and the
 content takes focus [as soon as it can](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 
-| Try again of                            | Status                                    | Content                                                       |
-| --------------------------------------- | ----------------------------------------- | ------------------------------------------------------------- |
-| The catalogue                           | `Loading catalogue…`                      | The main region                                               |
-| A preview frame                         | Its `<iframe>`, busy while it loads       | The same `<iframe>`                                           |
-| The comparison or a compared row        | The comparison stage, busy while it loads | The same stage                                                |
-| The routed stage                        | `Loading preview…`                        | The first preview frame                                       |
-| The previous version of a removed entry | `Loading previous version…`               | The first frame of its section                                |
-| Props                                   | `Loading props…`                          | The panel heading                                             |
-| Used by                                 | `Loading usage…`                          | The heading of Used by                                        |
-| The Browse tab's head                   | `Loading description…`                    | The description, or the entry's title when the entry has none |
+| Try again of                            | Status                                       | Content                                                       |
+| --------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
+| The catalogue                           | `Loading catalogue…`                         | The main region                                               |
+| A preview frame                         | Its `<iframe>`, busy while it loads          | The same `<iframe>`                                           |
+| The comparison or a compared row        | The comparison stage, busy while it loads    | The same stage                                                |
+| The routed stage                        | Its first preview frame, busy while it loads | The same frame                                                |
+| The previous version of a removed entry | `Loading previous version…`                  | The first frame of its section                                |
+| Props                                   | `Loading props…`                             | The panel heading                                             |
+| Used by                                 | `Loading usage…`                             | The heading of Used by                                        |
+| The Browse tab's head                   | `Loading description…`                       | The description, or the entry's title when the entry has none |
 
 Decision (2026-11-20): one rule covers each Try again of the shell, so a
 keyboard or screen-reader reader always finds the recovery. Focus that stays
