@@ -1,4 +1,4 @@
-import { elementMethods } from "../dom_methods.js";
+import { elementMethods, propertyOf } from "../dom_methods.js";
 import type { Box } from "../frame_adapter.js";
 
 import { boundedPixel, nodeClipper, viewport } from "./clipping.js";
@@ -8,7 +8,7 @@ import { rectsOf } from "./reference_boxes.js";
 
 export const hasText = (text: Text): boolean => /[^\t\n\f\r ]/.test(text.data);
 export const nodeRects = (doc: Document, node: Node): DOMRectList => {
-  if (node.nodeType === 1) return rectsOf(node as Element);
+  if (node.nodeType !== 3) return rectsOf(node as Element);
   const range = doc.createRange();
   range.selectNodeContents(node);
   return range.getClientRects();
@@ -16,7 +16,7 @@ export const nodeRects = (doc: Document, node: Node): DOMRectList => {
 const GRID = 16;
 /** Read actual element/text rectangles, clipping each node's own ancestors. */
 const clippedGeometry = (doc: Document) => {
-  const { contains } = elementMethods(doc);
+  const { contains, getClientRects } = elementMethods(doc);
   const frame = viewport(doc);
   frame.forEach((value) => boundedPixel(value));
   const { clip: clipOf, paints } = nodeClipper(doc, frame);
@@ -35,7 +35,7 @@ const clippedGeometry = (doc: Document) => {
   // One list reads the rectangles of each element once.
   const read = new Map<Node, Edges[]>();
   for (const node of doc.querySelectorAll("body *")) {
-    const rects = [...rectsOf(node)].map(edges);
+    const rects = [...getClientRects.call(node)].map(edges);
     read.set(node, rects);
     for (const box of rects) {
       const shown = combineEdges(box, frame);
@@ -142,13 +142,13 @@ export function* rangeNodes(doc: Document, range: Range): Generator<Node> {
   const start = range.startContainer;
   const walker = doc.createTreeWalker(root, 5);
   const first =
-    (range.startOffset && start.childNodes[range.startOffset]) || start;
+    (range.startOffset && propertyOf(start, "childNodes")[range.startOffset]) ||
+    start;
   walker.currentNode = first;
+  const type = propertyOf(first, "nodeType");
   for (
     let node =
-      first !== root && (first.nodeType === 1 || first.nodeType === 3)
-        ? first
-        : walker.nextNode();
+      first !== root && (type === 1 || type === 3) ? first : walker.nextNode();
     node;
     node = walker.nextNode()
   ) {
