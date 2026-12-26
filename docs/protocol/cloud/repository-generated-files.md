@@ -6,9 +6,9 @@ Repository layout (`docs/protocol/cloud/repository-layout.md`).
 ## Mokly Output Ownership
 
 The mockup root uses explicit `files` globs and path-derived entries. A
-mockup build writes only its output and its reservation directory into the
+mockup build writes its output and its reservation directory into the
 repository. [No Writes](../mokly-runtime.md#no-writes) lists the files that
-each command writes. `npm run mockups:build` writes the static catalogue to
+commands write into the repository. `npm run mockups:build` writes the static catalogue to
 `mokly-static/` at the repository root. `npm run mockups:check` writes its
 validation output to a directory under `.context/`. Serve keeps its
 documents in memory, and `publish` builds in a private directory outside the

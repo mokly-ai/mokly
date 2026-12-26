@@ -137,9 +137,9 @@ inspection or tests with `npm run mockups:build`, which writes the ignored
 `mokly-static/`. Then run `npm run mockups:check`, a strict build
 into an ignored `.context` directory, `npm run mockups:test` and
 `npm run mockups:typecheck`. Commit the authored source, styles and assets.
-These builds write nothing else into the repository, and Mokly keeps its caches
-outside it. [No Writes](../protocol/mokly-runtime.md#no-writes) lists the files
-that each command writes.
+Mokly keeps its caches outside the repository, and
+[No Writes](../protocol/mokly-runtime.md#no-writes) lists the files that
+commands write into it.
 The tests compare two independent builds. Changes render the
 `origin/main` merge base from its sources, so they need trusted history and
 registry access; [Mockup comparison base](../protocol/cloud/mockup-baselines.md)
