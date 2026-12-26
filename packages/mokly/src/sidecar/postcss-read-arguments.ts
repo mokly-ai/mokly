@@ -36,11 +36,8 @@ export function readArguments(
   let options: Record<string, unknown> | undefined;
   let defaultLength = true;
   if (ArrayBuffer.isView(args[0])) {
-    if (args[1] === null && args.length > 2) return;
-    if (
-      typeof args[1] === "number" ||
-      (args[1] === undefined && args.length > 2)
-    ) {
+    const absent = args[1] === null || args[1] === undefined;
+    if (typeof args[1] === "number" || (absent && args.length > 2)) {
       options = { offset: args[1], length: args[2], position: args[3] };
       defaultLength = false;
     } else options = fields(args[1]);
