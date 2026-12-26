@@ -1762,16 +1762,28 @@ and its location in development JSX.
   and `followJsx` starts a module at the source transform. Each later change
   keeps its code and its own source map. Vite's combined map cannot serve here,
   because Vite skips a plugin that returns no map, and the later entries then
-  lead to wrong lines. The plugin whose output first holds `jsxDEV` calls
-  compiled the JSX, and its call sites name positions in its input. When the
-  JSX moved before that input, the wrapper registers the new positions in front
-  of the first statement, where they win over those of the source transform.
+  lead to wrong lines. When a plugin compiles JSX that moved, the wrapper
+  registers the new positions in front of the first statement, where they win
+  over those of the source transform. A wrapped hook keeps its metadata, and a
+  hook that returns its result at once still does.
+- [`src/sidecar/compiled-jsx.ts`](./compiled-jsx.ts) holds `compiledTags`,
+  which finds the JSX tag of each development call that a plugin compiled. A
+  plugin can move the JSX and compile it in one hook, so the position that a
+  call names counts only when the calls name every tag of the input, when the
+  source map leads the call to its tag, or when each call names a tag of its
+  own type. `siteRegistration` gives the statement for the new positions.
 - [`src/sidecar/moved-positions.ts`](./moved-positions.ts) holds `originalTags`,
-  which leads the JSX tags of a module through one change of its code. It takes
-  a position from a source map only when the tag has the same text at both
-  ends. When a map finds no more than half of the tags, it belongs to other code,
-  and no tag keeps a position. Without a source map, only the tags before the
-  first change and after the last one keep theirs.
+  which leads the JSX tags of a module through one change of its code. A
+  position from a source map counts only when the tag has the same name at both
+  ends and no other tag has a better claim to the place. When a map finds no
+  more than half of the tags, it belongs to other code. Without a usable map,
+  the tags on the lines before the first change and after the last one keep
+  their place, but only when the changed lines hold no tag.
+- [`src/sidecar/change-maps.ts`](./change-maps.ts) reads the source map of one
+  change with `originReader`, which skips each source that is not the input of
+  the change. `insertedMap` moves the entries of a map behind inserted text.
+  [`src/sidecar/text-lines.ts`](./text-lines.ts) holds `TextLines`, which
+  changes offsets into lines and columns.
 - [`src/sidecar/story-class-renders.ts`](./story-class-renders.ts) holds
   `StoryClassRenders`, which wraps the render function that a React class
   instance exposes: a method, a field, or a `render` of a base class. It reads

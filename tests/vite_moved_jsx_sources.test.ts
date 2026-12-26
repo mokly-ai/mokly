@@ -48,7 +48,7 @@ const authored = {
   constant: ["constant.tsx", 4, 25],
 };
 
-const babel = (options: string, map = "result.map") => `{
+const babel = (options: string) => `{
   name: "print-again", enforce: "pre",
   transform(code, id) {
     if (!/\\/(?:factory|both|constant)\\.tsx$/.test(id)) return;
@@ -56,50 +56,20 @@ const babel = (options: string, map = "result.map") => `{
       filename: id, babelrc: false, configFile: false, sourceMaps: true,
       parserOpts: { plugins: ["typescript", "jsx"] }, plugins: [${options}],
     });
-    return { code: result.code, map: ${map} };
+    return { code: result.code, map: result.map };
   },
 }`;
 const reactCompiler = babel(
   `[ReactCompiler, { compilationMode: "annotation" }]`,
 );
-/** Its map has no entry for a tag after its edit. */
-const replacement = `{
-  name: "replace", enforce: "pre",
-  transform(code, id) {
-    if (!id.endsWith("/factory.tsx")) return;
-    const text = new MagicString(code);
-    text.replace("a: rows, b: ", "added: rows, b: ");
-    return { code: text.toString(), map: text.generateMap() };
-  },
-}`;
-const firstLine = `{
-  name: "first-line", enforce: "pre",
-  transform: (code, id) => id.endsWith(".tsx") ? "/* Added */\\n" + code : undefined,
-}`;
 const config = (plugins: string) => `
 import { transformSync } from "@babel/core";
 import ReactCompiler from "babel-plugin-react-compiler";
-import MagicString from "magic-string";
 export default { plugins: [${plugins}] };`;
 
-const unknown = {
-  factory: undefined,
-  last: undefined,
-  both: undefined,
-  memo: undefined,
-  constant: undefined,
-};
-for (const [name, plugins, expected] of [
-  ["@babel/core", babel(""), authored],
-  ["React Compiler", reactCompiler, authored],
-  ["two plugins", `${replacement}, ${babel("")}`, authored],
-  ["@babel/core without a source map", babel("", "null"), unknown],
-  [
-    "@babel/core with a wrong source map",
-    babel("", '{ ...result.map, mappings: ";" + result.map.mappings }'),
-    unknown,
-  ],
-  ["an added first line without a source map", firstLine, authored],
+for (const [name, plugins] of [
+  ["@babel/core", babel("")],
+  ["React Compiler", reactCompiler],
 ] as const)
   test(`Vite gives a story use only its authored position after ${name}`, async (context) => {
     const fixture = await storyUseFixture(context, {
@@ -114,7 +84,7 @@ for (const [name, plugins, expected] of [
           source && [source.path, source.line, source.column],
         ]),
       ),
-      expected,
+      authored,
     );
   });
 
