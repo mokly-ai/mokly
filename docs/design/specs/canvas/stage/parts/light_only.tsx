@@ -3,6 +3,7 @@ import { COMPONENT_NAVIGATION } from "../../../parts/component_nav_data.js";
 import type { NavNode } from "../../../parts/nav.js";
 import { PaymentTerms } from "../../../parts/spec_documents.js";
 import type { CatalogueView } from "../../parts/catalogue.js";
+import type { CanvasChange } from "../../parts/change_steps.js";
 import { CANVAS_ENTRIES, type CanvasEntry } from "../../parts/entries.js";
 import { readingFrame, type CanvasFrameSpec } from "../../parts/frames.js";
 import { InspectHead } from "../../parts/inspect.js";
@@ -19,15 +20,17 @@ import { CANVAS_ALL_ROWS, retarget } from "../../parts/nav_rows.js";
  */
 
 /**
- * Payment terms on this branch: Changes lists it, because its dark page is
- * gone, and the light page that it shows is unmodified, so it has no status
- * pill. Its panel has the Changes tab, which no artboard shows.
+ * Payment terms on this branch: Changed, because its dark page is gone. A
+ * document has no compare modes, so its Browse has no Changes section, and
+ * the change stepper gives its place.
  */
 export const LIGHT_ONLY_TERMS: CanvasEntry = {
   ...CANVAS_ENTRIES.paymentTerms,
-  status: undefined,
-  changed: true,
+  status: "changed",
 };
+
+/** The last of the Action's current saved variants, before the removed one. */
+const LAST_ACTION_VARIANT = COMPONENT_NAVIGATION.action.variants.at(-1)?.id;
 
 /**
  * The rows of the current entries that the branch changed: each entry that
@@ -51,6 +54,20 @@ const CHANGED_ROWS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The branch's changes in the Changes filter's order, from which the change
+ * stepper counts: the changed entries, with the removed Compact after the
+ * Action's saved variants. No artboard shows another one of them, so each
+ * step is a picture.
+ */
+const LIGHT_ONLY_CHANGES: readonly CanvasChange[] = CANVAS_ALL_ROWS.filter(
+  (row) => CHANGED_ROWS.has(row.key),
+).flatMap(({ key }) =>
+  key === LAST_ACTION_VARIANT
+    ? [{ key }, { key: `${COMPONENT_NAVIGATION.action.id}/compact` }]
+    : [{ key }],
+);
+
+/**
  * The branch in All, with Payment terms selected: the row of each changed
  * entry carries the changed mark. Changes counts those thirteen entries and
  * the removed Compact.
@@ -58,7 +75,8 @@ const CHANGED_ROWS: ReadonlySet<string> = new Set([
 export const LIGHT_ONLY_CATALOGUE: CatalogueView = {
   filter: "all",
   activeKey: "payment-terms",
-  changedCount: CHANGED_ROWS.size + 1,
+  changedCount: LIGHT_ONLY_CHANGES.length,
+  changes: LIGHT_ONLY_CHANGES,
   rows: CANVAS_ALL_ROWS.map((row): NavNode => {
     const quiet = retarget(row, undefined);
     return CHANGED_ROWS.has(row.key) ? { ...quiet, changed: true } : quiet;

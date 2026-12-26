@@ -12,6 +12,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import { api } from "../../../api/client";
 import type { ApiReason } from "../../../api/reasons";
 import type { Configuration } from "../../../api/types";
@@ -238,7 +239,7 @@ test("after a failed read, sign in that mounts later reads the answer again and 
   const reads = answering(t, refusal("unavailable"), held.promise);
   const failed = await page("sign-in");
   await settled();
-  assert.equal(drawn().password, null);
+  assertSameElement(drawn().password, null);
 
   failed.show("sign-up");
   assert.equal(reads.length, 1, "sign up reads nothing again");

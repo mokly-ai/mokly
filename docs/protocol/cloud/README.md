@@ -173,8 +173,8 @@ The private repository holds the other cloud protocol pages and their index
   owns the avatar trigger, the account menu with Theme, Settings, Docs,
   Changelog and Sign out, and More's account rows,
   [cloud machine](./viewer-chrome-cloud.md) owns the cloud in the bar, the status
-  that it opens and the setup steps of a start,
-  [check slot](./viewer-chrome-check.md) owns the check in the Changes tab,
+  that it opens and the setup steps of a start, [check
+  slot](./viewer-chrome-check.md) owns the check in the Changes section,
   [switcher](./viewer-chrome-switcher.md) owns the search, the rows and the keys
   of the publication switcher, and [agents panel](./viewer-chrome-agent.md) the
   [+ beside the branch selector and the New branch dialog](./viewer-chrome-new-branch.md),

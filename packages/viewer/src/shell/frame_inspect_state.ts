@@ -2,7 +2,7 @@
  * The frame's Inspect state in the mounts of one shell root, under the
  * [canvas selection](../../../../docs/protocol/mokly-viewer-selection-canvas.md#clicks-by-tab).
  * While the right panel shows Inspect, each mount gets `inspect(true)`, and
- * while the Browse tab or Changes shows, `inspect(false)`. A new mount starts
+ * while the Browse tab shows, `inspect(false)`. A new mount starts
  * with the state off, so a mount that arrives while the panel shows another
  * tab gets no call.
  *

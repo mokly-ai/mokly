@@ -71,7 +71,7 @@ export interface ViewerSelection {
 
 /**
  * The cloud chrome the package renders: the controls of its top bar, and the
- * Mokly check in its Changes tab. An absent slot draws nothing.
+ * Mokly check in its Changes section. An absent slot draws nothing.
  */
 export interface ViewerSlots {
   /** The other people who have the project open, before the actions. */
@@ -88,13 +88,13 @@ export interface ViewerSlots {
   more?: ReactNode;
   /**
    * The Mokly check of a pull request's publication with a comparison, which
-   * the package's Changes tab shows after its change stepper. The cloud's own
-   * bar draws no Changes tab, so it never draws the check.
+   * the package's Changes section shows under its heading. The cloud's own
+   * bar draws no Changes section, so it never draws the check.
    */
   check?: ReactNode;
   /**
-   * The Comments tab, which the package's right panel lists after Browse,
-   * Inspect and Changes, before the Agent tab. The cloud's own bar has no
+   * The Comments tab, which the package's right panel lists after Browse
+   * and Inspect, before the Agent tab. The cloud's own bar has no
    * right panel, so it never draws it.
    */
   comments?: ViewerHostTab;

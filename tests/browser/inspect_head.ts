@@ -1,7 +1,7 @@
 /**
  * The entry's head in a browser spec: the routed entry's title and the change
  * status beside it. The right panel keeps the head mounted in either layout,
- * also while its Changes tab is selected, so a check of the text needs no
+ * also while Inspect is selected, so a check of the text needs no
  * tab; a check of the layout first shows the Browse tab.
  */
 

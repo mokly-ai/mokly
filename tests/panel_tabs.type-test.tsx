@@ -1,6 +1,6 @@
 /**
  * Compile-only cases of `@mokly/ui/panel-tabs`: the uses of the released
- * strip, which keep its Browse, Inspect and Changes tabs, a host that adds
+ * strip, which keep its Browse and Inspect tabs, a host that adds
  * tabs of its own, and the callbacks for the built-in tabs alone that such a
  * host's strip refuses. The type check reads this file, and no runner runs
  * it.
@@ -15,12 +15,11 @@ import {
 
 const BODIES: Record<PanelTab, string> = {
   browse: "body-browse",
-  changes: "body-changes",
   inspect: "body-inspect",
 };
 const TABS: PanelTabItem[] = [
   { id: "browse", label: "Browse" },
-  { id: "changes", label: "Changes" },
+  { id: "inspect", label: "Inspect" },
 ];
 
 /** An item's id keys a map of the built-in tabs. */
@@ -64,7 +63,7 @@ function releasedTabId(tab: PanelTab): string {
 }
 
 /** A released host whose `onSelect` takes only the tabs that it lists. */
-function _releasedListedTabs(choose: (tab: "browse" | "changes") => void) {
+function _releasedListedTabs(choose: (tab: "browse") => void) {
   return (
     <PanelTabs
       onSelect={choose}

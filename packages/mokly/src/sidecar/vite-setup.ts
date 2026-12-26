@@ -12,7 +12,11 @@ import type { ViteCssTransform } from "./vite-css-transform.js";
 import { recordLookupFolder } from "./vite-import-probes.js";
 import type { loadVite } from "./vite-peers.js";
 import { VitePluginReports } from "./vite-plugin-inputs.js";
-import { moklyViteFirstPlugin, moklyVitePlugin } from "./vite-plugin.js";
+import {
+  moklyViteFirstPlugin,
+  moklyViteJsxPlugin,
+  moklyVitePlugin,
+} from "./vite-plugin.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { VitePostcssLookup } from "./vite-postcss-lookup.js";
 import { loadViteProjectConfig } from "./vite-project-config.js";
@@ -79,6 +83,7 @@ export async function viteSetup(
           [
             pluginReports.resolvePlugin(current),
             first,
+            moklyViteJsxPlugin(current),
             moklyViteAssetPlugin(current),
             moklyVitePlugin(current, css),
           ],

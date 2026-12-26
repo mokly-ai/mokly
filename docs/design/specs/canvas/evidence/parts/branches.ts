@@ -2,6 +2,7 @@ import { COMPONENT_NAVIGATION } from "../../../parts/component_nav_data.js";
 import { ENTRY_PATHS } from "../../../parts/entry_paths.js";
 import type { NavNode } from "../../../parts/nav.js";
 import type { CatalogueView } from "../../parts/catalogue.js";
+import type { CanvasChange } from "../../parts/change_steps.js";
 import { CANVAS_ENTRIES, type CanvasEntry } from "../../parts/entries.js";
 import { CANVAS_ALL_ROWS, retarget } from "../../parts/nav_rows.js";
 
@@ -15,9 +16,9 @@ import { EVIDENCE_PAGES as E } from "./destinations.js";
  * and every other row is a picture.
  */
 
-/** An unmodified entry: no status pill, and no Changes tab in its panel. */
+/** An unmodified entry: no status pill, and no Changes section in Browse. */
 function unmodified(entry: CanvasEntry): CanvasEntry {
-  return { ...entry, status: undefined, changed: false };
+  return { ...entry, status: undefined };
 }
 
 /** The entries of these branches that differ from the canonical branch. */
@@ -34,7 +35,6 @@ export const EVIDENCE_ENTRIES = {
     kind: "document",
     status: "changed",
     inspectable: false,
-    changed: true,
   },
 } as const satisfies Record<string, CanvasEntry>;
 
@@ -98,32 +98,36 @@ const HANDBOOK_ROWS: readonly NavNode[] = [
   })),
 ];
 
-/** The number of entries that a Changes filter lists, by its rows. */
-function changesCount(rows: readonly NavNode[]): number {
-  return rows.filter((row) => row.kind !== "folder").length;
+/**
+ * The entries that a Changes filter lists, by its rows, folders left out,
+ * from which the change stepper counts. No artboard shows another entry of
+ * these branches, so each step is a picture.
+ */
+function listedChanges(rows: readonly NavNode[]): readonly CanvasChange[] {
+  return rows
+    .filter((row) => row.kind !== "folder")
+    .map(({ key }) => ({ key }));
 }
 
-/** Each branch's count of changes, as the Changes filter and the stepper show it. */
-export const BRANCH_CHANGES = {
-  /** Welcome alone, on each branch whose changed stylesheet reaches it. */
-  styles: changesCount(STYLES_CHANGES_ROWS),
-  /** Getting started, then the Action and its three saved variants. */
-  handbook: changesCount(HANDBOOK_ROWS),
-  /** None, on the Action's stylesheet branch and the excluded content branch. */
-  quiet: 0,
-} as const;
+/** Welcome alone, on each branch whose changed stylesheet reaches it. */
+const STYLES_LISTED = listedChanges(STYLES_CHANGES_ROWS);
+
+/** Getting started, then the Action and its three saved variants. */
+const HANDBOOK_LISTED = listedChanges(HANDBOOK_ROWS);
 
 /** A styles branch in the Changes filter, with Welcome selected. */
 export const STYLES_CHANGES: CatalogueView = {
   filter: "changes",
   activeKey: "welcome",
   rows: STYLES_CHANGES_ROWS,
-  changedCount: BRANCH_CHANGES.styles,
+  changedCount: STYLES_LISTED.length,
+  changes: STYLES_LISTED,
 };
 
 /**
  * The styles branch in All, with the entry of the given row selected.
- * Details opens its own state, which has no Changes tab.
+ * Details opens its own state, which has no Changes section and no change
+ * stepper.
  */
 export function stylesAll(activeKey: "details" | "welcome"): CatalogueView {
   return {
@@ -131,7 +135,8 @@ export function stylesAll(activeKey: "details" | "welcome"): CatalogueView {
     activeKey,
     rows: STYLES_ALL_ROWS,
     targets: { details: E.evidenceUnchanged },
-    changedCount: BRANCH_CHANGES.styles,
+    changedCount: STYLES_LISTED.length,
+    changes: STYLES_LISTED,
   };
 }
 
@@ -141,7 +146,7 @@ export function quietAll(activeKey: string): CatalogueView {
     filter: "all",
     activeKey,
     rows: QUIET_ROWS,
-    changedCount: BRANCH_CHANGES.quiet,
+    changedCount: 0,
   };
 }
 
@@ -150,5 +155,6 @@ export const HANDBOOK_CHANGES: CatalogueView = {
   filter: "changes",
   activeKey: "getting-started",
   rows: HANDBOOK_ROWS,
-  changedCount: BRANCH_CHANGES.handbook,
+  changedCount: HANDBOOK_LISTED.length,
+  changes: HANDBOOK_LISTED,
 };

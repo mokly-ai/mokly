@@ -5,6 +5,8 @@ import { fireEvent, within } from "@testing-library/react";
 
 import type { ViewerHostKey } from "@mokly/viewer";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+
 import { agentTab, HOME, renderHostedViewer, tab } from "./host_tab_fixture.js";
 import { press } from "./shell_command_fixture.js";
 
@@ -123,7 +125,7 @@ test("in development each excluded host key warns once, and the first binding wi
   const repeated = binding("third", "a");
   const hostKeys = [
     binding("first", "a"),
-    binding("tab", "c"),
+    binding("tab", "g"),
     binding("zoom", "="),
     binding("first-child", "Enter"),
     binding("get-help", "Shift+?"),
@@ -146,7 +148,7 @@ test("in development each excluded host key warns once, and the first binding wi
   assert.deepEqual(
     warn.mock.calls.map(({ arguments: args }) => args),
     [
-      ["tab", 'the shell uses "c"'],
+      ["tab", 'the shell uses "g"'],
       ["zoom", 'the shell uses "="'],
       ["first-child", 'the shell uses "Enter"'],
       ["get-help", 'the shell uses "Shift+?"'],
@@ -167,9 +169,9 @@ test("in development each excluded host key warns once, and the first binding wi
   assert.equal(press("a", { code: "KeyA" }, browse), true);
   assert.equal(press("t", { code: "KeyT" }, browse), true);
   assert.equal(press("/", { code: "Slash", ctrlKey: true }, browse), true);
-  assert.equal(press("c", { code: "KeyC" }, browse), true);
+  assert.equal(press("i", { code: "KeyI" }, browse), true);
   assert.equal(
-    tab(viewer.container, "Changes").getAttribute("aria-selected"),
+    tab(viewer.container, "Inspect").getAttribute("aria-selected"),
     "true",
   );
   assert.deepEqual(ran, ["first", "appearance", "chord"]);
@@ -204,7 +206,10 @@ test("a production viewer leaves out an invalid host key without a warning", asy
   const dialog = within(viewer.container).getByRole("dialog", {
     name: "Keyboard shortcuts",
   });
-  assert.equal(within(dialog).queryByRole("region", { name: "Project" }), null);
+  assertSameElement(
+    within(dialog).queryByRole("region", { name: "Project" }),
+    null,
+  );
 });
 
 function openSheet(container: HTMLElement) {
@@ -225,7 +230,7 @@ test("the key sheet lists only accepted host keys in Project, in the host's orde
   const dialog = openSheet(viewer.container);
   const groups = within(dialog).getAllByRole("region");
   const project = within(dialog).getByRole("region", { name: "Project" });
-  assert.equal(groups.at(-1), project);
+  assertSameElement(groups.at(-1), project);
   assert.deepEqual(
     Array.from(project.querySelectorAll("dt, dd"), (cell) => cell.textContent),
     ["Show timeline", "T", "Find project", "A"],

@@ -108,7 +108,7 @@ export class WorkspaceFiles {
     capture: PhysicalInputs,
   ): InstalledRead {
     if (named) this.installed.set(file, null);
-    if (capture.file(file, true)?.kind !== "absent") capture.complete = false;
+    if (capture.file(file, true)?.kind === "file") capture.complete = false;
     return { digest: null };
   }
 

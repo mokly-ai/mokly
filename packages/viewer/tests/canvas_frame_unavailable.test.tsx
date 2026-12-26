@@ -8,6 +8,7 @@ import test from "node:test";
 
 import { act } from "@testing-library/react";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import type { CanvasFrameSize } from "../src/shell/canvas_frame_size.js";
 
 import {
@@ -36,7 +37,7 @@ test("a screen frame with no view shows the unavailable note, also after a switc
     );
   try {
     await act(flush);
-    assert.equal(document.querySelector("iframe"), null);
+    assertSameElement(document.querySelector("iframe"), null);
     assert.deepEqual(note(), [UNAVAILABLE]);
 
     frame.rerender(mobile);
@@ -44,7 +45,7 @@ test("a screen frame with no view shows the unavailable note, also after a switc
     assert.deepEqual(note(), []);
     frame.rerender(missing);
     await act(flush);
-    assert.equal(document.querySelector("iframe"), null);
+    assertSameElement(document.querySelector("iframe"), null);
     assert.deepEqual(note(), [UNAVAILABLE]);
   } finally {
     frame.unmount();

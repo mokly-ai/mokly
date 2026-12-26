@@ -33,7 +33,7 @@ export function WorkspacePreview({
   /** A removed entry's previous version, which shows in place of the stage. */
   preview: RemovedPreviewData | undefined;
   previewRef: RefObject<HTMLDivElement | null>;
-  /** Whether the canvas shows the compare mode: only while Changes shows. */
+  /** Whether the canvas shows the compare mode: only while Browse shows. */
   shown: boolean;
   stage: ReactNode;
 }) {

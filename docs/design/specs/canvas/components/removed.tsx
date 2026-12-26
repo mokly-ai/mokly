@@ -18,10 +18,10 @@ import {
   removalChanges,
 } from "./parts/branch.js";
 import { RemovedBrowse } from "./parts/browse.js";
-import { COMPACT_FRAME, RemovedChanges } from "./parts/changes.js";
+import { COMPACT_FRAME } from "./parts/changes.js";
 import { ConsumerArtboard } from "./parts/consumer.js";
 import { EXPLORER_PAGES as E } from "./parts/destinations.js";
-import { RemovedInspect } from "./parts/inspect_states.js";
+import { RemovedCurrent } from "./parts/inspect_states.js";
 import { explorerState } from "./parts/metadata.js";
 import {
   PAIR_FITS,
@@ -35,9 +35,9 @@ import {
  * its parent's variant set, its own example and its current variants, with
  * the Compact row after them, whose frames hold the missing current version,
  * and its Light frame selected; on a phone, its frame of the appearance's
- * scheme alone. Browse names Compact with its Removed status, checks it in
- * Variants, and keeps its consumers, which a phone shows in the open Browse
- * sheet.
+ * scheme alone. Browse names Compact with its Removed status, offers the
+ * compare modes in its Changes section, checks Compact in Variants, and keeps
+ * its consumers. A phone shows it in the open panel sheet.
  */
 function RemovedSet({
   tab,
@@ -51,16 +51,16 @@ function RemovedSet({
   const browse = tab === "browse";
   return (
     <VariantSetArtboard
-      catalogue={removalChanges(EXPLORER_KEYS.compact, tab)}
+      catalogue={removalChanges(EXPLORER_KEYS.compact)}
       design={browse ? E.explorerRemovedBrowse : E.explorerRemoved}
       entry={REMOVED_COMPACT}
       fit={REMOVED_FIT}
       frames={frames}
       panel={
         browse ? (
-          <RemovedBrowse />
+          <RemovedBrowse mode="current" />
         ) : (
-          <RemovedInspect frame={frame} frames={frames} />
+          <RemovedCurrent frame={frame} frames={frames} />
         )
       }
       selection={{ frame }}
@@ -72,14 +72,14 @@ function RemovedSet({
 }
 
 /**
- * Compact's comparison on its Changes tab: its missing current side makes
- * the comparison fall back to Side by side, which shows Compact · Light's
- * version before beside the explicit message of its missing current
- * version, at full size. Only Compact's frames compare, so the stage holds
- * their pairs, and the compact frame picker picks the other pair in place.
+ * Compact's comparison on Browse: its missing current side makes the
+ * comparison fall back to Side by side, which shows the version before of
+ * each of Compact's frames beside the explicit message of its missing
+ * current version, at full size. Only Compact's frames compare, so the stage
+ * holds their pairs, and the compact frame picker picks one of them.
  * A removed variant compares the frames of its own views, which the compact
  * pick does not narrow, so the comparison details list the outcome of both.
- * In Changes the canvas draws no selection. On a phone, the compared pair.
+ * A comparison draws no selection. On a phone, the picked pair.
  */
 function RemovedComparison({ viewport }: { viewport: ArtboardViewport }) {
   const outcomes = frameOutcomes(
@@ -89,12 +89,12 @@ function RemovedComparison({ viewport }: { viewport: ArtboardViewport }) {
   );
   return (
     <CanvasShell
-      catalogue={removalChanges(EXPLORER_KEYS.compact, "changes")}
+      catalogue={removalChanges(EXPLORER_KEYS.compact)}
       compactZoom={PAIR_FITS.compact.phone}
-      design={E.explorerRemovedChanges}
+      design={E.explorerRemovedSide}
       entry={REMOVED_COMPACT}
-      panel={<RemovedChanges outcomes={outcomes} />}
-      tab="changes"
+      panel={<RemovedBrowse mode="side-by-side" outcomes={outcomes} />}
+      tab="browse"
       viewport={viewport}
       zoom={PAIR_FITS.compact.zoom}
     >
@@ -125,26 +125,20 @@ export const canvasExplorerRemovedScreen = defineScreen({
       explorerState(
         "browse",
         "Removed variant on Browse",
-        "The removed Compact on Browse: its frame stays selected, the head names Compact with its Removed status, and Variants checks Compact · Removed after the current variants. Used by keeps Farewell, a former consumer that the branch also removed, which opens its previous version. Removing a saved variant changes no current consumer's render, so Farewell is the one affected screen. On a phone, the Browse sheet is open.",
+        "The removed Compact on Browse: its frame stays selected, the head names Compact with its Removed status, its Changes section offers the compare modes, and Variants checks Compact · Removed after the current variants. Used by keeps Farewell, a former consumer that the branch also removed, which opens its previous version. Removing a saved variant changes no current consumer's render, so Farewell is the one affected screen. On a phone, the panel sheet is open.",
         (viewport) => <RemovedSet tab="browse" viewport={viewport} />,
       ),
       explorerState(
-        "changes",
+        "side-by-side",
         "Side by side",
-        "Compact's comparison: a removed component variant stays eligible for comparison with a missing current side, so the rail names both versions, every compare mode is offered, and the comparison falls back to Side by side. Compact's version before stands beside the message of its missing current version, and the comparison details say that the branch removed it.",
+        "Compact's comparison: a removed component variant stays eligible for comparison with a missing current side, so its Changes section offers every compare mode, and the comparison falls back to Side by side. Compact's version before stands beside the message of its missing current version, and the comparison details say that the branch removed it.",
         (viewport) => <RemovedComparison viewport={viewport} />,
       ),
       explorerState(
         "consumer",
         "Removed consumer",
-        "Farewell, a former consumer that Compact's affected list keeps, in its Removed state: the previous version of its Light views, where it rendered the Action, behind its Removed status. Browse keeps its record, Highlight components is unavailable, and its panel has no Inspect tab.",
-        (viewport) => <ConsumerArtboard tab="browse" viewport={viewport} />,
-      ),
-      explorerState(
-        "consumer-changes",
-        "Removed consumer's changes",
-        "Farewell's Changes tab: the first of the branch's two changes, with the version before alone and the comparison details, and no compare mode. On a phone, the panel sheet is open.",
-        (viewport) => <ConsumerArtboard tab="changes" viewport={viewport} />,
+        "Farewell, a former consumer that Compact's affected list keeps, in its Removed state: the previous version of its Light views, where it rendered the Action, behind its Removed status. Browse keeps its record and has no Changes section, because a removed screen has no current version. Highlight components is unavailable, and its panel has no Inspect tab. The change stepper reads Change 1 of 2, and Next change opens Compact.",
+        (viewport) => <ConsumerArtboard viewport={viewport} />,
       ),
     ],
   ),

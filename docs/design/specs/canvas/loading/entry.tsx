@@ -146,7 +146,7 @@ function EntryStage({
 export const canvasEntryLoadingScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "The canvas on a first page load of Welcome, one second after its frames started to load: the catalogue and Browse stay, and the stage shows Welcome's section from the catalogue index at once, with its head, its four frames at their sizes, their labels, the zoom pill, and the dock's Fit. Each frame is late and has no earlier page, so it holds Loading… alone in its middle, and the stage has one Loading preview… status for a screen reader. A late frame takes no input. A frame whose page paints within one second shows no loading state. Browse's head shows Welcome's title, status, and Details rows from the index at once, and Loading description… while the description waits for the detail.",
+    "The canvas on a first page load of Welcome, one second after its frames started to load: the catalogue and Browse stay, and the stage shows Welcome's section from the catalogue index at once, with its head, its four frames at their sizes, their labels, the zoom pill, and the dock's Fit. Each frame is late and has no earlier page, so it holds Loading… alone in its middle, and the stage has one Loading preview… status for a screen reader. A late frame takes no input. A frame whose page paints within one second shows no loading state. Browse's head shows Welcome's title, status, and Details rows from the index at once, and Loading description… while the description waits for the detail. The Changes section offers the compare modes, and its comparison details wait for the detail too.",
   ...artboardStates(
     {
       state: "loading",

@@ -2,7 +2,7 @@
 
 use std::fs::{self, File};
 use std::io::{self, ErrorKind};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use mokly_sidecar::compiled::{PhysicalEntry, PhysicalInput, ReuseEvidence};
 use mokly_source_interface::error::{Result, SourceError};
@@ -15,6 +15,8 @@ use crate::{physical_entries, plan_directory};
 pub trait PhysicalInputs: Send + Sync {
     /// Compare one observation. Read errors must reject reuse, including recorded absence.
     fn matches(&self, path: &Path, expected: &PhysicalInput) -> Result<bool>;
+    /// Whether `path` is a link with the `written` target, or whether nothing is there for none.
+    fn matches_link(&self, path: &Path, written: Option<&Path>) -> Result<bool>;
     /// Compare a plan directory using proved names. Other readers retain full checks.
     fn matches_candidates(
         &self,
@@ -33,6 +35,16 @@ pub struct SystemPhysicalInputs;
 impl PhysicalInputs for SystemPhysicalInputs {
     fn matches(&self, path: &Path, expected: &PhysicalInput) -> Result<bool> {
         checked_result(path, self.read(path, expected))
+    }
+
+    fn matches_link(&self, path: &Path, written: Option<&Path>) -> Result<bool> {
+        let Some(written) = written else {
+            return self.matches(path, &PhysicalInput::Absent);
+        };
+        checked_result(
+            path,
+            link_target(path).map(|now| now.as_deref() == Some(written)),
+        )
     }
 
     fn matches_candidates(
@@ -109,6 +121,21 @@ impl SystemPhysicalInputs {
                     && real_path(path)? == *target)
             }
         }
+    }
+}
+
+/// The written target of a link, or none for another entry and for a missing one. Windows gives
+/// an absolute target with a prefix that Node leaves out.
+fn link_target(path: &Path) -> io::Result<Option<PathBuf>> {
+    match fs::symlink_metadata(path) {
+        Ok(entry) if entry.file_type().is_symlink() => {
+            Ok(Some(dunce::simplified(&fs::read_link(path)?).to_owned()))
+        }
+        Ok(_) => Ok(None),
+        Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+            Ok(None)
+        }
+        Err(error) => Err(error),
     }
 }
 

@@ -1,7 +1,7 @@
 /**
  * The requests of the compared rows under the selected comparisons contract:
- * one selection for each row that the comparison demands, Side by side's one
- * row, Try again for one row and Refresh for every row.
+ * one selection for each row that the comparison demands, the abort of a row
+ * that leaves it, Try again for one row and Refresh for every row.
  */
 
 import assert from "node:assert/strict";
@@ -69,11 +69,10 @@ test("each compared row gets one selection request, and a row outside the frames
   }
 });
 
-test("Side by side requests the compared frame's row alone, and another compared row aborts the earlier request", async (t) => {
+test("Side by side requests every compared row, and a row that leaves the shown frames aborts its request", async (t) => {
   GlobalRegistrator.register();
   t.after(unregisterDom);
   const host = heldHost();
-  // Without a chosen frame, Side by side compares the routed row's first frame.
   const props: ComparisonOptions = {
     eligible: true,
     eligibilityKnown: true,
@@ -88,17 +87,20 @@ test("Side by side requests the compared frame's row alone, and another compared
   const view = renderComparison(host.environment, props);
   try {
     await act(async () => view.result.current.selectMode("side"));
-    assert.deepEqual(host.labels(), [`GET ${OUTLINE}`]);
-    view.rerender({ ...props, comparedFrame: `${ACTION}:dark` });
-    assert.deepEqual(host.labels(), [`GET ${OUTLINE}`, `GET ${ACTION}`]);
+    assert.deepEqual(host.labels(), [`GET ${ACTION}`, `GET ${OUTLINE}`]);
+    view.rerender({
+      ...props,
+      frames: [frame(ACTION, "light"), frame(ACTION, "dark")],
+    });
+    assert.equal(host.requests.length, 2);
     assert.deepEqual(
       host.requests.map(({ signal }) => signal.aborted),
-      [true, false],
+      [false, true],
     );
     await act(async () => {
+      host.requests[0]!.answer(generationRoot("action-1"));
       // The late response of the row that left changes nothing.
-      host.requests[0]!.answer(generationRoot("outline-1"));
-      host.requests[1]!.answer(generationRoot("action-1"));
+      host.requests[1]!.answer(generationRoot("outline-1"));
       await flush();
     });
     assert.deepEqual(
@@ -106,10 +108,6 @@ test("Side by side requests the compared frame's row alone, and another compared
       [[ACTION, { url: generationRoot("action-1") }]],
     );
     assert.equal(view.result.current.presentation?.mode, "side");
-    // A frame that the frames do not hold, on a routed row without frames,
-    // gives way to the first frame: its row renews for its Light frame.
-    view.rerender({ ...props, comparedFrame: "missing", entryId: DEFAULT });
-    assert.deepEqual(host.labels().slice(2), ["HEAD action-1"]);
   } finally {
     view.unmount();
   }

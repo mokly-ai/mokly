@@ -1,6 +1,6 @@
 # Vite Adapter Inputs
 
-Status: Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The Next.js env files item (`plans/follow-ups/nextjs-dotenv-other-node-env.md`) decides which env files are inputs.
+Status: Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The Next.js env files item (`plans/follow-ups/nextjs-dotenv-other-node-env.md`) decides which env files are inputs. The lookup directory rule does not cover two cases yet, so Serve can rebuild without end when plugins write a new file into such a directory in each compile. The shared directory item (`plans/follow-ups/module-hook-and-stylesheet-writes-loop-serve.md`) covers a directory that a module and a stylesheet share. The uncached stylesheet item (`plans/follow-ups/uncached-stylesheet-writes-loop-serve.md`) covers stylesheets that the stylesheet cache cannot keep. An edit of a `next.config.ts` file does not reload the setup yet when a plain Vite config creates the Next.js plugin. The Next.js config item (`plans/follow-ups/next-config-lookup-any-setup.md`) decides how the setup records that file.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the inputs of a Vite compile, how Serve rebuilds, and the setup of the
@@ -28,8 +28,8 @@ These files are inputs of a Vite compile, present or absent:
   `.env.development`, and `.env.development.local` in the `envDir` of the
   setup;
 - each candidate Storybook folder of the parts, also the default `.storybook`
-  in a part's base folder when it is absent: the directory that the candidate
-  selects, or its absence, and the `main.*` candidate names of an absent folder;
+  in a part's base folder when it is absent: the directory that it selects, or
+  its absence with its `main.*` candidate names, and each link on the way;
 - for each Storybook folder whose
   [Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup)
   Mokly loads: the `main.*` file and its other candidate names, the files that

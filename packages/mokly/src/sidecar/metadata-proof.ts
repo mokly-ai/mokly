@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import { CapturePaths } from "./capture-paths.js";
@@ -17,6 +18,7 @@ export interface MetadataFact {
 
 export const metadataRuntime: CaptureRuntime = { ...captureRuntime };
 const BYTE_LIMIT = 8 * 1024 * 1024;
+const LINK_LIMIT = 40;
 
 /** Only metadata used by accepted native edges enters this request-local proof. */
 export class MetadataProof {
@@ -61,6 +63,35 @@ export class MetadataProof {
         if (!missingFile(error) || absent === current) throw error;
         absent = current;
       }
+  }
+
+  /**
+   * Use a path that esbuild skips: a folder, or a link that reaches nothing. The folder of each such
+   * link and the nearest folder of its target show that both stayed the same.
+   */
+  useSkipped(file: string): void {
+    for (let links = 0; links < LINK_LIMIT; links += 1) {
+      try {
+        this.runtime.stat(file);
+        return this.usePath(file);
+      } catch (error) {
+        if (!missingFile(error)) throw error;
+      }
+      try {
+        if (!this.runtime.lstat(file).isSymbolicLink())
+          return this.usePath(file);
+      } catch (error) {
+        if (!missingFile(error)) throw error;
+        return this.usePath(file);
+      }
+      const directory = path.dirname(file);
+      this.usePath(directory);
+      file = path.resolve(
+        fs.realpathSync.native(directory),
+        this.runtime.readlink(file),
+      );
+    }
+    this.complete = false;
   }
 
   /** Run after the last scope read; age proves stability without precompile pairs. */

@@ -71,7 +71,7 @@ test("a selected element focuses the highlight on its holding component only whe
   );
 });
 
-test("only Inspect focuses the highlight: the Browse tab and Changes keep the outermost depth", () => {
+test("only Inspect focuses the highlight: the Browse tab and a compare mode keep the outermost depth", () => {
   const registry = new ShellFrameRegistry(adapter);
   const session = pageSession(registry, "phone");
   const picks = {
@@ -82,7 +82,7 @@ test("only Inspect focuses the highlight: the Browse tab and Changes keep the ou
     highlightKeys(session, canvasHighlightFocus({ mode, picks }, registry));
   assert.deepEqual(keys("inspect"), TOOLBAR_DEPTH);
   assert.deepEqual(keys("browse"), OUTERMOST);
-  assert.deepEqual(keys("changes"), OUTERMOST);
+  assert.deepEqual(keys("compare"), OUTERMOST);
 });
 
 test("a presentation highlights the focused frame at its nested depth and every other frame at the outermost depth", async () => {

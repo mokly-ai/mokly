@@ -4,21 +4,13 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { comparedRail } from "./changes_tab_ui.js";
 import { expectExcludedFiles } from "./comparison_evidence_cards.js";
 import { awaitRoutedDetail } from "./comparison_ui.js";
-import { browseTab, changesPanel } from "./panel_parts.js";
-import { openPanelTab } from "./workspace_actions.js";
+import { browseTab, changesSection } from "./panel_parts.js";
+import { openComparisonDetails, openPanelTab } from "./workspace_actions.js";
 
-/** The base that the copies name. */
-const BASE_NAME = "fixture-base";
 /** A branch-point sentence starts so; the comparison details hold none. */
 const BRANCH_POINT = "Compared with the branch point";
-/**
- * The Compared rail's version before, which names the branch point in the
- * Changes tab.
- */
-export const RAIL_BASE = `Before Branch point on ${BASE_NAME}`;
 export const FILES_LEAD = "Changes to these files may affect this screen:";
 export const MATCHED_LEAD = "Changed styles that apply to this screen:";
 export const OUTSIDE_LEAD =
@@ -67,47 +59,22 @@ export const INSPECTOR_VIEWPORTS = [
 ] as const;
 
 /**
- * Expect the Changes tab to name the branch point in its Compared rail, and
- * `evidence`, its comparison details, to leave it out. An index without a base names no base: pass `false`,
- * and the rail's version before reads `Branch point` alone.
- */
-export async function expectRailBase(
-  page: Page,
-  evidence: Locator,
-  named = true,
-): Promise<void> {
-  await expect(evidence).not.toContainText(BRANCH_POINT);
-  await expect(
-    comparedRail(page)
-      .getByRole("listitem")
-      .filter({ hasText: "Branch point" }),
-  ).toHaveText(named ? RAIL_BASE : "Before Branch point");
-}
-
-/**
  * Show the comparison details that the data attribute `mark` names in the
- * Changes tab, opening the compact layout's panel sheet, and return them.
- * They hold one Comparison details heading. The Compared rail names the
- * branch point; for an index without a base, pass `named` as `false`.
+ * Changes section, opening the compact layout's panel sheet and the fold, and
+ * return them. They name no branch point.
  */
-async function showDetails(
-  page: Page,
-  mark: string,
-  named: boolean,
-): Promise<Locator> {
-  await openPanelTab(page, "Changes");
+async function showDetails(page: Page, mark: string): Promise<Locator> {
+  const fold = await openComparisonDetails(page);
   const evidence = page.locator(`[${mark}]`);
-  await expect(changesPanel(page).locator(`[${mark}]`)).toBeVisible();
-  await expect(
-    evidence.getByRole("heading", { name: "Comparison details", exact: true }),
-  ).toHaveCount(1);
-  await expectRailBase(page, evidence, named);
+  await expect(fold.locator(`[${mark}]`)).toBeVisible();
+  await expect(evidence).toHaveCount(1);
+  await expect(evidence).not.toContainText(BRANCH_POINT);
   return evidence;
 }
 
 /**
  * Wait for the detail of the routed `entryPath`, and expect the entry to have
- * no Changes tab and no comparison details in its Browse tab.
+ * no Changes section and no comparison details in its Browse tab.
  */
 export async function expectNoEvidence(
   page: Page,
@@ -115,9 +82,7 @@ export async function expectNoEvidence(
 ): Promise<void> {
   await awaitRoutedDetail(page, entryPath);
   await openPanelTab(page, "Browse");
-  await expect(
-    page.getByRole("tab", { name: "Changes", exact: true }),
-  ).toHaveCount(0);
+  await expect(changesSection(page)).toHaveCount(0);
   await expect(
     page.locator("[data-workspace-evidence], [data-page-evidence]"),
   ).toHaveCount(0);
@@ -125,26 +90,21 @@ export async function expectNoEvidence(
 }
 
 /**
- * Show the comparison details of a screen or a component in its Changes tab
- * and return them; the tab's Compared rail names the branch point, and for
- * an index without a base, with `named` as `false`, the branch point alone. An entry that the
- * Changes filter does not list gains its Changes tab only once its detail
- * makes its comparison eligible, so wait for `awaitRoutedDetail` before
- * showing such an entry's details.
+ * Show the comparison details of a screen or a component in its Changes
+ * section and return them. An entry that the Changes filter does not list
+ * gains its section only once its detail makes its comparison eligible, so
+ * wait for `awaitRoutedDetail` before showing such an entry's details.
  */
-export function openChangesEvidence(
-  page: Page,
-  named = true,
-): Promise<Locator> {
-  return showDetails(page, "data-workspace-evidence", named);
+export function openChangesEvidence(page: Page): Promise<Locator> {
+  return showDetails(page, "data-workspace-evidence");
 }
 
 /**
- * Show the comparison details of a whole page that the Changes filter lists,
- * in its Changes tab, and return them.
+ * Show the comparison details of a changed whole page in its Changes section,
+ * and return them.
  */
 export function openPageEvidence(page: Page): Promise<Locator> {
-  return showDetails(page, "data-page-evidence", true);
+  return showDetails(page, "data-page-evidence");
 }
 
 /**

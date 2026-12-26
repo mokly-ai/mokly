@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use unimock::{MockFn, Unimock, matching};
 
-use super::{FileState, FileStatesMock, ReadStates};
+use super::{FileState, FileStatesMock, FollowedLinksMock, ReadStates};
 use crate::error::SourceError;
 
 type Disk = Arc<Mutex<BTreeMap<PathBuf, FileState>>>;
@@ -143,4 +143,15 @@ fn a_path_whose_bytes_a_compiler_did_not_read_changed() {
     reads.replaced(path);
     reads.observe(path);
     assert!(reads.changed(path));
+}
+
+#[test]
+fn a_followed_link_with_another_target_changed() {
+    let (reads, _) = record();
+    let moved = FollowedLinksMock::moved
+        .each_call(matching!(_))
+        .answers(&|_, path| path == Path::new("moved"));
+    reads.follow(Arc::new(Unimock::new(moved)));
+    assert!(reads.changed(Path::new("moved")));
+    assert!(!reads.changed(Path::new("kept")));
 }

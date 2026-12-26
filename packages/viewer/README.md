@@ -366,6 +366,11 @@ with `GlobalRegistrator.unregister`. React DOM can still hold a queued task
 that reads `window` after the test unmounts, and `unregisterDom` removes the
 window only after that task has run.
 
+Assert that an element is absent with `assertSameElement(element, null)` from
+[`tests/helpers/dom_assertions.ts`](../../tests/helpers/dom_assertions.ts), not
+with `assert.equal`: a failed comparison formats the happy-dom element, which
+runs out of memory.
+
 ### Key Code
 
 - [`../ui/src`](../ui/src) — the `@mokly/ui` presentational components the

@@ -87,6 +87,28 @@ function shownViews(
   return [...shown.values()];
 }
 
+/** The views of one row: a screen's own, or those of a variant set's row. */
+function rowViews(data: WorkspaceData, path: string): GeneratedComponentView[] {
+  return data.views.filter(
+    (view) => (view.variantPath ?? data.entry.path) === path,
+  );
+}
+
+/**
+ * The axes keys of a row's views whose usage holds a changed component that
+ * the row's own detail names.
+ */
+export function rowUsingChanged(
+  data: WorkspaceData,
+  details: HeldDetails,
+  path: string,
+): ReadonlySet<string> {
+  return viewsUsingComponents(
+    rowViews(data, path),
+    rowFacts(data, details, path)?.related ?? [],
+  );
+}
+
 /** Whether a shown view reads Unmodified while its usage holds one of `components`. */
 function affectedViewShown(
   views: readonly GeneratedComponentView[],
@@ -115,10 +137,7 @@ function rowDecision(
 ): { compares: boolean; historical: boolean } {
   const facts = rowFacts(data, details, path);
   if (!facts) return { compares: false, historical: false };
-  const views = shownViews(
-    data.views.filter((view) => (view.variantPath ?? data.entry.path) === path),
-    frames,
-  );
+  const views = shownViews(rowViews(data, path), frames);
   const states = Object.hasOwn(data.viewStates, path)
     ? data.viewStates[path]
     : undefined;
@@ -158,13 +177,12 @@ export function comparisonFrames(
       rowDecision(data, details, path, own),
     ]),
   );
-  return shown.flatMap(({ entry, key, scheme, viewport }) => {
+  return shown.flatMap(({ entry, scheme, viewport }) => {
     const decision = decisions.get(entry.path);
     return decision?.compares
       ? [
           {
             entry: { path: entry.path },
-            key,
             scheme,
             viewport,
             ...(decision.historical ? { historical: true } : {}),
@@ -176,7 +194,7 @@ export function comparisonFrames(
 
 /**
  * Whether a workspace offers its compare modes, and with them its Changes
- * tab. A variant set with live frames offers them while one of its shown
+ * section. A variant set with live frames offers them while one of its shown
  * rows compares, whichever row the route names. A screen, and a removed
  * component or variant, which has no live frames, follow the eligibility of
  * the routed entry's shown views.

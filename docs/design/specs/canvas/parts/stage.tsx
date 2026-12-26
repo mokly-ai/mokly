@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
+import type { CompareModesProps } from "../../library/changes/compare-modes.js";
 import { useDesignInstance } from "../../library/composition.js";
 import { changeStatusBadge } from "../../library/controls/change-status.js";
-import type { CompareModesProps } from "../../library/panels/compare-modes.js";
 import { useRenderedAppearance } from "../../parts/appearance.js";
 import {
   DepictedViewScope,
@@ -18,7 +18,7 @@ import { drawnFrame, type DrawnSelection } from "./selection.js";
 import { useSheetPan, type SheetPan } from "./sheet_pan.js";
 import { StageFrame, type FrameActiveState } from "./stage_frame.js";
 
-/** A compare mode of the Changes tab. */
+/** A compare mode of the Changes section. */
 type CompareMode = CompareModesProps["mode"];
 
 /**
@@ -122,7 +122,7 @@ interface CanvasStageProps {
    * bar and that place, it moves until the top of the selection's name tag,
    * or of a selected frame's label, meets the bottom of the entry bar, and
    * the lower part of the marks stays under the sheet. `kept` keeps that pan
-   * with the sheet closed. A desktop render, the Changes tab, and a stage
+   * with the sheet closed. A desktop render, a comparison, and a stage
    * without a drawn selection keep the rest position.
    */
   sheetPan?: SheetPan | undefined;
@@ -139,7 +139,7 @@ interface CanvasStageProps {
    * frame's. An instance's name tag takes the place of the instance's
    * highlight label, so that frame's highlight draws no label for it, while
    * every other frame keeps the label. A tab that keeps a selection without
-   * drawing it, as Browse and Changes do with an instance, passes none, so
+   * drawing it, as Browse does with an instance, passes none, so
    * its highlight keeps every label.
    */
   selection?: DrawnSelection | undefined;
@@ -148,7 +148,7 @@ interface CanvasStageProps {
    * dims: by default the frame that holds the drawn `selection`, because a
    * selection makes its frame active. A tab that keeps a selection without
    * drawing it, or a press in a frame's page, names the frame. In Side by
-   * side, both versions of the compared frame stay clear. Nothing dims in
+   * side, both versions of the active frame stay clear. Nothing dims in
    * the compact form, where every frame is active.
    */
   active?: string | undefined;
@@ -165,9 +165,9 @@ interface CanvasStageProps {
   /** The depicted view, whose regions the Highlight components switch reveals. */
   view?: DepictedView | undefined;
   /**
-   * The compare mode of the Changes tab. In Side by side, the stage shows
-   * the picked frame's two versions, and the compact frame picker picks
-   * another frame's pair in place.
+   * The compare mode of the Changes section. In Side by side, the stage shows
+   * each compared frame's two versions as a pair, and the compact form the
+   * picked frame's pair, which its frame picker swaps in place.
    */
   compare?: CompareMode | undefined;
   /**
@@ -180,7 +180,7 @@ interface CanvasStageProps {
 /**
  * A frame's part in the stage's active frame: active, dimmed while another
  * frame is active, or neither while no frame is active. Both versions of a
- * Side by side pair belong to the one compared frame.
+ * Side by side pair belong to one compared frame.
  */
 function activeState(
   frame: CanvasFrameSpec,
@@ -243,7 +243,6 @@ export function CanvasStage({
       </div>
       <div
         className="cv-frames"
-        data-cv-chosen={compare === "side-by-side" ? picked : undefined}
         data-cv-compare={compare}
         data-cv-kind={entry.kind}
       >

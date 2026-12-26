@@ -15,12 +15,12 @@ import {
   expectHead,
   expectRouted,
   expectSavedProps,
-  openChanges,
+  openChangesFilter,
   search,
   variantBar,
 } from "./branch_point_ui.js";
 import { modeButton } from "./comparison_ui.js";
-import { openPanelTab, revealInPanel } from "./workspace_actions.js";
+import { openChanges, revealInPanel } from "./workspace_actions.js";
 
 const PROPS = ['{"label": "Continue"}', '{"label": "Submit"}'] as const;
 
@@ -59,7 +59,7 @@ async function expectRemovedRow(
   parent: string,
   removed: string,
 ): Promise<void> {
-  const nav = await openChanges(page);
+  const nav = await openChangesFilter(page);
   await expect(nav.locator(`a[data-entry-id="${parent}"]`)).toHaveCount(1);
   await expect(nav.locator(`a[data-entry-id="${removed}"]`)).toHaveCount(0);
 }
@@ -97,7 +97,7 @@ export async function removedSibling(
   await expectSavedProps(page, ...PROPS);
   await selectVariant(page, removed);
   await expectRouted(page, host, removed);
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(modeButton(page, "Side by side")).toHaveAttribute(
     "aria-pressed",
     "true",

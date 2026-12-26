@@ -11,6 +11,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import { LATE_FRAME_DELAY_MS } from "../src/shell/frame_late.js";
 
 import { flush } from "./data_fakes.js";
@@ -113,7 +114,7 @@ for (const comparisons of [true, false])
     }
 
     await shell.go("/view/components/action/");
-    assert.equal(
+    assertSameElement(
       shell.container.querySelector("[data-mokly-stage] .mbk-frag-picture"),
       null,
     );
@@ -151,11 +152,14 @@ test("at a second switch before the new page paints, the page that still loads g
   assert.equal(isPicture(painted), true);
 });
 
-test("a screen whose Changes tab shows keeps its old page's element in place at a switch to a screen without changes and back", async (t) => {
+test("a screen with a Changes section keeps its old page's element in place at a switch to a screen without changes and back", async (t) => {
   const shell = await heldShell(t);
-  await shell.press('[data-panel-tab="changes"]');
+  const section = () =>
+    shell.container.querySelector('[data-inspect-section="changes"]');
+  assert.ok(section());
   const home = shell.frame()!;
   await shell.go(`/view/${DETAILS}/`);
+  assert.equal(section(), null);
   assert.equal(home.isConnected && isPicture(home), true);
   assert.equal(shell.documentOf(shell.frame()), desktop(DETAILS));
   await shell.paint(DETAILS);
@@ -185,7 +189,7 @@ test("a new page that fails drops the picture at once and shows the error note, 
     '[data-mokly-stage] figure[data-canvas-frame="desktop"] .mbk-frame-error button',
   );
   assert.equal(shell.elements().length, 1);
-  assert.equal(
+  assertSameElement(
     shell.container.querySelector("[data-mokly-stage] .mbk-frag-picture"),
     null,
   );

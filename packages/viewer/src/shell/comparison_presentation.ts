@@ -6,10 +6,9 @@
 import type { CompareMode } from "@mokly/ui/compare-modes";
 
 import type { ComparisonScope } from "./comparison_request.js";
-import type { ComparedFramePlan } from "./comparison_selection.js";
 
 /**
- * Available comparison presentations, exactly the modes that the Changes tab
+ * Available comparison presentations, exactly the modes that the Changes section
  * offers; Current never makes a request.
  */
 export type ComparisonMode = CompareMode;
@@ -24,8 +23,12 @@ export interface ComparisonPresentation {
   viewport: "both" | "desktop" | "mobile";
 }
 
-/** A shown frame whose row compares. */
-export interface ComparisonFrameDemand extends ComparedFramePlan {
+/** A shown frame whose row compares: its row's entry and its view's axes. */
+export interface ComparisonFrameDemand {
+  /** The row whose view the frame shows: a screen, or a row of a variant set. */
+  entry: { path: string };
+  scheme: "dark" | "light";
+  viewport: "desktop" | "mobile";
   /** The row's entry is a removed record, so its scope uses the index's `comparisonUrl`. */
   historical?: boolean;
 }
@@ -55,8 +58,6 @@ export interface ComparisonDemand {
 
 /** What a comparison compares: the shown frames, or the routed entry alone. */
 export interface ComparisonDemandInput {
-  /** Side by side: the key of the compared frame among `frames`. */
-  comparedFrame: string | undefined;
   /** The index's comparison root, which the scope of a removed row names. */
   comparisonUrl: string | null;
   /** The routed entry's id. */
@@ -69,14 +70,12 @@ export interface ComparisonDemandInput {
 }
 
 /**
- * The rows of one comparison. Overlay, Difference and Swipe demand each row of
- * the frames with the axes of its frames, and Side by side only the row of the
- * compared frame: the chosen frame, else the routed row's first frame, else
- * the first frame. Without frames, the routed entry's row alone is keyed on
- * the mode, the viewport, the effective scheme and the requested scheme.
+ * The rows of one comparison. Each mode demands each row of the frames with
+ * the axes of its frames. Without frames, the routed entry's row alone is
+ * keyed on the mode, the viewport, the effective scheme and the requested
+ * scheme.
  */
 export function comparisonDemand({
-  comparedFrame,
   comparisonUrl,
   entryId,
   frames,
@@ -86,32 +85,13 @@ export function comparisonDemand({
   const { colorScheme, mode, requestedColorScheme, viewport } = presentation;
   const axes = [mode, viewport, colorScheme, requestedColorScheme];
   const rows = frames
-    ? frameRows(
-        shownFrames(frames, mode, comparedFrame, entryId),
-        mode,
-        comparisonUrl,
-      )
+    ? frameRows(frames, mode, comparisonUrl)
     : [rowDemand(entryId, historical, comparisonUrl, axes)];
   return {
     key: JSON.stringify([axes, ...rows.map((row) => row.key)]),
     presentation,
     rows,
   };
-}
-
-/** The frames that a mode compares: Side by side compares one frame. */
-function shownFrames(
-  frames: readonly ComparisonFrameDemand[],
-  mode: ComparisonPresentation["mode"],
-  comparedFrame: string | undefined,
-  entryId: string,
-): readonly ComparisonFrameDemand[] {
-  if (mode !== "side") return frames;
-  const compared =
-    frames.find((frame) => frame.key === comparedFrame) ??
-    frames.find((frame) => frame.entry.path === entryId) ??
-    frames[0];
-  return compared ? [compared] : [];
 }
 
 /**

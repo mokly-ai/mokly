@@ -86,11 +86,7 @@ export function recordStorybookInputs(
       metadata[paths.metadataName(file)] = digest;
     if (evidence?.complete) {
       const input = evidence.file(file, true);
-      if (
-        !(digest === null
-          ? input?.kind === "absent"
-          : input?.kind === "file" && input.digest === digest)
-      )
+      if ((input?.kind === "file" ? input.digest : null) !== digest)
         evidence.complete = false;
     }
   }

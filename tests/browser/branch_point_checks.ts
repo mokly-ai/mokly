@@ -26,7 +26,7 @@ import {
   compareSideBySide,
   expectHead,
   expectRouted,
-  openChanges,
+  openChangesFilter,
   openEntry,
   variantBar,
 } from "./branch_point_ui.js";
@@ -59,7 +59,7 @@ async function movedParent(page: Page, host: BranchPointHost): Promise<void> {
   await removedSibling(page, host, family, head);
   // The folder's own page is its first row and lists no other entry, so
   // Changes leaves it out while it is unchanged.
-  const nav = await openChanges(page);
+  const nav = await openChangesFilter(page);
   await expect(
     nav.locator(`a[data-nav-row][data-entry-id="${paths.parentFolder}"]`),
   ).toBeHidden();
@@ -100,7 +100,7 @@ async function movedVariant(page: Page, host: BranchPointHost): Promise<void> {
   await expectFamilyProps(page);
   // The tree lists no variants, so Changes shows the receiver's row for the
   // moved variant, which the Variants list above names.
-  const nav = await openChanges(page);
+  const nav = await openChangesFilter(page);
   await expect(
     nav.locator('a[data-entry-id="branch/variant/receiver"]'),
   ).toHaveCount(1);
@@ -151,7 +151,7 @@ async function reusedParent(page: Page, host: BranchPointHost): Promise<void> {
     page.locator('[data-inspect-section="details"]'),
   ).not.toContainText("Former action");
   // No Variants list can name it, so it keeps a flat row of its own.
-  const nav = await openChanges(page);
+  const nav = await openChangesFilter(page);
   await expect(nav.locator(`a[data-entry-id="${removed}"]`)).toHaveCount(1);
 }
 

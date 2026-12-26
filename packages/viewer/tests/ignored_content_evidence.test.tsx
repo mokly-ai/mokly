@@ -93,7 +93,7 @@ test("an ignored-only screen names its excluded content in Current", () => {
   // The design's order: the excluded content, then the terminal line.
   assert.match(
     markup,
-    /<p class="mbk-reset">Excluded content: clock, nav\.<\/p><p class="mbk-reset">No changes to this screen\.<\/p><\/section>$/,
+    /<p class="mbk-reset">Excluded content: clock, nav\.<\/p><p class="mbk-reset">No changes to this screen\.<\/p><\/section><\/details>$/,
   );
   assert.equal(occurrences(markup, "Excluded content:"), 1);
 });

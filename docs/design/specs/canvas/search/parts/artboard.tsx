@@ -7,6 +7,7 @@ import {
 } from "../../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import { WelcomeBrowse } from "../../parts/inspect_welcome.js";
+import { CANVAS_CHANGES } from "../../parts/nav_rows.js";
 import { CanvasShell } from "../../parts/shell.js";
 import { FITS, WELCOME_VIEW, welcomeFrames } from "../../parts/sketches.js";
 import { CanvasStage } from "../../parts/stage.js";
@@ -24,6 +25,12 @@ interface SearchState {
   value?: string | undefined;
   viewport: ArtboardViewport;
 }
+
+/**
+ * Welcome in Current while the search is open: no artboard shows another mode
+ * with the search, so the other modes are pictures.
+ */
+const SEARCHED = { mode: "current", destinations: {} } as const;
 
 /**
  * Welcome on the overview with the catalogue's search open over the rows that
@@ -46,6 +53,7 @@ function WelcomeSearch({
         filter: "all",
         activeKey: "welcome",
         rows,
+        changes: CANVAS_CHANGES,
         search: closed
           ? undefined
           : { value, activeTag: active, pickerOpen: picker },
@@ -53,7 +61,12 @@ function WelcomeSearch({
       compactZoom={FITS.phone}
       design={design}
       entry={entry}
-      panel={<WelcomeBrowse activeTag={active} />}
+      panel={
+        <WelcomeBrowse
+          activeTag={active}
+          comparison={closed ? undefined : SEARCHED}
+        />
+      }
       sheet="catalogue"
       tab="browse"
       viewport={viewport}

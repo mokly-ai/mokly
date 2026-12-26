@@ -14,14 +14,14 @@ import { CanvasStage } from "../parts/stage.js";
 import { StoryArtboard } from "./parts/artboard.js";
 import { MENU_STORIES, STORY_KEYS, storyChanges } from "./parts/branch.js";
 import { MenuBrowse } from "./parts/browse.js";
-import { EXPANDED_FRAME, ExpandedChanges } from "./parts/changes.js";
+import { EXPANDED_FRAME } from "./parts/changes.js";
 import { STORY_PAGES as S } from "./parts/destinations.js";
 import { FailedStoryInspect } from "./parts/inspect.js";
 import {
   MENU_FITS,
   expandedFrames,
-  expandedSideFrames,
   menuSetFrames,
+  menuSideFrames,
 } from "./parts/sketches.js";
 
 const EXPANDED = MENU_STORIES.expanded;
@@ -31,7 +31,8 @@ const EXPANDED = MENU_STORIES.expanded;
  * variant set, with Expanded's Light frame selected, and on a phone its
  * frame of the appearance's scheme alone. Each of Expanded's frames holds
  * the error document in its own scheme. Browse shows the story's head with
- * its Storybook link, and Inspect the error document's Layers tree and the
+ * its Storybook link and the story's Changes
+ * section, and Inspect the error document's Layers tree and the
  * selected frame on its Props tab. A phone opens the panel sheet over the frame.
  */
 function FailedStory({
@@ -64,10 +65,11 @@ function FailedStory({
 }
 
 /**
- * Expanded's comparison on its Changes tab, in Side by side: Before holds
+ * Expanded's comparison on Browse, in Side by side: Before holds
  * its last render on the branch point, with the list open, and Current the
- * error document. Only Expanded's frames compare, so the stage holds their
- * pairs, and the compact frame picker picks the other pair in place.
+ * error document. Only Expanded's row compares, so each other frame of the
+ * Menu's set keeps its current version, in the Current column of its scheme.
+ * The compact frame picker picks one frame, or one pair, in place.
  */
 function FailedComparison({ viewport }: { viewport: ArtboardViewport }) {
   const outcomes = frameOutcomes(
@@ -79,18 +81,18 @@ function FailedComparison({ viewport }: { viewport: ArtboardViewport }) {
     <CanvasShell
       catalogue={storyChanges(STORY_KEYS.expanded)}
       compactZoom={MENU_FITS.pair.phone}
-      design={S.storyFailedChanges}
+      design={S.storyFailedSide}
       entry={EXPANDED.entry}
-      panel={<ExpandedChanges outcomes={outcomes} />}
-      tab="changes"
+      panel={<MenuBrowse comparison={{ outcomes }} story={EXPANDED} />}
+      tab="browse"
       viewport={viewport}
       zoom={MENU_FITS.pair.zoom}
     >
       <CanvasStage
         compare="side-by-side"
         entry={EXPANDED.entry}
-        frames={expandedSideFrames()}
-        pickable={expandedFrames()}
+        frames={menuSideFrames()}
+        pickable={menuSetFrames()}
         picked={EXPANDED_FRAME}
         zoom={MENU_FITS.pair.zoom}
       />
@@ -117,9 +119,9 @@ export const canvasStoryFailedScreen = defineScreen({
         (viewport) => <FailedStory tab="inspect" viewport={viewport} />,
       ),
       explorerState(
-        "changes",
-        "Failed story in Changes",
-        "Expanded's comparison in Side by side: it rendered on the branch point, so Before shows its last render, with the list open, and Current shows the error document. The story reads as an ordinary changed variant.",
+        "side-by-side",
+        "Failed story in Side by side",
+        "Expanded's comparison in Side by side: it rendered on the branch point, so Before shows its last render, with the list open, and Current shows the error document. The story reads as an ordinary changed variant. The Menu's own example, which did not change, and the added Disabled story keep their current frames.",
         (viewport) => <FailedComparison viewport={viewport} />,
       ),
     ],

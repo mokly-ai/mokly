@@ -72,7 +72,7 @@ function AddedStory({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasStorybookLinkScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "The Menu's own page, which its first story, Collapsed, renders. Details name that story directly below the stories file. The configuration gives the URL of the published Storybook, so the next row links the same story there. The link opens in a new tab, and its icon and its screen-reader label say so. A new tab keeps the reader's place and prop edits. Without the URL, Details show no Storybook row.",
+    "The Menu's own page, which its first story, Collapsed, renders. Details name that story directly below the stories file. The configuration gives the URL of the published Storybook, so the next row links the same story there. The link opens in a new tab, and its icon and its screen-reader label say so. A new tab keeps the reader's place and prop edits. Without the URL, Details show no Storybook row. The Menu's own render is unmodified, so it has no change stepper. Its set shows the changed Expanded row, so Browse offers the compare modes.",
   ...artboardStates(
     {
       state: "page",
@@ -83,8 +83,8 @@ export const canvasStorybookLinkScreen = defineScreen({
     [
       explorerState(
         "changes-filter",
-        "Menu in Changes",
-        "The Menu opens its own page in Changes. Its row carries the mark of its changed stories, which Browse lists under Variants.",
+        "Menu in the Changes filter",
+        "The Menu opens its own page in the Changes filter. Its row carries the mark of its changed stories, which Browse lists under Variants.",
         (viewport) => <MenuPage changes viewport={viewport} />,
       ),
       explorerState(

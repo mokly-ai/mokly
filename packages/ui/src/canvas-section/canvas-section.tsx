@@ -94,6 +94,7 @@ export function CanvasSection({
   interactive = true,
   kind,
   onCopyPath,
+  pairs = false,
   path,
   quietLabel,
   reading,
@@ -117,6 +118,11 @@ export function CanvasSection({
   kind: CanvasSectionKind;
   /** Receives the path when the reader presses the path chip. */
   onCopyPath?: ((path: string) => void) | undefined;
+  /**
+   * Whether the frames are Before and Current pairs, as in Side by side,
+   * whose columns stand closer together.
+   */
+  pairs?: boolean;
   /** The entry's path as written, which the path chip shows. */
   path: string;
   /**
@@ -140,7 +146,7 @@ export function CanvasSection({
   status?: ReactNode;
   title: string;
 }) {
-  const { gaps, padding } = sectionSpacing(kind, compact);
+  const { gaps, padding } = sectionSpacing(kind, compact, pairs);
   return (
     <section
       className="mbk-canvas-section mbk-reset"
