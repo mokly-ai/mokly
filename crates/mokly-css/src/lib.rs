@@ -20,6 +20,7 @@ pub mod types;
 pub mod vite;
 pub mod watch_inputs;
 
+mod asset_lookup;
 mod delivery;
 mod file_lookup;
 mod module_checks;
