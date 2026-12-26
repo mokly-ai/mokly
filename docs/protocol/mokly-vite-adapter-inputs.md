@@ -1,6 +1,6 @@
 # Vite Adapter Inputs
 
-Status: Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The Next.js env files item (`plans/follow-ups/nextjs-dotenv-other-node-env.md`) decides which env files are inputs. A stylesheet that no module imports does not record its candidate Storybook folder as an input when the parts have only one candidate folder, so Serve keeps its old CSS when that folder appears. The single folder probe item (`plans/follow-ups/standalone-css-misses-single-folder-probe.md`) records the folder in that case too.
+Status: Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The Next.js env files item (`plans/follow-ups/nextjs-dotenv-other-node-env.md`) decides which env files are inputs.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the inputs of a Vite compile, how Serve rebuilds, and the setup of the
@@ -147,8 +147,11 @@ request, so it fails no request and the next check finds it:
 
 A place that a link puts outside the allowed roots, or that cannot be read, is
 not a lookup input and fails no request. A package that a plugin loads during a
-request counts as a lookup of the setup, because the plugin can keep the
-package for later requests.
+request counts as a lookup of the setup, because the plugin can keep the package
+for later requests. Each file that decides the [source
+layout](./mokly-comparison-packages.md#workspace-package-sources) of an imported
+workspace package is a lookup input too, also when no layout matches, with its
+state at the end of the request. A plugin can write it in each compile.
 
 Decision: each request keeps its own lookup inputs. Rejected: one list for all
 requests of a setup, because an input of one request then renders the results

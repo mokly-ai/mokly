@@ -137,7 +137,7 @@ const lookups: Lookup[] = [
     resolution: styles,
   },
   {
-    name: "the second result of a folder with a module field",
+    name: "the module file of a folder with a linked index file",
     files: {
       "entry.mjs": 'import "theme/main.style";',
       "node_modules/theme/package.json": manifest({ name: "theme" }),
@@ -145,18 +145,20 @@ const lookups: Lookup[] = [
         '@import "part/variant"; @import "./shared.style";',
       "node_modules/theme/shared.style": style,
       "node_modules/theme/part/variant/package.json": manifest({
-        module: "./module.style",
+        module: "./file/module",
       }),
-      "node_modules/theme/part/variant/module.style": style,
+      "node_modules/theme/part/variant/file/module.style": style,
     },
     links: {
       "node_modules/theme/part/variant/index.style":
         "node_modules/theme/shared.style",
     },
-    selected: "node_modules/theme/shared.style",
-    unrelated: ["node_modules/theme/part/variant/new.style"],
-    earlier: "node_modules/theme/part/variant/index.sheet",
-    fresh: "node_modules/theme/part/variant/module.style",
+    selected: "node_modules/theme/part/variant/file/module.style",
+    unrelated: [
+      "node_modules/theme/part/variant/new.style",
+      "node_modules/theme/part/variant/index.sheet",
+    ],
+    earlier: "node_modules/theme/part/variant/file/module.sheet",
     resolution: {
       loaders: { ".style": "css", ".sheet": "css" },
       resolveExtensions: [".sheet", ".style", ".js"],

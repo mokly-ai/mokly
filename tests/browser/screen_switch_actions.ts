@@ -13,7 +13,7 @@ import {
   type Page,
 } from "@playwright/test";
 
-import { hold, holdLateFrames } from "./page_clock.js";
+import { hold, holdLateFrames, letThrough } from "./page_clock.js";
 import {
   changedPixels,
   frameClip,
@@ -152,9 +152,7 @@ export async function expectPaintedSwitch(
     await expect.poll(() => held.length).toBeGreaterThan(0);
     const during = await paused(() => page.screenshot({ clip }));
     expect(await changedPixels(page, before, during)).toBe(0);
-    for (const route of held.splice(0)) await route.continue();
-    await page.unroute(pattern);
-    for (const route of held.splice(0)) await route.continue();
+    await letThrough(page, pattern, held);
     await expect(frame.contentFrame().locator("h1").first()).toHaveText(
       heading,
     );
