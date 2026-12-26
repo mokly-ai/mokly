@@ -34,8 +34,23 @@ export function bundleSelection(
   return { mainFields: options.mainFields ?? ["main", "module"], conditions };
 }
 
-/** The one target that `exports` selects under the active conditions, also when it is absent. */
+/** The `exports` that esbuild uses. A top-level `null` counts as no `exports`. */
+export function usedExports(manifest: PackageJson | undefined): unknown {
+  return manifest?.values("exports")[0] ?? undefined;
+}
+
+/** The one file that `exports` selects under the active conditions, also when it is absent. */
 export function packageExportTarget(
+  directory: string,
+  exports: unknown,
+  subpath: string,
+  conditions: ReadonlySet<string>,
+): string | undefined {
+  return selectedExport(directory, exports, subpath, conditions)?.base;
+}
+
+/** The target of `packageExportTarget`. A folder key also gives the files of a folder. */
+export function selectedExport(
   directory: string,
   exports: unknown,
   subpath: string,

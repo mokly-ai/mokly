@@ -612,10 +612,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `CapturedSelection`, which follows the
   [selected module rules](../../../../docs/protocol/mokly-sidecar-path-evidence.md#selected-module).
   Its `candidates` gives the paths of one lookup in the order of esbuild
-  0.28.2, or `undefined` where the capture gives no order.
+  0.28.2, or `undefined` where the capture gives no order. It gets the `paths`
+  targets that esbuild uses from `usedPaths` in
+  [`src/sidecar/mapped-paths.ts`](./mapped-paths.ts).
   [`src/sidecar/captured-files.ts`](./captured-files.ts) holds
   `CapturedFiles`, which reads the presence of a path from the recorded
-  listings and the walked paths, not from the current files.
+  listings, the entries of `PathSpellings`, and the walked paths, not from the
+  current files.
   [`src/sidecar/resolution-request.ts`](./resolution-request.ts)
   applies written plugin names and aliases before built-in filtering.
   [`src/sidecar/config-inputs.ts`](./config-inputs.ts) records
@@ -690,6 +693,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   one export target that a failed bundled lookup selects, for the recovery of
   `workspaceImport` in
   [`src/sidecar/workspace-imports.ts`](./workspace-imports.ts).
+  `selectedExport` gives the same target to `CapturedSelection`, with the flag
+  of an exact target, and `usedExports` leaves out a top-level `null`.
   `bundleSelection` holds the conditions of an esbuild import. A require that
   Node loads gives no conditions, so all declared targets must agree.
 - [`src/sidecar/resolution-lookups.ts`](./resolution-lookups.ts) holds

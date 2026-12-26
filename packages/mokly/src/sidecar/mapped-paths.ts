@@ -25,6 +25,46 @@ export function* mappedPaths(
   mode: "all" | "selected",
 ): Generator<string> {
   if (!config.paths) return;
+  const base = config.baseUrl ?? config.paths.directory;
+  for (const target of writtenPaths(config, name, mode))
+    yield path.resolve(base, target);
+}
+
+/**
+ * The targets that esbuild uses of the most-specific key. It ignores a
+ * declaration file and, without a `baseUrl`, a target that is written like a
+ * package. It cleans a relative target, but uses an absolute one as written,
+ * so a target gives `undefined` when the two forms differ.
+ */
+export function* usedPaths(
+  config: PathSettings,
+  name: string,
+): Generator<string | undefined> {
+  if (!config.paths) return;
+  const base = config.baseUrl ?? config.paths.directory;
+  for (const target of writtenPaths(config, name, "selected")) {
+    if (/\.d\.ts$/i.test(target)) continue;
+    if (path.isAbsolute(target)) yield cleanPath(target);
+    else if (
+      config.baseUrl !== undefined ||
+      /^(?:\.{1,2}$|\.{0,2}[\\/])/.test(target)
+    )
+      yield path.resolve(base, target);
+  }
+}
+
+/** An absolute path without a dot segment or a trailing slash, else `undefined`. */
+export function cleanPath(file: string): string | undefined {
+  const clean = path.resolve(file);
+  return clean === file.replaceAll("/", path.sep) ? clean : undefined;
+}
+
+function* writtenPaths(
+  config: PathSettings,
+  name: string,
+  mode: "all" | "selected",
+): Generator<string> {
+  if (!config.paths) return;
   let entries = Object.entries(config.paths.targets);
   if (mode === "selected") {
     const exact = entries.find(([pattern]) => pattern === name);
@@ -44,12 +84,10 @@ export function* mappedPaths(
       }
     entries = selected ? [selected] : [];
   }
-  const { directory } = config.paths;
   for (const [pattern, targets] of entries) {
     for (const target of targets) {
       const filled = substituteTarget(pattern, target, name, "first");
-      if (filled !== undefined)
-        yield path.resolve(config.baseUrl ?? directory, filled);
+      if (filled !== undefined) yield filled;
     }
   }
 }

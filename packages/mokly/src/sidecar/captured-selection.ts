@@ -6,18 +6,19 @@ import { CapturedFiles } from "./captured-files.js";
 import type { CapturedFile } from "./captured-files.js";
 import type { ConfigInputs } from "./config-inputs.js";
 import {
+  besideCandidates,
   extensionOrders,
-  folderCandidateOrder,
+  insideCandidates,
 } from "./folder-candidate-order.js";
 import type { FolderTarget } from "./folder-candidates.js";
-import { mappedPaths } from "./mapped-paths.js";
+import { cleanPath, usedPaths } from "./mapped-paths.js";
 import type { ModulePaths } from "./module-paths.js";
 import { importerDirectory } from "./package-directory.js";
 import {
   bundleSelection,
-  packageExportTarget,
+  selectedExport,
+  usedExports,
 } from "./package-export-target.js";
-import type { PackageJson } from "./package-json.js";
 import { nearestPackage, packageDirectories } from "./package-lookup.js";
 import type { PhysicalInputs } from "./physical-inputs.js";
 import type { PnpLocations } from "./pnp-locations.js";
@@ -27,6 +28,19 @@ import { bareSpecifier, namedPackage, packageName } from "./specifier.js";
 
 /** The next path of a lookup, or `undefined` where the capture gives no order. */
 type Candidates = Generator<string | undefined, void>;
+
+/** esbuild looks beside a stylesheet before it looks for a package. */
+const styleKinds: ReadonlySet<ImportKind> = new Set([
+  "import-rule",
+  "composes-from",
+  "url-token",
+]);
+
+/** One import, and which of the two results of a `module` folder it gets. */
+interface Selection {
+  kind: ImportKind;
+  first: "module" | "index";
+}
 
 /**
  * Compare the module that esbuild selected with the files that the capture saw.
@@ -60,16 +74,27 @@ export class CapturedSelection {
     const lookup = [name, directory, kind, selected].join("\0");
     if (this.compared.has(lookup)) return false;
     this.compared.add(lookup);
+    return (
+      this.preceded(request, { kind, first: "module" }, selected) &&
+      this.preceded(request, { kind, first: "index" }, selected)
+    );
+  }
+
+  private preceded(
+    request: LookupRequest,
+    selection: Selection,
+    selected: string,
+  ): boolean {
     let earlier = false;
-    for (const file of this.candidates(request, kind)) {
-      if (file === undefined) return false;
+    for (const file of this.candidates(request, selection)) {
       if (file === selected) return earlier;
-      const found = this.files.file(file);
-      if (found === undefined) return false;
+      const found = file === undefined ? undefined : this.files.file(file);
       if (found === null) continue;
-      const reached = this.reaches(file, found, selected);
-      if (reached === undefined) return false;
+      const reached =
+        file && found ? this.reaches(file, found, selected) : undefined;
       if (reached) return earlier;
+      // An unknown path can be the selected module, but not after an earlier file.
+      if (reached === undefined && !earlier) return false;
       earlier = true;
     }
     return false;
@@ -94,107 +119,112 @@ export class CapturedSelection {
 
   private *candidates(
     { name, directory }: LookupRequest,
-    kind: ImportKind,
+    selection: Selection,
   ): Candidates {
     if (/[?#%*]/.test(name)) return;
     if (/^\.\.?(?:\/|$)/.test(name)) {
       if (name.includes("\\")) return;
       const base = path.resolve(directory, name);
-      const folder = /(?:^|\/)\.{0,2}$/.test(name);
-      yield* this.target({ base, exact: false }, kind, folder);
+      yield* /(?:^|\/)\.{0,2}$/.test(name)
+        ? this.inside(base, selection)
+        : this.whole(base, selection);
       return;
     }
     const absolute = path.isAbsolute(name);
     if (
-      absolute
-        ? /[\\/]$/.test(name)
-        : !bareSpecifier(name) ||
-          /\\|\/(?:\.{0,2}\/|\.{1,2}$)/.test(name) ||
-          importerDirectory(this.paths, name, directory) !== directory
+      !absolute &&
+      (!bareSpecifier(name) ||
+        /\\|\/(?:\.{0,2}\/|\.{1,2}$)/.test(name) ||
+        importerDirectory(this.paths, name, directory) !== directory)
     )
       return;
     const [config, variant] = this.configs.scope(directory);
     if (!config || variant) return;
-    for (const base of mappedPaths(config, name, "selected"))
-      if (!/\.d\.ts$/i.test(base))
-        yield* this.target({ base, exact: false }, kind);
+    if (!absolute && styleKinds.has(selection.kind))
+      yield* this.whole(path.resolve(directory, name), selection);
+    for (const base of usedPaths(config, name))
+      yield* this.whole(base, selection);
     if (absolute) {
-      yield* this.target({ base: path.resolve(name), exact: false }, kind);
+      yield* this.whole(cleanPath(name), selection);
       return;
     }
-    if (config.baseUrl) {
-      const base = path.resolve(config.baseUrl, name);
-      yield* this.target({ base, exact: false }, kind);
-    }
+    if (config.baseUrl)
+      yield* this.whole(path.resolve(config.baseUrl, name), selection);
     if (!this.pnp.file && namedPackage(name))
-      yield* this.packages(name, directory, kind);
+      yield* this.packages(name, directory, selection);
   }
 
   private *packages(
     name: string,
     directory: string,
-    kind: ImportKind,
+    selection: Selection,
   ): Candidates {
     const identifier = packageName(name);
     const subpath = "." + name.slice(identifier.length);
     const own = nearestPackage(this.inputs, directory, false, false, true);
+    const ownExports = usedExports(own?.manifest);
     if (
       own?.manifest.values("name")[0] === identifier &&
-      own.manifest.values("exports").length
+      ownExports !== undefined
     ) {
-      yield* this.exported(own.directory, own.manifest, subpath, kind);
+      yield* this.exported(own.directory, ownExports, subpath, selection);
       return;
     }
     for (const pkg of packageDirectories(this.paths, name, directory)) {
       const manifest = this.inputs.capturedPackage(
         path.join(pkg, "package.json"),
       );
-      if (manifest?.values("exports").length) {
-        yield* this.exported(pkg, manifest, subpath, kind);
+      const exports = usedExports(manifest ?? undefined);
+      if (exports !== undefined) {
+        yield* this.exported(pkg, exports, subpath, selection);
         return;
       }
-      yield* this.target(
-        { base: path.resolve(pkg, subpath), exact: false },
-        kind,
-      );
+      yield* this.whole(path.resolve(pkg, subpath), selection);
     }
   }
 
   private *exported(
     pkg: string,
-    manifest: PackageJson,
+    exports: unknown,
     subpath: string,
-    kind: ImportKind,
+    selection: Selection,
   ): Candidates {
     if (subpath.endsWith("/")) return;
-    const target = packageExportTarget(
+    const target = selectedExport(
       pkg,
-      manifest.values("exports")[0],
+      exports,
       subpath,
       bundleSelection(
         resolutionOptions(this.paths.sourceRoot, this.paths.settings),
-        kind,
+        selection.kind,
       ).conditions,
     );
-    if (target) yield* this.target(target, kind);
+    if (target) yield* this.target(target, selection);
   }
 
-  private *target(
-    target: FolderTarget,
-    kind: ImportKind,
-    folder = false,
-  ): Candidates {
+  private *whole(base: string | undefined, selection: Selection): Candidates {
+    if (base === undefined) yield undefined;
+    else yield* this.target({ base, exact: false }, selection);
+  }
+
+  private *target(target: FolderTarget, selection: Selection): Candidates {
+    yield* besideCandidates({ ...target, ...selection }, this.orders);
+    if (!target.exact) yield* this.inside(target.base, selection);
+  }
+
+  private *inside(base: string, { kind, first }: Selection): Candidates {
     const manifest = this.inputs.capturedPackage(
-      path.join(target.base, "package.json"),
+      path.join(base, "package.json"),
     );
-    if (manifest === undefined && !target.exact) {
-      yield undefined;
+    if (manifest === undefined) {
+      if (!this.files.noFolder(base)) yield undefined;
       return;
     }
-    yield* folderCandidateOrder(
-      { ...target, manifest: manifest ?? undefined, kind, folder },
+    yield* insideCandidates(
+      { base, manifest: manifest ?? undefined, kind },
       this.paths.settings.mainFields,
       this.orders,
+      first,
     );
   }
 }

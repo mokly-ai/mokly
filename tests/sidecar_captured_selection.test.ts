@@ -25,12 +25,14 @@ interface Lookup {
   selected: string;
   /** The module that esbuild selects while `selected` is away. */
   next: string;
+  /** The entry that goes away, when it is not `selected`. */
+  away?: string;
   /** The module name of `next`, when it is not its path. */
   nextName?: string;
   /** More files, which can look like earlier candidates. */
   files?: Record<string, string>;
   links?: Record<string, string>;
-  form?: "import" | "require";
+  form?: "import" | "require" | "style";
   resolution?: Partial<BundleParams["moduleResolution"]>;
 }
 
@@ -158,6 +160,24 @@ const lookups: Lookup[] = [
     resolution: { packageRoots: [".", "extra"] },
   },
   {
+    name: "a stylesheet beside a style import before a package",
+    specifier: "chosen",
+    form: "style",
+    selected: "area/chosen.style",
+    next: "node_modules/chosen/index.style",
+    resolution: {
+      loaders: { ".style": "css" },
+      resolveExtensions: [".js", ".style"],
+    },
+  },
+  {
+    name: "the main file of a package with null exports",
+    specifier: "chosen",
+    selected: "node_modules/chosen/main.js",
+    next: "node_modules/chosen/index.js",
+    files: dependency("chosen", { exports: null, main: "main.js" }),
+  },
+  {
     name: "a linked package",
     specifier: "chosen",
     selected: "store/chosen/index.js",
@@ -179,6 +199,21 @@ const lookups: Lookup[] = [
     },
   },
   {
+    name: "a link at an exact paths target",
+    specifier: "chosen",
+    selected: "first/actual.ts",
+    next: "second/value.ts",
+    away: "first/value.ts",
+    files: {
+      "tsconfig.json": manifest({
+        compilerOptions: {
+          paths: { chosen: ["./first/value.ts", "./second/value.ts"] },
+        },
+      }),
+    },
+    links: { "first/value.ts": "first/actual.ts" },
+  },
+  {
     name: "a baseUrl file before a package",
     specifier: "chosen",
     selected: "area/chosen.ts",
@@ -198,23 +233,23 @@ const lookups: Lookup[] = [
 
 async function fixture(context: TestContext, lookup: Lookup) {
   const root = await nativeRoot(context);
-  const statement =
-    lookup.form === "require"
-      ? `require(${JSON.stringify(lookup.specifier)});`
-      : `import ${JSON.stringify(lookup.specifier)};`;
-  const files = {
-    [lookup.selected]: "{}",
-    [lookup.next]: "{}",
-    ...lookup.files,
-    // Only this folder holds the import, so that a nearer package level exists.
-    "entry.mjs": 'import "./area/importer.mjs";',
-  };
+  const word = { import: "import ", require: "require", style: "@import " };
+  const name = JSON.stringify(lookup.specifier);
+  const form = lookup.form ?? "import";
+  const statement = word[form] + (form === "require" ? `(${name})` : name);
   const importer = lookup.specifier.startsWith("./")
     ? "entry.mjs"
-    : "area/importer.mjs";
+    : `area/importer.${form === "style" ? "style" : "js"}`;
+  const files = {
+    [lookup.selected]: form === "style" ? "" : "{}",
+    [lookup.next]: form === "style" ? "" : "{}",
+    ...lookup.files,
+    // Only this folder holds the import, so that a nearer package level exists.
+    "entry.mjs": 'import "./area/importer";',
+  };
   for (const [file, contents] of Object.entries({
     ...files,
-    [importer]: statement,
+    [importer]: `${statement};`,
   }))
     await write(path.join(root, file), contents);
   for (const [file, target] of Object.entries(lookup.links ?? {}))
@@ -234,7 +269,7 @@ for (const lookup of lookups)
       coherent.generation.id,
     );
 
-    const selected = path.join(root, lookup.selected);
+    const selected = path.join(root, lookup.away ?? lookup.selected);
     const away = path.join(root, "away");
     const compile: typeof build = async (options) => {
       let moved = false;

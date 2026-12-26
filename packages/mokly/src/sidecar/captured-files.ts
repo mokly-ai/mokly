@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import path from "node:path";
 
 import type { PhysicalEntry } from "../generated/sidecar/PhysicalEntry.js";
@@ -18,6 +17,19 @@ interface CapturedMember {
   entry: PhysicalEntry;
 }
 
+/** esbuild can take any entry whose name differs only in letter case. */
+function sole(
+  name: string,
+  directory: string,
+  entries: readonly PhysicalEntry[],
+): CapturedMember | null | undefined {
+  const [entry, ...others] = entries;
+  if (!entry) return null;
+  return others.length || entry.name !== name
+    ? undefined
+    : { directory, entry };
+}
+
 /** Read the files of a finished capture from its evidence, not from the filesystem. */
 export class CapturedFiles {
   private readonly names = new Map<string, Map<string, PhysicalEntry[]>>();
@@ -25,7 +37,7 @@ export class CapturedFiles {
   constructor(
     private readonly inputs: Pick<
       PhysicalInputs,
-      "directories" | "inputs" | "walkedKind"
+      "directories" | "inputs" | "walkedEntries" | "walkedKind"
     >,
   ) {}
 
@@ -38,32 +50,30 @@ export class CapturedFiles {
     if (entry.kind === "directory" || entry.kind === "directoryLink")
       return null;
     const listed = path.join(directory, entry.name);
+    if (entry.kind === "link" && entry.target === null) return null;
     return { entry: listed, target: entry.target ?? listed };
+  }
+
+  /** Whether the evidence shows that a path is no folder. */
+  noFolder(directory: string): boolean {
+    const member = this.member(directory);
+    return member === null || member?.entry.kind === "file";
   }
 
   private member(file: string): CapturedMember | null | undefined {
     const parent = path.dirname(file);
+    if (parent === file) return undefined;
     const name = path.basename(file);
     if (this.inputs.directories.has(parent)) {
       const directory = this.inputs.directories.get(parent);
       const names = directory && this.listing(directory);
-      if (!names) return null;
-      const [entry, ...others] = names.get(foldedName(name)) ?? [];
-      if (!entry) return null;
-      return others.length || entry.name !== name
-        ? undefined
-        : { directory, entry };
+      return names
+        ? sole(name, directory, names.get(foldedName(name)) ?? [])
+        : null;
     }
-    const kind = this.inputs.walkedKind(file);
-    if (kind === "absent") return null;
-    if (kind === "file" || kind === "directory")
-      try {
-        const directory = fs.realpathSync.native(parent);
-        return { directory, entry: { name, kind, target: null } };
-      } catch {
-        return undefined;
-      }
-    if (parent === file) return undefined;
+    const walked = this.inputs.walkedEntries(file);
+    if (walked) return sole(name, walked.directory, walked.entries);
+    if (this.inputs.walkedKind(file) === "absent") return null;
     const folder = this.member(parent);
     return folder === null || folder?.entry.kind === "file" ? null : undefined;
   }

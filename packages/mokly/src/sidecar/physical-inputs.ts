@@ -7,7 +7,7 @@ import type { CaptureDurability } from "./capture-durability.js";
 import type { CaptureKind } from "./capture-kind.js";
 import { MetadataInputs } from "./metadata-inputs.js";
 import type { PackageJson } from "./package-json.js";
-import type { PathSpellings } from "./path-spellings.js";
+import type { PathSpellings, UsedEntries } from "./path-spellings.js";
 import type { PhysicalInputObserver } from "./physical-input-observer.js";
 import { EVIDENCE_LIMIT, currentEvidence } from "./physical-input-reader.js";
 import type { CapturedMetadata } from "./physical-input-reader.js";
@@ -209,6 +209,11 @@ export class PhysicalInputs extends PhysicalPathInputs {
   /** What the walk of the lookups found at a path, without a new read. */
   walkedKind(file: string): CaptureKind | undefined {
     return this.pathKinds.get(file);
+  }
+
+  /** The entries that share the name of a walked path, without a new read. */
+  walkedEntries(file: string): UsedEntries | undefined {
+    return this.spellings?.used(file);
   }
 
   /** The manifest in the evidence, `null` for none, or `undefined` for a path that the capture did not read. */

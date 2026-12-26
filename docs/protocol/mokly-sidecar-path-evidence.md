@@ -52,28 +52,36 @@ sidecar follows each import through the recorded files in the order of esbuild.
 When a recorded file comes before the module that esbuild selected, the two saw
 different files, and the evidence is incomplete. No request reuses that
 compilation, no cache stores it, and the next request compiles again. The check
-reads no change stamp and resolves nothing again. An unrelated change during a
-compile keeps the reuse.
+reads no change stamp and resolves nothing again. It ends no reuse for a file
+that is not in the lookup. The other
+[reuse rules](./mokly-sidecar-recipes.md#reuse-and-identity) still apply to
+that file.
 
 The check covers relative, absolute, and aliased imports, `paths` and
-`baseUrl`, and packages in `node_modules` folders with their `exports`,
-entry fields, and index files. It proves nothing, and keeps the evidence, for
-these lookups:
+`baseUrl`, stylesheets beside a style import, and packages in `node_modules`
+folders with their `exports`, entry fields, and index files. It proves nothing,
+and keeps the evidence, for these lookups:
 
 - an import with `?`, `#`, `%`, or `*`
+- an absolute import or `paths` target with a dot segment or a slash at its end
 - a package under Yarn PnP
 - a package import from a file that the
-  [module resolution](./mokly-configuration-module-resolution.md) moves to another folder
+  [module resolution](./mokly-configuration-module-resolution.md) moves to
+  another folder
 - a recorded file that the sidecar replaces with a source file, unless that
   source file is the selected module
-- a lookup that the evidence does not list up to the selected module, or that
-  never reaches it
+- a lookup without an earlier recorded file before its first unknown path, or
+  one that never reaches the selected module
+- without configured main fields, an index file that esbuild selected in a
+  folder whose `package.json` has `module` and no `main`
 
 A `serveEdit` compile records no evidence, so the check does not run for it.
 
-Decision: the check uses the recorded files, and only a contradiction ends the
-reuse. A rule that also ends the reuse for a lookup without a known order was
-rejected, because it takes the reuse from correct compilations. Change stamps
-were rejected, because an unrelated change in a recorded folder would end the
-reuse. A second resolve by esbuild was rejected, because it adds an esbuild run
-to each compile and has its own window.
+Decision: the check uses the recorded files, and it ends the reuse only for a
+contradiction. A rule that also ends the reuse for a lookup without a known
+order was rejected, because it takes the reuse from correct compilations. Change
+stamps were rejected, because a change that leaves the recorded entries equal
+would end the reuse. The index file of a `module` folder keeps the evidence,
+because esbuild also selects it when another import loads it, and the result of
+the compile does not always show that import. A second resolve by esbuild was
+rejected, because it adds an esbuild run to each compile and has its own window.
