@@ -774,7 +774,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   the pool puts into the `String` field `part` of `Error::Unavailable` when
   a request waits for a retired context worker. `Display` prints the joined
   text. `Error::sentence` holds each sentence that an error and its runtime
-  diagnostic share.
+  diagnostic share. `Error::Remote` and `Error::Postcss` carry the
+  `FailedLookups` of [`src/failed_lookups.rs`](./src/failed_lookups.rs): the
+  files whose change can repair the failed request. No text names them.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate`, which
   returns the Node declaration modules of the wire types.
 

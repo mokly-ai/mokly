@@ -73,6 +73,7 @@ fn a_failed_existing_head_warmup_is_not_retried_by_the_next_same_generation_publ
                 return Err(Error::Remote {
                     code: RemoteCode::Request(RequestCode::BundleFailed),
                     message: "injected".into(),
+                    lookups: None,
                 });
             }
             Ok(())

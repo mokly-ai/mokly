@@ -16,13 +16,12 @@ import type { Module } from "../generated/sidecar/Module.js";
 import { startCapture } from "./bundle-capture.js";
 import type { BundleCaptureState } from "./bundle-capture.js";
 import { entryModule } from "./bundle-entry.js";
-import { bundleDetail } from "./bundle-errors.js";
+import { bundleFailure } from "./bundle-errors.js";
 import type { BundleSources } from "./bundle-errors.js";
 import type { BundleExports, EvaluatedGraph } from "./bundle-exports.js";
 import { bundleOptions } from "./bundle-options.js";
 import { bundleRecipe } from "./bundle-recipe.js";
 import type { CaptureDurability } from "./capture-durability.js";
-import { SidecarError } from "./errors.js";
 import { unmeasured } from "./measurements.js";
 import type { Measurements } from "./measurements.js";
 import { ModulePaths } from "./module-paths.js";
@@ -291,9 +290,6 @@ async function bundleAttempt(
       measurements,
     );
   } catch (error) {
-    throw new SidecarError(
-      "bundle-failed",
-      bundleDetail(error, params.sourceRoot, known),
-    );
+    throw bundleFailure(error, params.sourceRoot, known, capture.states);
   }
 }
