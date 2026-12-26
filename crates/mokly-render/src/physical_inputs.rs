@@ -63,6 +63,7 @@ impl SystemPhysicalInputs {
                 Err(error) => Err(error),
                 Ok(_) => Ok(false),
             },
+            PhysicalInput::NoFile => no_file(path),
             PhysicalInput::File { digest } => {
                 if Path::new(&real_path(path)?) != path {
                     return Ok(false);
@@ -126,9 +127,11 @@ pub(crate) fn checked_result<T>(path: &Path, result: io::Result<T>) -> Result<T>
 /// A link whose target is its own path records that esbuild skips the link, because the link
 /// reaches a folder or nothing.
 fn skipped_link(path: &Path) -> io::Result<bool> {
-    if !fs::symlink_metadata(path)?.file_type().is_symlink() {
-        return Ok(false);
-    }
+    Ok(fs::symlink_metadata(path)?.file_type().is_symlink() && no_file(path)?)
+}
+
+/// A path that esbuild does not select as a file, because it reaches a folder or nothing.
+fn no_file(path: &Path) -> io::Result<bool> {
     match fs::metadata(path) {
         Ok(reached) => Ok(reached.is_dir()),
         Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {

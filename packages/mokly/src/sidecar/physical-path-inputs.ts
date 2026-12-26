@@ -89,6 +89,13 @@ export abstract class PhysicalPathInputs extends PhysicalInputReader {
     }
   }
 
+  /** Record that a path is absent, or its entry in the parent folder. A later folder can keep `noFile`. */
+  observe(file: string, missing: "absent" | "noFile"): boolean {
+    const present = this.entry(file);
+    if (!present) this.save(file, { kind: missing });
+    return present;
+  }
+
   /** Optional selection observes absence and regular-file paths without reading bodies. */
   optionalFile(file: string): boolean | undefined {
     const value = this.capturePath(file);

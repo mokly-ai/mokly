@@ -33,13 +33,12 @@ export function* mappedPaths(
 /**
  * The targets that esbuild uses of the most-specific key. It ignores a
  * declaration file and, without a `baseUrl`, a target that is written like a
- * package. It cleans a relative target, but uses an absolute one as written,
- * so a target gives `undefined` when the two forms differ.
+ * package. An absolute target stays as written.
  */
 export function* usedPaths(
   config: PathSettings,
   name: string,
-): Generator<string | undefined> {
+): Generator<string> {
   if (!config.paths) return;
   const base = config.baseUrl ?? config.paths.directory;
   for (const [written, filled] of filledPaths(config, name, "selected"))
@@ -49,15 +48,7 @@ export function* usedPaths(
         path.isAbsolute(written) ||
         /^(?:\.{1,2}$|\.{0,2}[\\/])/.test(written))
     )
-      yield path.isAbsolute(filled)
-        ? cleanPath(filled)
-        : path.resolve(base, filled);
-}
-
-/** An absolute path without a dot segment or a trailing slash, else `undefined`. */
-export function cleanPath(file: string): string | undefined {
-  const clean = path.resolve(file);
-  return clean === file.replaceAll("/", path.sep) ? clean : undefined;
+      yield path.isAbsolute(filled) ? filled : path.resolve(base, filled);
 }
 
 /** Each target as written, and with the part of the name that `*` matches. */
