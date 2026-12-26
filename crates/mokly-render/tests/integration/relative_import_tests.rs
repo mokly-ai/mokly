@@ -88,7 +88,22 @@ fn an_import_that_leaves_a_dependency_root_starts_from_the_folder_of_the_root() 
     watched(&consumer, &["stamp-mismatch"], ".app");
 }
 
-/// A link in a repository folder gives no file, also when its target lies in the repository.
+/// Mokly names a dependency of a workspace package only by the real folder of the package.
+#[test]
+fn a_linked_package_imports_a_file_of_its_own_dependency() {
+    let consumer = consumer("@import './styles/entry.css';");
+    consumer.write(
+        "packages/ui/styles/entry.css",
+        "@import '../node_modules/deep/x.css';",
+    );
+    consumer.write(
+        "packages/ui/node_modules/deep/x.css",
+        ".deep { color: blue }",
+    );
+    watched(&consumer, &["no-record"], ".deep");
+}
+
+/// Only the real path reaches this link, and Mokly follows no link of a repository folder there.
 #[test]
 fn a_link_beside_the_real_folder_of_a_linked_package_gives_no_file() {
     let outside = tempfile::tempdir().unwrap();

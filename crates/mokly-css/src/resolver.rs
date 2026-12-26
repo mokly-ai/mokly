@@ -11,7 +11,7 @@ use crate::file_lookup::{FileLookup, Names, Selected, join};
 use crate::own_package::OwnPackage;
 use crate::package::{Json, Package};
 use crate::package_exports::{self, Selection};
-use crate::relative_import::{self, Place};
+use crate::relative_import::{Place, Places};
 use crate::resolution::Resolution;
 use crate::{lookup_roots, paths, workspace_sources};
 
@@ -78,8 +78,8 @@ impl SourceResolver {
         }
     }
 
-    /// Resolve the `request` that the aliases give for `specifier`. A lookup from the written path
-    /// of a linked stylesheet only names the file, when it finds the same one.
+    /// Resolve the `request` that the aliases give for `specifier`. The file comes from the real
+    /// path of the stylesheet, with the name that the written path gives for the same file.
     fn lookup(
         &self,
         importer: &str,
@@ -87,18 +87,19 @@ impl SourceResolver {
         request: &str,
         aliased: bool,
     ) -> Result<Import> {
+        let search = |place| self.search(importer, specifier, request, aliased, place);
         if aliased {
-            return self.search(importer, specifier, request, aliased, None);
+            return search(None);
         }
-        let (place, written) = relative_import::places(&self.files(None), importer, request);
-        let found = self.search(importer, specifier, request, aliased, place)?;
+        let places = Places::of(&self.files(None), importer, request);
+        if places.same {
+            return search(places.written).or_else(|_| search(places.real));
+        }
+        let found = search(places.real)?;
         let physical =
             |import: &Import| physical_path(self.tree.as_ref(), &self.repo_root, &import.file.path);
-        Ok(written
-            .and_then(|place| {
-                self.search(importer, specifier, request, aliased, Some(place))
-                    .ok()
-            })
+        let named = places.written.and_then(|place| search(Some(place)).ok());
+        Ok(named
             .filter(|named| physical(named) == physical(&found))
             .unwrap_or(found))
     }

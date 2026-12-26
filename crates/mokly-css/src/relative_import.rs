@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use mokly_source_interface::tree::FileKind;
+
 use crate::delivery_record::physical_path;
 use crate::file_lookup::{FileLookup, Names};
 use crate::{lookup_roots, paths};
@@ -10,23 +12,32 @@ use crate::{lookup_roots, paths};
 /// A path beside a stylesheet, and what it can name.
 pub(crate) type Place = (String, Names);
 
-/// The place that an import names beside its stylesheet. The second place starts from the written
-/// path of a linked stylesheet, when the import leaves the linked folder.
-pub(crate) fn places(
-    files: &FileLookup<'_>,
-    importer: &str,
-    specifier: &str,
-) -> (Option<Place>, Option<Place>) {
-    let names = names(specifier);
-    let written = beside(importer, specifier);
-    let real = beside(&real_path(files, importer), specifier)
-        .map(|path| lookup_roots::logical_name(&path, files.settings));
-    let place = |path| (path, names);
-    match (&written, &real) {
-        (Some(written_path), Some(real_path)) if same_place(files, written_path, real_path) => {
-            (written.map(place), None)
+/// The place that an import names beside its stylesheet, from both paths of the stylesheet.
+pub(crate) struct Places {
+    /// The place from the real path.
+    pub(crate) real: Option<Place>,
+    /// The place from the written path, when it is another path.
+    pub(crate) written: Option<Place>,
+    /// Whether both paths lead to one place.
+    pub(crate) same: bool,
+}
+
+impl Places {
+    pub(crate) fn of(files: &FileLookup<'_>, importer: &str, specifier: &str) -> Self {
+        let real = beside(&real_path(files, importer), specifier)
+            .map(|path| lookup_roots::logical_name(&path, files.settings));
+        let written = beside(importer, specifier).filter(|path| real.as_ref() != Some(path));
+        let same = match (&written, &real) {
+            (Some(written), Some(real)) => same_place(files, written, real),
+            _ => false,
+        };
+        let names = names(specifier);
+        let place = |path| (path, names);
+        Self {
+            real: real.map(place),
+            written: written.map(place),
+            same,
         }
-        _ => (real.map(place), written.map(place)),
     }
 }
 
@@ -62,15 +73,15 @@ fn real_path(files: &FileLookup<'_>, importer: &str) -> String {
     lookup_roots::real_path(&file, files.settings)
 }
 
-/// Whether a written path is the `real` one, or reaches it below a link to a folder of it.
+/// Whether two paths reach one folder or file, and have the same names below it.
 fn same_place(files: &FileLookup<'_>, written: &str, real: &str) -> bool {
+    let physical = |path: &Path| {
+        let path = path.to_string_lossy();
+        physical_path(files.tree, files.repo_root, &path)
+    };
     let (mut written, mut real) = (Path::new(written), Path::new(real));
     loop {
-        let physical = || {
-            let written = written.to_string_lossy();
-            physical_path(files.tree, files.repo_root, &written)
-        };
-        if written == real || Path::new(&physical()) == real {
+        if physical(written) == physical(real) || unfollowed(files, real) {
             return true;
         }
         match (written.parent(), real.parent()) {
@@ -80,4 +91,11 @@ fn same_place(files: &FileLookup<'_>, written: &str, real: &str) -> bool {
             _ => return false,
         }
     }
+}
+
+/// Whether a path is a link that its tree does not follow. A Git tree gives such a link, and only
+/// the written path can then reach its target.
+fn unfollowed(files: &FileLookup<'_>, path: &Path) -> bool {
+    let node = files.tree.project(&files.repo_root.join(path));
+    matches!(node, Ok(Some(node)) if node.kind == FileKind::Symlink)
 }
