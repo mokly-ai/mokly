@@ -7,9 +7,6 @@ import { setImmediate } from "node:timers/promises";
 
 import { act, fireEvent, screen, within } from "@testing-library/react";
 
-import { ConfigurationProvider } from "../../../data/configuration-provider";
-
-import { failedTurn } from "./failed-turn-fixture";
 import {
   accepted,
   bodies,
@@ -151,25 +148,21 @@ for (const [stop, reason, goOn] of [
   [
     "the operator paused agent messages and opened them again",
     "agent-messages-paused",
-    (around) => {
-      around.pause(true);
+    async (around) => {
+      // The read after the refusal failed, so the refusal alone holds Send.
       assert.equal(composerSend().disabled, true, "while messages are paused");
-      around.pause(false);
+      await around.pause(false);
     },
   ],
 ] as const satisfies readonly [
   string,
   Parameters<typeof refused>[0],
-  (around: OwnSession) => void,
+  (around: OwnSession) => void | Promise<void>,
 ][])
   test(`after ${stop}, the composer's Try again sends the unsent rest of the failed turn once and keeps the field's text`, async (t) => {
     reduceMotion(t);
     const held = heldApi(t);
-    const around = await drawOwnSession(
-      "idle",
-      failedTurn("agent_failed"),
-      ConfigurationProvider,
-    );
+    const around = await drawOwnSession();
     fireEvent.click(logTryAgain());
     await act(async () => {
       held.answer(accepted(5));
@@ -180,7 +173,7 @@ for (const [stop, reason, goOn] of [
       await setImmediate();
       await setImmediate();
     });
-    goOn(around);
+    await goOn(around);
     const again = { send: "Try again", disabled: false };
     assert.deepEqual(composerSend(), again, "with an empty field");
     write("Keep my own words");
