@@ -37,9 +37,13 @@ metadataInputs: { [key in string]: string | null },
  */
 metadataDirectories?: { [key in string]: Array<string> },
 /**
- * Storybook setup candidates and the directories they selected for standalone CSS.
+ * The Storybook folder candidates and the directories they select. A request that names a graph gets only the folder of that graph.
  */
 storybookSetups?: { [key in string]: string | null },
+/**
+ * The links that each of these candidates passes, with their written targets, and the first missing path of a broken one, with none.
+ */
+storybookLinks?: { [key in string]: { [key in string]: string | null } },
 /**
  * Dotenv paths used for reuse validation, with their logical identity.
  */

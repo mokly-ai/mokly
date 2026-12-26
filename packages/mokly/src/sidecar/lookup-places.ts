@@ -4,6 +4,7 @@ import path from "node:path";
 import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import type { CanonicalCandidate } from "./resolution-inputs.js";
+import type { DirectoryEntries } from "./resolution-lookups.js";
 
 type Places = Map<string, CanonicalCandidate | undefined>;
 
@@ -50,6 +51,42 @@ export function recordLookupPlace(
     return place.file;
   }
   paths.lookups.vacancy(place.file);
+}
+
+/** Record a directory where a new file can win the next lookup. */
+export function recordLookupDirectory(
+  paths: ModulePaths,
+  directory: string,
+): void {
+  paths.lookups.directory(directory);
+  listLookupDirectory(paths, directory);
+}
+
+/** Keep the entries of a directory before the first lookup in it. */
+export function listLookupDirectory(
+  paths: ModulePaths,
+  directory: string,
+): void {
+  const { listings } = paths.lookups;
+  const file = lookupPlace(paths, directory)?.file;
+  if (file === undefined || listings.has(file)) return;
+  try {
+    listings.set(file, directoryEntries(file));
+  } catch {
+    // The request reads the directory again, and that read gives the error.
+  }
+}
+
+export function directoryEntries(directory: string): DirectoryEntries {
+  const files: string[] = [];
+  const folders: string[] = [];
+  try {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true }))
+      (entry.isDirectory() ? folders : files).push(entry.name);
+  } catch (error) {
+    if (!missingFile(error)) throw error;
+  }
+  return { files: files.sort(), folders: folders.sort() };
 }
 
 /** One request reads each folder one time, and nothing below an absent folder. */

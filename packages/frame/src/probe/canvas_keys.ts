@@ -1,3 +1,4 @@
+import { propertyOf, tagOf, targetOf } from "../dom_methods.js";
 import type {
   CanvasKeyEvent,
   EarlierCanvasKeyEvent,
@@ -9,6 +10,7 @@ import {
   matchesFrameKey,
   ownsActivationKey,
 } from "../keyboard.js";
+import type { PageNode } from "../page_types.js";
 
 const ZOOM_KEYS = new Set(
   canonicalKeyNames(["+", "=", "-", "Shift+0", "Shift+1"]),
@@ -19,11 +21,11 @@ function earlierKey(
   event: KeyboardEvent,
   capture: boolean,
 ): EarlierCanvasKeyEvent["key"] | undefined {
-  const target = event.target as (HTMLElement & EventTarget) | null;
-  const name = target?.localName;
+  const target = targetOf(event) as PageNode<HTMLElement> | null;
+  const name = target && tagOf(target);
   if (
     event.altKey ||
-    target?.isContentEditable ||
+    (target && propertyOf(target, "isContentEditable")) ||
     name === "input" ||
     name === "select" ||
     name === "textarea"

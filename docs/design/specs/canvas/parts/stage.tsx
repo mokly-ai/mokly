@@ -12,6 +12,7 @@ import {
 
 import type { CanvasEntry } from "./entries.js";
 import { stageTags, type CanvasFrameSpec } from "./frames.js";
+import { LateStatus } from "./late_frames.js";
 import { openingFrame, pickerFrames } from "./picked_frames.js";
 import { drawnFrame, type DrawnSelection } from "./selection.js";
 import { useSheetPan, type SheetPan } from "./sheet_pan.js";
@@ -200,7 +201,8 @@ function activeState(
  * highlight also where no switch is drawn, as in the compact form while the
  * panel sheet is closed. Below 60%, the frames draw no tags: the highlight
  * keeps its outlines and cutouts without its labels. While one frame is
- * active, every other frame dims.
+ * active, every other frame dims. While a frame is late, the stage holds
+ * one status for a screen reader.
  */
 export function CanvasStage({
   active: named,
@@ -290,6 +292,7 @@ export function CanvasStage({
         ) : (
           <DepictedViewScope view={view}>{section}</DepictedViewScope>
         )}
+        <LateStatus frames={frames} />
       </div>
     </>
   );

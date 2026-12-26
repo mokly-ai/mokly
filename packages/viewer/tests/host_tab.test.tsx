@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
+import { createPortal } from "react-dom";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import type { ViewerPanelTab, ViewerSelection } from "../src/host/types.js";
 
 import { flush } from "./data_fakes.js";
@@ -33,7 +35,7 @@ test("the host tab follows Browse, Inspect and Changes, and panelTab shows its c
     name: "Agent",
   });
   const slot = body.querySelector('[data-mokly-slot="hostTab"]');
-  assert.equal(slot?.parentElement, body);
+  assertSameElement(slot?.parentElement, body);
   assert.equal(slot?.textContent, "Agent panel Open Action");
   // The dock names the host tab by its glyph and its label.
   assert.deepEqual(dock(viewer.container), [
@@ -111,7 +113,7 @@ test("while the host tab is current, a click on a frame selects the instance, an
   // Inspect's body is hidden while the host tab shows, so the queries reach
   // into hidden content.
   const action = { name: "Action", hidden: true };
-  assert.equal(within(selection).queryByRole("link", action), null);
+  assertSameElement(within(selection).queryByRole("link", action), null);
   await viewer.clickInstance();
   assert.equal(
     within(selection).getByRole("link", action).getAttribute("href"),
@@ -180,15 +182,39 @@ test("the host tab stays current through in-shell navigation", async (t) => {
   assert.deepEqual(heard, ["agent"]);
 });
 
-test("a link in the host tab's content stays the host's", async (t) => {
+/** A link that host content draws at the end of the page, as a menu does. */
+function MenuLink() {
+  return createPortal(
+    <a href="/view/components/action/">Open in a menu</a>,
+    document.body,
+  );
+}
+
+test("a link in the host tab's content stays the host's, also through a portal", async (t) => {
   const proposed: ViewerSelection[] = [];
   const viewer = await renderHostedViewer(t, {
     defaultSelection: home,
     onPanelTabChange: () => undefined,
     onSelectionChange: (selection) => proposed.push(selection),
     panelTab: "agent",
-    slots: { hostTabs: [agentTab] },
+    slots: {
+      hostTabs: [
+        {
+          ...agentTab,
+          content: (
+            <>
+              {agentTab.content}
+              <MenuLink />
+            </>
+          ),
+        },
+      ],
+    },
   });
+  const inMenu = within(document.body).getByRole("link", {
+    name: "Open in a menu",
+  });
+  assert.equal(viewer.container.contains(inMenu), false);
   // The window hears the click last: it reads whether the shell took the
   // link, and then keeps the test's document in place.
   const taken: boolean[] = [];
@@ -198,15 +224,17 @@ test("a link in the host tab's content stays the host's", async (t) => {
   };
   window.addEventListener("click", keep);
   try {
-    await act(async () => {
-      fireEvent.click(
-        within(viewer.container).getByRole("link", { name: "Open Action" }),
-      );
-      await flush();
-    });
+    for (const link of [
+      within(viewer.container).getByRole("link", { name: "Open Action" }),
+      inMenu,
+    ])
+      await act(async () => {
+        fireEvent.click(link);
+        await flush();
+      });
   } finally {
     window.removeEventListener("click", keep);
   }
-  assert.deepEqual(taken, [false]);
+  assert.deepEqual(taken, [false, false]);
   assert.deepEqual(proposed, []);
 });

@@ -29,9 +29,11 @@ Mokly catalogue already published for this commit.
 
 The counted lines show the exact plural rule for any counted summary:
 singular only for one. `<outDir>` is the output directory relative to the
-repository. `Mokly publish build: <directory>` appears once per `publish` process, before
-its build starts, and names the output inside the private directory that
-`publish` keeps after a failed upload. `Mokly cache: <directory>` appears at most once per process, under the
+repository. `Mokly publish build: <directory>` appears once, when `publish` has created its
+private directory and before its build starts. It names the output directory
+inside the private directory. A failure before that prints no such line. The
+[upload contract](./mokly-upload.md#cli) defines what a failed `publish`
+retains. `Mokly cache: <directory>` appears at most once per process, under the
 [cache directory rule](./mokly-terminal-cache.md#cache-directory), and names the directory
 under the operating system's cache directory. `<uploaded>` and `<unchanged>`
 use the same decimal counts as rich mode. A publish prints one counted line
@@ -101,9 +103,9 @@ Serve exits `0` when closed by `q`, Ctrl+C, `SIGINT`, `SIGTERM`, or `SIGHUP`.
 A stop signal during startup also exits `0`. Every failure exits `1`, including
 `cli-invalid`, a `--strict` warning failure, a cancelled `build` or `publish`, and a Serve that cannot
 bind. No other status exists, so automation branches on the `[mokly/<code>]`
-prefix, not on the number. A `build` that fails leaves its last successful
-output directory unchanged; a failed `publish` leaves its local build
-available and is not rolled back.
+prefix, not on the number. A `build` that fails before installation leaves its
+last successful output directory unchanged. The [upload contract](./mokly-upload.md#cli) defines
+what a failed `publish` retains.
 
 ## Login Failures
 

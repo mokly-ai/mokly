@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { fireEvent, within } from "@testing-library/react";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import { EntryRightPanel } from "../src/shell/right_panel.js";
 import { useShellKeyAction } from "../src/shell/shell_key_bindings.js";
 import {
@@ -50,7 +51,7 @@ test("? opens the key sheet, which takes every key until it closes", (t) => {
   const show = commandView(t);
   const ran: string[] = [];
   show(keys(false, ran));
-  assert.equal(sheet(), null);
+  assertSameElement(sheet(), null);
   assert.equal(press("?", { shiftKey: true, code: "Slash" }), true);
   const dialog = within(document.body).getByRole("dialog", {
     name: "Keyboard shortcuts",
@@ -66,7 +67,7 @@ test("? opens the key sheet, which takes every key until it closes", (t) => {
   assert.deepEqual(ran, []);
   // Escape asks the native dialog to close, whose cancel event the shell hears.
   fireEvent(dialog, new Event("cancel"));
-  assert.equal(sheet(), null);
+  assertSameElement(sheet(), null);
   assert.equal(press("b", { code: "KeyB" }), true);
   assert.deepEqual(ran, ["browse"]);
 });
@@ -116,7 +117,7 @@ test("the right panel's tabs name their keys", (t) => {
     [
       ["Browse", "b"],
       ["Inspect", "i"],
-      ["Changes", "c"],
+      ["Changes", "g"],
     ],
   );
 });

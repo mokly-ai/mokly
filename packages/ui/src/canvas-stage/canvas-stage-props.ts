@@ -45,6 +45,13 @@ export interface CanvasStageProps<Frame extends CanvasSectionFrame> {
    */
   interactive?: boolean;
   /**
+   * Whether a shown frame of the section is late. The canvas then holds one
+   * status for assistive technology, `Loading preview…`, out of sight. The
+   * status stays in the page while nothing is late, so that its text change
+   * is announced.
+   */
+  loading?: boolean | undefined;
+  /**
    * Gives the view that the reader left, such as on the entry before a link
    * opened this one. The canvas asks as a section opens, and the section
    * keeps that view when its tracks are the same; otherwise it fits.

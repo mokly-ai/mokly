@@ -5,8 +5,6 @@ import test from "node:test";
 
 import { build } from "esbuild";
 
-import { metadataRuntime } from "../packages/mokly/src/sidecar/metadata-proof.js";
-
 import {
   compiledValue,
   compileProject,
@@ -95,8 +93,7 @@ for (const [name, before, after, store] of [
   ["disappears behind its link", old, undefined, "store/1"],
 ] as const)
   test(`a nested chain drops the edit marker when its base ${name} during the compile`, async (context) => {
-    const young = new Set<string>();
-    matureMetadata(context, new Set(), young);
+    const changed = matureMetadata(context);
     for (const raced of [false, true]) {
       const root = await nativeRoot(context);
       const folder = path.join(root, store ?? nested);
@@ -111,14 +108,8 @@ for (const [name, before, after, store] of [
       const params = nativeParams(root);
       const { compile, state } = racing(async () => {
         if (!raced) return;
-        // The edit is young at the compile start, not at the later check.
-        const checked = metadataRuntime.now() + 10_000_000_000n;
-        context.mock.method(metadataRuntime, "now", () => checked);
         await place(after);
-        young
-          .add(path.join(folder, "base.json"))
-          .add(folder)
-          .add(path.dirname(folder));
+        changed(path.join(folder, "base.json"), folder, path.dirname(folder));
       }, "after");
       const first = await compileProject(params, "serveEdit", compile);
       assert.equal(state.calls, 2);

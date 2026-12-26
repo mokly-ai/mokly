@@ -2,6 +2,8 @@ import type { ViewerHostKey } from "@mokly/viewer";
 
 import { agentCopy } from "./agent/copy";
 import { agentTabId } from "./agent/tab-id";
+import { commentCopy } from "./comments/copy";
+import { commentsTabId } from "./comments/tab-id";
 import type { PanelId } from "./selection";
 
 /** The key that opens History, which its control's key tooltip names. */
@@ -9,6 +11,8 @@ export const historyKey = "Shift+h";
 
 /** What the cloud's keys act on, from the controls that the bar offers. */
 export interface HostKeyActions {
+  /** Makes the Comments tab current; absent for a reader without the tab. */
+  showComments: (() => void) | undefined;
   /** Makes the Agent tab current; absent for a reader without the tab. */
   showAgent: (() => void) | undefined;
   /** Whether the publication pill offers the switcher, once it names a reference. */
@@ -21,15 +25,25 @@ export interface HostKeyActions {
 
 /**
  * The cloud's keys, which the viewer's key sheet lists in its Project group
- * in this order: `a` makes the Agent tab current, Shift+B opens Branches in
- * the command palette, Shift+P opens the Projects panel, and Shift+H opens
- * History in the palette. Each key runs the action of the control that offers
- * it. Each only shows a part of the viewer, so each also acts from a canvas
- * frame.
+ * in this order: `c` makes the Comments tab current, `a` makes the Agent tab
+ * current, Shift+B opens Branches in the command palette, Shift+P opens the
+ * Projects panel, and Shift+H opens History in the palette. Each key runs the
+ * action of the control that offers it. Each only shows a part of the viewer,
+ * so each also acts from a canvas frame.
  */
 export function viewerHostKeys(actions: HostKeyActions): ViewerHostKey[] {
-  const { showAgent, onPanel } = actions;
+  const { showComments, showAgent, onPanel } = actions;
   const keys: ViewerHostKey[] = [];
+  if (showComments) {
+    keys.push({
+      id: "comments",
+      key: "c",
+      label: commentCopy.title,
+      tab: commentsTabId,
+      frames: true,
+      run: showComments,
+    });
+  }
   if (showAgent) {
     keys.push({
       id: "agent",

@@ -1,6 +1,7 @@
 import { defineComponent } from "@mokly/mokly";
 
 import { CANVAS_PAGES } from "../../canvas/parts/destinations.js";
+import { keyChordOf } from "../keys/key_table.js";
 import { libraryMetadata } from "../metadata.js";
 import {
   destination,
@@ -49,19 +50,19 @@ const all = {
       id: "browse",
       label: "Browse",
       destination: CANVAS_PAGES.overview,
-      keys: ["B"],
+      keys: keyChordOf("browse"),
     },
     {
       id: "inspect",
       label: "Inspect",
       destination: CANVAS_PAGES.selection,
-      keys: ["I"],
+      keys: keyChordOf("inspect"),
     },
     {
       id: "changes",
       label: "Changes",
       destination: CANVAS_PAGES.changesCurrent,
-      keys: ["C"],
+      keys: keyChordOf("changes"),
     },
   ],
   selected: "browse",

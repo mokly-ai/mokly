@@ -2,7 +2,7 @@ import { listStartBranches } from "../../data/agent-branches";
 import { useResource } from "../../data/use-resource";
 import type { Resource } from "../../data/use-resource";
 
-import { lookUpShown } from "./start-from";
+import { lookUpShown, searchPage } from "./start-from";
 import type { StartPage } from "./start-from";
 
 /** Where a start begins, from the bar's branch and the route's facts. */
@@ -20,8 +20,9 @@ export interface StartFrom {
  * name, else the default branch. When the route's first page, which the
  * caller reads, does not list it and has a next page, it reads the first
  * page of the route's search for the name, which lists the exact name
- * directly after the default branch. A start waits for its answer, and
- * `reload` repeats the read that failed.
+ * directly after the default branch. A name that the search refuses is not
+ * listed. A start waits for its answer, and `reload` repeats the read that
+ * failed.
  */
 export function useStartFrom(input: {
   projectId: string;
@@ -36,7 +37,7 @@ export function useStartFrom(input: {
   const lookup = page && lookUpShown(named, page, undefined);
   const name = lookup?.status === "search" ? lookup.name : undefined;
   const found = useResource(
-    () => listStartBranches(projectId, { search: name ?? "" }),
+    () => searchPage(listStartBranches(projectId, { search: name ?? "" })),
     "start-branch-name:" + projectId + ":" + (name ?? ""),
     name !== undefined,
   );

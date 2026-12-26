@@ -1,5 +1,7 @@
 # Watched Catalogue Development
 
+Status: After a failed plugin run, Serve does not rebuild yet for a new file in an existing folder that only this run reported. The reported folder item (`plans/follow-ups/serve-misses-a-file-added-to-a-reported-folder.md`) adds it. Serve can also rebuild without end when plugins write a file with a new name into a lookup directory in each compile: when a module and a stylesheet share the directory, until the shared directory item (`plans/follow-ups/module-hook-and-stylesheet-writes-loop-serve.md`) ends the loop, and when the stylesheet cache cannot keep the stylesheets, until the uncached stylesheet item (`plans/follow-ups/uncached-stylesheet-writes-loop-serve.md`) does.
+
 ## Watch Inputs
 
 `mokly serve` watches by default; `--no-watch` serves one snapshot. Watch
@@ -123,14 +125,13 @@ and in each other graph where a
 component leads to a value. In each such graph, the modules that define or
 export that value decide which keys the registration moves.
 
-When the module graph does not name the renderer of an entry module's part,
-that entry module uses the whole bundle as its key. A stories file also uses
-the whole bundle when its folder has a preview and the
-[selection record](./mokly-sidecar-recipes.md#preview-selection) has no graph
-name for it. The path or title of a definition that an installed
-package makes through the unattributed API moves every key. The sidecar does
-not report which module declares such a definition, so no closure shows which
-renders read it.
+When the module graph does not name the renderer of an entry module's part, that
+entry module uses the whole bundle as its key. A stories file also uses the
+whole bundle when its folder has a preview and the [selection
+record](./mokly-sidecar-recipes.md#preview-selection) has no graph name for it.
+The path or title of a definition that an installed package makes through the
+unattributed API moves every key. The sidecar does not report which module
+declares such a definition, so no closure shows which renders read it.
 
 A render reads only its imports, its props and slots, and its render
 context. A module side effect of one entry module that changes another entry
@@ -139,13 +140,12 @@ module that needs it. A render that reads files, environment variables, the
 clock, or random values is also unsupported. Such a render keeps its first
 result until its key moves.
 
-Every completed action publishes one revision under the
-[Serve update rules](./mokly-shell-delivery.md#updates-in-serve). Nothing is
-written: no output tree
-exists, so no watch event comes from Mokly's own writes, and a watched change
-cannot schedule a feedback loop through those writes. Under the
-[Vite adapter](./mokly-vite-adapter-inputs.md#inputs-and-serve), a file that a plugin
-of the setup writes is a watched change like any other edit.
+Every completed action publishes one revision under the [Serve update
+rules](./mokly-shell-delivery.md#updates-in-serve). Nothing is written: no
+output tree exists, so no watch event comes from Mokly's own writes, and a
+watched change cannot schedule a feedback loop through those writes. Under the
+[Vite adapter](./mokly-vite-adapter-inputs.md#inputs-and-serve), a file that a
+plugin of the setup writes is a watched change like any other edit.
 
 ## Denial Rules
 
@@ -167,7 +167,8 @@ consumed-module directory invalidate compilation reuse. The other [reuse
 evidence](./mokly-sidecar-recipes.md#reuse-and-identity) of a compilation, such
 as `jsconfig.json` candidates, `extends` targets, and peer manifests, also
 invalidates compilation reuse. It is not a watch input and moves no render input
-key, so a change to it takes effect at the next bundle. A Serve edit compilation
+key, so a change to it takes effect at the next bundle. A Vite compile [reports
+some](./mokly-vite-adapter-inputs.md#inputs-and-serve). A Serve edit compilation
 records of this other evidence only its private lookup files, such as the [base
 files](./mokly-sidecar-extends.md#serve-edit-checks) of its configurations. Of
 these inputs, only those files, its consumed files, its resolution metadata, and

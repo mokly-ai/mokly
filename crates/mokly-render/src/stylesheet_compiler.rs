@@ -1,11 +1,12 @@
 //! Each root gets a recording tree and resolver while PostCSS keeps its attempt state.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::compiler::Compiler;
-use mokly_css::error::{InternalError, Result};
+use mokly_css::error::{CssError, InternalError, Result};
 use mokly_css::resolution::Resolution;
 use mokly_css::resolver::{ImportResolver, SourceResolver};
 use mokly_css::types::{
@@ -13,6 +14,7 @@ use mokly_css::types::{
 };
 use mokly_css::vite::{self, Transform};
 use mokly_css::watch_inputs::WatchInputs;
+use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_source_interface::read_states::ReadStates;
 use mokly_source_interface::tree::SourceTree;
 
@@ -22,7 +24,6 @@ use crate::sources::SideTree;
 use crate::stylesheet_capture::{Capture, RecordingTree};
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheet_usage::BufferedUsage;
-use crate::vite_stylesheets::ViteStylesheets;
 use crate::watch_mapping::{self, Reads};
 
 pub(crate) struct Compilation {
@@ -107,26 +108,11 @@ impl RootCompiler for CapturingCompiler {
     }
 
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation> {
-        self.compile_with(root, None)
+        self.compile_with(root, None, &BTreeSet::new)
     }
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
-        let Some(sources) = &self.watch_sources else {
-            return Ok(WatchInputs::default());
-        };
-        let reads = self.read_states.as_deref().map(|states| Reads {
-            states,
-            consumed: None,
-            moved: Vec::new(),
-        });
-        let sources = sources.as_ref();
-        match watch_mapping::inputs(files, &self.root, &self.side, sources, reads.as_ref()) {
-            Ok(inputs) => Ok(inputs),
-            Err(source) => Err(InternalError::Provider {
-                source: Box::new(source),
-            }
-            .into()),
-        }
+        self.watched(files, None)
     }
 
     fn watch_directories(
@@ -136,46 +122,22 @@ impl RootCompiler for CapturingCompiler {
         let Some(sources) = &self.watch_sources else {
             return Ok(WatchInputs::default());
         };
-        match watch_mapping::directories(&directories, &self.root, &self.side, sources.as_ref()) {
-            Ok(inputs) => Ok(inputs),
-            Err(source) => Err(InternalError::Provider {
-                source: Box::new(source),
-            }
-            .into()),
-        }
-    }
-}
-
-pub(crate) struct ViteRootCompiler {
-    pub(crate) base: CapturingCompiler,
-    pub(crate) transform: Arc<ViteStylesheets>,
-}
-
-impl RootCompiler for ViteRootCompiler {
-    fn compile(&self, root: &StylesheetRoot) -> Result<Compilation> {
-        let transform = self.transform.for_root(root.vite_folder.as_ref());
-        let mut compilation = self.base.compile_with(root, Some(&transform))?;
-        self.transform.record_inputs(root, &mut compilation);
-        Ok(compilation)
-    }
-
-    fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
-        self.base.watch_files(files)
-    }
-
-    fn watch_directories(
-        &self,
-        directories: BTreeMap<String, BTreeSet<String>>,
-    ) -> Result<WatchInputs> {
-        self.base.watch_directories(directories)
+        provided(watch_mapping::directories(
+            &directories,
+            &self.root,
+            &self.side,
+            sources.as_ref(),
+        ))
     }
 }
 
 impl CapturingCompiler {
-    fn compile_with(
+    /// `transformed` gives the inputs of the finished transforms of a root that fails later.
+    pub(crate) fn compile_with(
         &self,
         root: &StylesheetRoot,
         transform: Option<&dyn Transform>,
+        transformed: &dyn Fn() -> BTreeSet<String>,
     ) -> Result<Compilation> {
         let tree = Arc::new(RecordingTree::new(self.tree.clone(), self.root.clone()));
         let resolver: Arc<dyn ImportResolver> = Arc::new(SourceResolver {
@@ -183,45 +145,132 @@ impl CapturingCompiler {
             repo_root: self.root.clone(),
             settings: self.resolution.clone(),
         });
-        let processor: Arc<dyn CssProcessor> = match (&self.postcss, &root.postcss) {
+        let postcss = match (&self.postcss, &root.postcss) {
             (Some(postcss), Some(module)) => {
-                postcss.for_root(module, tree.clone(), resolver.clone())
+                Some(postcss.for_root(module, tree.clone(), resolver.clone()))
             }
-            _ => Arc::new(IdentityProcessor),
+            _ => None,
+        };
+        let processor: Arc<dyn CssProcessor> = match &postcss {
+            Some(postcss) => postcss.clone(),
+            None => Arc::new(IdentityProcessor),
         };
         let compiler = Compiler {
             tree: tree.clone(),
             repo_root: self.root.clone(),
-            resolution: self.resolution.clone(),
             resolver,
             processor,
         };
-        let mut bundle = match transform {
-            Some(transform) => {
-                let bundle = vite::bundle(&compiler, root, transform)?;
+        let bundled = match transform {
+            Some(transform) => vite::bundle(&compiler, root, transform).inspect(|bundle| {
                 for path in &bundle.resolution_files {
                     let _ = tree.digest(&self.root.join(path));
                 }
-                bundle
-            }
-            None => compiler.bundle(root)?,
+            }),
+            None => compiler.bundle(root),
         };
         let capture = tree.take();
-        bundle.resolution_files.extend(
-            capture
-                .stamp
-                .files
-                .keys()
-                .chain(capture.stamp.unretained.keys())
-                .chain(capture.stamp.projections.keys())
-                .map(|path| {
-                    path.strip_prefix(&self.root)
-                        .unwrap_or(path)
-                        .to_string_lossy()
-                        .replace('\\', "/")
-                }),
-        );
+        let mut bundle = match bundled {
+            Ok(bundle) => bundle,
+            Err(error) => {
+                return Err(self.with_lookups(error, || {
+                    let states = self.read_states.as_deref();
+                    let settled = |path: &Path| states.is_some_and(|states| states.settled(path));
+                    let plugins = postcss.as_ref().map(|postcss| postcss.lookups(&settled));
+                    let (mut files, failed) = plugins.unwrap_or_default();
+                    files.extend(self.captured(&capture));
+                    files.extend(transformed());
+                    (files, failed)
+                }));
+            }
+        };
+        bundle.resolution_files.extend(self.captured(&capture));
         Ok(Compilation { bundle, capture })
+    }
+
+    /// Map `files`, with the states that a failed sidecar request gave for some of them.
+    fn watched(
+        &self,
+        files: &BTreeSet<String>,
+        failed: Option<&FailedLookups>,
+    ) -> Result<WatchInputs> {
+        let Some(sources) = &self.watch_sources else {
+            return Ok(WatchInputs::default());
+        };
+        let reads = self.read_states.as_deref().map(|states| Reads {
+            states,
+            consumed: None,
+            failed,
+            moved: Vec::new(),
+        });
+        let sources = sources.as_ref();
+        provided(watch_mapping::inputs(
+            files,
+            &self.root,
+            &self.side,
+            sources,
+            reads.as_ref(),
+        ))
+    }
+
+    /// The logical name of each file that a compile read or looked for.
+    fn captured(&self, capture: &Capture) -> impl Iterator<Item = String> {
+        capture
+            .stamp
+            .files
+            .keys()
+            .chain(capture.stamp.unretained.keys())
+            .chain(capture.stamp.projections.keys())
+            .map(|path| {
+                path.strip_prefix(&self.root)
+                    .unwrap_or(path)
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            })
+    }
+
+    /// Give a failure the watch paths of its compile. Only a Serve head records them.
+    /// The failure stays as it is when its paths cannot be mapped.
+    /// `files` gives the files that the compile read or looked for, and those of a failed
+    /// PostCSS request with their states.
+    fn with_lookups(
+        &self,
+        error: CssError,
+        files: impl FnOnce() -> (BTreeSet<String>, FailedLookups),
+    ) -> CssError {
+        let Some(reads) = self
+            .read_states
+            .as_ref()
+            .filter(|_| self.watch_sources.is_some())
+        else {
+            return error;
+        };
+        let (mut files, failed) = files();
+        if failed.is_empty() && !error.repairable() {
+            return error;
+        }
+        files.extend(failed.keys().cloned());
+        match self.watched(&files, Some(&failed)) {
+            Ok(inputs) => CssError::Repairable {
+                source: Box::new(error),
+                lookups: Box::new(CompileLookups {
+                    inputs,
+                    reads: reads.clone(),
+                }),
+            },
+            Err(_) => error,
+        }
+    }
+}
+
+/// Keep a failed source read as the failure of an injected provider.
+fn provided(mapped: mokly_source_interface::error::Result<WatchInputs>) -> Result<WatchInputs> {
+    match mapped {
+        Ok(inputs) => Ok(inputs),
+        Err(source) => Err(InternalError::Provider {
+            source: Box::new(source),
+        }
+        .into()),
     }
 }
 

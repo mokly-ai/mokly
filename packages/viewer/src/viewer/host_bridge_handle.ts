@@ -31,6 +31,7 @@ import type { useShellStore } from "../shell/store_context.js";
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
 import { activateViewerPick } from "./host_bridge_pick.js";
 import type { ViewerPickClaim } from "./host_bridge_pick_claim.js";
+import { usePickDelivery, viewerPickFrames } from "./host_bridge_pick_wait.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
 import type { Picking } from "./picking.js";
@@ -81,6 +82,7 @@ export function useViewerHostHandle({
   const hostedRef = useContext(HostHandleRef);
   const presence = useContext(StagePresenceContext);
   const frames = useContext(FrameChooserContext);
+  const delivery = usePickDelivery();
   const inspection = registry?.inspection;
   useImperativeHandle(
     handleRef ?? hostedRef,
@@ -133,6 +135,16 @@ export function useViewerHostHandle({
             pickClaim.watch(controller, claim, () => {
               if (current()) picking.end({ reason: "cancelled" });
             });
+          // The pick waits under its claim, so each end rule of a pick also
+          // ends the wait.
+          const wait = (signal: AbortSignal) =>
+            viewerPickFrames({
+              current,
+              delivery,
+              registry,
+              sessions: visibleCurrentSessions,
+              signal,
+            });
           if (target === "instance") {
             return activateViewerPick({
               current,
@@ -143,12 +155,11 @@ export function useViewerHostHandle({
               publish,
               registry,
               root,
+              wait,
               watchClaim,
             });
           }
           if (!registry) throw new FrameError("unavailable");
-          const scope = visibleCurrentSessions();
-          pickSessions.current = new Set(scope);
           return elementPick.activate({
             current,
             end: (reason, error) => {
@@ -162,10 +173,15 @@ export function useViewerHostHandle({
               root.current?.focus({ preventScroll: true });
             },
             registry,
-            scope,
+            scope() {
+              const scope = visibleCurrentSessions();
+              pickSessions.current = new Set(scope);
+              return scope;
+            },
             setSessions(sessions) {
               pickSessions.current = sessions;
             },
+            wait,
             watchClaim,
           });
         }, target),
@@ -190,6 +206,7 @@ export function useViewerHostHandle({
     [
       cancellation,
       clearInspection,
+      delivery,
       elementPick,
       frames,
       geometry,

@@ -42,7 +42,7 @@ fn failed_catalogue_combines_pending_and_error_warnings_and_repair_reports_only_
         WatchInputsMock::candidate.next_call(matching!(_)).returns(Ok(CandidateWatch {
             observer: Arc::new(observer.clone()), recheck: true, record: record(),
         })),
-        WatchInputsMock::failed.next_call(matching!()).returns(()),
+        WatchInputsMock::failed.next_call(matching!(_, _)).returns(()),
         WatchInputsMock::plan.next_call(matching!()).returns(plan()),
         RebuildReporterMock::watched_catalogue_failure.next_call(matching!((_, _, records, _) if *records == [warning("a"), warning("pending"), warning("z")])).returns(()),
         RebuildReporterMock::catalogue_diagnostics.each_call(matching!(_)).returns(Vec::new()),
@@ -93,7 +93,9 @@ fn a_retired_failed_candidate_still_sets_the_watch_retry_flag() {
     let scopes = scopes(&terminal);
     let watch = Unimock::new((
         WatchInputsMock::begin.each_call(matching!()).returns(()),
-        WatchInputsMock::failed.next_call(matching!()).returns(()),
+        WatchInputsMock::failed
+            .next_call(matching!(_, _))
+            .returns(()),
         RebuildReporterMock::catalogue_diagnostics
             .each_call(matching!(_))
             .returns(Vec::new()),
@@ -141,7 +143,7 @@ fn watched_recheck_keeps_first_pass_warnings_only_when_its_recheck_fails() {
         let mock = if fails {
             Unimock::new((WatchInputsMock::begin.each_call(matching!()).returns(()), candidate,
                 WatchInputsMock::recheck.next_call(matching!(_, _)).returns(Err(ServerError::InvalidAssets)),
-                WatchInputsMock::failed.next_call(matching!()).returns(()),
+                WatchInputsMock::failed.next_call(matching!(_, _)).returns(()),
                 WatchInputsMock::plan.next_call(matching!()).returns(plan()),
                 RebuildReporterMock::watched_server_failure.next_call(matching!((_, _, records, _) if *records == [warning("final"), warning("first")])).returns(()),
                 RebuildReporterMock::server_diagnostics.each_call(matching!(_)).returns(Vec::new()),

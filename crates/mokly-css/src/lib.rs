@@ -1,6 +1,7 @@
 //! Stylesheet delivery, asset rewriting, and stable CSS Modules.
 #![warn(unreachable_pub)]
 
+pub mod compile_lookups;
 pub mod compiler;
 pub mod delivery_record;
 pub mod dependencies;
@@ -18,6 +19,7 @@ pub mod vite;
 pub mod watch_inputs;
 
 mod delivery;
+mod file_lookup;
 mod module_checks;
 mod module_integrity;
 mod package;

@@ -10,7 +10,7 @@ import { captureKind } from "./capture-kind.js";
 import type { CaptureKind } from "./capture-kind.js";
 import { missingFile } from "./file-digests.js";
 import { currentSpellings } from "./path-spellings.js";
-import { physicalEntry, sameEntry } from "./physical-entry.js";
+import { ambiguousLink, physicalEntry, sameEntry } from "./physical-entry.js";
 
 export const EVIDENCE_LIMIT = 8 * 1024 * 1024;
 const METADATA_FILE_LIMIT = 1024 * 1024;
@@ -30,7 +30,7 @@ export function markedEvidence(evidence: ReuseEvidence): boolean {
     !evidence.complete &&
     !evidence.durable &&
     Object.values(evidence.inputs).every((value) =>
-      ["file", "filePath", "absent", "link"].includes(value.kind),
+      ["file", "filePath", "absent", "noFile", "link"].includes(value.kind),
     )
   );
 }
@@ -54,11 +54,12 @@ export class PhysicalInputReader {
   protected readMetadata(file: string, known?: CaptureKind): CapturedMetadata {
     let handle;
     try {
-      if (this.kind(file, known) === "absent")
-        return { input: { kind: "absent" } };
+      const kind = this.kind(file, known);
+      if (kind === "absent" || kind === "directory")
+        return { input: this.withoutFile(file, known) };
       handle = fs.openSync(file, "r");
     } catch (error) {
-      if (missingFile(error)) return { input: { kind: "absent" } };
+      if (missingFile(error)) return { input: this.withoutFile(file, known) };
       throw error;
     }
     try {
@@ -99,6 +100,18 @@ export class PhysicalInputReader {
       };
     } finally {
       fs.closeSync(handle);
+    }
+  }
+
+  /** A path without a file is absent, or its entry is a folder or a link that esbuild skips. */
+  protected withoutFile(file: string, known?: CaptureKind): PhysicalInput {
+    if (known) return { kind: known === "absent" ? "absent" : "noFile" };
+    try {
+      const entry = fs.lstatSync(file, { throwIfNoEntry: false });
+      return { kind: entry ? "noFile" : "absent" };
+    } catch (error) {
+      if (missingFile(error)) return { kind: "absent" };
+      throw error;
     }
   }
 
@@ -197,6 +210,7 @@ export class PhysicalInputReader {
     entries.sort((a, b) =>
       Buffer.compare(Buffer.from(a.name), Buffer.from(b.name)),
     );
+    if (ambiguousLink(entries)) throw new Error("directory order");
     return { kind: "directory", entries };
   }
 
@@ -225,6 +239,8 @@ export class PhysicalInputReader {
             } catch (error) {
               return missingFile(error);
             }
+          case "noFile":
+            return noFile(file);
           case "file": {
             if (this.realPath(file) !== file) return false;
             const actual = this.readMetadata(file).input;
@@ -263,7 +279,11 @@ export class PhysicalInputReader {
 
 /** A link that esbuild does not select as a file, because it reaches a folder or nothing. */
 export function skippedLink(file: string): boolean {
-  if (!fs.lstatSync(file).isSymbolicLink()) return false;
+  return fs.lstatSync(file).isSymbolicLink() && noFile(file);
+}
+
+/** A path that esbuild does not select as a file, because it reaches a folder or nothing. */
+function noFile(file: string): boolean {
   try {
     return fs.statSync(file).isDirectory();
   } catch (error) {

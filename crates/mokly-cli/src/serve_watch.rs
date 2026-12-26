@@ -4,16 +4,18 @@ use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
-use std::time::SystemTime;
 
+use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_events;
 use crate::serve_watch_files::{self, NativeObservers, Observers};
 use crate::serve_watch_plan::{Coverage, PlanInputs, PlanRecord};
+use crate::serve_watch_state::{self, State};
 use async_trait::async_trait;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_cli::serve::PreparedServe;
+use mokly_css::compile_lookups::CompileLookups;
 use mokly_graph::resource_inputs::ResourceObserver;
-use mokly_graph::types::RenderGeneration;
+use mokly_model::build_state::BuildDiagnostic;
 use mokly_server::error::{InternalError, Result, ServerError};
 use mokly_source_interface::tree::SourceTree;
 use mokly_watch::event::Batch;
@@ -39,28 +41,16 @@ pub(super) trait WatchInputs: Send + Sync {
     async fn drain(&self, batch: &mut Batch, reporter: Arc<dyn RebuildReporter>) -> bool;
     fn changed(&self) -> WatchWait;
     async fn stop(&self) -> Result<()>;
-    fn failed(&self);
+    /// Keep the last good inputs, and watch what can repair a failed stylesheet. `failure` is
+    /// the text of the failure.
+    fn failed(&self, lookups: Option<&CompileLookups>, failure: &[BuildDiagnostic]);
     fn plan(&self) -> Plan;
 }
 
 pub(super) struct WatchedInputs {
     factory: Arc<dyn Observers>,
-    state: Arc<Mutex<State>>,
+    pub(super) state: Arc<Mutex<State>>,
     ready: Arc<Notify>,
-}
-pub(super) struct State {
-    pub(super) plan: Plan,
-    pub(super) generation: Option<Arc<dyn RenderGeneration>>,
-    pub(super) observer: Arc<dyn Observer>,
-    pub(super) pending: BTreeSet<String>,
-    pub(super) refresh: bool,
-    pub(super) failed: bool,
-    pub(super) attach_reported: bool,
-    pub(super) closed: bool,
-    /// When the latest preparation began.
-    pub(super) started: SystemTime,
-    /// The inputs, plan, and targets of the adopted candidate.
-    pub(super) record: Option<Arc<PlanRecord>>,
 }
 /// Prepared observer state exposed inside this private module for generated mocks.
 pub struct CandidateWatch {
@@ -87,10 +77,12 @@ impl WatchedInputs {
                 pending: BTreeSet::new(),
                 refresh: false,
                 failed: false,
+                attempts: Attempts::default(),
                 attach_reported: false,
                 closed: false,
                 started,
                 record: None,
+                repairs: None,
             })),
             ready: Arc::new(Notify::new()),
         })
@@ -113,7 +105,9 @@ impl WatchedInputs {
 impl WatchInputs for WatchedInputs {
     fn begin(&self) {
         let started = self.factory.now();
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).started = started;
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.started = started;
+        state.attempts.begin(started);
     }
     fn candidate(&self, prepared: &PreparedServe) -> Result<CandidateWatch> {
         let (recorded, active) = {
@@ -135,7 +129,7 @@ impl WatchInputs for WatchedInputs {
             (
                 current.plan.roots != record.plan.roots,
                 current.observer.clone(),
-                current.plan.clone(),
+                current.active_plan(),
             )
         };
         let coverage = record.coverage(old.as_ref(), prepared);
@@ -177,6 +171,8 @@ impl WatchInputs for WatchedInputs {
             state.record = Some(candidate.record);
             state.generation = Some(prepared.generation.clone());
             state.failed = false;
+            state.attempts = Attempts::default();
+            state.repairs = None;
             state.attach_reported = false;
             state.refresh = true;
             let observer: Arc<dyn ResourceObserver> = self.clone();
@@ -192,8 +188,9 @@ impl WatchInputs for WatchedInputs {
         self.ready.notify_one();
     }
     async fn drain(&self, batch: &mut Batch, reporter: Arc<dyn RebuildReporter>) -> bool {
-        let state = self.state.clone();
-        let result = tokio::task::spawn_blocking(move || serve_watch_events::drain(state)).await;
+        let (state, files) = (self.state.clone(), self.factory.clone());
+        let drain = move || serve_watch_events::drain(state, files.as_ref());
+        let result = tokio::task::spawn_blocking(drain).await;
         let (accepted, errors, rescan) = match result {
             Ok(result) => result,
             Err(source) => {
@@ -237,8 +234,8 @@ impl WatchInputs for WatchedInputs {
         state.pending.clear();
         Ok(())
     }
-    fn failed(&self) {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).failed = true;
+    fn failed(&self, lookups: Option<&CompileLookups>, failure: &[BuildDiagnostic]) {
+        serve_watch_state::failed(&self.state, lookups, failure, self.factory.now());
     }
     fn plan(&self) -> Plan {
         self.state
@@ -278,7 +275,7 @@ impl ResourceObserver for WatchedInputs {
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_tests.rs"]
-mod serve_watch_tests;
+pub(crate) mod serve_watch_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_coverage_tests.rs"]
@@ -295,3 +292,7 @@ mod serve_watch_states_tests;
 #[cfg(test)]
 #[path = "_tests_/serve_watch_resolution_tests.rs"]
 mod serve_watch_resolution_tests;
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_state_tests.rs"]
+pub(crate) mod serve_watch_state_tests;

@@ -5,20 +5,19 @@ import path from "node:path";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { missingFile } from "./file-digests.js";
+import type { LayoutFacts } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
-import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
 import { PhysicalInputs } from "./physical-inputs.js";
+import { mergedEvidence } from "./workspace-evidence.js";
 import { recordFolder, WorkspaceFiles } from "./workspace-files.js";
+import type { FileProbe } from "./workspace-files.js";
 import type { LayoutFile } from "./workspace-layouts.js";
 import type { WorkspaceSourceFiles } from "./workspace-sources.js";
-
-type Probe =
-  { kind: "file"; real: string } | { kind: "absent" } | { kind: "unavailable" };
 
 /** Keep file probes on the selected side and observe them before resolving. */
 export class WorkspaceLookups implements WorkspaceSourceFiles {
   private capture = new PhysicalInputs();
-  private readonly probed = new Map<string, Probe>();
+  private readonly probed = new Map<string, FileProbe>();
   private readonly directories = new Map<string, boolean>();
   private readonly digests = new Map<string, string>();
   private readonly observed = new Set<string>();
@@ -52,23 +51,41 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     yield* this.files.installed;
   }
 
-  configuration(file: string): LayoutFile | undefined {
+  configuration(file: string, facts: LayoutFacts): LayoutFile | undefined {
     const located = this.files.locate(file);
+    this.files.recordLinks(file, facts);
     if (located.kind !== "source")
-      return this.files.read(located, this.capture);
+      return this.files.read(located, this.capture, facts);
     if (located.selected !== located.file)
       this.capture.canonicalFile(located.selected);
-    if (this.folder(located.file)) return undefined;
+    if (this.folder(located.file)) {
+      facts.content(located.file, null);
+      return undefined;
+    }
     const result = this.observeFile(located.file);
+    if (result.kind === "absent") facts.content(located.file, null);
+    else facts.reached(located.file, result.real);
     if (result.kind !== "file") return undefined;
-    return {
-      directory: path.dirname(result.real),
-      text: this.read(result.real),
-    };
+    let digest: string | undefined;
+    try {
+      const text = this.read(result.real);
+      digest = this.digests.get(result.real);
+      return { directory: path.dirname(result.real), text };
+    } finally {
+      facts.content(located.file, digest);
+    }
   }
 
-  present(file: string): boolean {
-    return this.observe(file).kind === "file";
+  present(file: string, facts: LayoutFacts): boolean {
+    const result = this.observe(file);
+    if (result.kind !== "absent") facts.reached(file, result.real);
+    if (result.kind !== "unavailable" || result.vacant)
+      facts.presence(file, result.kind === "file");
+    return result.kind === "file";
+  }
+
+  layout(facts: LayoutFacts): void {
+    this.paths.lookups.layout(facts);
   }
 
   /** Record the manifest digest or absence when the caller needs lookup evidence. */
@@ -83,7 +100,7 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     }
   }
 
-  private probe(file: string): Probe {
+  private probe(file: string): FileProbe {
     const previous = this.probed.get(file);
     if (previous !== undefined) return previous;
     const result = this.check(file);
@@ -91,19 +108,24 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     return result;
   }
 
-  private check(file: string): Probe {
-    if (!this.confined(path.dirname(file))) return { kind: "unavailable" };
+  private check(file: string): FileProbe {
+    const confined = this.confined(path.dirname(file));
+    let real: string | undefined;
     try {
-      const real = fs.realpathSync.native(file);
-      return this.paths.repositoryOwned(real) && fs.statSync(real).isFile()
+      real = fs.realpathSync.native(file);
+      const regular = fs.statSync(real).isFile();
+      const own = confined && this.paths.repositoryOwned(real);
+      return own && regular
         ? { kind: "file", real }
-        : { kind: "unavailable" };
+        : { kind: "unavailable", real, vacant: own && !regular };
     } catch (error) {
-      return { kind: missingFile(error) ? "absent" : "unavailable" };
+      return confined && missingFile(error)
+        ? { kind: "absent" }
+        : { kind: "unavailable", real };
     }
   }
 
-  private observe(file: string): Probe {
+  private observe(file: string): FileProbe {
     const result = this.probe(file);
     if (result.kind === "unavailable") {
       this.capture.complete = false;
@@ -144,11 +166,11 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     return true;
   }
 
-  private observeFile(file: string): Probe {
+  private observeFile(file: string): FileProbe {
     const result = this.observe(file);
     if (result.kind === "unavailable") return result;
     if (result.kind === "absent") {
-      if (this.capture.file(file, true)?.kind !== "absent")
+      if (this.capture.file(file, true)?.kind === "file")
         this.capture.complete = false;
       return result;
     }
@@ -205,7 +227,7 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     }
   }
 
-  private observeCandidate(file: string): Probe {
+  private observeCandidate(file: string): FileProbe {
     const result = this.observe(file);
     if (result.kind !== "unavailable")
       this.paths.lookups.directory(path.dirname(file));
@@ -271,21 +293,6 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     if (!this.capture.markedCurrent({ ...evidence, inputs: workspace }))
       return undefined;
 
-    const inputs = { ...evidence.inputs };
-    for (const [file, entry] of this.capture.inputs) {
-      const prior = inputs[file];
-      if (prior?.kind === "file" && entry.kind === "filePath") continue;
-      if (
-        prior &&
-        !(prior.kind === "filePath" && entry.kind === "file") &&
-        JSON.stringify(prior) !== JSON.stringify(entry)
-      )
-        return undefined;
-      inputs[file] = entry;
-    }
-    const combined = { ...evidence, inputs };
-    return Buffer.byteLength(JSON.stringify(combined)) <= EVIDENCE_LIMIT
-      ? combined
-      : undefined;
+    return mergedEvidence(evidence, this.capture.inputs);
   }
 }

@@ -1,5 +1,12 @@
-import { elementMethods } from "../dom_methods.js";
+import {
+  elementMethods,
+  isComment,
+  isElement,
+  isText,
+  propertyOf,
+} from "../dom_methods.js";
 import type { InstanceBoundary, InstanceBoxModel } from "../frame_adapter.js";
+import type { PageDocument, PageElement } from "../page_types.js";
 
 import { boxListBudget, checkBoxEntry } from "./box_budget.js";
 import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
@@ -13,7 +20,7 @@ export const inspectionError = (error: unknown) =>
     : "invalid-boundary";
 
 export const inspection = (
-  doc: Document,
+  doc: PageDocument,
   metadata: ProbeMetadata,
   onRangeError?: () => void,
 ) => {
@@ -76,7 +83,7 @@ export const inspection = (
     __ranges: readRanges,
     __hit(
       { clientX, clientY }: MouseEvent,
-      target: Element | null | undefined,
+      target: PageElement | null | undefined,
       allowed?: readonly string[],
     ) {
       const { ranges, boundaries } = cached();
@@ -117,15 +124,11 @@ export const inspection = (
       const range = ranges[0];
       if (ranges.length !== 1 || range!.startContainer !== range!.endContainer)
         return null;
-      const nodes = [...range!.startContainer.childNodes]
+      const nodes = [...propertyOf(range!.startContainer, "childNodes")]
         .slice(range!.startOffset, range!.endOffset)
-        .filter(
-          (node) =>
-            node.nodeType !== 8 &&
-            (node.nodeType !== 3 || hasText(node as Text)),
-        );
-      const element = nodes[0] as Element | undefined;
-      return nodes.length === 1 && element?.nodeType === 1
+        .filter((node) => !isComment(node) && (!isText(node) || hasText(node)));
+      const element = nodes[0];
+      return nodes.length === 1 && element && isElement(element)
         ? measureBoxModel(element)
         : null;
     },
@@ -138,7 +141,12 @@ export const inspection = (
       if (!range) return;
       for (const node of rangeNodes(doc, range)) {
         // A range lists no box of an element in which it ends.
-        if (elementMethods(doc).contains.call(node, range.endContainer))
+        if (
+          elementMethods(doc.defaultView!).contains.call(
+            node,
+            range.endContainer,
+          )
+        )
           continue;
         if (!nodeRects(doc, node).length) continue;
         scrollFirstBox(doc, () => range.getClientRects()[0], node);

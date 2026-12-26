@@ -25,7 +25,7 @@ import type { ViewerCatalogue } from "./viewer-catalogue";
  * stage's view draws in its place. The slots hold the bar's controls, the
  * Comments tab, the Agent tab, and what an agent branch's stage adds: the
  * cover over the start branch's dimmed screens. The cloud's keys run the
- * actions of the bar's controls and the Agent tab.
+ * actions of the bar's controls, the Comments tab and the Agent tab.
  */
 export function ViewerStage({
   entry,
@@ -56,14 +56,16 @@ export function ViewerStage({
   // The package draws its own chrome around the cloud's slots, so it takes
   // the scheme the app chrome is drawn in rather than resolving one of its own.
   const theme = useReaderScheme();
-  const { showTab } = agent;
+  const { showTab: showAgent } = agent;
+  const { showTab: showComments } = comments;
   const { onPanel } = slots;
   // The pill offers the switcher once it names the reference.
   const switcher = slots.subject.label !== undefined;
   const projects = slots.session !== undefined;
   const hostKeys = useMemo(
-    () => viewerHostKeys({ showAgent: showTab, switcher, projects, onPanel }),
-    [showTab, switcher, projects, onPanel],
+    () =>
+      viewerHostKeys({ showComments, showAgent, switcher, projects, onPanel }),
+    [showComments, showAgent, switcher, projects, onPanel],
   );
   const commentsView = comments.onStageView;
   const contextView = agent.context.onStageView;

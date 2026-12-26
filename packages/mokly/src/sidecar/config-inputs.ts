@@ -86,7 +86,8 @@ export class ConfigInputs {
       this.aboveSourceRoot(directory),
     );
     const parent = path.dirname(directory);
-    if (value?.kind === "absent" && parent !== directory) this.manifest(parent);
+    if (value && value.kind !== "file" && parent !== directory)
+      this.manifest(parent);
   }
 
   private aboveSourceRoot(directory: string): boolean {

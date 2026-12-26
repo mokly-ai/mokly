@@ -10,8 +10,9 @@ use mokly_source_interface::read_evidence::{FileIdentity, ReadBaseline};
 use mokly_source_interface::tree::{FileKind, Node, SourceTree, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
+use crate::dependency_usage::DependencyUsageMock;
 use crate::side::BaseSide;
-use crate::source_paths::SOURCE_INPUT_PREFIX;
+use crate::source_paths::{self, SOURCE_INPUT_PREFIX};
 use crate::sources::SideTree;
 
 #[test]
@@ -63,7 +64,40 @@ fn a_base_witness_of_an_installed_link_is_observed_at_the_file_that_it_read() {
                 Ok(())
             })),
     );
-    observe_on_base(dependencies, read);
+    observe_on_base(
+        dependencies,
+        linked_read("/head/packages/ui/package.json"),
+        &source_input("packages/ui/package.json"),
+        read,
+    );
+}
+
+#[test]
+fn a_base_read_through_a_link_is_recorded_at_the_path_of_the_read() {
+    let file = Path::new("/head/node_modules/ui/data.txt");
+    let whole = witness("/head/packages/ui/data.txt", "installed-object");
+    let range = ReadBaseline::ObservedRange {
+        offset: 0,
+        length: 1,
+        requested: Some(1),
+        digest: "pinned".into(),
+        identity: whole.identity().cloned(),
+    };
+    for read in [whole, range] {
+        let dependencies = Unimock::new(
+            SourceTreeMock::observe_inputs
+                .next_call(
+                    matching!((path, _) if *path == Path::new("/head/node_modules/ui/data.txt")),
+                )
+                .returns(Ok(())),
+        );
+        observe_on_base(
+            dependencies,
+            linked_read("/head/node_modules/ui/data.txt"),
+            &source_paths::linked_name(&["/head".into()], file).unwrap(),
+            read,
+        );
+    }
 }
 
 #[test]
@@ -96,6 +130,8 @@ fn a_base_witness_of_the_extracted_copy_keeps_the_pinned_comparison() {
         ));
         observe_on_base(
             dependencies,
+            Unimock::new(()),
+            &source_input("packages/ui/package.json"),
             witness("/base/packages/ui/package.json", object),
         );
     }
@@ -111,7 +147,21 @@ fn witness(canonical: &str, object: &str) -> ReadBaseline {
     }
 }
 
-fn observe_on_base(dependencies: Unimock, read: ReadBaseline) {
+fn source_input(name: &str) -> String {
+    format!("{SOURCE_INPUT_PREFIX}{name}")
+}
+
+fn linked_read(file: &'static str) -> Unimock {
+    Unimock::new(
+        DependencyUsageMock::linked_read
+            .next_call(
+                matching!((path, read) if *path == Path::new(file) && read.digest() == "pinned"),
+            )
+            .returns(()),
+    )
+}
+
+fn observe_on_base(dependencies: Unimock, usage: Unimock, name: &str, read: ReadBaseline) {
     let tree = SideTree {
         _base: Some(Arc::new(BaseSide {
             working_root: "/head".into(),
@@ -134,14 +184,17 @@ fn observe_on_base(dependencies: Unimock, read: ReadBaseline) {
         dependency_roots: vec!["/head/node_modules".into()],
         repository_roots: vec!["/head".into()],
         aliases: BTreeMap::new(),
-        sources: Arc::new(Unimock::new(
-            SourceTreeMock::digest
-                .each_call(matching!(_))
-                .answers(&|_, _| Ok("pinned".into())),
-        )),
+        sources: Arc::new(
+            Unimock::new(
+                SourceTreeMock::digest
+                    .each_call(matching!(_))
+                    .answers(&|_, _| Ok("pinned".into())),
+            )
+            .no_verify_in_drop(),
+        ),
         dependencies: Arc::new(dependencies),
-        usage: Arc::new(Unimock::new(())),
+        usage: Arc::new(usage),
     };
-    let path = Path::new("/head").join(format!("{SOURCE_INPUT_PREFIX}packages/ui/package.json"));
+    let path = Path::new("/head").join(name);
     tree.observe_inputs(&path, &BTreeSet::from([read])).unwrap();
 }

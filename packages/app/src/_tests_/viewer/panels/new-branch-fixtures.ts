@@ -10,6 +10,7 @@ import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
 
 import { api, setCsrfToken } from "../../../api/client";
+import type { ApiReason } from "../../../api/reasons";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
 import { apiFailure } from "../../api-responses";
 import { configuration } from "../../data/agent-fixtures";
@@ -19,7 +20,7 @@ import { building } from "../stage-view-fixtures";
 /*
  * What the tests of the New branch dialog share: the dialog in a DOM, with its own state and its one write, under
  * the app's configuration answer, and the API's answers: one page of start
- * branches, and a start that Mokly refuses because it is busy, or because
+ * branches, a search that the route refuses, and a start that Mokly refuses because it is busy, or because
  * the operator paused agent messages. Expo Router resolves to the
  * press doubles, and `@mokly/ui`, which exports only its ES modules, through
  * its `import` condition.
@@ -38,9 +39,19 @@ registerHooks({
   },
 });
 
+/** The API's answer that refuses a request with this reason. */
+function refusal(reason: ApiReason): Response {
+  const { status, body } = apiFailure(reason);
+  return new Response(body, {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
 /**
  * Answer the dialog's reads, with the configuration answer that `paused`
- * gives, and refuse each start with `reason`. Return the starts, in order,
+ * gives, and paused after a start that was refused as paused, refuse each search of the start branches with `refuseSearch`, and refuse
+ * each start with `reason`. Return the starts, in order,
  * and the configuration reads.
  */
 export function answering(
@@ -48,30 +59,36 @@ export function answering(
   {
     reason = "unavailable",
     paused = false,
+    refuseSearch = () => "unavailable",
   }: {
     reason?: "unavailable" | "agent-messages-paused";
     paused?: boolean;
+    refuseSearch?: (text: string) => ApiReason;
   } = {},
 ): Request[] & { reads: number } {
   const starts = Object.assign([] as Request[], { reads: 0 });
   const middleware: Middleware = {
     onRequest({ request, schemaPath }) {
+      const search = new URL(request.url).searchParams.get("search");
       switch (schemaPath) {
         case "/v1/configuration":
           starts.reads += 1;
-          return Response.json(configuration({ agentMessages: !paused }));
+          return Response.json(
+            configuration({
+              agentMessages:
+                !paused &&
+                (starts.length === 0 || reason !== "agent-messages-paused"),
+            }),
+          );
         case "/v1/projects/{projectId}/start-branches":
+          if (search !== null) return refusal(refuseSearch(search));
           return Response.json({
             items: [{ name: "main", default: true, committedAt: null }],
             nextCursor: null,
           });
         case "/v1/projects/{projectId}/agent-branches": {
           starts.push(request);
-          const { status, body } = apiFailure(reason);
-          return new Response(body, {
-            status,
-            headers: { "content-type": "application/json" },
-          });
+          return refusal(reason);
         }
         default:
           throw new Error(`[app/tests] the dialog sent ${schemaPath}`);
@@ -87,11 +104,8 @@ export function answering(
   return starts;
 }
 
-/**
- * The dialog for a reader who can start a branch, on the bar's `main`, while
- * the page's answer says `paused` or not.
- */
-export async function drawDialog(paused = false): Promise<void> {
+/** The dialog for a reader who can start a branch, on the bar's `main`. */
+export async function drawDialog(): Promise<void> {
   const { NewBranchDialog } = await import("../../../viewer/panels/new-branch");
   const nothing = () => undefined;
   const dialog = createElement(NewBranchDialog, {
@@ -113,7 +127,6 @@ export async function drawDialog(paused = false): Promise<void> {
       openAgents: nothing,
       recheckSpent: nothing,
     },
-    paused,
     context: noContext,
   });
   render(

@@ -194,8 +194,9 @@ part.
 The component's own props and each variant render with the component as the
 root instance, at every viewport and effective colour scheme, with the
 configured and declared stylesheets. Serve, `build`,
-and Changes use the same rendered documents. Nothing is written to the
-repository.
+and Changes use the same rendered documents.
+[No Writes](./mokly-runtime.md#no-writes) lists the files that commands write
+into the repository.
 
 A component's index record carries `slots`, `suppliedSlots` and `views`.
 Only a variant carries `variantOf` under the

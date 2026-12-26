@@ -6,19 +6,25 @@ use mokly_server::error::ServerError;
 use mokly_watch::error::Error;
 use mokly_watch::event::{Action, Event, Kind};
 
-use crate::serve_watch::{State, failure};
+use crate::serve_watch::failure;
+use crate::serve_watch_attempts::Change;
+use crate::serve_watch_files::Observers;
+use crate::serve_watch_state::{Retry, State};
 
 type Accepted = Vec<(Event, Action)>;
-pub(super) fn drain(state: Arc<Mutex<State>>) -> (Accepted, Vec<ServerError>, bool) {
-    let (plan, observer, failed, resources) = {
+pub(super) fn drain(
+    state: Arc<Mutex<State>>,
+    files: &dyn Observers,
+) -> (Accepted, Vec<ServerError>, bool) {
+    let (plan, observer, retry, resources) = {
         let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
         let pending = std::mem::take(&mut state.pending);
         let refresh = std::mem::take(&mut state.refresh);
         state.plan.resources(&pending);
         (
-            state.plan.clone(),
+            state.active_plan(),
             state.observer.clone(),
-            state.failed,
+            state.retry(),
             !pending.is_empty() || refresh,
         )
     };
@@ -33,12 +39,14 @@ pub(super) fn drain(state: Arc<Mutex<State>>) -> (Accepted, Vec<ServerError>, bo
                     || plan.ancestors.contains_key(&event.path)
                     || plan.roots.contains(&event.path);
                 let action = plan.classify(&event).or_else(|| {
-                    (failed
-                        && matches!(event.kind, Kind::File | Kind::Membership)
-                        && !plan.denied(&event.path, false))
-                    .then_some(Action::Rebuild)
+                    let retry = retry.as_ref()?;
+                    retry.accepts(&event).then_some(Action::Rebuild)
                 });
-                if let Some(action) = action {
+                if let Some(action) = action
+                    && retry
+                        .as_ref()
+                        .is_none_or(|retry| starts(&state, retry, &event, files))
+                {
                     accepted.push((event, action));
                 }
             }
@@ -61,4 +69,21 @@ pub(super) fn drain(state: Arc<Mutex<State>>) -> (Accepted, Vec<ServerError>, bo
         }
     }
     (accepted, errors, rescan)
+}
+
+/// Whether an accepted event after a failure starts the next rebuild.
+fn starts(state: &Mutex<State>, retry: &Retry, event: &Event, files: &dyn Observers) -> bool {
+    let state = || state.lock().unwrap_or_else(|e| e.into_inner());
+    if retry.adopted(event) {
+        state().attempts.input();
+        return true;
+    }
+    let change = Change {
+        path: &event.path,
+        named: retry.named(event),
+        // Only a regular file has a time here, so a folder counts as present.
+        present: event.kind == Kind::Directory || files.modified(&event.path).is_some(),
+        time: files.touched(&event.path),
+    };
+    state().attempts.starts(&change)
 }

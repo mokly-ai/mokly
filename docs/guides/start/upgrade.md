@@ -192,6 +192,10 @@ subpaths and exports:
 - `PreviewFrame`, `DocumentFrame`, `FramePlacement`, and `FrameViewport` of
   `@mokly/ui/preview-frame`. `PreviewIframe` stays.
 - `PreviewLoading` and `PreviewUnavailable` of `@mokly/ui/preview-state`.
+- `StageLoading` of `@mokly/ui/preview-state`. The stage shows the section
+  at once while the details load, and a slow frame shows its own `Loading…`
+  note through the `late` prop of `CanvasFrame` in `@mokly/ui/canvas-frame`.
+  `StageFailure` stays.
 - `IconSelect`, `IconSwitch`, and `IconSelectOption` of
   `@mokly/ui/icon-control`. `IconButton` stays.
 - `ComparisonStage`, `ComparisonSection`, and `ComparisonUnavailable` of
@@ -373,6 +377,10 @@ then choose which shortcuts a frame forwards.
   `ready` for every later message, as `postMessageAdapter` does.
   [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says
   where each host gets the probe.
+- Press `g` to open Changes. `c` no longer opens it.
+- Move a key of your application from `g` to another key, such as `c`. The
+  viewer now keeps `g` for Changes and leaves out an entry of `hostKeys` that
+  names it.
 
 ## Update the Layers tree and the Selection section
 
@@ -389,8 +397,11 @@ before it compiles.
   removed, because the head draws no count line and no empty line.
 - Give a selected frame of `InspectSelection` its `entry` and its `frame`
   label, in place of its `variant` and its `scheme`.
-- Hold the shown tab in your state. Pass it as `tab`, change it in `onTab`,
-  and pass the content of Props for a selected frame as `frameProps`.
+- Hold the shown tab in your state. Pass it as `tab`, and change it in
+  `onTab`.
+- Pass the content of Props for a selected frame or instance as `props`. For
+  an instance, it replaces the list of its supplied props and slots, so leave
+  it out to keep that list.
 
 ## Upgrade to frame wire version 7
 

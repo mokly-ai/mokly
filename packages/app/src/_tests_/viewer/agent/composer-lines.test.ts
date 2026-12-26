@@ -17,6 +17,7 @@ import { agentView, composerLines } from "../../../viewer/agent/state";
 import type { TabAccess } from "../../../viewer/agent/state";
 import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
 import { agentBranch, agentSession } from "../../data/agent-fixtures";
+import { ConfiguredPage } from "../../data/configured-page";
 import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
@@ -116,33 +117,36 @@ async function drawn(
   render(
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
-      children: createElement(AgentPanel, {
-        project,
-        readerId: reader.id,
-        access,
-        view: agentView({
-          access,
-          follow,
-          start: { status: "loading" },
+      children: createElement(
+        ConfiguredPage,
+        null,
+        createElement(AgentPanel, {
+          project,
           readerId: reader.id,
-          choice: tab.choice,
-          refusal: undefined,
-          paused: false,
+          access,
+          view: agentView({
+            access,
+            follow,
+            start: { status: "loading" },
+            readerId: reader.id,
+            choice: tab.choice,
+            refusal: undefined,
+          }),
+          follow,
+          apply: nothing,
+          refresh: nothing,
+          skipped,
+          onRetryWorkspace: nothing,
+          onRetryStart: nothing,
+          tab,
+          field: { current: null },
+          exits: {
+            openBilling: () => opened.push("billing"),
+            openAgents: () => opened.push("agents"),
+            recheckSpent: nothing,
+          },
         }),
-        follow,
-        apply: nothing,
-        refresh: nothing,
-        skipped,
-        onRetryWorkspace: nothing,
-        onRetryStart: nothing,
-        tab,
-        field: { current: null },
-        exits: {
-          openBilling: () => opened.push("billing"),
-          openAgents: () => opened.push("agents"),
-          recheckSpent: nothing,
-        },
-      }),
+      ),
     }),
   );
   const field = screen.getByRole("textbox", { name: "Message Claude" });

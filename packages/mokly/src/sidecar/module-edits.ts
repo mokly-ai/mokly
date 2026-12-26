@@ -74,11 +74,12 @@ export function registeredEdits(
   const authoredFile = siteName === file ? "" : `,${JSON.stringify(file)}`;
   edits.insert(
     program.body[0]!.start!,
-    `;${early ? loadHelper : ""}${before}${helper}.sites(${JSON.stringify(siteName)},${locations}()${authoredFile});${after}`,
+    `;${early ? loadHelper : ""}${before}${helper}.jsxSites.add(${JSON.stringify(siteName)},${locations}()${authoredFile});${after}`,
   );
   const { code, edits: applied, sites } = edits.finish();
   const importHelper = early ? "" : `${loadHelper}\n`;
   return {
+    sites,
     code: `${code}\n${importHelper}function ${locations}(){return ${JSON.stringify(sites)};}\n${tail}`,
     edits: applied,
   };

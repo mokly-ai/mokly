@@ -1,3 +1,6 @@
+import { propertyOf, windowOf } from "../dom_methods.js";
+import type { PageElement, PageGlobal } from "../page_types.js";
+
 import { escapeOf, inlineBox } from "./containing_blocks.js";
 import { combineEdges, type Edges } from "./edges.js";
 import { boundsOf, boxEdges, boxScale, rectsOf } from "./reference_boxes.js";
@@ -19,7 +22,7 @@ function split(text: string, separator: string): string[] {
 
 /** The bounds of a computed shape in the own pixels of a box of this size. */
 function shapeEdges(
-  win: Window & typeof globalThis,
+  win: PageGlobal,
   shape: string,
   args: string,
   size: Size,
@@ -88,7 +91,7 @@ function shapeEdges(
  * an SVG drawing, and a block in several columns give no bounds.
  */
 export function clipShape(
-  element: Element,
+  element: PageElement,
   style: CSSStyleDeclaration,
 ): Edges | null {
   const [path, shape = "inset", args = "0px", box] =
@@ -100,8 +103,8 @@ export function clipShape(
     (!path && !legacy) ||
     style.display === "contents" ||
     (!("offsetWidth" in element) &&
-      !element.clientWidth &&
-      !element.clientHeight)
+      !propertyOf(element, "clientWidth") &&
+      !propertyOf(element, "clientHeight"))
   )
     return null;
   // Browsers place the shape of a box in several parts in different ways.
@@ -113,12 +116,7 @@ export function clipShape(
     const size = [0, 1].map(
       (axis) => (reference[axis + 2]! - reference[axis]!) / scale[axis]!,
     ) as [number, number];
-    return shapeEdges(
-      element.ownerDocument.defaultView! as Window & typeof globalThis,
-      shape,
-      args,
-      size,
-    ).map(
+    return shapeEdges(windowOf(element), shape, args, size).map(
       (value, axis) => reference[axis % 2]! + value * scale[axis % 2]!,
     ) as Edges;
   };

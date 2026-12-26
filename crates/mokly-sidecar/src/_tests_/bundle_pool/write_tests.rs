@@ -114,6 +114,7 @@ fn failed_bundle_requests_never_publish_the_unserved_live_recipe() {
                     Err(Error::Remote {
                         code: RemoteCode::Request(RequestCode::BundleFailed),
                         message: "invalid source".into(),
+                        lookups: None,
                     })
                 } else {
                     Ok(MethodResult::Empty)

@@ -186,6 +186,7 @@ fn each_prepare_context_failure_takes_the_recovery_of_its_error_kind() {
                 Err(Error::Remote {
                     code: RemoteCode::Request(RequestCode::SidecarProtocol),
                     message: "fixture protocol failure".into(),
+                    lookups: None,
                 })
             },
             events: &["first: prepareContext attempt", "first: kill"],
@@ -199,6 +200,7 @@ fn each_prepare_context_failure_takes_the_recovery_of_its_error_kind() {
                 Err(Error::Remote {
                     code: RemoteCode::Request(RequestCode::BundleFailed),
                     message: "fixture preparation failed".into(),
+                    lookups: None,
                 })
             },
             events: &[

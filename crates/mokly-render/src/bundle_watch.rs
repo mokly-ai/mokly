@@ -31,7 +31,7 @@ pub(crate) fn inputs(
     bundle: &BundleState,
     read_states: Option<&BTreeMap<String, String>>,
 ) -> Result<BundleWatch> {
-    let files = files(bundle);
+    let files = files(runtime, &bundle.stamp, &bundle.repository);
     let directories = directories(bundle);
     if !runtime.watch_stylesheets {
         return Ok(BundleWatch {
@@ -44,6 +44,7 @@ pub(crate) fn inputs(
     let reads = runtime.read_states.as_deref().map(|states| Reads {
         states,
         consumed: read_states,
+        failed: None,
         moved: physical_inputs::moved_links(
             &bundle.reuse_evidence,
             runtime.physical_inputs.as_ref(),
@@ -97,13 +98,16 @@ fn mapped(
     })
 }
 
-fn files(bundle: &BundleState) -> BTreeSet<String> {
-    let stamp = &bundle.stamp;
+/// The logical name of each resolution file of a bundle.
+pub(crate) fn files(runtime: &Runtime, stamp: &InputStamp, repository: &Path) -> BTreeSet<String> {
+    let links = runtime.folder_links.as_ref();
+    let links = links.map(|links| links.paths(stamp.storybook_setups.keys()));
     stamp
         .files
         .keys()
         .chain(stamp.storybook_setups.keys())
-        .filter_map(|path| logical(path, &bundle.repository))
+        .chain(links.iter().flatten())
+        .filter_map(|path| logical(path, repository))
         .chain(
             stamp
                 .vite_env

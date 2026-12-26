@@ -84,7 +84,11 @@ export class ServeEditPaths {
       for (const file of this.files) {
         this.paths.name(file);
         const stat = fs.statSync(file, { throwIfNoEntry: false });
-        if (stat && !stat.isFile()) return false;
+        if (!stat || stat.isFile()) continue;
+        // The live checks follow each link, so they do not see its new target.
+        if (!stat.isDirectory() || fs.realpathSync.native(file) !== file)
+          return false;
+        this.configs.folder(file);
       }
     } catch {
       return false;

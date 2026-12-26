@@ -14,6 +14,8 @@ import type { ViewerSelection } from "../host/types.js";
 import { documentRoute } from "../navigation/routes.js";
 
 import type { CanvasInputListener } from "./canvas_input.js";
+import { useRouteDelivery } from "./data_context.js";
+import { framesWait } from "./data_requests.js";
 import { useMountedShellFrame } from "./frame_mount_hook.js";
 import {
   useOptionalShellFrameRegistry,
@@ -23,6 +25,7 @@ import {
   useFrameGeneration,
   useFrameOpening,
   useFrameSource,
+  useLoadSource,
 } from "./frame_source_hook.js";
 import { useRetryContent } from "./retry_focus.js";
 import { schemeValue } from "./scheme_fallback.js";
@@ -56,7 +59,8 @@ export function documentScheme(
  * Mount a document's frame through its adapter, with the same logical
  * navigation as a view's frame. A reading frame on the canvas passes
  * `onCanvasInput`, which receives its document's canvas input, and
- * `forwardScroll` while it is not the canvas's active frame.
+ * `forwardScroll` while it is not the canvas's active frame. While the
+ * route's delivery holds the frames, the frame starts no new load.
  */
 export function useDocumentFrame(
   entry: DocumentEntry,
@@ -68,15 +72,27 @@ export function useDocumentFrame(
 ) {
   const store = useShellStore();
   const registry = useOptionalShellFrameRegistry();
-  const source = framePath(
+  const wanted = framePath(
     currentDocumentPath(documentRoute(entry.path, scheme)),
     fragment,
   );
-  const identity = useMemo<ShellFrameIdentity>(
+  const wantedIdentity = useMemo<ShellFrameIdentity>(
     () => ({ entryPath: entry.path, colorScheme: scheme }),
     [entry.path, scheme],
   );
-  const generation = useFrameGeneration(source, documentKeyOf(entry, scheme));
+  // While the route's delivery holds the frames, the frame keeps its
+  // document with that document's key and identity.
+  const load = useLoadSource(
+    {
+      documentKey: documentKeyOf(entry, scheme),
+      identity: wantedIdentity,
+      source: wanted,
+    },
+    framesWait(useRouteDelivery()),
+  );
+  const source = load?.source;
+  const waiting = source !== wanted;
+  const generation = useFrameGeneration(source, load?.documentKey);
   const opening = useFrameOpening(
     store.interactive ? registry?.adapter : undefined,
     source,
@@ -87,7 +103,7 @@ export function useDocumentFrame(
     enabled: store.interactive,
     forwardScroll,
     generation,
-    identity,
+    identity: load?.identity ?? wantedIdentity,
     layout: { stage },
     onCanvasInput,
     sources:
@@ -101,6 +117,7 @@ export function useDocumentFrame(
         : [],
     source,
     usage: unavailableUsage,
+    waiting,
   });
   const initialSource = useFrameSource(
     mounted.frameRef,
@@ -116,6 +133,8 @@ export function useDocumentFrame(
     initialSource: opening?.src ?? initialSource,
     sandbox: opening?.sandbox,
     source,
+    target: wanted,
+    waiting,
   };
 }
 

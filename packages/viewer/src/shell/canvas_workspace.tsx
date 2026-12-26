@@ -9,7 +9,7 @@
  * workspace.
  */
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 
 import type { ChangeStatusValue } from "@mokly/ui/change-status";
 
@@ -26,6 +26,7 @@ import { CanvasLiveFrame } from "./canvas_live_frame.js";
 import { CanvasEntryStage } from "./canvas_stage.js";
 import { stageFrameRef } from "./canvas_stage_geometry.js";
 import type { Catalogue } from "./catalogue.js";
+import { useEntryOwner, useOwnedState } from "./entry_owner.js";
 import { targetHead } from "./head.js";
 
 /** What the workspace gives its canvas. */
@@ -72,9 +73,10 @@ export function CanvasWorkspaceStage({
   fragment?: string | undefined;
 }) {
   const head = targetHead(catalogue, { kind: "entry", entry });
-  const [sizes, setSizes] = useState<Readonly<Record<string, CanvasFrameSize>>>(
-    {},
-  );
+  // Another entry measures its own frames, as a remount did.
+  const [sizes, setSizes] = useOwnedState<
+    Readonly<Record<string, CanvasFrameSize>>
+  >(useEntryOwner(), {});
   const reportSize = canvas.onFrameSize;
   const onSize = useCallback(
     (key: string, size: CanvasFrameSize) => {
@@ -86,7 +88,7 @@ export function CanvasWorkspaceStage({
           : { ...current, [key]: size };
       });
     },
-    [reportSize],
+    [reportSize, setSizes],
   );
   const onFrameSelect = canvas.onFrameSelect;
   return (

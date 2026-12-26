@@ -5,6 +5,11 @@ export interface Edit {
   text: string;
 }
 
+/** An edit that opens or closes a wrap. `other` is the position of its other end. */
+interface PlacedEdit extends Edit {
+  wrap?: { side: "open" | "close"; other: number };
+}
+
 interface Token {
   start: number;
   end: number;
@@ -12,13 +17,22 @@ interface Token {
   loc: { start: { line: number; column: number } };
 }
 
-/** Column translations from the compiler's edited input to the authored JSX. */
-export type StorySite = [line: number, compiled: number, authored: number];
+/**
+ * One JSX tag: its line and column in the code that a JSX compiler reads, then
+ * its authored column, and its authored line when that differs.
+ */
+export type StorySite = [
+  line: number,
+  compiled: number,
+  authored: number,
+  authoredLine?: number,
+];
 
-/** The edits of one module, in source order, and the code that they give. */
+/** The edits of one module, in source order, and the code and JSX tags that they give. */
 export interface EditedModule {
   code: string;
   edits: readonly Edit[];
+  sites: readonly StorySite[];
 }
 
 /** The authored form of a 0-based column in UTF-8 bytes, on a 1-based compiled line. */
@@ -48,8 +62,20 @@ export function authoredColumn(
   return column - shift;
 }
 
+/** At one position, inner wraps close first, then come other edits, then outer wraps open. */
+function inOrder(left: PlacedEdit, right: PlacedEdit): number {
+  const rank = ({ wrap }: PlacedEdit) =>
+    wrap ? (wrap.side === "close" ? 0 : 2) : 1;
+  return (
+    left.start - right.start ||
+    left.end - right.end ||
+    rank(left) - rank(right) ||
+    (right.wrap?.other ?? 0) - (left.wrap?.other ?? 0)
+  );
+}
+
 export class StoryBodyEdits {
-  private edits: Edit[] = [];
+  private edits: PlacedEdit[] = [];
 
   constructor(
     private readonly source: string,
@@ -84,10 +110,21 @@ export class StoryBodyEdits {
     this.edits.push({ start, end, text });
   }
 
-  finish(): EditedModule & { sites: StorySite[] } {
-    const edits = this.edits.sort(
-      (left, right) => left.start - right.start || left.end - right.end,
+  /** Put text around a node, outside the wraps of the nodes in it. */
+  wrap(
+    { start, end }: { start?: number | null; end?: number | null },
+    open: string,
+    close: string,
+  ): void {
+    const [from, to] = [start!, end!];
+    this.edits.push(
+      { start: from, end: from, text: open, wrap: { side: "open", other: to } },
+      { start: to, end: to, text: close, wrap: { side: "close", other: from } },
     );
+  }
+
+  finish(): EditedModule {
+    const edits = this.edits.sort(inOrder);
     const code: string[] = [];
     let from = 0;
     for (const edit of edits) {

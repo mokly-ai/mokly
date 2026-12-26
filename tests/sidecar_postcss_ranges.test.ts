@@ -55,13 +55,13 @@ root.append({prop:'range',value:'done'});
   const reads = result.readEvidence.reads.filter(
     (read) => read.path === target,
   );
-  for (const [offset, bytes, eof] of [
-    [1, "bc", false],
-    [6, "g", false],
-    [3, "def", false],
-    [0, "ab", false],
-    [2, "cde", false],
-    [5, "fg", true],
+  for (const [offset, bytes, requested] of [
+    [1, "bc", 2],
+    [6, "g", 1],
+    [3, "def", 3],
+    [0, "ab", 2],
+    [2, "cde", 3],
+    [5, "fg", undefined],
   ] as const)
     assert.ok(
       reads.some(
@@ -74,7 +74,7 @@ root.append({prop:'range',value:'done'});
               digest: read.digest,
               offset: read.offset,
               length: read.length,
-              eof: read.eof,
+              requested: read.requested,
             },
             {
               kind: "byte-range",
@@ -82,7 +82,7 @@ root.append({prop:'range',value:'done'});
               digest: createHash("sha256").update(bytes).digest("hex"),
               offset,
               length: Buffer.byteLength(bytes),
-              eof,
+              requested,
             },
           ),
       ),
@@ -134,7 +134,7 @@ result.messages.push({type:'dependency',file:'${name}.txt'});}`,
       .filter((read) => read.path === path.join(base, `${name}.txt`))
       .map((read) =>
         read.kind === "byte-range"
-          ? [read.offset, read.length, read.eof, read.digest]
+          ? [read.offset, read.length, read.requested, read.digest]
           : [read.kind],
       )
       .sort();
@@ -142,8 +142,8 @@ result.messages.push({type:'dependency',file:'${name}.txt'});}`,
   // record "a" at offset 0 and "b" at offset 1, and neither reaches the end
   // of the file.
   assert.deepEqual(witnesses("bigint"), [
-    [0, 1, false, digest(Buffer.from("a"))],
-    [1, 1, false, digest(Buffer.from("b"))],
+    [0, 1, 1, digest(Buffer.from("a"))],
+    [1, 1, 1, digest(Buffer.from("b"))],
   ]);
   // A vector read at NaN proves no position, so it records no witness, and
   // the later read from that unknown position records none either.

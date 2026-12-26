@@ -1,6 +1,8 @@
 /** Keyboard focus after a recovery action replaces its own button. */
 
-import { useEffect, useState, type RefCallback } from "react";
+import { useEffect, type RefCallback } from "react";
+
+import { useOwnedState } from "./entry_owner.js";
 
 /** The enabled controls that show: a hidden field of an unset prop is skipped. */
 const FIELDS = ["input", "select", "textarea"]
@@ -68,11 +70,15 @@ export class FocusAfter<Name extends string> {
   }
 }
 
-/** One owner's focus requests, settled after each of its commits. */
+/**
+ * One owner's focus requests, settled after each of its commits. An `entry`
+ * owner, under `entry_owner.ts`, drops the requests of another entry.
+ */
 export function useFocusAfter<Name extends string>(
   fallback?: Name,
+  entry?: string,
 ): FocusAfter<Name> {
-  const [focus] = useState(() => new FocusAfter<Name>(fallback));
+  const [focus] = useOwnedState(entry, () => new FocusAfter<Name>(fallback));
   useEffect(() => focus.commit());
   return focus;
 }

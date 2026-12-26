@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import fs from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import type { Alias, DevEnvironment, Rollup } from "vite";
+import type { Alias, DevEnvironment } from "vite";
 
 import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -12,6 +12,7 @@ import { LookupRecord, recordLookups } from "./resolution-lookups.js";
 import { bareSpecifier } from "./specifier.js";
 import { ViteConfiguredTargets } from "./vite-configured-targets.js";
 import {
+  listVitePath,
   recordViteImport,
   recordVitePackage,
   viteLookupImporters,
@@ -19,17 +20,13 @@ import {
   viteKeepsResult,
   viteMissingImport,
 } from "./vite-lookup-paths.js";
+import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
+import type { VitePathOptions } from "./vite-missing-paths.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import { viteContainerResolver } from "./vite-resolve-dispatch.js";
-import type { ViteResolve } from "./vite-resolve-dispatch.js";
+import type { ViteResolution, ViteResolve } from "./vite-resolve-dispatch.js";
 import { viteFile, viteId } from "./vite-urls.js";
-
-export interface ViteResolution {
-  resolved: Rollup.PartialResolvedId;
-  importer: string;
-  source: string;
-}
 
 /** The setup, modules, peers, and native packages share one lookup policy. */
 export class ViteLookup {
@@ -43,11 +40,9 @@ export class ViteLookup {
   aliases: readonly Alias[] = [];
   root = "";
   dedupe: readonly string[] = [];
+  private pathOptions: VitePathOptions = {};
   ownerAliases: ViteOwnerAliases | undefined;
-  /**
-   * The lookups of the config modules. Node keeps those modules, so no later
-   * request repeats the lookups.
-   */
+  /** The lookups of the config modules, which Node keeps for later requests. */
   setupLookups = new LookupRecord();
   mockPackages: ReadonlySet<string> = new Set();
   mockFiles: ReadonlySet<string> = new Set();
@@ -70,6 +65,7 @@ export class ViteLookup {
     this.aliases = config.resolve.alias;
     this.root = config.root;
     this.dedupe = config.resolve.dedupe;
+    this.pathOptions = config.resolve;
     this.alias = (source, importer) =>
       alias(environment, source, importer, true);
     this.module = viteContainerResolver(environment);
@@ -109,6 +105,8 @@ export class ViteLookup {
     const selectedSource = await this.withOwnerAlias(source, importer);
     const target = await this.aliased(selectedSource, importer);
     const candidates = this.importers(target, importer);
+    const [from] = candidates.importers;
+    const local = await listVitePath(this, target, from!);
     for (const [index, candidate] of candidates.importers.entries()) {
       const request = { source: selectedSource, target, candidate, importer };
       let resolved = await dispatch(request);
@@ -130,13 +128,13 @@ export class ViteLookup {
       )
         continue;
       if (file && selected) {
-        await recordViteImport(this, target, candidates.importers[0]!, file);
+        await recordViteImport(this, target, from!, file, local);
         const confined = await this.resolveFile(
           file,
           target,
           selected,
           importer,
-        );
+        ).catch(missingTarget(this, file, from!, this.pathOptions));
         if (confined !== file)
           resolved = {
             ...resolved,
@@ -147,6 +145,7 @@ export class ViteLookup {
       }
       return { resolved, importer: candidate, source: target };
     }
+    recordMissingVitePath(this, target, from!, this.pathOptions);
     return null;
   }
 

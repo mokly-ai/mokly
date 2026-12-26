@@ -36,7 +36,10 @@ impl DefinitionProvider for Runtime {
         match definitions::describe(&attempt, config, files) {
             Ok(definitions) => Ok(definitions),
             Err(source) => match source.diagnostic() {
-                Some(source) => Err(CatalogueError::Runtime { source }),
+                Some(diagnostic) => Err(CatalogueError::Runtime {
+                    source: diagnostic,
+                    cause: Some(Box::new(source)),
+                }),
                 None => Err(CatalogueError::Internal(InternalError::Provider {
                     source: Box::new(source),
                 })),

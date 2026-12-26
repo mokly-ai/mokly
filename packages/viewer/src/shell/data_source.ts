@@ -28,7 +28,8 @@ export interface ShellDataSource {
   /**
    * Handle replacement detected by a delivery fence, or by the standalone
    * event stream. The standalone shell reloads the page. The embedded source
-   * reports the fence to its host while the stage waits for a new index.
+   * reports the fence to its host while the stage's frames wait for a new
+   * index.
    */
   deploymentChanged(): void;
   /**

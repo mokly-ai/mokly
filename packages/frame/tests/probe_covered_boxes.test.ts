@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
+
 import { outer, runtimeFixture } from "./probe_runtime_fixture.js";
 
 type Rect = readonly [x: number, y: number, width: number, height: number];
@@ -43,16 +45,21 @@ function listComponent(t: TestContext, body: string) {
       Number(a.element.id === "raised") - Number(b.element.id === "raised"),
   );
   let reads = 0;
-  doc.elementsFromPoint = (x, y) => {
-    reads++;
-    return drawn
-      .filter(
-        ({ rect }) =>
-          x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom,
-      )
-      .map(({ element }) => element)
-      .reverse();
-  };
+  withMembers(doc, {
+    elementsFromPoint(x: number, y: number) {
+      reads++;
+      return drawn
+        .filter(
+          ({ rect }) =>
+            x >= rect.left &&
+            x < rect.right &&
+            y >= rect.top &&
+            y < rect.bottom,
+        )
+        .map(({ element }) => element)
+        .reverse();
+    },
+  });
   const [boundary] = runtime.__list();
   const componentReads = reads;
   const raised = runtime

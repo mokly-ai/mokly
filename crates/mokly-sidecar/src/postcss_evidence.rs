@@ -43,8 +43,11 @@ pub enum Read {
         /// Number of bytes delivered by this observation.
         #[ts(type = "number")]
         length: u64,
-        /// The read also observed the end of the file at or before its end position.
-        eof: bool,
+        /// Number of bytes that the read asked for. Absent when it asked for the rest of the
+        /// file. It equals `length` when the sidecar could not follow the request.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional, type = "number")]
+        requested: Option<u64>,
         /// Descriptor identity when the read boundary exposes it.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]

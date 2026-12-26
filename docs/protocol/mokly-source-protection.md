@@ -123,7 +123,10 @@ An absolute, escaping, or malformed input, a source that is not a regular
 file inside the repository, and an authoring input outside the repository
 fail the build, naming the input; nothing is silently omitted. A consumer
 moves its authoring code inside the repository or configures a common root
-that contains it.
+that contains it. The inputs of a
+[link-only read](./mokly-storybook-main.md#inputs) of `main.*` are not in the
+inventory, because that read selects no source. Such an input can be a link to
+a file outside the repository.
 
 ## Watch And The Base Side
 

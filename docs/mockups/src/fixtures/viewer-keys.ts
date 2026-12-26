@@ -55,7 +55,7 @@ const panel: KeySheetGroup = {
   rows: [
     { id: "browse", label: "Browse", keys: ["b"] },
     { id: "inspect", label: "Inspect", keys: ["i"] },
-    { id: "changes", label: "Changes", keys: ["c"] },
+    { id: "changes", label: "Changes", keys: ["g"] },
   ],
 };
 
@@ -101,6 +101,7 @@ export const viewerHostKeyGroups: readonly KeySheetGroup[] = [
     id: "project",
     title: "Project",
     rows: [
+      { id: "comments", label: "Comments", keys: ["c"] },
       { id: "agent", label: "Agent", keys: ["a"] },
       { id: "branch", label: "Switch branch", keys: ["Shift+b"] },
       { id: "project", label: "Switch project", keys: ["Shift+p"] },

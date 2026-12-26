@@ -24,6 +24,10 @@ import type {
   ViewerError,
 } from "../src/host/types.js";
 import { FrameStageContext } from "../src/shell/frame_layout_context.js";
+import {
+  useOptionalShellFrameRegistry,
+  type ShellFrameRegistry,
+} from "../src/shell/frame_registry.js";
 import { ViewerHostBridge } from "../src/viewer/host_bridge.js";
 
 import { ORIGIN, registerDom, renderInShell } from "./canvas_frame_fixture.js";
@@ -37,6 +41,7 @@ import {
 } from "./frame_element_host_fixture.js";
 import { elementMount } from "./frame_elements_fixture.js";
 import { RegistryHarnessFrame } from "./frame_registry_harness.js";
+import { Root } from "./host_highlight_fixture.js";
 
 /** The revision of the latest ready usage that `readyUpdate` built. */
 let revision = 0;
@@ -125,6 +130,7 @@ export async function usageUpdateHost(
   assert.ok(home && view && mobileView);
   const picks: ("start" | PickEnd)[] = [];
   const errors: ViewerError[] = [];
+  const heard: (ViewerError["code"] | "start" | PickEnd)[] = [];
   const events = new Map<string, ((event: FrameEvent) => void) | undefined>();
   const adapter: FrameAdapter = {
     async mount(frame, options) {
@@ -135,10 +141,14 @@ export async function usageUpdateHost(
   };
   const handle: RefObject<MoklyViewerHandle | null> = { current: null };
   const controls: {
+    setMobileMount?: (next: number) => void;
     setUsage?: (viewport: HarnessViewport, next: CatalogueUsage) => void;
   } = {};
 
+  let registry: ShellFrameRegistry | undefined;
+
   function Runtime() {
+    registry = useOptionalShellFrameRegistry();
     const root = useRef<HTMLDivElement>(null);
     const stage = useRef<HTMLDivElement>(null);
     const [shown, setShown] = useState<Record<HarnessViewport, CatalogueUsage>>(
@@ -146,13 +156,24 @@ export async function usageUpdateHost(
     );
     controls.setUsage = (viewport, next) =>
       setShown((current) => ({ ...current, [viewport]: next }));
+    const [mobileMount, setMobileMount] = useState(1);
+    controls.setMobileMount = setMobileMount;
     const callbacks = useRef<MoklyViewerProps>({
       baseUrl: ORIGIN,
       index: indexFixture(),
       detail: () => Promise.reject(new Error("The harness holds its usage.")),
-      onError: (error) => errors.push(error),
-      onPickEnd: (end) => picks.push(end),
-      onPickStart: () => picks.push("start"),
+      onError: (error) => {
+        errors.push(error);
+        heard.push(error.code);
+      },
+      onPickEnd: (end) => {
+        picks.push(end);
+        heard.push(end);
+      },
+      onPickStart: () => {
+        picks.push("start");
+        heard.push("start");
+      },
     });
     const failureOwner = useRef({});
     const navigationEnd = useRef<(() => void) | undefined>(undefined);
@@ -166,8 +187,9 @@ export async function usageUpdateHost(
               usage={shown.desktop}
               view={view!}
             />
-            {mobile ? (
+            {mobile && mobileMount ? (
               <RegistryHarnessFrame
+                key={mobileMount}
                 entry={home!}
                 onEvent={() => undefined}
                 usage={shown.mobile}
@@ -188,7 +210,13 @@ export async function usageUpdateHost(
     );
   }
 
-  const shell = renderInShell(adapter, screenPath, <Runtime />);
+  const shell = renderInShell(
+    adapter,
+    screenPath,
+    <Root>
+      <Runtime />
+    </Root>,
+  );
   unmount = shell.unmount;
   await act(flush);
   return {
@@ -197,6 +225,18 @@ export async function usageUpdateHost(
     /** The `main` of the Mobile frame's document, session id 1. */
     mobileElement: mainElement("mobile"),
     errors,
+    registry: () => {
+      assert.ok(registry);
+      return registry;
+    },
+    /** Mount the Mobile frame again as `next`, or remove it with 0. */
+    mountMobile: (next: number) => {
+      assert.ok(controls.setMobileMount);
+      const setMobileMount = controls.setMobileMount;
+      act(() => setMobileMount(next));
+    },
+    /** Each pick event and the code of each error, in one order. */
+    heard,
     picks,
     handle: () => {
       assert.ok(handle.current);

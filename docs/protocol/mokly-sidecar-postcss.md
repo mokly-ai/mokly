@@ -74,7 +74,11 @@ with the absolute child-side path and the SHA-256 digest of the raw delivered
 bytes. Its `modules` identify known module inputs, including files without
 an observed read. A declaration or a module path alone is not a read witness.
 Runtime builtins use runtime identity and have no invented file digest.
-Each byte range retains its offset, delivered length, and any observed end of file.
+Each byte range retains its offset, its delivered length, and the length that the
+read asked for. A read of the rest of the file has no such length. A check of a
+range repeats the same request and compares the bytes. So bytes that appear after
+the end of the file change the result of a read that asked for more than it got.
+When Mokly cannot tell what a read asked for, it uses the delivered length.
 Never compare a range digest with a whole-file digest or infer unread bytes.
 When available, each witness retains the native identity of the descriptor
 that supplied its bytes. Keep a resolved name only when its metadata matches

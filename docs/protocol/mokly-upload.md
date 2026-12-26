@@ -96,10 +96,15 @@ Strict mode is opt-in so recoverable authoring warnings do not block publication
 
 After a successful publication or an already-published response, delete exactly
 the private directory created by this publication, including its site and
-reservation directory. Do not follow symbolic links. A failed or cancelled upload retains the whole private directory.
+reservation directory. Do not follow symbolic links.
 If removal fails, warn with the private directory path and keep publication
 successful. The receiver has already accepted it. Removing only the snapshot
 would leave the reservation directory behind.
+
+A failure or a cancellation after `publish` creates the private directory
+retains that directory. Its output directory, `site`, exists once the build
+installs it, and then holds the complete build. An earlier failure leaves no
+`site`.
 
 Publish requires a Git checkout with a commit even without comparisons, to
 identify the uploaded revision. With comparisons enabled, the base side renders
@@ -190,8 +195,8 @@ handling, and cancellation classification. The
 [terminal compatibility contract](./mokly-terminal-errors.md) owns the exact
 summary, cancellation, and transport-failure lines, and the
 [terminal output contract](./mokly-terminal-output.md#one-shot-commands) owns
-plain and rich rendering. Failed publication leaves the complete built
-directory in place; it is not rolled back.
+plain and rich rendering. The [CLI section](#cli) defines what a failed
+publication retains.
 
 ## GitHub Action
 
