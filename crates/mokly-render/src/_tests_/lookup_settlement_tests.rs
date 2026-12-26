@@ -49,12 +49,22 @@ fn bundle(root: &StylesheetRoot) -> Bundle {
     }
 }
 
-/// One build of `one.css` and `two.css`. Each compile lists the directory first. Then the files
-/// that `writes` gives for its root replace the files in the directory. The result holds the
-/// roots that compiled and the names that the watcher gets.
+/// One build of `one.css` and `two.css`, as `build_roots` describes it.
 fn build(
     shared: &Arc<Mutex<StylesheetCache>>,
     files: &Names,
+    writes: [&'static [&'static str]; 2],
+) -> (Vec<String>, BTreeMap<String, BTreeSet<String>>) {
+    build_roots(shared, files, ["one.css", "two.css"], writes)
+}
+
+/// One build of two roots. Each compile lists the directory first. Then the files that `writes`
+/// gives for its root replace the files in the directory. The result holds the roots that
+/// compiled and the names that the watcher gets.
+fn build_roots(
+    shared: &Arc<Mutex<StylesheetCache>>,
+    files: &Names,
+    roots: [&'static str; 2],
     writes: [&'static [&'static str]; 2],
 ) -> (Vec<String>, BTreeMap<String, BTreeSet<String>>) {
     let compiles = Arc::new(Mutex::new(Vec::new()));
@@ -70,7 +80,7 @@ fn build(
                     .stamp
                     .memberships
                     .insert(SHARED.into(), Some(files.iter().map(Into::into).collect()));
-                *files = names(writes[usize::from(root.path == "two.css")]);
+                *files = names(writes[usize::from(root.path == roots[1])]);
                 Ok(compilation)
             }));
     }))
@@ -83,7 +93,7 @@ fn build(
         shared.clone(),
     )
     .with_current_tree(Some(disk(files)));
-    for path in ["one.css", "two.css"] {
+    for path in roots {
         attempt.bundle(&root(path)).unwrap();
     }
     let watched = attempt.settle().unwrap();
@@ -133,4 +143,33 @@ fn a_file_that_only_the_later_stylesheet_saw_compiles_it_again() {
     assert_eq!(first.1, watched(&["draft", "value.css"]));
     let second = build(&shared, &files, [&[], &["value.css"]]);
     assert_eq!(second, (vec!["two.css".into()], BTreeMap::new()));
+}
+
+#[test]
+fn a_new_stylesheet_gets_its_rebuild_in_a_directory_that_kept_changing() {
+    for roots in [["three.css", "four.css"], ["three.css", "two.css"]] {
+        let (shared, files) = start(&["value.css"]);
+        build(&shared, &files, [&["out-1"], &["out-2"]]);
+        let settled = build(&shared, &files, [&["out-3"], &["out-4"]]);
+        assert_eq!(settled.1, watched(&["out-4"]));
+        let last: &[&str] = &["more", "value"];
+        let first = build_roots(&shared, &files, roots, [&["value"], last]);
+        assert_ne!(first.1, watched(last));
+        let second = build_roots(&shared, &files, roots, [last, last]);
+        assert!(second.0.contains(&"three.css".into()));
+        assert_eq!(second.1, BTreeMap::new());
+    }
+}
+
+#[test]
+fn a_stylesheet_that_left_and_came_back_gets_its_rebuild() {
+    let (shared, files) = start(&["value.css"]);
+    build(&shared, &files, [&["out-1"], &["out-2"]]);
+    build(&shared, &files, [&["out-3"], &["out-4"]]);
+    let same: &[&str] = &["out-4"];
+    let other = build_roots(&shared, &files, ["three.css", "four.css"], [same, same]);
+    assert_eq!(other.1, BTreeMap::new());
+    *files.lock().unwrap() = names(&["later"]);
+    let back = build(&shared, &files, [&["value"], &["value"]]);
+    assert_eq!(back.1, watched(&["later"]));
 }

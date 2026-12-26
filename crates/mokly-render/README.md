@@ -715,10 +715,10 @@ view after the edit and counts real process starts and hello calls.
   commit. It replays record observations during delivery.
 - [`src/lookup_settlement.rs`](./src/lookup_settlement.rs) settles the lookup
   directories that the stylesheets of a build share, after the last root. It
-  compares the names in each record with the disk. A directory that also changed
-  during the last build that compiled in it gives its current names to every
-  record, so a plugin that writes into it starts no rebuild loop. Only the
-  watched side of Serve settles.
+  compares the names in each record with the disk. Each stylesheet with other
+  names compiles again one time. After that, the directory gives its current
+  names to every record, so a plugin that writes into it starts no rebuild loop.
+  Only the watched side of Serve settles.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.

@@ -20,57 +20,56 @@ type Names = Option<BTreeSet<PathBuf>>;
 impl CachedStylesheets {
     /// Compare each directory that two transforms of this build list with the disk. When it
     /// changed, each record keeps its own list, so the next build compiles the stale ones again.
-    /// When it also changed during the last such build, every record takes the names on the disk,
-    /// and no rebuild follows.
+    /// When each stale stylesheet already had such a build, every record takes the names on the
+    /// disk, and no rebuild follows.
     pub(super) fn settle_directories(&self) -> Result<BTreeMap<String, BTreeSet<String>>> {
         let compiled = std::mem::take(&mut *lock(&self.compiled));
         let Some(tree) = &self.current_tree else {
             return Ok(BTreeMap::new());
         };
         let records = lock(&self.local).records();
-        let mut lists: BTreeMap<&Path, Vec<&Names>> = records
-            .iter()
-            .filter(|(key, _)| compiled.contains(key))
-            .flat_map(|(_, record)| record.stamp.memberships.keys())
-            .map(|path| (path.as_path(), Vec::new()))
-            .collect();
-        if lists.is_empty() {
-            return Ok(BTreeMap::new());
-        }
-        for (path, names) in records
-            .iter()
-            .flat_map(|(_, record)| &record.stamp.memberships)
-        {
-            if let Some(lists) = lists.get_mut(path.as_path()) {
-                lists.push(names);
+        let mut lists: BTreeMap<&Path, BTreeMap<&String, &Names>> = BTreeMap::new();
+        for (key, record) in &records {
+            for (path, names) in &record.stamp.memberships {
+                lists.entry(path).or_default().insert(key, names);
             }
         }
+        let mut shared = lock(&self.shared);
+        shared.rebuilt.retain(|path, keys| {
+            let lists = lists.get(path.as_path());
+            keys.retain(|key| lists.is_some_and(|lists| lists.contains_key(key)));
+            !keys.is_empty()
+        });
+        lists.retain(|_, lists| lists.keys().any(|key| compiled.contains(*key)));
         let current: BTreeMap<_, _> = lists
             .iter()
-            .filter(|(_, lists)| lists.len() > 1 || lists.contains(&&None))
+            .filter(|(_, lists)| lists.len() > 1 || lists.values().any(|names| names.is_none()))
             .map(|(path, _)| (*path, membership(tree.as_ref(), path)))
             .collect();
         let mut settled = BTreeMap::new();
         let mut watched = BTreeMap::new();
-        {
-            let mut shared = lock(&self.shared);
-            for (path, lists) in lists {
-                let changed = current.get(path).and_then(|current| {
-                    let stale = lists.into_iter().find(|names| *names != current)?;
-                    Some((stale, current))
-                });
-                let Some((stale, current)) = changed else {
-                    shared.changed_directories.remove(path);
-                    continue;
-                };
-                if shared.changed_directories.insert(path.into()) {
-                    watched.insert(path.to_owned(), stale.clone());
-                } else {
-                    watched.insert(path.to_owned(), current.clone());
-                    settled.insert(path, current);
-                }
+        for (path, lists) in lists {
+            let Some(current) = current.get(path) else {
+                continue;
+            };
+            let stale: BTreeMap<_, _> = lists
+                .into_iter()
+                .filter(|(_, names)| *names != current)
+                .collect();
+            let rebuilt = shared.rebuilt.entry(path.into()).or_default();
+            let Some(names) = stale.values().next() else {
+                rebuilt.retain(|key| !compiled.contains(key));
+                continue;
+            };
+            if stale.keys().all(|key| rebuilt.contains(*key)) {
+                watched.insert(path.to_owned(), current.clone());
+                settled.insert(path, current);
+            } else {
+                watched.insert(path.to_owned(), (*names).clone());
+                rebuilt.extend(stale.into_keys().cloned());
             }
         }
+        drop(shared);
         for (key, record) in &records {
             self.replace_names(key, record, &settled);
         }

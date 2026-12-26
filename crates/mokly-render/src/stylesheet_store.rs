@@ -44,9 +44,9 @@ pub(crate) struct StylesheetCache {
     /// The distinct context entries of the records. The store charges each entry once.
     contexts: Vec<Arc<ContextEvidence>>,
     misses: BTreeMap<String, Miss>,
-    /// The shared lookup directories that changed during the last build that compiled a
-    /// stylesheet with a lookup in them.
-    pub(crate) changed_directories: BTreeSet<PathBuf>,
+    /// The keys of the stylesheets that compile again because one of their shared lookup
+    /// directories changed during a build, by directory.
+    pub(crate) rebuilt: BTreeMap<PathBuf, BTreeSet<String>>,
     limit: usize,
     /// A lost record prevents early context retirement for the rest of this store's lifetime.
     dropped: bool,
@@ -64,7 +64,7 @@ impl StylesheetCache {
             records: BTreeMap::new(),
             contexts: Vec::new(),
             misses: BTreeMap::new(),
-            changed_directories: BTreeSet::new(),
+            rebuilt: BTreeMap::new(),
             limit,
             dropped: false,
         }
