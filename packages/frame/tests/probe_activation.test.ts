@@ -167,16 +167,21 @@ test("a good list gives no clicks back to a mode that ended", (t) => {
     ],
     prevented: true,
   };
+  const escape = () =>
+    doc.dispatchEvent(
+      new win.KeyboardEvent("keydown", { key: "Escape", cancelable: true }),
+    );
   for (const end of [
     () => runtime.__highlight([], "off"),
     () => {
       fixture.setFits(false);
       assert.throws(() => runtime.__highlight([inner], "highlight"));
     },
-    () =>
-      doc.dispatchEvent(
-        new win.KeyboardEvent("keydown", { key: "Escape", cancelable: true }),
-      ),
+    escape,
+    () => {
+      fixture.failList();
+      escape();
+    },
   ]) {
     runtime.__highlight([outer], "highlight");
     end();
@@ -184,6 +189,22 @@ test("a good list gives no clicks back to a mode that ended", (t) => {
     runtime.__list();
     assert.deepEqual(fixture.click(), followed);
   }
+});
+
+test("a failed list ends the highlight and keeps the element pick", (t) => {
+  const fixture = failingBoxes(t, true);
+  const { doc, runtime } = fixture;
+  const button = doc.querySelector('[data-box="inner"]')!;
+  doc.elementFromPoint = () => button;
+  runtime.__listLayers();
+  runtime.__highlight([], "highlight");
+  runtime.__pickElements(true);
+  fixture.failList();
+  fixture.setFits(true);
+  runtime.__list();
+  const [event, ...others] = fixture.click().events;
+  assert.equal(event?.type, "click");
+  assert.deepEqual(others, []);
 });
 
 test("a click outside the keys of a suspended highlight sends no click", (t) => {

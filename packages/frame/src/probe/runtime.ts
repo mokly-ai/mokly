@@ -42,8 +42,7 @@ export const probeRuntime = (
   let events: readonly ProbeSubscription[] = [],
     keys: readonly string[] = [];
   // `layersChanged`, from the options, marks a `layers` event that waits.
-  // `held` says that the latest `highlight` call set a mode. A failed read clears
-  // only `active`, so the error does not repeat at each change until a good list.
+  // A failed read clears only `active`, and a good list sets it from `held`.
   let held = false,
     active = false,
     pickingElement = false,
@@ -59,6 +58,7 @@ export const probeRuntime = (
     try {
       return operation();
     } catch (error) {
+      handleInstanceBoxLimit(error);
       active = false;
       throw error;
     }
@@ -196,7 +196,7 @@ export const probeRuntime = (
   win.addEventListener("click", activate, options);
   win.addEventListener("auxclick", activate, options);
   on("keydown", (event) => {
-    if (event.key === "Escape" && (active || pickingElement)) {
+    if (event.key === "Escape" && (held || pickingElement)) {
       event.preventDefault();
       held = active = pickingElement = false;
       emit({ type: "pick-end", reason: "escape" });
