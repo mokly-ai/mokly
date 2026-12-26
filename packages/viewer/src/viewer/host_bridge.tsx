@@ -24,6 +24,7 @@ import { useViewerEvidenceRestoration } from "./host_bridge_evidence.js";
 import { registerHostBridgeFailureBarrier } from "./host_bridge_failure.js";
 import { useViewerHostHandle } from "./host_bridge_handle.js";
 import { useHostBridgeHighlight } from "./host_bridge_highlight.js";
+import { useInspectionFailure } from "./host_bridge_inspection_failure.js";
 import { useHostBridgeLifecycle } from "./host_bridge_lifecycle.js";
 import { ViewerPickClaim } from "./host_bridge_pick_claim.js";
 import { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
@@ -166,10 +167,7 @@ export function ViewerHostBridge({
     geometry.clear();
     publishPresentation(undefined);
   }, [clearInspection, geometry, publishPresentation]);
-  const reportFrameError = useCallback(
-    (error: unknown) => void report(error, "frame"),
-    [report],
-  );
+  const failInspection = useInspectionFailure(picking, clearInspection, report);
 
   const rematchElementHighlight = useElementHighlightRematch({
     active,
@@ -199,6 +197,7 @@ export function ViewerHostBridge({
     cancellation,
     clearInspection,
     elementPick,
+    failInspection,
     geometry,
     inspection,
     operation,
@@ -279,7 +278,7 @@ export function ViewerHostBridge({
   return (
     <ViewerInspectionLayer
       model={store.catalogue.publicModel}
-      onError={reportFrameError}
+      onError={failInspection}
       onRelisted={rematchElementHighlight}
       onUnavailable={clearElementHighlight}
       onSelect={(session, key, boxes) =>

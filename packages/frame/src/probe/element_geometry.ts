@@ -1,4 +1,4 @@
-import { elementMethods } from "../dom_methods.js";
+import { elementMethods, propertyOf } from "../dom_methods.js";
 import type { InstanceBoxModel } from "../frame_adapter.js";
 
 import { boundedBox, boundedPixel, scrollport } from "./clipping.js";
@@ -14,7 +14,10 @@ import { boundsOf, rectsOf } from "./reference_boxes.js";
 export function measureBoxModel(element: Element): InstanceBoxModel | null {
   if (!rectsOf(element).length) return null;
   const rect = boundsOf(element);
-  const style = element.ownerDocument.defaultView!.getComputedStyle(element);
+  const style = propertyOf(
+    element,
+    "ownerDocument",
+  ).defaultView!.getComputedStyle(element);
   const sides = (border: boolean) => {
     const widths = (["Top", "Right", "Bottom", "Left"] as const).map((side) => {
       const property = border
@@ -54,10 +57,12 @@ export function scrollFirstBox(
   const styleOf = (element: Element) =>
     doc.defaultView!.getComputedStyle(element);
   const outer = (element: Element, style: CSSStyleDeclaration) =>
-    inTopLayer(element, style) ? doc.documentElement : element.parentElement;
+    inTopLayer(element, style)
+      ? doc.documentElement
+      : propertyOf(element, "parentElement");
   let parent: Element | null = node.parentElement;
   let escape: Escape = 0;
-  if (node.nodeType === 1) {
+  if (propertyOf(node, "nodeType") === 1) {
     const element = node as Element;
     const style = styleOf(element);
     escape = escapeOf(style);
@@ -67,7 +72,7 @@ export function scrollFirstBox(
     const element: Element = parent;
     const style = styleOf(element);
     parent = element === doc.documentElement ? null : outer(element, style);
-    if (!holds(element, style, escape)) continue;
+    if (!holds(doc, element, style, escape)) continue;
     escape = escapeOf(style);
     const box = first();
     if (!box) return;

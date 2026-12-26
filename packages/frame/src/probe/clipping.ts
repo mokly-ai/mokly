@@ -1,4 +1,4 @@
-import { elementMethods } from "../dom_methods.js";
+import { elementMethods, propertyOf } from "../dom_methods.js";
 import type { Box } from "../frame_adapter.js";
 
 import { clipShape } from "./clip_shapes.js";
@@ -39,13 +39,14 @@ export function scrollport(
     return undefined;
 
   const rect = boundsOf(element);
-  const { clientLeft, clientTop, clientWidth, clientHeight } = element;
+  const clientWidth = propertyOf(element, "clientWidth");
+  const clientHeight = propertyOf(element, "clientHeight");
   if (!("offsetWidth" in element) && !clientWidth && !clientHeight)
     return { bounds: edges(rect), scaleX: 1, scaleY: 1 };
 
   const [scaleX, scaleY] = boxScale(element, rect);
-  const left = rect.left + clientLeft * scaleX;
-  const top = rect.top + clientTop * scaleY;
+  const left = rect.left + propertyOf(element, "clientLeft") * scaleX;
+  const top = rect.top + propertyOf(element, "clientTop") * scaleY;
   return {
     bounds: [
       left,
@@ -164,7 +165,7 @@ export function nodeClipper(doc: Document, bounds: Edges) {
     for (
       let current: Element | null = element;
       current && result;
-      current = current.parentElement
+      current = propertyOf(current, "parentElement")
     ) {
       const entry = entryFor(current);
       if (entry.opaque !== undefined) {
@@ -181,10 +182,10 @@ export function nodeClipper(doc: Document, bounds: Edges) {
   /** Whether the browser lays out the node but skips its paint. */
   const skipped = (node: Node): boolean => {
     let child = node;
-    let box = node.nodeType === 1 ? (node as Element) : node.parentElement;
+    let box = node.nodeType === 3 ? node.parentElement : (node as Element);
     while (box && entryFor(box).style.display === "contents") {
       child = box;
-      box = box.parentElement;
+      box = propertyOf(box, "parentElement");
     }
     if (!box) return false;
     if (elementMethods(doc).checkVisibility?.call(box) === false) return true;
@@ -199,19 +200,25 @@ export function nodeClipper(doc: Document, bounds: Edges) {
     );
   };
   const paints = (node: Node): boolean => {
+    const known = entries.get(node as Element)?.paints;
+    if (known !== undefined) return known;
     const element =
-      node.nodeType === 1 ? (node as Element) : node.parentElement;
+      node.nodeType === 3 ? node.parentElement : (node as Element);
     if (!element) return true;
     const entry = entryFor(element);
     const read = () =>
       entry.style.visibility === "visible" && opaque(element) && !skipped(node);
-    return element === node ? (entry.paints ??= read()) : read();
+    return element === node ? (entry.paints = read()) : read();
   };
 
   const ancestorClip = (start: Element | null, escape: Escape): Edges => {
     const pending: [Edges[], ClipEntry, Escape][] = [];
     let clip = bounds;
-    for (let element = start; element; element = element.parentElement) {
+    for (
+      let element = start;
+      element;
+      element = propertyOf(element, "parentElement")
+    ) {
       const entry = entryFor(element);
       const known = entry.below[escape];
       if (known) {
@@ -221,7 +228,7 @@ export function nodeClipper(doc: Document, bounds: Edges) {
       const shape = shapeOf(element, entry);
       const clips = shape ? [shape] : [];
       pending.push([clips, entry, escape]);
-      if (holds(element, entry.style, escape)) {
+      if (holds(doc, element, entry.style, escape)) {
         if (entry.overflow === undefined)
           entry.overflow = overflowBounds(doc, element, entry.style, bounds);
         if (entry.overflow) clips.push(entry.overflow);
@@ -237,15 +244,19 @@ export function nodeClipper(doc: Document, bounds: Edges) {
     return clip;
   };
   const clip = (node: Node): Edges => {
-    if (node.nodeType !== 1)
+    const known = entries.get(node as Element)?.own;
+    if (known) return known;
+    if (node.nodeType === 3)
       return paints(node) ? ancestorClip(node.parentElement, 0) : hidden;
     const element = node as Element;
     const entry = entryFor(element);
-    if (entry.own) return entry.own;
     if (!paints(element)) return (entry.own = hidden);
     const outer = inTopLayer(element, entry.style)
       ? bounds
-      : ancestorClip(element.parentElement, escapeOf(entry.style));
+      : ancestorClip(
+          propertyOf(element, "parentElement"),
+          escapeOf(entry.style),
+        );
     const shape = shapeOf(element, entry);
     return (entry.own = shape ? combineEdges(outer, shape) : outer);
   };
