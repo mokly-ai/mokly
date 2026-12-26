@@ -7,12 +7,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use mokly_install_roots::configuration::configuration_directory;
+use mokly_install_roots::folders::package_roots;
 use mokly_link::wire::CliVersion;
 use mokly_link::wire::status::ServeSource;
 use mokly_platform::processes::ProcessGroups;
 use rustix::fs::{Access, access};
 use tokio::io::AsyncReadExt;
 
+use crate::connect::checkout::Checkout;
 use crate::connect::lines::Reporter;
 
 use super::process::{ChildProcess, Diagnostics};
@@ -39,12 +42,30 @@ pub struct SelectedCli {
     pub version: CliVersion,
 }
 
+/// The folders that can hold the checkout CLI, in search order: the configuration folder and
+/// its ancestors up to the work tree root, then each configured package root. The install of a
+/// cloud build and of a branch sandbox takes its folders from the same rule. A package root
+/// outside the work tree is left out.
+pub fn candidate_folders(
+    checkout: &Checkout,
+    package_root_folders: impl IntoIterator<Item = PathBuf>,
+) -> Vec<PathBuf> {
+    let configured = package_root_folders.into_iter().filter_map(|folder| {
+        let folder = folder.strip_prefix(&checkout.root).ok()?;
+        folder.to_str().map(str::to_owned)
+    });
+    package_roots(configuration_directory(&checkout.config_path), configured)
+        .into_iter()
+        .map(|folder| checkout.root.join(folder))
+        .collect()
+}
+
 /// Find and check an installed CLI within the work tree.
 #[cfg_attr(test, unimock::unimock(api = CliProbeMock))]
 #[async_trait]
 pub trait CliProbe: Send + Sync {
     /// Return the first executable candidate, or none.
-    fn candidate(&self, directory: &Path, root: &Path) -> Option<PathBuf>;
+    fn candidate(&self) -> Option<PathBuf>;
     /// Check both the version and serve help of the candidate.
     async fn compatible(
         &self,
@@ -66,8 +87,8 @@ pub trait CliProbe: Send + Sync {
 pub struct SystemProbe {
     /// Process groups used for both probes.
     pub groups: Arc<dyn ProcessGroups>,
-    /// Configured package roots relative to the checkout, in authored order.
-    pub package_roots: Vec<String>,
+    /// Folders that can hold the checkout CLI, in search order.
+    pub folders: Vec<PathBuf>,
     /// Absolute path of the optional install completion marker.
     pub install_done: Option<PathBuf>,
     /// Whether the host asks Serve readiness to wait for the install.
@@ -76,16 +97,10 @@ pub struct SystemProbe {
 
 #[async_trait]
 impl CliProbe for SystemProbe {
-    fn candidate(&self, directory: &Path, root: &Path) -> Option<PathBuf> {
-        directory
-            .ancestors()
-            .take_while(|path| path.starts_with(root))
-            .map(|path| path.join(CLI_PATH))
-            .chain(
-                self.package_roots
-                    .iter()
-                    .map(|path| root.join(path).join(CLI_PATH)),
-            )
+    fn candidate(&self) -> Option<PathBuf> {
+        self.folders
+            .iter()
+            .map(|folder| folder.join(CLI_PATH))
             .find(|path| path.is_file() && access(path, Access::EXEC_OK).is_ok())
     }
 
@@ -180,10 +195,9 @@ pub(super) async fn select(
     probe: &dyn CliProbe,
     bundled: &SelectedCli,
     directory: &Path,
-    root: &Path,
     reporter: Arc<Reporter>,
 ) -> SelectedCli {
-    if let Some(executable) = probe.candidate(directory, root)
+    if let Some(executable) = probe.candidate()
         && let Some(version) = probe.compatible(&executable, directory, reporter).await
     {
         SelectedCli {

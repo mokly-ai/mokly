@@ -31,14 +31,18 @@ export class FrameBoundaryLists {
    * The boundaries of a frame, from a list that started after `since`. No
    * list starts inside this call, so each reader that hears the same event,
    * or that React runs in the same pass, records its moment before the list.
+   * `held` tells whether the reader still waits for the boundaries.
    */
   async read(
     session: ShellFrameSession,
     since: number,
+    held?: () => boolean,
   ): Promise<readonly InstanceBoundary[]> {
     const mounted = await adoptedMount(session);
-    return this.registry.elements.inspect(session, () =>
-      this.share(mounted, since),
+    return this.registry.elements.inspect(
+      session,
+      () => this.share(mounted, since),
+      held,
     );
   }
 

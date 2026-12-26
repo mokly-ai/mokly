@@ -1251,9 +1251,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the directories that only hold a consumed file.
   [`vite-layout-inputs.ts`](./vite-layout-inputs.ts) holds `layoutInputs`, the
   files of the `LayoutFacts` that the lookups of a request gave, and
-  `settleLayouts`, which reports each of them with its state at the end of the
-  request. A link gives no digest, so a request does not report it. A Yarn PnP
-  file that it cannot read still decides the layout, but is no input.
+  `settleLayouts`, which reports each of them with the state that a lookup read.
+  It also gives the `changedLayouts` of the reply: each file that changed after
+  its lookup, with its state at the end of the request. Each folder graph names
+  the files that its own lookup read before. The core selects one of the two
+  states. A link gives no digest, so a request does not report it. A Yarn
+  PnP file that it cannot read still decides the layout, but is no input.
   [`vite-invalidation.ts`](./vite-invalidation.ts) compares the last input snapshot
   with the disk. It invalidates virtual, changed, and unsnapshotted modules, or
   all modules when a directory list changes.
@@ -1676,8 +1679,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
   `postcssLookups`, the files of a failed PostCSS request, and
   [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds
-  `viteLookups`, the files of a failed Vite bundle and the links on the way to
-  its Storybook folders.
+  `viteLookups`, the files of a failed Vite bundle or stylesheet transform and
+  the links on the way to its Storybook folders.
 - [`src/generated/sidecar`](../generated/sidecar) holds the request and
   result types that `cargo xtask generate-types` writes from the Rust types.
   `BundleReply`, the reply of `bundle`, is the full `BundleResult` or the short

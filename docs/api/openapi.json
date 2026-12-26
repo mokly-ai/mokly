@@ -9978,7 +9978,8 @@
                   "diff"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -9993,7 +9994,8 @@
                   "file-not-found"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -10008,7 +10010,8 @@
                   "file-unavailable"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -10023,7 +10026,8 @@
                   "file-too-large"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           }
         ],
         "description": "The runner's answer to a file diff read."
@@ -10458,7 +10462,8 @@
                   "pool"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -10487,7 +10492,8 @@
                   "overage"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -10522,7 +10528,8 @@
                   "spent"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -10544,7 +10551,8 @@
                   "trial"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           }
         ],
         "description": "Current Mokly credit facts for a session's starter."
@@ -11464,7 +11472,8 @@
                   "personal"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -11484,7 +11493,8 @@
                   "project"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           }
         ]
       },

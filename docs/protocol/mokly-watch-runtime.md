@@ -38,7 +38,8 @@ looked for:
   Under the Vite adapter, they are the files that the setup and the modules read
   and those that a plugin reported.
 - A stylesheet import or asset finds no file, or a stylesheet fails to transform.
-  The files are those of the compile of that stylesheet.
+  The files are those of the compile of that stylesheet. Under the Vite adapter,
+  they include the files that the setup read.
 - The PostCSS module fails to load, a plugin fails, or a later step rejects its
   result. The files are the repository modules of the plugins, the files that the
   plugins read or reported, and the missing file that a failed read names. A file
@@ -54,12 +55,11 @@ watch, another file starts no attempt, because a failed plugin can write there. 
 [watch denial rules](./mokly-watch-denial.md) apply to these files as to every
 exact input. The files of a later failure of this list replace them, another
 failure keeps them, and the next adopted candidate ends their watch. When a
-Vite bundle finds no file for an import of a path, Serve watches the paths that
-Vite can use for it, with the extensions and the aliases of the Vite setup. The
-same rule holds for a file that Vite selects and that does not exist, such as the
+Vite bundle or a Vite stylesheet finds no file for an import of a path, Serve
+watches the paths that Vite can use for it, with the extensions and the aliases of
+the Vite setup. The same rule holds for a file that Vite selects and that does not exist, such as the
 target of a package export. Serve does not watch the paths for a package that is not
-installed, a `#` import, or a target of a project plugin. A stylesheet transform
-that fails gives no paths.
+installed, a `#` import, or a target of a project plugin.
 Decision: a file that a failed plugin run also writes gets no watch, because the
 write of each attempt would start the next one. So Serve can miss a correction
 that a person saves while the failing attempt runs.
@@ -69,8 +69,10 @@ the last good candidate always starts the next attempt, and so does a file that
 changes after the failure. Another file or folder that changed during the failed attempt
 starts one attempt. It starts no second one while the text of the failure stays the same and
 no other change starts an attempt. So Serve stops after the same failure twice. When
-the attempt creates a file with a new name each time, Serve stops after the third
-failure.
+the same failure creates a file with a new name each time, and does not name it, Serve stops
+after the third failure. When the text of the failure or the file that it names is new each
+time, Serve stops after the tenth failure. An input of the last good candidate, and a file that
+changes after the failure, start these counts again.
 Decision: a file that a person saves during a failed attempt starts an attempt too,
 because Serve cannot tell it from a file that the project writes. The other choice,
 to ignore each such file, misses the repair.

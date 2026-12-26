@@ -40,7 +40,7 @@ impl RootCompiler for ViteRootCompiler {
     }
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
-        self.base.watch_files(files)
+        self.base.watched(files, None, &self.transform.replaced())
     }
 
     fn watch_directories(

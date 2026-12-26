@@ -149,9 +149,12 @@ function useRequestedCatalogue(
   const publication = entryPublication(entry);
   const sandbox =
     entry.kind === "agent-branch" && stage.kind === "live"
-      ? { branchId: entry.branch.id }
+      ? { branchId: entry.branch.id, link: entry.branch.sandbox.link }
       : entry.kind === "view-sandbox" && entry.sandbox.kind === "live"
-        ? { viewSandboxId: entry.sandbox.sandbox.id }
+        ? {
+            viewSandboxId: entry.sandbox.sandbox.id,
+            link: entry.sandbox.sandbox.sandbox.link,
+          }
         : undefined;
   const published = usePublishedCatalogue(project, publication);
   const live = useLiveScreenAccess(project.id, sandbox, holdReady);
