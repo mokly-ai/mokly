@@ -13,6 +13,7 @@ import { PathSpellings } from "../packages/mokly/src/sidecar/path-spellings.js";
 import { PhysicalInputs } from "../packages/mokly/src/sidecar/physical-inputs.js";
 
 import {
+  assertFullPathResult,
   link,
   nativeParams,
   nativeRoot,
@@ -26,7 +27,7 @@ interface Project {
   selected: string;
   /** A file that looks like an earlier one. */
   passed?: string;
-  /** Another selected module. */
+  /** Another module that the full path selects. */
   also?: string;
   resolution?: Partial<BundleParams["moduleResolution"]>;
 }
@@ -130,6 +131,7 @@ for (const project of projects)
     assert.ok(modules.includes(selected), modules.join());
     assert.ok(!passed || !modules.includes(passed), modules.join());
     assert.ok(!also || modules.includes(also), modules.join());
+    if (also) await assertFullPathResult(params, result);
     assert.equal(result.compiled.reuseEvidence.complete, true);
     assert.equal((await reuse([generation], params))?.id, generation.id);
   });
