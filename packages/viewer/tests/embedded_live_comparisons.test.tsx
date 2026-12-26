@@ -5,6 +5,7 @@ import { act, fireEvent, within } from "@testing-library/react";
 
 import { currentDocumentPath } from "@mokly/model";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import { DEPLOYMENT_PATH } from "../src/catalogue/delivery_paths.js";
 import { serveLiveSource } from "../src/index.js";
 import { snapshotViewPath, viewRoute } from "../src/navigation/routes.js";
@@ -126,7 +127,7 @@ test("a URL viewer without a live source keeps Props read-only", async (t) => {
     props?.textContent ?? "",
     /Open this catalogue locally to edit props/,
   );
-  assert.equal(props?.querySelector("input"), null);
+  assertSameElement(props?.querySelector("input"), null);
 });
 
 test("a URL viewer without a live source keeps comparisons pinned", async (t) => {

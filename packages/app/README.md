@@ -1,7 +1,5 @@
 # App Package
 
-Status: On the live stage, a return to the tab during a running read of the build state starts no read, and a read that never answers stops all later reads, until the follow-up item for the build state's reads (`plans/follow-ups/build-state-return-waits-for-a-running-read.md`) decides how the next read starts.
-
 `@mokly-cloud/app` is the Mokly Cloud application: account entry, onboarding,
 settings and the hosted viewer that is the product, built with Expo Router
 against the real platform API. It targets the web; native surfaces on iOS and
@@ -37,9 +35,8 @@ It serves no marketing content or documentation (that is `apps/site`), it never
 serves publication files (that is the catalogue server on its own origin), and
 it imports no Mokly internals: only the workspace `@mokly/viewer` entry, its
 public index and detail readers, stylesheet, frame adapter and Serve source,
-the Agent tab parts of the workspace `@mokly/ui`, whose rules the viewer's
-stylesheet carries, and the build state's generated types of the workspace
-`@mokly/model`, which it imports as types only.
+and public components and hooks of the workspace `@mokly/ui`, whose rules the
+viewer's stylesheet carries.
 
 ## What This Package Does
 
@@ -322,6 +319,7 @@ The [cloud builds guide](./cloud-builds.md) covers the card, its tests, and the 
 - `src/viewer/panels/command-palette.tsx` — `CommandPalette`, the [command palette](../../docs/protocol/cloud/viewer-chrome-palette.md): one wide panel named Search with the tabs All, Branches, History, Screens and Actions, one query that a change of tab keeps, and the body of the open tab. `palette-tabs.ts` holds the tabs, their labels, placeholders and no-match words, the opener that focus returns to, which a change of tab keeps, and the pure rules of All: `allRows` caps a group at five rows, and `recentBranches` orders branches by their newest activity. `search-list.tsx` holds `SearchList`, the switcher's search, listbox and keys for any groups of rows, which every tab renders. `ref-group.tsx` draws its groups, and keeps the active row in view when a read updates the rows. `switcher.tsx` and `history.tsx` are the Branches and History tabs. `refs-read.ts` holds the read of the references that All and Branches share, and `history-read.ts` the read and the rows of the history that All and History share. `kept-reads.tsx` holds `KeptPaletteReadsScope`, which keeps the answers of both reads for every page of a project, so a palette that opens again lists them at once. `palette-all.tsx`, `palette-screens.tsx` and `palette-actions.tsx` are the other tabs. Screens lists the rows of `catalogueSearch`, which `src/viewer/catalogue-search.web.ts` takes from `@mokly/viewer` and the native stand-in of `catalogue-search.ts` leaves empty. `src/screens/viewer/palette-host.ts` gives the palette the viewer screen's catalogue, selection and actions, and `settings-over.ts` opens the settings dialog over the viewer.
 - `src/viewer/panels/feedback.tsx` — `FeedbackDialog`, the [Send feedback](../../docs/protocol/cloud/feedback.md) dialog that the palette's row opens, as the catalogue's `feedback-screens.tsx` draws it. `feedback-state.ts` holds its message, its files and its one send, through `src/data/feedback.ts`, and the cause of a refused send. `feedback-files.ts` holds the rules of the files: what a file's name, size and bytes refuse, the total that they share and the names of pasted pictures. `feedback-drop.ts` takes a drop anywhere in the window. `feedback-copy.ts` holds every word, which the catalogue's label comparison reads.
 - `src/_tests_/database-fixture.ts` — writes provider observations and moves the recorded installation between the states GitHub alone puts it in — suspended, removed, or handed on to the next account — and `publish.ts` publishes the pinned fixture for the repository the project was created for.
+- `tests/helpers/dom_assertions.ts` of the repository — `assertSameElement`, with which a logic test asserts that an element is absent. A failed `assert.equal` formats the happy-dom element, which runs out of memory.
 - `src/_tests_/server-render.ts` — renders a screen in Node for a logic test, with `press-doubles.ts` and `resource-doubles.ts` in place of the package Button, Expo Router and the resource hook, so the test can answer or fail the screen's reads and take its presses.
 - `src/_tests_/page-window.ts` — the location of a browser tab or of a page that the desktop shell serves, with which logic tests stand in for a page.
 - `src/_tests_/viewer/panel-parts.ts` — exports the helpers of `tests/browser/` for the viewer's right panel and dock that the browser specs of the hosted viewer use. Those specs import public helpers only from this package. The helpers stay in `tests/browser/`, because the Mokly specs use them and MIT code never depends on this package.

@@ -1,5 +1,7 @@
 # Vite Adapter Stylesheets
 
+Status: A stylesheet whose CSS is several megabytes can still fail its transform with `Maximum call stack size exceeded`. The large stylesheet item (`plans/follow-ups/large-inline-stylesheet-overflows-the-stack.md`) removes the limit.
+
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines how the setup of the adapter transforms stylesheets.
 
@@ -143,10 +145,9 @@ The named exports of a CSS Module are the named exports of Vite's own
 stylesheet module, such as `class`. The core installs them with the class
 maps through [`cssModules`](./mokly-sidecar.md#methods).
 
-Decision: the esbuild
-[export rule](./mokly-imported-styles-modules.md#composition-and-exports) was
-rejected under the adapter, because it drops names that the project's own
-build exports.
+Decision: the esbuild [export
+rule](./mokly-imported-styles-modules.md#composition-and-exports) was rejected
+under the adapter, because it drops names that the project's own build exports.
 
 ## Catalogues Without JavaScript
 
