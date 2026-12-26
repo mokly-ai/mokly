@@ -1,12 +1,12 @@
 //! Injected stylesheet resolver; source access never reaches ambient files.
 
-use std::iter;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::error::{CssError, Result};
+use crate::file_lookup::{FileLookup, Selected};
 use crate::package::Package;
 use crate::package_exports::{self, Selection};
 use crate::resolution::Resolution;
@@ -29,12 +29,6 @@ pub struct SourceResolver {
     pub repo_root: PathBuf,
     /// Resolution settings shared with consumer bundling.
     pub settings: Resolution,
-}
-
-/// A resolved logical path, and whether the workspace source rule selected it.
-struct Selected {
-    path: String,
-    source: bool,
 }
 
 impl ImportResolver for SourceResolver {
@@ -73,7 +67,7 @@ impl SourceResolver {
         let relative = (!aliased)
             .then(|| paths::resolve(&relative_source, &specifier))
             .flatten();
-        if let Some(selected) = relative.and_then(|path| self.file(&[path], true, None)) {
+        if let Some(selected) = relative.and_then(|path| self.files(None).select(&path, true)) {
             return Ok(selected);
         }
         if specifier.starts_with('.') || specifier.starts_with('/') {
@@ -99,78 +93,49 @@ impl SourceResolver {
             let manifest_root = workspace_root
                 .clone()
                 .unwrap_or_else(|| self.repo_root.join(&base));
-            let package = self
+            let files = self.files(workspace_root.as_deref().map(|root| (base.as_str(), root)));
+            let mut file = |path: &str, folders| {
+                let selected = files.select(path, folders);
+                if selected.is_none() && missing_package.is_none() {
+                    missing_package = files.override_hint(path, folders);
+                }
+                selected
+            };
+            let exports = self
                 .tree
                 .read(&manifest_root.join("package.json"))
                 .ok()
-                .and_then(|bytes| Package::parse(&bytes));
-            let workspace = workspace_root.as_deref().map(|root| (base.as_str(), root));
-            let mut file = |paths: &[String], folders| {
-                let resolved = self.file(paths, folders, workspace);
-                if resolved.is_none()
-                    && missing_package.is_none()
-                    && let Some((base, root)) = workspace
+                .and_then(|bytes| Package::parse(&bytes)?.exports());
+            let Some(exports) = exports else {
+                if let Some(path) = paths::inside(&base, &subpath)
+                    && let Some(selected) = file(&path, true)
                 {
-                    missing_package = paths.iter().find_map(|path| {
-                        let relative = Path::new(path).strip_prefix(base).ok()?;
-                        if relative.as_os_str().is_empty() {
-                            return None;
-                        }
-                        workspace_sources::override_hint(
-                            self.tree.as_ref(),
-                            &self.repo_root,
-                            &root.join(relative),
-                            &self.settings,
-                        )
-                    });
+                    return Ok(selected);
                 }
-                resolved
+                continue;
             };
-            let mut paths = Vec::new();
-            if let Some(package) = package {
-                if let Some(exports) = package.exports() {
-                    match package_exports::select(&exports, &subpath, &self.settings) {
-                        Selection::File { path, folder } => {
-                            if let Some(path) =
-                                paths::resolve(&format!("{base}/package.json"), &path)
-                            {
-                                let folder =
-                                    folder && !self.has_manifest(&base, &manifest_root, &path);
-                                if let Some(selected) = file(&[path], folder) {
-                                    return Ok(selected);
-                                }
-                            }
-                        }
-                        Selection::Blocked => break,
-                        Selection::Invalid | Selection::Unmatched => {}
+            match package_exports::select(&exports, &subpath, &self.settings) {
+                Selection::File { path, folder } => {
+                    if let Some(path) = paths::resolve(&format!("{base}/package.json"), &path)
+                        && let Some(selected) = file(&path, folder)
+                    {
+                        return Ok(selected);
                     }
-                    continue;
                 }
-                if subpath == "." {
-                    let manifest = format!("{base}/package.json");
-                    let mains = package.mains(&self.settings).into_iter();
-                    paths.extend(mains.filter_map(|main| paths::resolve(&manifest, &main)));
-                }
-            }
-            paths.push(if subpath == "." {
-                base.clone()
-            } else {
-                format!("{base}/{}", subpath.trim_start_matches("./"))
-            });
-            if let Some(selected) = file(&paths, true) {
-                return Ok(selected);
+                Selection::Blocked => break,
+                Selection::Invalid | Selection::Unmatched => {}
             }
         }
         Err(failure(missing_package))
     }
 
-    /// Whether a folder of a package has its own manifest. Its entry fields come before the
-    /// index files. This lookup does not read them, so it cannot tell which file comes first.
-    fn has_manifest(&self, base: &str, root: &Path, folder: &str) -> bool {
-        Path::new(folder).strip_prefix(base).is_ok_and(|inside| {
-            let file = root.join(inside).join("package.json");
-            regular(self.tree.as_ref(), &file)
-        })
+    fn files<'a>(&'a self, workspace: Option<(&'a str, &'a Path)>) -> FileLookup<'a> {
+        FileLookup {
+            tree: self.tree.as_ref(),
+            repo_root: &self.repo_root,
+            settings: &self.settings,
+            workspace,
+        }
     }
 
     fn alias(&self, specifier: &str) -> (String, bool) {
@@ -196,77 +161,4 @@ impl SourceResolver {
             && workspace_sources::repository_path(&self.repo_root, &node.identity))
         .then_some(node.identity)
     }
-
-    /// Select the first of `paths` that names a file, or with `folders` a folder with an index
-    /// file, with the extensions that esbuild tries. When no path does, `index.css` of each
-    /// path still counts for an exact export target and for settings that leave out `.css`.
-    fn file(
-        &self,
-        paths: &[String],
-        folders: bool,
-        workspace: Option<(&str, &Path)>,
-    ) -> Option<Selected> {
-        let extensions: Vec<_> = self.settings.stylesheet_extensions().collect();
-        let found = paths.iter().find_map(|path| {
-            let files = extensions.iter().map(|end| format!("{path}{end}"));
-            let indexes = extensions.iter().map(|end| format!("{path}/index{end}"));
-            iter::once(path.clone())
-                .chain(files)
-                .chain(indexes.filter(|_| folders))
-                .find_map(|file| self.exact(file, workspace))
-        });
-        if found.is_some() || (folders && extensions.contains(&".css")) {
-            return found;
-        }
-        paths
-            .iter()
-            .find_map(|path| self.exact(format!("{path}/index.css"), workspace))
-    }
-
-    fn exact(&self, file: String, workspace: Option<(&str, &Path)>) -> Option<Selected> {
-        let Some(target) = workspace
-            .and_then(|(base, root)| Some(root.join(Path::new(&file).strip_prefix(base).ok()?)))
-        else {
-            return regular(self.tree.as_ref(), &self.repo_root.join(&file)).then_some(Selected {
-                path: file,
-                source: false,
-            });
-        };
-        self.workspace_file(file, &target)
-    }
-
-    fn workspace_file(&self, file: String, target: &Path) -> Option<Selected> {
-        let tree = self.tree.as_ref();
-        let root = &self.repo_root;
-        if let Some(source) = workspace_sources::source(tree, root, target, &self.settings) {
-            return Some(Selected {
-                path: logical(root, &source)?,
-                source: true,
-            });
-        }
-        let kept = workspace_sources::regular_file(tree, root, target)?;
-        let path = if tree
-            .project(&root.join(&file))
-            .ok()
-            .flatten()
-            .is_some_and(|node| node.kind == FileKind::File && node.identity == kept)
-        {
-            file
-        } else {
-            logical(root, target)?
-        };
-        Some(Selected {
-            path,
-            source: false,
-        })
-    }
-}
-
-fn logical(root: &Path, file: &Path) -> Option<String> {
-    let path = file.strip_prefix(root).ok()?;
-    Some(path.to_string_lossy().replace('\\', "/"))
-}
-
-pub(crate) fn regular(tree: &dyn SourceTree, path: &Path) -> bool {
-    matches!(tree.project(path), Ok(Some(node)) if node.kind == FileKind::File)
 }

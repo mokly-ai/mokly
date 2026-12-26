@@ -191,7 +191,7 @@ Package `exports` follow esbuild's key and path rules, and an import fails when 
 When no export matches, or its path is malformed or absent, lookup goes on to outer package folders. A base with working-tree
 dependencies can need the outer copy after an upgrade. Rejected: esbuild's stop at the nearest package.
 Every other module resolution setting, including aliases, package roots, extensions, and
-the symlink policy, is shared with the JavaScript graph. As in esbuild, an `@import` tries no script, JSON, or text extension, and reads the `index` file of a folder with the other extensions. When they leave out `.css`, `index.css` is the last choice. For a folder that a package export selects, `index.css` is the only choice, unless the export key ends with a slash and has no `*`, and the folder has no `package.json` of its own. The stylesheet pass evaluates no consumer JavaScript.
+the symlink policy, is shared with the JavaScript graph. As in esbuild, an `@import` tries no script, JSON, or text extension. In a folder, it tries the files that the main fields of the folder's own `package.json` name, then the `index` file, with the other extensions. When they leave out `.css`, `index.css` is the last choice. For a folder that a package export selects, `index.css` is the only choice, unless the export key ends with a slash and has no `*`. The stylesheet pass evaluates no consumer JavaScript.
 HTML-only comparison uses working-tree package stylesheets on both sides
 and warns when dependency identities differ under the
 [HTML dependency policy](./mokly-comparison.md#html-package-styles).

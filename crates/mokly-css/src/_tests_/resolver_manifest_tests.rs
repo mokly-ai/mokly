@@ -185,3 +185,97 @@ fn a_folder_reads_its_index_file_with_the_configured_extensions() {
         );
     }
 }
+
+#[test]
+fn a_folder_reads_the_entry_fields_of_its_own_manifest_before_its_index_files() {
+    let mut resolver = resolver_with_files(
+        &[
+            ("package.json", r#"{"style":"site.css"}"#),
+            ("site.css", ""),
+            ("styles/dark/package.json", r#"{"style":"./skin.css"}"#),
+            ("styles/dark/skin.css", ""),
+            ("styles/dark/index.css", ""),
+            ("styles/light/package.json", r#"{"style":"./skin.css"}"#),
+            ("styles/light/skin.css", ""),
+            ("styles/light.css", ""),
+            ("styles/nested/package.json", r#"{"style":"../dark"}"#),
+            ("styles/nested/index.css", ""),
+            (
+                "styles/gone/package.json",
+                r#"{"style":"./gone.css","main":"."}"#,
+            ),
+            ("styles/gone/index.css", ""),
+            ("node_modules/theme/dark/package.json", r#"{"main":"skin"}"#),
+            ("node_modules/theme/dark/skin.css", ""),
+            ("node_modules/theme/dark/index.css", ""),
+            (
+                "node_modules/map/package.json",
+                r#"{"exports":{"./folders/":"./","./exact":"./dark"}}"#,
+            ),
+            ("node_modules/map/dark/package.json", r#"{"style":"skin"}"#),
+            ("node_modules/map/dark/skin.css", ""),
+            ("node_modules/map/dark/index.css", ""),
+            ("node_modules/beside/package.json", r#"{"style":"a.css"}"#),
+            ("node_modules/beside/a.css", ""),
+            ("node_modules/beside.css", ""),
+            ("packages/linked/package.json", r#"{"name":"linked"}"#),
+            (
+                "packages/linked/dark/package.json",
+                r#"{"style":"../dist/dark.css"}"#,
+            ),
+            ("packages/linked/dark/index.css", ""),
+            ("packages/linked/src/dark.css", ""),
+        ],
+        &[("node_modules/linked", "packages/linked")],
+    );
+    resolver
+        .settings
+        .aliases
+        .insert("alias".into(), "theme/dark".into());
+    for (request, expected) in [
+        ("./dark", "styles/dark/skin.css"),
+        ("dark", "styles/dark/skin.css"),
+        ("..", "site.css"),
+        ("./light", "styles/light.css"),
+        ("./nested", "styles/dark/index.css"),
+        ("./gone", "styles/gone/index.css"),
+        ("theme/dark", "node_modules/theme/dark/skin.css"),
+        ("alias", "node_modules/theme/dark/skin.css"),
+        ("map/folders/dark", "node_modules/map/dark/skin.css"),
+        ("map/exact", "node_modules/map/dark/index.css"),
+        ("beside", "node_modules/beside.css"),
+        ("linked/dark", "packages/linked/src/dark.css"),
+    ] {
+        assert_eq!(
+            resolver
+                .resolve("styles/entry.css", request)
+                .ok()
+                .as_deref(),
+            Some(expected),
+            "{request}"
+        );
+    }
+}
+
+#[test]
+fn a_package_path_without_exports_drops_its_empty_and_dot_segments() {
+    let resolver = resolver_with_files(
+        &[
+            ("node_modules/theme/colors.css", ""),
+            ("node_modules/theme/dark/index.css", ""),
+        ],
+        &[],
+    );
+    for (request, expected) in [
+        ("theme/colors/", "colors.css"),
+        ("theme/dark/", "dark/index.css"),
+        ("theme//dark", "dark/index.css"),
+        ("theme/dark/../colors", "colors.css"),
+    ] {
+        assert_eq!(
+            resolver.resolve("styles/entry.css", request).ok(),
+            Some(format!("node_modules/theme/{expected}")),
+            "{request}"
+        );
+    }
+}

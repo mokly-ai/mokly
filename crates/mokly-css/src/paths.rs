@@ -110,6 +110,21 @@ pub fn resolve(stylesheet: &str, url: &str) -> Option<String> {
     routes::resolve(stylesheet, url)
 }
 
+/// The path that `written` names in a folder, as text without empty or dot segments.
+pub(crate) fn inside(folder: &str, written: &str) -> Option<String> {
+    let mut parts: Vec<_> = folder.split('/').filter(|part| !part.is_empty()).collect();
+    for part in written.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            part => parts.push(part),
+        }
+    }
+    Some(parts.join("/"))
+}
+
 /// URL forms that never enter local asset delivery.
 pub fn external(value: &str) -> bool {
     let lower = value.to_ascii_lowercase();

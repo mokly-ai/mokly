@@ -56,6 +56,17 @@ impl StylesheetBundler for Compiler {
 }
 
 impl Compiler {
+    /// Whether a resolved import used package lookup. A bare path first tries the folder of
+    /// its importer, as the same relative path does.
+    fn is_package_import(&self, importer: &str, specifier: &str) -> bool {
+        !specifier.starts_with(['.', '/'])
+            && (self.resolution.aliased(specifier)
+                || self
+                    .resolver
+                    .resolve(importer, &format!("./{specifier}"))
+                    .is_err())
+    }
+
     pub(crate) fn prepare<'a>(
         &'a self,
         root: &'a StylesheetRoot,
@@ -209,11 +220,7 @@ impl Preparation<'_> {
                     self.resolutions
                         .insert((path.into(), reference.value.clone()), target.clone());
                     self.source(&target, path)?;
-                    if self
-                        .compiler
-                        .resolution
-                        .is_package_import(path, &reference.value, &target)
-                    {
+                    if self.compiler.is_package_import(path, &reference.value) {
                         self.record_package_import(&target);
                     }
                 }
