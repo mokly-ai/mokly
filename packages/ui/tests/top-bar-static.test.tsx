@@ -7,6 +7,8 @@ import { render, screen, within } from "@testing-library/react";
 
 import { TopBar } from "../src/top-bar/top-bar.js";
 
+import { assertSameElement } from "./dom-assertions.js";
+
 function bar(container: HTMLElement): HTMLElement {
   const header = container.querySelector("header");
   assert.ok(header);
@@ -35,7 +37,7 @@ test("a bar that is not interactive draws its brand as a picture", () => {
   // as the shell's bar does.
   assert.deepEqual(within(header).queryAllByRole("button"), []);
   assert.deepEqual(within(header).queryAllByRole("link"), []);
-  assert.equal(header.querySelector("[data-mokly-menu]"), null);
+  assertSameElement(header.querySelector("[data-mokly-menu]"), null);
   const brand = within(header).getByRole("img", { name: "Mokly" });
   assert.equal(brand.className, "mbk-brand mbk-reset");
   assert.equal(brand.textContent, "mokly.");

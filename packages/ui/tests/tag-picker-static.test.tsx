@@ -7,6 +7,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { TagPicker, type TagPickerTag } from "../src/tag-picker/tag-picker.js";
 
+import { assertSameElement } from "./dom-assertions.js";
 import { PICKER_ID, TAGS } from "./tag-picker-fixture.js";
 
 /** The tags of a static depiction, each with the address its chip opens. */
@@ -73,8 +74,8 @@ test("a closed picker of a static depiction draws its button and leaves out the 
   assert.equal(button.tagName, "SPAN");
   assert.equal(button.className, "mbk-search-tag mbk-reset");
   assert.equal(button.getAttribute("data-mokly-tag-toggle"), "");
-  assert.equal(container.querySelector(".mbk-tag-picker"), null);
-  assert.equal(container.querySelector("[data-mokly-tag]"), null);
+  assertSameElement(container.querySelector(".mbk-tag-picker"), null);
+  assertSameElement(container.querySelector("[data-mokly-tag]"), null);
   assert.equal(container.childElementCount, 1);
 });
 
@@ -150,7 +151,7 @@ test("a host draws each chip with the tag's own record in place of the package c
       ["tag-2", "onboarding"],
     ],
   );
-  assert.equal(toolbar.querySelector(".mbk-chip"), null);
+  assertSameElement(toolbar.querySelector(".mbk-chip"), null);
 });
 
 test("a picker without tags draws nothing in a static depiction either", () => {

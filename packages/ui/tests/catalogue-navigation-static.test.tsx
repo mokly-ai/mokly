@@ -7,6 +7,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { CatalogueNavigation } from "../src/catalogue-navigation/catalogue-navigation.js";
 
+import { assertSameElement } from "./dom-assertions.js";
 import { column, leaf, link, specs } from "./navigation-fixture.js";
 
 /** An address for every filter but the shown one, like a static artboard. */
@@ -89,7 +90,7 @@ test("a column that is not operable draws Collapse all, the shown filter, and th
   const nav = screen.getByRole("navigation", { name: "Catalogue" });
   // No control of the column acts without a script.
   assert.deepEqual(within(nav).queryAllByRole("button"), []);
-  assert.equal(within(nav).queryByRole("separator"), null);
+  assertSameElement(within(nav).queryByRole("separator"), null);
   const collapse = nav.querySelector(".mbk-nav-collapse");
   assert.equal(collapse?.tagName, "SPAN");
   assert.equal(collapse?.getAttribute("role"), "img");

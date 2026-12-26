@@ -11,11 +11,7 @@ import { browserSources } from "../../packages/viewer/tests/browser_sources.js";
 import { test } from "./browser_test.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
 import { usageRow } from "./panel_parts.js";
-import {
-  chooseViewport,
-  NARROW_WINDOW,
-  openUsage,
-} from "./workspace_actions.js";
+import { NARROW_WINDOW, openUsage } from "./workspace_actions.js";
 
 const SCREENS = `
 export const wide = defineScreen({...metadata, path: "wide", title: "Wide", props: {}, variants: [],
@@ -44,6 +40,9 @@ async function openUsedBy(page: Page, title: string): Promise<void> {
   );
 }
 
+/** The viewport that the address names, or null for Both. */
+const shownViewport = (page: Page) =>
+  new URL(page.url()).searchParams.get("viewport");
 const selection = (page: Page) =>
   page.locator('[data-inspect-section="selection"]');
 const shownLabel = (page: Page) =>
@@ -54,21 +53,22 @@ const selectedFrame = (page: Page) =>
 test("a row links its instance that every viewport holds, in the reader's view", async ({
   page,
 }) => {
-  await page.goto(`${server.url}/view/action/`);
-  await chooseViewport(page, "mobile");
+  // Both would select the Mobile frame, so the reader's view is Desktop.
+  await page.goto(`${server.url}/view/action/?viewport=desktop`);
   await openUsedBy(page, "Mixed");
   await expect(shownLabel(page)).toHaveValue("Everywhere");
   await expect(selectedFrame(page)).toHaveAttribute(
     "data-workspace-frame",
-    "mobile",
+    "desktop",
   );
 });
 
 test("on the canvas, an instance that only a hidden viewport holds shows that viewport", async ({
   page,
 }) => {
-  await page.goto(`${server.url}/view/action/`);
-  await chooseViewport(page, "mobile");
+  // Mobile hides the Desktop frame, the only one that holds the instance.
+  await page.goto(`${server.url}/view/action/?viewport=mobile`);
+  await expect.poll(() => shownViewport(page)).toBe("mobile");
   await openUsedBy(page, "Wide");
   await expect(shownLabel(page)).toHaveValue("Wide only");
   await expect(selectedFrame(page)).toHaveAttribute(
@@ -76,9 +76,7 @@ test("on the canvas, an instance that only a hidden viewport holds shows that vi
     "desktop",
   );
   // The canvas shows Both: the address names no viewport.
-  await expect
-    .poll(() => new URL(page.url()).searchParams.get("viewport"))
-    .toBeNull();
+  await expect.poll(() => shownViewport(page)).toBeNull();
 });
 
 test("below the layout breakpoint, an instance that only the other viewport holds picks its frame", async ({
@@ -92,7 +90,5 @@ test("below the layout breakpoint, an instance that only the other viewport hold
     "desktop-light",
   );
   // The address names the viewport that the frame picker picked.
-  await expect
-    .poll(() => new URL(page.url()).searchParams.get("viewport"))
-    .toBe("desktop");
+  await expect.poll(() => shownViewport(page)).toBe("desktop");
 });

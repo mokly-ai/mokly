@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import { reduceMotion } from "../agent/own-session";
 
 import {
@@ -69,7 +70,7 @@ test("a refused file holds Send until the reader removes it", async (t) => {
   await screen.findByText("Can’t send this type");
   assert.equal(send().disabled, true);
   fireEvent.click(screen.getByRole("button", { name: "Remove screen.mov" }));
-  assert.equal(screen.queryByText("screen.mov"), null);
+  assertSameElement(screen.queryByText("screen.mov"), null);
   await ready();
 });
 
@@ -141,7 +142,7 @@ test("a drop anywhere in the window attaches the files, and never opens them", a
   const cover = () => screen.queryByText("Drop files to attach");
 
   drag("dragenter", [], ["text/plain"]);
-  assert.equal(cover(), null, "dragged text shows no zone");
+  assertSameElement(cover(), null, "dragged text shows no zone");
   assert.equal(drag("drop", [], ["text/plain"]).defaultPrevented, false);
 
   drag("dragenter");
@@ -149,12 +150,12 @@ test("a drop anywhere in the window attaches the files, and never opens them", a
   drag("dragleave");
   assert.ok(cover(), "the drag moved from one element to another");
   drag("dragleave");
-  assert.equal(cover(), null, "the drag left the window");
+  assertSameElement(cover(), null, "the drag left the window");
 
   drag("dragenter");
   assert.equal(drag("dragover").defaultPrevented, true);
   assert.equal(drag("drop", [shot()]).defaultPrevented, true);
-  assert.equal(cover(), null);
+  assertSameElement(cover(), null);
   await screen.findByText("shot.png");
 });
 
