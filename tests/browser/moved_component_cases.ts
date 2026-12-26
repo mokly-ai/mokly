@@ -5,9 +5,10 @@ import { expect, type Page } from "@playwright/test";
 import { movedFixturePaths as moves } from "../helpers/moved_fixture_sources.js";
 
 import type { test as baseTest } from "./browser_test.js";
+import { openChangesEvidence } from "./comparison_evidence_page.js";
 import { expectHostPath } from "./entry_hosts.js";
 import { ACTION, dot, row, type MovedHost } from "./moved_rows.js";
-import { openPropsTab, revealInPanel } from "./workspace_actions.js";
+import { openPropsTab } from "./workspace_actions.js";
 
 /**
  * The Variants list of the moved Action: its own example, then its
@@ -99,8 +100,7 @@ export function registerMovedComponentCases(
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await host.open(page, moves.nestedMovedVariant);
-    const evidence = page.locator("[data-workspace-evidence]");
-    await revealInPanel(page, evidence);
+    const evidence = await openChangesEvidence(page);
     // The fixture renders both schemes, so each view names its own input.
     for (const viewport of ["mobile", "desktop"])
       for (const scheme of ["light", "dark"])

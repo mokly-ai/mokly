@@ -3,16 +3,14 @@
  * page or document. None of them has anything to inspect, so the panel has
  * no Inspect tab. The Browse tab holds the entry's head. A use case adds its
  * Frames filter, which chooses one viewport and one scheme for every step.
- * An entry that the Changes filter lists has Changes, which holds the
- * stepper, the host's slot, the Compared rail and the comparison details,
- * and no compare modes: a current page's evidence, or the sentences of the
- * entry's reasons and a use case's changed steps. Each page starts its own
- * evidence, so no page takes over the open cards of another. An embedded root
- * keeps the Dark preview control of a document's one preview scheme in the
+ * The Changes section shows only where it has something to say: the changed
+ * CSS files of a page, or the changed steps of a use case. It has no compare
+ * modes. Each page starts its own details, so no page takes over the open
+ * fold or the open cards of another. An embedded root keeps the Dark preview control of a document's one preview scheme in the
  * head.
  */
 
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 
 import type { CatalogueUseCase } from "@mokly/model";
 import { ChangeStatus, type ChangeStatusValue } from "@mokly/ui/change-status";
@@ -24,17 +22,16 @@ import { MetadataRow } from "@mokly/ui/metadata-row";
 
 import type { UseCaseFramesChoice } from "./canvas_use_case_frames.js";
 import type { Catalogue } from "./catalogue.js";
-import { ChangesTab } from "./changes_tab.js";
+import { EntryChangesSection } from "./changes_section.js";
 import type { ShellContext } from "./context.js";
 import { UseCaseFrames } from "./inspect_frames.js";
 import { EntryInspectHead } from "./inspect_head.js";
-import { PageEvidence } from "./page_evidence.js";
+import { pageDetails } from "./page_evidence.js";
 import type { PageComparisonEvidence } from "./page_evidence_data.js";
-import { publicEntryStatus } from "./public_workspace.js";
 import { EntryRightPanel } from "./right_panel.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
 import type { RouteTarget } from "./target.js";
-import { TargetEvidence } from "./target_evidence.js";
+import { useCaseDetails } from "./use_case_evidence.js";
 
 /** An embedded root's Dark preview control of a document's one scheme. */
 function DarkPreview() {
@@ -95,29 +92,13 @@ export function TargetPanel({
     | { choice: UseCaseFramesChoice; choose(name: FramesToggleName): void }
     | undefined;
 }) {
-  const store = useShellStore();
   const entry = target.entry;
-  const listed = store.context.changedEntries?.includes(entry.path) === true;
-  const changes = listed ? (
-    <ChangesTab
-      details={
-        page ? (
-          <PageEvidence evidence={page} key={entry.path} />
-        ) : (
-          <TargetEvidence
-            catalogue={catalogue}
-            entry={entry}
-            snapshotId={context.snapshotId}
-          />
-        )
-      }
-      path={entry.path}
-      status={publicEntryStatus(entry)}
-    />
-  ) : undefined;
+  const details =
+    entry.kind === "use-case" && useCase
+      ? useCaseDetails(catalogue, entry)
+      : pageDetails(page);
   return (
     <EntryRightPanel
-      changes={changes}
       browse={
         <InspectPanel>
           <EntryInspectHead
@@ -132,6 +113,11 @@ export function TargetPanel({
             entry={entry}
             status={status ? <ChangeStatus status={status} /> : undefined}
           />
+          {details ? (
+            <EntryChangesSection
+              details={<Fragment key={entry.path}>{details}</Fragment>}
+            />
+          ) : null}
           {entry.kind === "use-case" && useCase ? (
             <UseCaseFrames
               choice={useCase.choice}

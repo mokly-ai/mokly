@@ -22,7 +22,7 @@ canvas stage and the right panel replace that layout.
 The [Canvas design inventory](./mokly-shell-canvas-inventory.md), with the
 pages that it links, lists the `app/viewer` screens, and it owns their
 family rules. They depict the canvas stage, the floating panels, the Browse
-tab, Inspect with its Layers tree, Changes and the compact layout. They also
+tab, Inspect with its Layers tree, comparisons and the compact layout. They also
 depict a use case, loading and recovery, the tag search, the added and moved
 outcomes, a removed entry's previous version, the comparison evidence, the
 component explorer pages and the Props states. The
@@ -114,14 +114,14 @@ preview scheme and the compact layout.
   tag chips that it opens, under the
   [tag picker design](./mokly-shell-design-tag-picker.md).
 - **Canvas** — the selected entry's section and its frames on the dot grid,
-  with the zoom pill at the bottom centre, under the
-  [canvas stage](./mokly-shell-canvas-stage.md).
+  with the zoom pill at the bottom centre, under the [canvas
+  stage](./mokly-shell-canvas-stage.md), and for an entry in Changes the
+  [change stepper](./mokly-changes-controls.md#change-stepper) at its left.
 - **Right panel** — while an entry is selected, a panel floats at the right
-  edge of the canvas, with the tabs Browse, Inspect, and Changes, in that
-  order. Every entry has the Browse tab. An entry whose Inspect would hold
-  nothing has no Inspect tab. The Changes tab shows where the Changes filter
-  lists the entry or the canvas offers the compare modes. The
-  [component inspector design](./mokly-component-inspector-design.md#right-panel)
+  edge of the canvas, with the tabs Browse and Inspect, in that order. Every
+  entry has the Browse tab. An entry whose Inspect would hold nothing has no
+  Inspect tab. The [component inspector
+  design](./mokly-component-inspector-design.md#right-panel)
   fixes the panel, its tabs and its sections.
 - **Breadcrumbs** — the breadcrumb trail names the selected entry's folders,
   with `›` separators. A folder crumb opens the folder's own page when one
@@ -147,12 +147,12 @@ text and glyph. An entry that declares no tags omits the row.
 Details have no rendered-file or route row: every file derives from the entry's
 path, and the address bar already shows the shell URL. A moved entry's Details
 add a `Moved from` row holding its previous path, the `Moved` label its Changes
-row carries, and its comparison details name that path as the earlier side. A
-screen that declares an `address` adds an Address row, which shows the address
-as a monospace chip. A removed entry's Details add a `Location` row before Tags.
-It names the folders that held the entry at the branch point, as text with `›`
-separators. A document's Details show its description, path, tags, and Markdown
-source file.
+row carries, and its comparison details, where it has them, name that path as
+the earlier side. A screen that declares an `address` adds an Address row,
+which shows the address as a monospace chip. A removed entry's Details add a
+`Location` row before Tags. It names the folders that held the entry at the
+branch point, as text with `›` separators. A document's Details show its
+description, path, tags, and Markdown source file.
 
 Shared home guidance asks visitors to choose an item from the navigation.
 With nothing selected, the canvas holds the guidance and no right panel shows.
@@ -179,32 +179,30 @@ See [responsive shell behavior](./mokly-shell-device-chrome.md#responsive-behavi
 
 ## In-place Comparisons
 
-The catalogue is the only shell. The right panel's Changes tab holds the compare
-modes, which apply to every frame of a compared row: Current, Side by side,
-Overlay, Difference and Swipe, with the keys 1 to 5. Current starts selected. A
-row that does not compare keeps its current frames. Overlay, Difference and
-Swipe show both versions in each compared frame; Side by side shows one chosen
-frame's pair. Diffs load on demand on the same canvas while navigation, the
-Browse tab, and Inspect stay available. The
-[comparison lifecycle](./mokly-comparison-panes.md#lifecycle) gives the
+The catalogue is the only shell. The [Changes
+section](./mokly-changes-controls.md#changes-section) of the Browse tab holds
+the compare modes, which apply to every frame of a compared row: Current, Side
+by side, Overlay, Difference and Swipe, with the keys 1 to 5. Current starts
+selected. A row that does not compare keeps its current frames. Overlay,
+Difference and Swipe show both versions in each compared frame; Side by side
+shows one chosen frame's pair. Diffs load on demand on the same canvas while
+navigation and both tabs stay available. The [comparison
+lifecycle](./mokly-comparison-panes.md#lifecycle) gives the
 loading state and its recovery. Static catalogues without comparison data have
-no Changes tab. Decision: compare on every frame of the compared rows, not on
-one chosen view, because the canvas shows every viewport and scheme at once.
+no Changes section. Decision: compare on every frame of the compared rows, not
+on one chosen view, because the canvas shows every viewport and scheme at once.
 
 Loading, failure, evidence, and ignored details stay secondary and never report
 a count or a percentage of changed pixels. The
 [comparison panes](./mokly-comparison-panes.md) and the
 [Changes controls](./mokly-changes-controls.md) fix each mode's presentation,
-scrolling and controls, and the
-[Changes tab](./mokly-changes-controls.md#changes-tab) section of the Changes
-controls fixes the tab.
+scrolling and controls.
 
 The canonical Canvas states are `app/viewer/changes/current`,
 `app/viewer/changes/side-by-side`, `app/viewer/changes/overlay`,
 `app/viewer/changes/difference` and `app/viewer/changes/swipe`, each with
 path-derived `index.<viewport>.html` documents and mobile and desktop
-artboards. `app/viewer/outcomes/added/changes` depicts an added entry, which
-offers Current alone. `app/viewer/outcomes/moved` depicts a moved entry,
+artboards. `app/viewer/outcomes/moved` depicts a moved entry,
 which compares with the version at its previous path. The
 `app/viewer/components` screens depict a component's comparison on its
 variant set, and the `app/viewer/evidence` screens the comparison evidence.

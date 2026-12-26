@@ -2,27 +2,23 @@ import type { ComponentProps } from "react";
 
 import { mockLink } from "@mokly/mokly";
 
-import {
-  ComparisonEvidence,
-  type EvidenceLink,
-} from "../../../../../../packages/ui/src/comparison-evidence/comparison-evidence.js";
-import { useDesignInstance } from "../../../library/composition.js";
-import { changeStepper } from "../../../library/panels/change-stepper.js";
-import { compareModes } from "../../../library/panels/compare-modes.js";
+import type { EvidenceLink } from "../../../../../../packages/ui/src/comparison-evidence/comparison-evidence.js";
 import { reasonEvidence } from "../../../parts/reason_sentences.js";
 import { SCREEN_STYLE_COPY } from "../../../parts/stylesheet_evidence.js";
-import { ChangesCompared } from "../../parts/changes.js";
+import {
+  EntryChanges,
+  EntryModes,
+  WorkspaceDetails,
+  setChips,
+} from "../../parts/changes.js";
 import type {
   CompareFrame,
   CompareMode,
 } from "../../parts/changes_sketches.js";
 import type { CanvasDestination } from "../../parts/destinations.js";
-import type { CanvasFrameSpec } from "../../parts/frames.js";
-import { InspectSection } from "../../parts/inspect.js";
 import { useOpeningFrame } from "../../parts/picked_frames.js";
 import { actionSetFrames } from "../../parts/set_sketches.js";
 
-import { BRANCH_CHANGES } from "./branch.js";
 import { EXPLORER_PAGES as E } from "./destinations.js";
 import { compactFrames, screenFramePicks } from "./sketches.js";
 
@@ -47,41 +43,8 @@ export const DEFAULT_FRAME = "default-light";
 export const COMPACT_FRAME = "compact-light";
 
 /**
- * A variant set's frames as Side by side's chips: each frame by its label,
- * its saved variant or the component's title for its own example, and its
- * scheme, with the component glyph.
- */
-function setChips(frames: readonly CanvasFrameSpec[]) {
-  return frames.map(({ id, label }) => ({
-    id,
-    kind: "component" as const,
-    label,
-  }));
-}
-
-/**
- * The comparison details: the shipped evidence in the panel's type. The rail
- * of Compared names the base, so the evidence does not.
- */
-export function ChangesDetails({
-  initial,
-  ...props
-}: Omit<ComponentProps<typeof ComparisonEvidence>, "base" | "mark"> & {
-  /** The panel opens scrolled to the comparison details. */
-  initial?: boolean | undefined;
-}) {
-  return (
-    <div
-      className={`cv-sec cv-evidence cv-cx-evidence${initial ? " cv-initial" : ""}`}
-    >
-      <ComparisonEvidence base="" mark="data-workspace-evidence" {...props} />
-    </div>
-  );
-}
-
-/**
  * The changed Action, as a screen's comparison details link it: the link
- * opens the Action's changed Default variant on its Changes tab, in Current.
+ * opens the Action's changed Default variant on Browse, in Current.
  */
 export function changedAction(): EvidenceLink[] {
   return [
@@ -93,39 +56,28 @@ export function changedAction(): EvidenceLink[] {
   ];
 }
 
-/**
- * The Changes tab of the Action's saved variant Default, the second of the
- * Action branch's four changes: the stepper, Compared, the compare modes in
- * the shown mode, and the comparison details, which list each compared
- * frame's outcome in a loaded comparison and name the saved variant and its
- * unchanged saved props. Side by side offers a chip for each frame of the
- * set, the own example's first, and compares Default · Light. No artboard
- * shows the Action's own changes or Disabled's, so Previous change and Next
- * change are pictures, and no artboard shows the set in Swipe or another
- * frame's pair, so that tile and those chips are pictures too.
- */
-export function DefaultChanges({
-  mode,
-  outcomes,
-}: {
-  mode: DefaultMode;
+/** The compare mode that Browse shows, and what its comparison says. */
+export interface SetComparison<Mode extends CompareMode> {
+  mode: Mode;
   /** The outcome line of each compared frame, in a mode other than Current. */
   outcomes?: readonly string[] | undefined;
-}) {
+}
+
+/**
+ * The Changes section of the Action's saved variant Default: the compare
+ * modes in the shown mode, and the comparison details, which list each
+ * compared frame's outcome in a loaded comparison and name the saved variant,
+ * whose saved props a loaded comparison finds unchanged. Side by side offers a chip for each frame
+ * of the set, the own example's first, and compares Default · Light. No
+ * artboard shows the set in Swipe or another frame's pair, so that mode and
+ * those chips are pictures.
+ */
+export function DefaultChanges({ mode, outcomes }: SetComparison<DefaultMode>) {
   return (
-    <>
-      <changeStepper.Component
-        moklyInstance={useDesignInstance("stepper")}
-        position={BRANCH_CHANGES.action.defaultPosition}
-        total={BRANCH_CHANGES.action.total}
-      />
-      <ChangesCompared />
-      <InspectSection title="Compare">
-        <compareModes.Component
-          moklyInstance={useDesignInstance("modes")}
+    <EntryChanges
+      modes={
+        <EntryModes
           mode={mode}
-          comparable
-          scrollTogether
           destinations={DEFAULT_MODES}
           {...(mode === "side-by-side"
             ? {
@@ -135,102 +87,112 @@ export function DefaultChanges({
               }
             : {})}
         />
-      </InspectSection>
-      <ChangesDetails
-        outcomes={outcomes}
-        reasons={reasonEvidence(["material"])}
-        savedVariant={{ savedPropsUnchanged: true, title: "Default" }}
-      />
-    </>
+      }
+      details={
+        <WorkspaceDetails
+          outcomes={outcomes}
+          reasons={reasonEvidence(["material"])}
+          savedVariant={{
+            savedPropsUnchanged: mode !== "current",
+            title: "Default",
+          }}
+        />
+      }
+    />
   );
 }
 
 /**
- * The Changes tab of a screen that the changed Action affects. The Changes
- * filter does not list it, so it has no stepper. Side by side compares the
- * frame that the artboard shows, and the comparison details list each
- * compared frame's outcome, name the changed Action, which opens its Changes
- * tab, and end with the shared-impact sentence. No artboard shows the screen
- * in another mode, so the other tiles are pictures.
+ * The Changes section of a screen that compares in Side by side: the compared
+ * frame's chip, and the comparison details. No artboard shows the screen in
+ * another mode or frame, so the other modes and chips are pictures.
  */
-export function AffectedChanges({
+export function ScreenSideChanges({
   design,
+  details,
   frame,
-  outcomes,
+  initial,
 }: {
-  /** The artboard that renders the tab. */
+  /** The artboard that renders the comparison. */
   design: CanvasDestination;
+  details: ComponentProps<typeof WorkspaceDetails>;
   frame: CompareFrame;
-  /** The outcome line of each compared frame. */
-  outcomes: readonly string[];
+  /** The panel opens scrolled to the section. */
+  initial?: boolean | undefined;
 }) {
   return (
-    <>
-      <ChangesCompared />
-      <InspectSection title="Compare">
-        <compareModes.Component
-          moklyInstance={useDesignInstance("modes")}
+    <EntryChanges
+      initial={initial}
+      modes={
+        <EntryModes
           mode="side-by-side"
-          comparable
-          scrollTogether
           destinations={{ "side-by-side": design }}
           frame={frame}
           frameDestination={design}
         />
-      </InspectSection>
-      <ChangesDetails
-        changedComponents={changedAction()}
-        outcomes={outcomes}
-        sharedImpact={SCREEN_STYLE_COPY.sharedImpact}
-      />
-    </>
+      }
+      details={<WorkspaceDetails {...details} />}
+    />
   );
 }
 
 /**
- * The Changes tab of the removed Compact, the last change of the removal
- * branch, whose Previous change opens Farewell's Changes tab: a removed
- * component variant stays eligible for comparison with a missing current
- * side, so the rail names both versions and every mode is offered, and its
- * comparison falls back to Side by side. Only Compact's frames compare, so
- * Side by side offers their chips and compares Compact · Light, and the
- * comparison details list the outcome of each. No artboard shows this tab
- * in Current, Compact · Dark's pair, or another mode, which falls back to
- * Side by side, so those tiles and that chip are pictures.
+ * What the comparison details of a screen say that the changed Action
+ * affects: each compared frame's outcome, the changed Action, which opens its
+ * own comparison, and the shared-impact sentence at the end.
  */
-export function RemovedChanges({
-  outcomes,
-}: {
-  /** The outcome line of each of Compact's compared frames. */
-  outcomes: readonly string[];
-}) {
+export function affectedDetails(
+  outcomes: readonly string[],
+): ComponentProps<typeof WorkspaceDetails> {
+  return {
+    changedComponents: changedAction(),
+    outcomes,
+    sharedImpact: SCREEN_STYLE_COPY.sharedImpact,
+  };
+}
+
+/** The artboard of the removed Compact on Browse in each mode that one shows. */
+export const COMPACT_MODES = {
+  current: E.explorerRemovedBrowse,
+  "side-by-side": E.explorerRemovedSide,
+} as const satisfies Partial<Record<CompareMode, CanvasDestination>>;
+
+/** The modes that the removed Compact's artboards show. */
+export type CompactMode = keyof typeof COMPACT_MODES;
+
+/**
+ * The Changes section of the removed Compact: a removed component variant
+ * stays eligible for comparison with a missing current side, so every mode is
+ * offered, and its comparison falls back to Side by side. Only Compact's
+ * frames compare, so Side by side offers their chips and compares Compact ·
+ * Light, and the comparison details list the outcome of each. No artboard
+ * shows Compact · Dark's pair, or another mode, which falls back to Side by
+ * side, so those modes and that chip are pictures.
+ */
+export function RemovedChanges({ mode, outcomes }: SetComparison<CompactMode>) {
   return (
-    <>
-      <changeStepper.Component
-        moklyInstance={useDesignInstance("stepper")}
-        position={BRANCH_CHANGES.removal.compactPosition}
-        total={BRANCH_CHANGES.removal.total}
-        previousDestination={E.explorerConsumerChanges}
-      />
-      <ChangesCompared />
-      <InspectSection title="Compare">
-        <compareModes.Component
-          moklyInstance={useDesignInstance("modes")}
-          mode="side-by-side"
-          comparable
-          scrollTogether
-          destinations={{ "side-by-side": E.explorerRemovedChanges }}
-          frame={COMPACT_FRAME}
-          frames={setChips(compactFrames())}
-          frameDestination={E.explorerRemovedChanges}
+    <EntryChanges
+      modes={
+        <EntryModes
+          mode={mode}
+          destinations={COMPACT_MODES}
+          {...(mode === "side-by-side"
+            ? {
+                frame: COMPACT_FRAME,
+                frames: setChips(compactFrames()),
+                frameDestination: E.explorerRemovedSide,
+              }
+            : {})}
         />
-      </InspectSection>
-      <ChangesDetails
-        outcomes={outcomes}
-        reasons={reasonEvidence(["removed"])}
-        savedVariant={{ savedPropsUnchanged: false, title: "Compact" }}
-      />
-    </>
+      }
+      details={
+        <WorkspaceDetails
+          outcomes={outcomes}
+          reasons={reasonEvidence(["removed"])}
+          savedVariant={{ savedPropsUnchanged: false, title: "Compact" }}
+        />
+      }
+    />
   );
 }
 

@@ -85,7 +85,7 @@ toggles and their rules.
 
 ## Panel
 
-- **Browse, Inspect and Changes:** `b`, `i` and `g` make that tab of the
+- **Browse and Inspect:** `b` and `i` make that tab of the
   [right panel](./mokly-component-inspector-design.md#right-panel) current, as
   the reader's choice of the tab in the strip does. They act only while the
   right panel shows and offers that tab. So a controlled host receives the
@@ -99,28 +99,31 @@ control, focus moves to the selected tab too.
 
 ## Catalogue
 
-- **Next entry and Previous entry:** on every tab except Changes, `n` opens
-  the next entry of the catalogue tree, and Shift+N the previous one. The
+- **Next entry and Previous entry:** `n` opens the next entry of the
+  catalogue tree, and Shift+N the previous one, in every tab. The
   order is the order of the tree, under its All or Changes filter, its search
   and its tags. The steps skip folders. With no entry selected, `n` opens the
   first entry and Shift+N the last. At the last entry, `n` does nothing, and
   at the first entry, Shift+N does nothing.
-- **All or Changes:** Shift+C switches the tree's filter between All and
+- **All or Changes:** `g` switches the tree's filter between All and
   Changes, as its control does. It acts only while the catalogue offers the
   Changes filter.
 
+Decision by Cal on 2026-12-24: the Changes key switches the filter, and `n` and Shift+N
+always step the rows of the tree. The steps of the [change
+stepper](./mokly-changes-controls.md#change-stepper) have no keys.
+
 ## Changes
 
-- **Compare modes:** `1` to `5` select a compare mode under the
-  [Changes tab](./mokly-changes-controls.md#changes-tab).
-- **Next change and Previous change:** on the Changes tab, `n` and Shift+N
-  open the next and the previous change, as the Next change and Previous
-  change controls of the change stepper do. They do nothing where the
-  control is disabled, and on an entry without a stepper.
-- **Scroll together:** `s` turns the Scroll together switch on or off, while
-  the switch shows: on the Changes tab, in a mode other than Current.
-- **Refresh comparison:** `r` acts as the Refresh control, while that control
-  shows.
+These keys act while the Browse tab is selected and its [Changes
+section](./mokly-changes-controls.md#changes-section) holds the control of the
+command. In the compact layout they also act while the panel's sheet is closed,
+so the reader compares on the whole canvas.
+
+- **Compare modes:** `1` to `5` select a compare mode.
+- **Scroll together:** `s` turns the Scroll together switch on or off, in a
+  mode other than Current.
+- **Refresh comparison:** `r` acts as the Refresh control.
 
 ## Project
 

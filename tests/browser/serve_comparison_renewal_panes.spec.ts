@@ -27,6 +27,7 @@ import {
 import { networkFailure } from "./shell_error_allowances.js";
 import {
   chooseViewport,
+  openChanges,
   openPanelTab,
   setFrames,
 } from "./workspace_actions.js";
@@ -56,7 +57,7 @@ function lightAfter(page: Page): Locator {
 async function openOverlay(page: Page, path: string): Promise<void> {
   await page.goto(`/view/${path}/`);
   await chooseViewport(page, "desktop");
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await loadComparison(page, "Overlay");
 }
 
@@ -89,7 +90,7 @@ test("retained snapshots share one renewal and use the latest viewport, theme an
     // The Frames filter shows the Dark frames alone, as a theme switch.
     await setFrames(page, { dark: true, light: false });
     await chooseViewport(page, "both");
-    await openPanelTab(page, "Changes");
+    await openChanges(page);
     await modeButton(page, "Difference").click();
     expect(pending.requests()).toBe(1);
     await pending.release();
@@ -129,7 +130,7 @@ test("a pending renewal cannot replace Current", async ({ page, changes }) => {
     await openPanelTab(page, "Browse");
     await chooseViewport(page, "mobile");
     await pending.arrived;
-    await openPanelTab(page, "Changes");
+    await openChanges(page);
     await modeButton(page, "Current").click();
     await pending.release();
     // Leaving the comparison cancelled the renewal before its response.
@@ -139,7 +140,7 @@ test("a pending renewal cannot replace Current", async ({ page, changes }) => {
     await expect(
       page.getByRole("figure", { name: /^Mobile · Light\b/u }),
     ).toBeVisible();
-    await openPanelTab(page, "Changes");
+    await openChanges(page);
     await expect(modeButton(page, "Current")).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -166,7 +167,7 @@ test("renewal failure offers a retry that reacquires the selected comparison", a
   // second change would request the failed row again for its new frames.
   await openPanelTab(page, "Browse");
   await chooseViewport(page, "both");
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(comparisonFrames(page)).toHaveCount(0);
   await loadComparison(page, "Try again");
@@ -199,7 +200,7 @@ test("a pending renewal cannot restore a previously selected saved variant", asy
   };
   await page.goto(`/view/${changes.paths.changedVariant}/`);
   await chooseViewport(page, "desktop");
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await loadComparison(page, "Side by side");
   await expectCurrent(/^Current Featured · Light\b/u, "Featured After");
   const pending = await holdRenewal(page);
@@ -209,7 +210,7 @@ test("a pending renewal cannot restore a previously selected saved variant", asy
     await setFrames(page, { dark: true, light: false });
     await pending.arrived;
     await navRow(page, card).click();
-    await openPanelTab(page, "Changes");
+    await openChanges(page);
     await expectCurrent(/^Current Card · Dark\b/u, "Card content");
     await pending.release();
     // Choosing the sibling cancelled the renewal before its response.
@@ -249,7 +250,7 @@ editableTest(
       );
       await expect(navRow(page, consumer)).toContainText("Consumer renamed");
       await expect(root).toHaveAttribute("data-test-retained", "true");
-      await openPanelTab(page, "Changes");
+      await openChanges(page);
       await expect(modeButton(page, "Current")).toHaveAttribute(
         "aria-pressed",
         "true",

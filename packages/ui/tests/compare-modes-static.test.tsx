@@ -22,7 +22,6 @@ const FRAMES: readonly CompareFrame[] = [
 /** The props of a modes panel; every callback records into `calls`. */
 function props(mode: CompareMode, calls: unknown[][] = []) {
   return {
-    comparable: true,
     loaded: true,
     mode,
     onFrame: (key: string) => calls.push(["frame", key]),
@@ -67,7 +66,7 @@ test("a mode with an address is a link, and the shown mode's link is the current
   assertSameList(within(group).queryAllByRole("button"), []);
 });
 
-test("a panel that is not interactive draws a mode without an address as inert text, Refresh as a picture, and keeps the switch native", () => {
+test("a panel that is not interactive draws a mode without an address and Refresh as pictures, and keeps the switch native", () => {
   const calls: unknown[][] = [];
   render(
     <CompareModes
@@ -78,18 +77,26 @@ test("a panel that is not interactive draws a mode without an address as inert t
   );
   assertSameList(screen.queryAllByRole("button"), []);
   const group = screen.getByRole("group", { name: "Comparison mode" });
-  assert.deepEqual(items(group), [
-    ["A", "Current1", "#current", null],
-    ["A", "Side by side2", "#side", null],
-    ["A", "Overlay3", "#overlay", null],
-    ["A", "Difference4", "#difference", null],
-    ["SPAN", "Swipe5", null, "page"],
-  ]);
+  assert.deepEqual(
+    [...group.children].map((item) => [
+      item.tagName,
+      item.getAttribute("aria-label"),
+      item.getAttribute("href"),
+      item.getAttribute("aria-current"),
+    ]),
+    [
+      ["A", "Current", "#current", null],
+      ["A", "Side by side", "#side", null],
+      ["A", "Overlay", "#overlay", null],
+      ["A", "Difference", "#difference", null],
+      ["SPAN", "Swipe", null, "page"],
+    ],
+  );
   const refresh = screen.getByRole("img", { name: "Refresh comparison" });
   assert.equal(refresh.tagName, "SPAN");
   assert.equal(refresh.getAttribute("data-diff-refresh"), "");
   fireEvent.click(refresh);
-  fireEvent.click(screen.getByText("Swipe"));
+  fireEvent.click(screen.getByRole("img", { name: "Swipe" }));
   assert.deepEqual(calls, []);
   fireEvent.click(screen.getByRole("switch", { name: "Scroll together" }));
   assert.deepEqual(calls, [["together", false]]);

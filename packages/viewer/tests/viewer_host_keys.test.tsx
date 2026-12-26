@@ -169,9 +169,9 @@ test("in development each excluded host key warns once, and the first binding wi
   assert.equal(press("a", { code: "KeyA" }, browse), true);
   assert.equal(press("t", { code: "KeyT" }, browse), true);
   assert.equal(press("/", { code: "Slash", ctrlKey: true }, browse), true);
-  assert.equal(press("g", { code: "KeyG" }, browse), true);
+  assert.equal(press("i", { code: "KeyI" }, browse), true);
   assert.equal(
-    tab(viewer.container, "Changes").getAttribute("aria-selected"),
+    tab(viewer.container, "Inspect").getAttribute("aria-selected"),
     "true",
   );
   assert.deepEqual(ran, ["first", "appearance", "chord"]);

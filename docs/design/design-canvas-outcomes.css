@@ -14,12 +14,6 @@
   white-space: nowrap;
 }
 
-/* The Compared rail of a removed entry holds the version before alone, so
-   it draws no line between two versions. */
-.cv-refs[data-cv-removed]::before {
-  display: none;
-}
-
 /* ---- A long previous version ---------------------------------------- */
 
 /* A document taller than its frame is drawn at its top. The frame clips it,

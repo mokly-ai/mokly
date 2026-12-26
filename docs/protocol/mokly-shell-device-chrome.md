@@ -145,19 +145,18 @@ frame at a time:
   [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 - The dock floats at the bottom centre of the canvas: a group named
   `Canvas controls` with 44px targets. It holds Catalogue, which opens the
-  catalogue sheet; the right panel's selected tab, Browse, Inspect, Changes,
-  or a [host tab](./mokly-viewer-api.md#host-tab), which names what a tap on
-  the frame does and opens the panel sheet; Fit; and, on a device with a fine
-  pointer, the
-  [Keyboard shortcuts](./mokly-shell-key-sheet.md#keyboard-shortcuts-button) button. The dock's Browse control
-  draws an open eye. Fit shows only while the canvas holds a section, as the
-  [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So after the
-  selected entry's detail failed, and while a removed entry's previous version
-  loads or failed, the dock holds Catalogue and the selected tab. With nothing selected, the dock holds Catalogue alone. The
-  dock hides while a sheet is open. Decision: the dock names the selected tab
-  alone, not each host tab, so it fits a narrow phone; the sheet lists all.
-  A host tab's label that is longer than the dock's room ends in an ellipsis,
-  so Fit stays on the screen.
+  catalogue sheet; the right panel's selected tab, Browse, Inspect, or a [host
+  tab](./mokly-viewer-api.md#host-tab), which names what a tap on the frame does
+  and opens the panel sheet; Fit; and, on a device with a fine pointer, the
+  [Keyboard shortcuts](./mokly-shell-key-sheet.md#keyboard-shortcuts-button)
+  button. Browse draws an open eye. Fit shows only while the canvas holds a
+  section, as the [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So
+  after the entry's detail failed, and while a removed entry's previous version
+  loads or failed, it holds Catalogue and the selected tab. With nothing
+  selected, it holds Catalogue alone. The dock hides while a sheet is open.
+  Decision: the dock names the selected tab alone, not each host tab, so it fits
+  a narrow phone; the sheet lists all. A host tab's label too long for the dock
+  ends in an ellipsis, so Fit stays on the screen.
 - A tap in the Browse tab acts on the page, and a tap in Inspect selects, under
   the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
   A phone draws no hover in any tab.
@@ -168,10 +167,11 @@ frame at a time:
   fifths of the sheet's body at each sheet height, and less while its open
   rows need less, under the [Layers tree](./mokly-viewer-layers-layout.md#place-and-size)
   rules. The catalogue sheet holds the catalogue alone.
-- While an instance or an element is selected, a pill above the dock names
-  the selection and opens the panel sheet. The pill shows in Inspect only, and
-  in each [host tab](./mokly-viewer-api.md#host-tab) that follows Inspect's
-  rules, and it hides while a sheet is open.
+- While an instance or an element is selected, a pill above the dock names the
+  selection and opens the panel sheet. It shows only in Inspect and in each
+  [host tab](./mokly-viewer-api.md#host-tab) that follows Inspect's rules, and it
+  hides while a sheet is open. While no pill shows, the
+  [change stepper](./mokly-changes-controls.md#change-stepper) stands there.
 - In the Browse tab and in Inspect, when the reader selects in the open panel
   sheet, or opens the panel sheet over a selection, the canvas pans so that
   the selection's box, its tags, and the

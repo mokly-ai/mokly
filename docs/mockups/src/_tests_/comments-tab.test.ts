@@ -1,5 +1,5 @@
 /**
- * The Comments tab of the viewer's right panel, a host tab between Changes
+ * The Comments tab of the viewer's right panel, a host tab between Inspect
  * and Agent. Each comments drawing shows the right panel on its Comments
  * tab, with the tab's column in the tab's host slot, and the side panel
  * stays empty. A phone draws the tab in the panel's open sheet, except in
@@ -90,7 +90,7 @@ test("each comments drawing shows the right panel on its Comments tab", () => {
       const tabs = stripTabs(panel);
       assert.deepEqual(
         tabs.map((tab) => tab.label),
-        ["Browse", "Inspect", "Changes", "Comments", "Agent"],
+        ["Browse", "Inspect", "Comments", "Agent"],
         at,
       );
       assert.deepEqual(currentTabs(panel), ["Comments"], at);
@@ -99,7 +99,7 @@ test("each comments drawing shows the right panel on its Comments tab", () => {
         (element) => attribute(element, "role") === "tabpanel",
         at,
       );
-      assert.equal(attribute(body, "aria-labelledby"), tabs[3]?.id, at);
+      assert.equal(attribute(body, "aria-labelledby"), tabs[2]?.id, at);
       const slots = childElements(body);
       assert.deepEqual(
         slots.map((each) => attribute(each, "data-mokly-slot")),

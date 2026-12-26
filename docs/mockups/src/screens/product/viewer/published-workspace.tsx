@@ -4,6 +4,7 @@ import type { ColorScheme, Viewport } from "@mokly/mokly";
 import { CanvasStage } from "@mokly/ui/canvas-stage";
 import type { CanvasView } from "@mokly/ui/canvas-stage";
 import { ChangeStatus } from "@mokly/ui/change-status";
+import { ChangeStepper } from "@mokly/ui/change-stepper";
 import { EntryBar } from "@mokly/ui/entry-bar";
 import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
 
@@ -22,33 +23,26 @@ import {
   shownStatus,
 } from "./published-frames";
 import type { ScreenFrame } from "./published-frames";
-import { PublishedChanges, PublishedPanel } from "./published-panel";
-import type { DrawnPanelTab } from "./published-panel";
+import { changePlace } from "./published-navigation";
+import { RightPanel } from "./published-panel";
 import type { SampleSelection } from "./sample-screen";
-
-/**
- * The right panel's shown tab, which the drawing's dock names too: the tab
- * that the drawing asks for, or Browse for a screen that did not change,
- * which has no Changes tab.
- */
-export function shownTab(tab: DrawnPanelTab): DrawnPanelTab {
-  return currentScreen.changed ? tab : "browse";
-}
 
 /**
  * The workspace of the screen the reader is on, as the viewer draws it on the
  * canvas, with every control a native control or a picture of itself, so the
  * drawing runs no script. A desktop drawing shows the screen's section with
  * Desktop beside Mobile and Light above Dark, the zoom pill, and the right
- * panel with Browse, Inspect, Changes and the Agent tab. A phone drawing
+ * panel with Browse, Inspect and the cloud's host tabs. A phone drawing
  * shows the compact layout: the entry bar with the frame picker and the one
  * frame of the document's scheme, with the panel's sheet closed. Each frame
  * holds the sample screen in its own scheme. The status and the band
  * describe the shown frames. The canvas keeps the view of `canvasView`,
  * because a static document cannot measure its stage.
  *
- * `tab` selects the right panel's tab, and the Changes tab draws
- * `changesStart` before the comparison band. The drawing's embedded layout
+ * The change stepper stands on the canvas in every drawing whose screen the
+ * Changes filter lists: left of the zoom pill, and on a phone above the dock.
+ * `changesStart` is what the Changes section of Browse draws first, under its
+ * heading. The drawing's embedded layout
  * draws the dock over the canvas's bottom, as the app's does, so the
  * workspace draws none. `overlay` covers the preview pane under the right
  * panel and the dock, such as the note over the start branch's dimmed
@@ -76,7 +70,6 @@ export function PublishedWorkspace({
   commit,
   overlay,
   previewNote,
-  tab = "browse",
   changesStart,
   change,
   selected,
@@ -93,8 +86,7 @@ export function PublishedWorkspace({
   commit: string | undefined;
   overlay?: ReactNode;
   previewNote?: ReactNode;
-  tab?: DrawnPanelTab;
-  /** What the Changes tab's body draws first, such as the cloud's check. */
+  /** What the Changes section draws first, such as the cloud's check. */
   changesStart?: ReactNode;
   change?: SampleChange | undefined;
   /** The part of the first frame that the reader selected. */
@@ -134,27 +126,18 @@ export function PublishedWorkspace({
           title={currentScreen.title}
         />
       }
+      overlay={
+        changePlace === undefined ? null : <ChangeStepper {...changePlace} />
+      }
       panel={
         hostPanel ?? (
-          <PublishedPanel
-            changes={
-              currentScreen.changed ? (
-                <PublishedChanges
-                  eligible={status === "Changed"}
-                  start={changesStart}
-                />
-              ) : undefined
-            }
-            browse={
-              <PublishedBrowse
-                status={status}
-                viewport={addressed?.[0]?.viewport}
-              />
-            }
-            tab={shownTab(tab)}
-            comments={commentsTab}
-            agent={agentTab}
-          />
+          <RightPanel agent={agentTab} comments={commentsTab} shown="browse">
+            <PublishedBrowse
+              changesStart={changesStart}
+              status={status}
+              viewport={addressed?.[0]?.viewport}
+            />
+          </RightPanel>
         )
       }
       preview={

@@ -1,6 +1,6 @@
 /**
  * One bounded component/screen workspace: the canvas with its frames, and
- * the right panel with Browse, Inspect, Changes, and the host's tab. The
+ * the right panel with Browse, Inspect, and the host's tabs. The
  * compact layout's entry bar names the entry over the canvas and picks its
  * one frame, and the pill above the dock names the canvas selection.
  */
@@ -75,8 +75,8 @@ export function ComponentWorkspace({
   );
   const savedViews = resolvedView.views;
   const set = entry.kind === "component";
-  // The tab needs the canvas's frames, which decide a set's compare, so a
-  // click and the Escape key read the views' canvas mode when they arrive.
+  // The compare needs the canvas's frames, which decide a set's compare, so
+  // a click and the Escape key read the views' canvas mode when they arrive.
   const mode = useRef<CanvasMode>("browse");
   const { canvas, chooseFrame, chosenRow, picks, wide } = useWorkspacePicks({
     data,
@@ -90,18 +90,19 @@ export function ComponentWorkspace({
   const compared = historical
     ? undefined
     : comparisonFrames(data, catalogue.publicModel.details, canvas.frames);
-  const offered = comparisonOffered({
-    comparisons: data.comparisons,
-    frames: compared,
-    routedEligible: presentation.comparisonEligible,
-    set,
-  });
-  const changes =
-    store.context.changedEntries?.includes(entry.path) === true || offered;
-  const tab = useShownPanelTab({
-    changes,
-    inspect: workspaceInspectable(data),
-  });
+  const preview = data.removed
+    ? removedPreviewData(catalogue, context, entry)
+    : undefined;
+  // A removed screen shows its previous version without a comparison.
+  const offered =
+    !preview &&
+    comparisonOffered({
+      comparisons: data.comparisons,
+      frames: compared,
+      routedEligible: presentation.comparisonEligible,
+      set,
+    });
+  const tab = useShownPanelTab(workspaceInspectable(data));
   const settled = comparisonEligibilityKnown(
     catalogue.publicModel.changesStatus,
     workspace.detailDelivery,
@@ -116,9 +117,9 @@ export function ComponentWorkspace({
     entryId: variantPath ?? entry.path,
     ...(data.component ? { owner: data.component.path } : {}),
   });
-  // Only Changes shows the chosen compare mode, so the other tabs see the
-  // current frames, and the mode and the loaded comparison stay for Changes.
-  const comparing = tab === "changes" && comparison.mode !== "current";
+  // Only Browse shows the chosen compare mode, so the other tabs see the
+  // current frames, and the mode and the loaded comparison stay for Browse.
+  const comparing = tab === "browse" && comparison.mode !== "current";
   const picked = picks.state;
   // Props on a variant set edit the variant of the selected frame.
   const editTarget = controlTarget(
@@ -151,6 +152,7 @@ export function ComponentWorkspace({
   );
   const views = useWorkspaceSelection({
     chooseFrame,
+    comparing,
     data,
     edited: controls.edited,
     frames: edited,
@@ -189,9 +191,6 @@ export function ComponentWorkspace({
     usingChanged: presentation.usingChanged,
     variant,
   });
-  const preview = data.removed
-    ? removedPreviewData(catalogue, context, entry)
-    : undefined;
   const scheme = store.state.selection.colorScheme;
   const previous = usePreviousVersionLabel(preview, scheme);
   const stage = (
@@ -239,13 +238,11 @@ export function ComponentWorkspace({
               changes: store.state.selection.view === "changes",
               context: store.context,
             },
-            changes,
             compare,
             compared: comparison.loaded !== undefined,
             controls,
             data,
             delivery: workspace.detailDelivery,
-            eligible: offered,
             frames: {
               changed: changedViews,
               choice: canvas.choice,
@@ -264,9 +261,9 @@ export function ComponentWorkspace({
             },
             layers: views.layers,
             onFrames: views.toggleFrames,
+            offered,
             previousPath,
             propsFocus: propsRecovery,
-            removedScreen: preview !== undefined,
             reveal: picked.reveal,
             routed: entry,
             selectHolder: views.selectHolder,
@@ -289,7 +286,7 @@ export function ComponentWorkspace({
           owner={owner}
           preview={preview}
           previewRef={previewRef}
-          shown={tab === "changes"}
+          shown={tab === "browse"}
           stage={stage}
         />
       }

@@ -165,7 +165,6 @@ export function PropsInspect({
   const frame = frames[0] ?? pickedFrame(colorScheme);
   return (
     <RightPanel
-      changes
       shown="inspect"
       sheet={
         viewport === "mobile" ? { ...closedSheet, open: true } : closedSheet

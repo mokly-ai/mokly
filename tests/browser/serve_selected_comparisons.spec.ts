@@ -20,9 +20,10 @@ import {
   selectedRequests,
 } from "./serve_comparison_ui.js";
 import {
-  openVariant,
   chooseViewport,
+  openChanges,
   openPanelTab,
+  openVariant,
   setFrames,
 } from "./workspace_actions.js";
 
@@ -68,7 +69,7 @@ test("live Difference requests the active screen and keeps real before/current p
   await page.goto(`/view/${changed}/`);
   await chooseViewport(page, "desktop");
   expect(requests).toEqual([]);
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await loadComparison(page, "Difference");
   const light = comparedFrame(page, /^Desktop · Light\b/u);
   await expect(layer(light, "before").contentFrame().locator("h1")).toHaveText(
@@ -90,7 +91,7 @@ test("live Difference requests the active screen and keeps real before/current p
   await openPanelTab(page, "Browse");
   await setFrames(page, { dark: true, light: false });
   // The canvas shows the compare only while Changes is the selected tab.
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   const dark = comparedFrame(page, /^Desktop · Dark\b/u);
   for (const side of ["before", "after"] as const)
     await expect(layer(dark, side)).toHaveAttribute(
@@ -122,7 +123,7 @@ test("saved variant selection and refresh keep each compared row's comparison sc
     page.getByRole("button", { name: "Featured · Light", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(new RegExp(`/view/${featured}/`, "u"));
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await loadComparison(page, "Overlay");
   const featuredFrame = comparedFrame(page, /^Featured · Light\b/u);
   await expect(featuredFrame.locator("[data-compare-mode]")).toHaveAttribute(
@@ -160,7 +161,7 @@ test("saved variant selection and refresh keep each compared row's comparison sc
     .locator(`nav.mbk-nav a[data-nav-row][data-entry-id="${card}"]`)
     .click();
   await expect(page).toHaveURL(new RegExp(`/view/${card}/$`, "u"));
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await page.getByRole("button", { name: "Side by side", exact: true }).click();
   const before = comparedFrame(page, /^Before Card · Light\b/u);
   const current = comparedFrame(page, /^Current Card · Light\b/u);

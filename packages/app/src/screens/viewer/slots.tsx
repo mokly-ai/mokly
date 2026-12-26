@@ -187,7 +187,7 @@ function publicationSlot(input: SlotInput): ReactNode {
  * The avatar and More open menus, whose account rows hold Settings. A reader
  * who is not signed in gets the project's name in place of its trigger, and
  * Sign in in place of the avatar. The shown
- * publication's Mokly check, when it has one, goes to the Changes tab.
+ * publication's Mokly check, when it has one, goes to the Changes section.
  */
 export function viewerSlots(input: SlotInput): ViewerSlots {
   const { session, workspace, project } = input;

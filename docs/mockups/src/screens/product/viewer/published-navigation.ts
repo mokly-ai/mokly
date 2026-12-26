@@ -13,9 +13,22 @@ import { viewerCatalogue } from "../../../fixtures/viewer-catalogue";
 /** What the catalogue column lists: every screen, or only the changed ones. */
 export type CatalogueView = "all" | "changes";
 
-const changedCount = viewerCatalogue.screens.filter(
-  ({ changed }) => changed,
-).length;
+/** The screens that the Changes filter lists, in the catalogue's order. */
+const changedScreens = viewerCatalogue.screens.filter(({ changed }) => changed);
+
+/**
+ * The current screen's place among them, which the change stepper reads, or
+ * none for a screen that the filter does not list.
+ */
+export const changePlace: { position: number; total: number } | undefined =
+  (() => {
+    const index = changedScreens.findIndex(
+      ({ path }) => path === viewerCatalogue.current,
+    );
+    return index === -1
+      ? undefined
+      : { position: index + 1, total: changedScreens.length };
+  })();
 
 /**
  * One screen's row. A drawing opens no catalogue screen, so the row has no
@@ -66,7 +79,7 @@ export function catalogueSections(
 
 /** The All and Changes filter, with the publication's changed screens. */
 export function catalogueFilter(view: CatalogueView): NavigationFilter {
-  return { status: "ready", view, count: changedCount };
+  return { status: "ready", view, count: changedScreens.length };
 }
 
 /**

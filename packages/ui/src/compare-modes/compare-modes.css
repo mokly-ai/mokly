@@ -1,110 +1,67 @@
-/* The compare modes of Changes: a tile for each mode with its icon, its name
-   and its key, Current across the row above the four comparisons in a 2 × 2
-   grid; the compared frame's chips in Side by side; and, in a comparison,
-   the Scroll together switch and Refresh. The shown mode's tile and the
-   compared frame's chip take the soft signal fill and the deep signal edge.
-   A link, a button and inert text read alike. The tile and chip rules weigh
-   two classes, so a container's rule for its links leaves them alone. */
+/* The compare modes of the Changes section: one row of five icons on a
+   sunken track; the compared frame's chips in Side by side; and, in a
+   comparison, the Scroll together switch and Refresh. The shown mode is a
+   raised cell with the deep signal edge, and the compared frame's chip takes
+   the soft signal fill and that edge. A link, a button and a picture look
+   alike. The rules weigh two classes, so a container's rule for its links
+   leaves them alone. */
 .mbk-compare-modes {
   display: grid;
   gap: 10px;
 }
 
-.mbk-compare-tiles {
+.mbk-compare-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.mbk-compare-tiles > .mbk-compare-tile:first-child {
-  grid-column: 1 / -1;
-}
-
-.mbk-compare-tiles > .mbk-compare-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
-  min-width: 0;
-  margin: 0;
-  padding: 9px 9px 8px;
-  border: 1px solid var(--chrome-border);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--cv-border);
   border-radius: 9px;
+  background: var(--cv-surface-muted);
+}
+
+.mbk-compare-row > .mbk-compare-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
   background: none;
-  color: var(--cv-text-secondary);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 540;
-  line-height: 1.4;
-  text-align: left;
+  color: var(--cv-text-muted);
   text-decoration: none;
 }
 
-button.mbk-compare-tile {
+button.mbk-compare-mode {
   cursor: pointer;
 }
 
-.mbk-compare-tiles
-  > :is(a, button).mbk-compare-tile:not(
+.mbk-compare-row
+  > :is(a, button).mbk-compare-mode:not(
     [aria-current="page"],
     [aria-pressed="true"]
   ):hover {
   background: var(--chrome-hover);
+  color: var(--cv-text);
 }
 
 /* A marked edge draws the deep accent, the deep signal of the shell's theme,
    which the palette contract gives a selected control. */
-.mbk-compare-tiles
-  > .mbk-compare-tile:is([aria-current="page"], [aria-pressed="true"]) {
+.mbk-compare-row
+  > .mbk-compare-mode:is([aria-current="page"], [aria-pressed="true"]) {
   border-color: var(--mbk-accent-deep);
-  background: var(--cv-signal-soft);
-  box-shadow: inset 0 0 0 0.5px var(--mbk-accent-deep);
-  color: var(--cv-text);
-  font-weight: 600;
-}
-
-/* The shown tile keeps its inner edge under the focus glow. */
-.mbk-compare-tiles
-  > .mbk-compare-tile:is(
-    [aria-current="page"],
-    [aria-pressed="true"]
-  ):focus-visible {
-  box-shadow:
-    var(--mbk-focus-glow),
-    inset 0 0 0 0.5px var(--mbk-accent-deep);
-}
-
-.mbk-compare-tile > .mbk-compare-icon {
-  flex: none;
-  color: var(--cv-text-muted);
-}
-
-.mbk-compare-tile:is([aria-current="page"], [aria-pressed="true"])
-  > .mbk-compare-icon {
+  background: var(--cv-surface);
   color: var(--cv-signal-deep);
 }
 
-.mbk-compare-tile > .mbk-compare-key {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 3px 5px;
-  border-radius: 4px;
-  background: var(--cv-surface-muted);
-  box-shadow: inset 0 0 0 1px var(--cv-border);
-  color: var(--cv-text-muted);
-  font: 500 10.5px/1 var(--cv-mono);
-}
-
-.mbk-compare-tile:is([aria-current="page"], [aria-pressed="true"])
-  > .mbk-compare-key {
-  background: var(--cv-surface);
-}
-
-/* While single-key shortcuts are off, the digits do not act, so they dim. */
-.mbk-compare-tile > .mbk-compare-key[data-key-off] {
-  opacity: 0.4;
+/* A finger presses the row of the panel's sheet. */
+@media (width < 56.25rem) {
+  .mbk-compare-row > .mbk-compare-mode {
+    height: 44px;
+  }
 }
 
 /* Side by side compares one frame, which its chip names. */
@@ -154,11 +111,11 @@ button.mbk-compare-chip {
   color: var(--cv-signal-deep);
 }
 
-/* Forced colours drop the fill and the signal edge, so there the shown tile
+/* Forced colours drop the fill and the signal edge, so there the shown mode
    and the chosen chip draw their edge in the system highlight. */
 @media (forced-colors: active) {
-  .mbk-compare-tiles
-    > .mbk-compare-tile:is([aria-current="page"], [aria-pressed="true"]),
+  .mbk-compare-row
+    > .mbk-compare-mode:is([aria-current="page"], [aria-pressed="true"]),
   .mbk-compare-chips
     > .mbk-compare-chip:is([aria-current="page"], [aria-pressed="true"]) {
     border-color: Highlight;

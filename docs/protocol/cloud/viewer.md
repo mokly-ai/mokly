@@ -8,10 +8,10 @@ serves standalone browsing and pull request links. The app hosts the
 workspace `@mokly/viewer` and fills its slots with workspace and project
 switching, branch and pull request selection,
 commit history, share, the account menu with Theme, Settings, Docs,
-Changelog and Sign out, and the Mokly check in the Changes tab; the package
-owns Browse, Changes, search, screen rendering, comparisons and viewports, and
-draws its interface in the scheme that Theme sets.
-There is no separate project or workspace page: the viewer's slots carry
+Changelog and Sign out, and the Mokly check in the Browse tab's Changes
+section; the package owns Browse, Changes, search, screen rendering,
+comparisons and viewports, and draws its interface in the scheme that Theme
+sets. There is no separate project or workspace page: the viewer's slots carry
 workspace, project and publication switching, so a list page outside the
 viewer would duplicate them and take the reader out of the publication. See
 [Navigation](./product-navigation.md) and [Product mockups](./product-mockups.md).
@@ -87,11 +87,10 @@ fills, the cloud actions, the compact More menu, overlay ownership, focus
 handoff and publication context,
 [its account menu page](./viewer-chrome-account.md) defines the account
 menu and Theme, and [its check slot page](./viewer-chrome-check.md) defines
-the check in the Changes tab.
-The empty stage and a build card's plan refusal share its
-[workspace-role read rule](./viewer-chrome.md#workspace-role) through
-one function, `workspaceRole()`, so the two cannot disagree about who is an
-owner.
+the check in the Changes section. The empty stage and a build card's plan
+refusal share its [workspace-role read rule](./viewer-chrome.md#workspace-role)
+through one function, `workspaceRole()`, so the two cannot disagree about who
+is an owner.
 
 ## Address And History
 

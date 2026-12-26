@@ -14,10 +14,10 @@ and in Dark instead. The outer viewer shows both rendered views of such an
 entry as the [design mockup links
 contract](./mokly-design-links.md#scope-and-ownership) says. A link out of a
 dark fragment resolves to the target's dark fragment wherever one exists, and
-every Canvas screen publishes both schemes, so no compare mode, tab or stepper
+every Canvas screen publishes both schemes, so no compare mode, tab or change stepper
 strands a reader in a light document.
 
-The compare modes of a Changes tab open the artboard of the same entry in
+The compare modes of a Changes section open the artboard of the same entry in
 each mode that an artboard shows, and a mode without one is a depiction.
 Welcome's modes open `app/viewer/changes/current`,
 `app/viewer/changes/side-by-side`, `app/viewer/changes/overlay`,
@@ -25,55 +25,51 @@ Welcome's modes open `app/viewer/changes/current`,
 Action's Default variant opens `app/viewer/components/compare/current`,
 `app/viewer/components/compare/side-by-side`,
 `app/viewer/components/compare` for Overlay, and
-`app/viewer/components/compare/difference`. In Side by side, the chip of the
-compared frame opens its own artboard, and the other chips are depictions.
-The Browse tab of a Changes artboard opens the same entry on the Browse tab:
-Welcome's opens `app/viewer/overview`, and the Default variant's opens
-`app/viewer/components/usage`. Its Inspect tab opens the same entry
-on Inspect where an artboard shows it: Welcome's opens
-`app/viewer/layers/default`, the Default variant's in Current opens
-`app/viewer/components/usage/inspect`, and the Default variant's in Overlay opens
-`app/viewer/components/compare/props`, where Inspect shows the current
-frames while Overlay stays chosen. The stepper's
-Previous change and Next change open the Changes artboard of the neighbouring
-change in the order of the Changes filter, and a change without one is a
-depiction.
+`app/viewer/components/compare/difference`. The moved Invoice opens
+`app/viewer/outcomes/moved` for Overlay and
+`app/viewer/outcomes/moved/current` for Current. In Side by side, the chip of
+the compared frame opens its own artboard, and the other chips are
+depictions. The Inspect tab of a comparison opens the same entry on Inspect
+where an artboard shows it: Welcome's opens `app/viewer/layers/default`, the
+Default variant's in Current opens `app/viewer/components/usage/inspect`, and
+the Default variant's in Overlay opens `app/viewer/components/compare/props`,
+where Inspect shows the current frames. The Browse tab of that Inspect returns
+to Overlay, because the chosen mode stays. The change stepper stands on the
+canvas of every entry that the Changes filter lists. Its Previous change and
+Next change open the artboard of the neighbouring change in the order of that
+filter, on the shown tab where that change has an artboard on it, and on
+Browse otherwise. A change without an artboard is a depiction.
 
-Added Details shows its current version with Current alone. Removed Farewell,
-Survey, Invite, Archive, and Timeline show their previous version, its loading
-wait, its unavailable state with Try again, or the note in the place of a missing
-view, with no compare mode and no live product destination; links inside a
-previous version do nothing. The removed pages, the light-only document, the
-removed variant and the removed consumer follow the same rules. The Try again
-of an unavailable previous version opens the artboard that shows the same entry
-while its previous version loads again, as the [loading-state
+Added Details shows its current version and has no Changes section. Removed
+Farewell, Survey, Invite, Archive, and Timeline show their previous version, its
+loading wait, its unavailable state with Try again, or the note in the place of a
+missing view, with no Changes section and no live product destination; links
+inside a previous version do nothing. The removed pages, the light-only
+document, the removed variant and the removed consumer follow the same rules.
+The Try again of an unavailable previous version opens the artboard that shows
+the same entry while its previous version loads again, as the [loading-state
 retries](./mokly-shell-design-inventory.md#loading-state-retries) say, and it is
-a depiction where no artboard shows that. The Example tour offers no
-compare mode. On its Browse tab, the links inside its step frames open the
-artboards of the screens that they name, as each step's title does. On its
-Changes tab, these links do nothing. In the comparison details of its Changes
-tab, each changed step's title opens that screen on its Changes tab: Welcome
-`app/viewer/changes/current` and Details
-`app/viewer/outcomes/added/changes`. The ignored-only Welcome, in All, and
-the empty Changes filter show the current version without compare modes. The
-ignored-only Welcome has no Changes tab, and the All filter
-of the empty Changes filter opens `app/viewer/overview`.
+a depiction where no artboard shows that. The Changes section of the Example
+tour offers no compare mode. The links inside its step frames open the artboards
+of the screens that they name, as each step's title does. In that section, each
+changed step's title opens that screen: Welcome `app/viewer/changes/current` and
+Details `app/viewer/outcomes/added`. The ignored-only Welcome, in All, and the
+empty Changes filter show the current version without a Changes section. The All
+filter of the empty Changes filter opens `app/viewer/overview`.
 
 Each comparison evidence design depicts a branch of its own. On the branch
 whose changed stylesheet applies to Welcome, Matched styles and Excluded
 styles open each other through the catalogue's filter, and each shows its own
 compare mode: Matched in Side by side and Excluded in Current. Unresolved,
 Unnamed, Excluded content only and Component with excluded styles open from
-the catalogue tree. The changed page's two tabs open each other. Every other
-row, tab and mode of these branches is a depiction.
+the catalogue tree. Every other row, tab, step and mode of these branches is a
+depiction.
 
-| Control/context                        | Destination                                               |
-| -------------------------------------- | --------------------------------------------------------- |
-| Matched styles: All filter             | Excluded styles, `app/viewer/evidence/styles/excluded`    |
-| Excluded styles: Changes filter        | Matched styles, `app/viewer/evidence/styles`              |
-| Excluded styles: Details row           | Outside Changes, `app/viewer/evidence/unchanged`          |
-| Changed page: Browse tab               | The page's Browse tab, `app/viewer/evidence/page/inspect` |
-| Changed page's Browse tab: Changes tab | The changed page, `app/viewer/evidence/page`              |
+| Control/context                 | Destination                                            |
+| ------------------------------- | ------------------------------------------------------ |
+| Matched styles: All filter      | Excluded styles, `app/viewer/evidence/styles/excluded` |
+| Excluded styles: Changes filter | Matched styles, `app/viewer/evidence/styles`           |
+| Excluded styles: Details row    | Outside Changes, `app/viewer/evidence/unchanged`       |
 
 Matched, Unresolved and Unnamed show only their changed screen in Changes. The
 linked Excluded and Matched states show the same comparison details, with both
@@ -106,7 +102,7 @@ The query, chips, filtered rows, and picker visibility must agree. Selection
 closes the picker; opening it must not invent a query. Use the same mapping for
 the Tags chips of the Browse tab in Welcome's search states. A filtered state
 keeps its query, and an open search stays open: its Changes filter, its Inspect
-and Changes tabs, Zoom in, and the close of its phone catalogue sheet are
+tab, Zoom in, and the close of its phone catalogue sheet are
 depictions, because no artboard shows the search with them. Other subjects,
 other branches, and comparison states keep non-link tag depictions. Search
 typing stays a depicted input, not a form that submits or a link that pretends

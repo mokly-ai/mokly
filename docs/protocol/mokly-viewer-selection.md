@@ -123,7 +123,7 @@ the [marker contract](./mokly-viewer-markers.md).
 
 Hover names the instance that a click at the same point would report. In
 every tab, a frame with an active instance pick reports only the pickable
-keys, for hover and for click. In Inspect and Changes, a frame with an
+keys, for hover and for click. In Inspect, a frame with an
 instance highlight reports only the highlighted keys. In the Browse tab, every
 highlight only draws its masks and its labels. It leaves the frames in mode
 `off` of the [frame adapter](./mokly-frame-adapter.md#public-interface), so
@@ -140,7 +140,7 @@ Decision by Cal on 2026-12-03: in the Browse tab, every highlight only draws,
 as an element highlight does, because the Browse tab then keeps the page's
 links with no frame change. A frame mode that keeps the links but limits hover
 and click was rejected, because it adds a frame change and a wire value. A
-host highlight that shows only in Inspect and Changes was rejected, because a
+host highlight that shows only in Inspect was rejected, because a
 full page load opens the Browse tab, where the reader would not see it.
 
 Inside the shell, the right panel's selected tab decides what a click on a

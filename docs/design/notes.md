@@ -65,8 +65,8 @@ notes outside the rendered screens.
   picker, and the closed state keeps the sheet open.
 - One Appearance selector sits in the top bar on both wide and narrow
   artboards.
-- The Changes tab holds the five compare modes: Current, Side by side, Overlay,
-  Difference, and Swipe. Viewport and scheme selections stay in the Frames
+- The Changes section of the Browse tab holds the five compare modes: Current,
+  Side by side, Overlay, Difference, and Swipe. Viewport and scheme selections stay in the Frames
   filter and the top bar. Every entry starts in Current, and diff snapshots
   load only after a click. The compare modes are shell controls in both
   development and published catalogues, independent of the design pictures
@@ -81,7 +81,7 @@ notes outside the rendered screens.
   any depicted comparison carries its link as inert text, because links inside
   a comparison do nothing.
 - In a diff mode, the compare modes draw the Scroll together switch, on, and
-  Refresh after the mode tiles. The switch is a native checkbox that toggles
+  Refresh after the row of modes. The switch is a native checkbox that toggles
   in place and opens no artboard.
 - The Keyboard shortcuts folder draws the key sheet over the overview, and
   the key hints of the zoom pill, the Keyboard shortcuts button and the

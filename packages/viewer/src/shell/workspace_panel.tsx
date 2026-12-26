@@ -1,14 +1,11 @@
 /**
  * The right panel of a screen's or a component's workspace. The Browse tab
- * holds the entry's head, its variants, the Frames filter, and Used by, and
- * Inspect the Layers tree and the canvas selection; a removed screen's
- * previous version has no Inspect. The entry has Changes while the Changes
- * filter lists it or its workspace offers its compare modes, as a variant set
- * does while a shown row compares, in a catalogue with comparison data; the
- * tab holds the stepper, the host's slot, the Compared rail, the compare
- * modes and the comparison details, which list each compared frame's
- * outcome and leave the branch point to the rail. An entry without Changes
- * shows no comparison details.
+ * holds the entry's head, its Changes section, its variants, the Frames
+ * filter, and Used by, and Inspect the Layers tree and the canvas selection;
+ * a removed screen's previous version has no Inspect. The Changes section
+ * shows while the workspace offers its compare modes, as a variant set does
+ * while a shown row compares. It holds the host's slot, the compare modes and
+ * the comparison details, which list each compared frame's outcome.
  */
 
 import { ChangeStatus } from "@mokly/ui/change-status";
@@ -18,7 +15,7 @@ import type { InspectSelectionState } from "@mokly/ui/inspect-selection";
 import type { GeneratedComponentView } from "../components/views.js";
 
 import type { Catalogue } from "./catalogue.js";
-import { ChangesTab } from "./changes_tab.js";
+import { EntryChangesSection } from "./changes_section.js";
 import { useCompareModes } from "./compare_modes.js";
 import type { ComponentControlsResult } from "./component_controls_state.js";
 import type { ControlTarget } from "./control_values.js";
@@ -50,9 +47,7 @@ export interface WorkspacePanelInput {
   catalogue: Catalogue;
   /** What Variants marks its rows by: the change context and the filter. */
   marks: VariantMarks;
-  /** Whether the Changes tab offers the entry's comparison. */
-  changes: boolean;
-  /** The compare on the canvas, whose modes and outcomes Changes shows. */
+  /** The compare on the canvas, whose modes and outcomes the section shows. */
   compare: WorkspaceComparison;
   /** The edit forms: of the entry on a selected frame, and of a selected component. */
   controls: Pick<ComponentControlsResult, "instancePanel" | "panel">;
@@ -60,11 +55,6 @@ export interface WorkspacePanelInput {
   delivery: DetailDelivery;
   /** The evidence of a loaded comparison, which the details show. */
   compared: boolean;
-  /**
-   * Whether the workspace offers its compare modes, as a variant set does
-   * while a shown row compares.
-   */
-  eligible: boolean;
   frames: FramesSectionModel;
   highlight: FramesHighlightControl;
   /**
@@ -72,11 +62,14 @@ export interface WorkspacePanelInput {
    * reads.
    */
   layers: WorkspaceLayersInput & { view: GeneratedComponentView | undefined };
+  /**
+   * Whether the workspace offers its compare modes, as a variant set does
+   * while a shown row compares.
+   */
+  offered: boolean;
   onFrames(name: FramesToggleName, checked: boolean): void;
   previousPath: string | undefined;
   propsFocus: RetryFocus;
-  /** Whether the entry is a removed screen, which shows its previous version. */
-  removedScreen: boolean;
   /** The routed entry, which the head and the variants name. */
   routed: WorkspaceData["entry"];
   reveal: number;
@@ -92,10 +85,11 @@ export interface WorkspacePanelInput {
 }
 
 /**
- * The comparison details of the Changes tab, which list each compared
- * frame's outcome.
+ * The comparison details, which list each compared frame's outcome. They wait
+ * for the entry's detail, because the index alone gives no fact.
  */
 function Evidence({ input }: { input: WorkspacePanelInput }) {
+  if (input.delivery.status !== "ready") return null;
   return (
     <WorkspaceEvidence
       compared={input.compared}
@@ -109,16 +103,11 @@ function Evidence({ input }: { input: WorkspacePanelInput }) {
 
 export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
   const { data } = input;
-  const tab = useShownPanelTab({
-    changes: input.changes,
-    inspect: workspaceInspectable(data),
-  });
+  const tab = useShownPanelTab(workspaceInspectable(data));
   const modes = useCompareModes({
     compare: input.compare,
-    eligible: input.eligible,
-    removedScreen: input.removedScreen,
-    selected: tab === "changes",
-    status: input.status,
+    offered: input.offered,
+    selected: tab === "browse",
   });
   const component = data.entry.kind === "component";
   return (
@@ -127,6 +116,12 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
         <WorkspaceBrowse
           shown={tab === "browse"}
           model={{
+            changes: input.offered ? (
+              <EntryChangesSection
+                details={<Evidence input={input} />}
+                modes={modes}
+              />
+            ) : undefined,
             frames: input.frames,
             head: (
               <EntryInspectHead
@@ -162,20 +157,6 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
               : screenVariants(input.catalogue, input.routed, input.marks),
           }}
         />
-      }
-      changes={
-        input.changes ? (
-          <ChangesTab
-            // The gate that offers every compare mode also names both
-            // versions on the rail, so a set's added row shows them while
-            // another shown row compares.
-            compares={input.eligible}
-            details={<Evidence input={input} />}
-            modes={modes}
-            path={input.routed.path}
-            status={input.status}
-          />
-        ) : undefined
       }
       inspect={
         workspaceInspectable(data) ? (

@@ -36,11 +36,7 @@ import {
 } from "./serve_comparison_ui.js";
 import { removeGeneration } from "./serve_generation_removal.js";
 import { responseFailure } from "./shell_error_allowances.js";
-import {
-  chooseViewport,
-  openPanelTab,
-  setFrames,
-} from "./workspace_actions.js";
+import { chooseViewport, openChanges, setFrames } from "./workspace_actions.js";
 
 test.afterAll(closeReadOnlyCatalogue);
 
@@ -98,7 +94,7 @@ for (const change of ["theme", "viewport"] as const)
 
     if (change === "theme") await setFrames(page, { dark: true, light: false });
     else await chooseViewport(page, "mobile");
-    await openPanelTab(page, "Changes");
+    await openChanges(page);
 
     const shown =
       change === "theme"
@@ -152,7 +148,7 @@ test("snapshot recovery keeps the selected saved variant", async ({
   // Side by side compares the first shown frame, so hiding the Light frames
   // compares the variant's Dark frame, whose documents are new.
   await setFrames(page, { dark: true, light: false });
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   const dark = paneFrame(comparisonSection(page, "component", "dark"), "after");
   await expect(dark).toHaveAttribute(PANE_SOURCE, /\.desktop\.dark\.html$/u);
   await expectCardPane(page, "before", "Featured Before", "dark");

@@ -23,7 +23,7 @@ import {
   chooseScheme,
   chooseViewport,
   openCatalogueSheet,
-  openPanelTab,
+  openChanges,
   setFrames,
 } from "./workspace_actions.js";
 
@@ -124,7 +124,7 @@ test("unchanged views omit comparisons while changed views retain all modes", as
   // Both viewports bring their frames into the compare, which the band
   // lists, while Side by side still compares one frame.
   await chooseViewport(page, "both");
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(outcomeLines(page)).toHaveText([
     /^Desktop · Dark · /u,
     /^Mobile · Dark · /u,

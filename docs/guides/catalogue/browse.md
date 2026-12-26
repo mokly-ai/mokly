@@ -100,7 +100,9 @@ in and Fit. Click the zoom level to show 100%. Outside a text field, `+` and
 `-` step the zoom, Shift+0 shows 100%, Shift+1 fits again, and Shift+2 zooms
 to the selection. Hold Space and drag to pan, also over a frame. The Keyboard
 shortcuts button at the right of the pill lists every key, as
-[Keyboard shortcuts](/docs/catalogue/keyboard-shortcuts/) explains. After you
+[Keyboard shortcuts](/docs/catalogue/keyboard-shortcuts/) explains. For an
+entry in Changes, Change N of M stands left of the pill and [steps through the
+changes](/docs/catalogue/changes/#step-through-the-changes). After you
 pan or zoom, the canvas stays where you put
 it until you fit it again or change the frames. Another entry with the same
 frames, such as the screen that a link in a frame opens, keeps the zoom and the
@@ -136,28 +138,28 @@ Below 900px wide, the canvas shows one frame at a time. The bar at the top
 names the entry, and its Frame picker chooses the frame. A screen opens on its
 Mobile frame in the appearance's scheme, such as Mobile · Dark in a Dark
 appearance, or in the scheme that a link named, and a pinch zooms. The dock at the bottom
-holds Catalogue, the right panel's current tab, Browse, Inspect or Changes, and
-Fit. A Markdown document has no pinch zoom and no Fit. The dock's Browse
+holds Catalogue, the right panel's current tab, Browse or Inspect, and Fit. A
+Markdown document has no pinch zoom and no Fit. The dock's Browse
 button shows an open eye. Catalogue and the tab each open their panel as a
 sheet from the bottom of the screen, and the sheet's grabber expands it. The
 panel's tabs at the top of its sheet switch the tab. In Inspect, while you
 have an element selected, a pill above the dock names it and opens the panel.
 
-## Browse, Inspect and Changes
+## Browse and Inspect
 
-The right panel holds the Browse tab, Inspect and Changes, in that order.
+The right panel holds the Browse tab and Inspect, in that order.
 Every entry has the Browse tab. A page, a Markdown document, a flow and a
-removed screen's previous version have no Inspect tab. The Changes tab appears
-when Changes lists the entry or a shown view can compare. In a component's
-variant set, that view can be in any shown row. The Browse tab describes the
-entry, and Inspect describes the element you select on a frame, as
-[Details](/docs/catalogue/details/) explains. Changes holds the entry's
-comparison with your base, as [Changes](/docs/catalogue/changes/) explains.
+removed screen's previous version have no Inspect tab. The Browse tab describes
+the entry, and Inspect describes the element you select on a frame, as
+[Details](/docs/catalogue/details/) explains. When the entry has something to
+compare with your base, the Browse tab also has a Changes section, as
+[Changes](/docs/catalogue/changes/) explains.
 
 The selected tab also sets what a click on a frame does. In the Browse tab,
-you use the page: a click acts on it, and a link follows. In Inspect, a click
-selects, and the page's links and controls do nothing. In Changes, a click
-selects nothing. In every tab, a ⌘ or Ctrl click or a middle click on a link
+you use the page: a click acts on it, and a link follows. While you compare in
+a mode other than Current, a click selects nothing and follows no link. In
+Inspect, a click selects, and the page's links and controls do nothing. In
+every tab, a ⌘ or Ctrl click or a middle click on a link
 to another entry opens it in a new browser tab.
 
 With Highlight components on in the Browse tab, the highlight only draws, so

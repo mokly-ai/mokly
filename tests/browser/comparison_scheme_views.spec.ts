@@ -12,10 +12,10 @@ import {
 } from "./comparison_ui.js";
 import { framesToggle } from "./panel_parts.js";
 import {
+  NARROW_WINDOW,
   canvasFrame,
   chooseScheme,
   expectFrameSource,
-  NARROW_WINDOW,
   openPanelTab,
   revealInPanel,
   setFrames,
@@ -49,9 +49,9 @@ function dotStyle(mark: Locator) {
 
 /**
  * Expect the status of the shown views, and whether the entry offers compare
- * modes, which the band of its Changes tab holds. The tab of an entry that
- * has one opens first, also from the compact layout's closed sheet, so the
- * check never passes only because Inspect is selected.
+ * modes, which the Changes section of its Browse tab holds. Browse opens
+ * first, also from the compact layout's closed sheet, so the check never
+ * passes only because Inspect is selected.
  */
 async function expectShownStatus(
   page: Page,
@@ -61,12 +61,7 @@ async function expectShownStatus(
 ): Promise<void> {
   await awaitRoutedDetail(page, path);
   await expect(page.locator("[data-workspace-status]")).toHaveText(status);
-  const changes = page.getByRole("tab", {
-    name: "Changes",
-    exact: true,
-    includeHidden: true,
-  });
-  if (await changes.count()) await openPanelTab(page, "Changes");
+  await openPanelTab(page, "Browse");
   const modes = page.getByRole("group", { name: "Comparison mode" });
   if (comparison) await expect(modes).toBeVisible();
   else await expect(modes).toBeHidden();
