@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import fs from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import type { Alias, DevEnvironment, Rollup } from "vite";
+import type { Alias, DevEnvironment } from "vite";
 
 import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -20,17 +20,13 @@ import {
   viteKeepsResult,
   viteMissingImport,
 } from "./vite-lookup-paths.js";
+import { recordMissingVitePath } from "./vite-missing-paths.js";
+import type { VitePathOptions } from "./vite-missing-paths.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import { viteContainerResolver } from "./vite-resolve-dispatch.js";
-import type { ViteResolve } from "./vite-resolve-dispatch.js";
+import type { ViteResolution, ViteResolve } from "./vite-resolve-dispatch.js";
 import { viteFile, viteId } from "./vite-urls.js";
-
-export interface ViteResolution {
-  resolved: Rollup.PartialResolvedId;
-  importer: string;
-  source: string;
-}
 
 /** The setup, modules, peers, and native packages share one lookup policy. */
 export class ViteLookup {
@@ -44,6 +40,7 @@ export class ViteLookup {
   aliases: readonly Alias[] = [];
   root = "";
   dedupe: readonly string[] = [];
+  private pathOptions: VitePathOptions = {};
   ownerAliases: ViteOwnerAliases | undefined;
   /** The lookups of the config modules, which Node keeps for later requests. */
   setupLookups = new LookupRecord();
@@ -68,6 +65,7 @@ export class ViteLookup {
     this.aliases = config.resolve.alias;
     this.root = config.root;
     this.dedupe = config.resolve.dedupe;
+    this.pathOptions = config.resolve;
     this.alias = (source, importer) =>
       alias(environment, source, importer, true);
     this.module = viteContainerResolver(environment);
@@ -147,6 +145,7 @@ export class ViteLookup {
       }
       return { resolved, importer: candidate, source: target };
     }
+    recordMissingVitePath(this, target, from!, this.pathOptions);
     return null;
   }
 
