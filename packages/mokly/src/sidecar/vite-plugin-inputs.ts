@@ -112,18 +112,6 @@ export class VitePluginReports {
     return collected;
   }
 
-  /** Give the request each reported file of a module, except the files that it read itself. */
-  keep(
-    { pluginInputs }: ViteInputs,
-    environment: Environment,
-    id: string,
-    reads: readonly string[] = [],
-  ): void {
-    for (const [file, digest] of this.forModule(environment, id))
-      if (!reads.includes(file) && !pluginInputs.has(file))
-        pluginInputs.set(file, digest);
-  }
-
   /** The lookups behind the transform of a module, which later requests reuse. */
   lookups(environment: Environment, id: string): LookupRecord[] {
     return [...this.reachable(environment, id)].map(({ lookups }) => lookups);
@@ -230,6 +218,19 @@ export class VitePluginReports {
       return loaded;
     };
   }
+}
+
+/** Give the request each reported file of a module, except the files that it read itself. */
+export function keepViteReports(
+  reports: VitePluginReports,
+  { pluginInputs }: ViteInputs,
+  environment: Environment,
+  id: string,
+  reads: readonly string[] = [],
+): void {
+  for (const [file, digest] of reports.forModule(environment, id))
+    if (!reads.includes(file) && !pluginInputs.has(file))
+      pluginInputs.set(file, digest);
 }
 
 function reportFile(input: ViteInputs, file: string): string | undefined {

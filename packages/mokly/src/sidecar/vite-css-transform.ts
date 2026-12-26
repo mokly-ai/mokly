@@ -13,6 +13,7 @@ import { settleLayouts } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { viteMetadata } from "./vite-metadata.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
+import { keepViteReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
 import type { ViteSetup } from "./vite-setup.js";
@@ -173,7 +174,7 @@ export class ViteCssTransform {
       try {
         await environment.transformRequest(`/@fs/${active.id}`);
       } catch (error) {
-        setup.pluginReports.keep(input, environment, active.id);
+        keepViteReports(setup.pluginReports, input, environment, active.id);
         throw error;
       }
       const dependencies: ViteCssResult["dependencies"] = {};
