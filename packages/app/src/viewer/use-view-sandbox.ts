@@ -54,7 +54,8 @@ const starting: ViewSandboxStage = { kind: "starting" };
  * and every 60 seconds otherwise, from a visible tab. A paused sandbox is
  * resumed through the start route, and a lost one shows the failed card,
  * whose Try again starts it again. The card of a refused start or resume stays
- * until Try again, or until a read finds that the sandbox starts or runs. A
+ * until Try again, or until a read finds that the sandbox starts or runs.
+ * Live screens that stop over stored screens resume only through Try again. A
  * project whose repository is not connected shows the repository card without
  * a start.
  */
@@ -106,6 +107,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
     let id: string | undefined;
     let link: ViewSandbox["sandbox"]["link"] = null;
     let refused = false;
+    let opened = false;
     let stopped = false;
     let reading = false;
     let queued = false;
@@ -134,8 +136,10 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
      * Apply one answer of the start or of a read. A read that finds the
      * sandbox paused resumes it through the start route; a start that
      * answers paused waits for the next read rather than start again. A
-     * refusal of the last start stays over each read that finds no start. A
-     * notice that comes meanwhile gets one read after it.
+     * refusal of the last start stays over each read that finds no start. Live
+     * screens that opened over stored screens and then stopped stay failed
+     * until serve is ready. A notice that comes meanwhile gets one read after
+     * it.
      */
     async function settle(
       load: () => Promise<ViewSandbox | ViewSandboxPreparation>,
@@ -159,7 +163,9 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
         headSha = record.headSha ?? headSha;
         refused = refused && !started && !startsOrRuns(record);
         if (refused) return;
-        show(viewSandboxStage(record, shown, stored));
+        const next = viewSandboxStage(record, shown, stored);
+        opened ||= stored && next.kind === "live";
+        show(opened && next.kind !== "live" ? { kind: "failed" } : next);
       } catch (caught) {
         if (stopped) return;
         if (started) {

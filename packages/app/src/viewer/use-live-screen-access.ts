@@ -60,6 +60,7 @@ export function useLiveScreenAccess(
   const newest = useRef(link);
   newest.current = link;
   const attempted = useRef(link);
+  const reported = useRef(link);
   const awaitsReturn = useRef(true);
 
   useEffect(() => {
@@ -83,13 +84,17 @@ export function useLiveScreenAccess(
 
   // The link can come back before a read finds it offline, so one online read
   // that is newer than the attempt counts as its return. After that, only a
-  // read that finds the link offline, or Try again, allows another one.
+  // read that finds the link offline, or Try again, allows another one. A read
+  // from before the refusal can be older than the outage, so it starts an
+  // attempt but does not use up the return.
   const offline = state.status === "refused" && state.offline === true;
   useEffect(() => {
+    const newer = link !== reported.current;
+    reported.current = link;
     if (!link?.online) {
       awaitsReturn.current = true;
     } else if (offline && awaitsReturn.current && link !== attempted.current) {
-      awaitsReturn.current = false;
+      awaitsReturn.current = !newer;
       setTries((key) => key + 1);
     }
   }, [link, offline]);
