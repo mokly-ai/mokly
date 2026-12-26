@@ -4,11 +4,13 @@
 //! the directory in each request, so the lists of two requests never agree with the disk
 //! together. The rule of one request then holds for the build.
 
+use std::cell::LazyCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_css::error::Result;
+use mokly_model::material::digest;
 
 use crate::input_stamp::{InputStamp, membership};
 use crate::stylesheet_cache::{CachedStylesheets, lock};
@@ -21,7 +23,8 @@ impl CachedStylesheets {
     /// Compare each directory that two transforms of this build list with the disk. When it
     /// changed, each record keeps its own list, so the next build compiles the stale ones again.
     /// When each stale stylesheet already had such a build, every record takes the names on the
-    /// disk, and no rebuild follows.
+    /// disk, and no rebuild follows. A build that leaves the directory unchanged ends this rule
+    /// for the changes before it.
     pub(super) fn settle_directories(&self) -> Result<BTreeMap<String, BTreeSet<String>>> {
         let compiled = std::mem::take(&mut *lock(&self.compiled));
         let Some(tree) = &self.current_tree else {
@@ -34,11 +37,16 @@ impl CachedStylesheets {
                 lists.entry(path).or_default().insert(key, names);
             }
         }
+        let digests = LazyCell::new(|| {
+            let digest = |(key, _): &(String, _)| (key.clone(), digest(key.as_bytes()));
+            records.iter().map(digest).collect::<BTreeMap<_, _>>()
+        });
         let mut shared = lock(&self.shared);
-        shared.rebuilt.retain(|path, keys| {
-            let lists = lists.get(path.as_path());
-            keys.retain(|key| lists.is_some_and(|lists| lists.contains_key(key)));
-            !keys.is_empty()
+        shared.rebuilt.retain(|path, rebuilt| {
+            let lists = lists.get(path.as_path()).into_iter().flatten();
+            let listed: BTreeSet<_> = lists.map(|(key, _)| &digests[*key]).collect();
+            rebuilt.retain(|key| listed.contains(key));
+            !rebuilt.is_empty()
         });
         lists.retain(|_, lists| lists.keys().any(|key| compiled.contains(*key)));
         let current: BTreeMap<_, _> = lists
@@ -56,19 +64,20 @@ impl CachedStylesheets {
                 .into_iter()
                 .filter(|(_, names)| *names != current)
                 .collect();
-            let rebuilt = shared.rebuilt.entry(path.into()).or_default();
             let Some(names) = stale.values().next() else {
-                rebuilt.retain(|key| !compiled.contains(key));
+                shared.rebuilt.remove(path);
                 continue;
             };
-            if stale.keys().all(|key| rebuilt.contains(*key)) {
+            let rebuilt = shared.rebuilt.entry(path.into()).or_default();
+            if stale.keys().all(|key| rebuilt.contains(&digests[*key])) {
                 watched.insert(path.to_owned(), current.clone());
                 settled.insert(path, current);
             } else {
                 watched.insert(path.to_owned(), (*names).clone());
-                rebuilt.extend(stale.into_keys().cloned());
+                rebuilt.extend(stale.into_keys().map(|key| digests[key].clone()));
             }
         }
+        shared.trim_rebuilt();
         drop(shared);
         for (key, record) in &records {
             self.replace_names(key, record, &settled);

@@ -718,7 +718,8 @@ view after the edit and counts real process starts and hello calls.
   compares the names in each record with the disk. Each stylesheet with other
   names compiles again one time. After that, the directory gives its current
   names to every record, so a plugin that writes into it starts no rebuild loop.
-  Only the watched side of Serve settles.
+  A build that leaves the directory unchanged ends this. The shared stylesheet
+  store holds and charges this state. Only the watched side of Serve settles.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.

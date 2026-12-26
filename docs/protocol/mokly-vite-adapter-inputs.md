@@ -126,9 +126,9 @@ directory also changed during the last bundle, or the last request for the same
 stylesheet, the names are those at the end. For a lookup directory that several
 stylesheets share, the rule also holds for a build: a change between the first
 transform and the end of the last one starts a rebuild, unless each stylesheet
-that saw other names already had one for such a change. Decision: Serve
-rebuilds once more after such a write and then stops. Rejected: a failed
-compile, because a file that lands at the start then ends Serve.
+that saw other names had one since the last build without such a change.
+Decision: Serve rebuilds once more after such a write and then stops. Rejected:
+a failed compile, because a file that lands at the start then ends Serve.
 
 These files are also lookup inputs, present or absent, because each can win the
 next lookup. A file that appears after the lookup counts as absent for the
