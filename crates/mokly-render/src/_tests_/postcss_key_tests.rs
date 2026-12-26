@@ -4,6 +4,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use mokly_css::types::CssProcessor;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_sidecar::methods::Call;

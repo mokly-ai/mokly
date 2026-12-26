@@ -1,6 +1,6 @@
 //! Run native stylesheet transforms with the render side's selected installation.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -53,6 +53,30 @@ impl ViteStylesheets {
             setup: bundle_inputs::params(config, &[], side),
             transformed: Mutex::default(),
         }
+    }
+
+    /// The files that the finished transforms of a root read or looked for.
+    pub(crate) fn inputs(&self, root: &StylesheetRoot) -> BTreeSet<String> {
+        let owner = owner(root.vite_folder.as_ref());
+        let transformed = self
+            .transformed
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let results = root
+            .stylesheets
+            .iter()
+            .filter_map(|path| transformed.get(&owner)?.get(path));
+        results
+            .flat_map(|result| {
+                let stylesheet = &result.stylesheet;
+                stylesheet
+                    .dependencies
+                    .keys()
+                    .chain(stylesheet.metadata.keys())
+                    .chain(result.storybook_setups.keys())
+            })
+            .cloned()
+            .collect()
     }
 
     /// Retain the selected transforms' environment, missing inputs, lookup directories, and

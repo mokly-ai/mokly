@@ -2,7 +2,9 @@ import path from "node:path";
 
 import type { Message } from "esbuild";
 
-import { detail } from "./errors.js";
+import { SidecarError, detail } from "./errors.js";
+import { failedLookups } from "./failed-lookups.js";
+import { pathState } from "./file-states.js";
 import type { ModulePaths } from "./module-paths.js";
 import { logical } from "./path-scope.js";
 import { authoredColumn, type Edit } from "./story-body-edits.js";
@@ -19,6 +21,30 @@ export interface BundleSources {
   sources?: ModulePaths;
   edits: Map<string, readonly Edit[]>;
   reads: ReadonlyMap<string, Uint8Array>;
+}
+
+/** The failure of a compile, with the files whose change can repair it. */
+export function bundleFailure(
+  error: unknown,
+  root: string,
+  files: BundleSources,
+  states: ReadonlyMap<string, string>,
+): SidecarError {
+  const failure = new SidecarError(
+    "bundle-failed",
+    bundleDetail(error, root, files),
+  );
+  if (files.sources)
+    failure.lookups = failedLookups(
+      files.sources,
+      new Map(
+        [...files.reads.keys()].map((file) => [
+          file,
+          states.get(file) ?? pathState(file),
+        ]),
+      ),
+    );
+  return failure;
 }
 
 /** Present esbuild's structured messages without its count and plugin framing. */

@@ -324,7 +324,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/plugins.ts`](./plugins.ts) applies the resolution
   mode of
   [`src/sidecar/native-resolution.ts`](./native-resolution.ts). Its load
-  callback sends each resolved `.css` file to `stylesheetLoader` in
+  callback takes the esbuild loader of a file from
+  [`src/sidecar/source-loaders.ts`](./source-loaders.ts), and sends each
+  resolved `.css` file to `stylesheetLoader` in
   [`src/sidecar/stylesheet-loader.ts`](./stylesheet-loader.ts), so the file and
   not the written name makes an import a stylesheet import. The loader marks
   the code that it generates with a private `pluginData` value, and
@@ -1635,6 +1637,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the
   [`ignored-module` warning](../../../../docs/protocol/mokly-comparison-packages.md#ignored-modules).
+- [`src/sidecar/failed-lookups.ts`](./failed-lookups.ts) holds
+  `failedLookups`, the files that a failed request puts into the `lookups` of its
+  error, so that Serve can watch them. `digestStates` gives the state of a file
+  whose read left only a digest. The names stay below a byte limit, so that the
+  message of the error always fits its frame.
+  [`src/sidecar/missing-imports.ts`](./missing-imports.ts) holds
+  `MissingImports`, which lists each path that can give a failed import a target.
+  `resolveRecorded` fills it for the imports of an esbuild bundle.
+  [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
+  `postcssLookups`, the files of a failed PostCSS request, and
+  [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds
+  `viteLookups`, the files of a failed Vite bundle.
 - [`src/generated/sidecar`](../generated/sidecar) holds the request and
   result types that `cargo xtask generate-types` writes from the Rust types.
   `BundleReply`, the reply of `bundle`, is the full `BundleResult` or the short

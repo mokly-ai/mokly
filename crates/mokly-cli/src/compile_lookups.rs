@@ -1,4 +1,4 @@
-//! Find the lookups of the stylesheet compile that failed a Serve preparation.
+//! Find the lookups of the bundle or the stylesheet compile that failed a Serve preparation.
 
 use std::error::Error;
 
@@ -7,8 +7,9 @@ use mokly_cli::build::BuildError;
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::error::CssError;
 use mokly_graph::error::GraphError;
+use mokly_render::error::RenderError;
 
-/// The lookups of the first failed stylesheet, or none when another problem failed the build.
+/// The lookups of the first failure that has them, or none when no file can repair the build.
 pub(crate) fn of(error: &BuildError) -> Option<&CompileLookups> {
     find(error)
 }
@@ -17,6 +18,9 @@ pub(crate) fn of(error: &BuildError) -> Option<&CompileLookups> {
 fn find<'e>(error: &'e (dyn Error + 'static)) -> Option<&'e CompileLookups> {
     if let Some(error) = error.downcast_ref::<CssError>() {
         return error.lookups();
+    }
+    if let Some(RenderError::Repairable { lookups, .. }) = error.downcast_ref() {
+        return Some(lookups);
     }
     if let Some(error) = error.downcast_ref::<Box<GraphError>>() {
         return find(error.as_ref());
