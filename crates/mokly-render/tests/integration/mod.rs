@@ -44,6 +44,7 @@ mod process_counts;
 mod read_states_tests;
 mod rebuild_tests;
 mod registry_matrix_tests;
+mod relative_import_tests;
 mod render_key_tests;
 mod render_reuse_tests;
 mod render_tests;

@@ -79,11 +79,7 @@ fn push(roots: &mut Vec<String>, root: String) {
 /// in a dependency root already has its logical name. Above the root come the folders of its real
 /// path. A root outside the repository ends them.
 pub(crate) fn enclosing(file: &str, settings: &Resolution) -> Vec<String> {
-    let root = settings
-        .dependency_roots
-        .iter()
-        .filter(|root| Path::new(file).starts_with(root))
-        .max_by_key(|root| root.len());
+    let root = root(file, settings);
     let below = Path::new(file)
         .ancestors()
         .skip(1)
@@ -95,6 +91,15 @@ pub(crate) fn enclosing(file: &str, settings: &Resolution) -> Vec<String> {
         .flat_map(|folder| Path::new(folder).ancestors().skip(1))
         .map(|folder| logical(&text(folder), settings));
     below.chain(above).collect()
+}
+
+/// The innermost dependency root that holds a logical name.
+fn root<'a>(file: &str, settings: &'a Resolution) -> Option<&'a String> {
+    settings
+        .dependency_roots
+        .iter()
+        .filter(|root| Path::new(file).starts_with(root))
+        .max_by_key(|root| root.len())
 }
 
 fn text(path: &Path) -> String {
@@ -123,6 +128,28 @@ pub(crate) fn authored(path: &str, settings: &Resolution) -> String {
             .rev()
             .map(|(authored, logical)| (logical.as_str(), authored.as_str())),
     )
+}
+
+/// The repository path of a logical name in a dependency root, by the real folder of the root.
+pub(crate) fn real_path(path: &str, settings: &Resolution) -> String {
+    let folder = root(path, settings).and_then(|root| {
+        let folder = settings.dependency_folders.get(root)?;
+        Some((root.as_str(), folder.as_str()))
+    });
+    renamed(path, folder.into_iter())
+}
+
+/// The logical name of a repository path in the real or an authored folder of a dependency root.
+pub(crate) fn logical_name(path: &str, settings: &Resolution) -> String {
+    let real = settings
+        .dependency_folders
+        .iter()
+        .map(|(logical, folder)| (folder.as_str(), logical.as_str()));
+    let authored = settings
+        .dependency_aliases
+        .iter()
+        .map(|(authored, logical)| (authored.as_str(), logical.as_str()));
+    renamed(path, authored.chain(real))
 }
 
 fn renamed<'a>(path: &str, names: impl Iterator<Item = (&'a str, &'a str)>) -> String {
