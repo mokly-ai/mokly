@@ -32,6 +32,49 @@ new file in a parent folder, such as the home folder, keeps the reuse. Whole
 listings of the parent folders were rejected, because each such file would end
 it.
 
+## Single Paths
+
+The evidence records single paths, not the whole folder, in two places of a
+lookup:
+
+- **Beside a stylesheet:** esbuild looks beside the stylesheet for a style
+  import, also for a name that is written like a package, such as
+  `theme/variant`. It does this before it uses `paths`, `baseUrl`, and
+  packages. The style imports are `@import`, `composes`, and `url()`.
+- **Entry files of a folder:** the `package.json` of an imported folder can name
+  an entry file in another folder, such as `./lib/main`. This applies to a
+  folder that a relative, absolute, or aliased import, `paths`, or `baseUrl`
+  names, and to a subpath of a package in a `node_modules` folder.
+
+In both places, the sidecar follows the import in the order of esbuild. For each
+place, this is the file, its extensions, the entry fields, and the index files.
+It records each path that it passes, also an absent one, and it stops at the
+file that esbuild takes. So the reuse ends when an earlier file of the lookup
+appears. The order depends on the kind of the import, so the sidecar follows the
+same name again for each kind.
+
+For an absent path, the evidence records that no file is there. A folder with
+that name can appear, because esbuild does not take it for a file. The files
+that esbuild tries in such a folder have their own records.
+
+A folder with `module` and no `main` has two results without configured main
+fields: the `module` file and the index file. esbuild uses the index file when
+another import loads the same file. So the sidecar follows both.
+
+esbuild uses an absolute import and an absolute `paths` target as written. For
+`/value/` it tries the files of `/value/value` and then opens the folder. For
+`/none/../value` it opens the folder only when `/none` is a folder, but not on
+Windows, which cleans the path first. The evidence records each folder that such
+a path leaves again.
+
+An entry that esbuild skips does not end the lookup. Examples are a link that
+reaches nothing and a folder with the name of the file. The evidence records
+such an entry under the [letter case](#letter-case) rule, so a change of the
+entry ends the reuse.
+
+Decision: any other new file in these folders keeps the reuse. Whole listings
+were rejected, because each such file would end it.
+
 ## Yarn PnP State Files
 
 esbuild skips a `.pnp.data.json`, `.pnp.cjs`, or `.pnp.js` that is a folder or a

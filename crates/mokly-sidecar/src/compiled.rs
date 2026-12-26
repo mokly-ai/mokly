@@ -17,6 +17,9 @@ pub use crate::vite_recipe::{ViteExternalType, ViteFetchResult, ViteModuleFetch,
 pub enum PhysicalInput {
     /// The candidate does not exist.
     Absent,
+    /// No regular file is at the path. It is absent, or it is a directory or a link that reaches
+    /// a directory or nothing.
+    NoFile,
     /// A canonical regular-file path, without a dependency on its content.
     FilePath,
     /// A regular file's SHA-256 content digest.
