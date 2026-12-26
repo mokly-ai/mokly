@@ -87,6 +87,8 @@ that reports another version, writes one build-log line and fails the build at
 `install` as an `exit` failure. X.Y.Z in the line is the version that
 `packageManager` names:
 `Unable to download Bun X.Y.Z, the version that packageManager names.`
+The attempt deadline comes first. When no time remains before the runner starts
+that line, it does not write the line, and the build ends as `timed-out` at `install`.
 Decision: the template holds one pinned Bun, and a build downloads the Bun
 release that `packageManager` names when it differs, as `rustup` does for Rust. Rejected: the template's Bun only,
 because a lockfile newer than that Bun fails until the next template release.
