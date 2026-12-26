@@ -7,7 +7,7 @@ Link this checkout to a host
 Usage: mokly connect [OPTIONS]
 
 Options:
-      --endpoint <ENDPOINT>  Exchange URL of the host; overrides MOKLY_ENDPOINT
+      --endpoint <ENDPOINT>  Exchange URL of the host; overrides MOKLY_ENDPOINT (default https://api.mokly.ai/v1/connect/exchange)
   -v, --version              Show the installed package version
       --code <CODE>          One-use connect code; overrides MOKLY_CONNECT_CODE
       --config <CONFIG>      Configuration JSON path; otherwise search upward

@@ -159,7 +159,7 @@ pub struct Publish {
 /// Options for the hidden Connect command.
 #[derive(Clone, Debug, Args)]
 pub struct Connect {
-    /// Exchange URL of the host; overrides MOKLY_ENDPOINT.
+    /// Exchange URL of the host; overrides MOKLY_ENDPOINT (default https://api.mokly.ai/v1/connect/exchange).
     #[arg(long, value_parser = nonempty)]
     pub endpoint: Option<String>,
     /// One-use connect code; overrides MOKLY_CONNECT_CODE.

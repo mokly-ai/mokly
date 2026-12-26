@@ -180,8 +180,8 @@ fn short_secrets_never_change_codes_or_fixed_error_copy() {
         assert!(output.starts_with("[mokly/cli-invalid] unknown option: "));
         for (failure, line) in [
             (
-                Failure::ConnectEndpointRequired,
-                "[mokly/cli-invalid] connect requires --endpoint or MOKLY_ENDPOINT\n",
+                Failure::ConnectEndpointEmpty,
+                "[mokly/cli-invalid] MOKLY_ENDPOINT is empty; unset it to use Mokly Cloud or set an exchange URL\n",
             ),
             (
                 Failure::EndpointRequired,

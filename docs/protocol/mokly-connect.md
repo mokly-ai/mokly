@@ -6,14 +6,19 @@ Status: The command of members does not follow the start rules of [Secrets](#sec
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
 checkout, runs the agent runner inside the `mokly` binary, and keeps one
 outbound link open until it stops. The host can then show the live screens of
-the checkout and run agent sessions in it. The command names no host.
+the checkout and run agent sessions in it. With no endpoint, the host is
+Mokly Cloud.
 
-Decision: `connect` is an MIT CLI command that takes an endpoint and a code.
-A command of one hosted service was rejected: Mokly never depends on one.
+Decision: `connect` is an MIT CLI command that takes an endpoint and a code,
+and its endpoint defaults to Mokly Cloud, as the endpoint of publish does.
+Any other host works with `--endpoint`, so Mokly does not depend on Mokly
+Cloud. A required endpoint was rejected, because each member of Mokly Cloud
+then types the URL of its exchange.
 
 ## Usage
 
 ```bash
+MOKLY_CONNECT_CODE=CODE mokly connect
 MOKLY_ENDPOINT=https://host.example/v1/connect/exchange MOKLY_CONNECT_CODE=CODE mokly connect
 mokly connect --endpoint https://host.example/v1/connect/exchange --code CODE --name build-box
 ```
@@ -25,9 +30,10 @@ mokly connect --endpoint https://host.example/v1/connect/exchange --code CODE --
 | `--config`   | None                 | The configuration, found by the normal discovery         |
 | `--name`     | None                 | The machine label, or else the host name of the computer |
 
-An option overrides its environment variable. The endpoint and the code are
-required. A missing or empty value fails with `cli-invalid` before the command
-starts serve. Value options follow the [value rules of publish](./mokly-upload.md#cli). `--config` follows
+An option overrides its environment variable. With no endpoint, the command
+uses `https://api.mokly.ai/v1/connect/exchange`, the exchange of Mokly Cloud.
+The code is required. A missing code, an empty code or an empty endpoint fails
+with `cli-invalid` before the command starts serve. Value options follow the [value rules of publish](./mokly-upload.md#cli). `--config` follows
 [configuration discovery](./mokly-configuration.md#configuration-discovery).
 The machine label loses its control characters and is cut to 100 UTF-8 bytes.
 

@@ -234,8 +234,8 @@ fn helper_error(error: &dyn Display, redactor: &Redactor) -> SafeText {
 
 /// Read the endpoint and prepare the environment that Connect's children inherit.
 #[cfg(unix)]
-pub(super) fn prepare_connect_environment() -> Option<String> {
-    let endpoint = env::var("MOKLY_ENDPOINT").ok();
+pub(super) fn prepare_connect_environment() -> Option<OsString> {
+    let endpoint = env::var_os("MOKLY_ENDPOINT");
     // SAFETY: Only the binary's main thread is running here. Connect starts
     // all child processes and builds the Tokio runtime after this call.
     unsafe {
