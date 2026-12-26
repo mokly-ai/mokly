@@ -1,11 +1,10 @@
 import path from "node:path";
 
-import type { Metafile } from "esbuild";
-
 import type { PlannedImport } from "../generated/sidecar/PlannedImport.js";
 
 import { MetadataProof, metadataRuntime } from "./metadata-proof.js";
 import { ModuleFallback } from "./module-fallback.js";
+import type { FileMetafile } from "./module-files.js";
 import type { ModulePaths } from "./module-paths.js";
 import { classifyNativeTarget } from "./native-plan.js";
 import { importCallbackKey } from "./native-resolution.js";
@@ -73,7 +72,7 @@ export class PlannedRelative {
   }
 
   /** Prove skipped edges before recording their full-path observations. */
-  async verify(metafile: Metafile, paths: ModulePaths): Promise<boolean> {
+  async verify(metafile: FileMetafile, paths: ModulePaths): Promise<boolean> {
     const observed: string[] = [];
     const targets = new Map<string, ReturnType<typeof classifyNativeTarget>>();
     const directories = new Set<string>();
@@ -92,13 +91,14 @@ export class PlannedRelative {
         if (edge.external || !path.isAbsolute(edge.path)) continue;
         if (edge.original === undefined) return false;
         if (!relative(edge.original)) continue;
-        const key = importCallbackKey(importer, edge.original, edge.kind);
+        const written = edge.written ?? edge.original;
+        const key = importCallbackKey(importer, written, edge.kind);
         if (this.handled.has(key)) continue;
         if (edge.kind === "require-resolve") return false;
-        const planned = this.plan.get(importer, edge.original, edge.kind);
+        const planned = this.plan.get(importer, written, edge.kind);
         if (planned && this.plan.plan.paths[planned[3]] !== edge.path)
           return false;
-        if (!planned || !this.skipped.has(edge.original)) {
+        if (!planned || !this.skipped.has(written)) {
           let target = targets.get(edge.path);
           if (!target) {
             target = classifyNativeTarget(paths, this.scope, edge.path);

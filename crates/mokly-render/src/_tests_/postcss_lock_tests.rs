@@ -98,7 +98,11 @@ fn overlap(first: &'static str, second: &'static str) -> (usize, bool, Vec<Strin
     let beside = if first == second {
         let request = processor.process_request("postcss.mjs", second, ".a {}");
         let key = result_key(&request).unwrap();
-        let result = processor.request(&key, request).unwrap().result.text;
+        let result = processor
+            .request(&key, request, &Default::default())
+            .unwrap()
+            .result
+            .text;
         gate.release.send(()).unwrap();
         result
     } else {
@@ -239,7 +243,7 @@ fn the_check_under_the_request_lock_reuses_a_result_stored_after_the_lock_was_ta
         let requested = thread::spawn(move || {
             let request = background.process_request("postcss.mjs", "a.css", ".a {}");
             background
-                .request("context:a.css:key", request)
+                .request("context:a.css:key", request, &Default::default())
                 .unwrap()
                 .result
                 .text

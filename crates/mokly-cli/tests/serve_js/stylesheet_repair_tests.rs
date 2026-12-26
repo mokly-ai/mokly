@@ -4,10 +4,10 @@ use std::fs;
 
 use super::support::{Serve, get, source, write};
 
-const FAILURE: &str = "The last good catalogue is still being served.";
+pub(super) const FAILURE: &str = "The last good catalogue is still being served.";
 
 /// The revision that Serve publishes now.
-async fn revision(serve: &Serve) -> u64 {
+pub(super) async fn revision(serve: &Serve) -> u64 {
     serve.index().await["revision"].as_u64().unwrap()
 }
 

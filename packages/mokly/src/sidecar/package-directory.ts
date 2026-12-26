@@ -4,8 +4,9 @@ import path from "node:path";
 import type { PluginBuild, ResolveOptions, ResolveResult } from "esbuild";
 
 import type { ModulePaths } from "./module-paths.js";
+import { PackageScope } from "./package-scope.js";
 import { inside, logical } from "./path-scope.js";
-import { bareSpecifier, packageName } from "./specifier.js";
+import { bareSpecifier, packageName, suffixStart } from "./specifier.js";
 
 const caches = new WeakMap<ModulePaths, Map<string, Promise<string>>>();
 
@@ -73,8 +74,39 @@ export function importerDirectory(
   );
 }
 
-/** Resolve from a package scope so a working-tree tsconfig cannot remap a base import. */
-export function packageDirectory(
+/**
+ * Resolve an import at its importer. A base import that finds no file of its own
+ * side resolves from a package scope, so a working-tree tsconfig cannot remap it.
+ * A name whose suffix esbuild drops has a scope of its own.
+ */
+export async function resolveFromImporter(
+  paths: ModulePaths,
+  build: PluginBuild,
+  name: string,
+  options: ResolveOptions,
+): Promise<{ resolved: ResolveResult; directory: string }> {
+  const directory = options.resolveDir ?? "";
+  const selected = importerDirectory(paths, name, directory);
+  const resolved = await build.resolve(name, options);
+  const local =
+    selected === directory ||
+    resolved.external ||
+    (!resolved.errors.length &&
+      path.isAbsolute(resolved.path) &&
+      inside(paths.sourceRoot, await fs.realpath(resolved.path)));
+  if (local) return { resolved, directory };
+  const scoped = async (scope: string) => {
+    const directory = await packageDirectory(paths, selected, scope);
+    const lookup = { ...options, resolveDir: directory };
+    return { resolved: await build.resolve(name, lookup), directory };
+  };
+  const whole = await scoped(name);
+  const bare = name.slice(0, suffixStart(name));
+  const found = !whole.resolved.errors.length && !whole.resolved.suffix;
+  return found || bare === name ? whole : scoped(bare);
+}
+
+function packageDirectory(
   paths: ModulePaths,
   directory: string,
   specifier: string,
@@ -134,4 +166,22 @@ async function stat(file: string) {
       return undefined;
     throw error;
   }
+}
+
+/** The module of a source file that replaces the build of its package. */
+export async function sourceModule(source: {
+  file: string;
+  targets: readonly string[];
+}) {
+  const scope = new PackageScope();
+  const effects = await Promise.all(
+    source.targets.map((target) => scope.sideEffects(target).catch(() => true)),
+  );
+  return {
+    errors: [],
+    path: source.file,
+    namespace: "file",
+    sideEffects: effects.some(Boolean),
+    workspaceSource: true as const,
+  };
 }

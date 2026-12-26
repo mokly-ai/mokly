@@ -132,6 +132,28 @@ async fn a_new_folder_of_a_failed_import_rebuilds_until_a_candidate_is_adopted()
     assert_eq!(attached, [true, true, true, false]);
 }
 
+#[tokio::test]
+async fn only_the_lookups_of_a_failure_rebuild_in_a_folder_that_they_add() {
+    for (file, rebuilds) in [
+        ("cache/gone.css", true),
+        ("cache/written.txt", false),
+        ("specs/helper.ts", true),
+    ] {
+        let event = Event {
+            path: Path::new("/repo").join(file),
+            kind: Kind::File,
+        };
+        let watched = watched(vec![event]);
+        watched
+            .watch
+            .failed(Some(&lookups("cache/gone.css", false)));
+        let mut batch = Batch::default();
+        let reporter = Arc::new(Unimock::new(()));
+        watched.watch.drain(&mut batch, reporter).await;
+        assert_eq!(batch.action.is_some(), rebuilds, "{file}");
+    }
+}
+
 #[test]
 fn a_later_failed_import_replaces_the_lookups_and_another_failure_keeps_them() {
     let watched = watched(Vec::new());

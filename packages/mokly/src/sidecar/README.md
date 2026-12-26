@@ -324,7 +324,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/plugins.ts`](./plugins.ts) applies the resolution
   mode of
   [`src/sidecar/native-resolution.ts`](./native-resolution.ts). Its load
-  callback sends each resolved `.css` file to `stylesheetLoader` in
+  callback takes the esbuild loader of a file from
+  [`src/sidecar/source-loaders.ts`](./source-loaders.ts), and sends each
+  resolved `.css` file to `stylesheetLoader` in
   [`src/sidecar/stylesheet-loader.ts`](./stylesheet-loader.ts), so the file and
   not the written name makes an import a stylesheet import. The loader marks
   the code that it generates with a private `pluginData` value, and
@@ -504,7 +506,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   request for both goes to `ServeEditPaths` first. From the first folder
   request that can depend on a configuration scope, such as a `#` request,
   the folder pass waits until `ServeEditPaths.finish` succeeds. A failure of
-  either recorder withholds the marker. `moduleGraph` in
+  either recorder withholds the marker, and so does an import with a dropped
+  suffix. `moduleGraph` in
   [`src/sidecar/bundle-graph.ts`](./bundle-graph.ts) also uses `MetafileEdges`,
   which follows a style wrapper to its first import, the wrapped module. Mokly's own
   authoring, JSX, and entry modules need no lookup. For each authored bare
@@ -620,7 +623,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `CapturedSelection`, which follows the
   [selected module rules](../../../../docs/protocol/mokly-sidecar-path-evidence.md#selected-module).
   Its `candidates` gives the paths of one lookup in the order of esbuild
-  0.28.2, or `undefined` where the capture gives no order.
+  0.28.2, or `undefined` where the capture gives no order. Its `possible` tells
+  whether the whole name of an import with a dropped suffix can find a file.
   [`src/sidecar/import-places.ts`](./import-places.ts) holds `ImportPlaces`,
   which gives the places of one import in that order to the capture and to this
   check. It gets the `paths` targets that esbuild uses from `usedPaths` in
@@ -675,6 +679,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   lookup that it cannot follow counts as a fallback. The native plan uses it.
   The planned relative check also gives the files that it read to
   `MetadataProof`.
+- [`src/sidecar/module-files.ts`](./module-files.ts) names each module of an
+  esbuild compile by its file. esbuild adds the suffix of an import, such as
+  `?a`, and the import attributes to the module name. The `moduleFiles` plugin
+  takes the file of each edge from its specifier, and rewrites the metafile. It
+  merges the modules of one file into one input. A message location and a JSX
+  call site have no specifier, so `moduleFile` takes the longest name of a
+  loaded file. An edge keeps the authored specifier in `written`, because the
+  callbacks of esbuild receive that text. The plugin also records the lookup
+  without the suffix in the reuse evidence, and leads `react?a` to the React
+  peer.
+  `callSiteFiles` gives the evaluator the file of a JSX call site.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
   `resolveSync` add the `moduleResolution.sourcePackages` hint when lookup
@@ -1200,7 +1215,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ViteJsxSources`. In the module runner, the fetch of `vite-fetch.ts` calls
   `resolveViteLibrary` and then `resolveViteJsxSource`, which gives the JSX
   shim of such an import. The `transform` hook of `moklyVitePlugin` runs
-  `transformViteSource`, and its `load` hook serves the JSX shims.
+  `transformSource` and `followJsx`, and its `load` hook serves the JSX shims.
   [`vite-resolve-dispatch.ts`](./vite-resolve-dispatch.ts) runs that lookup
   with the active hook's `this.resolve` and its request options, or with
   Vite's own skip history when no hook is active. It also serves the virtual modules and
@@ -1519,7 +1534,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   modules, with or without story uses, or of installed packages. Its
   development entry resolves the invocation location of an element from the
   configuration directory. For a repository module, it then maps the compiled
-  column to the authored column with `moklyStory.source`. Without story uses
+  position to the authored one with `moklyStory.jsxSites`. Without story uses
   and without a wrapped runtime, only a `defineComponent` wrapper reads the
   location, so the shim resolves it for those elements alone. The shim moves a
   `key` that a spread supplies into the key argument, and it gives the location
@@ -1637,6 +1652,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the
   [`ignored-module` warning](../../../../docs/protocol/mokly-comparison-packages.md#ignored-modules).
+- [`src/sidecar/failed-lookups.ts`](./failed-lookups.ts) holds
+  `failedLookups`, the files that a failed request puts into the `lookups` of its
+  error, so that Serve can watch them. `digestStates` gives the state of a file
+  whose read left only a digest. The names stay below a byte limit, so that the
+  message of the error always fits its frame.
+  [`src/sidecar/missing-imports.ts`](./missing-imports.ts) holds
+  `MissingImports`, which lists each path that can give a failed import a target.
+  `resolveRecorded` fills it for the imports of an esbuild bundle.
+  [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
+  `postcssLookups`, the files of a failed PostCSS request, and
+  [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds
+  `viteLookups`, the files of a failed Vite bundle.
 - [`src/generated/sidecar`](../generated/sidecar) holds the request and
   result types that `cargo xtask generate-types` writes from the Rust types.
   `BundleReply`, the reply of `bundle`, is the full `BundleResult` or the short
@@ -1657,8 +1684,8 @@ and its location in development JSX.
 - [`src/sidecar/source-transform.ts`](./source-transform.ts) selects the
   transform of a repository module: `transformStoryBodies` with stories files,
   and `transformSpreadKeys` without them. `transformEsbuildSource` runs in the
-  load callback of `consumerPlugins`, and `transformViteSource` in the
-  `transform` hook of `moklyVitePlugin`.
+  load callback of `consumerPlugins`. The `transform` hook of `moklyVitePlugin`
+  runs `transformSource` for each module with a `viteModuleForm`.
 - [`src/sidecar/module-edits.ts`](./module-edits.ts) holds what both
   transforms share: `parseModule`, which parses a module with `@babel/parser`,
   and `registeredEdits`, which adds the statement that gives the runtime the
@@ -1783,7 +1810,42 @@ and its location in development JSX.
   non-React classes and non-React functions with prototype members unchanged. A
   function proxy uses the original function for direct static accessor reads
   and `instanceof` checks. Inherited accessor reads keep the subclass as the
-  receiver. `sites` and `source` give an invocation source its authored column.
+  receiver. `jsxSites` gives an invocation source its authored position.
+- [`src/sidecar/jsx-sites.ts`](./jsx-sites.ts) holds `JsxSites`, the authored
+  positions of the JSX tags that moved before their compiler read them. A
+  module registers its tags with `add` before its first statement, and `source`
+  gives the authored form of a call site. A call site of a registered module
+  that has no authored position gives none.
+- [`src/sidecar/vite-moved-jsx.ts`](./vite-moved-jsx.ts) finds the authored
+  positions again when a Vite plugin moves the JSX after the source transform.
+  `reportJsxMoves` wraps the `transform` hook of each plugin of an environment,
+  and `followJsx` starts a module at the source transform. Each later change
+  keeps its code and its own source map. Vite's combined map cannot serve here,
+  because Vite skips a plugin that returns no map, and the later entries then
+  lead to wrong lines. When a plugin compiles JSX that moved, the wrapper
+  registers the new positions in front of the first statement, where they win
+  over those of the source transform. A wrapped hook stays on its own object,
+  and a hook that returns its result at once still does. A read-only hook stays
+  as it is, and its change then counts as one without a map.
+- [`src/sidecar/compiled-jsx.ts`](./compiled-jsx.ts) holds `compiledTags`,
+  which finds the JSX tag of each development call that a plugin compiled. The
+  compiler of Vite, `vite:oxc`, names positions in its input. Another plugin can
+  move the JSX and compile it in one hook, as `@vitejs/plugin-react` does with
+  its `compiler` option, so there only the source map leads a call to its tag.
+  `siteRegistration` gives the statement for the new positions.
+- [`src/sidecar/moved-positions.ts`](./moved-positions.ts) holds `originalTags`,
+  which leads the JSX tags of a module through one change of its code. A tag
+  takes the position of its own map entry. Without an own entry, it must be part
+  of unchanged text behind an entry, or be the first tag of a printed statement,
+  and no other tag can have the same place. When a map finds no more than half
+  of the tags, it belongs to other code. Without a usable map, the tags on the
+  lines before the first change and after the last one keep their place, but
+  only when the changed lines hold no tag.
+- [`src/sidecar/change-maps.ts`](./change-maps.ts) reads the source map of one
+  change with `entryReader`, which skips each source that is not the input of
+  the change. `insertedMap` moves the entries of a map behind inserted text.
+  [`src/sidecar/text-lines.ts`](./text-lines.ts) holds `TextLines`, which
+  changes offsets into lines and columns.
 - [`src/sidecar/story-class-renders.ts`](./story-class-renders.ts) holds
   `StoryClassRenders`, which wraps the render function that a React class
   instance exposes: a method, a field, or a `render` of a base class. It reads

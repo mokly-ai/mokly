@@ -88,6 +88,7 @@ export class ViteContext {
       runtimeKey: string;
       changed: ViteChanges;
       events: ReadonlyMap<string, ViteWatchEvent>;
+      started: ViteInputs[];
     },
   ) {
     const { entry, changed, events } = options;
@@ -121,6 +122,7 @@ export class ViteContext {
       resolutions: new Map(),
     };
     this.input = input;
+    options.started.push(input);
     const setupFields = {
       vite: true,
       viteInputs: true,

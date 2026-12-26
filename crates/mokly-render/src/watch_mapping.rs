@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use mokly_catalogue::config::relative;
 use mokly_css::watch_inputs::WatchInputs;
+use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_source_interface::error::Result;
 use mokly_source_interface::read_states::{FileState, ReadStates};
 use mokly_source_interface::tree::SourceTree;
@@ -21,6 +22,8 @@ pub(crate) struct Reads<'a> {
     pub(crate) states: &'a ReadStates,
     /// The state of each file that the sidecar read, by its logical name.
     pub(crate) consumed: Option<&'a BTreeMap<String, String>>,
+    /// The files that a failed sidecar request read or did not find.
+    pub(crate) failed: Option<&'a FailedLookups>,
     /// The links that moved after the module resolution followed them, and their earlier
     /// targets. Each input below one of these paths counts as replaced.
     pub(crate) moved: Vec<&'a Path>,
@@ -31,7 +34,13 @@ impl Reads<'_> {
     /// an `installed` name are aliases of one file, so each of them must hold the file that the
     /// sidecar read, also when a moved link left the old file at another place.
     fn record(&self, name: &str, places: &BTreeSet<PathBuf>, installed: bool) {
-        if let Some(state) = self.consumed.and_then(|consumed| consumed.get(name)) {
+        let consumed = self.consumed.and_then(|consumed| consumed.get(name));
+        let failed = self.failed.and_then(|failed| failed.get(name));
+        if let Some(None) = failed {
+            for place in places {
+                self.states.absent(place);
+            }
+        } else if let Some(state) = consumed.or(failed.and_then(Option::as_ref)) {
             let state = FileState::from(state.clone());
             if installed {
                 for place in places {
@@ -173,3 +182,7 @@ fn insert(
     }
     Some(name)
 }
+
+#[cfg(test)]
+#[path = "_tests_/watch_mapping_tests.rs"]
+mod watch_mapping_tests;

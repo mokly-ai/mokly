@@ -37,7 +37,7 @@ fn a_failed_bundle_drops_request_pins_before_return() {
     assert_eq!(result.returned, (0, 0));
     assert_eq!(result.released, (0, 0));
     assert!(
-        matches!(result.result, Err(Error::Remote { code: RemoteCode::Request(RequestCode::BundleFailed), message }) if message == "source failed")
+        matches!(result.result, Err(Error::Remote { code: RemoteCode::Request(RequestCode::BundleFailed), message, .. }) if message == "source failed")
     );
 }
 
