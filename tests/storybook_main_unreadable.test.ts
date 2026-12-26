@@ -69,12 +69,12 @@ for (const [order, name, candidates, initialId] of [
 }
 
 test(
-  "Serve starts when a main folder names an entry in a folder that it cannot list",
+  "Serve starts when a main folder names a folder that Mokly cannot list",
   { skip },
   async (context) => {
     const root = await consumer(context, {
       "mokly.config.json": configuration,
-      ".storybook/main.js/package.json": '{"main":"lib/entry"}',
+      ".storybook/main.js/package.json": '{"main":"lib"}',
       ".storybook/main.js/index.js": main.replace(
         "export default",
         "module.exports =",

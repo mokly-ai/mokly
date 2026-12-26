@@ -28,10 +28,10 @@ export async function readMainCandidate(file: string): Promise<MainCandidate> {
 /** The file that Storybook evaluates for a selected `main.*`. */
 interface EvaluatedMain {
   file: string;
-  /** The evaluated file, with the `package.json` that can name it. */
+  /** The files that the load reads, by the name that selects them. */
   inputs: string[];
-  /** The paths that `require` tries for the entry file of a folder. */
-  lookups: string[];
+  /** The paths that `require` skips before the entry file of a folder. */
+  skipped: string[];
 }
 
 /**
@@ -40,36 +40,36 @@ interface EvaluatedMain {
  */
 export async function evaluatedMain(main: string): Promise<EvaluatedMain> {
   if (!(await fs.stat(main)).isDirectory())
-    return { file: main, inputs: [main], lookups: [] };
+    return { file: main, inputs: [main], skipped: [] };
   await fs.access(main, fs.constants.R_OK | fs.constants.X_OK);
   const manifest = path.join(main, "package.json");
   const require = createRequire(main);
-  const lookups: string[] = [];
-  const failed: string[] = [];
-  for (const candidate of entryCandidates(
-    main,
-    await manifestMain(manifest),
-    Object.keys(require.extensions),
-  )) {
+  const inputs = [manifest];
+  const skipped: string[] = [];
+  const extensions = Object.keys(require.extensions);
+  for await (const candidate of entryCandidates(main, manifest, extensions)) {
     const found = await lookUp(candidate);
-    if (await watchable(path.dirname(candidate)))
-      (found === "failed" ? failed : lookups).push(candidate);
+    if (found !== "unreadable" && (await watchable(path.dirname(candidate))))
+      (found === "file" ? inputs : skipped).push(candidate);
     if (found === "file") break;
   }
   try {
     const file = require.resolve(main);
-    return { file, inputs: [manifest, file], lookups };
+    return { file, inputs: [...inputs, file], skipped };
   } catch {
-    return { file: main, inputs: [manifest, main, ...failed], lookups };
+    const index = path.join(main, "index.js");
+    return { file: main, inputs: [...inputs, main, index], skipped };
   }
 }
 
-/** What `require` finds at a path. It skips each path that is no file. */
-async function lookUp(file: string): Promise<"file" | "skipped" | "failed"> {
+/** What `require` finds at a path. It selects only a file. */
+async function lookUp(
+  file: string,
+): Promise<"file" | "skipped" | "unreadable"> {
   try {
     return (await fs.stat(file)).isDirectory() ? "skipped" : "file";
   } catch (error) {
-    return missingFile(error) ? "skipped" : "failed";
+    return missingFile(error) ? "skipped" : "unreadable";
   }
 }
 
@@ -87,23 +87,22 @@ async function watchable(folder: string): Promise<boolean> {
 }
 
 /** The paths that `require` tries for the entry file of a folder, in its order. */
-function entryCandidates(
+async function* entryCandidates(
   folder: string,
-  main: string | undefined,
+  manifest: string,
   extensions: string[],
-): string[] {
+): AsyncGenerator<string> {
   const extended = (file: string) =>
     extensions.map((extension) => file + extension);
-  const index = extended(path.join(folder, "index"));
-  if (!main) return [...extended(folder), ...index];
-  const named = path.resolve(folder, main);
-  return [
-    ...extended(folder),
-    named,
-    ...extended(named),
-    ...extended(path.join(named, "index")),
-    ...index,
-  ];
+  yield* extended(folder);
+  const main = await manifestMain(manifest);
+  if (main) {
+    const named = path.resolve(folder, main);
+    yield named;
+    yield* extended(named);
+    yield* extended(path.join(named, "index"));
+  }
+  yield* extended(path.join(folder, "index"));
 }
 
 async function manifestMain(manifest: string): Promise<string | undefined> {

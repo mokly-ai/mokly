@@ -17,6 +17,9 @@ use crate::error::{Error, Result};
 pub(crate) struct Evidence {
     inputs: Mutex<BTreeMap<PathBuf, BTreeSet<ReadBaseline>>>,
     pinned_failure: Mutex<Option<PathBuf>>,
+    /// Links to a target outside the repository. No error can name the target, so
+    /// only this evidence reads it.
+    outside: Mutex<BTreeSet<PathBuf>>,
 }
 
 impl Evidence {
@@ -52,20 +55,23 @@ impl Evidence {
                 Err(_) => path.clone(),
                 _ => return Err(Error::InputsChanged { path }),
             };
-            if captured.digest(&target).is_ok() {
+            if !target.starts_with(&config.repo_root) {
+                self.record_outside(path);
+            } else if captured.digest(&target).is_ok() {
                 return Err(Error::InputsChanged { path });
             }
         }
         for (name, versions) in inputs.versions.inputs {
             let path = config.repo_root.join(&name);
-            if !captured
-                .project(&path)
-                .is_ok_and(|node| node.is_some_and(|node| accepted(&name, &node)))
-            {
+            let node = captured.project(&path).ok().flatten();
+            let Some(node) = node.filter(|node| accepted(&name, node)) else {
                 return Err(Error::InputsChanged { path });
-            }
+            };
             for version in versions {
                 self.record(&path, &version);
+            }
+            if !node.identity.starts_with(&config.repo_root) {
+                self.record_outside(path);
             }
         }
         self.verify(captured, live)?;
@@ -99,6 +105,13 @@ impl Evidence {
             .insert(baseline.clone());
     }
 
+    fn record_outside(&self, path: PathBuf) {
+        self.outside
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .insert(path);
+    }
+
     pub(crate) fn verify(&self, captured: &dyn SourceTree, live: &dyn SourceTree) -> Result<()> {
         if let Some(path) = self
             .pinned_failure
@@ -108,12 +121,22 @@ impl Evidence {
         {
             return Err(Error::InputsChanged { path: path.clone() });
         }
-        for (path, versions) in self
+        let inputs = self
             .inputs
             .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .iter()
-        {
+            .unwrap_or_else(|error| error.into_inner());
+        let outside = self
+            .outside
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        for path in outside.iter().filter(|path| !inputs.contains_key(*path)) {
+            let node = captured.project(path).ok().flatten();
+            let current = live.project(path).ok().flatten();
+            if node != current || node.is_some_and(|node| live.digest(&node.identity).is_ok()) {
+                return Err(Error::InputsChanged { path: path.clone() });
+            }
+        }
+        for (path, versions) in inputs.iter() {
             let node = captured.project(path).ok().flatten();
             let current = live.project(path).ok().flatten();
             let Some(node) = node.filter(|node| Some(node) == current.as_ref()) else {
@@ -126,8 +149,12 @@ impl Evidence {
             {
                 return Err(Error::InputsChanged { path: path.clone() });
             }
-            let captured = captured.digest(&node.identity).ok();
             let current = live.digest(&node.identity).ok();
+            let captured = if outside.contains(path) {
+                current.clone()
+            } else {
+                captured.digest(&node.identity).ok()
+            };
             if versions.iter().any(|version| {
                 version.whole_digest().is_some_and(|expected| {
                     captured.as_deref() != Some(expected) || current.as_deref() != Some(expected)

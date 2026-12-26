@@ -125,6 +125,7 @@ load reads are inputs of a read before discovery and of a framework lookup
 that loads `main.*` itself. For a `main.*` folder, the `package.json` of the
 folder is an input too. So is each path that Node tries for the entry file, up
 to the file that it selects. These paths are inputs also when they are absent.
+A path that Node skips because it cannot be opened is no input.
 When such a load reads a file through a link with Node's `fs` module, the link
 and its target inside the repository are both inputs. A file that such a load
 opens for reading with `fs.open`, `fs.openSync`, or `fs.promises.open` is an

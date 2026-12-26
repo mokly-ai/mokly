@@ -19,6 +19,9 @@ const readsPrefix = `import fs from "node:fs";
   const titlePrefix = fs.readFileSync(new URL("./prefix.txt", import.meta.url), "utf8");
   export default { stories: [{ directory: "../specs", titlePrefix }] };`;
 const options = ["--strict", "--no-changes"];
+const unreadableSkip =
+  (process.platform === "win32" || process.getuid?.() === 0) &&
+  "the file mode does not stop a read";
 const fallback = "controls-button--primary";
 const linked = "library-controls-button--primary";
 
@@ -137,32 +140,63 @@ test("A build whose roots come from main refuses a manifest linked from outside"
   );
 });
 
-test("A build stops when a render edits a file that only gives story links", async (context) => {
-  const { root } = await linkedConsumer(
-    context,
-    {
-      "main.mjs": readsPrefix,
-      "prefix.txt": "Library",
-    },
+const render = (action: string) => `(fs.${action}, null)`;
+const rewrite = render('writeFileSync(process.env.EDITED!, "Edited")');
+for (const [name, files, links, edited, action, input] of [
+  [
+    "edits a data file",
+    { "main.mjs": readsPrefix, "prefix.txt": "Library" },
     {},
-    {
-      render: `(fs.writeFileSync(process.env.PREFIX_FILE!, "Edited"), null)`,
+    ".storybook/prefix.txt",
+    rewrite,
+    "prefix.txt",
+  ],
+  [
+    "edits a data file linked from outside",
+    { "main.mjs": readsPrefix },
+    { "prefix.txt": "prefix.txt" },
+    "prefix.txt",
+    rewrite,
+    "prefix.txt",
+  ],
+  [
+    "opens an unreadable entry linked from outside",
+    {},
+    { "main.js/index.js": "unreadable.js" },
+    "unreadable.js",
+    render("chmodSync(process.env.EDITED!, 0o600)"),
+    "index.js",
+  ],
+] as const)
+  test(
+    `A build stops when a render ${name} that only gives story links`,
+    { skip: action !== rewrite && unreadableSkip },
+    async (context) => {
+      const { root, outside } = await linkedConsumer(context, files, links, {
+        render: action,
+      });
+      const result = await command(
+        root,
+        "build",
+        ["--out=.context/site", ...options],
+        "plain",
+        {
+          EDITED: path.join(Object.keys(links).length ? outside : root, edited),
+        },
+        context.signal,
+      ).result;
+      assert.equal(result.code, 1);
+      const message =
+        "[mokly/export-invalid] Inputs changed during the build: ";
+      assert.ok(result.stderr.includes(message), result.stderr);
+      assert.ok(
+        result.stderr.includes(`${input}. Build again.`),
+        result.stderr,
+      );
+      const output = result.stdout + result.stderr;
+      assert.equal(output.includes(path.basename(outside)), false, output);
     },
   );
-  const result = await command(
-    root,
-    "build",
-    ["--out=.context/site", ...options],
-    "plain",
-    { PREFIX_FILE: path.join(root, ".storybook/prefix.txt") },
-    context.signal,
-  ).result;
-  assert.equal(result.code, 1);
-  assert.match(
-    result.stderr,
-    /\[mokly\/export-invalid\] Inputs changed during the build: .*prefix\.txt/,
-  );
-});
 
 test("Story links follow a data file linked from outside in each build and rebuild", async (context) => {
   const { root, outside } = await linkedConsumer(

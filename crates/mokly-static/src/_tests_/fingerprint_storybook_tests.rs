@@ -178,6 +178,7 @@ fn only_a_link_only_read_accepts_a_target_outside_the_repository() {
     let link_only = CapturedTree::new(live.clone());
     link_only.begin(&expanded("specs"), &[]).unwrap();
     link_only.verify().unwrap();
+    assert!(link_only.captured_digest(outside).is_err());
     edited.store(true, Ordering::Relaxed);
     assert!(matches!(
         link_only.verify(),

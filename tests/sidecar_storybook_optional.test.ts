@@ -29,13 +29,15 @@ test("Optional Storybook reads give empty entries for unusable configuration", a
   await fs.mkdir(path.join(root, "unreadable"));
   await fs.symlink("main.js", path.join(root, unreadable), "file");
   await fs.mkdir(path.join(root, "outside"));
+  const outside = await nativeRoot(context);
+  await write(outside, "main.ts", 'export default { stories: ["../specs"] };');
   await fs.symlink(
-    path.join(absentPackage, ".storybook/main.ts"),
+    path.join(outside, "main.ts"),
     path.join(root, "outside/main.ts"),
     "file",
   );
   await write(
-    absentPackage,
+    outside,
     "entry/index.js",
     'module.exports = { stories: ["../specs"] };',
   );
@@ -45,7 +47,7 @@ test("Optional Storybook reads give empty entries for unusable configuration", a
     JSON.stringify({
       main: path.relative(
         path.join(await fs.realpath(root), "outside-entry/main.js"),
-        path.join(await fs.realpath(absentPackage), "entry/index.js"),
+        path.join(await fs.realpath(outside), "entry/index.js"),
       ),
     }),
   );
@@ -121,6 +123,11 @@ test("Optional Storybook reads give empty entries for unusable configuration", a
     assert.deepEqual(optional.entries, [], main);
     assert.deepEqual(optional.unreadableInputs, unreadableInputs, main);
     assert.equal(
+      JSON.stringify([required, optional]).includes(path.basename(outside)),
+      false,
+      `${main} reply names a file outside the source root`,
+    );
+    assert.equal(
       Object.hasOwn(optional, "loaderError"),
       false,
       `${main} optional reply carries a loader error`,
@@ -180,6 +187,7 @@ test("Storybook reads load the entry file of a selected main folder", async (con
       inputs,
       folder,
     );
+    assert.equal(reply.unreadableInputs, undefined, folder);
     assert.deepEqual(
       reply.absentInputs.filter((file) => /main\.js[./]/.test(file)).sort(),
       [".js", ".json", ".node", ...absent].map(
