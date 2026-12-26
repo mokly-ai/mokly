@@ -17,6 +17,7 @@ import {
   renderHostedViewer,
   tab,
 } from "./host_tab_fixture.js";
+import { richDetails } from "./reader_unknown_fixtures.js";
 
 const TOUR = { defaultSelection: { screenPath: "tour" } } as const;
 
@@ -85,4 +86,21 @@ test("two steps that show the same screen are both highlighted", async (t) => {
   await press(highlightSwitch(viewer.container));
   await act(flush);
   assert.deepEqual(read(), [true, true]);
+});
+
+test("one step without usage disables the switch and says why, although another step has components", async (t) => {
+  const details = richDetails();
+  const second = details.find(({ path }) => path === "product/browse/details");
+  const views = second?.entries.flatMap(({ views }) => views) ?? [];
+  assert.equal(views.length, 2);
+  for (const view of views) view.usage = { status: "unavailable" };
+  const viewer = await renderHostedViewer(t, {
+    ...TOUR,
+    detail: (path) => details.find((detail) => detail.path === path)!,
+  });
+  assert.equal(viewer.mounts.length, 2);
+  assert.equal(highlightSwitch(viewer.container).disabled, true);
+  within(viewer.container).getByText(
+    "Component inspection is unavailable for this view.",
+  );
 });

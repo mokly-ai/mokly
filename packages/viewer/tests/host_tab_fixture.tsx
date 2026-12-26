@@ -61,6 +61,8 @@ export type HostProps = OmitEach<
   MoklyViewerProps,
   "baseUrl" | "detail" | "frameAdapter" | "index" | "live"
 > & {
+  /** The detail reader in place of the detail fixtures. */
+  detail?: (path: string) => EntryDetailV6;
   /** The catalogue in place of the index fixture. */
   index?: CatalogueReadModel;
 };
