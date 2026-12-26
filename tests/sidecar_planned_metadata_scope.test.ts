@@ -66,7 +66,7 @@ test("a restored parsing scope first read after compilation rejects native outpu
   );
   const manifest = path.join(added, "package.json");
   const original = await fs.readFile(manifest, "utf8");
-  matureMetadata(context, new Set([manifest]));
+  const changed = matureMetadata(context);
   const params = nativeParams(root);
   const plan: ResolutionPlan = {
     paths: [path.join(known, "index.mjs"), path.join(known, "impl.js")],
@@ -82,11 +82,7 @@ test("a restored parsing scope first read after compilation rejects native outpu
     );
     const result = await build(options);
     await fs.writeFile(manifest, original);
-    await fs.utimes(
-      manifest,
-      new Date("2002-01-01T00:00:00.000Z"),
-      new Date("2002-01-01T00:00:00.000Z"),
-    );
+    changed(manifest);
     return result;
   };
   const guarded = await bundle(
@@ -122,11 +118,8 @@ test("an unused prepared target does not add its young metadata to the native pr
   );
   await write(path.join(unused, "never.js"), 'export const value = "unused";');
   await write(path.join(root, "entry.mjs"), 'export { value } from "known";');
-  matureMetadata(
-    context,
-    new Set(),
-    new Set([path.join(unused, "package.json")]),
-  );
+  const changed = matureMetadata(context);
+  changed(path.join(unused, "package.json"));
   const params = nativeParams(root);
   const plan: ResolutionPlan = {
     paths: [
