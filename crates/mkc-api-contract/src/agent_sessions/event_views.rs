@@ -1,13 +1,9 @@
 //! The tagged event view of a session's log, and the cause of a `sandbox` event.
 
-use std::borrow::Cow;
-
 use chrono::{DateTime, Utc};
 use mkc_domain::values::{AgentEffort, AgentModel};
 use serde::Serialize;
-use utoipa::openapi::schema::AdditionalProperties;
-use utoipa::openapi::{RefOr, Schema};
-use utoipa::{PartialSchema, ToSchema};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use super::attachments::AgentAttachmentView;
@@ -18,9 +14,9 @@ use super::turn_event_views::{
 use super::views::Actor;
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 #[serde(transparent)]
-pub struct AgentSessionEvent(pub EventFields);
+pub struct AgentSessionEvent(#[schema(inline)] pub EventFields);
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
 #[derive(Debug, Serialize, ToSchema)]
@@ -169,30 +165,4 @@ pub enum SandboxCause {
     InstallationSuspended,
     InstallationDisconnected,
     InstallationElsewhere,
-}
-
-/// Utoipa leaves tagged enum variant properties open by default.
-impl PartialSchema for AgentSessionEvent {
-    fn schema() -> RefOr<Schema> {
-        let mut schema = EventFields::schema();
-        if let RefOr::T(Schema::OneOf(union)) = &mut schema {
-            for variant in &mut union.items {
-                if let RefOr::T(Schema::Object(object)) = variant {
-                    object.additional_properties =
-                        Some(Box::new(AdditionalProperties::FreeForm(false)));
-                }
-            }
-        }
-        schema
-    }
-}
-
-impl ToSchema for AgentSessionEvent {
-    fn name() -> Cow<'static, str> {
-        Cow::Borrowed("AgentSessionEvent")
-    }
-
-    fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
-        EventFields::schemas(schemas);
-    }
 }
