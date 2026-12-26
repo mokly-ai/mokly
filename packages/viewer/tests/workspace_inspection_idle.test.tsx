@@ -1,0 +1,153 @@
+/**
+ * The workspace's highlight on an entry without views, such as a page: it
+ * hears no frame and measures nothing, and it still ends a highlight that
+ * was on when the last view went.
+ */
+
+import assert from "node:assert/strict";
+import { test, type TestContext } from "node:test";
+
+import { act, render } from "@testing-library/react";
+
+import {
+  ShellFrameRegistryProvider,
+  useOptionalShellFrameRegistry,
+  type ShellFrameRegistry,
+} from "../src/shell/frame_registry.js";
+import {
+  ShellRootProvider,
+  useShellRoot,
+  type ShellElements,
+} from "../src/shell/root_context.js";
+import type { InspectedView } from "../src/shell/workspace_data.js";
+import { useWorkspaceInspection } from "../src/shell/workspace_inspection.js";
+import type { WorkspaceInspectionResult } from "../src/shell/workspace_inspection_runtime.js";
+
+import { registerDom } from "./canvas_frame_fixture.js";
+import { workspace } from "./canvas_workspace_fixture.js";
+import { flush } from "./data_fakes.js";
+import { adapter } from "./frame_inspection_fixture.js";
+import { PAGE, pageSession } from "./highlight_focus_fixture.js";
+
+const DATA = workspace("components/action", true);
+
+const VIEWS: InspectedView[] = [
+  {
+    viewport: "desktop",
+    colorScheme: "light",
+    path: DATA.entry.path,
+    usage: {
+      viewport: "desktop",
+      colorScheme: "light",
+      instances: PAGE.instances,
+      slots: PAGE.slots,
+      ranges: PAGE.ranges,
+      styles: [],
+      resources: [],
+    },
+  },
+];
+const NO_VIEWS: InspectedView[] = [];
+
+/** What the test reads of the hook after each render. */
+interface Seen {
+  elements?: ShellElements;
+  registry?: ShellFrameRegistry;
+  renders: number;
+  result?: WorkspaceInspectionResult;
+}
+
+function Highlight({ seen, views }: { seen: Seen; views: InspectedView[] }) {
+  const root = useShellRoot();
+  const registry = useOptionalShellFrameRegistry();
+  assert.ok(root && registry);
+  seen.elements = root.elements;
+  seen.registry = registry;
+  seen.renders += 1;
+  seen.result = useWorkspaceInspection({
+    owner: "entry",
+    browse: true,
+    canvas: {
+      mode: "browse",
+      picks: { sessions: new Map(), state: { selected: undefined } },
+    },
+    comparisonActive: false,
+    data: DATA,
+    highlightRef: { current: null },
+    invalidSelection: false,
+    views,
+    workspaceRef: root.elements.main,
+  });
+  return <div ref={root.ref} />;
+}
+
+/** The hook over the page's one ready frame, first with `views`. */
+async function hosted(t: TestContext, views: InspectedView[]) {
+  // The view unmounts before the DOM goes, as the hooks run in this order.
+  let unmount = () => {};
+  t.after(() => unmount());
+  registerDom(t);
+  const seen: Seen = { renders: 0 };
+  const view = (shown: InspectedView[]) => (
+    <ShellRootProvider>
+      <ShellFrameRegistryProvider adapter={adapter}>
+        <Highlight seen={seen} views={shown} />
+      </ShellFrameRegistryProvider>
+    </ShellRootProvider>
+  );
+  const rendered = render(view(views));
+  unmount = rendered.unmount;
+  const { elements, registry } = seen;
+  assert.ok(elements && registry);
+  const session = pageSession(registry, DATA.entry.path);
+  await act(flush);
+  const show = async (shown: InspectedView[]) => {
+    rendered.rerender(view(shown));
+    await act(flush);
+  };
+  return { elements, registry, seen, session, show };
+}
+
+test("without views the highlight does not render at a frame change, measures no geometry, and leaves Escape alone", async (t) => {
+  const { elements, registry, seen, show } = await hosted(t, NO_VIEWS);
+  let cycles = 0;
+  t.after(registry.geometry.subscribe(() => (cycles += 1)));
+  const work = async () => {
+    const before = { cycles, renders: seen.renders };
+    await act(async () => {
+      registry.changed();
+      registry.refreshGeometry();
+      await flush();
+    });
+    return {
+      escape: elements.keyActions.endHighlight !== undefined,
+      measured: cycles > before.cycles,
+      rendered: seen.renders > before.renders,
+    };
+  };
+  assert.deepEqual(await work(), {
+    escape: false,
+    measured: false,
+    rendered: false,
+  });
+  await show(VIEWS);
+  assert.deepEqual(await work(), {
+    escape: true,
+    measured: true,
+    rendered: true,
+  });
+});
+
+test("a highlight ends and releases its frames when the entry's last view goes", async (t) => {
+  const { registry, seen, session, show } = await hosted(t, VIEWS);
+  await act(async () => {
+    seen.result?.toggle();
+    await flush();
+  });
+  assert.equal(seen.result?.highlighting, true);
+  assert.equal(registry.inspection.getSnapshot().active?.kind, "workspace");
+  await show(NO_VIEWS);
+  assert.equal(seen.result?.highlighting, false);
+  assert.equal(registry.inspection.getSnapshot().active, undefined);
+  assert.deepEqual(session.presentations.at(-1), { keys: [], mode: "off" });
+});
