@@ -69,6 +69,18 @@ export function closed(fd: number): void {
   descriptors.delete(fd);
 }
 
+/**
+ * A synchronous whole read asks its descriptor only for the size that the file
+ * has. So the end gets an own record when observed reads delivered the bytes.
+ */
+export function readToEnd<T>(fd: number, read: () => T): T {
+  const start = descriptors.get(fd)?.offset;
+  const result = read();
+  if (descriptors.get(fd)?.offset !== start)
+    finish(begin(fd, null), new Uint8Array(), Infinity);
+  return result;
+}
+
 /** Unobserved offset changes cannot supply a guessed sequential position. */
 export function invalidate(fd: number): void {
   const state = descriptors.get(fd);
@@ -123,9 +135,8 @@ export function begin(fd: number, position: unknown): Ticket | undefined {
 
 /**
  * Completion hashes delivered bytes before the callback or promise returns
- * them. `requested` is infinite for a read of the rest of the file. A read
- * counts as complete without it, or when a platform fills more vector buffers
- * than it counts.
+ * them. `requested` is infinite for a read of the rest of the file. Without
+ * it, the read counts as complete.
  */
 export function finish(
   ticket: Ticket | undefined,

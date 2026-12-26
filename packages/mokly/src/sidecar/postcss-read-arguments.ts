@@ -8,7 +8,8 @@ type ReadArguments = {
 };
 
 /** One native vector read fills at most this many buffers of a longer list. */
-const vectorLimit = 1024;
+const vectorLimit = process.platform === "win32" ? Infinity : 1024;
+const typedArray: object = Object.getPrototypeOf(Uint8Array.prototype);
 
 /** Accessors and proxies retain native evaluation and supply no guessed offsets. */
 function fields(value: unknown): Record<string, unknown> | undefined {
@@ -25,7 +26,8 @@ function fields(value: unknown): Record<string, unknown> | undefined {
 
 /**
  * Normalize only observation metadata; Node still receives and validates original arguments.
- * A `FileHandle` read fills the buffer when a length is null or missing.
+ * Node reads a length as a signed 32-bit integer. A `FileHandle` read fills the buffer when
+ * a length is null or missing.
  */
 export function readArguments(
   args: unknown[],
@@ -52,8 +54,8 @@ export function readArguments(
     (options.length === undefined && defaultLength) ||
     (handle && (options.length === undefined || options.length === null));
   const requested =
-    typeof options.length === "number"
-      ? Math.trunc(options.length)
+    typeof options.length === "number" || typeof options.length === "string"
+      ? Number(options.length) | 0
       : fills
         ? (ArrayBuffer.isView(buffer) ? buffer.byteLength : 16384) - offset
         : undefined;
@@ -62,7 +64,7 @@ export function readArguments(
 
 export function vectorArguments(
   position: unknown,
-  buffers: ArrayBufferView[] | undefined,
+  buffers: Uint8Array[] | undefined,
 ): ReadArguments {
   return {
     offset: 0,
@@ -85,36 +87,45 @@ export function delivered(
 }
 
 export function vectorBytes(
-  buffers: unknown,
+  buffers: Uint8Array[] | undefined,
   count: unknown,
 ): Uint8Array | undefined {
-  if (!Array.isArray(buffers) || typeof count !== "number" || count < 0) return;
+  if (!buffers || typeof count !== "number" || count < 0) return;
   const chunks: Uint8Array[] = [];
   let remaining = count;
   for (const buffer of buffers) {
-    if (!ArrayBuffer.isView(buffer)) return;
-    const length = Math.min(buffer.byteLength, remaining);
-    chunks.push(new Uint8Array(buffer.buffer, buffer.byteOffset, length));
-    remaining -= length;
+    const chunk = buffer.subarray(0, remaining);
+    chunks.push(chunk);
+    remaining -= chunk.length;
     if (!remaining) break;
   }
   return remaining ? undefined : Buffer.concat(chunks);
 }
 
+/** The bytes that Node fills, without a property that the view's owner defined. */
+function nativeBytes(view: ArrayBufferView): Uint8Array {
+  const fields = types.isDataView(view) ? DataView.prototype : typedArray;
+  return new Uint8Array(
+    Reflect.get(fields, "buffer", view),
+    Reflect.get(fields, "byteOffset", view),
+    Reflect.get(fields, "byteLength", view),
+  );
+}
+
 /** Retain actual submitted buffers when callers later replace array elements. */
-export function vectorInputs(value: unknown): ArrayBufferView[] | undefined {
+export function vectorInputs(value: unknown): Uint8Array[] | undefined {
   if (
     !Array.isArray(value) ||
     types.isProxy(value) ||
     Object.getPrototypeOf(value) !== Array.prototype
   )
     return;
-  const result: ArrayBufferView[] = [];
+  const result: Uint8Array[] = [];
   for (let index = 0; index < value.length; index++) {
     const descriptor = Object.getOwnPropertyDescriptor(value, index);
     const buffer: unknown = descriptor?.value;
     if (!ArrayBuffer.isView(buffer)) return;
-    result.push(buffer);
+    result.push(nativeBytes(buffer));
   }
   return result;
 }

@@ -17,6 +17,7 @@ import {
   finish,
   invalidate,
   nativeSyncReaders,
+  readToEnd,
   wholeRead,
 } from "./postcss-read-position.js";
 
@@ -33,11 +34,7 @@ function deliver(
   return encoding ? value.toString(encoding) : value;
 }
 
-/**
- * Observe path-based whole-file APIs before delivery; descriptor offsets stay opaque.
- * A synchronous whole read of a descriptor asks only for the size that the file
- * has, so its end gets an own record.
- */
+/** Observe path-based whole-file APIs before delivery; descriptor offsets stay opaque. */
 export function observeFileReads(): void {
   if (installed) return;
   installed = true;
@@ -48,10 +45,12 @@ export function observeFileReads(): void {
     value: function (...args: unknown[]): unknown {
       const file = filename(args[0]);
       const selected = options(args[1]);
-      if (typeof args[0] === "number" && selected && nativeSyncReaders()) {
-        const bytes: unknown = Reflect.apply(sync, fs, [args[0], selected.raw]);
-        finish(begin(args[0], null), new Uint8Array(), Infinity);
-        return Buffer.isBuffer(bytes) && selected.encoding
+      if (typeof args[0] === "number" && nativeSyncReaders()) {
+        const native = selected ? [args[0], selected.raw] : args;
+        const bytes: unknown = readToEnd(args[0], () =>
+          Reflect.apply(sync, fs, native),
+        );
+        return Buffer.isBuffer(bytes) && selected?.encoding
           ? bytes.toString(selected.encoding)
           : bytes;
       }

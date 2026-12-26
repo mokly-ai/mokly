@@ -24,9 +24,20 @@ const cases: Record<
     [0, "abc", 6],
   ],
   fraction: ["fs.readSync(fd,Buffer.alloc(8),0,2.5,0);", [0, "ab", 2]],
+  wrapped: ["fs.readSync(fd,Buffer.alloc(8),0,2**32+2,0);", [0, "ab", 2]],
+  text: ["fs.readSync(fd,Buffer.alloc(8),0,'8',0);", [0, "abc", 8]],
   vector: [
     "fs.readvSync(fd,[Buffer.alloc(2),Buffer.alloc(3)],0);",
     [0, "abc", 5],
+  ],
+  getter: [
+    "const unused=Buffer.alloc(3);Object.defineProperty(unused,'byteLength',{get(){throw new Error('unused')}});fs.readvSync(fd,[Buffer.alloc(3),unused],0);",
+    [0, "abc", 6],
+  ],
+  filled: [
+    "fs.readFileSync(fd,{buffer:Buffer.alloc(8)});",
+    [0, "abc", 3],
+    [3, "", undefined],
   ],
   whole: ["fs.readFileSync(fd,'utf8');", [0, "abc", 3], [3, "", undefined]],
 };
@@ -74,10 +85,10 @@ ${Object.entries(cases)
     );
 });
 
-test("PostCSS sees no end of file when one vector read cannot fill every buffer", async (context) => {
+test("PostCSS counts only the vector buffers that one native read fills", async (context) => {
   const { base } = await sidecarSources(context);
   const file = path.join(base, "long.txt");
-  await fs.writeFile(file, "a".repeat(3000));
+  await fs.writeFile(file, "a".repeat(1500));
   await fs.writeFile(
     path.join(base, "postcss.mjs"),
     `
@@ -97,6 +108,9 @@ fs.readvSync(fd,Array.from({length:2000},()=>Buffer.alloc(1)),0);fs.closeSync(fd
     (read) => read.path === file,
   );
   assert.deepEqual(others, []);
-  assert.ok(read?.kind === "byte-range" && read.requested !== undefined);
-  assert.ok(read.requested <= read.length, JSON.stringify(read));
+  assert.ok(read?.kind === "byte-range");
+  assert.deepEqual(
+    [read.length, read.requested],
+    process.platform === "win32" ? [1500, 2000] : [1024, 1024],
+  );
 });
