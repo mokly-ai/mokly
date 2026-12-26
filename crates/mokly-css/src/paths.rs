@@ -112,6 +112,9 @@ pub fn resolve(stylesheet: &str, url: &str) -> Option<String> {
 
 /// The path that `written` names in a folder, as text without empty or dot segments.
 pub(crate) fn inside(folder: &str, written: &str) -> Option<String> {
+    if written.contains('\\') {
+        return None;
+    }
     let mut parts: Vec<_> = folder.split('/').filter(|part| !part.is_empty()).collect();
     for part in written.split('/') {
         match part {

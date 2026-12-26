@@ -3,7 +3,7 @@
 use std::iter;
 use std::path::{Path, PathBuf};
 
-use mokly_source_interface::tree::{FileKind, SourceTree};
+use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::package::Package;
 use crate::resolution::Resolution;
@@ -24,46 +24,55 @@ pub(crate) struct FileLookup<'a> {
     pub(crate) workspace: Option<(&'a str, &'a Path)>,
 }
 
+/// What a path can name.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Names {
+    /// The exact target of a package export.
+    ExportTarget,
+    /// A path with a slash at its end.
+    Folder,
+    FileOrFolder,
+}
+
 impl FileLookup<'_> {
-    /// Select the file that `path` names, also without its extension. With `folders`, `path` can
-    /// name a folder: its own manifest names the entry files, and its index files come after
-    /// them. When no path gives a file, `index.css` still counts for an exact export target and
-    /// for settings that leave out `.css`.
-    pub(crate) fn select(&self, path: &str, folders: bool) -> Option<Selected> {
-        if let Some(file) = self.first(self.named(path)) {
-            return Some(file);
-        }
-        let entries = if folders {
-            self.entries(path)
-        } else {
-            Vec::new()
-        };
-        let inside = entries
-            .iter()
-            .flat_map(|entry| self.named(entry).chain(self.indexes(entry)))
-            .chain(self.indexes(path).filter(|_| folders));
-        if let Some(file) = self.first(inside) {
-            return Some(file);
-        }
-        if folders
-            && self
-                .settings
-                .stylesheet_extensions()
-                .any(|end| end == ".css")
+    /// Select the file that `path` names, also without its extension. In a folder, its own
+    /// manifest names the entry files, and its index files come after them. For an exact export
+    /// target, `index.css` is the only file in a folder.
+    pub(crate) fn select(&self, path: &str, names: Names) -> Option<Selected> {
+        if names != Names::Folder
+            && let Some(file) = self.first(self.named(path))
         {
+            return Some(file);
+        }
+        if names == Names::ExportTarget {
+            return self.exact(join(path, "index.css"));
+        }
+        let entries = self.entries(path);
+        let entries = entries
+            .iter()
+            .flat_map(|entry| self.named(entry).chain(self.indexes(entry)));
+        self.first(entries.chain(self.indexes(path)))
+    }
+
+    /// The `index.css` of a folder for settings that leave out `.css`. It counts only when no
+    /// other path of the lookup names a file.
+    pub(crate) fn last_choice(&self, path: &str) -> Option<Selected> {
+        let mut extensions = self.settings.stylesheet_extensions();
+        if extensions.any(|end| end == ".css") {
             return None;
         }
+        let entries = self.entries(path);
         let folders = entries.iter().map(String::as_str).chain([path]);
         self.first(folders.map(|folder| join(folder, "index.css")))
     }
 
     /// The package whose layout could give a source for a path that gave no file.
-    pub(crate) fn override_hint(&self, path: &str, folders: bool) -> Option<String> {
+    pub(crate) fn override_hint(&self, path: &str, names: Names) -> Option<String> {
         let (base, root) = self.workspace?;
-        let entries = if folders {
-            self.entries(path)
-        } else {
+        let entries = if names == Names::ExportTarget {
             Vec::new()
+        } else {
+            self.entries(path)
         };
         entries
             .iter()
@@ -82,6 +91,9 @@ impl FileLookup<'_> {
     /// The paths that the entry fields of a folder's own manifest name, in the lookup order.
     fn entries(&self, folder: &str) -> Vec<String> {
         let manifest = join(folder, "package.json");
+        if confined_file(self.tree, self.repo_root, &manifest).is_none() {
+            return Vec::new();
+        }
         let file = self
             .workspace_target(&manifest)
             .unwrap_or_else(|| self.repo_root.join(&manifest));
@@ -93,7 +105,7 @@ impl FileLookup<'_> {
             .mains(self.settings)
             .iter()
             .filter_map(|entry| paths::inside(folder, entry))
-            .filter(|path| !path.contains(['\\', ':', '\0']))
+            .filter(|path| !path.contains([':', '\0']))
             .collect()
     }
 
@@ -112,6 +124,10 @@ impl FileLookup<'_> {
     }
 
     fn exact(&self, file: String) -> Option<Selected> {
+        // The folder of a package is no file, also when its name ends in an extension.
+        if self.workspace.is_some_and(|(base, _)| base == file) {
+            return None;
+        }
         let Some(target) = self.workspace_target(&file) else {
             return regular(self.tree, &self.repo_root.join(&file)).then_some(Selected {
                 path: file,
@@ -150,6 +166,30 @@ impl FileLookup<'_> {
             source: false,
         })
     }
+}
+
+/// The node of a regular file in the repository or a dependency. No link of the repository
+/// itself is on its path.
+pub(crate) fn confined_file(tree: &dyn SourceTree, repo_root: &Path, path: &str) -> Option<Node> {
+    let mut cursor = repo_root.to_owned();
+    let mut file = None;
+    for part in path.split('/') {
+        if matches!(part, "" | "." | "..") || part.contains(['\\', ':', '\0']) {
+            return None;
+        }
+        cursor.push(part);
+        let node = tree.project(&cursor).ok()??;
+        if (node.lexical_kind == FileKind::Symlink
+            && !cursor
+                .components()
+                .any(|part| part.as_os_str() == "node_modules"))
+            || !node.identity.starts_with(repo_root)
+        {
+            return None;
+        }
+        file = Some(node);
+    }
+    file.filter(|node| node.kind == FileKind::File)
 }
 
 /// The path of a file in a folder. The repository root is the empty folder.

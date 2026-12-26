@@ -205,6 +205,12 @@ fn a_folder_reads_the_entry_fields_of_its_own_manifest_before_its_index_files() 
                 r#"{"style":"./gone.css","main":"."}"#,
             ),
             ("styles/gone/index.css", ""),
+            (
+                "styles/split/package.json",
+                r#"{"style":"./dark\\x/../index.web.css"}"#,
+            ),
+            ("styles/split/index.css", ""),
+            ("styles/split/index.web.css", ""),
             ("node_modules/theme/dark/package.json", r#"{"main":"skin"}"#),
             ("node_modules/theme/dark/skin.css", ""),
             ("node_modules/theme/dark/index.css", ""),
@@ -226,7 +232,10 @@ fn a_folder_reads_the_entry_fields_of_its_own_manifest_before_its_index_files() 
             ("packages/linked/dark/index.css", ""),
             ("packages/linked/src/dark.css", ""),
         ],
-        &[("node_modules/linked", "packages/linked")],
+        &[
+            ("node_modules/linked", "packages/linked"),
+            ("styles/link", "styles/dark"),
+        ],
     );
     resolver
         .settings
@@ -239,6 +248,8 @@ fn a_folder_reads_the_entry_fields_of_its_own_manifest_before_its_index_files() 
         ("./light", "styles/light.css"),
         ("./nested", "styles/dark/index.css"),
         ("./gone", "styles/gone/index.css"),
+        ("./split", "styles/split/index.css"),
+        ("./link", "styles/link/index.css"),
         ("theme/dark", "node_modules/theme/dark/skin.css"),
         ("alias", "node_modules/theme/dark/skin.css"),
         ("map/folders/dark", "node_modules/map/dark/skin.css"),
@@ -263,19 +274,73 @@ fn a_package_path_without_exports_drops_its_empty_and_dot_segments() {
         &[
             ("node_modules/theme/colors.css", ""),
             ("node_modules/theme/dark/index.css", ""),
+            ("node_modules/theme/local.css", ""),
+            ("styles/theme/local/index.css", ""),
         ],
         &[],
     );
     for (request, expected) in [
-        ("theme/colors/", "colors.css"),
-        ("theme/dark/", "dark/index.css"),
-        ("theme//dark", "dark/index.css"),
-        ("theme/dark/../colors", "colors.css"),
+        ("theme/colors/", "node_modules/theme/colors.css"),
+        ("theme/dark/", "node_modules/theme/dark/index.css"),
+        ("theme//dark", "node_modules/theme/dark/index.css"),
+        ("theme/dark/../colors", "node_modules/theme/colors.css"),
+        ("theme/local/", "styles/theme/local/index.css"),
     ] {
         assert_eq!(
             resolver.resolve("styles/entry.css", request).ok(),
-            Some(format!("node_modules/theme/{expected}")),
+            Some(expected.into()),
             "{request}"
         );
     }
+}
+
+#[test]
+fn an_index_file_that_the_extensions_leave_out_comes_after_every_other_path() {
+    let mut resolver = resolver_with_files(
+        &[
+            (
+                "app/node_modules/theme/dark/package.json",
+                r#"{"style":"../alt"}"#,
+            ),
+            ("app/node_modules/theme/alt/index.css", ""),
+            ("app/node_modules/theme/light/index.css", ""),
+            ("app/dark/index.css", ""),
+            ("node_modules/theme/dark/index.web.css", ""),
+            ("node_modules/dark/index.web.css", ""),
+        ],
+        &[],
+    );
+    resolver.settings.extensions = vec![".web.css".into()];
+    for (request, expected) in [
+        ("theme/dark", "node_modules/theme/dark/index.web.css"),
+        ("dark", "node_modules/dark/index.web.css"),
+        ("./dark", "app/dark/index.css"),
+        ("theme/light", "app/node_modules/theme/light/index.css"),
+    ] {
+        assert_eq!(
+            resolver.resolve("app/entry.css", request).ok().as_deref(),
+            Some(expected),
+            "{request}"
+        );
+    }
+}
+
+#[test]
+fn a_package_folder_with_the_name_of_a_built_file_reads_its_own_manifest() {
+    let resolver = resolver_with_files(
+        &[
+            ("packages/ui/package.json", r#"{"name":"ui"}"#),
+            ("packages/ui/src/theme.css", ""),
+            (
+                "packages/ui/dist/theme.css/package.json",
+                r#"{"style":"./main.css"}"#,
+            ),
+            ("packages/ui/dist/theme.css/main.css", ""),
+        ],
+        &[("node_modules/theme.css", "packages/ui/dist/theme.css")],
+    );
+    assert_eq!(
+        resolver.resolve("styles/entry.css", "theme.css").unwrap(),
+        "node_modules/theme.css/main.css"
+    );
 }

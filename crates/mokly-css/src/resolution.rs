@@ -54,15 +54,6 @@ impl Resolution {
         workspace_sources::override_hint(tree, root, target, self)
     }
 
-    /// Whether an alias replaces the start of an import.
-    pub(crate) fn aliased(&self, specifier: &str) -> bool {
-        self.aliases.keys().any(|alias| {
-            specifier
-                .strip_prefix(alias.as_str())
-                .is_some_and(|tail| tail.is_empty() || tail.starts_with('/'))
-        })
-    }
-
     /// Extensions that an `@import` tries, in the consumer's lookup order. As esbuild, it
     /// leaves out each extension that ends in one of a script, JSON, or text.
     pub(crate) fn stylesheet_extensions(&self) -> impl Iterator<Item = &str> {

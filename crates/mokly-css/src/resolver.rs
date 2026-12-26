@@ -6,7 +6,7 @@ use std::sync::Arc;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::error::{CssError, Result};
-use crate::file_lookup::{FileLookup, Selected};
+use crate::file_lookup::{FileLookup, Names, Selected};
 use crate::package::Package;
 use crate::package_exports::{self, Selection};
 use crate::resolution::Resolution;
@@ -19,6 +19,8 @@ pub trait ImportResolver: Send + Sync {
     fn resolve(&self, importer: &str, specifier: &str) -> Result<String>;
     /// Resolve an import only when the workspace source rule replaces its built target.
     fn workspace_source(&self, importer: &str, specifier: &str) -> Result<Option<String>>;
+    /// Whether an import used package lookup, not the folder of its importer.
+    fn package_import(&self, importer: &str, specifier: &str) -> Result<bool>;
 }
 
 /// Relative CSS imports and Node-style package stylesheet entrypoints.
@@ -33,18 +35,27 @@ pub struct SourceResolver {
 
 impl ImportResolver for SourceResolver {
     fn resolve(&self, importer: &str, specifier: &str) -> Result<String> {
-        self.select(importer, specifier)
-            .map(|selected| selected.path)
+        Ok(self.select(importer, specifier)?.file.path)
     }
 
     fn workspace_source(&self, importer: &str, specifier: &str) -> Result<Option<String>> {
-        let selected = self.select(importer, specifier)?;
-        Ok(selected.source.then_some(selected.path))
+        let Import { file, .. } = self.select(importer, specifier)?;
+        Ok(file.source.then_some(file.path))
+    }
+
+    fn package_import(&self, importer: &str, specifier: &str) -> Result<bool> {
+        Ok(self.select(importer, specifier)?.package)
     }
 }
 
+/// The file of an import, and whether package lookup found it.
+struct Import {
+    file: Selected,
+    package: bool,
+}
+
 impl SourceResolver {
-    fn select(&self, importer: &str, specifier: &str) -> Result<Selected> {
+    fn select(&self, importer: &str, specifier: &str) -> Result<Import> {
         let failure = |package| match package {
             Some(package) => CssError::WorkspaceImport {
                 stylesheet: importer.into(),
@@ -64,14 +75,20 @@ impl SourceResolver {
         } else {
             importer.into()
         };
-        let relative = (!aliased)
-            .then(|| paths::resolve(&relative_source, &specifier))
-            .flatten();
-        if let Some(selected) = relative.and_then(|path| self.files(None).select(&path, true)) {
-            return Ok(selected);
+        let mut last = None;
+        if !aliased && let Some((path, names)) = beside(&relative_source, &specifier) {
+            let files = self.files(None);
+            let import = |file| Import {
+                file,
+                package: false,
+            };
+            if let Some(file) = files.select(&path, names) {
+                return Ok(import(file));
+            }
+            last = files.last_choice(&path).map(import);
         }
         if specifier.starts_with('.') || specifier.starts_with('/') {
-            return Err(failure(None));
+            return last.ok_or_else(|| failure(None));
         }
         let parts: Vec<_> = specifier.split('/').collect();
         let package_segments = if specifier.starts_with('@') { 2 } else { 1 };
@@ -94,12 +111,21 @@ impl SourceResolver {
                 .clone()
                 .unwrap_or_else(|| self.repo_root.join(&base));
             let files = self.files(workspace_root.as_deref().map(|root| (base.as_str(), root)));
-            let mut file = |path: &str, folders| {
-                let selected = files.select(path, folders);
-                if selected.is_none() && missing_package.is_none() {
-                    missing_package = files.override_hint(path, folders);
+            let import = |file| Import {
+                file,
+                package: true,
+            };
+            let mut select = |path: &str, names| {
+                if let Some(file) = files.select(path, names) {
+                    return Some(import(file));
                 }
-                selected
+                if last.is_none() && names != Names::ExportTarget {
+                    last = files.last_choice(path).map(import);
+                }
+                if missing_package.is_none() {
+                    missing_package = files.override_hint(path, names);
+                }
+                None
             };
             let exports = self
                 .tree
@@ -108,7 +134,7 @@ impl SourceResolver {
                 .and_then(|bytes| Package::parse(&bytes)?.exports());
             let Some(exports) = exports else {
                 if let Some(path) = paths::inside(&base, &subpath)
-                    && let Some(selected) = file(&path, true)
+                    && let Some(selected) = select(&path, Names::FileOrFolder)
                 {
                     return Ok(selected);
                 }
@@ -116,8 +142,13 @@ impl SourceResolver {
             };
             match package_exports::select(&exports, &subpath, &self.settings) {
                 Selection::File { path, folder } => {
+                    let names = if folder {
+                        Names::FileOrFolder
+                    } else {
+                        Names::ExportTarget
+                    };
                     if let Some(path) = paths::resolve(&format!("{base}/package.json"), &path)
-                        && let Some(selected) = file(&path, folder)
+                        && let Some(selected) = select(&path, names)
                     {
                         return Ok(selected);
                     }
@@ -126,7 +157,7 @@ impl SourceResolver {
                 Selection::Invalid | Selection::Unmatched => {}
             }
         }
-        Err(failure(missing_package))
+        last.ok_or_else(|| failure(missing_package))
     }
 
     fn files<'a>(&'a self, workspace: Option<(&'a str, &'a Path)>) -> FileLookup<'a> {
@@ -161,4 +192,22 @@ impl SourceResolver {
             && workspace_sources::repository_path(&self.repo_root, &node.identity))
         .then_some(node.identity)
     }
+}
+
+/// The path that an import names beside its importer. As in esbuild, a bare path can hold empty
+/// segments, and with a slash at its end it names only a folder.
+fn beside(importer: &str, specifier: &str) -> Option<(String, Names)> {
+    if let Some(path) = paths::resolve(importer, specifier) {
+        return Some((path, Names::FileOrFolder));
+    }
+    if specifier.starts_with(['.', '/']) || specifier.contains([':', '\0']) {
+        return None;
+    }
+    let folder = importer.rsplit_once('/').map_or("", |(folder, _)| folder);
+    let names = if specifier.ends_with('/') {
+        Names::Folder
+    } else {
+        Names::FileOrFolder
+    };
+    Some((paths::inside(folder, specifier)?, names))
 }

@@ -75,7 +75,6 @@ fn compiler(files: &[(&str, &str)], assets: bool) -> Compiler {
     Compiler {
         tree: mock.clone(),
         repo_root: "/repo".into(),
-        resolution: Default::default(),
         resolver: Arc::new(SourceResolver {
             settings: Default::default(),
             tree: mock,
@@ -154,7 +153,6 @@ fn later_renderer_folder_routes_reject_nonportable_module_paths() {
         tree: mock.clone(),
         repo_root: "/repo".into(),
         resolver: mock,
-        resolution: Default::default(),
         processor: Arc::new(IdentityProcessor),
     };
     let root = StylesheetRoot {
@@ -285,7 +283,6 @@ fn renderer_owned_imports_are_removed_before_postcss_is_called() {
     let compiler: &dyn StylesheetBundler = &Compiler {
         tree: mock.clone(),
         repo_root: "/repo".into(),
-        resolution: Default::default(),
         resolver: mock.clone(),
         processor: mock,
     };
