@@ -22,8 +22,9 @@ pending/unavailable-to-ready update enables hover/click inspection without a
 document load or new session. The reverse transition disables inspection.
 Navigation and opted-in canvas input continue. The viewer calls `updateUsage`
 when the URL, viewport, scheme and step stay the same. A custom adapter that
-omits it receives a replacement mount
-for changed usage. Updates reject after disposal and their failures retain
+omits it receives a replacement mount for changed usage. A frame mounts while
+its entry's detail loads, with pending usage, so each frame of such an adapter
+loads its page again when the detail arrives. Updates reject after disposal and their failures retain
 session cancellation ownership. `updateUsage` is a host-side method. The wire
 protocol has no message for it.
 

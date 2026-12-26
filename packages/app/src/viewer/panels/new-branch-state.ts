@@ -19,7 +19,7 @@ import { useDraftFiles } from "../agent/use-draft-files";
 import type { ComposerFiles } from "../agent/use-draft-files";
 import type { MessageContextState } from "../agent/use-message-context";
 
-import { startBranch, startRows } from "./start-from";
+import { searchPage, startBranch, startRows } from "./start-from";
 import type { StartPage, StartRow } from "./start-from";
 import { useStartFrom } from "./use-start-from";
 
@@ -75,9 +75,10 @@ export interface NewBranchState {
 function readBranches(projectId: string, query: string) {
   const search = query.trim();
   return () =>
-    listStartBranches(projectId, search === "" ? undefined : { search }).then(
-      (page): BranchesRead => ({ page, now: Date.now() }),
-    );
+    (search === ""
+      ? listStartBranches(projectId)
+      : searchPage(listStartBranches(projectId, { search }))
+    ).then((page): BranchesRead => ({ page, now: Date.now() }));
 }
 
 export function useNewBranch(input: {

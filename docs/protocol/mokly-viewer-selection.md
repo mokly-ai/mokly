@@ -148,7 +148,17 @@ frame does, under the
 exact current views and reject missing or unavailable instances without
 navigation or replacement guessing; null and empty arguments clear.
 `startPick` starts only on an inspectable Current view, emits `onPickStart`
-after activation, and reuses the inspection visuals. The first accepted
+after activation, and reuses the inspection visuals. A frame mounts while the
+detail of its entry loads, and its usage is pending until the detail arrives.
+A pick that starts in that time waits until each shown frame that did not fail
+has its usage. The pick holds its inspection claim from its call on, so a
+cancel or another inspection owner also ends it during the wait, and the
+end clears an earlier highlight. A pick that starts while a switch waits for
+a [deployment check](./mokly-shell-fences.md#fetch-and-fences) waits for the frames of the
+destination. After another deployment replaced the catalogue, it does not
+wait, and a pick with no usable frame fails at once, also while a frame
+still loads its page. The first usage of a frame is not an evidence change, so it
+ends no pick. The first accepted
 instance click emits `onInstanceClick`, ends pick, then emits
 `onPickEnd({ reason: "selected", instance })`. Cancel, Escape, navigation,
 source replacement, evidence invalidation, another inspection owner and errors

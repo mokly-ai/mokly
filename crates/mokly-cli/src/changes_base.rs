@@ -247,6 +247,7 @@ impl NativeBase {
                 ) {
                     Ok(inputs) => inputs.map(|mut inputs| {
                         inputs.vite_env = runtime.vite_base_env_inputs();
+                        inputs.linked_reads = runtime.dependency_usage.linked_reads();
                         inputs
                     }),
                     Err(Error::Cancelled) => return Err(Error::Cancelled),

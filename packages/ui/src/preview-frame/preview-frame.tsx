@@ -68,11 +68,19 @@ export function FrameOutdated() {
  * host passes the sandbox of a frame on a separate origin. The host
  * passes its document as `src` or `srcDoc` and the attributes through which
  * it finds and drives the frame, and it reads the document through `ref`.
+ *
+ * As a `picture`, the element only shows the page that it holds, over the
+ * frame's next page, which loads in a second element after it, until that
+ * page paints. The picture takes no input and no focus, assistive technology
+ * does not read it, and it carries no title, state or data attribute. The
+ * host keeps its `src` and `sandbox`, so the element keeps its page and its
+ * scroll position, and it never navigates.
  */
 export function PreviewIframe({
   busy = false,
   data,
   inert = false,
+  picture = false,
   ref,
   sandbox = "allow-same-origin",
   scrollable = true,
@@ -110,8 +118,22 @@ export function PreviewIframe({
   src?: string | undefined;
   /** The markup of a captured document. */
   srcDoc?: string | undefined;
-  title: string;
-}) {
+} & (
+  { picture?: false; title: string } | { picture: true; title?: undefined }
+)) {
+  if (picture)
+    return (
+      <iframe
+        aria-hidden="true"
+        className="mbk-frag mbk-frag-picture mbk-reset"
+        inert
+        sandbox={sandbox}
+        scrolling={scrollable ? undefined : "no"}
+        src={src}
+        srcDoc={srcDoc}
+        tabIndex={-1}
+      />
+    );
   return (
     <iframe
       aria-busy={busy ? true : undefined}

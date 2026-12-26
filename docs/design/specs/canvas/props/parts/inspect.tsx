@@ -32,8 +32,8 @@ const LAYERS: Record<ChosenVariant, readonly LayerNode[]> = {
  * set's frames, open on the chosen variant's selected frame, and the
  * Selection section on its Props tab, with the body of the depicted state.
  * The Action renders no registered component, so its tree lists elements
- * alone. Until the route's details arrive, no frame mounts, so the tree waits
- * for the component preview, also after a failed load.
+ * alone. Until the route's details arrive, no frame's page is ready, so the
+ * tree waits for the component preview, also after a failed load.
  */
 export function ChosenVariantInspect({
   chosen,

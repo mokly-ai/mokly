@@ -39,10 +39,9 @@ const ACTION_VARIANTS = [
  * Details rows, the variants, the frames, and the use case that shows
  * Welcome, so they show at once. The detail carries the description. The head
  * shows the detail's status in place of the description. After a failure, Try
- * again opens the loading stage.
- * The view's usage comes with the detail and no frame
- * mounts without it, so Highlight components waits for the component
- * preview in both states, as the shell's does.
+ * again opens the loading stage. The view's usage comes with the detail, so
+ * Highlight components waits for the component preview in both states, as
+ * the shell's does.
  */
 export function StageStateBrowse({ details }: { details: PendingDetails }) {
   const subject = SUBJECTS.welcome;
@@ -71,8 +70,9 @@ export function StageStateBrowse({ details }: { details: PendingDetails }) {
  * catalogue index gives the head's title and Details rows, the variants, and
  * the eight frames, and the head holds the detail's state in place of the
  * description. Once it failed, the head's Try again opens the loading stage.
- * No frame mounts, so Highlight components waits for the component preview.
- * Used by waits for the detail too, which holds the Action's consumers.
+ * The usage comes with the detail, so Highlight components waits for the
+ * component preview, and Used by waits for the detail too, which holds the
+ * Action's consumers.
  */
 export function ActionStageStateBrowse({
   details,

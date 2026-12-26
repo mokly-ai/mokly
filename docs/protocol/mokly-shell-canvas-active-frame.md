@@ -31,9 +31,11 @@ tab, Inspect, and Changes.
   becomes the active frame.
 - In Changes, both versions of one comparison frame are active together, in
   every compare mode.
-- A click on the empty canvas, Escape, a press in another frame, and a change
-  between the compact and the wide layout end the active frame. An Escape that
-  ends Highlight components or a pick keeps it, as it keeps the selection. An
+- A click on the empty canvas, Escape, a press in another frame, a change
+  between the compact and the wide layout, and a move to another entry end the
+  active frame. A return to the first entry, such as by Back, finds no active
+  frame. A change of the Frames filter keeps it. An Escape that ends
+  Highlight components or a pick keeps it, as it keeps the selection. An
   Escape that steps up the selection also keeps it: a step from an element,
   and a step from a nested component to the component that holds it, under
   the [element selection](./mokly-viewer-element-selection.md#escape-and-hover)
@@ -114,15 +116,19 @@ active was rejected, and so was a canvas that takes no input over the frame.
 ## Dimmed Frames
 
 While one frame of the canvas is active, every other frame of the canvas
-dims, in every tab. The active frame stays clear.
+dims, in every tab. The active frame stays clear unless it is late.
 
-- Nothing dims while no frame is active. Nothing dims in the compact layout,
-  where every frame is active.
+- A [late frame](./mokly-shell-device-chrome.md#canvas-frames) dims in every
+  layout, also while it is active and while no frame is active. A late frame
+  with no earlier page shows its note with no dim.
+- Apart from a late frame, nothing dims while no frame is active, and nothing
+  dims in the compact layout, where every frame is active.
 - Nothing dims while the active frame is hidden, such as by the Frames filter
   or as a live frame while Changes compares. The frame stays active.
 - In Changes, both versions of the active comparison frame stay clear.
-- The dimming follows the active frame only. This also applies while a
-  frame's page takes no input under [Page Without Input](#page-without-input).
+- Apart from a late frame, the dimming follows the active frame only. This
+  also applies while a frame's page takes no input under
+  [Page Without Input](#page-without-input).
   The frame stays clear while it is active and dims when another frame is active.
 - The document of a dimmed frame fades toward the canvas background. A dark
   frame still reads as dark, and a light frame still reads as light.
@@ -141,6 +147,12 @@ the active frame stands out. A mark on the active frame was rejected: a ring
 around it, a tag in its label, a status chip that names it, a ring with a
 one-time hint, a scroll toggle in each label, and a scroll track beside each
 frame. A dimmed frame shows changed colours while another frame is active.
+
+Decision by Cal on 2026-12-24: a late frame dims too, also while it is active
+and in the compact layout, so that the reader does not take its old page for
+the new screen. This narrows the decision of 2026-12-10, under which only a
+frame that is not active dims. A `Loading…` note over a clear old page was
+rejected, because the old page then reads more like the new screen.
 
 Decision: the dimming holds in every tab, because one active frame holds in
 every tab. In Inspect, a selection makes its frame active, so the frames

@@ -1,13 +1,18 @@
 //! Root-local dependency reads stay private until their serial position is reached.
 
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+
+use mokly_compare::base_freshness::LinkedReads;
+use mokly_source_interface::read_evidence::ReadBaseline;
 
 use crate::dependency_usage::{DependencyUsage, UsedDependencies};
 
 enum Usage {
     Record(BTreeMap<String, String>, String),
     Unmapped(String),
+    Linked(PathBuf, ReadBaseline),
 }
 
 /// Raw dependency calls retain their aliases and order until the caller replays them.
@@ -51,6 +56,7 @@ fn apply(calls: &[Usage], target: &dyn DependencyUsage) {
         match call {
             Usage::Record(aliases, path) => target.record(aliases, path),
             Usage::Unmapped(directory) => target.unmapped(directory),
+            Usage::Linked(file, read) => target.linked_read(file, read),
         }
     }
 }
@@ -76,5 +82,16 @@ impl DependencyUsage for BufferedUsage {
 
     fn unmapped_directories(&self) -> Vec<String> {
         self.collected().unmapped_directories()
+    }
+
+    fn linked_read(&self, file: &Path, read: &ReadBaseline) {
+        self.calls
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .push(Usage::Linked(file.into(), read.clone()));
+    }
+
+    fn linked_reads(&self) -> LinkedReads {
+        self.collected().linked_reads()
     }
 }

@@ -71,6 +71,8 @@ async function createCrossOriginFixture(options: BrowserSourceOptions) {
       "specs/index.mockup.tsx",
       browserSources(options),
     );
+    if (options.styles !== undefined)
+      await writeBrowserFile(workspace, "specs/fixture.css", options.styles);
     await writeBrowserFile(
       workspace,
       "unowned.html",
