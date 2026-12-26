@@ -99,6 +99,15 @@ for (const viewport of ["desktop", "mobile"] as const)
             ),
             id + " at 320px",
           ).toBe(true);
+          if (!buildCards.includes(id)) continue;
+          // A build that Mokly retried can run for more than an hour, and its
+          // commit and time are then wider than a whole line.
+          expect(
+            await page
+              .locator(".fo-build-reference")
+              .evaluate((line) => line.scrollWidth - line.clientWidth),
+            id + " keeps its reference inside the line",
+          ).toBe(0);
         }
       },
     );
