@@ -7,12 +7,12 @@ use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::error::{CssError, Result};
 use crate::file_lookup::{FileLookup, Names, Selected, join};
+use crate::import_start::Start;
 use crate::own_package::OwnPackage;
 use crate::package::{Json, Package};
 use crate::package_exports::{self, Selection};
-use crate::relative_import::{Place, Places};
 use crate::resolution::Resolution;
-use crate::{lookup_roots, paths, workspace_sources};
+use crate::{asset_lookup, lookup_roots, paths, workspace_sources};
 
 /// Shared CSS resolution boundary. Sidecar adapters supply consumer settings.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ImportResolverMock))]
@@ -23,6 +23,8 @@ pub trait ImportResolver: Send + Sync {
     fn workspace_source(&self, importer: &str, specifier: &str) -> Result<Option<String>>;
     /// Whether an import used package lookup, not the folder of its importer.
     fn package_import(&self, importer: &str, specifier: &str) -> Result<bool>;
+    /// The repository-relative logical path that a relative `url()` path names.
+    fn asset(&self, stylesheet: &str, path: &str) -> Option<String>;
 }
 
 /// Relative CSS imports and Node-style package stylesheet entrypoints.
@@ -48,12 +50,16 @@ impl ImportResolver for SourceResolver {
     fn package_import(&self, importer: &str, specifier: &str) -> Result<bool> {
         Ok(self.select(importer, specifier)?.package)
     }
+
+    fn asset(&self, stylesheet: &str, path: &str) -> Option<String> {
+        asset_lookup::find(&self.files(None), stylesheet, path)
+    }
 }
 
 /// The file of an import, and whether package lookup found it.
-struct Import {
-    file: Selected,
-    package: bool,
+pub(crate) struct Import {
+    pub(crate) file: Selected,
+    pub(crate) package: bool,
 }
 
 /// A folder where package lookup can find the package, with its `exports` when they are read.
@@ -77,52 +83,14 @@ impl SourceResolver {
         }
     }
 
-    /// Resolve the `request` that the aliases give for `specifier`. The file comes from the real
-    /// path of the stylesheet, with the name that the written path gives for the same file.
-    fn lookup(
+    /// Look at the places beside the stylesheet, and then in the packages above the start.
+    pub(crate) fn search(
         &self,
         importer: &str,
         specifier: &str,
         request: &str,
         aliased: bool,
-    ) -> Result<Import> {
-        let search = |place| self.search(importer, specifier, request, aliased, place);
-        if aliased {
-            return search(None);
-        }
-        let files = self.files(None);
-        let places = Places::of(&files, importer, request);
-        let Some(written) = places.written else {
-            return search(places.real);
-        };
-        let written = search(Some(written));
-        if places.same {
-            return written.or_else(|_| search(places.real));
-        }
-        let physical = |import: &Import| files.physical(&import.file.path);
-        let readable = |import: &Import| import.package || files.confined(&import.file.path);
-        let named = written.ok().filter(readable);
-        let same = |found: &Import| {
-            let named = named.as_ref();
-            named.is_some_and(|named| physical(named) == physical(found))
-        };
-        let mut found = search(places.real)?;
-        // A link outside `node_modules` gives no file, so the packages follow.
-        if !same(&found) && !readable(&found) {
-            found = search(None)?;
-        }
-        let keeps_name = same(&found);
-        Ok(named.filter(|_| keeps_name).unwrap_or(found))
-    }
-
-    /// Look at the `place` beside the stylesheet, and then in the packages.
-    fn search(
-        &self,
-        importer: &str,
-        specifier: &str,
-        request: &str,
-        aliased: bool,
-        place: Option<Place>,
+        start: &Start,
     ) -> Result<Import> {
         let failure = |package| match package {
             Some(package) => CssError::WorkspaceImport {
@@ -135,24 +103,17 @@ impl SourceResolver {
                 specifier: specifier.into(),
             },
         };
-        let relative_source = if aliased {
-            format!("{}/package.json", self.settings.config_directory)
-                .trim_start_matches('/')
-                .to_owned()
-        } else {
-            importer.into()
-        };
         let mut last = None;
-        if let Some((path, names)) = place {
+        for (path, names) in &start.places {
             let files = self.files(None);
             let import = |file| Import {
                 file,
                 package: false,
             };
-            if let Some(file) = files.select(&path, names) {
+            if let Some(file) = files.select(path, *names) {
                 return Ok(import(file));
             }
-            last = files.last_choice(&path).map(import);
+            last = last.or_else(|| files.last_choice(path).map(import));
         }
         if request.starts_with('.') || request.starts_with('/') {
             return last.ok_or_else(|| failure(None));
@@ -173,11 +134,14 @@ impl SourceResolver {
             repo_root: &self.repo_root,
             settings: &self.settings,
         };
-        let owner = own.owner(&relative_source, aliased, &package);
+        let owner = own.owner(&start.file, aliased, &package);
         // As in esbuild, only the owner decides an import of its own name. Mokly does not read the
-        // mappings that esbuild tries before the owner, so with one an installed file stays first.
+        // mappings that esbuild tries before the owner, so with one an installed file stays first,
+        // from the written path.
         if owner.as_ref().is_none_or(|owner| owner.mapped) {
-            let installed = lookup_roots::roots(&relative_source, &self.settings)
+            let written = owner.is_some() && !aliased;
+            let from = if written { importer } else { &start.file };
+            let installed = lookup_roots::roots(from, &self.settings)
                 .into_iter()
                 .map(|root| Candidate {
                     base: format!("{root}/{package}"),
@@ -266,7 +230,7 @@ impl SourceResolver {
         last.ok_or(missing_package)
     }
 
-    fn files<'a>(&'a self, workspace: Option<(&'a str, &'a Path)>) -> FileLookup<'a> {
+    pub(crate) fn files<'a>(&'a self, workspace: Option<(&'a str, &'a Path)>) -> FileLookup<'a> {
         FileLookup {
             tree: self.tree.as_ref(),
             repo_root: &self.repo_root,

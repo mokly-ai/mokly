@@ -34,6 +34,11 @@ impl Package {
         self.text("name")
     }
 
+    /// The name and the version of the package.
+    pub(crate) fn version(&self) -> Option<(String, String)> {
+        Some((self.name()?, self.text("version")?))
+    }
+
     /// The paths that the main fields name in the folder of the manifest, in the lookup order.
     pub(crate) fn mains(&self, settings: &Resolution) -> Vec<String> {
         let fields = if settings.main_fields.is_empty() {

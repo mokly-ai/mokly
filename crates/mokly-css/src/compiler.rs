@@ -216,7 +216,10 @@ impl Preparation<'_> {
                     }
                 }
             } else {
-                let rewritten = self.asset(path, &reference.value)?;
+                let resolver = &self.compiler.resolver;
+                let rewritten = self.asset(path, &reference.value, |stylesheet, url| {
+                    resolver.asset(stylesheet, url)
+                })?;
                 edits.push((
                     reference.start,
                     reference.end,
