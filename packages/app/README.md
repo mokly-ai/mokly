@@ -35,8 +35,8 @@ It serves no marketing content or documentation (that is `apps/site`), it never
 serves publication files (that is the catalogue server on its own origin), and
 it imports no Mokly internals: only the workspace `@mokly/viewer` entry, its
 public index and detail readers, stylesheet, frame adapter and Serve source,
-and the Agent tab parts of the workspace `@mokly/ui`, whose rules the viewer's
-stylesheet carries.
+and public components and hooks of the workspace `@mokly/ui`, whose rules the
+viewer's stylesheet carries.
 
 ## What This Package Does
 

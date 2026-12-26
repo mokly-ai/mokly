@@ -1,7 +1,5 @@
 # Watch Runtime And Recovery
 
-Status: After a failed plugin run, Serve does not rebuild yet for a new file in an existing folder that only this run reported. The reported folder item (`plans/follow-ups/serve-misses-a-file-added-to-a-reported-folder.md`) adds it.
-
 Continuation of [Watched Catalogue Development](./mokly-watch.md).
 
 ## Actions And Coalescing

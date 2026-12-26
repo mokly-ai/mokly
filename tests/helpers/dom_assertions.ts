@@ -44,3 +44,21 @@ export function assertNotSameElement(
     `${message === undefined ? "" : `${message}: `}expected another node than ${describeNode(unexpected)}`,
   );
 }
+
+/** Assert that two lists hold the same nodes in the same order. */
+export function assertSameList(
+  actual: readonly Node[],
+  expected: readonly Node[],
+  message?: string,
+): void {
+  if (
+    actual.length === expected.length &&
+    actual.every((node, index) => node === expected[index])
+  )
+    return;
+  const list = (nodes: readonly Node[]) =>
+    `[${nodes.map(describeNode).join(", ")}]`;
+  assert.fail(
+    `${message === undefined ? "" : `${message}: `}expected ${list(expected)}, got ${list(actual)}`,
+  );
+}
