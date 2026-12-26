@@ -94,7 +94,10 @@ async function mountPane(t: TestContext, plans: Billing["plan"][]) {
     },
   };
   api.use(answers);
-  t.after(() => api.eject(answers));
+  t.after(() => {
+    api.eject(answers);
+    window.sessionStorage.clear();
+  });
 
   const { BillingPane } = await import("../../../settings/panes/billing-pane");
   const { DirtyProvider } = await import("../../../settings/dirty");

@@ -250,7 +250,8 @@ test("pull requests past the cap alone make the switcher's read capped", async (
     () => page([]),
     () => {
       served += 1;
-      return page([pullRow({ number: served })], "more");
+      const next = served > referencePageLimit ? null : "more";
+      return page([pullRow({ number: served })], next);
     },
   );
   const refs = await readRefs("project", discoveryLeave());

@@ -96,11 +96,11 @@ Rejected: a download in every build, because it costs about 52 MB per build.
 
 **Publish.** Candidates are the package roots of Install, in their order. The
 first `node_modules/.bin/mokly` found is the repository's CLI. The runner first
-runs its version probe, `<that path> --version`. When the probe exits 0 with a
-SemVer at or above the CLI floor, the runner runs
+runs its version probe, `<that path> --version`. When the probe exits 0 and its
+standard output is only a SemVer at or above the CLI floor, the runner runs
 `<that path> publish --config <config_path> --repository
 github.com/<owner>/<name> <mode>`.
-When the probe exits 0 with any other output, the build fails with
+When the probe exits 0 with any other standard output, the build fails with
 `unsupported-mokly-version`. When the probe completes with a nonzero exit or
 with no exit status, the repository's CLI cannot start. A
 workspace CLI whose package is not built and a CLI without its native binary
