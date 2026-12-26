@@ -471,7 +471,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   gets incomplete evidence with the `uncaptured: "serveEdit"` marker, and its
   inputs hold its private folder and workspace lookup files. A compile without
   a toolchain identity gets no marker. A `serveEdit` compile also gets no
-  marker when `ServeEditImports.record` returns no evidence. `bundleRecipe` calls it in
+  marker when `ServeEditImports.record` returns no evidence, or when
+  `resolutionDirectories` finds a `looped` manifest. `bundleRecipe` calls `record` in
   the `sidecar.bundle.mapped-lookups` timing phase, before `resolutionInputs`.
 - [`src/sidecar/asset-imports.ts`](./asset-imports.ts) holds the asset
   extension list, the longest consumer-loader lookup, the closed tokens, and
@@ -923,6 +924,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/file-digests.ts`](./file-digests.ts) hashes 64 KiB chunks.
   Four workers overlap first reads. Other reads are synchronous, with yields.
   `fileDigest` and `currentFileInputs` can also give the state of each file.
+  `missingFile` tells an absent file from a read failure. `skippedMetadata` also
+  accepts a link that leads back to itself, for the reads of a manifest or a
+  configuration that decide no reuse.
 - [`src/sidecar/file-states.ts`](./file-states.ts) holds `fileState` and
   `openedState`, the identity, length, and time of a file through a read-only
   handle. The module loads of an esbuild compile, `verifyViteInputs` in
@@ -1047,7 +1051,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-import-probes.ts`](./vite-import-probes.ts) records each candidate that
   esbuild, Node, or Next.js tries before the file that it selects.
   `probeNextConfig` also samples the selected config before Next.js reads it,
-  because Mokly cannot see that read in each Next.js version. For a `#` import,
+  because Mokly cannot see that read in each Next.js version. For an import
+  through a TypeScript configuration, it records each file of `ExtendsBases`,
+  also a folder in the place of a base file. For a `#` import,
   [`package-import-target.ts`](./package-import-target.ts) gives the one file that
   the active conditions select. In the
   configuration directory and in the root of the setup, it records only the

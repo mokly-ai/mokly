@@ -116,6 +116,13 @@ compiles again, in two cases:
   folder, or the nearest present folder of its target is not older than the
   compile. esbuild could then have read a file there.
 
+esbuild also skips a link that leads back to itself, and the compile goes on
+without it. The operating system gives the same error for a chain with too many
+links, but esbuild can follow such a chain to a `tsconfig.json` or a
+`jsconfig.json`. The sidecar cannot tell the two apart, so it cannot see an edit
+behind the link. The evidence of such a compile is incomplete and carries no
+marker, so no request uses the compile again.
+
 ## Yarn PnP State Files
 
 esbuild skips a `.pnp.data.json`, `.pnp.cjs`, or `.pnp.js` that is a folder or a

@@ -122,6 +122,10 @@ export class ConfigImportProbes {
       else if (input.kind === "absent" || input.kind === "noFile")
         this.record.settingRead(file, null);
       else if (input.kind === "link") this.record.probe(file);
+    // A folder in the place of a base file gives way when a file replaces it.
+    for (const file of this.configs.bases.files)
+      if (this.physical.canonicalDirectory(file) !== undefined)
+        this.record.settingRead(file, null);
   }
 
   private target(base: string, folderOnly = false): boolean {

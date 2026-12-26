@@ -161,7 +161,7 @@ export async function bundleRecipe(
     ))
       throw error;
   }
-  const directories = await measurements.run(
+  const { looped, ...directories } = await measurements.run(
     "sidecar.bundle.resolution",
     async () => {
       await recordBundlePackages(
@@ -192,7 +192,7 @@ export async function bundleRecipe(
   const toolchain = await toolchainIdentity();
   if (reuseEvidence.uncaptured === "serveEdit")
     Object.assign(reuseEvidence.inputs, previewProbe.links);
-  if (!toolchain || !storybookInputsConsistent) {
+  if (!toolchain || !storybookInputsConsistent || looped) {
     reuseEvidence.complete = false;
     delete reuseEvidence.uncaptured;
   }

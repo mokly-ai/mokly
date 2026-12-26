@@ -3,7 +3,11 @@ import path from "node:path";
 
 import { cooperativeYield } from "./cooperative-yield.js";
 import { SidecarError } from "./errors.js";
-import { metadataDigest, missingFile } from "./file-digests.js";
+import {
+  metadataDigest,
+  missingFile,
+  skippedMetadata,
+} from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
 import { FRAME_LIMIT } from "./transport.js";
@@ -58,7 +62,7 @@ export async function resolutionInputs(
   metadataInputs: Record<string, string | null>,
   recorded?: Map<string, string>,
 ) {
-  const { directories } = await resolutionDirectories(
+  const { directories, looped } = await resolutionDirectories(
     paths,
     consumed,
     inputs,
@@ -67,6 +71,7 @@ export async function resolutionInputs(
   );
   const inputDirectories = await directorySnapshots(directories);
   return {
+    looped,
     inputDirectories: Object.fromEntries(inputDirectories),
     metadataDirectories: Object.fromEntries(
       [...inputDirectories].map(([file, names]) => [
@@ -79,7 +84,9 @@ export async function resolutionInputs(
 
 /**
  * Record the files of `resolutionInputs`, and return its directories without a
- * read: all of them, and those of the recorded lookups.
+ * read: all of them, and those of the recorded lookups. `looped` tells whether the
+ * links of a manifest or a tsconfig file lead to no end. The digests cannot show an
+ * edit behind such a link, so nothing can reuse the result.
  */
 export async function resolutionDirectories(
   paths: ModulePaths,
@@ -120,16 +127,23 @@ export async function resolutionDirectories(
     if (inputs[file] === undefined)
       metadataInputs[paths.metadataName(file)] = inputs[file] = null;
   }
+  let looped = false;
   for (const directory of [...ancestors].sort()) {
     for (const name of ["package.json", "tsconfig.json"]) {
       const file = path.join(directory, name);
-      metadataInputs[paths.metadataName(file)] = inputs[file] =
-        await metadataDigest(file, inputs);
+      let digest: string | null = null;
+      try {
+        digest = await metadataDigest(file, inputs);
+      } catch (error) {
+        if (!skippedMetadata(error)) throw error;
+        looped = true;
+      }
+      metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
     }
   }
   for (const file of [...paths.lookups.vacancies].sort())
     metadataInputs[paths.metadataName(file)] = inputs[file] = null;
-  return { directories, lookups };
+  return { directories, lookups, looped };
 }
 
 export async function directorySnapshots(
