@@ -107,7 +107,7 @@ export function positions(code: string) {
     sites.add(JSON.parse(name!), JSON.parse(list), JSON.parse(authoredFile!));
   const [, constant] = /_jsxFileName = ("[^"]*")/u.exec(code) ?? [];
   const calls = code.matchAll(
-    /label: "(\w+)"[^]*?fileName: ([^,]+),\s*lineNumber: (\d+),\s*columnNumber: (\d+)/gu,
+    /label:\s*"(\w+)"[^]*?fileName:\s*([^,]+),\s*lineNumber:\s*(\d+),\s*columnNumber:\s*(\d+)/gu,
   );
   return Object.fromEntries(
     Array.from(calls, ([, label, name, line, column]) => {

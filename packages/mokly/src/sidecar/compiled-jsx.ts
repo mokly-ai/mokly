@@ -169,11 +169,7 @@ export function siteEdits(
   const args = [siteName, sites, file].map((value) => JSON.stringify(value));
   const names = new Set(
     developmentCalls(code, ast).flatMap(({ fileName }) =>
-      fileName &&
-      fileName.value !== siteName &&
-      namesFile(fileName.value, undefined, file)
-        ? [fileName]
-        : [],
+      fileName && namesFile(fileName.value, undefined, file) ? [fileName] : [],
     ),
   );
   return [
