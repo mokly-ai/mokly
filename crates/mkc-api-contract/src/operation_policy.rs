@@ -1,6 +1,35 @@
 //! Runtime capabilities for the typed operation inventory.
 
-use crate::operation::{Operation, OptionalConfiguration};
+use crate::operation::Operation;
+
+/// Declare the gate and its complete inventory from one list.
+macro_rules! optional_configurations {
+    ($($(#[$doc:meta])* $kind:ident),+ $(,)?) => {
+        /// Runtime configuration required by groups of optional operations.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum OptionalConfiguration {
+            $($(#[$doc])* $kind),+
+        }
+
+        impl OptionalConfiguration {
+            /// Every configuration that the public answer must cover.
+            pub const ALL: &[Self] = &[$(Self::$kind),+];
+        }
+    };
+}
+
+optional_configurations!(
+    /// Configured shared preview account.
+    PreviewSignIn,
+    /// Configured GitHub integration.
+    GitHub,
+    /// Configured billing service.
+    Billing,
+    /// Configured key ring for agent logins.
+    AgentLogins,
+    /// Configured branch sandboxes, which agent sessions and view sandboxes need.
+    BranchSandboxes,
+);
 
 #[expect(missing_docs, reason = "each method name says what it selects")]
 impl Operation {
@@ -9,6 +38,9 @@ impl Operation {
             || matches!(
                 self,
                 Self::GetOAuthDiscovery
+                    | Self::GetMcpResourceMetadata
+                    | Self::RegisterOAuthClient
+                    | Self::GetOAuthClient
                     | Self::IssueOAuthAuthorization
                     | Self::ListOAuthLogins
                     | Self::RevokeOAuthLogin
@@ -118,6 +150,7 @@ impl Operation {
             Self::GetHealth
                 | Self::GetConfiguration
                 | Self::GetOAuthDiscovery
+                | Self::GetMcpResourceMetadata
                 | Self::GetProject
                 | Self::GetProjectBySlug
                 | Self::GetPublication

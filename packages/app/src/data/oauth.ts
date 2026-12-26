@@ -5,26 +5,43 @@ import {
   expectData,
   mutationHeaders,
 } from "../api/client";
-import type { AuthorizationInput, OAuthLogin } from "../api/types";
+import type {
+  AuthorizationCode,
+  AuthorizationInput,
+  OAuthLogin,
+  OutsideApp,
+} from "../api/types";
 
 import { followPages } from "./publications";
+
+/** What the server says about an outside app that names this redirect. */
+export function readOutsideApp(
+  clientId: string,
+  redirectUri: string,
+): Promise<OutsideApp> {
+  return expectBody((id) =>
+    api.GET("/v1/oauth/client", {
+      params: { query: { clientId, redirectUri } },
+      headers: correlationHeader(id),
+    }),
+  );
+}
 
 /**
  * Approve one authorization request after Allow, and answer its one-use
  * code. The page sends the code on to the client's redirect and renders no
  * part of it.
  */
-export async function issueAuthorization(
+export function issueAuthorization(
   input: AuthorizationInput,
-): Promise<string> {
-  const issued = await expectBody((id) =>
+): Promise<AuthorizationCode> {
+  return expectBody((id) =>
     api.POST("/v1/oauth/authorizations", {
       params: { header: mutationHeaders() },
       headers: correlationHeader(id),
       body: input,
     }),
   );
-  return issued.code;
 }
 
 /** Every signed-in app of the reader, across the list's pages. */

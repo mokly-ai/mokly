@@ -130,7 +130,11 @@ the web. The approval page, `app/account/oauth-authorize`, is a standard
 screen with no done state for the CLI, because the CLI's loopback listener
 answers after **Allow** or **Cancel** with a page of its own. Its session wait
 and its drawing for the desktop app, `desktop`, with its `done` variant, are
-screens beside it. The code page, `app/account/oauth-code`, repeats its
+screens beside it, and so are the drawing for an app outside Mokly, `outside`,
+with Allow at work and refused as its states and a checked app as its
+variant, that page's session wait and its failed read of the app. `outside`
+owns its folder, where the drawing for an app on the reader's computer,
+`local`, with its `done` variant, is a screen beside it. The code page, `app/account/oauth-code`, repeats its
 canonical drawing for Loading, because the code arrives in its address.
 `app/viewer/pull-request` owns its folder the same way, with the closed,
 fork, live and Team pull request cards beside it. The build card composes one
@@ -197,7 +201,9 @@ header names the reader.
 `src/_tests_/desktop-sign-in.test.ts` those of the desktop app's sign-in: the
 window's entry, the approval page for the desktop app and where the window's
 landing leads. `src/_tests_/oauth-authorize.test.ts` holds those of the
-approval page for the CLI and of the code page, and
+approval page for the CLI and of the code page,
+`src/_tests_/oauth-outside.test.ts` those of the approval page for an outside
+app, and
 `src/_tests_/api-keys.test.ts` those of the two API key panes and the
 Signed-in apps pane.
 

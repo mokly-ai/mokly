@@ -1,9 +1,10 @@
 # OAuth Server
 
-Mokly Cloud runs an OAuth 2.1 authorization server for its own known clients.
-A login acts as its user, limited by its [scopes](./scopes.md). The server
-serves no third-party client, registers no client, adds no OpenID Connect and
-shows no consent screen for an unknown app. The web app keeps its `HttpOnly`
+Mokly Cloud runs an OAuth 2.1 authorization server for its own known clients
+and for the apps that a person connects. A login acts as its user, limited by
+its [scopes](./scopes.md). [OAuth for outside apps](./oauth-outside-apps.md)
+defines how an app that Mokly did not make names itself, and what it may ask
+for. The server adds no OpenID Connect. The web app keeps its `HttpOnly`
 session cookie, as [Authentication and sessions](./auth-sessions.md#sessions)
 defines. [OAuth pages](./oauth-pages.md) defines the approval page and the
 code page, and the [CLI login contract](../mokly-login.md) defines the CLI
@@ -23,14 +24,15 @@ choice of authorization server.
 Both clients are public: they hold no secret, and PKCE with `S256` proves
 each code. The loopback redirect of `mokly-cli` accepts any port, as
 [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252) allows. Every other
-redirect matches exactly. The list is fixed, and no route registers a client.
+redirect matches exactly. The list is fixed, and no route adds to it.
 The app checks a request before **Allow** against the same list of known
 clients that the server enforces. OAuth client registrations
 (`docs/protocol/cloud/oauth-server-storage.md#known-clients`) give the
 server's side.
 `mokly-desktop` may ask for every scope, because the desktop app is the whole
-product. Decision: Mokly's own known clients in a list. Rejected: the CLI
-only, and clients that register themselves.
+product. Decision: Mokly's own clients in a list, apart from the outside
+apps, because only they may hold more than the three read scopes. Rejected: the
+CLI only.
 
 ## Discovery
 
@@ -38,17 +40,20 @@ only, and clients that register themselves.
 metadata of [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414). It needs no
 credential.
 
-| Field                                   | Value                                     |
-| --------------------------------------- | ----------------------------------------- |
-| `issuer`                                | The API origin                            |
-| `authorization_endpoint`                | `/oauth/authorize` on the app origin      |
-| `token_endpoint`                        | `/v1/oauth/token` on the API origin       |
-| `revocation_endpoint`                   | `/v1/oauth/revoke` on the API origin      |
-| `response_types_supported`              | `["code"]`                                |
-| `grant_types_supported`                 | `["authorization_code", "refresh_token"]` |
-| `code_challenge_methods_supported`      | `["S256"]`                                |
-| `token_endpoint_auth_methods_supported` | `["none"]`                                |
-| `scopes_supported`                      | The [scope list](./scopes.md#scope-list)  |
+| Field                                            | Value                                     |
+| ------------------------------------------------ | ----------------------------------------- |
+| `issuer`                                         | The API origin                            |
+| `authorization_endpoint`                         | `/oauth/authorize` on the app origin      |
+| `token_endpoint`                                 | `/v1/oauth/token` on the API origin       |
+| `revocation_endpoint`                            | `/v1/oauth/revoke` on the API origin      |
+| `registration_endpoint`                          | `/v1/oauth/register` on the API origin    |
+| `client_id_metadata_document_supported`          | `true`                                    |
+| `authorization_response_iss_parameter_supported` | `true`                                    |
+| `response_types_supported`                       | `["code"]`                                |
+| `grant_types_supported`                          | `["authorization_code", "refresh_token"]` |
+| `code_challenge_methods_supported`               | `["S256"]`                                |
+| `token_endpoint_auth_methods_supported`          | `["none"]`                                |
+| `scopes_supported`                               | The [scope list](./scopes.md#scope-list)  |
 
 ## Authorization Request
 
@@ -59,19 +64,30 @@ The approval page takes the request of RFC 6749 with PKCE in its query:
 redirect.
 
 The page shows its invalid state, and sends nothing, when `client_id` names
-no known client or `redirect_uri` is not a redirect of that client. RFC 6749
+no client or `redirect_uri` is not a redirect of that client. RFC 6749
 forbids a redirect for these two errors. The page sends every other request
-error to the redirect, with `error` and the `state` of the request:
+error to the redirect, with `error` and the `state` of the request. The
+[website of an unchecked app](./oauth-pages.md#outside-apps) is the exception:
 
 | Request                                                                                      | Error                       |
 | -------------------------------------------------------------------------------------------- | --------------------------- |
 | A missing, repeated or malformed parameter other than `scope`, or a method other than `S256` | `invalid_request`           |
 | A `response_type` other than `code`                                                          | `unsupported_response_type` |
 | A missing or unknown scope, or a scope beyond the client                                     | `invalid_scope`             |
+| A `resource` that the client may not name                                                    | `invalid_target`            |
 | **Cancel** on the approval page                                                              | `access_denied`             |
 
-Decision: each refusal reaches the client. Reason: a waiting CLI then stops at
-once and can say why.
+The [outside app rules](./oauth-outside-apps.md#authorization-of-an-outside-app)
+change the scope rule for an outside app.
+
+Each answer to an [outside app](./oauth-outside-apps.md) carries `iss`, the
+issuer, as [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207) defines, so that a
+client of many servers can tell which one answered. Decision: an answer to a
+known client carries none, because the installed versions of the desktop app
+refuse an address with an unknown parameter.
+
+Decision: each refusal reaches a known client. Reason: a waiting CLI then stops
+at once and can say why.
 
 A client sends a device label, a name of its own choice, in `device_label`.
 The CLI sends the host name of its computer, and the desktop app sends the
@@ -90,12 +106,13 @@ the session, its CSRF token and an admitted Origin, as
 [CSRF, origins and redirects](./auth-sessions.md#csrf-origins-and-redirects)
 defines. It takes the request, the device label included, and checks it
 again under the rules above. A request that breaks them returns
-`validation-failed`. The page then opens the redirect with `code` and the
-`state` of the request.
+`validation-failed`. The page then opens the redirect with `code`, the `state`
+of the request and, for an outside app, `iss`.
 
 A code is 64 lowercase hex digits. It is single use and
 expires five minutes after issue. It binds the user, the client, the redirect
-URI, the challenge and the scopes. Authorization code storage
+URI, the challenge, the scopes and the
+[resource](./oauth-outside-apps.md#resource). Authorization code storage
 (`docs/protocol/cloud/oauth-server-storage.md#authorization-codes`) defines
 how the API makes and consumes a code.
 
@@ -110,6 +127,9 @@ public client with PKCE `S256`. It accepts two grants:
   challenge of the verifier. Concurrent exchanges of one code yield one token
   pair.
 - `refresh_token`, with `refresh_token` and `client_id`.
+
+Both grants accept the `resource` that the
+[outside app rules](./oauth-outside-apps.md#resource) define.
 
 The answer holds `access_token`, `token_type` `Bearer`, `expires_in`,
 `refresh_token` and `scope`. It also holds two extra fields, as RFC 6749
@@ -126,11 +146,15 @@ one stays valid until it expires. OAuth token storage
 makes and stores the tokens.
 
 A request error answers 400 with the error shape of RFC 6749: `error`, and an
-optional `error_description`. An unknown `client_id` gets `invalid_client`.
-An unknown, used or expired code, a verifier that does not match, a redirect
-or a client that the code does not bind, and an unusable refresh token each
-get `invalid_grant`. Another grant type gets `unsupported_grant_type`. Every
-other request error gets `invalid_request`.
+optional `error_description`. A `client_id` that is malformed or names no known
+client and no registration gets `invalid_client`. The server does not read the
+document of a [client address](./oauth-outside-apps.md#client-documents) here,
+so an address that the code or the login does not bind gets `invalid_grant`. An
+unknown, used or expired code, a verifier that does not match, a redirect or a
+client that the code does not bind, and an unusable refresh token each get
+`invalid_grant`. A refused `resource` gets `invalid_target`. Another grant type
+gets `unsupported_grant_type`. Every other request error gets
+`invalid_request`.
 
 ## Logins
 
@@ -153,6 +177,8 @@ end 30 days after **Allow**.
 
 `GET /v1/account/logins` lists each login of the user that is not revoked
 and has not ended: its client, its device label, its scopes and its last use.
+For an outside app it gives the name, the host and whether Mokly has checked
+the app, and its `deviceLabel` is null.
 The list orders logins by last use, newest first, with unused logins last.
 It breaks ties by approval time and then by login ID, both descending.
 Its opaque cursor keeps that order across pages for the same user.
@@ -171,8 +197,8 @@ its login. The API treats an expired access token as an unknown token.
 An unknown or revoked token gets 200, as RFC 7009 requires.
 A request error uses the error shape of RFC 6749.
 
-The token and revoke routes need no session, CSRF token or Origin, because
-public clients call them. They answer the desktop origin through CORS without
+The token, revoke and registration routes need no session, CSRF token or
+Origin, because public clients call them. They answer the desktop origin through CORS without
 credentials.
 
 ## Rate Limits

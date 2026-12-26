@@ -35,13 +35,15 @@ rules are [Authentication callbacks](../../docs/protocol/cloud/auth-callbacks.md
 
 A known client, the Mokly CLI or the desktop app, asks for a login on
 `/oauth/authorize`. The page checks the request against the shared list of
-known clients before any request: an unknown client or redirect shows the
-invalid state, and every other request error goes back to the client's
+known clients before any request: a redirect that the client does not own shows
+the invalid state, and every other request error goes back to the client's
 redirect. A signed-in reader sees the account and what the client asks for,
 area by area, and only **Allow** asks the API for a code, which goes to the
 client's redirect; **Cancel** answers `access_denied` there. A CLI without a
 browser names `/oauth/code`, which shows the code with **Copy code**; the
-entry takes the code off its address before the router starts. The rules are
+entry takes the code off its address before the router starts. For any other
+client, an outside app, the page asks the API what it knows of the app before it
+offers **Allow** or sends an error to the app's redirect. The rules are
 [OAuth pages](../../docs/protocol/cloud/oauth-pages.md).
 
 Onboarding is three steps, Workspace, Install and Repository, and the install

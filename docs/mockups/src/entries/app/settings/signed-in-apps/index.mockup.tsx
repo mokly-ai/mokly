@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Signed-in apps",
   description:
-    "Signed-in apps — each sign-in the reader allowed on the approval page: the client, the device label it sent, what it may do and when it was last used, with Revoke behind each row's menu. The device label names the row and proves nothing. Static controls depict the documented action; no live writes occur.",
+    "Signed-in apps — each sign-in the reader allowed on the approval page, the most recently used first: the client, the device label it sent, what it may do and when it was last used, with Revoke behind each row's menu. The device label names the row and proves nothing. An outside app, such as Claude, Capy or Cursor, shows where its access goes in the device label's place: its domain, or An app on a computer for an app with no domain, because the list can be read on another computer. One that Mokly has not checked carries the Not verified badge beside its name. Static controls depict the documented action; no live writes occur.",
 
   tags: ["product", "folio", "settings", "default"],
   propSchema: {

@@ -159,6 +159,7 @@ docs/protocol/cloud/github-sign-in.md
 docs/protocol/cloud/live-channel.md
 docs/protocol/cloud/live-presence.md
 docs/protocol/cloud/marketing-site.md
+docs/protocol/cloud/mcp-endpoint.md
 docs/protocol/cloud/mockup-baselines.md
 docs/protocol/cloud/mockup-links-and-flows.md
 docs/protocol/cloud/mockups.md
@@ -167,6 +168,7 @@ docs/protocol/cloud/mockup-tooling.md
 docs/protocol/cloud/mockup-verification.md
 docs/protocol/cloud/mokly-artifact-compatibility.md
 docs/protocol/cloud/mokly-fixture-regeneration.md
+docs/protocol/cloud/oauth-outside-apps.md
 docs/protocol/cloud/oauth-pages.md
 docs/protocol/cloud/oauth-server.md
 docs/protocol/cloud/open-source-protocol-boundary.md

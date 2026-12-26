@@ -27,6 +27,8 @@ impl Operation {
             Self::GetHealth
             | Self::GetConfiguration
             | Self::GetOAuthDiscovery
+            | Self::GetMcpResourceMetadata
+            | Self::RegisterOAuthClient
             | Self::ExchangeOAuthToken
             | Self::RevokeOAuthToken
             | Self::SendMagicLink
@@ -39,6 +41,7 @@ impl Operation {
             | Self::ReceiveBillingWebhook => ScopeRequirement::Anonymous,
             Self::RotateSession
             | Self::SignOut
+            | Self::GetOAuthClient
             | Self::IssueOAuthAuthorization
             | Self::OpenConnectLink => ScopeRequirement::CredentialOnly,
             Self::GetSession => ScopeRequirement::Required(Scope::AccountRead),

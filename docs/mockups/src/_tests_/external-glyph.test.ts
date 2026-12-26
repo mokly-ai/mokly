@@ -122,6 +122,13 @@ test("the desktop app's Allow and Cancel leave the browser, and the CLI's do not
     "app/account/oauth-authorize": none,
     "app/account/oauth-authorize/desktop": everyView,
     "app/account/oauth-authorize/session-loading": none,
+    // A web app's redirect answers in the browser, so its answers carry no
+    // glyph. A custom scheme, such as Cursor's, opens the app, as the Mokly
+    // app's does.
+    "app/account/oauth-authorize/outside": none,
+    "app/account/oauth-authorize/outside/verified": none,
+    "app/account/oauth-authorize/outside/local": everyView,
+    "app/account/oauth-authorize/outside-session-loading": none,
   };
   assert.deepEqual(drawnGlyphs("Allow"), approval);
   // Other surfaces draw a Cancel of their own, so only the approval pages'

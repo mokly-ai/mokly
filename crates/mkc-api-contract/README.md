@@ -123,7 +123,7 @@ response rendering or its server values.
 - [openapi/session_cookie.rs](./src/openapi/session_cookie.rs) — `SessionCookie`, which points every declared `Set-Cookie` answer header at one shared component for the cookie attributes.
 - [openapi/account.rs](./src/openapi/account.rs) — the browser session, sign-in and account contracts.
 - [openapi/api_keys.rs](./src/openapi/api_keys.rs) and [openapi/publish_targets.rs](./src/openapi/publish_targets.rs) — key creation, listing, revocation and publish-target lookup.
-- [openapi/oauth.rs](./src/openapi/oauth.rs) — OAuth discovery, browser approval, form exchange and revocation, and Signed-in apps.
+- [openapi/oauth.rs](./src/openapi/oauth.rs) — OAuth discovery, MCP resource metadata, outside app registration and lookup, browser approval, token exchange, and Signed-in apps.
 - [openapi/builds.rs](./src/openapi/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
 - [openapi/comments.rs](./src/openapi/comments.rs) — the seven screen comment operations and their declared reasons.
 - [openapi/live.rs](./src/openapi/live.rs) — the project WebSocket operation and message components.

@@ -60,4 +60,8 @@ export const accountSettingsOwners = {
     region: "pane",
     files: ["settings/panes/signed-in-apps-revoke.tsx", "api/oauth_clients.ts"],
   },
+  "app/settings/signed-in-apps/revoke/outside": {
+    region: "pane",
+    files: ["settings/panes/signed-in-apps-revoke.tsx", "api/oauth_clients.ts"],
+  },
 } as const satisfies Record<string, Owner>;

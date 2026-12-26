@@ -12,25 +12,28 @@ gets 403 `permission-denied` on these routes when it holds the required scope.
 
 ## Credential-Only And Anonymous Routes
 
-| Method and path                               | Credential                                      |
-| --------------------------------------------- | ----------------------------------------------- |
-| `GET /v1/health`                              | Anonymous                                       |
-| `GET /v1/configuration`                       | Anonymous                                       |
-| `GET /.well-known/oauth-authorization-server` | Anonymous                                       |
-| `POST /v1/oauth/token`                        | Anonymous; a public client with PKCE            |
-| `POST /v1/oauth/revoke`                       | Anonymous; the token in the body                |
-| `POST /v1/oauth/authorizations`               | Credential-only; the session and its CSRF token |
-| `POST /v1/session`                            | Credential-only; the session only               |
-| `DELETE /v1/session`                          | Credential-only; the session only               |
-| `POST /v1/auth/magic-links`                   | Anonymous                                       |
-| `POST /v1/auth/callback`                      | Anonymous; the magic link in the body           |
-| `POST /v1/auth/preview`                       | Anonymous; the preview password in the body     |
-| `POST /v1/auth/github`                        | Anonymous                                       |
-| `POST /v1/auth/github/callback`               | Anonymous; the GitHub flow in the body          |
-| `POST /v1/connect/exchange`                   | Anonymous; the connect code in the body         |
-| `GET /v1/connect/link`                        | Credential-only; the link token                 |
-| `POST /v1/github/webhooks`                    | Anonymous; the signature of the delivery        |
-| `POST /v1/billing/webhooks`                   | Anonymous; the signature of the delivery        |
+| Method and path                                 | Credential                                      |
+| ----------------------------------------------- | ----------------------------------------------- |
+| `GET /v1/health`                                | Anonymous                                       |
+| `GET /v1/configuration`                         | Anonymous                                       |
+| `GET /.well-known/oauth-authorization-server`   | Anonymous                                       |
+| `GET /.well-known/oauth-protected-resource/mcp` | Anonymous                                       |
+| `POST /v1/oauth/register`                       | Anonymous                                       |
+| `GET /v1/oauth/client`                          | Credential-only; the session only               |
+| `POST /v1/oauth/token`                          | Anonymous; a public client with PKCE            |
+| `POST /v1/oauth/revoke`                         | Anonymous; the token in the body                |
+| `POST /v1/oauth/authorizations`                 | Credential-only; the session and its CSRF token |
+| `POST /v1/session`                              | Credential-only; the session only               |
+| `DELETE /v1/session`                            | Credential-only; the session only               |
+| `POST /v1/auth/magic-links`                     | Anonymous                                       |
+| `POST /v1/auth/callback`                        | Anonymous; the magic link in the body           |
+| `POST /v1/auth/preview`                         | Anonymous; the preview password in the body     |
+| `POST /v1/auth/github`                          | Anonymous                                       |
+| `POST /v1/auth/github/callback`                 | Anonymous; the GitHub flow in the body          |
+| `POST /v1/connect/exchange`                     | Anonymous; the connect code in the body         |
+| `GET /v1/connect/link`                          | Credential-only; the link token                 |
+| `POST /v1/github/webhooks`                      | Anonymous; the signature of the delivery        |
+| `POST /v1/billing/webhooks`                     | Anonymous; the signature of the delivery        |
 
 ## Account, API Keys And Logins
 

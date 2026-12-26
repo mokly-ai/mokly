@@ -1,11 +1,11 @@
 //! Read-only projections of validated index records for publication consumers.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::index_values::{ChangeKind, ColorScheme, Viewport};
 
 /// Axes of one current screen view, in the index's order.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewAxes {
     /// Responsive document axis.
