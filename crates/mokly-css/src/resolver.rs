@@ -200,7 +200,12 @@ impl SourceResolver {
             })
             .max_by_key(|(name, _)| name.len())
         {
-            return (replacement.clone() + &specifier[name.len()..], true);
+            // esbuild drops an end slash that is the whole rest of the import.
+            let rest = match &specifier[name.len()..] {
+                "/" => "",
+                rest => rest,
+            };
+            return (format!("{replacement}{rest}"), true);
         }
         (specifier.into(), false)
     }

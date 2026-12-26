@@ -18,19 +18,25 @@ fn an_import_of_the_own_package_reads_only_the_nearest_manifest() {
     let mut resolver = resolver_with_files(
         &[
             ("package.json", UI),
+            ("src/entry.css", ""),
             ("src/x.css", ""),
             (
                 "src/unnamed/package.json",
                 r#"{"exports":{"./x":"./x.css"}}"#,
             ),
+            ("src/unnamed/entry.css", ""),
             ("src/unnamed/x.css", ""),
+            ("src/closed/entry.css", ""),
             ("src/closed/package.json", r#"{"name":"ui"}"#),
+            ("src/invalid/entry.css", ""),
             ("src/invalid/package.json", "{"),
+            ("src/folder/entry.css", ""),
             ("src/folder/package.json/note.txt", ""),
             (
                 "src/kit/package.json",
                 r#"{"name":"@s/kit","exports":"./kit.css"}"#,
             ),
+            ("src/kit/entry.css", ""),
             ("src/kit/kit.css", ""),
             (
                 "node_modules/ui/package.json",
@@ -47,8 +53,10 @@ fn an_import_of_the_own_package_reads_only_the_nearest_manifest() {
             ("node_modules/theme/deep/entry.css", ""),
             (
                 "packages/web/package.json",
-                r#"{"name":"theme","exports":{"./x":"./web.css"}}"#,
+                r#"{"name":"theme","exports":{".":"./index.css","./x":"./web.css"}}"#,
             ),
+            ("packages/web/entry.css", ""),
+            ("packages/web/index.css", ""),
             ("packages/web/web.css", ""),
             ("packages/web/styles/entry.css", ""),
         ],
@@ -80,6 +88,8 @@ fn an_import_of_the_own_package_reads_only_the_nearest_manifest() {
         ("src/kit/entry.css", "@s/kit", Some("src/kit/kit.css")),
         ("src/entry.css", "theme/x", Some("node_modules/theme/x.css")),
         ("src/entry.css", "alias/x", Some("packages/web/web.css")),
+        ("src/entry.css", "alias/", Some("packages/web/index.css")),
+        ("packages/web/entry.css", "theme/", None),
         (
             "src/linked/entry.css",
             "theme/x",
@@ -100,41 +110,70 @@ fn an_import_of_the_own_package_reads_only_the_nearest_manifest() {
     assert!(resolver.package_import("src/entry.css", "ui/x").unwrap());
 }
 
+/// A side names the files of a dependency root by the root, not by the folder that holds it.
 #[test]
-fn a_nested_dependency_root_reads_the_manifest_of_its_authored_package() {
+fn a_stylesheet_in_a_dependency_root_reads_the_manifests_above_its_real_folder() {
     let mut resolver = resolver_with_files(
         &[
             ("package.json", UI),
             ("src/x.css", ""),
             (
-                "packages/web/package.json",
-                r#"{"name":"web","exports":{"./x":"./web.css"}}"#,
+                "apps/web/package.json",
+                r#"{"name":"ui","exports":{"./x":"./web.css"}}"#,
             ),
-            ("packages/web/web.css", ""),
+            ("apps/web/web.css", ""),
+            ("node_modules/bare/entry.css", ""),
             ("node_modules/.mokly-roots/1/bare/entry.css", ""),
-            ("node_modules/.mokly-roots/2/bare/entry.css", ""),
         ],
         &[],
     );
-    resolver.settings.dependency_aliases = [(
-        "packages/web/node_modules".into(),
-        "node_modules/.mokly-roots/1".into(),
-    )]
+    resolver.settings.dependency_roots =
+        vec!["node_modules".into(), "node_modules/.mokly-roots/1".into()];
+    resolver.settings.dependency_aliases = [
+        ("apps/web/node_modules".into(), "node_modules".into()),
+        ("node_modules".into(), "node_modules".into()),
+    ]
     .into();
-    for (importer, request, expected) in [
-        (
-            "node_modules/.mokly-roots/1/bare/entry.css",
-            "web/x",
-            Some("packages/web/web.css"),
-        ),
-        ("node_modules/.mokly-roots/2/bare/entry.css", "ui/x", None),
+    for (folder, expected) in [
+        (Some("node_modules"), Some("src/x.css")),
+        (Some("apps/web/node_modules"), Some("apps/web/web.css")),
+        (None, None),
     ] {
+        resolver.settings.dependency_folders = folder
+            .map(|folder| ("node_modules".into(), folder.into()))
+            .into_iter()
+            .collect();
         assert_eq!(
-            resolver.resolve(importer, request).ok().as_deref(),
+            resolver
+                .resolve("node_modules/bare/entry.css", "ui/x")
+                .ok()
+                .as_deref(),
             expected,
-            "{request} in {importer}"
+            "{folder:?}"
         );
+        let outside = "node_modules/.mokly-roots/1/bare/entry.css";
+        assert!(resolver.resolve(outside, "ui/x").is_err());
     }
+}
+
+#[test]
+fn a_linked_stylesheet_reads_only_the_manifests_above_its_real_path() {
+    let resolver = resolver_with_files(
+        &[
+            (
+                "packages/web/package.json",
+                r#"{"name":"ui","exports":{"./x":"./web.css"}}"#,
+            ),
+            ("packages/web/web.css", ""),
+            ("packages/web/styles/entry.css", ""),
+            ("node_modules/ui/x.css", ""),
+        ],
+        &[("src/linked", "packages/web/styles")],
+    );
+    assert_eq!(
+        resolver.resolve("src/linked/entry.css", "ui/x").unwrap(),
+        "packages/web/web.css"
+    );
 }
 
 /// A Git tree gives a link without its target.

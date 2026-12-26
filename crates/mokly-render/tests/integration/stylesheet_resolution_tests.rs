@@ -130,21 +130,6 @@ fn head_stylesheet_reselects_new_earlier_candidate() {
 }
 
 #[test]
-fn head_stylesheet_reselects_its_own_package_when_the_manifest_appears() {
-    let consumer = consumer("@import 'fixture-theme/x';\n");
-    consumer.write("node_modules/fixture-theme/x.css", BEFORE);
-    consumer.write("own.css", AFTER);
-    assert_eq!(stylesheet(&consumer, &["no-record"]), BEFORE);
-    assert_eq!(stylesheet(&consumer, &[]), BEFORE);
-
-    consumer.write(
-        "package.json",
-        r#"{"name":"fixture-theme","exports":{"./x":"./own.css"}}"#,
-    );
-    assert_eq!(stylesheet(&consumer, &["stamp-mismatch"]), AFTER);
-}
-
-#[test]
 fn postcss_stylesheet_reselects_changed_package_style() {
     changed_package_entry(
         "style",

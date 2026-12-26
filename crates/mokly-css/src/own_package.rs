@@ -1,6 +1,6 @@
 //! Find the package that holds a stylesheet, for an import of that package by its own name.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
@@ -21,11 +21,13 @@ impl OwnPackage<'_> {
     /// in esbuild, only the nearest manifest above the real path of a stylesheet counts, and an
     /// aliased import starts from the configuration folder as written.
     pub(crate) fn folder(&self, importer: &str, aliased: bool, name: &str) -> Option<String> {
-        let mut folder = self.nearest(importer)?;
-        if !aliased && let Some(file) = self.moved(&folder, importer) {
+        let folder = if aliased {
+            self.nearest(importer)?
+        } else {
+            let file = self.tree.physical(&self.repo_root.join(importer)).ok()??;
             let file = file.strip_prefix(self.repo_root).ok()?;
-            folder = self.nearest(&file.to_string_lossy().replace('\\', "/"))?;
-        }
+            self.nearest(&file.to_string_lossy().replace('\\', "/"))?
+        };
         let manifest = self.repo_root.join(join(&folder, "package.json"));
         let package = Package::parse(&self.tree.read(&manifest).ok()?)?;
         (package.name().as_deref() == Some(name) && package.exports().is_some()).then_some(folder)
@@ -42,19 +44,5 @@ impl OwnPackage<'_> {
             }
         }
         None
-    }
-
-    /// The real path of a file that a link below `folder` reaches.
-    fn moved(&self, folder: &str, file: &str) -> Option<PathBuf> {
-        let below = Path::new(file).strip_prefix(folder).ok()?;
-        let real = self.physical(file)?;
-        (self.physical(folder)?.join(below) != real).then_some(real)
-    }
-
-    fn physical(&self, path: &str) -> Option<PathBuf> {
-        if path.is_empty() {
-            return Some(self.repo_root.into());
-        }
-        self.tree.physical(&self.repo_root.join(path)).ok()?
     }
 }

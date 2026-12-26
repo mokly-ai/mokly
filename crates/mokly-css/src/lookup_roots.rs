@@ -75,25 +75,26 @@ fn push(roots: &mut Vec<String>, root: String) {
     }
 }
 
-/// The folders above a stylesheet whose manifest can hold it, nearest first, as logical names.
-/// A dependency root outside the repository ends them.
-pub(crate) fn enclosing(importer: &str, settings: &Resolution) -> Vec<String> {
-    let mut ended = false;
-    Path::new(&authored(importer, settings))
-        .ancestors()
-        .skip(1)
-        .take_while(|folder| !mem::replace(&mut ended, outside_root(folder, settings)))
-        .map(|folder| logical(&folder.to_string_lossy().replace('\\', "/"), settings))
-        .collect()
-}
-
-/// Whether a repository-relative folder stands for a dependency root outside the repository.
-fn outside_root(folder: &Path, settings: &Resolution) -> bool {
-    settings
+/// The folders above a file whose manifest can hold it, nearest first, as logical names. Above a
+/// dependency root come the folders of its real path. A root outside the repository ends them.
+pub(crate) fn enclosing(file: &str, settings: &Resolution) -> Vec<String> {
+    let root = settings
         .dependency_roots
         .iter()
-        .filter(|root| root.starts_with(EXTRA_ROOTS))
-        .any(|root| folder == Path::new(root))
+        .filter(|root| Path::new(file).starts_with(root))
+        .max_by_key(|root| root.len());
+    let below = Path::new(file)
+        .ancestors()
+        .skip(1)
+        .take_while(|folder| root.is_none_or(|root| folder.starts_with(root)));
+    let above = root
+        .and_then(|root| settings.dependency_folders.get(root))
+        .into_iter()
+        .flat_map(|folder| Path::new(folder).ancestors().skip(1));
+    below
+        .chain(above)
+        .map(|folder| logical(&folder.to_string_lossy().replace('\\', "/"), settings))
+        .collect()
 }
 
 /// The logical name of a repository path in an authored dependency root.
@@ -138,9 +139,11 @@ pub(crate) fn package_folders<'a>(
     settings: &'a Resolution,
 ) -> impl Iterator<Item = PathBuf> + 'a {
     let outside = move |folder: &Path| {
-        folder
-            .strip_prefix(repo_root)
-            .is_ok_and(|folder| outside_root(folder, settings))
+        settings
+            .dependency_roots
+            .iter()
+            .filter(|root| root.starts_with(EXTRA_ROOTS))
+            .any(|root| folder == repo_root.join(root))
     };
     let mut ended = false;
     directory

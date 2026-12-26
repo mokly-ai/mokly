@@ -21,6 +21,7 @@ mod javascript_watch_alias_tests;
 mod key_fallback_tests;
 mod lazy_tests;
 mod linked_stylesheet_tests;
+mod own_package_tests;
 mod owned_catalogue_tests;
 mod owned_rule_tests;
 mod ownership_tests;
