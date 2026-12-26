@@ -15,6 +15,7 @@ import { asApiError, unexpectedError } from "../api/errors";
 import type { Configuration } from "../api/types";
 
 import { configurationRefreshMs } from "./configuration-refresh";
+import { agentMessagesPaused } from "./operator-switches";
 import { browserTabSchedule, useTabRefresh } from "./tab-refresh";
 import type { TabSchedule } from "./tab-refresh";
 import type { Resource } from "./use-resource";
@@ -42,11 +43,22 @@ export interface ConfigurationRead {
   retrying: boolean;
 }
 
+/** What the provider holds: the answer, and a pause that is newer than it. */
+interface HeldConfiguration extends ConfigurationRead {
+  /**
+   * Whether the API refused a send as paused, and no read that started after
+   * that refusal succeeded yet.
+   */
+  pauseRefused: boolean;
+}
+
 interface ConfigurationValue extends ConfigurationRead {
+  /** Whether agent messages are paused, by the newest fact that the page has. */
+  messagesPaused: boolean;
   /** Read again, only after a failed read and while no read runs. */
   retryFailed: () => void;
-  /** Read again now, as a refresh: a failed read changes nothing. */
-  refresh: () => void;
+  /** Hold a pause that a refused send met, and read the answer again now. */
+  reportPause: () => void;
 }
 
 const ConfigurationContext = createContext<ConfigurationValue | undefined>(
@@ -80,23 +92,33 @@ function sameAnswer(
  * surface that uses the answer mounts: that surface reads it again. The
  * failed state stays while that read runs, so a settled answer never turns
  * back into a pending one, and `retrying` says that the read runs.
+ *
+ * The provider also holds the one fact of whether agent messages are paused.
+ * A send that the API refused as paused is newer than the answer, so agent
+ * messages are paused from then on, until the first successful read that
+ * started after the refusal says what holds now.
  */
 export function ConfigurationProvider({
   children,
+  readAnswer = readConfiguration,
   schedule = browserTabSchedule,
 }: {
   children: ReactNode;
+  /** The read of the answer, which a test replaces. */
+  readAnswer?: () => Promise<Configuration>;
   /** The tab's visibility, timers and clock, which a test replaces. */
   schedule?: TabSchedule;
 }) {
-  const [held, setHeld] = useState<ConfigurationRead>({
+  const [held, setHeld] = useState<HeldConfiguration>({
     state: { status: "loading" },
     retrying: false,
+    pauseRefused: false,
   });
   const reading = useRef(false);
   const failed = useRef(false);
   const readAt = useRef(0);
   const queued = useRef(false);
+  const refusals = useRef(0);
   const read = useCallback(
     function run(kind: "page" | "refresh"): void {
       // A refresh asked for while a read runs follows that read, because
@@ -106,9 +128,10 @@ export function ConfigurationProvider({
         return;
       }
       reading.current = true;
+      const refusalsBefore = refusals.current;
       if (kind === "page" && failed.current)
         setHeld((last) => ({ ...last, retrying: true }));
-      void readConfiguration()
+      void readAnswer()
         .then(
           (value): Resource<Configuration> => ({ status: "ready", value }),
           (caught: unknown): Resource<Configuration> => ({
@@ -122,11 +145,21 @@ export function ConfigurationProvider({
           // A refresh that fails keeps the answer that the page has.
           if (kind === "page" || state.status === "ready") {
             failed.current = state.status === "error";
-            setHeld((last) =>
-              sameAnswer(last.state, state) && !last.retrying
+            const newest =
+              state.status === "ready" && refusals.current === refusalsBefore;
+            setHeld((last) => {
+              const same = sameAnswer(last.state, state);
+              const pauseRefused = last.pauseRefused && !newest;
+              return same &&
+                !last.retrying &&
+                pauseRefused === last.pauseRefused
                 ? last
-                : { state, retrying: false },
-            );
+                : {
+                    state: same ? last.state : state,
+                    retrying: false,
+                    pauseRefused,
+                  };
+            });
           }
           if (queued.current) {
             queued.current = false;
@@ -134,7 +167,7 @@ export function ConfigurationProvider({
           }
         });
     },
-    [schedule],
+    [readAnswer, schedule],
   );
   useEffect(() => read("page"), [read]);
   const refresh = useCallback(() => read("refresh"), [read]);
@@ -142,9 +175,20 @@ export function ConfigurationProvider({
   const retryFailed = useCallback(() => {
     if (failed.current) read("page");
   }, [read]);
+  const reportPause = useCallback(() => {
+    refusals.current += 1;
+    setHeld((last) => ({ ...last, pauseRefused: true }));
+    refresh();
+  }, [refresh]);
   const value = useMemo(
-    () => ({ ...held, retryFailed, refresh }),
-    [held, retryFailed, refresh],
+    () => ({
+      state: held.state,
+      retrying: held.retrying,
+      messagesPaused: held.pauseRefused || agentMessagesPaused(held.state),
+      retryFailed,
+      reportPause,
+    }),
+    [held, retryFailed, reportPause],
   );
   return (
     <ConfigurationContext.Provider value={value}>
@@ -164,11 +208,16 @@ function useConfigurationValue(): ConfigurationValue {
 }
 
 /**
- * Read the answer again now, for a surface whose write the API refused for a
- * switch that the page's answer does not show yet.
+ * Whether agent messages are paused, by the newest fact that the page has.
+ * Every line and control that a pause changes reads this one answer.
  */
-export function useConfigurationRefreshNow(): () => void {
-  return useConfigurationValue().refresh;
+export function useAgentMessagesPaused(): boolean {
+  return useConfigurationValue().messagesPaused;
+}
+
+/** Report a send that the API refused because agent messages are paused. */
+export function useReportPause(): () => void {
+  return useConfigurationValue().reportPause;
 }
 
 /**
