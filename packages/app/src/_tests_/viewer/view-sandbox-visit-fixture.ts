@@ -125,34 +125,42 @@ export async function openViewSandbox(
   };
   api.use(http);
   t.after(() => api.eject(http));
-  const { result, unmount, rerender } = renderHook(
-    ({ noticed }) =>
-      useViewerEntry(
-        {
-          projectId: "proj",
-          ref: reference,
-          publishingAllowed: true,
-          viewSandbox: true,
-        },
-        { kind: "off" },
-        undefined,
-        true,
-        noticed,
-        true,
-      ),
-    { initialProps: { noticed: false } },
-  );
-  t.after(unmount);
+  const visit = () =>
+    renderHook(
+      ({ noticed }) =>
+        useViewerEntry(
+          {
+            projectId: "proj",
+            ref: reference,
+            publishingAllowed: true,
+            viewSandbox: true,
+          },
+          { kind: "off" },
+          undefined,
+          true,
+          noticed,
+          true,
+        ),
+      { initialProps: { noticed: false } },
+    );
+  let hook = visit();
+  t.after(() => hook.unmount());
   const settle = () =>
     act(async () => new Promise((done) => setImmediate(done)));
   await settle();
   return {
     state,
     settle,
-    viewer: () => result.current,
+    viewer: () => hook.result.current,
+    /** Leave the viewer and open the same address again. */
+    async visitAgain() {
+      hook.unmount();
+      hook = visit();
+      await settle();
+    },
     /** The project's socket opens. */
     async connect() {
-      await act(async () => rerender({ noticed: true }));
+      await act(async () => hook.rerender({ noticed: true }));
       await act(async () => socket?.onState?.("up"));
     },
     async linkNotice(id: string) {
@@ -161,7 +169,7 @@ export async function openViewSandbox(
       await settle();
     },
     stage() {
-      const { entry } = result.current;
+      const { entry } = hook.result.current;
       assert.equal(entry.kind, "view-sandbox");
       return entry.sandbox;
     },

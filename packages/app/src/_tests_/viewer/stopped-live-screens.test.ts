@@ -68,3 +68,33 @@ test("Try again after stopped live screens starts the sandbox and follows its st
   await app.read(running, 3_000);
   assert.equal(app.stage().kind, "live");
 });
+
+test("without a socket, stopped live screens show again once a read finds serve ready", async (t) => {
+  const app = await openViewSandbox(t, running, true);
+  await act(async () => app.viewer().liveStart?.start());
+  await app.settle();
+  await app.read(serveStopped, 60_000);
+  assert.equal(app.viewer().liveStart?.state, "failed");
+  await app.read(serveStopped, 60_000);
+  assert.equal(app.viewer().liveStart?.state, "failed");
+
+  await app.read(running, 60_000);
+  assert.equal(app.stage().kind, "live");
+  assert.equal(app.state.starts, 1);
+});
+
+test("a new visit after stopped live screens resumes the paused sandbox with its first prop edit", async (t) => {
+  const app = await openViewSandbox(t, running, true);
+  await act(async () => app.viewer().liveStart?.start());
+  await app.settle();
+  await app.read(paused, 60_000);
+  assert.equal(app.viewer().liveStart?.state, "failed");
+
+  await app.visitAgain();
+  assert.equal(app.viewer().liveStart?.state, "idle");
+  app.state.sandbox = starting;
+  await act(async () => app.viewer().liveStart?.start());
+  await app.settle();
+  assert.equal(app.state.starts, 2);
+  assert.equal(app.viewer().liveStart?.state, "starting");
+});

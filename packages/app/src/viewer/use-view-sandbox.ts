@@ -127,7 +127,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
           timer = setTimeout(() => void start(), 60_000);
         return;
       }
-      if (shown.kind === "failed" && !refused) return;
+      if (shown.kind === "failed" && !refused && !opened) return;
       if (socket && shown.kind === "live") return;
       timer = setTimeout(() => void read(), readIntervalMs(shown));
     }

@@ -52,8 +52,8 @@ and while [the newest commit](#the-newest-commit) gets ready.
   access check with 503, the app starts one new check when a later read says
   that the link is online. Another check without **Try again** needs a read
   that says that the link is offline, and then its return. An online read that
-  came while the refused check ran starts a check too, but does not count as
-  the return. No other refusal starts a new check. The same rule holds for a view sandbox, also over stored
+  came while the refused check ran does not count as the return. It starts a
+  check too, but only one before the return. No other refusal starts a new check. The same rule holds for a view sandbox, also over stored
   screens. [Viewer host](./viewer-host.md#live-screens) gives the display of a
   failed check.
 - While the sandbox starts, resumes or starts again and the stage shows the
