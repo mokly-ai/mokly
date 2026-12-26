@@ -37,6 +37,8 @@ export interface StandbyMount {
   /** The mount's own receiver, as the adapter calls it for each event. */
   send(event: FrameEvent): void;
   updates: CatalogueUsage[];
+  /** The names of the mounted document's methods that the shell called. */
+  calls: string[];
   listeners: number;
   disposed: boolean;
   aborted(): boolean;
@@ -67,6 +69,7 @@ export function standbyAdapter(
           usage: view.usage,
           send: (event) => view.onEvent?.(event),
           updates: [],
+          calls: [],
           listeners: 0,
           disposed: false,
           aborted: () => view.signal?.aborted ?? false,
@@ -76,9 +79,18 @@ export function standbyAdapter(
               dispose: () => {
                 mount.disposed = true;
               },
-              highlight: async () => undefined,
-              listInstanceBoundaries: async () => [],
-              scrollTo: async () => undefined,
+              highlight: async () => void mount.calls.push("highlight"),
+              listInstanceBoundaries: async () => {
+                mount.calls.push("listInstanceBoundaries");
+                return [];
+              },
+              scrollTo: async () => void mount.calls.push("scrollTo"),
+              inspect: async () => void mount.calls.push("inspect"),
+              listElements: async () => {
+                mount.calls.push("listElements");
+                return { layers: [], places: [] };
+              },
+              pickElements: async () => void mount.calls.push("pickElements"),
               subscribe: (listener) => {
                 // The mount's own receiver is adopted, not added again.
                 if (listener !== view.onEvent) mount.listeners += 1;
