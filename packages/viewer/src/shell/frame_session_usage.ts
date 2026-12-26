@@ -26,7 +26,6 @@ export interface ActiveSession extends ShellFrameSession {
   failed?: boolean;
   unsubscribe?: () => void;
   updates: Promise<void>;
-  replacing?: boolean;
 }
 
 /** Adopt changed usage on a mounted session without replacing its document. */
