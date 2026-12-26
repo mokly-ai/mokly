@@ -53,8 +53,10 @@ export function compiledTags(
     };
 
   const ast = parseModule(after, form);
-  const calls = ast ? developmentCalls(after, ast) : [];
-  if (!calls.length) return;
+  if (!ast) return;
+  const names = moduleNames(ast);
+  if (!names.runtime) return;
+  const calls = developmentCalls(after, ast, names);
   const entryAt = entryReader(change, form.file);
   const mapped = calls.map((call) => {
     const entry = entryAt?.(call.start);
@@ -73,12 +75,14 @@ export function compiledTags(
     : [];
   return {
     tags: calls.map((call, index) => ({ ...call, tag: known[index] })),
-    moved: calls.some(
-      (call, index) =>
-        !known[index] ||
-        known[index] !== namedTag(call) ||
-        call.fileName !== form.siteName,
-    ),
+    moved:
+      !calls.length ||
+      calls.some(
+        (call, index) =>
+          !known[index] ||
+          known[index] !== namedTag(call) ||
+          call.fileName !== form.siteName,
+      ),
   };
 }
 
@@ -93,15 +97,24 @@ function hasType(name: string, { type }: DevelopmentCall): boolean {
   return name === type || (name === ">" && /(?:^|\W|_)Fragment$/u.test(type));
 }
 
-function developmentCalls(code: string, ast: File): DevelopmentCall[] {
+/** The calls of the imported development factories, also as `(0, jsxDEV)(…)`. */
+function developmentCalls(
+  code: string,
+  ast: File,
+  { factories, strings }: ModuleNames,
+): DevelopmentCall[] {
   const calls: DevelopmentCall[] = [];
-  const { factories, strings } = moduleNames(ast);
   traverse(ast, {
-    noScope: true,
-    CallExpression({ node }) {
+    CallExpression({ node, scope }) {
       const [type, , , , source] = node.arguments;
       if (!type || source?.type !== "ObjectExpression") return;
-      if (!factories.has(textOf(code, node.callee))) return;
+      const callee =
+        node.callee.type === "SequenceExpression"
+          ? node.callee.expressions.at(-1)!
+          : node.callee;
+      const factory = textOf(code, callee);
+      if (!factories.has(factory)) return;
+      if (scope.getBinding(factory.split(".")[0]!)?.kind !== "module") return;
       const [name, line, column] = [
         "fileName",
         "lineNumber",
@@ -139,13 +152,19 @@ function textOf(code: string, { start, end }: Node): string {
   return code.slice(start!, end!);
 }
 
-/**
- * The names that a module gives the development factory of a JSX runtime, and the
- * strings that its variables hold, such as `_jsxFileName`.
- */
-function moduleNames({ program }: File) {
+interface ModuleNames {
+  /** The import specifier of the JSX runtime whose development factory the module uses. */
+  runtime?: string;
+  /** The names of the development factory. */
+  factories: Set<string>;
+  /** The strings that variables hold, such as `_jsxFileName`. */
+  strings: Map<string, string>;
+}
+
+function moduleNames({ program }: File): ModuleNames {
   const factories = new Set<string>();
   const strings = new Map<string, string>();
+  let runtime: string | undefined;
   for (const node of program.body) {
     if (
       node.type === "ImportDeclaration" &&
@@ -161,13 +180,15 @@ function moduleNames({ program }: File) {
             : specifier.imported.value) === "jsxDEV"
         )
           factories.add(name);
+        else continue;
+        runtime ??= node.source.value;
       }
     if (node.type === "VariableDeclaration")
       for (const { id, init } of node.declarations)
         if (id.type === "Identifier" && init?.type === "StringLiteral")
           strings.set(id.name, init.value);
   }
-  return { factories, strings };
+  return { ...(runtime && { runtime }), factories, strings };
 }
 
 /**
@@ -186,17 +207,20 @@ export function siteInsertions(
   const ast = parseModule(code, form);
   const start = ast?.program.body[0]?.start;
   if (!ast || typeof start !== "number") return;
+  const names = moduleNames(ast);
+  // The JSX runtime of the project gives no `moklyStory` when Mokly does not wrap it.
+  if (!names.runtime) return;
   const id = JSON.stringify(form.siteName);
   const helper = uniqueName(code, "__moklyMoved");
   const add = [id, JSON.stringify(sites), JSON.stringify(form.file)].join(",");
   const insertions = [
     {
       start,
-      text: `;import {moklyStory as ${helper}} from "react/jsx-dev-runtime";${helper}.jsxSites.add(${add});`,
+      text: `;import * as ${helper} from ${JSON.stringify(names.runtime)};${helper}.moklyStory?.jsxSites.add(${add});`,
     },
   ];
   if (!namesModule)
-    for (const { fileName, site } of developmentCalls(code, ast))
+    for (const { fileName, site } of developmentCalls(code, ast, names))
       if (fileName !== form.siteName)
         insertions.push({ start: site, text: `moklyModule:${id},` });
   return insertions.map(({ start, text }) => ({ start, end: start, text }));

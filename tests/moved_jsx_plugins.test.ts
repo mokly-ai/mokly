@@ -178,6 +178,22 @@ for (const [name, transform, expected, text = source] of [
     source.replaceAll("<Card ", "<Card\n"),
   ],
   [
+    "a swap of two equal lines whose source map has no entry for the other tags",
+    (code: string) => ({
+      code,
+      map: {
+        version: 3,
+        sources: ["use.tsx"],
+        names: [],
+        mappings: ";;EAIE;;EAFA",
+      },
+    }),
+    { ...unknown, added: undefined },
+    source
+      .replaceAll("<Card ", "<Card\n")
+      .replace("];", `${added.repeat(3)}];`),
+  ],
+  [
     "an edit whose source map holds other code",
     (code: string) =>
       edited(`/* Added */\n${code}`, () => undefined, {
@@ -241,6 +257,15 @@ for (const [name, transform, expected, text = source] of [
       return { ...result, code: moved };
     },
     authored,
+  ],
+  [
+    "when it calls the factory through a variable",
+    async (code: string, id: string) => {
+      const result = await compile.transform(`/* Added */\n${code}`, id);
+      const calls = result.code.replaceAll("_jsxDEV(", "create(");
+      return { ...result, code: `${calls}\nvar create = _jsxDEV;` };
+    },
+    unknown,
   ],
   [
     "after it changes the type of one use",

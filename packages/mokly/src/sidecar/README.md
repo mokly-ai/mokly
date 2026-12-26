@@ -1850,7 +1850,9 @@ and its location in development JSX.
   compiler of Vite, `vite:oxc`, names positions in its input. Another plugin can
   move the JSX and compile it in one hook, as `@vitejs/plugin-react` does with
   its `compiler` option, so there only the source map leads a call to its tag.
-  `siteInsertions` gives the statement for the new positions. A compiler can
+  `siteInsertions` gives the statement for the new positions. The statement
+  imports the JSX runtime of the calls, so a project needs no other runtime, and
+  it does nothing for a runtime that Mokly does not wrap. A compiler can
   name the file in another way, such as without the query of a variant, and the
   variants of one file can have different positions. So it also adds the full
   Vite id of the module, as `moklyModule`, to each call that names something

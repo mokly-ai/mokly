@@ -3,6 +3,7 @@ import { SourceMap, type SourceMapPayload } from "node:module";
 import test from "node:test";
 
 import { transform as esbuild } from "esbuild";
+import { transformWithOxc } from "vite";
 
 import {
   compile,
@@ -69,12 +70,22 @@ const compileInline = async (code: string, name: string, options = {}) => {
     sourcefile: name,
     sourcemap: "external",
   });
-  return { code: result.code, map: JSON.parse(result.map) as unknown };
+  return { code: result.code, map: JSON.parse(result.map) as SourceMapPayload };
 };
 for (const [name, transform] of [
   ["without the query", (code: string) => compile.transform(code, file)],
   ["in each call", (code: string) => compileInline(code, file)],
   ["from another folder", (code: string) => compileInline(code, "app/use.tsx")],
+  [
+    "in an indirect call of the factory",
+    async (code: string) => {
+      const result = await compile.transform(code, file);
+      return {
+        ...result,
+        code: result.code.replaceAll("_jsxDEV(", "(0, _jsxDEV)("),
+      };
+    },
+  ],
   ["as another file", (code: string) => compileInline(code, "/app/other.tsx")],
 ] as const)
   test(`A call finds the JSX positions of its query variant when a compiler names the file ${name}`, async () => {
@@ -123,20 +134,44 @@ test("The JSX positions of a query variant change no other value of the module",
         transform: (code: string) => compile.transform(code, file),
       },
     ],
-    `${component}export const value = ${other};\n`,
+    `export { factory };
+import { jsxDEV as factory } from "react/jsx-dev-runtime";
+export const call = (factory) => ${other.replace("other.jsxDEV", "factory")};
+${component}export const value = ${other};\n`,
     [],
     `${file}?variant`,
   );
-  assert.deepEqual(positions(code), moved);
+  assert.deepEqual(positions(code), { first: [11, 43], last: [12, 27] });
   assert.ok(code.includes('_jsxFileName = "/app/use.tsx"'), code);
   assert.ok(code.includes(other), code);
+  assert.ok(code.includes(other.replace("other.jsxDEV", "factory")), code);
+});
+
+test("The JSX positions of a module need no other JSX runtime than its own", async () => {
+  const transform = (code: string, id: string) =>
+    transformWithOxc(code, id, {
+      jsx: { runtime: "automatic", development: true, importSource: "./view" },
+    });
+  const { code } = await run(
+    [print, { name: "vite:oxc", transform }],
+    `export const use = <h1 label="first" />;\n`,
+  );
+  assert.deepEqual(positions(code), { first: [1, 20] });
+  assert.deepEqual(
+    new Set(Array.from(code.matchAll(/ from "(.*?)"/gu), ([, name]) => name)),
+    new Set(["./view/jsx-dev-runtime"]),
+  );
 });
 
 test("The full names of the calls of a query variant keep the source map of a one-line module", async () => {
   let input = "";
-  const transform = (code: string) => {
+  const transform = async (code: string) => {
     input = code;
-    return compileInline(code, file);
+    const { code: compiled, map } = await compileInline(code, file);
+    const { version, ...fields } = map;
+    // The map class of a compiler can hold a field in a getter.
+    const inherited = Object.create({ version }) as object;
+    return { code: compiled, map: Object.assign(inherited, fields) };
   };
   const { code, map } = await run(
     [sourceTransform, { name: "compile", transform }],
@@ -144,6 +179,7 @@ test("The full names of the calls of a query variant keep the source map of a on
     [],
     `${file}?variant`,
   );
+  assert.ok(Object.hasOwn(map as SourceMapPayload, "version"));
   const line = code.split("\n").findIndex((text) => text.includes('"last"'));
   const start = code.split("\n")[line]!;
   const authored = (text: string) => {

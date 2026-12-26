@@ -128,9 +128,12 @@ function mapObject(
   try {
     const value: unknown = typeof map === "string" ? JSON.parse(map) : map;
     if (!jsonObject(value)) return;
-    // The map class of a plugin can hold its mappings in a getter.
-    const { mappings } = value;
-    return typeof mappings === "string" ? { ...value, mappings } : undefined;
+    // The map class of a plugin can hold its fields in getters.
+    const { mappings, version, names, sources, sourcesContent, sourceRoot } =
+      value;
+    if (typeof mappings !== "string") return;
+    const fields = { version, names, sources, sourcesContent, sourceRoot };
+    return { ...value, ...fields, mappings };
   } catch {
     // A plugin can return a string that is no source map.
     return;

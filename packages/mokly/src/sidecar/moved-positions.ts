@@ -27,7 +27,10 @@ export function originalTags(
   tags: readonly (Tag | undefined)[],
 ): (Tag | undefined)[] {
   const places =
-    transformed(change) ?? mapped(change, file) ?? unchanged(change);
+    transformed(change) ??
+    mapped(change, file) ??
+    // A swap of equal tags has no proof when the map finds too few of the others.
+    (change.before === change.after ? new Map() : unchanged(change));
   return tags.map((tag) => {
     const offset = tag && places.get(tag.offset);
     return offset === undefined ? undefined : { ...tag!, offset };
@@ -36,8 +39,8 @@ export function originalTags(
 
 /** Whether a change that keeps the text of the code gives a tag the place of another tag. */
 export function swapsTags(change: CodeChange, file: string): boolean {
-  const places = mapped(change, file) ?? [];
-  return [...places].some(([tag, place]) => tag !== place);
+  const found = foundTags(change, file);
+  return !!found && [...found.places].some(([tag, place]) => tag !== place);
 }
 
 /** The offset in the old code of each tag of the new code that has a proven place. */
@@ -56,15 +59,27 @@ function transformed({ before, after, sites }: CodeChange): Places | undefined {
 }
 
 function mapped(change: CodeChange, file: string): Places | undefined {
+  const found = foundTags(change, file);
+  if (!found) return;
+  const { places, expected } = found;
+  return enoughFound([...places.values()], expected) ? places : undefined;
+}
+
+/** The tags that the source map of a change finds, and the number that it can find. */
+function foundTags(
+  change: CodeChange,
+  file: string,
+): { places: Places; expected: number } | undefined {
   const entryAt = entryReader(change, file);
   if (!entryAt) return;
   const { before, after } = change;
   const authored = tagTexts(before);
   const exact = new Map<number, number>();
-  const near = new Map<number, number[]>();
+  /** The tag at each place, or nothing when several tags can have it. */
+  const near = new Map<number, number | undefined>();
   const tags = tagTexts(after);
   const addNear = (offset: number, tag: number) =>
-    near.set(offset, [...(near.get(offset) ?? []), tag]);
+    near.set(offset, near.has(offset) ? undefined : tag);
   for (const [tag, text] of tags) {
     const entry = entryAt(tag);
     if (!entry) continue;
@@ -83,11 +98,9 @@ function mapped(change: CodeChange, file: string): Places | undefined {
   // A tag that a plugin added has no entry. The entry in front of it can lead to the place of another tag.
   const places = new Map(exact);
   const taken = new Set(exact.values());
-  for (const [offset, [start, ...others]] of near)
-    if (!others.length && !taken.has(offset)) places.set(start!, offset);
-  return enoughFound([...places.values()], Math.min(tags.size, authored.size))
-    ? places
-    : undefined;
+  for (const [offset, tag] of near)
+    if (tag !== undefined && !taken.has(offset)) places.set(tag, offset);
+  return { places, expected: Math.min(tags.size, authored.size) };
 }
 
 /**

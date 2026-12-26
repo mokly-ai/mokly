@@ -64,6 +64,21 @@ test("A call that runs before its module registers its JSX positions has no sour
   assert.deepEqual(sites.source(site), site);
 });
 
+test("A tag that a plugin repeats has no position when its source map gives each copy the same place", async () => {
+  const text = `export const uses = [ <Card label="first" />, null];\n`;
+  const transform = (code: string) => ({
+    code: code.replace("null", '<Card label="first" />, null'),
+    map: {
+      version: 3,
+      sources: ["use.tsx"],
+      names: [],
+      mappings: "qBAAqB,wBAAA",
+    },
+  });
+  const { code } = await run([{ name: "repeat", transform }, compile], text);
+  assert.deepEqual(positions(code), { first: undefined });
+});
+
 test("A read-only plugin that compiles moved JSX gives no position", async () => {
   const { code } = await run(
     [
