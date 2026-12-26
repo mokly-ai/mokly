@@ -75,8 +75,9 @@ fn push(roots: &mut Vec<String>, root: String) {
     }
 }
 
-/// The folders above a file whose manifest can hold it, nearest first, as logical names. Above a
-/// dependency root come the folders of its real path. A root outside the repository ends them.
+/// The folders above a file whose manifest can hold it, nearest first, as logical names. A file
+/// in a dependency root already has its logical name. Above the root come the folders of its real
+/// path. A root outside the repository ends them.
 pub(crate) fn enclosing(file: &str, settings: &Resolution) -> Vec<String> {
     let root = settings
         .dependency_roots
@@ -86,15 +87,18 @@ pub(crate) fn enclosing(file: &str, settings: &Resolution) -> Vec<String> {
     let below = Path::new(file)
         .ancestors()
         .skip(1)
-        .take_while(|folder| root.is_none_or(|root| folder.starts_with(root)));
+        .take_while(|folder| root.is_none_or(|root| folder.starts_with(root)))
+        .map(text);
     let above = root
         .and_then(|root| settings.dependency_folders.get(root))
         .into_iter()
-        .flat_map(|folder| Path::new(folder).ancestors().skip(1));
-    below
-        .chain(above)
-        .map(|folder| logical(&folder.to_string_lossy().replace('\\', "/"), settings))
-        .collect()
+        .flat_map(|folder| Path::new(folder).ancestors().skip(1))
+        .map(|folder| logical(&text(folder), settings));
+    below.chain(above).collect()
+}
+
+fn text(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
 }
 
 /// The logical name of a repository path in an authored dependency root.

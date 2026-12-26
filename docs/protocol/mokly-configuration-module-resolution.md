@@ -10,9 +10,9 @@ defines the `moduleResolution` field.
 [JavaScript asset imports](./mokly-imported-assets.md#imported-types). Package roots must be in-repository
 directories containing `package.json`; their `node_modules` directories
 supplement consumer lookup. Alias keys and targets accept bare package
-specifiers only. JavaScript and CSS apply one longest-key alias substitution. As
-in esbuild, an import of the key with only a slash after it is an import of the
-target without the slash.
+specifiers only. JavaScript and CSS apply one longest-key alias substitution. When
+only a slash follows the key, JavaScript drops the slash, as in esbuild. CSS
+drops it when the target with the slash gives no file.
 Alias targets resolve from the
 configuration directory through Node's ancestor lookup, then the configured
 package roots.

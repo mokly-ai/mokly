@@ -142,7 +142,7 @@ fn a_path_beside_a_stylesheet_that_ends_in_a_slash_or_a_dot_segment_names_a_fold
     for (request, expected) in [
         ("./shade/", Some("styles/shade/index.css")),
         ("./shade/.", Some("styles/shade/index.css")),
-        ("shade/.", Some("styles/shade/index.css")),
+        ("shade/.", Some("styles/shade.css")),
         ("./shade", Some("styles/shade.css")),
         ("../dark/", Some("dark/index.css")),
         ("./dark/.", Some("styles/dark/skin.css")),

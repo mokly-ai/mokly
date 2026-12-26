@@ -1,6 +1,7 @@
 //! A stylesheet import of its own package names every manifest that can decide it.
 
 use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 
 use super::stylesheet_watch_alias_tests::generation;
@@ -90,4 +91,30 @@ fn a_linked_dependency_root_uses_the_manifests_above_its_real_folder() {
     consumer.write("package.json", OWN);
     consumer.write("own.css", ".own { color: blue }");
     watched(&consumer, &["stamp-mismatch"], ".own");
+}
+
+#[test]
+fn a_stylesheet_of_a_package_with_two_copies_imports_its_own_copy() {
+    let consumer = consumer("@import 'shade/entry.css';");
+    for (folder, css) in [
+        ("app", ".app { color: blue }"),
+        ("", ".root { color: red }"),
+    ] {
+        let copy = Path::new(folder).join("node_modules/shade");
+        for (file, text) in [
+            (
+                "package.json",
+                r#"{"name":"shade","exports":{"./*":"./*"}}"#,
+            ),
+            ("entry.css", "@import 'shade/x.css';"),
+            ("x.css", css),
+        ] {
+            consumer.write(copy.join(file).to_str().unwrap(), text);
+        }
+    }
+    let files = watched(&consumer, &["no-record"], ".app");
+    assert!(
+        files.contains(&"app/node_modules/shade/package.json".into()),
+        "{files:?}"
+    );
 }

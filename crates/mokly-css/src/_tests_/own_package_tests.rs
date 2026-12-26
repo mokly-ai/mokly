@@ -110,6 +110,77 @@ fn an_import_of_the_own_package_reads_only_the_nearest_manifest() {
     assert!(resolver.package_import("src/entry.css", "ui/x").unwrap());
 }
 
+#[test]
+fn an_alias_with_an_end_slash_reads_a_folder_export_before_the_root_export() {
+    let mut resolver = resolver_with_files(
+        &[
+            (
+                "package.json",
+                r#"{"name":"theme","exports":{"./":"./theme.css",".":"./own.css"}}"#,
+            ),
+            ("theme.css", ""),
+            ("own.css", ""),
+        ],
+        &[],
+    );
+    resolver.settings.aliases = [("alias".into(), "theme".into())].into();
+    for (request, expected) in [("alias/", "theme.css"), ("alias", "own.css")] {
+        assert_eq!(
+            resolver.resolve("src/entry.css", request).unwrap(),
+            expected
+        );
+    }
+}
+
+/// esbuild can find the installed file through a mapping that Mokly does not read.
+#[test]
+fn an_installed_file_wins_when_a_configuration_can_map_the_import() {
+    for (file, text, installed) in [
+        (
+            "src/tsconfig.json",
+            r#"{"compilerOptions":{"paths":{}}}"#,
+            true,
+        ),
+        (
+            "tsconfig.json",
+            "{ /* c */ \"compilerOptions\":{\"baseUrl\":\".\",},}",
+            true,
+        ),
+        ("jsconfig.json", r#"{"extends":"./base.json"}"#, true),
+        ("tsconfig.json", "{", true),
+        (
+            "tsconfig.json",
+            r#"{"compilerOptions":{"strict":true}}"#,
+            false,
+        ),
+        (
+            "node_modules/tsconfig.json",
+            r#"{"extends":"./base.json"}"#,
+            false,
+        ),
+    ] {
+        let resolver = resolver_with_files(
+            &[
+                (
+                    "package.json",
+                    r#"{"name":"ui","exports":{"./x":"./src/x.css","./y":"./src/y.css"}}"#,
+                ),
+                (file, text),
+                ("src/entry.css", ""),
+                ("src/x.css", ""),
+                ("src/y.css", ""),
+                ("node_modules/ui/x.css", ""),
+            ],
+            &[],
+        );
+        let own = resolver.resolve("src/entry.css", "ui/x").unwrap();
+        let expected = ["src/x.css", "node_modules/ui/x.css"][usize::from(installed)];
+        assert_eq!(own, expected, "{file}: {text}");
+        let absent = resolver.resolve("src/entry.css", "ui/y").ok();
+        assert_eq!(absent.as_deref(), Some("src/y.css"), "{file}: {text}");
+    }
+}
+
 /// A side names the files of a dependency root by the root, not by the folder that holds it.
 #[test]
 fn a_stylesheet_in_a_dependency_root_reads_the_manifests_above_its_real_folder() {
