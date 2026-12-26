@@ -188,6 +188,34 @@ test("a project with no GitHub link lists its uploads, whose only status is Uplo
   ]);
 });
 
+test("only the upload on the stage says Current beside a page with another upload of its commit", async () => {
+  const upload = (publicationId: string) =>
+    historyEntry({
+      sha: sha("9"),
+      time: "2026-12-24T12:12:00Z",
+      publicationId,
+    });
+  const shown = { shownCommit: sha("9"), publicationId: "p-1" };
+  const pinned = await drawHistory(
+    { items: [upload("p-9")], pinned: upload("p-1") },
+    shown,
+  );
+  assert.deepEqual(
+    groups(pinned.html).map((g) => [g.label, g.rows.map((r) => r.words)]),
+    [
+      ["Open commit", [["Dec 24, 07:12 AM", "9999999", "Current"]]],
+      ["Today", [["07:12 AM", "9999999"]]],
+    ],
+  );
+  // A linked project has one row for the commit, which names its newest render.
+  const linked = await drawHistory({ items: [upload("p-9")] }, shown);
+  assert.deepEqual(groups(linked.html)[0].rows[0].words, [
+    "07:12 AM",
+    "9999999",
+    "Current",
+  ]);
+});
+
 test("the search matches a row's words and Build failed, and says when nothing matches", async () => {
   const failed = await drawHistory(
     { items: commits },

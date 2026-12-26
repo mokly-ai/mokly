@@ -4,15 +4,19 @@ import "../../app-page";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { renderHook, waitFor } from "@testing-library/react";
+import { render, renderHook, waitFor } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
 import type { ReactNode } from "react";
 
 import { api } from "../../../api/client";
+import type { PullRequest } from "../../../api/types";
+import type { PublicationRef } from "../../../data/publications";
+import { chromeSubject } from "../../../screens/viewer/subject";
 import { useHistoryRead } from "../../../viewer/panels/history-read";
 import { KeptPaletteReadsScope } from "../../../viewer/panels/kept-reads";
 import { apiFailure } from "../../api-responses";
+import { publication, pullRequest } from "../fixtures";
 import { historyEntry } from "../history-fixtures";
 
 /*
@@ -133,7 +137,69 @@ test("a palette that opens again pins the commit on the stage, and never the com
   page = [historyEntry({ sha: sha("a"), publicationId: "p-2" }), ...page];
   show({ commit: sha("b"), publicationId: "p-b" });
   await settled();
-  held = new Promise(() => {});
+  held = new Promise((done) => (release = done));
   show({ commit: sha("a"), publicationId: "p-2" });
   assert.deepEqual(rows(), ["p-2 Current", "p-b", "p-c"]);
+
+  // A page that holds only another upload of the commit keeps the kept row.
+  show({ commit: sha("a"), publicationId: "p-1" });
+  assert.deepEqual(rows(), ["p-2 Current", "p-b", "p-c"]);
+  release();
+  await settled();
+  assert.deepEqual(rows(), ["p-1 pinned Current", "p-2", "p-b", "p-c"]);
+  held = new Promise(() => {});
+  show({ commit: sha("b"), publicationId: "p-b" });
+  show({ commit: sha("a"), publicationId: "p-1" });
+  assert.deepEqual(rows(), ["p-1 pinned Current", "p-2", "p-b", "p-c"]);
+});
+
+test("a pull request keeps its History page when its title arrives or changes", async (t) => {
+  let held = Promise.resolve();
+  const answering: Middleware = {
+    async onRequest() {
+      await held;
+      return Response.json({
+        items: [historyEntry({ publicationId: "p-1" })],
+        nextCursor: null,
+      });
+    },
+  };
+  api.use(answering);
+  t.after(() => api.eject(answering));
+
+  /** The rows that the open palette lists. */
+  let rows: string[] = [];
+  function Palette({ pull }: { pull?: PullRequest }) {
+    const publicationRef: PublicationRef = { kind: "pull-request", number: 4 };
+    const { label } = chromeSubject({
+      entry: { kind: "publication", publication: publication() },
+      publicationRef,
+      pullRequest: pull,
+    });
+    rows = useHistoryRead({
+      projectId: "project",
+      workspaceSlug: "acme",
+      projectSlug: "shop",
+      refLabel: label,
+      publicationRef,
+      onFollow: () => undefined,
+    }).rows.map(({ id }) => id);
+    return null;
+  }
+  /** The project's pages, with a palette of its own for each `opening`. */
+  const pages = (opening: number, pull?: PullRequest) =>
+    createElement(KeptPaletteReadsScope, {
+      reader: "reader",
+      children: createElement(Palette, { key: opening, pull }),
+    });
+  const view = render(pages(1));
+  t.after(view.unmount);
+  await waitFor(() => assert.deepEqual(rows, ["p-1"]));
+  held = new Promise(() => {});
+  view.rerender(pages(2));
+  assert.deepEqual(rows, ["p-1"]);
+  view.rerender(pages(3, pullRequest()));
+  assert.deepEqual(rows, ["p-1"]);
+  view.rerender(pages(4, pullRequest({ title: "Host the viewer again" })));
+  assert.deepEqual(rows, ["p-1"]);
 });

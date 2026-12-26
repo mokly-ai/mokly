@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import { readHistory } from "../../data/history";
 import { useResource } from "../../data/use-resource";
+import { refLabel } from "../resolution";
 
 import { historyGroups } from "./history-rows";
 import type { HistoryPlace } from "./history-rows";
@@ -27,8 +28,10 @@ export interface HistoryInput extends HistoryPlace {
 export function useHistoryRead(input: HistoryInput, enabled = true) {
   const { projectId, publicationRef, shownCommit, publicationId } = input;
   const reads = useKeptPaletteReads();
+  // The reference's own name, because `input.refLabel` can hold the title of a
+  // pull request, which arrives late and changes.
   const key = publicationRef
-    ? publicationRef.kind + ":" + input.refLabel
+    ? publicationRef.kind + ":" + refLabel(publicationRef)
     : "everything";
   // The shown commit only adds the pinned row, so the kept page is the
   // reference's, whatever the stage shows.
