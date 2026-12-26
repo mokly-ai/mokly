@@ -4,7 +4,10 @@ import path from "node:path";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import type { ConsumerRequire } from "./paths.js";
+import type { DirectoryEntries } from "./resolution-lookups.js";
 import { ViteContext, viteModulePaths } from "./vite-context.js";
+import type { GraphCompile } from "./vite-graph-compile.js";
+import { settleDirectories } from "./vite-lookup-listings.js";
 import { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import type { VitePeers } from "./vite-react-peers.js";
@@ -21,6 +24,7 @@ export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;
 /** Keep server lifetimes and watched events together for one side. */
 export class ViteContexts {
   private readonly contexts = new Map<string, ViteContext>();
+  private changedDirectories: ReadonlySet<string> | undefined;
 
   constructor(private readonly diagnostic: (line: string) => void) {}
 
@@ -94,6 +98,24 @@ export class ViteContexts {
     }
     for (const { input } of opened.values()) input.lookup.ownerAliases = owners;
     return opened;
+  }
+
+  /** Settle the directories of a bundle after its last graph compiled. */
+  async settle(
+    graphs: readonly { open: OpenViteGraph; compile: GraphCompile }[],
+  ): Promise<ReadonlyMap<string, DirectoryEntries>> {
+    const { entries, changed } = await settleDirectories(
+      graphs.map(({ compile }) => compile.metadata),
+      this.changedDirectories,
+    );
+    this.changedDirectories = changed;
+    for (const { open, compile } of graphs)
+      for (const directory of compile.metadata.directories)
+        open.setup.snapshot?.directories.set(
+          directory,
+          entries.get(directory)!,
+        );
+    return entries;
   }
 
   /** Whether a lookup found a public file that a kept setup does not list. */

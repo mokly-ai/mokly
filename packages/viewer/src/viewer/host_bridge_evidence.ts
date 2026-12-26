@@ -5,7 +5,7 @@ import type { MutableRefObject } from "react";
 
 import { FrameError } from "@mokly/frame/internal";
 
-import type { InstanceRef, PickEnd } from "../host/types.js";
+import type { PickEnd } from "../host/types.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
 import {
   captureFrame,
@@ -22,6 +22,7 @@ import type {
 } from "../shell/frame_registry.js";
 import { ObsoleteInspection } from "../shell/inspection_work.js";
 
+import { useDepartedFrames } from "./host_bridge_departed_frames.js";
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
 import { refreshElementHighlight } from "./host_bridge_element_rematch.js";
 import type { ViewerPickClaim } from "./host_bridge_pick_claim.js";
@@ -45,7 +46,7 @@ interface EvidenceRestorationHookInput {
   picking: Picking;
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
-  publish(presentation: ViewerInspectionPresentation): void;
+  publish(presentation: ViewerInspectionPresentation | undefined): void;
   registry: ShellFrameRegistry | undefined;
 }
 
@@ -86,6 +87,7 @@ export function useViewerEvidenceRestoration({
 }: EvidenceRestorationHookInput): (
   sessions: readonly ShellFrameSession[],
 ) => void {
+  useDepartedFrames({ geometry, picking, presentation, publish, registry });
   return useCallback(
     (changedSessions: readonly ShellFrameSession[]) => {
       const changedPick = changedSessions.filter((session) =>
@@ -191,18 +193,6 @@ export function useViewerEvidenceRestoration({
   );
 }
 
-/** Identify mounted sessions addressed by a pending exact highlight request. */
-export function viewerInstanceSessions(
-  inspection: ShellInspectionController,
-  instances: readonly InstanceRef[],
-): readonly ShellFrameSession[] {
-  return inspection
-    .visibleSessions()
-    .filter((session) =>
-      instances.some((instance) => matchesFrameInstance(session, instance)),
-    );
-}
-
 /**
  * Show the presentation again after retained sessions adopt newer evidence,
  * and tell lost evidence from a frame that refused a request. The state of
@@ -280,7 +270,7 @@ async function reapplyPresentation({
   );
   checkCurrent(current);
   if (!activation) throw new FrameError("missing-instance");
-  geometry.begin(activation.sessions);
+  geometry.begin(activation.sessions, activation.claim);
   try {
     await inspection.run(activation.claim, () =>
       registry.geometry.refresh(activation.sessions),
