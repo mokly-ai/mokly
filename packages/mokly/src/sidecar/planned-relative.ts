@@ -114,6 +114,7 @@ export class PlannedRelative {
               path.dirname(importer),
               edge.kind,
               edge.path,
+              (file) => this.metadata.usePath(file),
             ))
           )
             return false;
