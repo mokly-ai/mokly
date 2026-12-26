@@ -126,7 +126,7 @@ fn a_module_that_fails_to_load_names_the_postcss_setting_of_its_part() {
         "second/postcss.mjs",
         "throw new Error('second exploded'); export default {};",
     );
-    let Err(CatalogueError::Runtime { source }) = consumer.prepare() else {
+    let Err(CatalogueError::Runtime { source, .. }) = consumer.prepare() else {
         panic!("expected a failed PostCSS module")
     };
     assert_eq!(source.code, RuntimeCode::Configuration);

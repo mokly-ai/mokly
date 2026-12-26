@@ -43,7 +43,7 @@ pub(crate) fn details(error: &Error) -> Vec<ChangeDiagnostic> {
             message: issue_text(issue, Code::ConfigInvalid),
         }],
         Error::Catalogue {
-            source: CatalogueError::Runtime { source },
+            source: CatalogueError::Runtime { source, .. },
         } => {
             let diagnostic = render_errors::runtime(source);
             vec![ChangeDiagnostic {
@@ -112,7 +112,7 @@ pub(crate) fn failure_code(error: &Error) -> Code {
     match error {
         Error::Git { .. } => Code::GitFailed,
         Error::Catalogue {
-            source: CatalogueError::Runtime { source },
+            source: CatalogueError::Runtime { source, .. },
         } => render_errors::runtime(source).code,
         Error::Graph { source } => changes_policy::failure_code(source),
         Error::Cancelled => Code::BuildInvalid,
@@ -207,7 +207,7 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
             .append(failure_detail(source, mode)),
         Error::SourceFailure { source } => tag().append(failure_detail(source, mode)),
         Error::Catalogue {
-            source: CatalogueError::Runtime { source },
+            source: CatalogueError::Runtime { source, .. },
         } => Message::new()
             .left_out_text(&before(&text, &source.message))
             .text(&source.message),

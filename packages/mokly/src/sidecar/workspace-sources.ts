@@ -2,7 +2,7 @@ import path from "node:path";
 
 import type { SourcePackage } from "../generated/sidecar/SourcePackage.js";
 
-import { jsonObject } from "./config-json.js";
+import { parsePackageJson } from "./package-json.js";
 import { inside, logical, sourceFile } from "./path-scope.js";
 import { WorkspaceLayouts } from "./workspace-layouts.js";
 import type { LayoutFiles } from "./workspace-layouts.js";
@@ -165,18 +165,17 @@ export class WorkspaceSources {
     return scope;
   }
 
+  /** The first value of a repeated field counts, as in esbuild and `mokly-css`. */
   private namedPackage(
     root: string,
     contents: string,
   ): WorkspacePackage | null {
     try {
-      const json: unknown = JSON.parse(contents.replace(/^\uFEFF/, ""));
-      if (
-        jsonObject(json) &&
-        typeof json.name === "string" &&
-        json.name.length > 0
-      )
-        return { root, name: json.name, selfReference: Boolean(json.exports) };
+      const manifest = parsePackageJson(contents, ["name", "exports"]);
+      const [name] = manifest.values("name");
+      const [exports] = manifest.values("exports");
+      if (typeof name === "string" && name.length > 0)
+        return { root, name, selfReference: Boolean(exports) };
     } catch {
       return null;
     }

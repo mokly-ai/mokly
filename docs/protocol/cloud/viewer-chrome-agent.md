@@ -1,10 +1,11 @@
 # Viewer Chrome: Agents Panel
 
+Status: In rare cases, a screen reader misses "Working" or hears it twice. The working announcement item (`plans/follow-ups/working-announcement-misses-rare-orders.md`) decides whether and how the tab changes that.
+
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
-the + beside the branch selector, the New branch dialog, the agent branches of
-the branch selector, the Agent tab of the viewer's right panel, and the live
-stage. [Agent sessions](./agent-sessions.md) owns what the panel shows and
-does.
+the + beside the branch selector, the New branch dialog, the agent branches of the
+branch selector, the Agent tab of the viewer's right panel, and the live stage.
+[Agent sessions](./agent-sessions.md) owns what the panel shows and does.
 
 ## New Branch
 

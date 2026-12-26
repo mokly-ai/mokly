@@ -23,6 +23,9 @@ pub enum CatalogueError {
     Runtime {
         /// Typed consumer diagnostic, without internal display wrappers.
         source: RuntimeDiagnostic,
+        /// The adapter failure that the diagnostic describes, for a caller that reads its
+        /// typed data. No text prints it.
+        cause: Option<Box<dyn std::error::Error + Send + Sync>>,
     },
     /// No default configuration exists in any searched directory.
     ConfigMissing {
@@ -59,7 +62,7 @@ impl CatalogueError {
     /// and a runtime diagnostic keep their own parts.
     pub fn text(&self) -> MessageText {
         match self {
-            Self::Runtime { source } => {
+            Self::Runtime { source, .. } => {
                 MessageText::from(fixed!("[mokly-catalogue/runtime] ")).append(source.text())
             }
             Self::ConfigMissing { searched } => {

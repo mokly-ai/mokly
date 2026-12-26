@@ -12,14 +12,15 @@ use mokly_model::message_text::MessageText;
 use crate::redaction::{LineFeeds, Message};
 use crate::render_errors::location;
 use crate::tag_prefixes::without_leading_tag;
-use crate::unprinted::Unprinted;
+use crate::unprinted::{before, leading_tag};
 
-/// The text of the failure as a diagnostic prints it. `unprinted` says whether
-/// it also holds the text of the failure that it does not print.
-pub(crate) fn html(error: &HtmlError, unprinted: Unprinted) -> Message {
+/// The text of the failure as a diagnostic prints it, with the text of the
+/// failure that it leaves out as text that does not print.
+pub(crate) fn html(error: &HtmlError) -> Message {
     let text = error.text();
-    let before = |end: &MessageText| unprinted.before(&text, end);
-    let wrapped = |source: &HtmlError| before(&source.text()).append(html(source, unprinted));
+    let before = |end: &MessageText| Message::new().left_out_text(&before(&text, end));
+    let tag = || Message::new().left_out_text(&leading_tag(&text));
+    let wrapped = |source: &HtmlError| before(&source.text()).append(html(source));
     match error {
         HtmlError::Attempt { source, .. } => wrapped(source),
         HtmlError::Runtime { source } => before(&source.message).text(&source.message),
@@ -28,16 +29,13 @@ pub(crate) fn html(error: &HtmlError, unprinted: Unprinted) -> Message {
         {
             wrapped(source)
         }
-        HtmlError::Route { route, source } => unprinted
-            .tag(&text)
-            .input(route)
+        HtmlError::Route { route, source } => {
+            tag().input(route).fixed(fixed!(": ")).append(html(source))
+        }
+        HtmlError::Located { location, source } => tag()
+            .append(place(location))
             .fixed(fixed!(": "))
-            .append(html(source, unprinted)),
-        HtmlError::Located { location, source } => unprinted
-            .tag(&text)
-            .append(place(location, unprinted))
-            .fixed(fixed!(": "))
-            .append(html(source, unprinted)),
+            .append(html(source)),
         HtmlError::Invalid {
             code,
             message,
@@ -52,8 +50,8 @@ pub(crate) fn html(error: &HtmlError, unprinted: Unprinted) -> Message {
                     .fixed(code.as_fixed())
                     .fixed(fixed!("] "));
             }
-            unprinted
-                .in_place_of(before(message), &MessageText::new(), printed)
+            before(message)
+                .in_place_of(&MessageText::new(), printed)
                 .text(message)
         }
         HtmlError::Props { source } => match source {
@@ -69,8 +67,8 @@ pub(crate) fn html(error: &HtmlError, unprinted: Unprinted) -> Message {
                     .fixed(diagnostic.code.as_fixed())
                     .fixed(fixed!("] "));
                 let words = MessageText::from(diagnostic.code.as_fixed()).fixed(fixed!(": "));
-                unprinted
-                    .in_place_of(before(&diagnostic.text()), &words, code)
+                before(&diagnostic.text())
+                    .in_place_of(&words, code)
                     .input(&diagnostic.entry)
                     .append(variant)
                     .fixed(fixed!(" at \""))
@@ -88,20 +86,18 @@ pub(crate) fn html(error: &HtmlError, unprinted: Unprinted) -> Message {
 /// The source location of a failure. The text of the failure always holds the
 /// line and the column, which a location with an export name or without a line
 /// does not print.
-fn place(source: &SourceLocation, unprinted: Unprinted) -> Message {
+fn place(source: &SourceLocation) -> Message {
     let printed = location(source, LineFeeds::Escape);
     let coordinate = MessageText::from(fixed!(":"))
         .input(source.line)
         .fixed(fixed!(":"))
         .input(source.column);
-    match (unprinted, &source.export) {
-        (Unprinted::Keep, Some(export)) => Message::new().input(&source.path).in_place_of(
+    match &source.export {
+        Some(export) => Message::new().input(&source.path).in_place_of(
             &coordinate,
             Message::new().fixed(fixed!(" export ")).input(export),
         ),
-        (Unprinted::Keep, None) if source.line == 0 || source.column == 0 => {
-            printed.left_out_text(&coordinate)
-        }
-        _ => printed,
+        None if source.line == 0 || source.column == 0 => printed.left_out_text(&coordinate),
+        None => printed,
     }
 }

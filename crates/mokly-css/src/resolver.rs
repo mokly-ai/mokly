@@ -1,5 +1,6 @@
 //! Injected stylesheet resolver; source access never reaches ambient files.
 
+use std::iter;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -55,12 +56,10 @@ impl SourceResolver {
                 stylesheet: importer.into(),
                 specifier: specifier.into(),
                 package,
-                lookups: None,
             },
             None => CssError::Import {
                 stylesheet: importer.into(),
                 specifier: specifier.into(),
-                lookups: None,
             },
         };
         let (specifier, aliased) = self.alias(specifier);
@@ -74,7 +73,7 @@ impl SourceResolver {
         let relative = (!aliased)
             .then(|| paths::resolve(&relative_source, &specifier))
             .flatten();
-        if let Some(selected) = relative.as_deref().and_then(|path| self.file(path, None)) {
+        if let Some(selected) = relative.and_then(|path| self.file(&[path], true, None)) {
             return Ok(selected);
         }
         if specifier.starts_with('.') || specifier.starts_with('/') {
@@ -106,30 +105,35 @@ impl SourceResolver {
                 .ok()
                 .and_then(|bytes| Package::parse(&bytes));
             let workspace = workspace_root.as_deref().map(|root| (base.as_str(), root));
-            let mut file = |path: &str| {
-                let resolved = self.file(path, workspace);
+            let mut file = |paths: &[String], folders| {
+                let resolved = self.file(paths, folders, workspace);
                 if resolved.is_none()
                     && missing_package.is_none()
                     && let Some((base, root)) = workspace
-                    && let Ok(relative) = Path::new(path).strip_prefix(base)
-                    && !relative.as_os_str().is_empty()
                 {
-                    missing_package = workspace_sources::override_hint(
-                        self.tree.as_ref(),
-                        &self.repo_root,
-                        &root.join(relative),
-                        &self.settings,
-                    );
+                    missing_package = paths.iter().find_map(|path| {
+                        let relative = Path::new(path).strip_prefix(base).ok()?;
+                        if relative.as_os_str().is_empty() {
+                            return None;
+                        }
+                        workspace_sources::override_hint(
+                            self.tree.as_ref(),
+                            &self.repo_root,
+                            &root.join(relative),
+                            &self.settings,
+                        )
+                    });
                 }
                 resolved
             };
+            let mut paths = Vec::new();
             if let Some(package) = package {
                 if let Some(exports) = package.exports() {
                     match package_exports::select(&exports, &subpath, &self.settings) {
                         Selection::File(target) => {
                             if let Some(path) =
                                 paths::resolve(&format!("{base}/package.json"), &target)
-                                && let Some(selected) = file(&path)
+                                && let Some(selected) = file(&[path], false)
                             {
                                 return Ok(selected);
                             }
@@ -140,21 +144,17 @@ impl SourceResolver {
                     continue;
                 }
                 if subpath == "." {
-                    for main in package.mains(&self.settings) {
-                        if let Some(path) = paths::resolve(&format!("{base}/package.json"), &main)
-                            && let Some(selected) = file(&path)
-                        {
-                            return Ok(selected);
-                        }
-                    }
+                    let manifest = format!("{base}/package.json");
+                    let mains = package.mains(&self.settings).into_iter();
+                    paths.extend(mains.filter_map(|main| paths::resolve(&manifest, &main)));
                 }
             }
-            let path = if subpath == "." {
+            paths.push(if subpath == "." {
                 base.clone()
             } else {
                 format!("{base}/{}", subpath.trim_start_matches("./"))
-            };
-            if let Some(selected) = file(&path) {
+            });
+            if let Some(selected) = file(&paths, true) {
                 return Ok(selected);
             }
         }
@@ -185,27 +185,42 @@ impl SourceResolver {
         .then_some(node.identity)
     }
 
-    fn file(&self, path: &str, workspace: Option<(&str, &Path)>) -> Option<Selected> {
-        std::iter::once(path.to_owned())
-            .chain(
-                self.settings
-                    .extension_order()
-                    .map(|extension| format!("{path}{extension}")),
-            )
-            .chain(std::iter::once_with(|| format!("{path}/index.css")))
-            .find_map(|file| {
-                let Some(target) = workspace.and_then(|(base, root)| {
-                    Some(root.join(Path::new(&file).strip_prefix(base).ok()?))
-                }) else {
-                    return regular(self.tree.as_ref(), &self.repo_root.join(&file)).then_some(
-                        Selected {
-                            path: file,
-                            source: false,
-                        },
-                    );
-                };
-                self.workspace_file(file, &target)
-            })
+    /// Select the first of `paths` that names a file, or with `folders` a folder with an index
+    /// file, with the extensions that esbuild tries. When no path does, `index.css` of each
+    /// path still counts for a package export and for settings that leave out `.css`.
+    fn file(
+        &self,
+        paths: &[String],
+        folders: bool,
+        workspace: Option<(&str, &Path)>,
+    ) -> Option<Selected> {
+        let extensions: Vec<_> = self.settings.stylesheet_extensions().collect();
+        let found = paths.iter().find_map(|path| {
+            let files = extensions.iter().map(|end| format!("{path}{end}"));
+            let indexes = extensions.iter().map(|end| format!("{path}/index{end}"));
+            iter::once(path.clone())
+                .chain(files)
+                .chain(indexes.filter(|_| folders))
+                .find_map(|file| self.exact(file, workspace))
+        });
+        if found.is_some() || (folders && extensions.contains(&".css")) {
+            return found;
+        }
+        paths
+            .iter()
+            .find_map(|path| self.exact(format!("{path}/index.css"), workspace))
+    }
+
+    fn exact(&self, file: String, workspace: Option<(&str, &Path)>) -> Option<Selected> {
+        let Some(target) = workspace
+            .and_then(|(base, root)| Some(root.join(Path::new(&file).strip_prefix(base).ok()?)))
+        else {
+            return regular(self.tree.as_ref(), &self.repo_root.join(&file)).then_some(Selected {
+                path: file,
+                source: false,
+            });
+        };
+        self.workspace_file(file, &target)
     }
 
     fn workspace_file(&self, file: String, target: &Path) -> Option<Selected> {

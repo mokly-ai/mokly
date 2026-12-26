@@ -1,6 +1,6 @@
 # Imported Stylesheet Delivery
 
-Status: Under the Vite adapter, a local `@import` after a style rule does not fail yet with an older supported Vite such as 8.1.7. The late import item (`plans/follow-ups/vite-floor-accepts-late-css-import.md`) makes it fail there too.
+Status: Under the Vite adapter, a local `@import` after a style rule does not fail yet with an older supported Vite such as 8.1.7. The late import item (`plans/follow-ups/vite-floor-accepts-late-css-import.md`) makes it fail there too. Without the Vite adapter, a stylesheet `@import` can also select the file that a package exports only for the `import` condition, which the resolution rule of this page does not name. The import condition item (`plans/follow-ups/css-import-implicit-import-condition.md`) decides whether that stays.
 
 ## Delivery
 
@@ -191,7 +191,7 @@ Package `exports` follow esbuild's key and path rules, and an import fails when 
 When no export matches, or its path is malformed or absent, lookup goes on to outer package folders. A base with working-tree
 dependencies can need the outer copy after an upgrade. Rejected: esbuild's stop at the nearest package.
 Every other module resolution setting, including aliases, package roots, extensions, and
-the symlink policy, is shared with the JavaScript graph. The stylesheet pass evaluates no consumer JavaScript.
+the symlink policy, is shared with the JavaScript graph. As in esbuild, an `@import` tries no script, JSON, or text extension, and reads the `index` file of a folder with the other extensions. When they leave out `.css`, `index.css` is the last choice. For an export target that names a folder, it is the only one. The stylesheet pass evaluates no consumer JavaScript.
 HTML-only comparison uses working-tree package stylesheets on both sides
 and warns when dependency identities differ under the
 [HTML dependency policy](./mokly-comparison.md#html-package-styles).
