@@ -3,7 +3,11 @@ import { test } from "node:test";
 
 import { CANVAS_PROPERTY } from "../src/shell/comparison_section_measure.js";
 
-import { flushScrolls, stepAnimations } from "./comparison_scroll_fakes.js";
+import {
+  fakeTarget,
+  flushScrolls,
+  stepAnimations,
+} from "./comparison_scroll_fakes.js";
 import { key, presented, setup } from "./comparison_sync_harness.js";
 
 test("a viewport scroll writes one offset to every version", () => {
@@ -98,7 +102,7 @@ test("scroll keys pressed in a version move the shared viewport", () => {
   assert.equal(shared[0]!.scrollTop, 0);
   version.doc.dispatchEvent(key("End"));
   assert.equal(shared[0]!.scrollTop, 2300);
-  const typed = key(" ", { localName: "input" });
+  const typed = key(" ", fakeTarget({ localName: "input" }));
   version.doc.dispatchEvent(typed);
   assert.equal(typed.defaultPrevented, false);
   const command = key("Home", null, { ctrlKey: true });
@@ -116,14 +120,14 @@ test("an anchor target moves every version to its document position", () => {
   layer().frame.present(second.doc, second.content);
   shared[0]!.scrollTop = 300;
   flushScrolls();
-  const target = {
+  const target = fakeTarget({
     getBoundingClientRect: () => ({
       bottom: 180,
       left: 20,
       right: 80,
       top: 120,
     }),
-  };
+  });
   sync.reveal(
     shown.frame as unknown as HTMLIFrameElement,
     target as unknown as Element,

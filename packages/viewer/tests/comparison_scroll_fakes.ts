@@ -10,6 +10,10 @@ import type {
   SizeObserver,
 } from "../src/shell/comparison_scroll_types.js";
 
+/** An element that has its members on its prototype, as a DOM element has. */
+export const fakeTarget = <T extends object>(members: T): T =>
+  Object.create(members) as T;
+
 /** Scroll events queued by writes, dispatched by `flushScrolls`. */
 const queued = new Set<FakeScroller>();
 
@@ -27,23 +31,37 @@ interface Target {
  * `scrollTo` without `behavior: "instant"` animate instead of landing at once.
  */
 export class FakeScroller extends EventTarget {
-  clientHeight: number;
-  clientWidth: number;
   contentHeight: number;
   contentWidth: number;
   /** A right-to-left scroller's horizontal offset runs from 0 down to minus its range. */
   rtl = false;
   smooth = false;
   #animation: Target | undefined;
+  readonly #size: { height: number; width: number };
   #left = 0;
   #top = 0;
 
   constructor(size: { height: number; width: number }, content = size) {
     super();
-    this.clientHeight = size.height;
-    this.clientWidth = size.width;
+    this.#size = { ...size };
     this.contentHeight = content.height;
     this.contentWidth = content.width;
+  }
+
+  get clientHeight(): number {
+    return this.#size.height;
+  }
+
+  set clientHeight(value: number) {
+    this.#size.height = value;
+  }
+
+  get clientWidth(): number {
+    return this.#size.width;
+  }
+
+  set clientWidth(value: number) {
+    this.#size.width = value;
   }
 
   get scrollHeight(): number {
@@ -191,6 +209,10 @@ class DocumentScroller extends FakeScroller {
     size: { height: number; width: number },
   ) {
     super(size);
+  }
+
+  get ownerDocument(): FakeDocument {
+    return this.owner;
   }
 
   override eventTarget(): EventTarget {
