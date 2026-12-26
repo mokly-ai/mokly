@@ -18,7 +18,7 @@ cache directory. Every build and publish runs with `--strict`. See
 
 The root `.gitignore` contains `/mokly-static/` and the unanchored rule
 `.mokly-export-reservations/`, which covers the reservation directory that a
-build keeps beside its output. The `/.context/` rule covers the
+build keeps beside its output. The `.context/` rule covers the
 validation output. No negation rule re-includes a path below these
 directories, and the ordinary `node_modules/` and `dist/` rules remain.
 

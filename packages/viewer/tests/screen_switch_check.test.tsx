@@ -119,7 +119,7 @@ test("a second switch during a deployment check keeps the first page as the pict
   const shell = await checkedShell(t);
   await shell.go(`/view/${EMPTY}/`);
   await shell.go(`/view/${DETAILS}/`);
-  assert.equal(shell.elements()[0], shell.home);
+  assertSameElement(shell.elements()[0], shell.home);
   assert.equal(isPicture(shell.home), true);
   assert.ok(shell.elements().length <= 2);
   while (shell.source.deployments.some((check) => !check.signal.aborted))

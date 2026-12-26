@@ -1,5 +1,7 @@
 # Path Evidence
 
+Status: Where names that differ only in letter case are different files, the reuse does not end yet when such a name appears for an absent path. The absent path item (`plans/follow-ups/absent-paths-ignore-letter-case.md`) decides whether the evidence records it.
+
 These rules extend the
 [reuse rules](./mokly-sidecar-recipes.md#reuse-and-identity) of a captured
 compilation for the folders on the path of an import.

@@ -230,5 +230,8 @@ test("a row without an address is a picture of the row with every row mark", () 
   assert.equal(picture.getAttribute("aria-current"), "page");
   // The picture holds exactly what the link holds, the changed wording too.
   assert.equal(picture.innerHTML, row.innerHTML);
-  assert.equal(within(container).queryByRole("link", { name: /Save/u }), row);
+  assertSameElement(
+    within(container).queryByRole("link", { name: /Save/u }),
+    row,
+  );
 });

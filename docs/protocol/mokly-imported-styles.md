@@ -1,6 +1,6 @@
 # Imported Stylesheet Delivery
 
-Status: Under the Vite adapter, a local `@import` after a style rule does not fail yet with an older supported Vite such as 8.1.7. The late import item (`plans/follow-ups/vite-floor-accepts-late-css-import.md`) makes it fail there too. Without the Vite adapter, a stylesheet `@import` can also select the file that a package exports only for the `import` condition, which the resolution rule of this page does not name. The import condition item (`plans/follow-ups/css-import-implicit-import-condition.md`) decides whether that stays.
+Status: Under the Vite adapter, a local `@import` after a style rule does not fail yet with an older supported Vite such as 8.1.7. The late import item (`plans/follow-ups/vite-floor-accepts-late-css-import.md`) makes it fail there too. Without the Vite adapter, a stylesheet `@import` can also select the file that a package exports only for the `import` condition, which the resolution rule of this page does not name. The import condition item (`plans/follow-ups/css-import-implicit-import-condition.md`) decides whether that stays. An export target that names one file, such as `./x`, can also select `x.css`, which esbuild refuses. The exact export target item (`plans/follow-ups/css-exact-export-target-tries-more-names.md`) decides whether that stays.
 
 ## Delivery
 
@@ -60,7 +60,7 @@ adapter, the configured stylesheets `design/base.scss` and
 `design/base.scss.css` thus share one route. Such a pair fails with the
 [route collision diagnostic](./mokly-imported-styles-errors.md#build-build-invalid).
 `styles` and `assets` are reserved as the
-first segment of document routes. Nothing is written into the repository:
+first segment of document routes. [No Writes](./mokly-runtime.md#no-writes) lists the files that commands write into the repository.
 Serve answers the routes through
 [generation delivery](./mokly-imported-styles-assets.md#validation-and-the-render-cache),
 `build` writes them into its
