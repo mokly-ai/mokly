@@ -114,8 +114,9 @@ test("a send gives the stage's context and keeps the chip, Remove leaves it out 
   );
 });
 
-test("a new selection or another entry brings a removed chip back, and the stage's end takes it away", (t) => {
+test("a new selection or another entry brings a removed chip back, and the stage's end takes it away", async (t) => {
   const { result } = contextTab(t);
+  await act(setImmediate);
   const shown = () => result.current.context.context;
   act(() => result.current.context.onStageView(homeView));
   act(() => result.current.context.remove());

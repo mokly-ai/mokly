@@ -6,7 +6,13 @@ import type { TestContext } from "node:test";
 import { setImmediate } from "node:timers/promises";
 
 import { act, renderHook } from "@testing-library/react";
+import { createElement } from "react";
+import type { ReactNode } from "react";
 
+import {
+  ConfigurationProvider,
+  useAgentMessagesPaused,
+} from "../../../data/configuration-provider";
 import type { FootPlace, Spent } from "../../../viewer/agent/state";
 import { useAgentTab } from "../../../viewer/agent/use-agent-tab";
 import {
@@ -14,6 +20,7 @@ import {
   agentRequests,
   agentSession,
   agentStart,
+  configuration,
 } from "../../data/agent-fixtures";
 import { ConfiguredPage } from "../../data/configured-page";
 import { heldUploads } from "../../data/upload-double";
@@ -41,6 +48,16 @@ function refusal(status: number, reason: string, data: unknown): Response {
   );
 }
 
+const tabInput = {
+  projectId: "project",
+  branchName: "jo/one",
+  branchId: "made-branch",
+  apply: () => undefined,
+  onStarted: () => undefined,
+  onSpent: () => undefined,
+  context: noContext,
+};
+
 /** The tab of one project, on the branch that `rerender` names. */
 function agentTab(t: TestContext, ...answers: Response[]) {
   const requests = agentRequests(t, ...answers);
@@ -48,15 +65,11 @@ function agentTab(t: TestContext, ...answers: Response[]) {
   const hook = renderHook(
     (branchName: string) =>
       useAgentTab({
-        projectId: "project",
+        ...tabInput,
         branchName,
-        branchId: "made-branch",
-        apply: () => undefined,
-        onStarted: () => undefined,
         onSpent: (fact) => facts.push(fact),
-        context: noContext,
       }),
-    { initialProps: "jo/one", wrapper: ConfiguredPage },
+    { initialProps: tabInput.branchName, wrapper: ConfiguredPage },
   );
   return { ...hook, facts, requests };
 }
@@ -184,6 +197,49 @@ test("a send that the spent pool refuses writes the spent fact into the project 
   await sendDraft(result);
   assert.deepEqual(facts, [spent]);
   assert.equal(result.current.text(draft), "Make the hero primary");
+});
+
+// Catches a start that keeps its pause to itself, so the line never shows.
+test("a pause that refuses a message, a session from the draft tab, a start or an adopted branch pauses the page and keeps the text", async (t) => {
+  const places: FootPlace[] = [
+    { kind: "session", session: agentSession({ id: "own" }) },
+    draft,
+    { kind: "branch-draft", branch: "main" },
+    { kind: "branch-draft", branch: "jo/topic", adopt: true },
+  ];
+  agentRequests(
+    t,
+    ...places.map(() => refusal(400, "agent-messages-paused", undefined)),
+  );
+  for (const place of places) {
+    // Messages are on when the page loads, and the read after a refusal waits.
+    let reads = 0;
+    const readAnswer = () =>
+      reads++ === 0
+        ? Promise.resolve(configuration())
+        : new Promise<never>(() => undefined);
+    const { result, unmount } = renderHook(
+      () => ({
+        tab: useAgentTab(tabInput),
+        paused: useAgentMessagesPaused(),
+      }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) =>
+          createElement(ConfigurationProvider, { readAnswer, children }),
+      },
+    );
+    act(() => result.current.tab.setText(place, "Make it wider"));
+    await act(async () => {
+      result.current.tab.sendFrom(place);
+      await setImmediate();
+    });
+    assert.deepEqual(
+      [result.current.paused, result.current.tab.text(place)],
+      [true, "Make it wider"],
+      JSON.stringify(place),
+    );
+    unmount();
+  }
 });
 
 // Catches a rest that a send elsewhere drops, and one that it brings back

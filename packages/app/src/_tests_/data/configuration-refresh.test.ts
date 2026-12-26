@@ -158,14 +158,18 @@ function pausedPage() {
     reads.push(read);
     return read.promise;
   };
-  const page = { paused: false, report: () => undefined as void };
+  const page = {
+    paused: false,
+    report: () => undefined as void,
+    answer: undefined as Answer | undefined,
+  };
   function Fact() {
     page.paused = useAgentMessagesPaused();
     page.report = useReportPause();
     return null;
   }
   function Surface() {
-    useConfiguration();
+    page.answer = useConfiguration();
     return null;
   }
   const drawn = (surface: boolean) =>
@@ -199,19 +203,25 @@ function pausedPage() {
     readAgain: () => step(() => tab.tick(configurationRefreshMs)),
     /** A surface that reads the answer again after a failed read mounts. */
     mount: () => step(() => view.rerender(drawn(true))),
+    /** The answer that this surface reads. */
+    answer: () => page.answer,
   };
 }
 
 test("a refused send pauses agent messages through a failed read and an older answer, until a read that started after the refusal says that they are on", async () => {
   const page = pausedPage();
   assert.equal(await page.land(first), false);
+  await page.mount();
+  const answer = page.answer();
+  assert.deepEqual(answer, { status: "ready", value: first });
   assert.equal(await page.refuse(), true, "refused");
   assert.equal(await page.land(), true, "a failed read");
   // The next read starts, and then another send is refused.
   await page.readAgain();
   await page.refuse();
   assert.equal(await page.land(first), true, "an older answer");
-  assert.equal(await page.land(first), false, "a newer answer");
+  assert.equal(await page.land({ ...first }), false, "a newer answer");
+  assert.equal(page.answer(), answer, "the same facts keep the held answer");
 });
 
 test("a refused send pauses agent messages also where no read succeeded yet, and a second failed first read leaves them paused", async () => {

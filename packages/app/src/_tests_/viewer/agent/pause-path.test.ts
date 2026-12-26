@@ -179,6 +179,19 @@ async function drawn(
       }),
     }),
   );
+  // Each failure text that the surface draws, also one that goes at once.
+  const alerts: string[] = [];
+  const watch = new MutationObserver((changes) => {
+    for (const node of changes.flatMap((change) => [...change.addedNodes])) {
+      if (!(node instanceof Element)) continue;
+      const drawn = [node, ...node.querySelectorAll("*")];
+      for (const one of drawn)
+        if (one.getAttribute("role") === "alert")
+          alerts.push(one.textContent ?? "");
+    }
+  });
+  watch.observe(document.body, { childList: true, subtree: true });
+  t.after(() => watch.disconnect());
   await server.land(Response.json(configuration()));
   const field = await screen.findByRole(
     "textbox",
@@ -204,7 +217,7 @@ async function drawn(
         screen.getByTestId(surface.send).getAttribute("aria-disabled") ===
         "true",
       field: fieldText(),
-      alerts: screen.queryAllByRole("alert").length,
+      alerts: [...alerts],
       wakes: seen.agent && canWake(seen.agent),
     }),
   };
@@ -216,7 +229,7 @@ const open = {
   lines: [],
   sendOff: false,
   field: "Make the hero wider",
-  alerts: 0,
+  alerts: [] as string[],
   wakes: true,
 };
 const paused = {

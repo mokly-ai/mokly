@@ -163,16 +163,18 @@ async function drawPanel(sessions = [hidden, shown]): Promise<void> {
       recheckSpent: () => undefined,
     },
   };
-  render(
-    createElement(SharedUiThemeProvider, {
-      theme: paletteUiTheme("light"),
-      children: createElement(
-        ConfiguredPage,
-        null,
-        createElement(AgentPanel, props),
-      ),
-    }),
-  );
+  await act(async () => {
+    render(
+      createElement(SharedUiThemeProvider, {
+        theme: paletteUiTheme("light"),
+        children: createElement(
+          ConfiguredPage,
+          null,
+          createElement(AgentPanel, props),
+        ),
+      }),
+    );
+  });
 }
 
 /** The parts of the refusal around the tab row, in document order. */
