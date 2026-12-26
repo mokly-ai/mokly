@@ -39,9 +39,10 @@ look.
 A link can replace a directory in the same time, and the registration follows
 the link. So the observer checks the real path of each directory that it
 registered. It keeps a directory only when its path leads through no link, or
-when it is a root or lies below one and each link is above that root. The next
-batch removes each other watch. It also renews the watch of a directory to
-which such a link leads.
+when it is a root or lies below one and each link is above that root. A batch
+of its own removes each other watch. FSEvents keeps one watch for each real
+path. So on macOS, the handle ends no watch that another path still needs. It
+adds that path again, and the watch then reports it.
 It replaces the native observer only when effective roots change.
 `covers` reports whether its registrations already hold every directory that
 the roots of a plan need. Serve uses it to decide whether a candidate with

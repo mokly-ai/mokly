@@ -1,6 +1,6 @@
 //! Batched native registrations behind an injectable boundary.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -80,8 +80,12 @@ impl WatchFactory for NotifyFactory {
 impl DirectoryWatch for NotifyWatch {
     fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment {
         let mut operations = Vec::new();
+        let shared = self.shared(remove);
         for path in remove {
-            if self.attached.contains(path) {
+            if let Some(kept) = shared.get(path) {
+                self.attached.remove(path);
+                operations.push(Operation::Add(kept.clone()));
+            } else if self.attached.contains(path) {
                 operations.push(Operation::Remove(path.clone()));
             }
         }
@@ -133,6 +137,34 @@ impl Operation {
 }
 
 impl NotifyWatch {
+    /// The removals that lead through a link to a directory that stays attached, each with a
+    /// path of that directory. FSEvents keeps one watch for each real path, under its last path.
+    /// So another addition gives the watch its path back, and a removal would end it.
+    fn shared(&self, remove: &BTreeSet<PathBuf>) -> BTreeMap<PathBuf, PathBuf> {
+        let mut shared = BTreeMap::new();
+        if !cfg!(target_os = "macos") {
+            return shared;
+        }
+        let real = |path: &Path| Some(self.tree.project(path).ok()??.identity);
+        for path in remove.intersection(&self.attached) {
+            if let Some(identity) = real(path).filter(|identity| identity != path) {
+                shared.insert(path.clone(), identity);
+            }
+        }
+        if shared.is_empty() {
+            return shared;
+        }
+        let kept: BTreeMap<_, _> = self
+            .attached
+            .difference(remove)
+            .filter_map(|path| Some((real(path)?, path.clone())))
+            .collect();
+        shared
+            .into_iter()
+            .filter_map(|(path, identity)| Some((path, kept.get(&identity)?.clone())))
+            .collect()
+    }
+
     /// Send the operations, and go on after each one that fails.
     fn apply(&mut self, mut operations: Vec<Operation>, outcome: &mut Outcome) {
         while !operations.is_empty() {

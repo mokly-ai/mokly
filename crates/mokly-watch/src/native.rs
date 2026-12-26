@@ -91,8 +91,8 @@ impl State {
     /// Register the directories that the plan needs. A directory can appear after its check and
     /// before the registration of its parent, which then reports nothing. So another check
     /// below the additions follows each registration, until no directory is new. A link can also
-    /// replace a directory in that time, and the registration follows it. The next batch then
-    /// removes that watch, and renews the watch of the directory that the link leads to.
+    /// replace a directory in that time, and the registration follows it. A batch of its own then
+    /// removes that watch, also when a later check fails.
     fn attach(
         &mut self,
         tree: &dyn SourceTree,
@@ -114,19 +114,19 @@ impl State {
             }
         }
         let mut tried = BTreeSet::new();
-        let mut renewed = BTreeSet::new();
         loop {
-            let added = self.register(plan, &tried, &renewed, inbox)?;
-            renewed.clear();
-            for (path, identity) in native_scan::redirected(tree, plan, &added) {
-                self.root_directories.remove(&path);
+            let added = self.register(plan, &tried, inbox)?;
+            tried.extend(added.iter().cloned());
+            let redirected = native_scan::redirected(tree, plan, &added);
+            if !redirected.is_empty() {
+                self.root_directories
+                    .retain(|path| !redirected.contains(path));
                 for (_, registered) in self.registrations.values_mut() {
-                    registered.remove(&path);
+                    registered.retain(|path| !redirected.contains(path));
                 }
-                renewed.insert(identity);
+                self.register(plan, &tried, inbox)?;
             }
-            let mut found = !renewed.is_empty();
-            found |= native_scan::extend(tree, plan, &added, &mut self.root_directories)?;
+            let mut found = native_scan::extend(tree, plan, &added, &mut self.root_directories)?;
             for (request, registered) in self.registrations.values_mut() {
                 if request.unsettled(registered, &added) {
                     let current = request.directories(tree, plan);
@@ -137,17 +137,14 @@ impl State {
             if !found {
                 return Ok(());
             }
-            tried.extend(added);
         }
     }
 
     /// Update the watcher one time. Return the additions, without the directories in `tried`.
-    /// The `renewed` directories lose their watch and get it again.
     fn register(
         &mut self,
         plan: &Plan,
         tried: &BTreeSet<PathBuf>,
-        renewed: &BTreeSet<PathBuf>,
         inbox: &Inbox,
     ) -> Result<BTreeSet<PathBuf>> {
         let mut directories = self.root_directories.clone();
@@ -174,10 +171,6 @@ impl State {
         )) {
             add.extend(self.replaced.intersection(&directories).cloned());
             remove.extend(self.replaced.iter().cloned());
-        }
-        for path in renewed.intersection(&directories) {
-            add.insert(path.clone());
-            remove.insert(path.clone());
         }
         let attached =
             native_attachment::update(self.watcher.as_mut(), &add, &remove, &advisory, inbox)?;
