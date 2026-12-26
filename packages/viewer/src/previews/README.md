@@ -54,7 +54,10 @@ and cancels an unread body when that consumer finishes. A loader caches each acc
 presentation by pane address and shares in-flight reads by source address.
 It removes failures for Try again. The guard
 scrolls a same-document anchor into view by default. Comparison panes pass a
-`reveal` hook, which moves their shared viewport.
+`reveal` hook, which moves their shared viewport. An image, a form or a frame
+of the page can have the name of a member of `document`, which hides that
+member. So these modules read a document with `propertyOf` of
+`@mokly/frame/internal`.
 For an embedded live source, `presentation_fonts.ts` loads binary faces from
 the document's active stylesheets. This includes pinned panes. The read-only
 guard registers the faces whose conditions match when the frame's document

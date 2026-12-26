@@ -1,6 +1,6 @@
 import vm from "node:vm";
 
-import { documentDouble } from "./document_members.js";
+import { documentDouble } from "../../../tests/helpers/document_members.js";
 
 export function probeHarness(bundle: string, query: string, hasMap = true) {
   const declaredHost =

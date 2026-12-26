@@ -1,5 +1,7 @@
 /** Keep every version inside one comparison section at one scroll offset. */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 import {
   browserFrameScheduler,
   followPresentedDocument,
@@ -164,7 +166,10 @@ export function createComparisonScrollSync(
 
   /** Observe the root and body once the parser has created them. */
   function observe(layer: Layer, doc: Document): void {
-    for (const element of [doc.documentElement, doc.body])
+    for (const element of [
+      propertyOf(doc, "documentElement"),
+      propertyOf(doc, "body"),
+    ])
       if (element && !layer.observed.has(element)) {
         layer.observed.add(element);
         sizes().observe(element);
@@ -251,7 +256,7 @@ export function createComparisonScrollSync(
         regions.scrollTo(version, region, revealOffset(region, target));
       const at = documentOffset(layer.document);
       const box = elementRect(target);
-      const width = layer.document.documentElement.clientWidth;
+      const width = propertyOf(layer.document, "documentElement").clientWidth;
       const from = mirror.offset(layer.elements.viewport);
       const left = box.left + at.x;
       mirror.moveTo(layer.elements.viewport, {

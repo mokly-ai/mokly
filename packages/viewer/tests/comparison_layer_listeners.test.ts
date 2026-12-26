@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import { listenToLayerDocument } from "../src/shell/comparison_layer_listeners.js";
 
 /** A layer document: the events that the listeners hear, and its fonts. */
 function layerDocument(): EventTarget & { fonts: EventTarget } {
-  return Object.assign(new EventTarget(), { fonts: new EventTarget() });
+  const members = { fonts: new EventTarget() };
+  return withMembers(new EventTarget(), members) as EventTarget &
+    typeof members;
 }
 
 test("a wheel that the canvas takes is no reader action of a layer document, and any other wheel is", () => {
