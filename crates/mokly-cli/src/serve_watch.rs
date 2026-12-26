@@ -4,16 +4,16 @@ use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
-use std::time::SystemTime;
 
 use crate::serve_watch_events;
 use crate::serve_watch_files::{self, NativeObservers, Observers};
 use crate::serve_watch_plan::{Coverage, PlanInputs, PlanRecord};
+use crate::serve_watch_state::{self, State};
 use async_trait::async_trait;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_cli::serve::PreparedServe;
+use mokly_css::import_lookups::ImportLookups;
 use mokly_graph::resource_inputs::ResourceObserver;
-use mokly_graph::types::RenderGeneration;
 use mokly_server::error::{InternalError, Result, ServerError};
 use mokly_source_interface::tree::SourceTree;
 use mokly_watch::event::Batch;
@@ -39,7 +39,8 @@ pub(super) trait WatchInputs: Send + Sync {
     async fn drain(&self, batch: &mut Batch, reporter: Arc<dyn RebuildReporter>) -> bool;
     fn changed(&self) -> WatchWait;
     async fn stop(&self) -> Result<()>;
-    fn failed(&self);
+    /// Keep the last good inputs, and watch what can repair a failed stylesheet import.
+    fn failed(&self, lookups: Option<&ImportLookups>);
     fn plan(&self) -> Plan;
 }
 
@@ -47,20 +48,6 @@ pub(super) struct WatchedInputs {
     factory: Arc<dyn Observers>,
     state: Arc<Mutex<State>>,
     ready: Arc<Notify>,
-}
-pub(super) struct State {
-    pub(super) plan: Plan,
-    pub(super) generation: Option<Arc<dyn RenderGeneration>>,
-    pub(super) observer: Arc<dyn Observer>,
-    pub(super) pending: BTreeSet<String>,
-    pub(super) refresh: bool,
-    pub(super) failed: bool,
-    pub(super) attach_reported: bool,
-    pub(super) closed: bool,
-    /// When the latest preparation began.
-    pub(super) started: SystemTime,
-    /// The inputs, plan, and targets of the adopted candidate.
-    pub(super) record: Option<Arc<PlanRecord>>,
 }
 /// Prepared observer state exposed inside this private module for generated mocks.
 pub struct CandidateWatch {
@@ -91,6 +78,7 @@ impl WatchedInputs {
                 closed: false,
                 started,
                 record: None,
+                repairs: None,
             })),
             ready: Arc::new(Notify::new()),
         })
@@ -135,7 +123,7 @@ impl WatchInputs for WatchedInputs {
             (
                 current.plan.roots != record.plan.roots,
                 current.observer.clone(),
-                current.plan.clone(),
+                current.active_plan(),
             )
         };
         let coverage = record.coverage(old.as_ref(), prepared);
@@ -177,6 +165,7 @@ impl WatchInputs for WatchedInputs {
             state.record = Some(candidate.record);
             state.generation = Some(prepared.generation.clone());
             state.failed = false;
+            state.repairs = None;
             state.attach_reported = false;
             state.refresh = true;
             let observer: Arc<dyn ResourceObserver> = self.clone();
@@ -237,8 +226,8 @@ impl WatchInputs for WatchedInputs {
         state.pending.clear();
         Ok(())
     }
-    fn failed(&self) {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).failed = true;
+    fn failed(&self, lookups: Option<&ImportLookups>) {
+        serve_watch_state::failed(&self.state, lookups);
     }
     fn plan(&self) -> Plan {
         self.state
@@ -295,3 +284,7 @@ mod serve_watch_states_tests;
 #[cfg(test)]
 #[path = "_tests_/serve_watch_resolution_tests.rs"]
 mod serve_watch_resolution_tests;
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_state_tests.rs"]
+mod serve_watch_state_tests;

@@ -15,6 +15,8 @@ export interface ShellClickEvent {
   readonly ctrlKey: boolean;
   readonly shiftKey: boolean;
   readonly altKey: boolean;
+  /** The browser's own event, which an event of React carries. */
+  readonly nativeEvent?: Pick<Event, "composedPath">;
   preventDefault(): void;
 }
 

@@ -96,6 +96,7 @@ pub(super) fn watch(observer: Arc<dyn Observer>, factory: Unimock) -> Arc<Watche
             closed: false,
             started: SystemTime::UNIX_EPOCH,
             record: None,
+            repairs: None,
         })),
     })
 }
@@ -255,7 +256,7 @@ async fn failed_attempts_accept_repaired_imports_and_directory_events_rescan_onc
     let reporter = Arc::new(Unimock::new(()));
     let mut batch = Batch::default();
     assert!(!watch.drain(&mut batch, reporter.clone()).await);
-    watch.failed();
+    watch.failed(None);
     assert!(watch.drain(&mut batch, reporter.clone()).await);
     assert_eq!(batch.events.len(), 1);
     assert_eq!(batch.action, Some(Action::Rebuild));

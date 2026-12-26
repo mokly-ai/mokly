@@ -1,6 +1,6 @@
 # Shell Canvas Frames And Compact Layout
 
-Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them. With a long host tab label, the dock's controls spill past its end, so Fit can leave a narrow phone's screen, until the long dock label item (`plans/follow-ups/canvas-dock-long-host-label-overflows.md`) lets the label shrink.
+Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them.
 
 ## Canvas Frames
 
@@ -158,6 +158,8 @@ frame at a time:
   loads or failed, the dock holds Catalogue and the selected tab. With nothing selected, the dock holds Catalogue alone. The
   dock hides while a sheet is open. Decision: the dock names the selected tab
   alone, not each host tab, so it fits a narrow phone; the sheet lists all.
+  A host tab's label that is longer than the dock's room ends in an ellipsis,
+  so Fit stays on the screen.
 - A tap in the Browse tab acts on the page, and a tap in Inspect selects, under
   the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
   A phone draws no hover in any tab.

@@ -72,9 +72,13 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     disconnect() {}
   }
   class Link {
-    nodeType = 1;
-    ownerDocument = doc;
     constructor(readonly index: number) {}
+    get nodeType() {
+      return 1;
+    }
+    get ownerDocument() {
+      return doc;
+    }
     closest() {
       return this;
     }

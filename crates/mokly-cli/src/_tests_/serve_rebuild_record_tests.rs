@@ -109,8 +109,8 @@ async fn each_rebuild_is_recorded_and_queued_work_follows_without_an_idle_record
             .each_call(matching!(_, _))
             .returns(()),
         WatchInputsMock::failed
-            .each_call(matching!())
-            .answers_arc(Arc::new(move |_| requests.try_send(()).unwrap())),
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, _| requests.try_send(()).unwrap())),
     ));
     let current = Arc::new(Mutex::new(initial()));
     let mock = Unimock::new((

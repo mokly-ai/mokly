@@ -1,3 +1,4 @@
+import { propertyOf } from "../dom_methods.js";
 import type {
   CanvasKeyEvent,
   EarlierCanvasKeyEvent,
@@ -23,7 +24,7 @@ function earlierKey(
   const name = target?.localName;
   if (
     event.altKey ||
-    target?.isContentEditable ||
+    (target && propertyOf(target, "isContentEditable")) ||
     name === "input" ||
     name === "select" ||
     name === "textarea"
