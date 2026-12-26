@@ -1,5 +1,6 @@
 //! An import beside a linked stylesheet starts from the real path of the stylesheet.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -126,6 +127,54 @@ fn an_import_that_leaves_a_linked_folder_starts_from_its_real_path() {
             expected,
             "{request} in {importer}"
         );
+    }
+}
+
+/// `node_modules` of the application has the logical name `node_modules`, and the one of the
+/// repository has the name `node_modules/.mokly-roots/1`.
+#[test]
+fn an_import_in_a_root_outside_the_repository_stays_in_that_root() {
+    let mut resolver = resolver_with_files(
+        &[
+            ("node_modules/ui/package.json", r#"{"style":"x.css"}"#),
+            ("node_modules/ui/entry.css", ""),
+            ("node_modules/ui/x.css", ""),
+            (
+                "node_modules/.mokly-roots/1/ui/package.json",
+                r#"{"style":"x.css"}"#,
+            ),
+            ("node_modules/.mokly-roots/1/ui/entry.css", ""),
+            ("node_modules/.mokly-roots/1/ui/x.css", ""),
+        ],
+        &[],
+    );
+    resolver.settings.dependency_roots =
+        vec!["node_modules".into(), "node_modules/.mokly-roots/1".into()];
+    resolver.settings.dependency_aliases = BTreeMap::from([
+        ("app/node_modules".into(), "node_modules".into()),
+        ("node_modules".into(), "node_modules/.mokly-roots/1".into()),
+    ]);
+    for inside in [&[][..], &["node_modules/.mokly-roots/1"], &["node_modules"]] {
+        let folders = [
+            ("node_modules", "app/node_modules"),
+            ("node_modules/.mokly-roots/1", "node_modules"),
+        ];
+        resolver.settings.dependency_folders = folders
+            .into_iter()
+            .filter(|(root, _)| inside.contains(root))
+            .map(|(root, folder)| (root.into(), folder.into()))
+            .collect();
+        for folder in ["node_modules/ui", "node_modules/.mokly-roots/1/ui"] {
+            for request in ["./x.css", "x.css", "../ui/x", "../ui"] {
+                assert_eq!(
+                    resolver
+                        .resolve(&format!("{folder}/entry.css"), request)
+                        .unwrap(),
+                    format!("{folder}/x.css"),
+                    "{request} with the roots {inside:?} inside"
+                );
+            }
+        }
     }
 }
 

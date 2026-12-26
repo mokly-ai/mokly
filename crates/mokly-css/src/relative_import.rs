@@ -24,8 +24,7 @@ pub(crate) struct Places {
 
 impl Places {
     pub(crate) fn of(files: &FileLookup<'_>, importer: &str, specifier: &str) -> Self {
-        let real = beside(&real_path(files, importer), specifier)
-            .map(|path| lookup_roots::logical_name(&path, files.settings));
+        let real = beside_real(files, importer, specifier);
         let written = beside(importer, specifier).filter(|path| real.as_ref() != Some(path));
         let same = match (&written, &real) {
             (Some(written), Some(real)) => same_place(files, written, real),
@@ -63,14 +62,20 @@ fn beside(file: &str, specifier: &str) -> Option<String> {
     paths::inside(folder, specifier)
 }
 
-/// The real repository path of a stylesheet. Mokly reads no stylesheet through a link outside
-/// `node_modules`, so another path is the real one.
-fn real_path(files: &FileLookup<'_>, importer: &str) -> String {
-    if !importer.split('/').any(|part| part == "node_modules") {
-        return importer.into();
-    }
-    let file = physical_path(files.tree, files.repo_root, importer);
-    lookup_roots::real_path(&file, files.settings)
+/// The logical name of the path that an import names beside the real file of a stylesheet. Mokly
+/// reads no stylesheet through a link outside `node_modules`, so another path is the real one.
+fn beside_real(files: &FileLookup<'_>, importer: &str, specifier: &str) -> Option<String> {
+    let file = if importer.split('/').any(|part| part == "node_modules") {
+        physical_path(files.tree, files.repo_root, importer)
+    } else {
+        importer.into()
+    };
+    let Some(repository) = lookup_roots::repository_path(&file, files.settings) else {
+        // In a root outside the repository, the logical name is the only one.
+        return beside(&file, specifier);
+    };
+    let path = beside(&repository, specifier)?;
+    Some(lookup_roots::logical_name(&path, files.settings))
 }
 
 /// Whether two paths reach one folder or file, and have the same names below it.
