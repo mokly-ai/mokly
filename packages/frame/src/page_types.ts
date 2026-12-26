@@ -12,7 +12,7 @@ declare const domType: unique symbol;
  * each one has the constant.
  */
 export interface PageNode<N extends Node = Node> {
-  readonly ELEMENT_NODE: Node["ELEMENT_NODE"];
+  readonly ELEMENT_NODE: unknown;
   readonly [domType]?: N;
 }
 export type PageElement = PageNode<Element>;
@@ -25,7 +25,7 @@ export type PageValue<T> = T extends Document
   ? PageNode<Document>
   : T extends Node
     ? PageNode<T>
-    : T extends NodeListOf<infer N>
+    : T extends ArrayLike<infer N extends Node>
       ? PageNodes<PageNode<N>>
       : T extends Window
         ? PageGlobal
@@ -40,14 +40,13 @@ export interface PageComment extends PageNode<Comment> {
   readonly data: string;
 }
 
-/** An element that is never a form, so its members are plain to read. */
-export type PlainElement<K extends keyof Element> = PageElement &
-  Pick<Element, K>;
-export type PageLink = PlainElement<
-  "getAttribute" | "hasAttribute" | "localName"
->;
-export type PageTemplate = PageNode<HTMLTemplateElement> &
-  Pick<HTMLTemplateElement, "content">;
+/** An `a` or `area` element, which has no controls either. */
+export type PageLink = PageElement &
+  Pick<Element, "getAttribute" | "hasAttribute">;
+export type PageTemplate = PageNode<HTMLTemplateElement> & {
+  readonly content: PageNode<DocumentFragment> &
+    Pick<DocumentFragment, "textContent">;
+};
 /** The `head` or the `body` of a document. */
 export interface PageSection extends PageElement {
   contains(node: PageNode | null): boolean;
@@ -106,8 +105,10 @@ export interface PageWindow extends Pick<
   getComputedStyle(element: PageElement, pseudo?: string): CSSStyleDeclaration;
 }
 export type PageGlobal = PageWindow &
-  Pick<Window, "frameElement" | "location"> &
-  Pick<typeof globalThis, "DOMMatrix" | "Element">;
+  Pick<Window, "location"> &
+  Pick<typeof globalThis, "DOMMatrix" | "Element"> & {
+    readonly frameElement: unknown;
+  };
 
 declare const pageDocument: unique symbol;
 
@@ -123,9 +124,7 @@ export interface PageDocument extends Pick<
   readonly documentElement: PageElement | null;
   readonly firstChild: PageNode | null;
   readonly head: PageSection | null;
-  readonly scrollingElement: PlainElement<
-    "clientHeight" | "clientWidth"
-  > | null;
+  readonly scrollingElement: PageElement | null;
   createRange(): PageRange;
   createTreeWalker(
     root: PageNode,

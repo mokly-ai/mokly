@@ -13,10 +13,7 @@ function probe(
   const { doc, win } = probeDocument(t);
   doc.body.innerHTML = `${shown}<a hidden>Hidden</a>`;
   const root = doc.scrollingElement!;
-  Object.defineProperties(root, {
-    clientWidth: { value: 100 },
-    clientHeight: { value: 100 },
-  });
+  withMembers(root, { clientWidth: 100, clientHeight: 100 });
   const scroll = t.mock.method(root, "scrollBy", () => {});
   const target = doc.body.firstElementChild!;
   doc.querySelector("[hidden]")!.getClientRects = () =>

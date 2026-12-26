@@ -1,4 +1,4 @@
-import { isElement, isText, targetOf } from "../dom_methods.js";
+import { isElement, propertyOf, targetOf } from "../dom_methods.js";
 import type { PageDocument, PageElement } from "../page_types.js";
 
 import type { elementInspection } from "./elements.js";
@@ -12,7 +12,7 @@ function activationTarget(event: MouseEvent): PageElement | null | undefined {
     return undefined;
   const node = targetOf(event);
   if (!node || isElement(node)) return node;
-  return isText(node) ? node.parentElement : null;
+  return propertyOf(node, "parentElement") ?? null;
 }
 
 export const runtimePoint = (

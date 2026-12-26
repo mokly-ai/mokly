@@ -46,7 +46,7 @@ const documentMarkers = (
   const nodes = doc.createTreeWalker(doc.getRootNode(), 129);
   for (let node: PageNode | null; (node = nodes.nextNode());) {
     if (isTemplate(node))
-      for (const [match, comment] of contentMarkers(node))
+      for (const [match, comment] of contentMarkers(doc, node))
         if (!ids.has(match[3])) markers.push([match, comment, node]);
     const marker = markerOf(node);
     if (marker) markers.push(marker);

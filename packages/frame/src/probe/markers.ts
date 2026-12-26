@@ -1,9 +1,9 @@
 import { isComment, isTemplate } from "../dom_methods.js";
 import type {
   PageComment,
+  PageDocument,
   PageNode,
   PageTemplate,
-  PageWalker,
 } from "../page_types.js";
 
 /**
@@ -30,17 +30,15 @@ export const markerOf = (node: PageNode): MarkerComment | undefined => {
  * template inside it, in tree order. The tree of a document does not hold
  * the content of a parsed template.
  */
-export const contentMarkers = (template: PageTemplate): MarkerComment[] => {
+export const contentMarkers = (
+  doc: PageDocument,
+  template: PageTemplate,
+): MarkerComment[] => {
   const found: MarkerComment[] = [];
-  const { content } = template;
-  // A template has its own document, which no element names.
-  const walker: PageWalker = content.ownerDocument.createTreeWalker(
-    content,
-    129,
-  );
+  const walker = doc.createTreeWalker(template.content, 129);
   for (let node: PageNode | null; (node = walker.nextNode());) {
     if (isTemplate(node))
-      for (const marker of contentMarkers(node)) found.push(marker);
+      for (const marker of contentMarkers(doc, node)) found.push(marker);
     const marker = markerOf(node);
     if (marker) found.push(marker);
   }

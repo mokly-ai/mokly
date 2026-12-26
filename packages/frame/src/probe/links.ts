@@ -1,4 +1,4 @@
-import { closestLink, propertyOf } from "../dom_methods.js";
+import { closestToTarget, propertyOf } from "../dom_methods.js";
 import type { FrameNavigation } from "../frame_adapter.js";
 import { frameLinkActivation } from "../navigation/activation.js";
 import type { PageNode } from "../page_types.js";
@@ -9,7 +9,7 @@ const LINK = "data-mokly-frame-probe-link";
 export const probeNavigation =
   (doc: PageNode<Document>, metadata: ProbeMetadata) =>
   (event: MouseEvent): FrameNavigation | undefined => {
-    const link = closestLink(event, `[${LINK}]`);
+    const link = closestToTarget(event, `[${LINK}]`);
     if (
       !link ||
       propertyOf(link, "ownerDocument") !== doc ||

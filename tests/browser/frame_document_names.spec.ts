@@ -136,17 +136,19 @@ async function readFrame(page: Page) {
   const pointer = await reported("canvas-pointer", { x });
   await page.mouse.click(frame.x + x, frame.y + y);
   const click = await reported("click", { key: inner });
-  const focus = await reported("canvas-focus");
+  const focus = await reported("canvas-focus", { visible: false });
   await page.keyboard.press("k");
   const key = await reported("canvas-key");
   await page.keyboard.down("Control");
   await page.mouse.wheel(0, 40);
   await page.keyboard.up("Control");
   const wheel = await reported("canvas-wheel");
+  await page.keyboard.press("Tab");
+  const tab = await reported("canvas-focus", { visible: true });
   await page.mouse.click(frame.x + 210, frame.y + 15);
   const link = await reported("external-link");
   return {
     ...measured,
-    events: { hover, pointer, click, focus, key, wheel, link },
+    events: { hover, pointer, click, focus, key, wheel, tab, link },
   };
 }

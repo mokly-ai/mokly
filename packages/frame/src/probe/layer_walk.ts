@@ -188,7 +188,7 @@ export function listLayers(
   // whose content holds them.
   if (metadata.ranges.some((_, index) => !starts[index]))
     for (const [template, place] of templates)
-      for (const [match] of contentMarkers(template))
+      for (const [match] of contentMarkers(doc, template))
         if (match[2] === "start") starts[Number(match[3])] ??= place;
   const places: WirePlace[] = [];
   metadata.ranges.forEach((_, index) => {

@@ -1,7 +1,6 @@
 import {
   elementMethods,
   isElement,
-  isText,
   propertyOf,
   windowOf,
 } from "../dom_methods.js";
@@ -64,7 +63,7 @@ export function scrollFirstBox(
     inTopLayer(element, style)
       ? doc.documentElement
       : propertyOf(element, "parentElement");
-  let parent = isText(node) ? node.parentElement : null;
+  let parent: PageElement | null = propertyOf(node, "parentElement");
   let escape: Escape = 0;
   if (isElement(node)) {
     const style = styleOf(node);

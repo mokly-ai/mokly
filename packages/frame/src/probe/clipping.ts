@@ -25,7 +25,7 @@ import { boundsOf, boxEdges, boxScale } from "./reference_boxes.js";
 export const viewport = (doc: PageDocument): Edges => {
   const root = doc.scrollingElement;
   return root
-    ? [0, 0, root.clientWidth, root.clientHeight]
+    ? [0, 0, propertyOf(root, "clientWidth"), propertyOf(root, "clientHeight")]
     : [0, 0, doc.defaultView!.innerWidth, doc.defaultView!.innerHeight];
 };
 

@@ -61,9 +61,13 @@ export function runtimeFixture(
   const win = dom as unknown as Window & typeof globalThis;
   const doc = win.document;
   followOwnMethods(win);
-  Object.defineProperties(doc.scrollingElement!, {
-    clientWidth: { get: () => win.innerWidth, configurable: true },
-    clientHeight: { get: () => win.innerHeight, configurable: true },
+  withMembers(doc.scrollingElement!, {
+    get clientWidth() {
+      return win.innerWidth;
+    },
+    get clientHeight() {
+      return win.innerHeight;
+    },
   });
   doc.body.innerHTML = body;
   const style = doc.createElement("style");

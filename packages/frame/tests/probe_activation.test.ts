@@ -16,11 +16,12 @@ test("a click without a pointer position reports the activated instance", (t) =>
   runtime.__subscribe(["click"]);
   const button = doc.querySelector('[data-box="inner"]')!;
 
-  button.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  const comment = button.appendChild(doc.createComment("note"));
+  for (const target of [button, comment])
+    target.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
 
-  assert.deepEqual(events, [
-    { type: "click", key: inner, boxes: [innerBox, repeatedBox] },
-  ]);
+  const click = { type: "click", key: inner, boxes: [innerBox, repeatedBox] };
+  assert.deepEqual(events, [click, click]);
 });
 
 test("a right-button auxclick emits no instance click and keeps its default action", (t) => {

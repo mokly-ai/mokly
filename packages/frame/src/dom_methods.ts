@@ -82,6 +82,8 @@ export const isComment = (node: PageNode): node is PageComment =>
 
 /** The tags that the frame code looks for. None of them is `form`. */
 type PlainTag =
+  | "a"
+  | "area"
   | "body"
   | "details"
   | "foreignObject"
@@ -99,6 +101,9 @@ export const tagOf = (node: PageNode): PlainTag | undefined =>
 export const isHtml = (node: PageNode, tag: PlainTag): boolean =>
   tagOf(node) === tag &&
   (node as Element).namespaceURI === "http://www.w3.org/1999/xhtml";
+
+export const isLink = (node: PageNode): node is PageLink =>
+  ["a", "area"].includes(tagOf(node)!);
 
 export const isTemplate = (node: PageNode): node is PageTemplate =>
   isHtml(node, "template");
@@ -118,11 +123,6 @@ export const closestToTarget = (
     : null;
 };
 
-/**
- * The link that an event targets or that holds its target, or null. A link is
- * no form. `selector` matches links only.
- */
-export const closestLink = closestToTarget as (
-  event: Pick<Event, "target">,
-  selector: string,
-) => PageLink | null;
+/** The link with an address that an event targets, or that holds its target. */
+export const closestLink = (event: Pick<Event, "target">): PageLink | null =>
+  closestToTarget(event, "a[href], area[href]") as PageLink | null;

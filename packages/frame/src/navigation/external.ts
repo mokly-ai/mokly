@@ -42,7 +42,7 @@ export function externalLinkActivation(
   doc: PageNode<Document>,
 ): string | undefined {
   if (!event.isTrusted) return;
-  const link = closestLink(event, "a[href], area[href]");
+  const link = closestLink(event);
   if (
     !link ||
     propertyOf(link, "ownerDocument") !== doc ||

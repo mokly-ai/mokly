@@ -24,7 +24,7 @@ test("requests name elements by session id and reject an id the frame does not h
     box: runtime.__elementBoxModel(innerId)?.box,
   };
   const scroll = t.mock.method(doc.scrollingElement!, "scrollBy", () => {});
-  Object.defineProperty(doc.scrollingElement, "clientHeight", { value: 30 });
+  withMembers(doc.scrollingElement!, { clientHeight: 30 });
   runtime.__scrollToElement(innerId);
 
   assert.throws(() => runtime.__elementBoxModel(Math.max(...ids) + 1), missing);

@@ -41,10 +41,7 @@ function listParts(
 
 test("the built probe sends 1,024 elements and 8,192 boxes in bounded parts and answers the next request", (t) => {
   const { doc, win } = probeDocument(t);
-  Object.defineProperties(doc.scrollingElement!, {
-    clientWidth: { value: 512 },
-    clientHeight: { value: 512 },
-  });
+  withMembers(doc.scrollingElement!, { clientWidth: 512, clientHeight: 512 });
   withMembers(doc, { elementsFromPoint: () => [] });
 
   const rows = Array.from({ length: 1024 }, (_, row) => row);
@@ -95,10 +92,7 @@ test("the built probe sends 1,024 elements and 8,192 boxes in bounded parts and 
 test("the built probe splits one instance key across bounded list parts from one measurement", (t) => {
   const { doc, win } = probeDocument(t);
   const key = "a".repeat(64);
-  Object.defineProperties(doc.scrollingElement!, {
-    clientWidth: { value: 512 },
-    clientHeight: { value: 512 },
-  });
+  withMembers(doc.scrollingElement!, { clientWidth: 512, clientHeight: 512 });
   withMembers(doc, { elementsFromPoint: () => [] });
   doc.querySelector<HTMLTemplateElement>("template")!.content.textContent =
     JSON.stringify({

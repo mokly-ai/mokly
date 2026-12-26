@@ -86,10 +86,7 @@ test("element bounds and scroll offsets stop at the root's client area", (t) => 
     innerWidth: { value: 115 },
     innerHeight: { value: 115 },
   });
-  Object.defineProperties(root, {
-    clientWidth: { value: 100, configurable: true },
-    clientHeight: { value: 100, configurable: true },
-  });
+  withMembers(root, { clientWidth: 100, clientHeight: 100 });
   const scroll = t.mock.method(root, "scrollBy", () => {});
   const behindHorizontal = new win.DOMRect(20, 107, 20, 8);
   const behindVertical = new win.DOMRect(107, 20, 8, 20);
