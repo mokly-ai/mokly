@@ -261,14 +261,7 @@ pub(crate) fn describe(
         reuse_evidence: result.compiled.reuse_evidence.clone(),
     });
     bundle_attempt::remember(runtime, &state);
-    bundle_finish::finish(
-        runtime,
-        side,
-        compiler,
-        context,
-        state,
-        result.read_states.take(),
-    )
+    bundle_finish::finish(runtime, side, compiler, context, state, Some(result))
 }
 
 /// The PostCSS preparation of an attempt under the prepared context rules. A Serve base attempt

@@ -5,7 +5,6 @@ import path from "node:path";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { missingFile } from "./file-digests.js";
-import { layoutDigest } from "./layout-facts.js";
 import type { LayoutFacts } from "./layout-facts.js";
 import type { ModulePaths } from "./module-paths.js";
 import { PhysicalInputs } from "./physical-inputs.js";
@@ -24,8 +23,6 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
   private readonly observed = new Set<string>();
   private readonly metadataFiles = new Map<string, boolean>();
   private readonly buildFiles = new Set<string>();
-  /** The digest of each file whose presence decided a layout. */
-  private readonly markers = new Map<string, string | null | undefined>();
   private readonly files: WorkspaceFiles;
 
   constructor(private readonly paths: ModulePaths) {
@@ -83,17 +80,8 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     const result = this.observe(file);
     if (result.kind !== "absent") facts.reached(file, result.real);
     if (result.kind !== "unavailable" || result.vacant)
-      facts.presence(
-        file,
-        result.kind === "file",
-        result.kind === "file" ? this.markerDigest(file) : null,
-      );
+      facts.presence(file, result.kind === "file");
     return result.kind === "file";
-  }
-
-  private markerDigest(file: string): string | null | undefined {
-    if (!this.markers.has(file)) this.markers.set(file, layoutDigest(file));
-    return this.markers.get(file);
   }
 
   layout(facts: LayoutFacts): void {

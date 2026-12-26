@@ -110,6 +110,24 @@ test("Serve publishes a layout edit during the compile of a stylesheet", async (
   );
 });
 
+/** Without its layout file the package gives its build too. */
+const deleted = (compile: number) =>
+  `if (compile === ${compile}) fs.rmSync(layout);`;
+
+test("Serve publishes a layout deletion during the first compile of a stylesheet import", async (context) => {
+  const root = await workspace(
+    context,
+    stylesheetConfig(["src/site.css"]),
+    deleted(2),
+    { "src/site.css": ".first { color: navy }" },
+  );
+  await withSetupWatch(context, root, async ({ reach, write }) => {
+    await reach(stylesheet, /first/u);
+    await write("src/site.css", '@import "local/theme.css";');
+    await reach(stylesheet, /built/u);
+  });
+});
+
 /** A loop compiles the package again in each rebuild before the last edit here. */
 async function editNotes(
   root: string,

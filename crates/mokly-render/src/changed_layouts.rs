@@ -53,25 +53,30 @@ impl ChangedLayouts {
             .collect()
     }
 
-    /// Give a bundle result the settled digests. A reused result has no new lookup, and its
-    /// inputs are current.
+    /// Give a bundle result the settled digests, and keep only the other files in its
+    /// `changed_layouts`. A reused result has no new lookup, and its inputs are current.
     pub(crate) fn settle_bundle(&self, result: &mut results::Bundle, watched: bool) {
         let changed = match &result.compiled.vite {
-            Some(vite) if !result.reused => vite.changed_layouts.clone(),
-            _ => Digests::new(),
+            Some(vite) => vite.changed_layouts.clone(),
+            None => Digests::new(),
         };
-        let settled = self.settled(LayoutRequest::Bundle, changed, watched);
-        if settled.is_empty() {
+        let current = if result.reused {
+            Digests::new()
+        } else {
+            changed.clone()
+        };
+        let settled = self.settled(LayoutRequest::Bundle, current, watched);
+        if changed.is_empty() {
             return;
         }
         let compiled = Arc::make_mut(&mut result.compiled);
         replace(&mut compiled.metadata_inputs, &settled);
-        for graph in compiled
-            .vite
-            .iter_mut()
-            .flat_map(|vite| &mut vite.folder_graphs)
-        {
-            replace(&mut graph.metadata_inputs, &settled);
+        if let Some(vite) = &mut compiled.vite {
+            vite.changed_layouts
+                .retain(|path, _| !result.reused && !settled.contains_key(path));
+            for graph in &mut vite.folder_graphs {
+                replace(&mut graph.metadata_inputs, &settled);
+            }
         }
     }
 }

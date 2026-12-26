@@ -9,13 +9,10 @@ export type LayoutFact =
   | { kind: "link"; file: string; real: string | undefined }
   /** The digest, or `null` for a path without a file, such as a folder. */
   | { kind: "content"; file: string; digest: string | null | undefined }
-  /** Only the presence decided the layout. The digest is as for the content. */
-  | {
-      kind: "presence";
-      file: string;
-      present: boolean;
-      digest: string | null | undefined;
-    };
+  | { kind: "presence"; file: string; present: boolean };
+
+/** Stands for a file that is gone and whose bytes no lookup read. No digest equals it. */
+const goneDigest = "gone";
 
 /** A fact that a file and not a link gave. */
 export type LayoutFileFact = Exclude<LayoutFact, { kind: "link" }>;
@@ -40,8 +37,8 @@ export class LayoutFacts {
     this.add({ kind: "content", file, digest });
   }
 
-  presence(file: string, present: boolean, digest: string | null | undefined) {
-    this.add({ kind: "presence", file, present, digest });
+  presence(file: string, present: boolean): void {
+    this.add({ kind: "presence", file, present });
   }
 
   /** The configuration files that the lookup tried. */
@@ -73,13 +70,12 @@ export function layoutFactCurrent(fact: LayoutFact): boolean {
  */
 export function replacedDigest(
   fact: LayoutFileFact,
-  end: string | null | undefined,
+  end: string | null,
 ): string | null | undefined {
   if (fact.kind === "content")
     return fact.digest === end ? undefined : fact.digest;
-  return end === undefined || (end !== null) === fact.present
-    ? undefined
-    : fact.digest;
+  if ((end !== null) === fact.present) return undefined;
+  return fact.present ? goneDigest : null;
 }
 
 function realPath(file: string): string | undefined {

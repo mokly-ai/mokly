@@ -8,6 +8,7 @@ import type { DirectoryEntries } from "./resolution-lookups.js";
 import { ViteContext, viteModulePaths } from "./vite-context.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
 import { settleLayouts } from "./vite-layout-inputs.js";
+import type { ChangedLayout } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
@@ -24,8 +25,7 @@ interface GraphRequest {
 /** The inputs of a bundle that are known after its last graph compiled. */
 export interface SettledLookups {
   directories: ReadonlyMap<string, DirectoryEntries>;
-  /** The state at the end of each layout file that changed after its lookup. */
-  changedLayouts: Record<string, string | null>;
+  changedLayouts: readonly ChangedLayout[];
 }
 
 export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;

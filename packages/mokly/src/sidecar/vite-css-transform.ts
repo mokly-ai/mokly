@@ -9,7 +9,7 @@ import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
-import { settleLayouts } from "./vite-layout-inputs.js";
+import { endStates, settleLayouts } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { viteMetadata } from "./vite-metadata.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
@@ -248,7 +248,9 @@ export class ViteCssTransform {
           dependencies,
           importedBy,
           metadataInputs: metadata.metadataInputs,
-          ...(Object.keys(changedLayouts).length && { changedLayouts }),
+          ...(changedLayouts.length && {
+            changedLayouts: endStates(changedLayouts),
+          }),
           metadataDirectories: Object.fromEntries(
             [...metadata.lookups].map((directory) => [
               input.paths.metadataName(directory),

@@ -46,6 +46,8 @@ struct Transformed {
     /// The digest to compare with the disk, for each layout file that changed during the
     /// transform of a watched side.
     changed_layouts: Digests,
+    /// The files of `changed_layouts` whose digest is the one that the transform read.
+    replaced: BTreeSet<String>,
 }
 
 impl ViteStylesheets {
@@ -84,6 +86,18 @@ impl ViteStylesheets {
                     .chain(result.storybook_setups.keys())
             })
             .cloned()
+            .collect()
+    }
+
+    /// The files that changed after a finished transform read them, and that start a rebuild.
+    pub(crate) fn replaced(&self) -> BTreeSet<String> {
+        let transformed = self
+            .transformed
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let results = transformed.values().flat_map(BTreeMap::values);
+        results
+            .flat_map(|result| result.replaced.iter().cloned())
             .collect()
     }
 
@@ -226,13 +240,18 @@ impl Transform for RootStylesheets<'_> {
             input.watched,
         );
         changed_layouts::replace(&mut result.metadata_inputs, &settled);
-        let changed_layouts = changed
+        let changed_layouts: Digests = changed
             .into_iter()
             .filter(|_| input.watched)
             .filter_map(|path| {
                 let digest = result.metadata_inputs.get(&path)?.clone();
                 Some((path, digest))
             })
+            .collect();
+        let replaced = changed_layouts
+            .keys()
+            .filter(|path| !settled.contains_key(*path))
+            .cloned()
             .collect();
         let stylesheet = Arc::new(Stylesheet {
             text: result.text,
@@ -251,6 +270,7 @@ impl Transform for RootStylesheets<'_> {
                 storybook_setups: result.storybook_setups,
                 directories: result.metadata_directories,
                 changed_layouts,
+                replaced,
             },
         );
         Ok(stylesheet)

@@ -16,6 +16,7 @@ import { storybookInputsAgree } from "./storybook-inputs.js";
 import type { OpenViteGraph, SettledLookups } from "./vite-contexts.js";
 import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
+import { endStates } from "./vite-layout-inputs.js";
 
 export interface CompiledViteGraph {
   plan: Awaited<ReturnType<typeof viteEntries>>["graphs"][number];
@@ -49,6 +50,9 @@ export function viteRecipe(
   );
   const inputs = mergeMetadata("inputs");
   const metadataInputs = mergeMetadata("metadataInputs");
+  // Another graph can have read the state at the end.
+  for (const { file, name, read } of changedLayouts)
+    metadataInputs[name] = inputs[file] = read;
   for (const [folder, target] of Object.entries(storybookSetups)) {
     if (target !== null) continue;
     for (const name of storybookCandidates(folder, "main"))
@@ -92,7 +96,9 @@ export function viteRecipe(
           }),
       envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
       storybookSetups,
-      ...(Object.keys(changedLayouts).length && { changedLayouts }),
+      ...(changedLayouts.length && {
+        changedLayouts: endStates(changedLayouts),
+      }),
       ...(pluginSources.length && { pluginSources }),
       builtins: [
         ...new Set(

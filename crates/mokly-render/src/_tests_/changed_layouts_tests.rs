@@ -81,6 +81,23 @@ fn settled_bundle(
     })
 }
 
+#[test]
+fn a_bundle_result_keeps_only_the_changed_files_that_start_a_rebuild() {
+    let layouts = ChangedLayouts::default();
+    let first = digests(&[(LAYOUT, Some("first"))]);
+    let second = digests(&[(LAYOUT, Some("second")), ("other.json", Some("other"))]);
+    for (changed, reused, expected) in [
+        (&first, false, &first),
+        (&second, false, &digests(&[("other.json", Some("other"))])),
+        (&second, true, &Digests::new()),
+    ] {
+        let mut result = bundle(changed, reused);
+        layouts.settle_bundle(&mut result, true);
+        let vite = result.compiled.vite.as_ref().unwrap();
+        assert_eq!(&vite.changed_layouts, expected, "{changed:?} {reused}");
+    }
+}
+
 fn both(digest: Option<&str>) -> [Option<String>; 2] {
     [digest.map(Into::into), digest.map(Into::into)]
 }

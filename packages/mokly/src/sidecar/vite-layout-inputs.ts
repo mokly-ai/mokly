@@ -43,46 +43,53 @@ export interface LayoutRequest {
   metadataInputs: Record<string, string | null>;
 }
 
+/** A layout file that changed after a lookup of the request read it. */
+export interface ChangedLayout {
+  file: string;
+  name: string;
+  read: string | null;
+  end: string | null;
+}
+
 /**
  * Report the layout files of a stylesheet, or of every graph of a bundle, with
- * the state that a lookup read. The result names each file that changed after
- * its lookup, with its state at the end of the request. A plugin can write such
- * a file in each compile, so the core decides which of the two states starts a
- * rebuild. A file that is also a module keeps the digest of its used bytes. A
- * file that cannot be read is no input.
+ * the state that its lookups read. The result gives both states of each file
+ * that changed after a lookup. A plugin can write such a file in each compile,
+ * so the core decides which of the two starts a rebuild. A file that is also a
+ * module keeps the digest of its used bytes. A file that cannot be read at the
+ * lookup or at the end is no input.
  */
 export function settleLayouts(
   requests: readonly LayoutRequest[],
-): Record<string, string | null> {
-  const states = new Map<string, LayoutState>();
-  for (const { layouts } of requests)
-    for (const [file, facts] of layouts) {
-      const state = states.get(file) ?? { end: layoutDigest(file) };
-      states.set(file, state);
-      for (const fact of facts)
-        if (state.replaced === undefined)
-          state.replaced = replacedDigest(fact, state.end);
-    }
-  const changed: Record<string, string | null> = {};
+): ChangedLayout[] {
+  const ends = new Map<string, string | null | undefined>();
+  const changed = new Map<string, ChangedLayout>();
   for (const { paths, layouts, modules, inputs, metadataInputs } of requests)
-    for (const file of layouts.keys()) {
-      const { end, replaced } = states.get(file)!;
-      const digest = modules.has(file)
-        ? inputs[file]
-        : replaced === undefined
-          ? end
-          : replaced;
+    for (const [file, facts] of layouts) {
+      if (!ends.has(file)) ends.set(file, layoutDigest(file));
+      const end = ends.get(file);
       const name = paths.metadataName(file);
-      if (digest !== undefined) metadataInputs[name] = inputs[file] = digest;
-      const module = requests.some(({ modules }) => modules.has(file));
-      if (!module && replaced !== undefined && end !== undefined)
-        changed[name] = end;
+      if (modules.has(file)) {
+        const used = inputs[file];
+        if (used !== undefined) metadataInputs[name] = used;
+        continue;
+      }
+      if (end === undefined) continue;
+      const read = facts
+        .map((fact) => replacedDigest(fact, end))
+        .find((digest) => digest !== undefined);
+      metadataInputs[name] = inputs[file] = read === undefined ? end : read;
+      if (read !== undefined && !changed.has(file))
+        changed.set(file, { file, name, read, end });
     }
-  return changed;
+  return [...changed.values()].filter(
+    ({ file }) => !requests.some(({ modules }) => modules.has(file)),
+  );
 }
 
-interface LayoutState {
-  end: string | null | undefined;
-  /** What a lookup read before the file changed. */
-  replaced?: string | null | undefined;
+/** The state at the end of each changed file, by its logical name. */
+export function endStates(
+  changed: readonly ChangedLayout[],
+): Record<string, string | null> {
+  return Object.fromEntries(changed.map(({ name, end }) => [name, end]));
 }

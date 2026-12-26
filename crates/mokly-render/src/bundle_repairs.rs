@@ -94,6 +94,7 @@ fn mapped(
         consumed: bundled.and_then(|bundled| bundled.read_states.as_ref()),
         failed,
         moved: Vec::new(),
+        replaced: BTreeSet::new(),
     };
     watch_mapping::inputs(&names, root, &side, &sources, Some(&reads))
 }

@@ -72,6 +72,14 @@ pub(crate) trait StylesheetPreparation: ClassMapCompiler {
     fn kept_every_record(&self) -> bool;
 }
 
+/// The files that the finished transforms of an attempt read or looked for.
+#[derive(Default)]
+pub(crate) struct TransformedInputs {
+    pub(crate) files: BTreeSet<String>,
+    /// The files that changed after a transform read them.
+    pub(crate) replaced: BTreeSet<String>,
+}
+
 pub(crate) struct CapturingCompiler {
     pub(crate) tree: Arc<dyn SourceTree>,
     pub(crate) root: PathBuf,
@@ -108,11 +116,11 @@ impl RootCompiler for CapturingCompiler {
     }
 
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation> {
-        self.compile_with(root, None, &BTreeSet::new)
+        self.compile_with(root, None, &TransformedInputs::default)
     }
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
-        self.watched(files, None)
+        self.watched(files, None, &BTreeSet::new())
     }
 
     fn watch_directories(
@@ -137,7 +145,7 @@ impl CapturingCompiler {
         &self,
         root: &StylesheetRoot,
         transform: Option<&dyn Transform>,
-        transformed: &dyn Fn() -> BTreeSet<String>,
+        transformed: &dyn Fn() -> TransformedInputs,
     ) -> Result<Compilation> {
         let tree = Arc::new(RecordingTree::new(self.tree.clone(), self.root.clone()));
         let resolver: Arc<dyn ImportResolver> = Arc::new(SourceResolver {
@@ -180,8 +188,9 @@ impl CapturingCompiler {
                     let plugins = postcss.as_ref().map(|postcss| postcss.lookups(&settled));
                     let (mut files, failed) = plugins.unwrap_or_default();
                     files.extend(self.captured(&capture));
-                    files.extend(transformed());
-                    (files, failed)
+                    let transformed = transformed();
+                    files.extend(transformed.files);
+                    (files, failed, transformed.replaced)
                 }));
             }
         };
@@ -190,10 +199,12 @@ impl CapturingCompiler {
     }
 
     /// Map `files`, with the states that a failed sidecar request gave for some of them.
-    fn watched(
+    /// `replaced` names the files that changed after a compiler read them.
+    pub(crate) fn watched(
         &self,
         files: &BTreeSet<String>,
         failed: Option<&FailedLookups>,
+        replaced: &BTreeSet<String>,
     ) -> Result<WatchInputs> {
         let Some(sources) = &self.watch_sources else {
             return Ok(WatchInputs::default());
@@ -203,6 +214,7 @@ impl CapturingCompiler {
             consumed: None,
             failed,
             moved: Vec::new(),
+            replaced: replaced.iter().map(String::as_str).collect(),
         });
         let sources = sources.as_ref();
         provided(watch_mapping::inputs(
@@ -233,11 +245,11 @@ impl CapturingCompiler {
     /// Give a failure the watch paths of its compile. Only a Serve head records them.
     /// The failure stays as it is when its paths cannot be mapped.
     /// `files` gives the files that the compile read or looked for, and those of a failed
-    /// PostCSS request with their states.
+    /// PostCSS request with their states, and the files that changed after a transform.
     fn with_lookups(
         &self,
         error: CssError,
-        files: impl FnOnce() -> (BTreeSet<String>, FailedLookups),
+        files: impl FnOnce() -> (BTreeSet<String>, FailedLookups, BTreeSet<String>),
     ) -> CssError {
         let Some(reads) = self
             .read_states
@@ -246,12 +258,12 @@ impl CapturingCompiler {
         else {
             return error;
         };
-        let (mut files, failed) = files();
+        let (mut files, failed, replaced) = files();
         if failed.is_empty() && !error.repairable() {
             return error;
         }
         files.extend(failed.keys().cloned());
-        match self.watched(&files, Some(&failed)) {
+        match self.watched(&files, Some(&failed), &replaced) {
             Ok(inputs) => CssError::Repairable {
                 source: Box::new(error),
                 lookups: Box::new(CompileLookups {

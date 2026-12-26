@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use mokly_sidecar::results;
 use mokly_source_interface::error;
 
 use crate::bundle::BundleState;
@@ -24,12 +25,13 @@ pub(crate) struct BundleWatch {
 }
 
 /// Map the recorded names for this delivery. A runtime without watch mapping keeps them.
-/// `read_states` holds the states that the sidecar gave with the bundle.
+/// `result` holds the states that the sidecar gave with the bundle, and the layout files that
+/// changed after its lookups.
 pub(crate) fn inputs(
     runtime: &Runtime,
     side: &SideInputs,
     bundle: &BundleState,
-    read_states: Option<&BTreeMap<String, String>>,
+    result: Option<&results::Bundle>,
 ) -> Result<BundleWatch> {
     let files = files(&bundle.stamp, &bundle.repository);
     let directories = directories(bundle);
@@ -43,12 +45,17 @@ pub(crate) fn inputs(
     }
     let reads = runtime.read_states.as_deref().map(|states| Reads {
         states,
-        consumed: read_states,
+        consumed: result.and_then(|result| result.read_states.as_ref()),
         failed: None,
         moved: physical_inputs::moved_links(
             &bundle.reuse_evidence,
             runtime.physical_inputs.as_ref(),
         ),
+        replaced: result
+            .and_then(|result| result.compiled.vite.as_ref())
+            .into_iter()
+            .flat_map(|vite| vite.changed_layouts.keys().map(String::as_str))
+            .collect(),
     });
     match mapped(
         runtime,
