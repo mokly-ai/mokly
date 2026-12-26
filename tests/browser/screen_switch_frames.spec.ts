@@ -17,7 +17,7 @@ import {
   WELCOME,
 } from "./canvas_selection_actions.js";
 import { chooseLayer, markedLayer } from "./layers_actions.js";
-import { hold, pauseClock } from "./page_clock.js";
+import { hold, letThrough, pauseClock } from "./page_clock.js";
 import {
   expectReplaced,
   expectShown,
@@ -37,6 +37,7 @@ import {
 
 const SCREENS = "/static/mokly-generated/example/screens";
 const DETAILS = "/view/example/screens/details/";
+const DETAILS_PAGE = `**${SCREENS}/details/index.desktop.html`;
 const SETTINGS = "/view/example/screens/workspace-settings/";
 const WELCOME_HEADING = "Welcome to Mokly";
 const DETAILS_HEADING = "Example catalogue details";
@@ -83,7 +84,7 @@ test("a frame paints the old page as a picture, with no input, over a new elemen
   };
   const before = await page.screenshot({ clip });
   const entries = await historyLength(page);
-  const held = await hold(page, `**${SCREENS}/details/index.desktop.html`);
+  const held = await hold(page, DETAILS_PAGE);
 
   await catalogueLink(page, DETAILS).click();
   await expect(page).toHaveURL(new RegExp(`${DETAILS}$`, "u"));
@@ -116,8 +117,7 @@ test("a frame paints the old page as a picture, with no input, over a new elemen
   );
   await expect(page).toHaveURL(new RegExp(`${DETAILS}$`, "u"));
 
-  await held[0]!.continue();
-  await page.unrouteAll();
+  await letThrough(page, DETAILS_PAGE, held);
   await painted(frame);
   await expectShown(frame, DETAILS_HEADING);
   await expectReplaced(frame, element);
@@ -203,7 +203,7 @@ test("the Inspect selection and the live edits of one screen go at the click tha
     frame.contentFrame().getByText("Learn more", { exact: true }),
   ).toBeVisible();
   await expect(anyDrawnSelection(page)).toHaveCount(1);
-  const held = await hold(page, `**${SCREENS}/details/index.desktop.html`);
+  const held = await hold(page, DETAILS_PAGE);
 
   await catalogueLink(page, DETAILS).click();
   await expect.poll(() => held.length).toBe(1);
@@ -233,7 +233,7 @@ test("quick switches end at the last screen, and the page of a screen in between
   const frame = page.locator(canvasFrame("desktop"));
   await painted(frame);
   const element = await frameElement(frame);
-  const details = await hold(page, `**${SCREENS}/details/index.desktop.html`);
+  const details = await hold(page, DETAILS_PAGE);
   const settings = await hold(
     page,
     `**${SCREENS}/workspace-settings/index.desktop.html`,
@@ -272,15 +272,14 @@ test("after a quick switch past a held page, Back ends the frame on that page", 
   await openWelcome(page, "Browse");
   const frame = page.locator(canvasFrame("desktop"));
   const element = await frameElement(frame);
-  const details = await hold(page, `**${SCREENS}/details/index.desktop.html`);
+  const details = await hold(page, DETAILS_PAGE);
 
   await catalogueLink(page, DETAILS).click();
   await expect.poll(() => details.length).toBe(1);
   await catalogueLink(page, SETTINGS).click();
   await expectShown(frame, "Workspace settings");
   await expectReplaced(frame, element);
-  await details[0]!.continue();
-  await page.unrouteAll();
+  await letThrough(page, DETAILS_PAGE, details);
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`${DETAILS}$`, "u"));

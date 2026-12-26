@@ -125,6 +125,7 @@ impl Graph {
             .map(|root| root.path.clone())
             .collect();
         let bundles = self.workers.stylesheets(&roots, self)?;
+        let settled_directories = self.settled_directories()?;
         for (root, bundle) in roots.into_iter().zip(bundles) {
             comparison_input::stylesheet_imports(&mut stylesheet_imports, &root, &bundle);
             stylesheet_resolution.stylesheet(&bundle);
@@ -200,6 +201,9 @@ impl Graph {
             plugin_inputs.extend(bundle.plugin_inputs);
             directories.extend(bundle.directories);
         }
+        stylesheet_resolution
+            .directories
+            .extend(settled_directories);
         imported_assets::register_imports(
             &self.inputs.imported_assets,
             &self.inputs.dependency_aliases,

@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
-use mokly_css::import_lookups::ImportLookups;
+use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs;
 use mokly_source_interface::read_states::{FileState, FileStatesMock, ReadStates};
 use mokly_watch::event::{Action, Batch, Event, Kind};
@@ -21,7 +21,7 @@ use crate::serve_watch_files::ObserversMock;
 
 /// The lookups of an import whose one target `file` was absent. `created` says whether the file
 /// exists now.
-fn lookups(file: &str, created: bool) -> ImportLookups {
+fn lookups(file: &str, created: bool) -> CompileLookups {
     let reads = ReadStates::new(Arc::new(
         Unimock::new(
             FileStatesMock::state
@@ -33,7 +33,7 @@ fn lookups(file: &str, created: bool) -> ImportLookups {
         .no_verify_in_drop(),
     ));
     reads.absent(&Path::new("/repo").join(file));
-    ImportLookups {
+    CompileLookups {
         inputs: watch_inputs::WatchInputs {
             files: BTreeSet::from([file.into()]),
             ..Default::default()
@@ -130,6 +130,28 @@ async fn a_new_folder_of_a_failed_import_rebuilds_until_a_candidate_is_adopted()
         .map(|plan| holds(plan, "app/new/gone.css"))
         .collect();
     assert_eq!(attached, [true, true, true, false]);
+}
+
+#[tokio::test]
+async fn only_the_lookups_of_a_failure_rebuild_in_a_folder_that_they_add() {
+    for (file, rebuilds) in [
+        ("cache/gone.css", true),
+        ("cache/written.txt", false),
+        ("specs/helper.ts", true),
+    ] {
+        let event = Event {
+            path: Path::new("/repo").join(file),
+            kind: Kind::File,
+        };
+        let watched = watched(vec![event]);
+        watched
+            .watch
+            .failed(Some(&lookups("cache/gone.css", false)));
+        let mut batch = Batch::default();
+        let reporter = Arc::new(Unimock::new(()));
+        watched.watch.drain(&mut batch, reporter).await;
+        assert_eq!(batch.action.is_some(), rebuilds, "{file}");
+    }
 }
 
 #[test]

@@ -16,6 +16,7 @@ envelope of [REST transport](./rest-transport.md), and no link opens.
 
 | Check                                                                         | Refusal                           |
 | ----------------------------------------------------------------------------- | --------------------------------- |
+| The body is at most 16 KiB                                                    | 413 `payload-too-large`           |
 | The body is a JSON object, and its `linkVersion` is a positive integer        | 400 `validation-failed`           |
 | A body of version 1 has the fields and grammar of the link exchange           | 400 `validation-failed`           |
 | The rate window of the peer IP has room                                       | 429 `rate-limited`                |

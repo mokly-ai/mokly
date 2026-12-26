@@ -9,6 +9,7 @@ import { AgentIcon } from "../../components/agent-icons";
 import { MessageField, sendOnEnter } from "../../components/message-field";
 import { writeFailure } from "../../components/write-failure";
 import type { AgentBranchCreated } from "../../data/agent-branches";
+import { useAgentMessagesPaused } from "../../data/configuration-provider";
 import { writeLabel } from "../../settings/write";
 import { AttachArea, composerChips } from "../agent/attachments";
 import { AttachClip, ModelMenu } from "../agent/composer-parts";
@@ -66,12 +67,11 @@ interface NoticeExits {
 function FirstMessage({
   state,
   limit,
-  paused,
 }: {
   state: NewBranchState;
   limit: Extract<AgentFoot, { kind: "composer" }>["limit"];
-  paused: Extract<AgentFoot, { kind: "composer" }>["paused"];
 }) {
+  const paused = useAgentMessagesPaused();
   const { create, files } = state;
   const own = create.error && !state.refusal ? create.error : undefined;
   const shown = limit ? limit.error : own;
@@ -89,10 +89,10 @@ function FirstMessage({
     state.start === undefined ||
     state.message.trim() === "" ||
     files.held ||
-    paused?.held === true;
+    paused;
   return (
     <>
-      {paused && <PausedLine held={paused.held} />}
+      {paused && <PausedLine />}
       <AgentRefusal
         frame="plain"
         rows={limit && <LimitRows branches={limit.branches} />}
@@ -202,9 +202,7 @@ function DialogBody({
         />
       );
     case "composer":
-      return (
-        <FirstMessage state={state} limit={foot.limit} paused={foot.paused} />
-      );
+      return <FirstMessage state={state} limit={foot.limit} />;
     default:
       return null;
   }
@@ -228,7 +226,6 @@ export function NewBranchDialog({
   onStarted,
   onSpent,
   exits,
-  paused,
   context,
 }: {
   project: Project;
@@ -240,8 +237,6 @@ export function NewBranchDialog({
   onStarted: (created: AgentBranchCreated) => void;
   onSpent: (spent: Spent) => void;
   exits: NewBranchExits;
-  /** Whether the configuration answer says that agent messages are paused. */
-  paused: boolean;
   /** The context of the stage under the dialog. */
   context: MessageContextState;
 }) {
@@ -264,7 +259,6 @@ export function NewBranchDialog({
     readerId,
     place: { kind: "branch-draft", branch: state.start ?? "" },
     refusal: state.refusal,
-    paused,
   });
   return (
     <ViewerPanel

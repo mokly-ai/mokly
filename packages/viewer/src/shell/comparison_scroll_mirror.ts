@@ -1,5 +1,7 @@
 /** The page offsets of a comparison section's viewports, linked or apart. */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 /** A two-dimensional scroll offset in CSS pixels. */
 export interface ScrollOffset {
   x: number;
@@ -51,9 +53,16 @@ export function scrollInstantly(
   scroller: InstantScroller,
   offset: ScrollOffset,
 ): void {
-  if (scroller.scrollLeft === offset.x && scroller.scrollTop === offset.y)
+  if (
+    propertyOf(scroller, "scrollLeft") === offset.x &&
+    propertyOf(scroller, "scrollTop") === offset.y
+  )
     return;
-  scroller.scrollTo({ behavior: "instant", left: offset.x, top: offset.y });
+  propertyOf(scroller, "scrollTo").call(scroller, {
+    behavior: "instant",
+    left: offset.x,
+    top: offset.y,
+  });
 }
 
 /**

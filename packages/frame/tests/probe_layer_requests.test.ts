@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
+
 import { end, layerFixture, start } from "./probe_layer_fixture.js";
 import {
   inner,
@@ -23,7 +25,7 @@ test("requests name elements by session id and reject an id the frame does not h
     box: runtime.__elementBoxModel(innerId)?.box,
   };
   const scroll = t.mock.method(doc.scrollingElement!, "scrollBy", () => {});
-  Object.defineProperty(doc.scrollingElement, "clientHeight", { value: 30 });
+  withMembers(doc.scrollingElement!, { clientHeight: 30 });
   runtime.__scrollToElement(innerId);
 
   assert.throws(() => runtime.__elementBoxModel(Math.max(...ids) + 1), missing);
@@ -57,7 +59,7 @@ test("an element pick stops a click on a layer and reports its session id", (t) 
   );
   const { doc, runtime, events } = fixture;
   const link = doc.querySelector("a")!;
-  doc.elementFromPoint = () => link;
+  withMembers(doc, { elementFromPoint: () => link });
   runtime.__subscribe(["click"]);
   const { link: id } = fixture.ids();
   runtime.__pickElements(true);

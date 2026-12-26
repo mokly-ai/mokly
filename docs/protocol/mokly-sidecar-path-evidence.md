@@ -32,6 +32,67 @@ new file in a parent folder, such as the home folder, keeps the reuse. Whole
 listings of the parent folders were rejected, because each such file would end
 it.
 
+## Single Paths
+
+The evidence records single paths, not the whole folder, in three places of a
+lookup:
+
+- **Beside a stylesheet:** esbuild looks beside the stylesheet for a style
+  import, also for a name that is written like a package, such as
+  `theme/variant`. It does this before it uses `paths`, `baseUrl`, and
+  packages. The style imports are `@import`, `composes`, and `url()`.
+- **Entry files of a folder:** the `package.json` of an imported folder can name
+  an entry file in another folder, such as `./lib/main`. This applies to a
+  folder that a relative, absolute, or aliased import, `paths`, or `baseUrl`
+  names, and to a subpath of a package in a `node_modules` folder.
+- **A package under Yarn PnP:** the PnP state file gives the folder of the
+  package. In that folder, esbuild uses the `exports` of the `package.json`.
+  Without `exports`, it uses the path of the import, the entry fields, and the
+  index files.
+
+In each place, the sidecar follows the import in the order of esbuild. For each
+place, this is the file, its extensions, the entry fields, and the index files.
+It records each path that it passes, also an absent one, and it stops at the
+file that esbuild takes. So the reuse ends when an earlier file of the lookup
+appears. The order depends on the kind of the import, so the sidecar follows the
+same name again for each kind.
+
+For an absent path, the evidence records that no file is there. A folder with
+that name can appear, because esbuild does not take it for a file. The files
+that esbuild tries in such a folder have their own records.
+
+A folder with `module` and no `main` has two results without configured main
+fields: the `module` file and the index file. The
+[planned attempt](./mokly-sidecar-plans.md#native-and-planned-attempts) keeps
+the `module` file for an `import`. So the sidecar stops at that file, and a new
+index file keeps the reuse.
+
+esbuild uses an absolute import and an absolute `paths` target as written. For
+`/value/` it tries the files of `/value/value` and then opens the folder. For
+`/none/../value` it opens the folder only when `/none` is a folder, but not on
+Windows, which cleans the path first. The evidence records each folder that such
+a path leaves again.
+
+An entry that esbuild skips does not end the lookup. Examples are a link that
+reaches nothing and a folder with the name of the file. The evidence records
+such an entry under the [letter case](#letter-case) rule, so a change of the
+entry ends the reuse.
+
+Decision: any other new file in these folders keeps the reuse. Whole listings
+were rejected, because each such file would end it.
+
+The PnP state can give more than one
+[reachable package](./mokly-sidecar-folder-reuse.md#pnp-package-roots) for an
+import. The sidecar follows the import in each of them, so an earlier file in a
+reachable package that esbuild did not select also ends the reuse. The sidecar
+also follows the import in the `node_modules` folders, because esbuild uses them
+for a file that the PnP state ignores or does not hold.
+
+Yarn shows a `.zip` archive and a virtual folder, such as `.yarn/__virtual__/`,
+as folders, but only to a process that loads its file system. For a virtual
+package, the sidecar follows the import in the folder on disk that the location
+stands for. It does not follow an import in an archive.
+
 ## Yarn PnP State Files
 
 esbuild skips a `.pnp.data.json`, `.pnp.cjs`, or `.pnp.js` that is a folder or a
@@ -62,7 +123,8 @@ The check covers relative, absolute, and aliased imports, `paths` and
 folders with their `exports`, entry fields, and index files. It proves nothing,
 and keeps the evidence, for these lookups:
 
-- an import with `?`, `#`, `%`, or `*`
+- an import with `?`, `#`, `%`, or `*`, except for a
+  [dropped suffix](./mokly-sidecar-modules.md#source-and-dependency-files)
 - an absolute import or `paths` target with a dot segment or a slash at its end
 - a package under Yarn PnP
 - a package import from a file that the
@@ -77,6 +139,10 @@ Without configured main fields, esbuild can select the index file of a folder
 whose `package.json` has `module` and no `main`, although the `module` file is
 present. So that `module` file alone does not make the evidence incomplete.
 Another earlier recorded file still does.
+
+For an import with a dropped suffix, the evidence is also incomplete unless the
+recorded files prove that the whole name finds nothing, because esbuild tries
+that name first.
 
 A `serveEdit` compile makes no `full` capture, so the check does not run for it.
 

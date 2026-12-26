@@ -7,7 +7,7 @@ import {
   FakeRegionDocument,
   type FakeElement,
 } from "./comparison_region_fakes.js";
-import { flushScrolls } from "./comparison_scroll_fakes.js";
+import { flushScrolls, nameControls } from "./comparison_scroll_fakes.js";
 import { key, setup, SIZE } from "./comparison_sync_harness.js";
 
 /** A version whose page is `height` tall and holds a scrolling list panel. */
@@ -80,6 +80,23 @@ test("a key goes to the panel that can move, else to the page", () => {
   const detached = key("ArrowUp");
   after.doc.dispatchEvent(detached);
   assert.equal(detached.defaultPrevented, true);
+});
+
+test("a key goes to a pressed form whose controls hide its members", () => {
+  const { layer, shared } = setup();
+  const { content, doc } = version(3000);
+  const form = doc.add("form", {
+    content: { height: 900, width: 300 },
+    layout: { height: 300, left: 400, top: 100, width: 300 },
+    overflow: "auto",
+  });
+  nameControls(form, "isConnected", "ownerDocument");
+  layer(shared[0], "after").frame.present(doc, content);
+  pointer(doc, form);
+  const down = key("ArrowDown");
+  doc.dispatchEvent(down);
+  assert.equal(down.defaultPrevented, false, "the browser scrolls the form");
+  assert.equal(shared[0]!.scrollTop, 0);
 });
 
 test("right-to-left panels keep ArrowLeft until they reach their far end", () => {

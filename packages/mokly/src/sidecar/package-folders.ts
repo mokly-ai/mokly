@@ -6,6 +6,7 @@ import { collectFolderCandidates } from "./folder-candidates.js";
 import { mappedCandidates } from "./mapped-paths.js";
 import { mappedSelection } from "./mapped-selection.js";
 import type { ModulePaths } from "./module-paths.js";
+import { usedExports } from "./package-export-target.js";
 import { PackageFolderLocation } from "./package-folder-location.js";
 import {
   PackageFolderMaps,
@@ -125,7 +126,7 @@ export class PackageFolders {
         ? names[0] === identifier
         : names.includes(identifier);
     const ownRoot =
-      own && self && own.manifest.values("exports").length
+      own && self && usedExports(own.manifest) !== undefined
         ? own.directory
         : undefined;
     const ordinary =
@@ -212,7 +213,7 @@ export class PackageFolders {
     ordinary = false,
   ): FolderSelection | undefined {
     const subpath = name.slice(packageName(name).length);
-    if (location.manifest?.values("exports").length)
+    if (usedExports(location.manifest) !== undefined)
       return this.maps.describe(
         location,
         "exports",

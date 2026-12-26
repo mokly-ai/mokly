@@ -5,15 +5,26 @@ use std::sync::Arc;
 
 use mokly_catalogue::error::{CatalogueError, InternalError};
 use mokly_cli::build::BuildError;
+use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::error::CssError;
-use mokly_css::import_lookups::ImportLookups;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::error::{self, GraphError};
 use mokly_render::error::RenderError;
+use mokly_sidecar::error::Error;
 use mokly_source_interface::read_states::ReadStates;
 use unimock::Unimock;
 
 use super::of;
+
+fn lookups() -> Box<CompileLookups> {
+    Box::new(CompileLookups {
+        inputs: WatchInputs {
+            files: BTreeSet::from(["app/new/gone.css".into()]),
+            ..WatchInputs::default()
+        },
+        reads: Arc::new(ReadStates::new(Arc::new(Unimock::new(())))),
+    })
+}
 
 fn missing_import(package: Option<&str>) -> CssError {
     let (stylesheet, specifier) = ("app/style.css".into(), "./new/gone.css".into());
@@ -22,21 +33,16 @@ fn missing_import(package: Option<&str>) -> CssError {
             stylesheet,
             specifier,
             package: package.into(),
-            lookups: None,
         },
         None => CssError::Import {
             stylesheet,
             specifier,
-            lookups: None,
         },
     };
-    error.with_lookups(ImportLookups {
-        inputs: WatchInputs {
-            files: BTreeSet::from(["app/new/gone.css".into()]),
-            ..WatchInputs::default()
-        },
-        reads: Arc::new(ReadStates::new(Arc::new(Unimock::new(())))),
-    })
+    CssError::Repairable {
+        source: Box::new(error),
+        lookups: lookups(),
+    }
 }
 
 fn attempt(failure: GraphError) -> BuildError {
@@ -74,6 +80,29 @@ fn a_failed_import_keeps_its_lookups_in_every_preparation_failure() {
                 source: CatalogueError::Internal(InternalError::Provider {
                     source: adapter(missing_import(Some("theme"))),
                 }),
+            },
+        ),
+        (
+            "a stylesheet of a module, with its catalogued text",
+            BuildError::Catalogue {
+                source: CatalogueError::Runtime {
+                    source: missing_import(None).diagnostic().unwrap(),
+                    cause: Some(adapter(missing_import(None))),
+                },
+            },
+        ),
+        (
+            "a bundle that the sidecar rejects",
+            BuildError::Catalogue {
+                source: CatalogueError::Runtime {
+                    source: missing_import(None).diagnostic().unwrap(),
+                    cause: Some(Box::new(RenderError::Repairable {
+                        source: Box::new(RenderError::Sidecar {
+                            source: Error::Cancelled,
+                        }),
+                        lookups: lookups(),
+                    })),
+                },
             },
         ),
     ] {

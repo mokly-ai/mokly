@@ -9,14 +9,16 @@ import { assetModule, assetType, consumerLoader } from "./asset-imports.js";
 import type { VirtualOrigin } from "./bundle-errors.js";
 import { detail } from "./errors.js";
 import { fileState } from "./file-states.js";
-import { importPath, resolveImport } from "./importer-resolution.js";
+import { importPath } from "./importer-resolution.js";
 import { jsxModuleSource } from "./jsx-module-source.js";
 import { jsxSourcesPlugin } from "./jsx-sources-plugin.js";
+import { resolveRecorded } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
 import { plannedResult } from "./native-plan.js";
 import { importCallbackKey, nativeResolution } from "./native-resolution.js";
 import type { Resolution } from "./native-resolution.js";
 import type { ConsumerRequire } from "./paths.js";
+import { attributeLoaders, sourceLoaders } from "./source-loaders.js";
 import { transformEsbuildSource } from "./source-transform.js";
 import type { Edit } from "./story-body-edits.js";
 import { styleAdaptersPlugin } from "./style-adapters-plugin.js";
@@ -197,20 +199,20 @@ export function consumerPlugins(
         );
         build.onResolve({ filter: /\.css$/ }, async (args) => {
           if (args.pluginData === "css-resolved") return;
-          const resolved = await resolveImport(paths, build, args.path, {
+          const resolved = await resolveRecorded(paths, build, args.path, {
             resolveDir: args.resolveDir,
             kind: args.kind,
             pluginData: "css-resolved",
           });
           if (resolved.errors.length) return { errors: resolved.errors };
           try {
-            const file = await importPath(paths, args.path, resolved);
-            await paths.dependencyUsage.resolved(
+            const file = await importPath(
+              paths,
               args.path,
+              resolved,
               args.resolveDir,
-              file,
             );
-            return { path: file };
+            return { path: file, suffix: resolved.suffix };
           } catch (error) {
             return { errors: [{ text: detail(error) }] };
           }
@@ -242,7 +244,7 @@ export function consumerPlugins(
               resolution.plan.plan,
               planned,
             );
-          const resolved = await resolveImport(paths, build, args.path, {
+          const resolved = await resolveRecorded(paths, build, args.path, {
             resolveDir: args.resolveDir,
             importer: args.importer,
             kind: args.kind,
@@ -255,11 +257,11 @@ export function consumerPlugins(
           )
             return resolved;
           try {
-            const file = await importPath(paths, args.path, resolved);
-            await paths.dependencyUsage.resolved(
+            const file = await importPath(
+              paths,
               args.path,
+              resolved,
               args.resolveDir,
-              file,
             );
             const {
               workspaceSource: _workspaceSource,
@@ -277,24 +279,3 @@ export function consumerPlugins(
     },
   ];
 }
-
-const sourceLoaders: Record<string, Loader> = {
-  "": "js",
-  ".js": "js",
-  ".mjs": "js",
-  ".cjs": "js",
-  ".jsx": "jsx",
-  ".ts": "ts",
-  ".mts": "ts",
-  ".cts": "ts",
-  ".tsx": "tsx",
-  ".mtsx": "tsx",
-  ".ctsx": "tsx",
-  ".json": "json",
-};
-
-const attributeLoaders: Record<string, Loader> = {
-  json: "json",
-  text: "text",
-  bytes: "binary",
-};

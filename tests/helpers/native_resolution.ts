@@ -107,6 +107,21 @@ export async function link(
   await fs.symlink(target, file, type);
 }
 
+/** A folder with only a `module` field, whose index file is a link to another file. */
+export async function linkedIndex(folder: string): Promise<void> {
+  await write(
+    path.join(folder, "package.json"),
+    JSON.stringify({ name: path.basename(folder), module: "module.mjs" }),
+  );
+  await write(path.join(folder, "module.mjs"), 'export default "module";');
+  await write(path.join(folder, "main.cjs"), 'module.exports = "main";');
+  await link(
+    path.join(folder, "main.cjs"),
+    path.join(folder, "index.js"),
+    "file",
+  );
+}
+
 /** Bundle parameters for one entry with this side's selected roots. */
 export function nativeParams(
   sourceRoot: string,

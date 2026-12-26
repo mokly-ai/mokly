@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { fileDigest, missingFile } from "./file-digests.js";
+import { recordLookupDirectory } from "./lookup-places.js";
 import type { ModulePaths } from "./module-paths.js";
 import { packageDirectories } from "./package-lookup.js";
 import type { LookupRecord } from "./resolution-lookups.js";
@@ -98,8 +99,8 @@ async function hasInstalledPackage(
   ]);
   for (const candidate of candidates) {
     if (!viteLookupInput(paths, candidate)) continue;
-    paths.lookups.directory(candidate);
-    paths.lookups.directory(path.dirname(candidate));
+    recordLookupDirectory(paths, candidate);
+    recordLookupDirectory(paths, path.dirname(candidate));
     const manifest = path.join(candidate, "package.json");
     const digest = await fileDigest(manifest);
     if (!paths.lookups.manifest(manifest, digest))

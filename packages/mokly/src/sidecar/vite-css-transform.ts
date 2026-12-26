@@ -3,11 +3,14 @@ import type { Plugin, ResolvedConfig } from "vite";
 import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
 import { fileDigest, metadataDigest } from "./file-digests.js";
+import type { LayoutFact } from "./layout-facts.js";
 import { metadataPath } from "./resolution-inputs.js";
 import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
+import { settleLayouts } from "./vite-layout-inputs.js";
+import { settleDirectories } from "./vite-lookup-listings.js";
 import { viteMetadata } from "./vite-metadata.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
 import type { ViteInputs } from "./vite-plugin.js";
@@ -21,6 +24,7 @@ export interface ViteStylesheetSnapshot {
   digest: string;
   dependencies: Map<string, string | null>;
   ownerAliasManifests: ReadonlyMap<string, string | null>;
+  layouts: ReadonlyMap<string, LayoutFact>;
 }
 
 class InlineStylesheet {
@@ -65,6 +69,8 @@ export class ViteCssTransform {
   current: InlineStylesheet | undefined;
   /** A lookup found a public file that is newer than the list of the setup. */
   stalePublicFiles = false;
+  /** The lookup directories that changed during the last request of a stylesheet. */
+  private readonly changedDirectories = new Map<string, ReadonlySet<string>>();
   private turn: Promise<unknown> = Promise.resolve();
 
   /**
@@ -221,12 +227,19 @@ export class ViteCssTransform {
             `${input.paths.metadataName(name)} changed during Vite compilation`,
           );
       }
+      const { entries, changed } = await settleDirectories(
+        [metadata],
+        this.changedDirectories.get(stylesheet),
+      );
+      this.changedDirectories.set(stylesheet, changed);
+      settleLayouts(metadata);
       return {
         snapshot: {
           file,
           digest: sourceDigest,
           dependencies: dependencyDigests,
           ownerAliasManifests: input.paths.lookups.manifests,
+          layouts: input.paths.lookups.layouts,
         },
         result: {
           text: active.text,
@@ -235,7 +248,12 @@ export class ViteCssTransform {
           dependencies,
           importedBy,
           metadataInputs: metadata.metadataInputs,
-          metadataDirectories: metadata.lookupDirectories,
+          metadataDirectories: Object.fromEntries(
+            [...metadata.lookups].map((directory) => [
+              input.paths.metadataName(directory),
+              [...entries.get(directory)!.files],
+            ]),
+          ),
           envInputs: setup.state.envInputs,
         },
       };

@@ -39,7 +39,10 @@ fn every_runtime_category_has_an_explicit_historical_outcome() {
             };
             let source = match layer {
                 "catalogue" => Error::Catalogue {
-                    source: CatalogueError::Runtime { source: diagnostic },
+                    source: CatalogueError::Runtime {
+                        source: diagnostic,
+                        cause: None,
+                    },
                 },
                 "html" => Error::Graph {
                     source: GraphError::Html {

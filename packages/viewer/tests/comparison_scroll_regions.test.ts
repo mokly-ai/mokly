@@ -51,7 +51,6 @@ test("the scrolling element is never an inner region", () => {
   const root = doc.scroller as unknown as Element;
   Object.assign(root, {
     computed: { overflowX: "auto", overflowY: "auto" },
-    ownerDocument: doc,
   });
   assert.equal(isInnerRegion(root), false);
 });

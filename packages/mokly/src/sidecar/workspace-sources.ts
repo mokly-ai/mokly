@@ -2,7 +2,8 @@ import path from "node:path";
 
 import type { SourcePackage } from "../generated/sidecar/SourcePackage.js";
 
-import { jsonObject } from "./config-json.js";
+import type { LayoutFacts } from "./layout-facts.js";
+import { parsePackageJson } from "./package-json.js";
 import { inside, logical, sourceFile } from "./path-scope.js";
 import { WorkspaceLayouts } from "./workspace-layouts.js";
 import type { LayoutFiles } from "./workspace-layouts.js";
@@ -11,6 +12,8 @@ export interface WorkspaceSourceFiles extends LayoutFiles {
   manifest(file: string, record: boolean): string | null | undefined;
   buildTarget(file: string): boolean;
   candidate(file: string): string | undefined;
+  /** Record every fact of a layout lookup, also when no layout matches. */
+  layout(facts: LayoutFacts): void;
 }
 
 interface WorkspacePackage {
@@ -93,7 +96,8 @@ export class WorkspaceSources {
     root: string,
     relative: string,
   ): string | undefined {
-    const { folders, inputs } = this.layouts.read(root);
+    const { folders, facts } = this.layouts.read(root);
+    this.files.layout(facts);
     const top = relative.split("/")[0];
     const convention =
       top && buildFolders.has(top)
@@ -104,7 +108,7 @@ export class WorkspaceSources {
       .filter((layout) => layout !== undefined)
       .filter(({ outDir }) => file !== outDir && inside(outDir, file));
     if (convention || layouts.length)
-      for (const input of inputs) this.files.metadata(input);
+      for (const input of facts.configurations()) this.files.metadata(input);
     for (const { outDir, rootDir } of layouts) {
       const source = this.sourceFile(
         path.join(rootDir, path.relative(outDir, file)),
@@ -165,18 +169,17 @@ export class WorkspaceSources {
     return scope;
   }
 
+  /** The first value of a repeated field counts, as in esbuild and `mokly-css`. */
   private namedPackage(
     root: string,
     contents: string,
   ): WorkspacePackage | null {
     try {
-      const json: unknown = JSON.parse(contents.replace(/^\uFEFF/, ""));
-      if (
-        jsonObject(json) &&
-        typeof json.name === "string" &&
-        json.name.length > 0
-      )
-        return { root, name: json.name, selfReference: Boolean(json.exports) };
+      const manifest = parsePackageJson(contents, ["name", "exports"]);
+      const [name] = manifest.values("name");
+      const [exports] = manifest.values("exports");
+      if (typeof name === "string" && name.length > 0)
+        return { root, name, selfReference: Boolean(exports) };
     } catch {
       return null;
     }

@@ -261,7 +261,7 @@ fn file_identity(tree: &dyn SourceTree, path: &Path) -> Option<(Node, String)> {
 }
 
 /// The names directly in a directory, or none for a failed read.
-fn membership(tree: &dyn SourceTree, path: &Path) -> Option<BTreeSet<PathBuf>> {
+pub(crate) fn membership(tree: &dyn SourceTree, path: &Path) -> Option<BTreeSet<PathBuf>> {
     let names = names::files(tree, path).ok()?;
     Some(names.into_iter().map(PathBuf::from).collect())
 }

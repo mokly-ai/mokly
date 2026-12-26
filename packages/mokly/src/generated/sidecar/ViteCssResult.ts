@@ -37,7 +37,7 @@ metadataInputs: { [key in string]: string | null },
  */
 metadataDirectories?: { [key in string]: Array<string> },
 /**
- * Storybook setup candidates and the directories they selected for standalone CSS.
+ * The Storybook folder candidates and the directories they select, when the request names no graph.
  */
 storybookSetups?: { [key in string]: string | null },
 /**
