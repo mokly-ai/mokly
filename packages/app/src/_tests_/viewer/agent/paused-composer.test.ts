@@ -14,10 +14,9 @@ import { ApiError } from "../../../api/errors";
 import type { Configuration } from "../../../api/types";
 import type { AgentFollowState } from "../../../data/agent-follow-state";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
-import { agentMessagesPaused } from "../../../data/operator-switches";
 import { defaultModelChoice } from "../../../viewer/agent/model";
 import { sendRefusal } from "../../../viewer/agent/refusals";
-import { agentFoot, agentView } from "../../../viewer/agent/state";
+import { agentView } from "../../../viewer/agent/state";
 import type { TabAccess } from "../../../viewer/agent/state";
 import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
 import {
@@ -35,10 +34,10 @@ import { noFiles } from "./files-fixture";
 /*
  * The reader's own composer while the operator pauses agent messages, in a
  * DOM: the quiet warning line over it with no action, and Send off whatever
- * the field holds. A send that the API refused as paused, before the page's
- * answer said so, keeps the draft, shows the same line and reads the answer
- * again. Expo Router resolves to the press doubles, and `@mokly/ui`, which
- * exports only its ES modules, to them.
+ * the field holds. A refusal of the last send alone draws nothing.
+ * `pause-path.test.ts` runs a refused send through the whole viewer. Expo
+ * Router resolves to the press doubles, and `@mokly/ui`, which exports only
+ * its ES modules, to them.
  */
 
 const pressDoubles = new URL("../../press-doubles.ts", import.meta.url).href;
@@ -144,10 +143,6 @@ async function drawn(
               readerId: reader.id,
               choice: tab.choice,
               refusal: tab.refusal,
-              paused: agentMessagesPaused({
-                status: "ready",
-                value: input.answer,
-              }),
             }),
             follow,
             apply: nothing,
@@ -201,13 +196,14 @@ test("while the answer says that agent messages are paused, the quiet line stand
   );
 });
 
-test("a send that the API refused as paused keeps the draft, shows the same line in place of a failure and reads the answer again", async (t) => {
+// Catches a line that stays with the refusal after a newer answer.
+test("a send that was refused as paused leaves no line and no failure once the page's answer says that messages are on, and the draft stays with Send on", async (t) => {
   assert.deepEqual(await drawn(t, { answer: configuration(), error: paused }), {
-    lines: [["warning", "Agent messages are paused for now", false]],
+    lines: [],
     field: draft,
     sendOff: false,
     alerts: [],
-    reads: 2,
+    reads: 1,
   });
 });
 
@@ -219,37 +215,4 @@ test("an answer from an older API, without the switch, leaves the composer as it
     alerts: [],
     reads: 1,
   });
-});
-
-test("the foot's rule: the answer holds Send, and a paused refusal alone shows the line without holding it", () => {
-  const place = {
-    kind: "session",
-    session: agentSession({ id: "own", starter: reader }),
-  } as const;
-  const foot = (input: { paused?: boolean; refused?: boolean }) =>
-    agentFoot({
-      access,
-      readerId: reader.id,
-      place,
-      paused: input.paused,
-      refusal: input.refused ? { kind: "paused" } : undefined,
-    });
-  assert.deepEqual(foot({ paused: true }), {
-    kind: "composer",
-    startsFrom: undefined,
-    limit: undefined,
-    paused: { held: true },
-  });
-  assert.deepEqual(foot({ refused: true }), {
-    kind: "composer",
-    startsFrom: undefined,
-    limit: undefined,
-    paused: { held: false },
-  });
-  assert.deepEqual(foot({}), {
-    kind: "composer",
-    startsFrom: undefined,
-    limit: undefined,
-  });
-  assert.deepEqual(sendRefusal(paused), { kind: "paused" });
 });

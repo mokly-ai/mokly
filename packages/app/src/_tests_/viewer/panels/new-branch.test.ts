@@ -131,7 +131,7 @@ function lines(): (string | boolean | null)[][] {
 test("while agent messages are paused, the first message shows the quiet line, Create is off and Enter sends nothing", async (t) => {
   reduceMotion(t);
   const starts = answering(t, { paused: true });
-  await drawDialog(true);
+  await drawDialog();
   await screen.findByRole(
     "button",
     { name: "Start from main" },

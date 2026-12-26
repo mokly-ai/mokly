@@ -4,9 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::compiler::Compiler;
 use mokly_css::error::{CssError, InternalError, Result};
-use mokly_css::import_lookups::ImportLookups;
 use mokly_css::resolution::Resolution;
 use mokly_css::resolver::{ImportResolver, SourceResolver};
 use mokly_css::types::{
@@ -230,21 +230,24 @@ impl CapturingCompiler {
             })
     }
 
-    /// Give a failed import the watch paths of its compile. Only a Serve head records them.
-    /// The import stays the reported failure when its paths cannot be mapped.
+    /// Give a failure the watch paths of its compile. Only a Serve head records them.
+    /// The failure stays as it is when its paths cannot be mapped.
     fn with_lookups(&self, error: CssError, capture: &Capture) -> CssError {
         let Some(reads) = self
             .read_states
             .as_ref()
-            .filter(|_| self.watch_sources.is_some() && error.unresolved_import())
+            .filter(|_| self.watch_sources.is_some() && error.repairable())
         else {
             return error;
         };
         match self.watch_files(&self.captured(capture).collect()) {
-            Ok(inputs) => error.with_lookups(ImportLookups {
-                inputs,
-                reads: reads.clone(),
-            }),
+            Ok(inputs) => CssError::Repairable {
+                source: Box::new(error),
+                lookups: Box::new(CompileLookups {
+                    inputs,
+                    reads: reads.clone(),
+                }),
+            },
             Err(_) => error,
         }
     }

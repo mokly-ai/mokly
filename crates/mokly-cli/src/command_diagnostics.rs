@@ -4,6 +4,7 @@ use std::env;
 use std::error::Error;
 use std::path::Path;
 
+use mokly_catalogue::error::CatalogueError;
 use mokly_cli::build::{self, BuildError};
 use mokly_cli::cause_lines::cause_lines;
 use mokly_cli::publication;
@@ -32,10 +33,18 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
 /// The text of a failure as the chain prints it: its lines, then the text of
 /// its nested error. When its text does not end with the text of the nested
 /// error, the nested error prints beside its text. `whole` is the outer text
-/// that holds the text of the failure.
+/// that holds the text of the failure. A catalogue diagnostic prints as the
+/// adapter failure that it describes, whose text holds the crate tag of its
+/// producer.
 fn chain(error: &(dyn Error + 'static), whole: &str) -> Chain {
     if let Some(chain) = combined(error, whole) {
         return chain;
+    }
+    if let Some(CatalogueError::Runtime {
+        cause: Some(cause), ..
+    }) = error.downcast_ref()
+    {
+        return chain(cause.as_ref(), &cause.to_string());
     }
     let source: Option<&(dyn Error + 'static)> =
         match error.downcast_ref::<publication::error::Error>() {

@@ -165,7 +165,7 @@ class LayoutChain {
     return this.files.configuration(file, this.facts);
   }
 
-  /** The last value of a repeated key counts, as in every manifest read of this rule. */
+  /** The last value of a repeated key counts in this lookup of an extended package. */
   private manifest(file: string): PackageJson | undefined {
     const found = this.file(file);
     if (!found) return undefined;

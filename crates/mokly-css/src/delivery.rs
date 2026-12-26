@@ -22,7 +22,6 @@ impl SourceProvider for Preparation<'_> {
             .ok_or_else(|| CssError::Import {
                 stylesheet: file.to_string_lossy().into(),
                 specifier: file.to_string_lossy().into(),
-                lookups: None,
             })
     }
 
@@ -37,7 +36,6 @@ impl SourceProvider for Preparation<'_> {
             .ok_or_else(|| CssError::Import {
                 stylesheet: importer.into(),
                 specifier: specifier.into(),
-                lookups: None,
             })
     }
 }

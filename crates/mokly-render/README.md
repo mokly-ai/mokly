@@ -235,10 +235,10 @@ only inside the repository or inside that folder. A failed projection or
 physical lookup skips only its candidate. A cancellation still fails the
 delivery. Every other runtime, such as one for a static build or a base
 preparation, maps no watch paths.
-When an import of a stylesheet finds no file, the compile has no delivery.
-`CapturingCompiler` then maps the captured paths into the `ImportLookups` of
-the import error, with the read states of the preparation. Serve watches them
-under the
+A failed compile of a stylesheet has no delivery. When `CssError::repairable`
+says that a file can repair the failure, `CapturingCompiler` maps the captured
+paths into the `CompileLookups` of a `CssError::Repairable`, with the read states
+of the preparation. Serve watches them under the
 [rebuild rule](../../docs/protocol/mokly-watch-runtime.md#rebuilds).
 PostCSS read evidence retains observed whole-file and byte-range digests for
 one generation beside late baselines. Cache hits replay the validated result
@@ -513,7 +513,11 @@ view after the edit and counts real process starts and hello calls.
   read, and the repository files that the base read through a link of the
   install.
 - [`src/error.rs`](./src/error.rs) defines `RenderError`, which keeps the
-  source of each subsystem failure. `RenderError::Renderer` is the
+  source of each subsystem failure. `RenderError::diagnostic` in
+  [`src/failures.rs`](./src/failures.rs) gives the catalogued text of an expected
+  failure, and takes the text of a stylesheet failure from
+  `CssError::diagnostic`. The describe step and the graph step keep the
+  stylesheet failure beside that text, so Serve can read its `CompileLookups`. `RenderError::Renderer` is the
   `bundle-failed` failure of a renderer copy that a document links and that did
   not compile in its folder graph.
 - [`src/graph.rs`](./src/graph.rs) resolves bindings before both sides use the
