@@ -544,7 +544,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the configuration files that selected it did not change. For a base file that a later read
   adds, `marked` gives the path to `MetadataProof.usePath`, which proves that
   the file, or the highest absent path to it, did not change since the compile
-  start. A configured selection without a physical file, a selection outside
+  start. `useSkipped` proves the same for each skipped entry that `marked` keeps,
+  and for each folder that `ServeEditPaths` finds in the place of a manifest. A
+  configured selection without a physical file, a selection outside
   the dependencies that no candidate proves or contains, or staged paths above
   the 8 MiB `EVIDENCE_LIMIT` make `accept` return false.
 - [`src/sidecar/resolution-plan.ts`](./resolution-plan.ts) holds
