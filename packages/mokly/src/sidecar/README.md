@@ -472,7 +472,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   inputs hold its private folder and workspace lookup files. A compile without
   a toolchain identity gets no marker. A `serveEdit` compile also gets no
   marker when `ServeEditImports.record` returns no evidence, or when
-  `resolutionDirectories` finds a `looped` manifest. `bundleRecipe` calls `record` in
+  `skippedDigest` in [`src/sidecar/resolution-inputs.ts`](./resolution-inputs.ts)
+  added a link to `loops` of the lookup record. Read each manifest or
+  configuration that is only a record through `skippedDigest`. `bundleRecipe` calls `record` in
   the `sidecar.bundle.mapped-lookups` timing phase, before `resolutionInputs`.
 - [`src/sidecar/asset-imports.ts`](./asset-imports.ts) holds the asset
   extension list, the longest consumer-loader lookup, the closed tokens, and
@@ -1043,7 +1045,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   a candidate. Two different observations of one path fail the setup. When a native
   import finds a file that an earlier import missed, the setup asks for a fresh
   worker instead. A new loader must use this record. Its `selections` let the live
-  reuse checks see a link that reaches another file with equal bytes.
+  reuse checks see a link that reaches another file with equal bytes, and a file
+  or a link that takes the place of a folder or of an absent candidate.
   [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) derives the state of a
   setup from that record: the setup digest, the metadata inputs, and the stamp
   that decides the reuse. After the load, `recordedSetup` compares the record

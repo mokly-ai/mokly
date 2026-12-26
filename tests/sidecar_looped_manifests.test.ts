@@ -8,9 +8,11 @@ import { build } from "esbuild";
 
 import type { BundleCapture } from "../packages/mokly/src/generated/sidecar/BundleCapture.js";
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
+import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/ViteCssResult.js";
 import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
 import { reuse } from "../packages/mokly/src/sidecar/compiled.js";
 
+import { testViteVersions } from "./fixtures/vite/support.js";
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import { matureMetadata } from "./helpers/mature_metadata.js";
 import {
@@ -31,6 +33,7 @@ const files = {
   "node_modules/lib/index.js": "",
   "node_modules/lib/other.mjs": "",
   "node_modules/lib/deep/index.js": "",
+  "node_modules/react/index.js": "",
 };
 // esbuild reads a target from the real folder of a linked configuration.
 const mapped = manifest({
@@ -69,6 +72,7 @@ for (const capture of ["full", "serveEdit"] as const) {
       "node_modules/lib/other.mjs",
     ],
     ["node_modules/lib/deep/package.json", "{}", undefined],
+    ["node_modules/react/package.json", "{}", undefined],
     ["src/package.json", "{}", undefined],
     ["src/tsconfig.json", mapped, "src/other.mjs"],
     ["tsconfig.json", mapped, "src/other.mjs"],
@@ -127,13 +131,14 @@ for (const capture of ["full", "serveEdit"] as const) {
   );
 }
 
-test(
-  "a Serve edit with Vite skips a link to itself above a module and has no marker",
-  { skip },
-  async (context) => {
-    const fixture = await reviewFixture(context);
+testViteVersions(
+  "Vite skips a link to itself at a manifest or a configuration, and the edit has no marker",
+  async (context, vite) => {
+    if (skip) return context.skip();
+    const fixture = await reviewFixture(context, "head", vite);
     await fixture.write("vite.config.mjs", "export default {};");
     await fixture.write("src/review.mockup.ts", reviewPage('"built"'));
+    await fixture.write("src/site.css", "a { color: teal }");
     const serveEdit = async () => {
       const bundle = await fixture.sidecar.call<BundleResult>("bundle", {
         ...fixture.params,
@@ -143,14 +148,52 @@ test(
         JSON.stringify(await fixture.render(bundle)),
         /<body>built<\/body>/,
       );
+      const { text } = await fixture.sidecar.call<ViteCssResult>(
+        "transformViteCss",
+        {
+          setup: fixture.params,
+          stylesheet: "src/site.css",
+          file: path.join(fixture.root, "src/site.css"),
+        },
+      );
+      assert.match(text, /teal/);
       return bundle.compiled.reuseEvidence.uncaptured;
     };
     assert.equal(await serveEdit(), "serveEdit");
-    const file = path.join(fixture.root, "src/package.json");
-    await fs.symlink("package.json", file);
-    assert.equal(await serveEdit(), undefined);
-    await fs.unlink(file);
-    assert.equal(await serveEdit(), "serveEdit");
+    for (const name of ["package.json", "tsconfig.json"]) {
+      const file = path.join(fixture.root, "src", name);
+      await fs.symlink(name, file);
+      assert.equal(await serveEdit(), undefined, name);
+      await fs.unlink(file);
+      assert.equal(await serveEdit(), "serveEdit", name);
+    }
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+test(
+  "Vite skips a link to itself at the manifest of React",
+  { skip },
+  async (context) => {
+    const fixture = await reviewFixture(context, "head", "vite-floor");
+    const react = path.join(fixture.root, "node_modules/react");
+    const installed = await fs.realpath(react);
+    await fs.unlink(react);
+    await fs.cp(installed, react, { recursive: true });
+    await fs.rm(path.join(react, "package.json"));
+    await fs.symlink("package.json", path.join(react, "package.json"));
+    await fixture.write("vite.config.mjs", "export default {};");
+    await fixture.write(
+      "src/review.mockup.ts",
+      reviewPage(
+        "typeof createElement",
+        'import { createElement } from "react";',
+      ),
+    );
+    assert.match(
+      JSON.stringify(await fixture.render(await fixture.compile())),
+      /<body>function<\/body>/,
+    );
     await fixture.sidecar.call("shutdown");
   },
 );

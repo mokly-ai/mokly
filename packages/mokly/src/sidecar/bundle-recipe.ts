@@ -24,7 +24,7 @@ import type { ConsumerRequire } from "./paths.js";
 import type { BundleInputs } from "./plugins.js";
 import { prepareRecipeEncoding } from "./recipe-encoding.js";
 import type { ResolutionEvidence } from "./resolution-evidence.js";
-import { resolutionInputs } from "./resolution-inputs.js";
+import { resolutionInputs, skippedDigest } from "./resolution-inputs.js";
 import type { ServeEditImports } from "./serve-edit-imports.js";
 import { namePreviews, recordPreviewInputs } from "./storybook-folders.js";
 import type { PreviewProbe } from "./storybook-folders.js";
@@ -143,7 +143,7 @@ export async function bundleRecipe(
   for (const root of paths.dependencyRoots) {
     const file = path.join(root, "react/package.json");
     metadataInputs[paths.name(file)] = physicalInputs[file] =
-      await metadataDigest(file, physicalInputs);
+      await skippedDigest(paths, file, physicalInputs);
   }
   let reactVersion: string | null = null;
   try {
@@ -161,7 +161,7 @@ export async function bundleRecipe(
     ))
       throw error;
   }
-  const { looped, ...directories } = await measurements.run(
+  const directories = await measurements.run(
     "sidecar.bundle.resolution",
     async () => {
       await recordBundlePackages(
@@ -192,7 +192,7 @@ export async function bundleRecipe(
   const toolchain = await toolchainIdentity();
   if (reuseEvidence.uncaptured === "serveEdit")
     Object.assign(reuseEvidence.inputs, previewProbe.links);
-  if (!toolchain || !storybookInputsConsistent || looped) {
+  if (!toolchain || !storybookInputsConsistent || paths.lookups.loops.size) {
     reuseEvidence.complete = false;
     delete reuseEvidence.uncaptured;
   }

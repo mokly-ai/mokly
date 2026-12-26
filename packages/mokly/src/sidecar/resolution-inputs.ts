@@ -62,7 +62,7 @@ export async function resolutionInputs(
   metadataInputs: Record<string, string | null>,
   recorded?: Map<string, string>,
 ) {
-  const { directories, looped } = await resolutionDirectories(
+  const { directories } = await resolutionDirectories(
     paths,
     consumed,
     inputs,
@@ -71,7 +71,6 @@ export async function resolutionInputs(
   );
   const inputDirectories = await directorySnapshots(directories);
   return {
-    looped,
     inputDirectories: Object.fromEntries(inputDirectories),
     metadataDirectories: Object.fromEntries(
       [...inputDirectories].map(([file, names]) => [
@@ -84,9 +83,7 @@ export async function resolutionInputs(
 
 /**
  * Record the files of `resolutionInputs`, and return its directories without a
- * read: all of them, and those of the recorded lookups. `looped` tells whether the
- * links of a manifest or a tsconfig file lead to no end. The digests cannot show an
- * edit behind such a link, so nothing can reuse the result.
+ * read: all of them, and those of the recorded lookups.
  */
 export async function resolutionDirectories(
   paths: ModulePaths,
@@ -120,30 +117,41 @@ export async function resolutionDirectories(
   for (const lookup of [...paths.lookups.files].sort()) {
     const file = await metadataPath(paths, lookup);
     metadataInputs[paths.metadataName(file)] = inputs[file] =
-      await metadataDigest(file, inputs);
+      await skippedDigest(paths, file, inputs);
   }
   for (const lookup of [...paths.lookups.absences].sort()) {
     const file = await metadataPath(paths, lookup);
     if (inputs[file] === undefined)
       metadataInputs[paths.metadataName(file)] = inputs[file] = null;
   }
-  let looped = false;
   for (const directory of [...ancestors].sort()) {
     for (const name of ["package.json", "tsconfig.json"]) {
       const file = path.join(directory, name);
-      let digest: string | null = null;
-      try {
-        digest = await metadataDigest(file, inputs);
-      } catch (error) {
-        if (!skippedMetadata(error)) throw error;
-        looped = true;
-      }
-      metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
+      metadataInputs[paths.metadataName(file)] = inputs[file] =
+        await skippedDigest(paths, file, inputs);
     }
   }
   for (const file of [...paths.lookups.vacancies].sort())
     metadataInputs[paths.metadataName(file)] = inputs[file] = null;
-  return { directories, lookups, looped };
+  return { directories, lookups };
+}
+
+/**
+ * The digest of a manifest or a configuration. A link that the operating system cannot follow
+ * gives `null`, and the lookups of the request keep it, so no reuse check accepts the compile.
+ */
+export async function skippedDigest(
+  paths: ModulePaths,
+  file: string,
+  inputs: Readonly<Record<string, string | null>> = {},
+): Promise<string | null> {
+  try {
+    return await metadataDigest(file, inputs);
+  } catch (error) {
+    if (!skippedMetadata(error)) throw error;
+    paths.lookups.loop(file);
+    return null;
+  }
 }
 
 export async function directorySnapshots(
@@ -165,7 +173,7 @@ export async function metadataPath(
   paths: ModulePaths,
   file: string,
 ): Promise<string> {
-  const canonical = await canonicalCandidate(file);
+  const canonical = await canonicalCandidate(file, skippedMetadata);
   return paths.location(canonical.file).file;
 }
 
@@ -183,6 +191,7 @@ export interface ModulePathOptions {
 
 export async function canonicalCandidate(
   file: string,
+  absent = missingFile,
 ): Promise<CanonicalCandidate> {
   let ancestor = file;
   const suffix: string[] = [];
@@ -192,7 +201,7 @@ export async function canonicalCandidate(
       return { file: path.join(real, ...suffix), missing: suffix.length > 0 };
     } catch (error) {
       const parent = path.dirname(ancestor);
-      if (!missingFile(error) || parent === ancestor) throw error;
+      if (!absent(error) || parent === ancestor) throw error;
       suffix.unshift(path.basename(ancestor));
       ancestor = parent;
     }

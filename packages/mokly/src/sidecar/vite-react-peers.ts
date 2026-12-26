@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { missingFile } from "./file-digests.js";
+import { skippedMetadata } from "./file-digests.js";
 import { viteExternal } from "./vite-external.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import {
@@ -89,7 +89,7 @@ async function packageManifest(file: string): Promise<string | undefined> {
       await fs.access(candidate);
       return candidate;
     } catch (error) {
-      if (!missingFile(error)) throw error;
+      if (!skippedMetadata(error)) throw error;
     }
     const parent = path.dirname(directory);
     if (directory === parent) return;

@@ -2,9 +2,9 @@ import type { Plugin, ResolvedConfig } from "vite";
 
 import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
-import { fileDigest, metadataDigest } from "./file-digests.js";
+import { metadataDigest } from "./file-digests.js";
 import type { LayoutFact } from "./layout-facts.js";
-import { metadataPath } from "./resolution-inputs.js";
+import { metadataPath, skippedDigest } from "./resolution-inputs.js";
 import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
@@ -222,7 +222,7 @@ export class ViteCssTransform {
         throw new Error("Vite did not return an inline stylesheet");
       for (const [name, digest] of Object.entries(metadata.inputs)) {
         if (input.paths.lookups.vacancies.has(name)) continue;
-        if ((await fileDigest(name)) !== digest)
+        if ((await skippedDigest(input.paths, name)) !== digest)
           throw new Error(
             `${input.paths.metadataName(name)} changed during Vite compilation`,
           );
