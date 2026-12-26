@@ -10,6 +10,7 @@ import type { CaptureKind } from "./capture-kind.js";
 import { MetadataInputs } from "./metadata-inputs.js";
 import type { PackageJson } from "./package-json.js";
 import type { PathSpellings, UsedEntries } from "./path-spellings.js";
+import { folderLink } from "./physical-entry.js";
 import type { PhysicalInputObserver } from "./physical-input-observer.js";
 import { EVIDENCE_LIMIT, currentEvidence } from "./physical-input-reader.js";
 import type { CapturedMetadata } from "./physical-input-reader.js";
@@ -19,7 +20,8 @@ import { PhysicalPathInputs } from "./physical-path-inputs.js";
 function narrower(previous: PhysicalInput, value: PhysicalInput): boolean {
   return (
     (previous.kind === "filePath" && value.kind === "file") ||
-    (previous.kind === "noFile" && value.kind === "absent")
+    (previous.kind === "noFile" &&
+      ["absent", "directory", "spellings"].includes(value.kind))
   );
 }
 
@@ -119,7 +121,7 @@ export class PhysicalInputs extends PhysicalPathInputs {
 
   file(file: string, identity = false): PhysicalInput | undefined {
     const value = this.captureFile(file)?.input;
-    if (identity && (value?.kind === "file" || value?.kind === "absent"))
+    if (identity && value)
       this.identityInputs.set(
         file,
         value.kind === "file" ? value.digest : null,
@@ -137,7 +139,7 @@ export class PhysicalInputs extends PhysicalPathInputs {
       const value = this.inspectMetadata(file);
       if (!value) return undefined;
       this.save(
-        value.input.kind === "absent" ? file : this.realPath(file),
+        value.input.kind === "file" ? this.realPath(file) : file,
         value.input,
       );
       this.observedFiles.add(file);
@@ -180,7 +182,11 @@ export class PhysicalInputs extends PhysicalPathInputs {
     if (!this.complete) return undefined;
     try {
       this.inspectPath(file);
-      return this.readMetadata(file, this.pathKinds.get(file));
+      const value = this.readMetadata(file, this.pathKinds.get(file));
+      // The live checks of a Serve edit do not see a file that replaces the link.
+      if (!this.spellings && value.input.kind === "noFile" && folderLink(file))
+        throw new Error("folder link without its entry");
+      return value;
     } catch {
       this.complete = false;
       return undefined;

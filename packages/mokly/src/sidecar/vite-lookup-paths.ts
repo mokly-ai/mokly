@@ -185,7 +185,7 @@ export async function listVitePath(
 }
 
 /** The path that a lookup names, when a request can report it. */
-function lookupPath(
+export function lookupPath(
   { paths, root }: ViteLookup,
   target: string,
   from: string,

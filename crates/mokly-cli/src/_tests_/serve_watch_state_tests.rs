@@ -21,7 +21,7 @@ use crate::serve_watch_files::ObserversMock;
 
 /// The lookups of an import whose one target `file` was absent. `created` says whether the file
 /// exists now.
-fn lookups(file: &str, created: bool) -> CompileLookups {
+pub(crate) fn lookups(file: &str, created: bool) -> CompileLookups {
     let reads = ReadStates::new(Arc::new(
         Unimock::new(
             FileStatesMock::state
@@ -90,6 +90,7 @@ fn watched(taken: Vec<Event>) -> Watched {
         ObserversMock::modified
             .each_call(matching!(_))
             .returns(None),
+        ObserversMock::touched.each_call(matching!(_)).returns(None),
     ))
     .no_verify_in_drop();
     Watched {
@@ -113,7 +114,7 @@ async fn a_new_folder_of_a_failed_import_rebuilds_until_a_candidate_is_adopted()
     let reporter = || Arc::new(Unimock::new(()));
     watched
         .watch
-        .failed(Some(&lookups("app/new/gone.css", false)));
+        .failed(Some(&lookups("app/new/gone.css", false)), &[]);
     let mut batch = Batch::default();
     assert!(watched.watch.drain(&mut batch, reporter()).await);
     assert_eq!(batch.action, Some(Action::Rebuild));
@@ -146,7 +147,7 @@ async fn only_the_lookups_of_a_failure_rebuild_in_a_folder_that_they_add() {
         let watched = watched(vec![event]);
         watched
             .watch
-            .failed(Some(&lookups("cache/gone.css", false)));
+            .failed(Some(&lookups("cache/gone.css", false)), &[]);
         let mut batch = Batch::default();
         let reporter = Arc::new(Unimock::new(()));
         watched.watch.drain(&mut batch, reporter).await;
@@ -157,9 +158,13 @@ async fn only_the_lookups_of_a_failure_rebuild_in_a_folder_that_they_add() {
 #[test]
 fn a_later_failed_import_replaces_the_lookups_and_another_failure_keeps_them() {
     let watched = watched(Vec::new());
-    watched.watch.failed(Some(&lookups("first/a.css", false)));
-    watched.watch.failed(Some(&lookups("second/b.css", false)));
-    watched.watch.failed(None);
+    watched
+        .watch
+        .failed(Some(&lookups("first/a.css", false)), &[]);
+    watched
+        .watch
+        .failed(Some(&lookups("second/b.css", false)), &[]);
+    watched.watch.failed(None, &[]);
     let plan = watched.watch.state.lock().unwrap().active_plan();
     assert!(!holds(&plan, "first/a.css"));
     assert!(holds(&plan, "second/b.css"));
@@ -169,7 +174,7 @@ fn a_later_failed_import_replaces_the_lookups_and_another_failure_keeps_them() {
 fn a_target_that_appeared_before_its_folder_had_a_watch_replays() {
     let replays = |file: &str, created| {
         let watched = watched(Vec::new());
-        watched.watch.failed(Some(&lookups(file, created)));
+        watched.watch.failed(Some(&lookups(file, created)), &[]);
         let events = watched.events.lock().unwrap();
         events.len()
     };
