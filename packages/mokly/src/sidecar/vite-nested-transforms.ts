@@ -32,15 +32,12 @@ export class ViteNestedTransforms {
     };
   }
 
-  /** Whether a hook transformed one of these files, or a stylesheet value that holds one. */
-  include(
-    files: ReadonlyMap<string, unknown>,
-    values: ViteStylesheetValues,
-  ): boolean {
-    return [...this.ids].some((id) =>
-      [viteFile(id), ...values.files(id)].some(
-        (file) => file !== undefined && files.has(file),
-      ),
-    );
+  /** The files of these modules, and the files that a stylesheet value among them holds. */
+  files(values: ViteStylesheetValues): Set<string> {
+    const files = new Set<string>();
+    for (const id of this.ids)
+      for (const file of [viteFile(id), ...values.files(id)])
+        if (file) files.add(file);
+    return files;
   }
 }

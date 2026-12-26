@@ -1246,7 +1246,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   So `ViteContext` asks for a fresh worker after an edit of its file, also when the
   entry imports that file. The worker cannot see which module uses text that a plugin
   keeps in its own memory. `ViteContext.open` therefore gives the files of the last
-  bundle to the next one.
+  bundle to the next one, without the other files that a plugin reported itself.
 - [`vite-inputs.ts`](./vite-inputs.ts) records consumed bytes, rejects inconsistent
   reads, and verifies the files again after compilation. [`vite-metadata.ts`](./vite-metadata.ts)
   builds digests for setup files, plugin inputs, React manifests, the preview
