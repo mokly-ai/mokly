@@ -1,11 +1,10 @@
-import fs from "node:fs";
 import path from "node:path";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { ModulePaths } from "./module-paths.js";
-import { inside } from "./path-scope.js";
 import type { ConsumerRequire } from "./paths.js";
+import { ViteCompilerOptions } from "./vite-compiler-options.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteCssTransform } from "./vite-css-transform.js";
 import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
@@ -17,11 +16,15 @@ import {
 } from "./vite-invalidation.js";
 import type { ViteSnapshot } from "./vite-invalidation.js";
 import { ViteJsxSources } from "./vite-jsx-sources.js";
+import {
+  nestedInputsChanged,
+  settleNestedInputs,
+} from "./vite-nested-inputs.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteCompileSettings, ViteInputs } from "./vite-plugin.js";
+import { removedPublicFile } from "./vite-public-imports.js";
 import { captureReactPeers, type VitePeers } from "./vite-react-peers.js";
 import { ViteLookup } from "./vite-resolution.js";
-import { candidateLocation } from "./vite-setup-input.js";
 import { setupSnapshot } from "./vite-setup-snapshot.js";
 import { viteSetup } from "./vite-setup.js";
 import type { ViteGraphSetup } from "./vite-setups.js";
@@ -38,6 +41,7 @@ interface Setup extends Awaited<ReturnType<typeof viteSetup>> {
   lookup: ViteLookup;
   stylesheets: Map<string, ViteStylesheetSnapshot>;
   observed: Map<string, string | null>;
+  compilerOptions: ViteCompilerOptions;
   resolutions: ViteInputs["resolutions"];
   /** Each public file that a request read since the setup loaded. */
   publicFiles: Set<string>;
@@ -175,9 +179,8 @@ export class ViteContext {
       !previous ||
       changed.metadata ||
       removedPublicFile(previous) ||
-      [...previous.pluginReports.nested.files(previous.stylesheetValues)].some(
-        (file) => events.has(file),
-      ) ||
+      (await nestedInputsChanged(previous, events)) ||
+      previous.compilerOptions.changed ||
       previous.state.stamp !==
         (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
@@ -213,6 +216,7 @@ export class ViteContext {
         lookup: input.lookup,
         stylesheets: new Map(),
         observed: new Map(),
+        compilerOptions: new ViteCompilerOptions(),
         resolutions: input.resolutions,
         publicFiles: new Set(),
       };
@@ -268,25 +272,18 @@ export class ViteContext {
     return { setup, input };
   }
 
+  settleOptions(): void {
+    this.setup?.compilerOptions.settle();
+  }
+
+  async settleNestedInputs(): Promise<void> {
+    if (this.setup) await settleNestedInputs(this.setup);
+  }
+
   async dispose(): Promise<void> {
     const setup = this.setup;
     this.setup = undefined;
     if (setup)
       await withViteConfigResolution(setup.lookup, () => setup.server.close());
   }
-}
-
-/** Vite lists the public files once, so its next lookup still selects the file. */
-function removedPublicFile(setup: Setup): boolean {
-  const { publicFiles, snapshot, stylesheets } = setup;
-  const { publicDir } = setup.server.config;
-  if (!publicDir) return false;
-  const directory = candidateLocation(publicDir);
-  for (const files of [
-    snapshot?.files ?? [],
-    ...[...stylesheets.values()].map(({ dependencies }) => dependencies),
-  ])
-    for (const [file, read] of files)
-      if (read !== null && inside(directory, file)) publicFiles.add(file);
-  return [...publicFiles].some((file) => !fs.existsSync(file));
 }
