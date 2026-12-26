@@ -119,7 +119,11 @@ pub(crate) fn cause(error: &BuildError) -> Message {
         BuildError::Catalogue {
             source: CatalogueError::Runtime { source, .. },
         } => {
-            return Message::new().text_with(&without_prefixes(&source.message), LineFeeds::Keep);
+            let text = error.to_string();
+            let start = text.strip_suffix(&source.message.joined());
+            let message = without_prefixes(&source.message);
+            let text = untagged(start.unwrap_or_default()).append(message);
+            return Message::new().text_with(&text, LineFeeds::Keep);
         }
         _ => return Message::new().text_with(&untagged(&error.to_string()), LineFeeds::Keep),
     };

@@ -114,36 +114,43 @@ fn a_folder_reads_its_index_file_with_the_configured_extensions() {
         ("node_modules/theme/index.css", ""),
         ("node_modules/theme/both/index.web.css", ""),
         ("node_modules/theme/both/index.css", ""),
+        ("node_modules/theme/only/index.web.css", ""),
         ("node_modules/theme/script.min.js", ""),
     ];
     for (extensions, manifest, request, expected) in [
         (
+            vec![".web.css", ".css"],
+            r#"{"exports":"./only"}"#,
+            "theme",
+            None,
+        ),
+        (
             vec![".web.css"],
             r#"{"style":"./","main":"./web.css"}"#,
             "theme",
-            "web.css",
+            Some("web.css"),
         ),
-        (vec![".web.css"], "{}", "theme", "index.css"),
+        (vec![".web.css"], "{}", "theme", Some("index.css")),
         (
             vec![".web.css", ".css"],
             "{}",
             "theme/both",
-            "both/index.web.css",
+            Some("both/index.web.css"),
         ),
-        (vec![".css"], "{}", "theme/both", "both/index.css"),
+        (vec![".css"], "{}", "theme/both", Some("both/index.css")),
         (
             vec![".min.js", ".css"],
             r#"{"style":"./script","main":"./web.css"}"#,
             "theme",
-            "web.css",
+            Some("web.css"),
         ),
     ] {
         let manifest = [("node_modules/theme/package.json", manifest)];
         let mut resolver = resolver_with_files(&[&manifest[..], &files[..]].concat(), &[]);
         resolver.settings.extensions = extensions.iter().map(ToString::to_string).collect();
         assert_eq!(
-            resolver.resolve("styles/entry.css", request).unwrap(),
-            format!("node_modules/theme/{expected}"),
+            resolver.resolve("styles/entry.css", request).ok(),
+            expected.map(|file| format!("node_modules/theme/{file}")),
             "{extensions:?} {request}"
         );
     }

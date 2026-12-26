@@ -73,7 +73,7 @@ impl SourceResolver {
         let relative = (!aliased)
             .then(|| paths::resolve(&relative_source, &specifier))
             .flatten();
-        if let Some(selected) = relative.and_then(|path| self.file(&[path], None)) {
+        if let Some(selected) = relative.and_then(|path| self.file(&[path], true, None)) {
             return Ok(selected);
         }
         if specifier.starts_with('.') || specifier.starts_with('/') {
@@ -105,8 +105,8 @@ impl SourceResolver {
                 .ok()
                 .and_then(|bytes| Package::parse(&bytes));
             let workspace = workspace_root.as_deref().map(|root| (base.as_str(), root));
-            let mut file = |paths: &[String]| {
-                let resolved = self.file(paths, workspace);
+            let mut file = |paths: &[String], folders| {
+                let resolved = self.file(paths, folders, workspace);
                 if resolved.is_none()
                     && missing_package.is_none()
                     && let Some((base, root)) = workspace
@@ -133,7 +133,7 @@ impl SourceResolver {
                         Selection::File(target) => {
                             if let Some(path) =
                                 paths::resolve(&format!("{base}/package.json"), &target)
-                                && let Some(selected) = file(&[path])
+                                && let Some(selected) = file(&[path], false)
                             {
                                 return Ok(selected);
                             }
@@ -154,7 +154,7 @@ impl SourceResolver {
             } else {
                 format!("{base}/{}", subpath.trim_start_matches("./"))
             });
-            if let Some(selected) = file(&paths) {
+            if let Some(selected) = file(&paths, true) {
                 return Ok(selected);
             }
         }
@@ -185,20 +185,25 @@ impl SourceResolver {
         .then_some(node.identity)
     }
 
-    /// Select the first of `paths` that names a file or a folder with an index file, with the
-    /// extensions that esbuild tries. When no path does and the settings leave out `.css`,
-    /// which only a stylesheet needs, `index.css` of each folder still counts.
-    fn file(&self, paths: &[String], workspace: Option<(&str, &Path)>) -> Option<Selected> {
+    /// Select the first of `paths` that names a file, or with `folders` a folder with an index
+    /// file, with the extensions that esbuild tries. When no path does, `index.css` of each
+    /// path still counts for a package export and for settings that leave out `.css`.
+    fn file(
+        &self,
+        paths: &[String],
+        folders: bool,
+        workspace: Option<(&str, &Path)>,
+    ) -> Option<Selected> {
         let extensions: Vec<_> = self.settings.stylesheet_extensions().collect();
         let found = paths.iter().find_map(|path| {
             let files = extensions.iter().map(|end| format!("{path}{end}"));
             let indexes = extensions.iter().map(|end| format!("{path}/index{end}"));
             iter::once(path.clone())
                 .chain(files)
-                .chain(indexes)
+                .chain(indexes.filter(|_| folders))
                 .find_map(|file| self.exact(file, workspace))
         });
-        if found.is_some() || extensions.contains(&".css") {
+        if found.is_some() || (folders && extensions.contains(&".css")) {
             return found;
         }
         paths

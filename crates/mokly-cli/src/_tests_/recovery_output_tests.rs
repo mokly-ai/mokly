@@ -216,7 +216,7 @@ fn a_secret_that_spans_the_crate_tag_of_a_catalogue_diagnostic_is_hidden_beside_
         ascii: true,
         columns: 80,
     };
-    let words = "cannot deliver imported CSS for my cards/a.tsx: the module path";
+    let words = "catalogue preparation failed: cannot deliver imported CSS for my cards/a.tsx: the module path";
     let output = failure(&style, &error, &Redactor::default(), &root());
     assert!(output.contains(words), "{output}");
     assert!(!output.contains("[mokly-"), "{output}");
