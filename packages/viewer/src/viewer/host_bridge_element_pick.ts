@@ -38,6 +38,7 @@ interface ElementPickInput {
 interface ActiveElementPick {
   /** The frames whose clicks pick nothing until their pick starts again. */
   readonly held: ReadonlySet<ShellFrameSession>;
+  owns(session: ShellFrameSession): boolean;
   release(): void;
   restart(sessions: readonly ShellFrameSession[]): void;
 }
@@ -59,6 +60,14 @@ export class ViewerElementPick {
   /** Whether a click in this frame picks nothing while its pick restarts. */
   holds(session: ShellFrameSession): boolean {
     return this.active?.held.has(session) ?? false;
+  }
+
+  /**
+   * Whether the pick ends when this frame leaves: each frame that showed at
+   * its start, also one that offers no element.
+   */
+  owns(session: ShellFrameSession): boolean {
+    return this.active?.owns(session) ?? false;
   }
 
   /** Start the element pick of these frames again after their usage update. */
@@ -83,10 +92,12 @@ export class ViewerElementPick {
     const claim = inspection.claim("pick");
     watchClaim(inspection, claim);
     const valid = () => current() && inspection.current(claim);
+    let scope: readonly ShellFrameSession[] = [];
     let unwatch: (() => void) | undefined;
     let unsubscribeRegistry = () => {};
     this.active = {
       held,
+      owns: (session) => scope.includes(session),
       release() {
         unwatch?.();
         unsubscribeRegistry();
@@ -109,7 +120,7 @@ export class ViewerElementPick {
     await inspection.run(claim, async (_current, signal) => {
       await wait(signal);
       if (!valid()) throw new ObsoleteInspection();
-      const scope = readScope();
+      scope = readScope();
       if (!scope.length) throw new FrameError("unavailable");
       const captures = scope.map(captureFrame);
       unsubscribeRegistry = registry.subscribe(() => {
