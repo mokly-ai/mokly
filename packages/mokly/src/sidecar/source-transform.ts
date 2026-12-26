@@ -13,7 +13,8 @@ function transformedFile(paths: ModulePaths, file: string): boolean {
   );
 }
 
-function transform(
+/** Edit a module before its compiler reads it. */
+export function transformSource(
   source: string,
   form: ModuleForm,
   storyUses: boolean,
@@ -35,27 +36,21 @@ export function transformEsbuildSource(
   if (!jsx && !(storyUses && (loader === "js" || loader === "ts"))) return;
   if (!transformedFile(paths, file)) return;
   const typescript = loader.startsWith("ts");
-  return transform(
+  return transformSource(
     Buffer.from(bytes).toString("utf8"),
     { file, siteName: file, kind: "source", typescript, jsx },
     storyUses,
   );
 }
 
-/** Edit a repository module, also a query variant, before the Vite plugins compile it. */
-export function transformViteSource(
-  source: string,
+/** The form of a repository module, also of a query variant, that the Vite plugins compile. */
+export function viteModuleForm(
   id: string,
   paths: ModulePaths,
-  storyUses: boolean,
-): EditedModule | undefined {
+): ModuleForm | undefined {
   const file = viteFile(id);
   if (!file || !transformedFile(paths, file)) return;
   const typescript = /\.[cm]?tsx?$/u.test(file);
   const jsx = !/\.[cm]?ts$/u.test(file);
-  return transform(
-    source,
-    { file, siteName: id, kind: "esm", typescript, jsx },
-    storyUses,
-  );
+  return { file, siteName: id, kind: "esm", typescript, jsx };
 }
