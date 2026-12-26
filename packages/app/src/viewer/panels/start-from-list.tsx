@@ -2,7 +2,10 @@ import {
   DropdownList,
   DropdownPortal,
   comboboxInputA11y,
+  dropdownListNavigationItems,
   dropdownRowDomId,
+  selectedDropdownListEntryId,
+  selectedOrFirstId,
   useComboboxNavigation,
 } from "@firna/ui/dropdown";
 import type { DropdownListEntry } from "@firna/ui/dropdown";
@@ -84,14 +87,6 @@ function listEntries(
   }));
 }
 
-/** The row that Enter picks when the list opens: the picked one, or the first. */
-function firstActive(entries: readonly DropdownListEntry[]): string | null {
-  const rows = entries.flatMap((entry) =>
-    entry.type === "item" ? [entry] : [],
-  );
-  return (rows.find((row) => row.selected) ?? rows[0])?.id ?? null;
-}
-
 /**
  * The cause of a failed read in the list's header region, over Try again,
  * announced as an alert, because a screen reader on the search hears only
@@ -170,7 +165,13 @@ export function StartFromList({
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) navigation.setActiveId(firstActive(entries));
+    if (open)
+      navigation.setActiveId(
+        selectedOrFirstId(
+          dropdownListNavigationItems(entries),
+          selectedDropdownListEntryId(entries),
+        ),
+      );
   }
   return (
     // The portal's own padding is above its content, so the handler stands
