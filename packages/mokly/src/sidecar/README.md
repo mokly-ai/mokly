@@ -1049,6 +1049,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   worker instead. A new loader must use this record. Its `selections` let the live
   reuse checks see a link that reaches another file with equal bytes, and a file
   or a link that takes the place of a folder or of an absent candidate.
+  `loopedLink` in [`looped-links.ts`](./looped-links.ts) tells a link that leads back
+  to itself, which counts as an absent file, from a chain that is only too long for
+  the operating system, whose error stays. The mapped lookup of a config import
+  stops at a looped setting and misses candidates. The record is then not
+  `reusable`, and `ViteContext.open` asks for a fresh worker for each later request.
   [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) derives the state of a
   setup from that record: the setup digest, the metadata inputs, and the stamp
   that decides the reuse. After the load, `recordedSetup` compares the record

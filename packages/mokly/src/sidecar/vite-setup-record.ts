@@ -5,6 +5,7 @@ import path from "node:path";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { missingFile } from "./file-digests.js";
+import { loopedLink } from "./looped-links.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
@@ -48,6 +49,8 @@ export class SetupRecord {
   changed: string | undefined;
   /** Whether a file appeared between two native lookups of the same candidate. */
   appeared = false;
+  /** Whether a request can keep the setup, because the record holds each candidate. */
+  reusable = true;
   /** The gaps of this record that an author must know. */
   readonly notes = new Set<string>();
 
@@ -82,6 +85,13 @@ export class SetupRecord {
     const bytes = fileBytes(file);
     this.settingRead(file, digestOf(bytes));
     return bytes;
+  }
+
+  /** Whether a setting that the load read is a link that leads back to itself. */
+  get loopedSettings(): boolean {
+    for (const [file, digest] of this.settings)
+      if (digest === null && loopedLink(file)) return true;
+    return false;
   }
 
   settingRead(file: string, digest: string | null): void {
@@ -219,7 +229,7 @@ function fileBytes(file: string): Buffer | null {
       ? readFileSync(file)
       : null;
   } catch (error) {
-    if (missingFile(error)) return null;
+    if (missingFile(error) || loopedLink(file)) return null;
     throw error;
   }
 }
@@ -251,7 +261,7 @@ function realPath(file: string): string | null {
   try {
     return fs.realpathSync.native(file);
   } catch (error) {
-    if (missingFile(error)) return null;
+    if (missingFile(error) || loopedLink(file)) return null;
     throw error;
   }
 }

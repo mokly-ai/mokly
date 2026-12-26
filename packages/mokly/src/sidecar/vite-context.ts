@@ -178,6 +178,7 @@ export class ViteContext {
     const reloadSetup =
       !previous ||
       changed.metadata ||
+      !previous.files.record.reusable ||
       removedPublicFile(previous) ||
       (await nestedInputsChanged(previous, events)) ||
       previous.compilerOptions.changed ||
