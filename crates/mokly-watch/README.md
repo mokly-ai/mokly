@@ -30,7 +30,7 @@ The native observer watches each confined ancestor so repaired directories
 remain observable.
 
 `NativeObserver` implements `dyn Observer` over the platform `notify`
-backend. It attaches nonrecursive directory watches after a confined walk.
+backend. It attaches one watch for each directory after a confined walk.
 A directory can appear after the walk and before the registration of its
 parent, and then no event names it. So the observer looks again below each
 directory that it registered, for the roots and for each exact input, until
@@ -78,9 +78,12 @@ macOS, `NotifyFactory` registers the real path of each directory with a
 recursive watch. `notify` then gives FSEvents only the paths that no other
 watch covers. The handle reports each event under every attached path of its
 directory. It drops the events of the other directories, such as pruned ones,
-but no rescan notice. The results are then the same as with one watch for each
-directory. A removal follows a link at its path. So the handle keeps an unused
-watch while its path leads through a link.
+but no rescan notice. FSEvents names only the highest directory of a move, so
+the handle adds each attached directory below it. The results are then the
+same as with one watch for each directory. When a link changes during a
+registration, the handle registers its new target one time. A removal follows
+a link at its path. So the handle keeps an unused watch while its path leads
+through a link.
 
 Unspecified directory writes are discarded before classification. Unknown
 platform create and remove kinds use node lookup. An event with the rescan

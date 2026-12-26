@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
-use notify::event::{CreateKind, Flag};
+use notify::event::{CreateKind, Flag, ModifyKind, RenameMode};
 use notify::{Event, EventKind};
 use unimock::{MockFn, Unimock, matching};
 
@@ -26,7 +26,10 @@ impl NativeEvents for Received {
     }
 }
 
-fn shared(watch: Unimock) -> SharedWatch {
+/// The directory that `/repo/link` leads to.
+type Target = Arc<Mutex<&'static str>>;
+
+fn shared(watch: Unimock, target: Target) -> SharedWatch {
     SharedWatch {
         watch: Box::new(watch),
         paths: Arc::new(SharedPaths::default()),
@@ -35,27 +38,34 @@ fn shared(watch: Unimock) -> SharedWatch {
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
                 .each_call(matching!(_))
-                .answers(&|_, path| {
+                .answers_arc(Arc::new(move |_, path| {
                     Ok(Some(Node {
                         identity: match path.to_str() {
-                            Some("/repo/link") => "/repo/real".into(),
+                            Some("/repo/link") => (*target.lock().unwrap()).into(),
                             _ => path.into(),
                         },
                         kind: FileKind::Directory,
                         lexical_kind: FileKind::Directory,
                     }))
-                }),
+                })),
         )),
     }
 }
 
+fn target(path: &'static str) -> Target {
+    Arc::new(Mutex::new(path))
+}
+
 #[test]
 fn an_event_has_every_attached_name_and_none_outside_an_attached_directory() {
-    let mut watch = shared(Unimock::new(
-        DirectoryWatchMock::update
-            .next_call(matching!(_, _))
-            .answers(&|_, add, _| Ok(add.clone())),
-    ));
+    let mut watch = shared(
+        Unimock::new(
+            DirectoryWatchMock::update
+                .next_call(matching!(_, _))
+                .answers(&|_, add, _| Ok(add.clone())),
+        ),
+        target("/repo/real"),
+    );
     let add = paths(&["/repo", "/repo/link", "/repo/real", "/repo/src"]);
     assert_eq!(watch.update(&add, &BTreeSet::new()).unwrap(), add);
     let received = Arc::new(Received::default());
@@ -65,6 +75,7 @@ fn an_event_has_every_attached_name_and_none_outside_an_attached_directory() {
     };
     let created = Event::new(EventKind::Create(CreateKind::File));
     let rescan = Event::new(EventKind::Other).set_flag(Flag::Rescan);
+    let renamed = Event::new(EventKind::Modify(ModifyKind::Name(RenameMode::Any)));
     for (event, path, expected) in [
         (
             &created,
@@ -74,16 +85,21 @@ fn an_event_has_every_attached_name_and_none_outside_an_attached_directory() {
         (&created, "/repo/real", &["/repo/link", "/repo/real"]),
         (&created, "/repo/src/dist", &["/repo/src/dist"]),
         (&created, "/repo/src/dist/a", &[]),
+        (&renamed, "/repo/src/dist/a", &[]),
+        (
+            &renamed,
+            "/repo",
+            &["/repo", "/repo/link", "/repo/real", "/repo/src"],
+        ),
         (&rescan, "/repo/src/dist", &["/repo/src/dist"]),
         (&rescan, "/", &["/"]),
     ] {
         events.send(Ok(event.clone().add_path(path.into())));
-        let seen: Vec<_> = received.0.lock().unwrap().drain(..).flatten().collect();
-        assert_eq!(
-            seen,
-            expected.iter().map(PathBuf::from).collect::<Vec<_>>(),
-            "{path}"
-        );
+        let seen: Vec<_> = received.0.lock().unwrap().drain(..).collect();
+        let names: Vec<_> = expected.iter().map(PathBuf::from).collect();
+        // An event without a path means a change of the whole repository.
+        let event = Some(names).filter(|names| !names.is_empty());
+        assert_eq!(seen, Vec::from_iter(event), "{path}");
     }
     events.send(Ok(rescan));
     assert_eq!(*received.0.lock().unwrap(), [Vec::<PathBuf>::new()]);
@@ -103,20 +119,23 @@ fn check(steps: &[Step<'_>]) -> SharedWatch {
     let batches = Arc::new(Mutex::new(Vec::new()));
     let (sent, fails) = (batches.clone(), Arc::new(Mutex::new(false)));
     let failing = fails.clone();
-    let mut watch = shared(Unimock::new(
-        DirectoryWatchMock::update
-            .each_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, add, remove| {
-                sent.lock().unwrap().push((add.clone(), remove.clone()));
-                if *failing.lock().unwrap() {
-                    return Err(PartialUpdate {
-                        attached: add | remove,
-                        error: Error::Rescan,
-                    });
-                }
-                Ok(add.clone())
-            })),
-    ));
+    let mut watch = shared(
+        Unimock::new(
+            DirectoryWatchMock::update
+                .each_call(matching!(_, _))
+                .answers_arc(Arc::new(move |_, add, remove| {
+                    sent.lock().unwrap().push((add.clone(), remove.clone()));
+                    if *failing.lock().unwrap() {
+                        return Err(PartialUpdate {
+                            attached: add | remove,
+                            error: Error::Rescan,
+                        });
+                    }
+                    Ok(add.clone())
+                })),
+        ),
+        target("/repo/real"),
+    );
     for (add, remove, new, ended, fail) in steps {
         *fails.lock().unwrap() = *fail;
         let attached = match watch.update(&paths(add), &paths(remove)) {
@@ -178,4 +197,35 @@ fn a_removed_directory_that_became_a_link_does_not_end_the_watch_of_its_target()
         watch.update(&BTreeSet::new(), &paths(remove)).unwrap();
         assert_eq!(watch.registered, paths(registered));
     }
+}
+
+/// The link leads to `/repo/a` when the update starts, and to `/repo/b` after the registration.
+#[test]
+fn a_link_that_changes_during_the_registration_gets_the_watch_of_its_new_target() {
+    let target = target("/repo/a");
+    let (current, batches) = (target.clone(), Arc::new(Mutex::new(Vec::new())));
+    let sent = batches.clone();
+    let mut watch = shared(
+        Unimock::new(
+            DirectoryWatchMock::update
+                .each_call(matching!(_, _))
+                .answers_arc(Arc::new(move |_, add, remove| {
+                    *current.lock().unwrap() = "/repo/b";
+                    sent.lock().unwrap().push((add.clone(), remove.clone()));
+                    Ok(add.clone())
+                })),
+        ),
+        target,
+    );
+    let link = paths(&["/repo/link"]);
+    assert_eq!(watch.update(&link, &BTreeSet::new()).unwrap(), link);
+    assert_eq!(watch.paths.names("/repo/b".as_ref()), link);
+    assert!(watch.paths.names("/repo/a".as_ref()).is_empty());
+    assert_eq!(
+        *batches.lock().unwrap(),
+        [
+            (paths(&["/repo/a"]), BTreeSet::new()),
+            (paths(&["/repo/b"]), paths(&["/repo/a"])),
+        ]
+    );
 }

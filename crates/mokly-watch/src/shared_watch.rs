@@ -1,10 +1,13 @@
 //! One watch for each real directory, shared by every path that leads to it.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Bound;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use mokly_source_interface::tree::{FileKind, SourceTree};
+use notify::EventKind;
+use notify::event::{CreateKind, ModifyKind, RemoveKind};
 
 use crate::backend::{Attachment, DirectoryWatch, NativeEvents, PartialUpdate};
 
@@ -32,10 +35,21 @@ impl SharedPaths {
         }
         names
     }
+
+    /// The attached directories below `moved`.
+    fn below(&self, moved: &Path) -> BTreeSet<PathBuf> {
+        let paths = self.0.lock().unwrap_or_else(|error| error.into_inner());
+        paths
+            .range::<Path, _>((Bound::Excluded(moved), Bound::Unbounded))
+            .take_while(|(real, _)| real.starts_with(moved))
+            .flat_map(|(_, names)| names.iter().cloned())
+            .collect()
+    }
 }
 
 /// Reports each event of an attached directory under every path that leads to it. The watch of
-/// a tree also covers directories that are not attached, and their events end here.
+/// a tree also covers directories that are not attached, and their events end here. The platform
+/// names only the highest directory of a move, so the attached ones below it are added.
 pub(crate) struct SharedEvents {
     pub(crate) paths: Arc<SharedPaths>,
     pub(crate) events: Arc<dyn NativeEvents>,
@@ -47,11 +61,19 @@ impl NativeEvents for SharedEvents {
             Ok(event) if !event.need_rescan() && !event.paths.is_empty() => event,
             other => return self.events.send(other),
         };
-        let names: BTreeSet<_> = event
+        let mut names: BTreeSet<_> = event
             .paths
             .iter()
             .flat_map(|path| self.paths.names(path))
             .collect();
+        if matches!(
+            event.kind,
+            EventKind::Create(CreateKind::Folder)
+                | EventKind::Remove(RemoveKind::Folder)
+                | EventKind::Modify(ModifyKind::Name(_))
+        ) {
+            names.extend(event.paths.iter().flat_map(|path| self.paths.below(path)));
+        }
         if !names.is_empty() {
             event.paths = names.into_iter().collect();
             self.events.send(Ok(event));
@@ -78,10 +100,8 @@ impl SharedWatch {
             _ => path.to_owned(),
         }
     }
-}
 
-impl DirectoryWatch for SharedWatch {
-    fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment {
+    fn register(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment {
         let mut targets = self.targets.clone();
         targets.retain(|path, _| !remove.contains(path));
         let used: BTreeSet<_> = targets.values().cloned().collect();
@@ -113,6 +133,41 @@ impl DirectoryWatch for SharedWatch {
             .filter(|path| self.targets.contains_key(*path))
             .cloned()
             .collect();
+        match error {
+            Some(error) => Err(PartialUpdate { attached, error }),
+            None => Ok(attached),
+        }
+    }
+}
+
+impl DirectoryWatch for SharedWatch {
+    fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment {
+        let first = self.register(add, remove);
+        let mut moved = add.clone();
+        moved.retain(|path| {
+            let target = self.targets.get(path);
+            target.is_some_and(|target| self.real(path) != *target)
+        });
+        if moved.is_empty() {
+            return first;
+        }
+        // A link changed during the registration, so the watch is not on the current target.
+        let second = self.register(&moved, &moved);
+        let (mut attached, error) = match first {
+            Ok(attached) => (attached, None),
+            Err(partial) => (partial.attached, Some(partial.error)),
+        };
+        attached.retain(|path| !moved.contains(path));
+        let error = match second {
+            Ok(paths) => {
+                attached.extend(paths);
+                error
+            }
+            Err(partial) => {
+                attached.extend(partial.attached);
+                error.or(Some(partial.error))
+            }
+        };
         match error {
             Some(error) => Err(PartialUpdate { attached, error }),
             None => Ok(attached),

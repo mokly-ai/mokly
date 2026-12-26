@@ -69,3 +69,21 @@ async fn a_change_is_reported_under_each_path_that_leads_to_its_directory() {
     seen(&observer, &plan, &expected).await;
     observer.close();
 }
+
+/// Linux and Windows name only the moved parent, so they start no rebuild for the root below it.
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn a_root_below_a_moved_directory_is_reported() {
+    let root = tempfile::tempdir().unwrap();
+    let plan = plan(root.path(), &["group/content"]);
+    let group = plan.repository.join("group");
+    let next = plan.repository.join("next");
+    fs::create_dir_all(group.join("content")).unwrap();
+    fs::create_dir_all(next.join("content")).unwrap();
+    fs::write(next.join("content/new.txt"), "new").unwrap();
+    let observer = NativeObserver::with_factory(Arc::new(WorkingTree), &plan, paused([])).unwrap();
+    fs::rename(&group, plan.repository.join("old")).unwrap();
+    fs::rename(&next, &group).unwrap();
+    seen(&observer, &plan, &["group/content"]).await;
+    observer.close();
+}
