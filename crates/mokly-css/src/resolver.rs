@@ -6,7 +6,8 @@ use std::sync::Arc;
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::error::{CssError, Result};
-use crate::file_lookup::{FileLookup, Names, Selected};
+use crate::file_lookup::{FileLookup, Names, Selected, join};
+use crate::own_package::OwnPackage;
 use crate::package::Package;
 use crate::package_exports::{self, Selection};
 use crate::resolution::Resolution;
@@ -102,8 +103,20 @@ impl SourceResolver {
             format!("./{}", parts[package_segments..].join("/"))
         };
         let mut missing_package = None;
-        for lookup_root in lookup_roots::roots(&relative_source, &self.settings) {
-            let base = format!("{lookup_root}/{package}");
+        let own = OwnPackage {
+            tree: self.tree.as_ref(),
+            repo_root: &self.repo_root,
+            settings: &self.settings,
+        };
+        // As in esbuild, only the holder of the importer decides an import of its own name.
+        let folders = match own.folder(&relative_source, aliased, &package) {
+            Some(folder) => vec![(folder.clone(), folder)],
+            None => lookup_roots::roots(&relative_source, &self.settings)
+                .into_iter()
+                .map(|root| (format!("{root}/{package}"), root))
+                .collect(),
+        };
+        for (base, lookup_root) in folders {
             let workspace_root = self.workspace(&base);
             let manifest_root = workspace_root
                 .clone()
@@ -146,7 +159,7 @@ impl SourceResolver {
                     } else {
                         Names::ExportTarget
                     };
-                    if let Some(path) = paths::resolve(&format!("{base}/package.json"), &path)
+                    if let Some(path) = paths::resolve(&join(&base, "package.json"), &path)
                         && let Some(selected) = select(&path, names)
                     {
                         return Ok(selected);
@@ -201,20 +214,19 @@ impl SourceResolver {
     }
 }
 
-/// The path that an import names beside its importer. As in esbuild, a bare path can hold empty
-/// segments, and with a slash at its end it names only a folder.
+/// The path that an import names beside its importer. As in esbuild, the path can hold empty
+/// segments, and with a slash or a dot segment at its end it names only a folder.
 fn beside(importer: &str, specifier: &str) -> Option<(String, Names)> {
-    if let Some(path) = paths::resolve(importer, specifier) {
-        return Some((path, Names::FileOrFolder));
+    if specifier.is_empty() {
+        return Some((importer.into(), Names::FileOrFolder));
     }
-    if specifier.starts_with(['.', '/']) || specifier.contains([':', '\0']) {
+    if specifier.starts_with('/') || specifier.contains([':', '\0']) {
         return None;
     }
     let folder = importer.rsplit_once('/').map_or("", |(folder, _)| folder);
-    let names = if specifier.ends_with('/') {
-        Names::Folder
-    } else {
-        Names::FileOrFolder
+    let names = match specifier.rsplit('/').next() {
+        Some("" | "." | "..") => Names::Folder,
+        _ => Names::FileOrFolder,
     };
     Some((paths::inside(folder, specifier)?, names))
 }

@@ -124,6 +124,49 @@ fn a_package_path_without_exports_drops_its_empty_and_dot_segments() {
 }
 
 #[test]
+fn a_path_beside_a_stylesheet_that_ends_in_a_slash_or_a_dot_segment_names_a_folder() {
+    let resolver = resolver_with_files(
+        &[
+            ("index.css", ""),
+            ("dark.css", ""),
+            ("dark/index.css", ""),
+            ("styles/index.css", ""),
+            ("styles/shade.css", ""),
+            ("styles/shade/index.css", ""),
+            ("styles/dark.css", ""),
+            ("styles/dark/package.json", r#"{"style":"./skin.css"}"#),
+            ("styles/dark/skin.css", ""),
+        ],
+        &[],
+    );
+    for (request, expected) in [
+        ("./shade/", Some("styles/shade/index.css")),
+        ("./shade/.", Some("styles/shade/index.css")),
+        ("shade/.", Some("styles/shade/index.css")),
+        ("./shade", Some("styles/shade.css")),
+        ("../dark/", Some("dark/index.css")),
+        ("./dark/.", Some("styles/dark/skin.css")),
+        ("./shade/..", Some("styles/index.css")),
+        ("./", Some("styles/index.css")),
+        (".", Some("styles/index.css")),
+        ("..", Some("index.css")),
+        ("./shade//index.css", Some("styles/shade/index.css")),
+        ("./shade.css/", None),
+        ("../../dark/", None),
+        ("/dark/", None),
+    ] {
+        assert_eq!(
+            resolver
+                .resolve("styles/entry.css", request)
+                .ok()
+                .as_deref(),
+            expected,
+            "{request}"
+        );
+    }
+}
+
+#[test]
 fn an_index_file_that_the_extensions_leave_out_comes_after_every_other_path() {
     let mut resolver = resolver_with_files(
         &[
