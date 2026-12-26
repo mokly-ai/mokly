@@ -34,7 +34,7 @@ it.
 
 ## Single Paths
 
-The evidence records single paths, not the whole folder, in two places of a
+The evidence records single paths, not the whole folder, in three places of a
 lookup:
 
 - **Beside a stylesheet:** esbuild looks beside the stylesheet for a style
@@ -45,8 +45,12 @@ lookup:
   an entry file in another folder, such as `./lib/main`. This applies to a
   folder that a relative, absolute, or aliased import, `paths`, or `baseUrl`
   names, and to a subpath of a package in a `node_modules` folder.
+- **A package under Yarn PnP:** the PnP state file gives the folder of the
+  package. In that folder, esbuild uses the `exports` of the `package.json`.
+  Without `exports`, it uses the path of the import, the entry fields, and the
+  index files.
 
-In both places, the sidecar follows the import in the order of esbuild. For each
+In each place, the sidecar follows the import in the order of esbuild. For each
 place, this is the file, its extensions, the entry fields, and the index files.
 It records each path that it passes, also an absent one, and it stops at the
 file that esbuild takes. So the reuse ends when an earlier file of the lookup
@@ -74,6 +78,15 @@ entry ends the reuse.
 
 Decision: any other new file in these folders keeps the reuse. Whole listings
 were rejected, because each such file would end it.
+
+The PnP state can give more than one
+[reachable package](./mokly-sidecar-folder-reuse.md#pnp-package-roots) for an
+import. The sidecar follows the import in each of them, so an earlier file in a
+reachable package that esbuild did not select also ends the reuse. The sidecar
+also follows the import in the `node_modules` folders, because esbuild uses them
+for a file that the PnP state ignores or does not hold. The evidence records
+nothing in a package archive. A file cannot appear there without a change of the
+archive.
 
 ## Yarn PnP State Files
 
