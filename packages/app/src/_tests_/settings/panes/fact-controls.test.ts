@@ -93,7 +93,7 @@ test("a member's Workspace pane draws no group around a fact that holds no contr
   await draw(createElement(WorkspacePane, { workspace: workspace("member") }));
   assert.ok(screen.getByText("Slug"));
   assert.ok(screen.getByText("GitHub accounts"));
-  assert.deepEqual(screen.queryAllByRole("group"), []);
+  assert.equal(screen.queryAllByRole("group").length, 0);
 });
 
 test("the Project pane's Change is in a group named Slug", async () => {
@@ -126,5 +126,5 @@ test("the install step draws no group around App while the link's read runs", as
     }),
   );
   assert.ok(screen.getByText("App"));
-  assert.deepEqual(screen.queryAllByRole("group"), []);
+  assert.equal(screen.queryAllByRole("group").length, 0);
 });

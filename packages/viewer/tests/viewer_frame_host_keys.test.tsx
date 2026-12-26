@@ -11,6 +11,8 @@ import { act, within } from "@testing-library/react";
 
 import type { FrameEvent } from "@mokly/frame";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+
 import { agentTab, HOME, renderHostedViewer, tab } from "./host_tab_fixture.js";
 import { press } from "./shell_command_fixture.js";
 
@@ -175,7 +177,7 @@ test("no key acts from a frame that does not have focus", async (t) => {
   assert.deepEqual(ran, []);
   assert.equal(browse.getAttribute("aria-selected"), "true");
   assert.equal(document.activeElement === browse, true);
-  assert.equal(
+  assertSameElement(
     within(viewer.container).queryByRole("dialog", {
       name: "Keyboard shortcuts",
     }),

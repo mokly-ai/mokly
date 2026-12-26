@@ -5,6 +5,7 @@ import { act } from "@testing-library/react";
 
 import { FrameError } from "@mokly/frame/internal";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import type { ElementRef, ViewerMarker } from "../src/host/types.js";
 
 import { flush } from "./data_fakes.js";
@@ -74,7 +75,7 @@ test("element markers measure the visible union and report hidden or unavailable
     { id: "present", status: "hidden", match: "exact" },
     ...states.slice(1),
   ]);
-  assert.equal(host.rendered.queryByText("Comment"), null);
+  assertSameElement(host.rendered.queryByText("Comment"), null);
   assert.deepEqual(host.errors, []);
 });
 
@@ -115,7 +116,7 @@ test("a retargeted element marker is unavailable while its new list is held", as
   assert.deepEqual(host.markerStates.at(-1), [
     { id: "comment", status: "unavailable", cause: "pending" },
   ]);
-  assert.equal(host.rendered.queryByText("comment"), null);
+  assertSameElement(host.rendered.queryByText("comment"), null);
   release.resolve();
   await settleGeometry();
 });

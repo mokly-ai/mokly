@@ -9,6 +9,7 @@ import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createElement } from "react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import { ApiError } from "../../../api/errors";
 import type { Thread } from "../../../data/comments";
 import type { CommentsTabProps } from "../../../viewer/comments/tab";
@@ -160,7 +161,7 @@ test("an open thread stands in the list's place, oldest comment first, with the 
       },
     },
   });
-  assert.equal(screen.queryByRole("radiogroup"), null);
+  assertSameElement(screen.queryByRole("radiogroup"), null);
   assert.equal(screen.getByRole("heading").textContent, "Whole screen");
   const comments = [...document.querySelectorAll(".comment")].map(
     (item) => item.textContent,
