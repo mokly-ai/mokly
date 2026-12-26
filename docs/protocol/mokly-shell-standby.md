@@ -37,10 +37,18 @@ of the next screen by viewport and scheme. The next screen's frame must be one
 that the click would show. A frame without such a match gets no standby. A
 frame of a comparison or of a removed entry gets no standby.
 
-The standby stands behind the live page, at the frame's size and zoom. It
-takes no pointer, wheel, pinch, key, or focus, and assistive technology does
-not read it. The live page keeps all input and stays in view. A standby adds
-no entry to the browser history.
+The standby stands behind the live page, at the frame's size and zoom. An
+opaque surface in the frame's scheme lies between the standby and each page
+that the frame shows, also when the frame shows no page. A standby is not the
+frame's page, so a frame that holds only a standby shows that its preview is
+unavailable. The standby takes no pointer, wheel, pinch, key, or focus, and
+assistive technology does not read it. The live page keeps all input and
+stays in view. A standby adds no entry to the browser history.
+
+A frame holds at most two documents. While the picture of an old page lies
+over a page that still loads, the route load goes first: the frame starts no
+standby, and a standby that the switch does not take goes. The frame starts
+the standby when the new page has painted, if its screen still waits.
 
 One screen waits at a time. Its standby holds one page in each frame that has
 a match. An intent on the link of another screen replaces it. An intent on the
@@ -53,21 +61,27 @@ list was rejected, because live pages of many screens take too much memory.
 
 ## At The Switch
 
-At the click on the link of the screen that waits, the shell switches as
-under the [navigation contract](./mokly-navigation.md). The standby's page
-becomes the frame's page. It does not load again, and the shell makes no new
-request for it.
+At each switch to the screen that waits, the shell switches as under the
+[navigation contract](./mokly-navigation.md). A click on its link, Back,
+Forward, a key, a link in a frame, and a host selection are such switches. A
+frame takes its standby when the switch wants the page of the standby, at
+the same address. The standby's page becomes the frame's page. It does not
+load again, and the shell makes no new request for it.
 
 - A standby that is ready and has painted shows at once. The old page goes,
   and no blank or picture shows between the two pages.
 - A standby that still loads goes on loading. The old page stays as a picture
   under the loading rule until the standby is ready and has painted. The
   [late frame](./mokly-shell-device-chrome.md#canvas-frames) second counts
-  from the click.
-- A standby that failed is gone. It shows no message. The click loads the
+  from the switch.
+- A standby that failed is gone. It shows no message. The switch loads the
   page as a switch with no standby does.
-- A frame without a standby loads its page at the click under the loading
+- A frame without a standby loads its page at the switch under the loading
   rule.
+
+Decision: each switch to the screen that waits takes the standby, not only a
+click on its link, because the standby holds the same page at the same
+address that the switch would load.
 
 From the switch on, the page of a standby is the frame's page in every way.
 The shell takes its session at the switch. The page then gets its usage, its
@@ -75,7 +89,7 @@ Inspect state, its highlight, and its markers as each mounted page does. The
 rules of
 [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab) and of a
 [page without input](./mokly-shell-canvas-active-frame.md#page-without-input)
-apply to it from the switch. The old page's session ends at the click, as the
+apply to it from the switch. The old page's session ends at the switch, as the
 navigation contract says.
 
 Decision: the frame mounts its standby at the intent, and the shell takes the
@@ -88,9 +102,9 @@ is already done at the click.
 A standby goes, with no message, when one of these happens:
 
 - an intent on the link of another screen,
-- 30 seconds after its intent with no click on its link,
+- 30 seconds after its intent with no switch to its screen,
 - a new deployment of the catalogue, or a revision without the screen,
-- a switch to another entry in any other way, such as Back or a key,
+- a switch to an entry other than the screen that waits,
 - its frame leaves the canvas,
 - a change of the shown schemes or viewports,
 - a failed load of its page.
@@ -150,7 +164,8 @@ where the frames of a switch with no standby wait for it: at the first
 in-shell visit to a screen whose family file arrived with another entry. At
 every other switch it shows at once, and the check runs beside it. When the
 check finds another deployment, the shell acts as the fences say, and the
-standby goes with the page.
+standby goes at once. In an embedded host the page stays after the error, as
+the fences say, but the standby does not wait for the host.
 
 Decision: a ready standby waits only where a frame waits today, because a wait
 at each switch costs a round trip and gives no new protection.

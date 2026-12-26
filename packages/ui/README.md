@@ -764,9 +764,14 @@ tab order, and has no `title`, `ref` or data attributes. The host keeps the
 element's `key`, `src` and `sandbox`, so the element neither moves nor loads
 again. With `standby`, the element loads the page of the next screen under
 the live page: the `.mbk-frag-standby` layer lies under its sibling at the
-same place and size, so the browser paints it while the live page hides it.
-It is inert, hidden from assistive technology, out of the tab order, and has
-no `title` or data attributes, but it keeps its `ref`, so the host mounts its
+same place and size, so the browser paints it. `FrameBox` of
+`CanvasFrame` reads the `standby` prop of its children. While it holds a
+standby, the `.mbk-canvas-frame-cover` surface in the frame's scheme lies
+over the standby and under the page and its picture, so the standby never
+shows, also in a frame with no page. A standby is not the frame's document,
+so a frame that holds only a standby shows its unavailable note. The standby
+is inert, hidden from assistive technology, out of the tab order, and has no
+`title` or data attributes, but it keeps its `ref`, so the host mounts its
 page. At the switch the host renders the same element, with the same `key`,
 without `standby`, so it becomes the frame's element with no new load.
 

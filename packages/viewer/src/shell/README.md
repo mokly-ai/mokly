@@ -238,7 +238,7 @@ are read-only only while a compare shows.
 `views.tsx` keys the workspace with `workspaceIdentity`. Every current
 screen shares one key, so the workspace, its stage and each frame cell stay
 mounted between two screens, and the old `<iframe>` does not move.
-`frame_picture.ts` gives the handoff: the new page loads in a new `<iframe>`,
+`frame_elements.ts` gives the handoff: the new page loads in a new `<iframe>`,
 and the old one stays only as a picture until the new page paints. A component keys with `workspaceKey`, the parent
 the lookup resolves, so a removed variant of a moved or case-renamed parent
 opens in its siblings' workspace and keeps their mode, and every row's
@@ -547,10 +547,13 @@ element then loads the new page behind the old one, under the
 [loading rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames).
 It advances too when the frame registry of another source replaces the
 frame's registry, so the frame opens a new element on that source's origin.
-`useFramePicture` of `frame_picture.ts` keeps the old element as a picture,
-which `canvas_live_frame.tsx` renders with the `picture` prop of
-`@mokly/ui/preview-frame`, until the new page is ready and two animation
-frames have passed. It keeps a picture only of a page that painted, so at a
+`useFrameElements` of `frame_elements.ts` keeps one record for each element
+number with the state of its load: loading, ready, painted, or failed.
+`useLivePaint` marks the live element painted two animation frames after its
+session is ready, and each new mount of the element sets it back to loading.
+The old element stays as a picture, which `canvas_live_frame.tsx` renders
+with the `picture` prop of `@mokly/ui/preview-frame`, until the live element
+has painted. It keeps a picture only of a page that painted, so at a
 second switch before the new page paints, that page goes and the earlier
 picture stays. A failed, outdated or unavailable page, and a frame that the
 canvas leaves out, drop the picture at once. A new element for the
@@ -573,17 +576,23 @@ the route, which the click rules of `store_browser_actions.ts` and
 `standby_request.ts` turns that route into a request, and the one
 `StandbyOwner` of `standby_owner.ts`, which `standby_context.tsx` gives to
 the shell, holds the screen that waits, its 30 seconds, each load again for
-another `detailId`, and each end. `frame_elements.ts` numbers the elements
-of a frame of `stage_frame.tsx`: the standby's element takes a number above
-every number that the frame gave, and at the switch the live number becomes
-the standby's number, so React keeps the element and its page.
+another `detailId`, and each end. Each screen records the deployment and the
+frame registry of its intent, and a frame of another one loads no standby.
+`frame_elements.ts` numbers the elements of a frame of `stage_frame.tsx`:
+the standby's element takes a number above every number that the frame
+gave, and at each switch to its page and address the live number and record
+become the standby's, so React keeps the element, its page, and its paint.
+While a picture lies over a page that loads, the frame starts no standby, so
+a frame holds at most two documents. A check that finds another deployment
+ends a standby that no session took.
 `frame_standby.ts` mounts the standby's page with pending usage and no
 session, and `frame_standby_record.ts` holds that mount until the switch.
 `frame_mount_hook.ts` then takes the mount, its receiver, and its opening,
 registers the session, and sends the usage. A standby that has painted
-shows with no picture; one that still loads goes on behind the picture of
-`frame_picture.ts`. `canvas_live_frame.tsx` renders the standby with the
-`standby` prop of `@mokly/ui/preview-frame`.
+shows with no picture; one that still loads goes on behind the picture. A
+released standby reports nothing, so the late end of a cancelled mount
+leaves the standby that replaced it. `canvas_live_frame.tsx` renders the
+standby with the `standby` prop of `@mokly/ui/preview-frame`.
 
 A use case stands on the canvas at every width, under the
 [use-case rule](../../../../docs/protocol/mokly-shell-canvas-stage.md#use-case)
