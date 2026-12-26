@@ -62,7 +62,7 @@ export async function viteSetup(
   for (const folder of [directory, folders.root])
     recordLookupFolder(record, folder);
   const env = new ViteEnv(inputs?.baseEnv, paths, mode, record);
-  const pluginReports = new VitePluginReports();
+  const pluginReports = new VitePluginReports(css.values);
   const watchEvents = new ViteWatchEvents(vite.normalizePath);
   const first = {
     ...moklyViteFirstPlugin(current, pluginReports, css),

@@ -241,6 +241,7 @@ export class ViteContext {
           compileChanged ? undefined : setup.snapshot,
           changed,
           events,
+          setup.pluginReports,
         );
       }
       for (const [directory, names] of changed.directories)
@@ -250,15 +251,13 @@ export class ViteContext {
         for (const kept of [setup.snapshot, ...setup.stylesheets.values()])
           if (kept) kept.layouts = new Map();
     } else if (entry !== undefined) {
-      invalidateViteModules(setup.server, undefined, changed, events);
-    }
-    if (entry !== undefined) {
-      for (const [file, bytes] of setup.snapshot?.files ?? [])
-        if (
-          setup.snapshot?.metadata[file] !== undefined &&
-          !setup.snapshot.reports.has(file)
-        )
-          input.files.set(file, bytes);
+      invalidateViteModules(
+        setup.server,
+        undefined,
+        changed,
+        events,
+        setup.pluginReports,
+      );
     }
     return { setup, input };
   }

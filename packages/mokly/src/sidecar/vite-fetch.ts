@@ -86,6 +86,10 @@ export function createViteFetch(
     input.files.set(file, bytes);
   };
   const keepReports = (id: string, reads: readonly string[] = []) => {
+    for (const file of reports.nestedFiles(environment, id)) {
+      const bytes = retainedFiles.get(file);
+      if (bytes && !input.files.has(file)) input.files.set(file, bytes);
+    }
     for (const [file, digest] of reports.forModule(environment, id))
       if (!reads.includes(file) && !input.pluginInputs.has(file))
         input.pluginInputs.set(file, digest);

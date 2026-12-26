@@ -16,8 +16,9 @@ import type { DirectoryEntries } from "./resolution-lookups.js";
 import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
 import { sameEntries } from "./vite-lookup-listings.js";
 import type { viteMetadata } from "./vite-metadata.js";
-import { currentViteReportDigest } from "./vite-plugin-inputs.js";
+import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
+import { currentViteReportDigest } from "./vite-report-files.js";
 import type { SetupSnapshot } from "./vite-setup-snapshot.js";
 import { viteFile } from "./vite-urls.js";
 import type { ViteWatchEvent } from "./vite-watch-events.js";
@@ -198,6 +199,7 @@ export function invalidateViteModules(
   snapshot: ViteSnapshot | undefined,
   changed: Awaited<ReturnType<typeof changedViteInputs>>,
   events: ReadonlyMap<string, ViteWatchEvent>,
+  reports: VitePluginReports,
 ) {
   for (const environment of Object.values(server.environments)) {
     const graph = environment.moduleGraph;
@@ -207,9 +209,11 @@ export function invalidateViteModules(
     }
     for (const [id, module] of graph.idToModuleMap) {
       const file = viteFile(id);
+      const files = reports.nestedFiles(environment, id);
+      if (file) files.add(file);
       if (
         id.startsWith("\0") ||
-        (file && (events.has(file) || !snapshot.files.has(file)))
+        [...files].some((file) => events.has(file) || !snapshot.files.has(file))
       )
         invalidateViteModule(graph, module);
     }

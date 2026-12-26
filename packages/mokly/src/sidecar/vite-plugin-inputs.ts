@@ -1,31 +1,39 @@
-import { createHash } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { DevEnvironment, Environment, Plugin, Rollup } from "vite";
 
-import { fileDigest, missingFile } from "./file-digests.js";
 import { LookupRecord, recordLookups } from "./resolution-lookups.js";
 import type { ViteInputs } from "./vite-plugin.js";
-import { candidateLocation } from "./vite-setup-input.js";
+import { recordedFile, reportDigest, reportFile } from "./vite-report-files.js";
+import type { ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import { viteFile } from "./vite-urls.js";
 
 type Reports = Map<string, string | null>;
 
 interface HookReports {
   files: Reports;
-  loads: Set<string>;
+  loads: Set<ModuleReports>;
+  /** The modules whose transform the hook requested, with no import between them. */
+  nested: Set<ModuleReports>;
   lookups: LookupRecord;
 }
 
 interface ModuleReports {
+  id: string;
+  /** The file whose bytes the last load recorded. */
+  source?: string | undefined;
   pendingLoad?: HookReports;
   load: HookReports;
   transform: HookReports;
 }
 
 function hookReports(): HookReports {
-  return { files: new Map(), loads: new Set(), lookups: new LookupRecord() };
+  return {
+    files: new Map(),
+    loads: new Set(),
+    nested: new Set(),
+    lookups: new LookupRecord(),
+  };
 }
 
 /** Retain the reports and lookups of each module while Vite can reuse its transform. */
@@ -35,6 +43,9 @@ export class VitePluginReports {
     Environment,
     Map<string, ModuleReports>
   >();
+  private readonly running = new AsyncLocalStorage<HookReports>();
+
+  constructor(private readonly values: ViteStylesheetValues) {}
 
   resolvePlugin(current: () => ViteInputs): Plugin {
     const track = this.trackResolve.bind(this);
@@ -45,7 +56,7 @@ export class VitePluginReports {
         order: "pre",
         handler: ({ environments }) => {
           for (const environment of Object.values(environments))
-            this.keepLookups(environment);
+            this.keepHooks(environment, current);
         },
       },
       resolveId: {
@@ -81,40 +92,89 @@ export class VitePluginReports {
   }
 
   /**
-   * Give the lookups of every load and transform hook of a module to the
-   * record of that module, whatever method starts the lookup.
+   * Give the lookups and the nested transforms of every load and transform hook
+   * of a module to the record of that module, whatever method starts them. A
+   * nested transform belongs to its caller also when Vite has its result.
    */
-  private keepLookups(environment: DevEnvironment): void {
+  private keepHooks(
+    environment: DevEnvironment,
+    current: () => ViteInputs,
+  ): void {
     const container = environment.pluginContainer;
     const load = container.load.bind(container);
     const transform = container.transform.bind(container);
-    container.load = (id) => {
+    const resolveId = container.resolveId.bind(container);
+    const request = environment.transformRequest.bind(environment);
+    container.load = async (id) => {
       const pending = hookReports();
-      this.module(environment, id).pendingLoad = pending;
-      return recordLookups(pending.lookups, () => load(id));
+      const reports = this.module(environment, id);
+      reports.pendingLoad = pending;
+      const loaded = await this.running.run(pending, () =>
+        recordLookups(pending.lookups, () => load(id)),
+      );
+      reports.source = await recordedFile(current(), id);
+      return loaded;
+    };
+    container.resolveId = (source, importer, options) => {
+      if (!importer || this.running.getStore())
+        return resolveId(source, importer, options);
+      const { pendingLoad, transform } = this.module(environment, importer);
+      return this.running.run(pendingLoad ?? transform, () =>
+        resolveId(source, importer, options),
+      );
+    };
+    environment.transformRequest = async (url) => {
+      const caller = this.running.getStore();
+      try {
+        return await request(url);
+      } finally {
+        const module =
+          caller &&
+          (await environment.moduleGraph
+            .getModuleByUrl(url)
+            .catch(() => undefined));
+        if (module?.id) caller?.nested.add(this.module(environment, module.id));
+      }
     };
     container.transform = (code, id, options) => {
       const reports = this.module(environment, id);
       reports.load = reports.pendingLoad ?? hookReports();
       delete reports.pendingLoad;
       reports.transform = hookReports();
-      return recordLookups(reports.transform.lookups, () =>
-        transform(code, id, options),
+      return this.running.run(reports.transform, () =>
+        recordLookups(reports.transform.lookups, () =>
+          transform(code, id, options),
+        ),
       );
     };
   }
 
   forModule(environment: Environment, id: string): Reports {
     const collected: Reports = new Map();
-    for (const { files } of this.reachable(environment, id))
+    for (const { files } of this.reachable(environment, id).hooks)
       for (const [file, digest] of files)
         if (!collected.has(file)) collected.set(file, digest);
     return collected;
   }
 
+  /**
+   * The files behind the modules that the hooks of a module loaded or
+   * transformed. Vite knows no import between them.
+   */
+  nestedFiles(environment: Environment, id: string): Set<string> {
+    const { modules, hooks } = this.reachable(environment, id);
+    const files = new Set<string>();
+    for (const module of modules)
+      if (module.id !== id)
+        for (const file of this.values.files(module.id)) files.add(file);
+    for (const { nested } of hooks)
+      for (const { source } of nested) if (source) files.add(source);
+    return files;
+  }
+
   /** The lookups behind the transform of a module, which later requests reuse. */
   lookups(environment: Environment, id: string): LookupRecord[] {
-    return [...this.reachable(environment, id)].map(({ lookups }) => lookups);
+    return this.reachable(environment, id).hooks.map(({ lookups }) => lookups);
   }
 
   /** The record of the running transform, for lookups that have no hook context. */
@@ -122,26 +182,20 @@ export class VitePluginReports {
     return this.module(environment, id).transform.lookups;
   }
 
-  /** The hooks of a module and of each module that its hooks loaded. */
-  private *reachable(
-    environment: Environment,
-    id: string,
-  ): Generator<HookReports> {
-    const modules = this.environments.get(environment);
-    const reachable = new Set([id]);
-    for (const module of reachable) {
-      const reports = modules?.get(module);
-      if (!reports) continue;
-      for (const hook of [
-        reports.load,
-        reports.transform,
-        reports.pendingLoad,
-      ]) {
+  /** A module and each module that its hooks loaded or transformed, with their hooks. */
+  private reachable(environment: Environment, id: string) {
+    const modules = new Set<ModuleReports>();
+    const hooks: HookReports[] = [];
+    const first = this.environments.get(environment)?.get(id);
+    if (first) modules.add(first);
+    for (const { load, transform, pendingLoad } of modules)
+      for (const hook of [load, transform, pendingLoad]) {
         if (!hook) continue;
-        yield hook;
-        for (const loaded of hook.loads) reachable.add(loaded);
+        hooks.push(hook);
+        for (const module of [...hook.loads, ...hook.nested])
+          modules.add(module);
       }
-    }
+    return { modules, hooks };
   }
 
   private trackResolve(
@@ -167,7 +221,7 @@ export class VitePluginReports {
     }
     let reports = modules.get(id);
     if (!reports) {
-      reports = { load: hookReports(), transform: hookReports() };
+      reports = { id, load: hookReports(), transform: hookReports() };
       modules.set(id, reports);
     }
     return reports;
@@ -208,62 +262,10 @@ export class VitePluginReports {
     };
     context.load = async (options) => {
       const keep = report(options.id);
-      loads.add(options.id);
+      loads.add(this.module(context.environment, options.id));
       const loaded = await load(options);
       if (keep) watch(options.id);
       return loaded;
     };
-  }
-}
-
-function reportFile(input: ViteInputs, file: string): string | undefined {
-  try {
-    try {
-      return input.paths.resolveSync(file);
-    } catch (error) {
-      if (!missingFile(error)) throw error;
-      return input.paths.location(candidateLocation(file)).file;
-    }
-  } catch {
-    input.diagnostic(
-      `Skipped plugin input ${path.basename(file)} outside sourceRoot and selected dependency roots`,
-    );
-  }
-}
-
-function reportDigest(file: string, bytes?: Uint8Array) {
-  const kind = fileKind(file);
-  if (kind === "other") return undefined;
-  if (bytes !== undefined)
-    return createHash("sha256").update(bytes).digest("hex");
-  if (kind === "absent") return null;
-  try {
-    const content = fs.readFileSync(file, {
-      flag: fs.constants.O_RDONLY | fs.constants.O_NONBLOCK,
-    });
-    return createHash("sha256").update(content).digest("hex");
-  } catch (error) {
-    if (missingFile(error)) return null;
-    throw error;
-  }
-}
-
-/** Read a reported file and distinguish an absent path from a non-file path. */
-export async function currentViteReportDigest(
-  file: string,
-): Promise<string | null | undefined> {
-  const kind = fileKind(file);
-  if (kind === "other") return undefined;
-  return kind === "absent" ? null : fileDigest(file);
-}
-
-function fileKind(file: string): "file" | "absent" | "other" {
-  try {
-    const stat = fs.statSync(file, { throwIfNoEntry: false });
-    if (!stat) return "absent";
-    return stat.isFile() ? "file" : "other";
-  } catch (error) {
-    if (missingFile(error)) return "absent";
-    throw error;
   }
 }

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { DevEnvironment } from "vite";
 
 import { invalidateViteModule } from "./vite-invalidation.js";
-import { currentViteReportDigest } from "./vite-plugin-inputs.js";
+import { currentViteReportDigest } from "./vite-report-files.js";
 
 /** The files that Vite read into each stylesheet value, while Vite can reuse its text. */
 export class ViteStylesheetValues {
