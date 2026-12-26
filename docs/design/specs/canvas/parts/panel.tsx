@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 import { optional, useDesignInstance } from "../../library/composition.js";
+import { keyChordOf } from "../../library/keys/key_table.js";
 import { floatingPanel } from "../../library/panels/floating-panel.js";
 import { panelTabs } from "../../library/panels/panel-tabs.js";
 import { useDesignNavigation } from "../../parts/design_navigation.js";
@@ -55,7 +56,7 @@ function PanelTabs({
         {
           id: "browse",
           label: "Browse",
-          keys: ["B"],
+          keys: keyChordOf("browse"),
           ...destination("browse", transitions.browseTab),
         },
         ...(entry.inspectable
@@ -63,7 +64,7 @@ function PanelTabs({
               {
                 id: "inspect" as const,
                 label: "Inspect",
-                keys: ["I"],
+                keys: keyChordOf("inspect"),
                 ...destination("inspect", transitions.inspectTab),
               },
             ]

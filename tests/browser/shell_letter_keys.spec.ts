@@ -12,14 +12,14 @@ import { browseTab, dockButton } from "./panel_parts.js";
 import type {} from "./viewer_harness.js";
 
 changesTest(
-  "c lists the changes in the catalogue, n steps through them, and c lists every entry again",
+  "g lists the changes in the catalogue, n steps through them, and g lists every entry again",
   async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/view/${changesSectionPaths.details}/`);
     const filter = page.locator('button[data-filter="changed"]');
     await expect(filter).toHaveAttribute("aria-pressed", "false");
     await page.getByRole("main").focus();
-    await page.keyboard.press("c");
+    await page.keyboard.press("g");
     await expect(filter).toHaveAttribute("aria-pressed", "true");
     await expect(changeCount(page)).toHaveText("Change 2 of 5");
     await page.keyboard.press("Shift+N");
@@ -32,7 +32,7 @@ changesTest(
       new RegExp(`/view/${changesSectionPaths.details}/`, "u"),
     );
     await expect(changeCount(page)).toHaveText("Change 2 of 5");
-    await page.keyboard.press("c");
+    await page.keyboard.press("g");
     await expect(filter).toHaveAttribute("aria-pressed", "false");
   },
 );

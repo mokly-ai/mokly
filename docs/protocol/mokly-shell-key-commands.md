@@ -105,11 +105,11 @@ control, focus moves to the selected tab too.
   and its tags. The steps skip folders. With no entry selected, `n` opens the
   first entry and Shift+N the last. At the last entry, `n` does nothing, and
   at the first entry, Shift+N does nothing.
-- **All or Changes:** `c` switches the tree's filter between All and
+- **All or Changes:** `g` switches the tree's filter between All and
   Changes, as its control does. It acts only while the catalogue offers the
   Changes filter.
 
-Decision by Cal on 2026-12-24: `c` switches the filter, and `n` and Shift+N
+Decision by Cal on 2026-12-24: the Changes key switches the filter, and `n` and Shift+N
 always step the rows of the tree. The steps of the [change
 stepper](./mokly-changes-controls.md#change-stepper) have no keys.
 

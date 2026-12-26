@@ -41,7 +41,7 @@ command.
 | Frames    | Highlight components                             | `h`               | The Browse tab                                |
 | Panel     | Browse, Inspect                                  | `b`, `i`          | While the right panel offers the tab          |
 | Catalogue | Next entry, Previous entry                       | `n`, Shift+N      | Every tab                                     |
-| Catalogue | All or Changes                                   | `c`               | While the catalogue offers the Changes filter |
+| Catalogue | All or Changes                                   | `g`               | While the catalogue offers the Changes filter |
 | Changes   | Current to Swipe                                 | `1` to `5`        | While the Browse tab shows the compare modes  |
 | Changes   | Scroll together                                  | `s`               | While the Browse tab shows the switch         |
 | Changes   | Refresh comparison                               | `r`               | While the Browse tab shows Refresh            |
@@ -51,6 +51,10 @@ Decision by Cal on 2026-12-18: this key list. It follows Figma and Paper
 where their keys overlap: zoom, frame stepping, selection, and the key sheet.
 A key that hides the panels and a key that copies the entry path are not part
 of it.
+
+Decision by Cal on 2026-12-24: `g` is the Changes key, so that `c` is free for
+the comments of a host, as in Figma. `o` and Shift+M for comments, which leave
+`c` on Changes, were rejected.
 
 At most one command acts for one keydown, and no two commands of the shell
 share a key name.

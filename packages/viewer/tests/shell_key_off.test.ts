@@ -181,7 +181,7 @@ test("the standalone sheet lists every key in the order of the key table", () =>
     ["Panel", ["Browse: b", "Inspect: i"]],
     [
       "Catalogue",
-      ["Next entry: n", "Previous entry: Shift+n", "All or Changes: c"],
+      ["Next entry: n", "Previous entry: Shift+n", "All or Changes: g"],
     ],
     [
       "Changes",
