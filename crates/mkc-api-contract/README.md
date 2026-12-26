@@ -33,10 +33,10 @@ header component.
 `deny_unknown_fields`. So `ApiDoc` closes each object variant of every `oneOf`
 in the component schemas that has no rule of its own for other fields. The
 variants of `ServerSignal`, `PresenceSignal` and `PresenceEvent` stay open,
-because the readers of the [live
-channel](../../docs/protocol/cloud/live-channel.md) accept unknown fields during
-a rollout. A variant that wraps another schema also stays open, because `utoipa`
-writes it as an `allOf`.
+because the readers of the
+[live channel](../../docs/protocol/cloud/live-channel.md) accept unknown fields
+during a rollout. A variant that wraps another schema also stays open, because
+`utoipa` writes it as an `allOf`.
 
 `openapi::writer::write` writes the document as pretty JSON with one final
 newline. The `mkc-api-contract` binary and the `openapi` command of `mkc-api`
