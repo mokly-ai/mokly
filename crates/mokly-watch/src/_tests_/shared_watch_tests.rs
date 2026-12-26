@@ -171,10 +171,11 @@ fn a_replaced_directory_gets_a_new_watch() {
 fn a_removed_directory_that_became_a_link_does_not_end_the_watch_of_its_target() {
     let mut watch = check(&[(&["/repo/real"], &[], &["/repo/real"], &[], false)]);
     watch.registered.insert("/repo/link".into());
-    watch.update(&BTreeSet::new(), &BTreeSet::new()).unwrap();
-    assert_eq!(watch.registered, paths(&["/repo/link", "/repo/real"]));
-    watch
-        .update(&BTreeSet::new(), &paths(&["/repo/real"]))
-        .unwrap();
-    assert!(watch.registered.is_empty());
+    for (remove, registered) in [
+        (&[][..], &["/repo/link", "/repo/real"][..]),
+        (&["/repo/real"], &["/repo/link"]),
+    ] {
+        watch.update(&BTreeSet::new(), &paths(remove)).unwrap();
+        assert_eq!(watch.registered, paths(registered));
+    }
 }

@@ -93,10 +93,10 @@ impl DirectoryWatch for SharedWatch {
         let needed: BTreeSet<_> = targets.values().cloned().collect();
         // Another directory can stand at the path of a watch that no path used until now.
         let renewed = &(&needed - &used) & &self.registered;
-        // The platform follows a link at the path of a removal, and would end the watch of its
-        // target. The unused watch of that path stays until the link is gone.
+        // The platform follows a link at the path of a removal, and would look for the watch of
+        // its target. The unused watch of that path stays until the link is gone.
         let mut ended = &self.registered - &needed;
-        ended.retain(|path| !needed.contains(&self.real(path)));
+        ended.retain(|path| self.real(path) == *path);
         ended.extend(renewed.iter().cloned());
         self.paths.set(&targets);
         let new = &(&needed - &self.registered) | &renewed;

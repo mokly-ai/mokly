@@ -80,7 +80,7 @@ watch covers. The handle reports each event under every attached path of its
 directory. It drops the events of the other directories, such as pruned ones,
 but no rescan notice. The results are then the same as with one watch for each
 directory. A removal follows a link at its path. So the handle keeps an unused
-watch while its path leads to a directory that still needs one.
+watch while its path leads through a link.
 
 Unspecified directory writes are discarded before classification. Unknown
 platform create and remove kinds use node lookup. An event with the rescan
