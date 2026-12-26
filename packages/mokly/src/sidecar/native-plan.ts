@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { Metafile, OnResolveArgs, OnResolveResult } from "esbuild";
+import type { OnResolveArgs, OnResolveResult } from "esbuild";
 
 import type { PlannedImport } from "../generated/sidecar/PlannedImport.js";
 import type { PlannedImportKind } from "../generated/sidecar/PlannedImportKind.js";
@@ -8,6 +8,7 @@ import type { ResolutionPlan } from "../generated/sidecar/ResolutionPlan.js";
 
 import { detail, protocol } from "./errors.js";
 import { ModuleFallback } from "./module-fallback.js";
+import type { FileMetafile } from "./module-files.js";
 import type { ModulePaths } from "./module-paths.js";
 import { nativeImport, nativeResolveFilter } from "./native-resolution.js";
 import { PackageScope } from "./package-scope.js";
@@ -45,11 +46,12 @@ export interface NativePlan {
  * esbuild gave none a package type, TypeScript settings, or a fallback path,
  * which a resolve callback result never carries. Only then does the native
  * result stand, so only then are the native imports' dependency lookups
- * recorded. An import that may have taken a fallback path stays unplanned.
+ * recorded. An import that may have taken a fallback path stays unplanned, as
+ * does an import with a dropped suffix, because the plan holds no suffix.
  * A relative external edge skipped by the hook makes the result inexact.
  */
 export async function planNative(
-  metafile: Metafile,
+  metafile: FileMetafile,
   paths: ModulePaths,
   skippedRelatives = false,
   candidates?: PlanCandidates,
@@ -90,7 +92,8 @@ export async function planNative(
       )
         exact = false;
       if (edge.external || !path.isAbsolute(edge.path)) continue;
-      if (edge.original === undefined) exact = false;
+      if (edge.original === undefined || edge.written !== undefined)
+        exact = false;
       else if (nativeImport(paths, edge.original, directory)) {
         if (bareSpecifier(edge.original)) {
           const location = paths.location(edge.path);

@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { withAuthoringErrors } from "../authoring/errors.js";
 
 import type { Generation } from "./bundle.js";
+import { JsxSites } from "./jsx-sites.js";
 import { logical } from "./path-scope.js";
-import type { StorySite } from "./story-body-edits.js";
 import { StoryClassRenders } from "./story-class-renders.js";
 import { storyComponentType } from "./story-components.js";
 import {
@@ -31,20 +31,18 @@ import {
   type Props,
 } from "./story-use-invocation.js";
 import { StoryUseRefs } from "./story-use-refs.js";
-import { WrapperKeys, type JsxSource } from "./wrapper-keys.js";
+import { WrapperKeys } from "./wrapper-keys.js";
 
 type Constructor = abstract new (...args: unknown[]) => object;
 
-type SiteColumns = [fileName: string, columns: Map<string, number>];
-
 export class StoryUses {
   readonly classBase = classBase;
+  readonly jsxSites = new JsxSites();
   readonly wrapperKeys = new WrapperKeys();
   private readonly bodies = new BodyBindings();
   private readonly early = new WeakMap<object, Invocation>();
   private readonly factoryCopies = new WeakMap<object, Invocation>();
   private readonly refs = new StoryUseRefs();
-  private readonly columns = new Map<string, SiteColumns>();
   private readonly classes = new StoryClassRenders();
   private factory?: CreateElement;
 
@@ -113,28 +111,6 @@ export class StoryUses {
       name,
       ...(offset === undefined ? {} : { offset }),
     });
-  }
-
-  /** Register the authored columns of the call sites that `name` gives, and their file. */
-  sites(name: string, sites: StorySite[], fileName = name): void {
-    const columns = new Map(
-      sites.map(([line, compiled, authored]) => [
-        `${line}:${compiled}`,
-        authored,
-      ]),
-    );
-    this.columns.set(name, [fileName, columns]);
-  }
-
-  source(site: JsxSource | undefined): JsxSource | undefined {
-    if (!site) return;
-    const module = this.columns.get(site.fileName);
-    if (!module) return site;
-    const [fileName, columns] = module;
-    const columnNumber = columns.get(`${site.lineNumber}:${site.columnNumber}`);
-    return columnNumber === undefined
-      ? undefined
-      : { ...site, fileName, columnNumber };
   }
 
   binding(
