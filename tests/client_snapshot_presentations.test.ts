@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { Window } from "happy-dom";
+
 import {
   createSnapshotPresentationLoader,
   type SnapshotPresentationEnvironment,
@@ -14,24 +16,11 @@ const CURRENT =
   "https://catalogue.test/static/mokly-generated/home/index.desktop.html";
 
 function documentFixture(): Document {
-  const href = {
-    localName: "href",
-    namespaceURI: null,
-    value: "../styles/home.css",
-  };
-  const link = { localName: "link", attributes: [href] };
-  const root = {
-    nodeType: 1,
-    get outerHTML() {
-      return `<html><head><link rel="stylesheet" href="${href.value}"></head><body>Snapshot</body></html>`;
-    },
-  };
-  return {
-    childNodes: [root],
-    documentElement: root,
-    querySelector: () => null,
-    querySelectorAll: () => [link],
-  } as unknown as Document;
+  const { DOMParser } = new Window();
+  return new DOMParser().parseFromString(
+    `<html><head><link rel="stylesheet" href="../styles/home.css"></head><body>Snapshot</body></html>`,
+    "text/html",
+  ) as unknown as Document;
 }
 
 function response(
