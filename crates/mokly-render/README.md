@@ -126,8 +126,9 @@ the direct Storybook renderer lookup's manifest candidates. Each absent preview
 candidate must stay absent and the selected candidate must resolve to the same real file,
 and it reads the digest of the selected preview through that file.
 A Vite stamp also includes the directory that each candidate Storybook folder
-selected, or its absence, and that selection must stay the same. The
-JavaScript watch list of Serve names each candidate folder.
+selected, or its absence, and that selection must stay the same. Serve
+watches each candidate folder and each link on the way to its directory. It
+uses a record again only while each of these links keeps its written target.
 A stamp keeps the logical name of each installed module. With physical watch
 mapping on, each delivery, also a reused bundle, maps the resolution files and
 the consumed-module directories to their current physical paths, by the same
@@ -767,10 +768,19 @@ view after the edit and counts real process starts and hello calls.
   [folder graph rules](../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
   A root of the one graph of a single setup names no owner. It caches each
   result and its dotenv inputs by that owner and stylesheet path.
+  One compile of a root keeps the results that its CSS holds. Its
   `record_inputs` adds the dotenv inputs, the file names in each lookup
   directory, and the `storybook_setups` probes of each result to the stamp of
   the compilation, and each probed folder to its resolution files. A directory
-  that changed between two transforms of one root gets no names there.
+  that changed between two transforms of one root gets no names there. When a
+  probe changed between them, `ViteRootCompiler` of
+  [`src/vite_root_compiler.rs`](./src/vite_root_compiler.rs) runs the
+  transforms of the root once more. When a probe changes again, no later build
+  uses the record.
+- [`src/storybook_links.rs`](./src/storybook_links.rs) defines `FolderLinks`,
+  the links that the last sidecar request followed to each candidate Storybook
+  folder. Only a runtime with stylesheet watching keeps them. `ReadStates` asks
+  it for the links that moved before Serve watched them.
 - [`src/stylesheet_capture.rs`](./src/stylesheet_capture.rs) defines
   `RecordingTree`, the source tree of one compilation, which keeps each read
   digest and projection. It also defines `Capture`, the stamp entries and the

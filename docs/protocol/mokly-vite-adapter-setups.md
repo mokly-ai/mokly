@@ -37,6 +37,12 @@ say how a setup selects it, and the
 [folder graph rules](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file)
 say which setup selects it when the parts have two or more setups.
 
+When the Storybook folder of a setup changes while Mokly transforms the files
+of one published stylesheet, Mokly transforms all of them once more, so that
+they use one setup. When the folder changes again during that second run, Mokly
+publishes the result, which can mix two setups, and the next build transforms
+the files again.
+
 Decision: each part has its own setup, so the stories of a part compile as its
 own Storybook compiles them, and the entries of a part without a Storybook
 folder compile as its own Vite app compiles them. Parts with one setup share

@@ -85,6 +85,7 @@ fn mapped(
         .collect();
     if let Some(bundled) = bundled {
         names.extend(bundle_watch::files(
+            runtime,
             &bundle_attempt::stamp(bundled, root),
             root,
         ));

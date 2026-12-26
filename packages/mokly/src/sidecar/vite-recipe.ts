@@ -14,6 +14,7 @@ import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookCandidates } from "./storybook-folders.js";
 import { storybookInputsAgree } from "./storybook-inputs.js";
 import type { OpenViteGraph, SettledLookups } from "./vite-contexts.js";
+import type { StorybookLinks } from "./storybook-links.js";
 import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
 import { endStates } from "./vite-layout-inputs.js";
@@ -34,6 +35,7 @@ export function viteRecipe(
   capture: BundleCapture,
   toolchain: string | undefined,
   storybookSetups: NonNullable<ViteRecipe["storybookSetups"]>,
+  links: StorybookLinks,
 ) {
   const first = graphs[0]!;
   const { input } = first.open;
@@ -102,6 +104,7 @@ export function viteRecipe(
       ...(changedLayouts.length && {
         changedLayouts: endStates(changedLayouts),
       }),
+      storybookLinks: links,
       ...(pluginSources.length && { pluginSources }),
       builtins: [
         ...new Set(
@@ -119,6 +122,7 @@ export function viteRecipe(
           modules,
           metadataInputs,
           storybookSetups,
+          links,
           ...Object.entries(previews),
           graphs.map(({ compile }) => compile.rootModules),
           storybook?.peers,

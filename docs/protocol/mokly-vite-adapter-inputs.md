@@ -28,8 +28,8 @@ These files are inputs of a Vite compile, present or absent:
   `.env.development`, and `.env.development.local` in the `envDir` of the
   setup;
 - each candidate Storybook folder of the parts, also the default `.storybook`
-  in a part's base folder when it is absent: the directory that the candidate
-  selects, or its absence, and the `main.*` candidate names of an absent folder;
+  in a part's base folder when it is absent: the directory that it selects, or
+  its absence with its `main.*` candidate names, and each link on the way;
 - for each Storybook folder whose
   [Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup)
   Mokly loads: the `main.*` file and its other candidate names, the files that

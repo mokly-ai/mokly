@@ -24,7 +24,6 @@ use mokly_source_interface::read_states::ReadStates;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle::BundleState;
-use crate::changed_layouts::ChangedLayouts;
 use crate::dependency_usage::{DependencyUsage, UsedDependencies};
 use crate::edit_plans::Records;
 use crate::leases::{BundleLeases, ContextLease, PreparedLease};
@@ -32,6 +31,7 @@ use crate::physical_inputs::PhysicalInputs;
 use crate::postcss_cache::CssCache;
 use crate::side;
 use crate::side::{BaseSide, SideInputs};
+use crate::storybook_links::FolderLinks;
 use crate::stylesheet_store::StylesheetCache;
 use crate::vite_base_env::WorkingEnvInputs;
 
@@ -83,6 +83,8 @@ pub struct Runtime {
     /// `for_base` made this base runtime from a Serve head.
     pub(crate) from_serve_head: bool,
     pub(crate) watch_stylesheets: bool,
+    /// The links of the Storybook folders that a watched Vite side follows.
+    pub(crate) folder_links: Option<Arc<FolderLinks>>,
     /// The file states of one Serve preparation, which its watch compares with the disk.
     pub(crate) read_states: Option<Arc<ReadStates>>,
     /// Serialize description attempts across runtime clones.
@@ -92,7 +94,7 @@ pub struct Runtime {
     /// Installed class maps of live generations, shared by runtime clones.
     pub(crate) bundle_leases: Arc<BundleLeases>,
     /// The layout files that the last Vite requests of this side changed. None without rebuilds.
-    pub(crate) changed_layouts: Option<Arc<ChangedLayouts>>,
+    pub(crate) changed_layouts: Option<Arc<crate::changed_layouts::ChangedLayouts>>,
     pub(crate) edit_plans: Option<Arc<Mutex<Records>>>,
     pub(crate) render_keys: Option<Arc<Mutex<Weak<RenderKeys>>>>,
     pub(crate) vite_base_env: Option<Arc<WorkingEnvInputs>>,
@@ -111,6 +113,7 @@ impl Runtime {
     pub fn with_stylesheet_watching(mut self) -> Self {
         if self.base.is_none() {
             self.watch_stylesheets = true;
+            self.folder_links = Some(Arc::new(FolderLinks::new(self.physical_inputs.clone())));
         }
         self
     }
@@ -135,6 +138,9 @@ impl Runtime {
 
     /// Record the state of each file that this attempt reads in `states`.
     pub fn with_read_states(mut self, states: Arc<ReadStates>) -> Self {
+        if let Some(links) = &self.folder_links {
+            states.follow(links.clone());
+        }
         self.read_states = Some(states);
         self
     }
@@ -207,6 +213,7 @@ impl Runtime {
             workers,
             version,
             watch_stylesheets: false,
+            folder_links: None,
             read_states: None,
             head_styles: base.as_ref().map(|_| Weak::new()),
             from_serve_head: false,

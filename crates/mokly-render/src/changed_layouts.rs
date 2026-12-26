@@ -58,15 +58,37 @@ impl ChangedLayouts {
 
 /// The files of `changed` that take their state at the end of the request: each one without
 /// `layouts`, because no rebuild follows.
-pub(crate) fn settled(
-    layouts: Option<&ChangedLayouts>,
-    request: LayoutRequest,
-    changed: &Digests,
-) -> Digests {
+fn settled(layouts: Option<&ChangedLayouts>, request: LayoutRequest, changed: &Digests) -> Digests {
     match layouts {
         Some(layouts) => layouts.repeated(request, changed),
         None => changed.clone(),
     }
+}
+
+/// Give a stylesheet result the settled digests. Without rebuilds the reply is empty. It gives
+/// the digest to compare with the disk for each changed file, and the files that start a rebuild.
+pub(crate) fn settle_stylesheet(
+    layouts: Option<&ChangedLayouts>,
+    request: LayoutRequest,
+    result: &mut results::ViteCss,
+) -> (Digests, Vec<String>) {
+    let settled = settled(layouts, request, &result.changed_layouts);
+    replace(&mut result.metadata_inputs, &settled);
+    let mut changed = std::mem::take(&mut result.changed_layouts);
+    if layouts.is_none() {
+        changed.clear();
+    }
+    changed.retain(|path, digest| match result.metadata_inputs.get(path) {
+        Some(input) => {
+            digest.clone_from(input);
+            true
+        }
+        None => false,
+    });
+    let paths = changed.keys();
+    let replaced = paths.filter(|path| !settled.contains_key(*path));
+    let replaced = replaced.cloned().collect();
+    (changed, replaced)
 }
 
 /// Give a bundle result the settled digests, and keep only the files that start a rebuild in its
@@ -113,7 +135,7 @@ pub(crate) fn settle_bundle(layouts: Option<&ChangedLayouts>, result: &mut resul
 }
 
 /// Replace the digest of each file that `inputs` holds.
-pub(crate) fn replace(inputs: &mut Digests, settled: &Digests) {
+fn replace(inputs: &mut Digests, settled: &Digests) {
     for (path, digest) in settled {
         if let Some(input) = inputs.get_mut(path) {
             input.clone_from(digest);

@@ -1,5 +1,6 @@
 //! Typed result payloads and diagnostic records.
 
+use crate::vite_recipe::StorybookLinks;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -185,10 +186,14 @@ pub struct ViteCss {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Vec<String>>>")]
     pub metadata_directories: BTreeMap<String, Vec<String>>,
-    /// The Storybook folder candidates and the directories they select, when the request names no graph.
+    /// The Storybook folder candidates and the directories they select. A request that names a graph gets only the folder of that graph.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub storybook_setups: BTreeMap<String, Option<String>>,
+    /// The links that each of these candidates passes, with their written targets, and the first missing path of a broken one, with none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, StorybookLinks>>")]
+    pub storybook_links: BTreeMap<String, StorybookLinks>,
     /// Dotenv paths used for reuse validation, with their logical identity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

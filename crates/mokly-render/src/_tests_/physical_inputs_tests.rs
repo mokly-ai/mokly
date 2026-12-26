@@ -8,7 +8,9 @@ use mokly_sidecar::compiled::{PhysicalInput, ReuseEvidence, UncapturedEvidence};
 use mokly_source_interface::error::SourceError;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::physical_inputs::{PhysicalInputsMock, current, marked_current, moved_links};
+use crate::physical_inputs::{
+    PhysicalInputs, PhysicalInputsMock, SystemPhysicalInputs, current, marked_current, moved_links,
+};
 
 #[test]
 fn read_errors_reject_recorded_absence_and_incomplete_records_never_read() {
@@ -82,5 +84,22 @@ fn a_moved_link_gives_its_path_and_the_target_that_it_had() {
     assert_eq!(
         moved_links(&evidence, &reader),
         [Path::new("/modules/moved"), Path::new("/store/one")]
+    );
+}
+
+#[test]
+fn a_removed_or_replaced_link_has_another_target_and_a_new_entry_is_not_absent() {
+    let temporary = tempfile::tempdir().unwrap();
+    let file = temporary.path().join("file");
+    std::fs::write(&file, "").unwrap();
+    let matches = |path: &Path, written: Option<&str>| {
+        SystemPhysicalInputs
+            .matches_link(path, written.map(Path::new))
+            .unwrap()
+    };
+    let removed = temporary.path().join("removed");
+    assert_eq!(
+        [&removed, &file].map(|path| [Some("store"), None].map(|written| matches(path, written))),
+        [[false, true], [false, false]]
     );
 }
