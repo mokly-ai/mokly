@@ -18,9 +18,10 @@ of this specification.
   subpaths for the viewer drawings. Source protection, component
   usage capture, navigation rewriting and the Browse shell belong to the Mokly
   packages. Do not fork them or import `dist/` internals.
-- Mokly writes nothing into the repository except the output directory of a
-  build and its reservation directory, and Git ignores both. No
-  output lives under `docs/mockups`. Commit authored source,
+- A build of the catalogue writes only its output directory and its reservation
+  directory into the repository, and Git ignores both.
+  [No Writes](../mokly-runtime.md#no-writes) lists the files that each command
+  writes. No output lives under `docs/mockups`. Commit authored source,
   styles and assets only. [Mockup tooling](./mockup-tooling.md) defines the
   commands and their output.
 - The viewer family composes `@mokly/ui` parts as static depictions.

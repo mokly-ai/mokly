@@ -126,9 +126,10 @@ Git history and possibly install the base's dependencies.
 
 `npm run mockups:check` runs `build --strict --no-changes --out` into an
 ignored directory under `.context/`, so validation never replaces the output
-that the tests read. Beyond the output and reservation
-directories of its builds, Mokly writes nothing into the repository.
-Serve keeps its documents in memory, Publish builds in a
+that the tests read. Both commands write only the output and
+reservation directories of their builds into the repository.
+[No Writes](../mokly-runtime.md#no-writes) lists the files that each command
+writes. Serve keeps its documents in memory, Publish builds in a
 private directory, and Mokly keeps its caches outside the repository.
 
 Authored assets enter the output only through the referenced public closure.
