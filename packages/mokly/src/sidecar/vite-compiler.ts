@@ -110,6 +110,7 @@ export class ViteCompiler {
         const { compiled, modules } = viteRecipe(
           params,
           compiledGraphs,
+          await this.contexts.settle(compiledGraphs),
           probe,
           require,
           capture,

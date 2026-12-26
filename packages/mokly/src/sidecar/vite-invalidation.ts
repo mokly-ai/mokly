@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import fs from "node:fs/promises";
 import path from "node:path";
 
 import type {
@@ -8,9 +7,12 @@ import type {
   ViteDevServer,
 } from "vite";
 
-import { fileDigest, missingFile } from "./file-digests.js";
+import { fileDigest } from "./file-digests.js";
+import { directoryEntries } from "./lookup-places.js";
 import { inside } from "./path-scope.js";
+import type { DirectoryEntries } from "./resolution-lookups.js";
 import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
+import { sameEntries } from "./vite-lookup-listings.js";
 import type { viteMetadata } from "./vite-metadata.js";
 import { currentViteReportDigest } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
@@ -22,15 +24,16 @@ export interface ViteSnapshot {
   files: ReadonlyMap<string, Uint8Array>;
   metadata: Record<string, string | null>;
   reports: ReadonlySet<string>;
-  directories: Map<string, string[]>;
+  /** The entries that the settled bundle reported. */
+  directories: Map<string, DirectoryEntries>;
   ownerAliasManifests: ReadonlyMap<string, string | null>;
 }
 
-export async function snapshotViteInputs(
+export function snapshotViteInputs(
   input: ViteInputs,
   metadata: Awaited<ReturnType<typeof viteMetadata>>,
   setup: SetupSnapshot,
-): Promise<ViteSnapshot> {
+): ViteSnapshot {
   const { paths } = input;
   const ownerAliasManifests = new Map(paths.lookups.manifests);
   const setupFiles = new Set([
@@ -55,14 +58,7 @@ export async function snapshotViteInputs(
               ))),
       ),
     ),
-    directories: new Map(
-      await Promise.all(
-        Object.keys(metadata.inputDirectories).map(
-          async (directory) =>
-            [directory, await membership(directory)] as const,
-        ),
-      ),
-    ),
+    directories: new Map(),
   };
 }
 
@@ -72,7 +68,7 @@ export async function changedViteInputs(
   observed: Map<string, string | null>,
 ) {
   const files = new Map<string, string | null>();
-  const directories = new Map<string, string[]>();
+  const directories = new Map<string, DirectoryEntries>();
   const events = new Map<string, ViteWatchEvent>();
   const sources = new Map<string, string>();
   const stylesheetDependencies = new Map<string, string | null>();
@@ -132,18 +128,20 @@ export async function changedViteInputs(
       if (current !== digest) metadata = true;
     }
     for (const [directory, before] of snapshot.directories) {
-      const after = await membership(directory);
-      if (JSON.stringify(after) === JSON.stringify(before)) continue;
+      const after = directoryEntries(directory);
+      if (sameEntries(after, before)) continue;
       directories.set(directory, after);
-      const removed = new Set(before);
-      for (const name of after) {
-        if (removed.delete(name)) continue;
-        const file = path.join(directory, name);
-        if (!events.has(file)) events.set(file, "create");
-      }
-      for (const name of removed) {
-        const file = path.join(directory, name);
-        if (!events.has(file)) events.set(file, "delete");
+      for (const kind of ["files", "folders"] as const) {
+        const gone = new Set(before[kind]);
+        for (const name of after[kind]) {
+          if (gone.delete(name)) continue;
+          const file = path.join(directory, name);
+          if (!events.has(file)) events.set(file, "create");
+        }
+        for (const name of gone) {
+          const file = path.join(directory, name);
+          if (!events.has(file)) events.set(file, "delete");
+        }
       }
     }
   }
@@ -211,13 +209,4 @@ export function invalidateViteImporters(
       const module = moduleGraph.getModuleById(id);
       if (module) invalidateViteModule(moduleGraph, module);
     }
-}
-
-async function membership(directory: string): Promise<string[]> {
-  try {
-    return (await fs.readdir(directory)).sort();
-  } catch (error) {
-    if (missingFile(error)) return [];
-    throw error;
-  }
 }

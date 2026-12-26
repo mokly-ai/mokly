@@ -27,11 +27,7 @@ export async function directoryFiles(
       if (pause) await pause;
       if (!listed(entry)) continue;
       bytes += Buffer.byteLength(JSON.stringify(entry.name)) + 1;
-      if (bytes > limit)
-        throw new SidecarError(
-          "bundle-failed",
-          `Compiled bundle data needs more than ${FRAME_LIMIT} bytes. The sidecar limit is ${FRAME_LIMIT} bytes. Reduce the bundle and retry.`,
-        );
+      if (bytes > limit) throw directoryLimit();
       names.push(entry.name);
     }
     return names.sort();
@@ -47,6 +43,13 @@ export async function directoryFiles(
   }
 }
 
+export function directoryLimit(): SidecarError {
+  return new SidecarError(
+    "bundle-failed",
+    `Compiled bundle data needs more than ${FRAME_LIMIT} bytes. The sidecar limit is ${FRAME_LIMIT} bytes. Reduce the bundle and retry.`,
+  );
+}
+
 /** Resolution reads ancestor manifests and tsconfig files, including absent candidates. */
 export async function resolutionInputs(
   paths: ModulePaths,
@@ -55,15 +58,44 @@ export async function resolutionInputs(
   metadataInputs: Record<string, string | null>,
   recorded?: Map<string, string>,
 ) {
+  const { directories } = await resolutionDirectories(
+    paths,
+    consumed,
+    inputs,
+    metadataInputs,
+    recorded,
+  );
+  const inputDirectories = await directorySnapshots(directories);
+  return {
+    inputDirectories: Object.fromEntries(inputDirectories),
+    metadataDirectories: Object.fromEntries(
+      [...inputDirectories].map(([file, names]) => [
+        paths.metadataName(file),
+        names,
+      ]),
+    ),
+  };
+}
+
+/**
+ * Record the files of `resolutionInputs`, and return its directories without a
+ * read: all of them, and those of the recorded lookups.
+ */
+export async function resolutionDirectories(
+  paths: ModulePaths,
+  consumed: Iterable<string>,
+  inputs: Record<string, string | null>,
+  metadataInputs: Record<string, string | null>,
+  recorded = new Map<string, string>(),
+) {
   const ancestors = new Set<string>();
-  const directories = new Set<string>();
   for (const directory of paths.lookups.directories) {
-    const file = await metadataPath(paths, directory);
-    recorded?.set(directory, file);
-    directories.add(file);
+    recorded.set(directory, await metadataPath(paths, directory));
     const pause = cooperativeYield();
     if (pause) await pause;
   }
+  const lookups = new Set(recorded.values());
+  const directories = new Set(lookups);
   for (const file of consumed) {
     let directory = path.dirname(file);
     directories.add(directory);
@@ -97,16 +129,7 @@ export async function resolutionInputs(
   }
   for (const file of [...paths.lookups.vacancies].sort())
     metadataInputs[paths.metadataName(file)] = inputs[file] = null;
-  const inputDirectories = await directorySnapshots(directories);
-  return {
-    inputDirectories: Object.fromEntries(inputDirectories),
-    metadataDirectories: Object.fromEntries(
-      [...inputDirectories].map(([file, names]) => [
-        paths.metadataName(file),
-        names,
-      ]),
-    ),
-  };
+  return { directories, lookups };
 }
 
 export async function directorySnapshots(

@@ -10,6 +10,7 @@ import type { ViteFolderGraph } from "../generated/sidecar/ViteFolderGraph.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import type { ConsumerRequire } from "./paths.js";
+import type { DirectoryEntries } from "./resolution-lookups.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookCandidates } from "./storybook-folders.js";
 import { storybookInputsAgree } from "./storybook-inputs.js";
@@ -27,6 +28,7 @@ export interface CompiledViteGraph {
 export function viteRecipe(
   params: BundleParams,
   graphs: CompiledViteGraph[],
+  directories: ReadonlyMap<string, DirectoryEntries>,
   probe: PreviewProbe,
   require: ConsumerRequire,
   capture: BundleCapture,
@@ -41,8 +43,11 @@ export function viteRecipe(
     ...Object.assign({}, ...graphs.map(({ compile }) => compile.previews)),
   };
   const storybook = require.storybook();
-  const mergeMetadata = (field: keyof GraphCompile["metadata"]) =>
+  const mergeMetadata = (field: "inputs" | "metadataInputs") =>
     Object.assign({}, ...graphs.map(({ compile }) => compile.metadata[field]));
+  const lists = [...directories].map(
+    ([directory, { files }]) => [directory, [...files]] as [string, string[]],
+  );
   const inputs = mergeMetadata("inputs");
   const metadataInputs = mergeMetadata("metadataInputs");
   for (const [folder, target] of Object.entries(storybookSetups)) {
@@ -145,8 +150,10 @@ export function viteRecipe(
         ...(storybook?.dependencyDirectories ?? []),
       ]),
     ].sort(),
-    inputDirectories: mergeMetadata("inputDirectories"),
-    metadataDirectories: mergeMetadata("metadataDirectories"),
+    inputDirectories: Object.fromEntries(lists),
+    metadataDirectories: Object.fromEntries(
+      lists.map(([directory, names]) => [paths.metadataName(directory), names]),
+    ),
     inputs,
     metadataInputs,
   };

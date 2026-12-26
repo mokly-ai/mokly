@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { missingFile } from "./file-digests.js";
+import { recordLookupDirectory } from "./lookup-places.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
 import type { StorybookMockingUtils } from "./storybook-vite-mock-calls.js";
 import { viteLookupInput } from "./vite-lookup-paths.js";
@@ -57,7 +58,7 @@ async function recordPackageLookup(
 ): Promise<void> {
   const candidate = await canonicalCandidate(directory);
   if (!viteLookupInput(input.paths, candidate.file)) return;
-  input.paths.lookups.directory(candidate.file);
+  recordLookupDirectory(input.paths, candidate.file);
   if (candidate.missing) {
     input.pluginInputs.set(candidate.file, null);
     return;
