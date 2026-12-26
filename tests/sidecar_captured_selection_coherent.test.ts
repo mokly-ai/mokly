@@ -23,9 +23,11 @@ interface Project {
   name: string;
   files: (root: string) => Record<string, string>;
   links?: Record<string, string>;
-  /** The module that esbuild selects, and a file that looks like an earlier one. */
   selected: string;
-  passed: string;
+  /** A file that looks like an earlier one. */
+  passed?: string;
+  /** Another selected module. */
+  also?: string;
   resolution?: Partial<BundleParams["moduleResolution"]>;
 }
 
@@ -55,7 +57,7 @@ const projects: Project[] = [
     }),
     links: { "dual/index.js": "dual/main.cjs" },
     selected: "dual/main.cjs",
-    passed: "dual/module.mjs",
+    also: "dual/module.mjs",
   },
   {
     name: "an index link that only the module file imports",
@@ -66,7 +68,7 @@ const projects: Project[] = [
     }),
     links: { "dual/index.js": "dual/main.cjs" },
     selected: "dual/main.cjs",
-    passed: "dual/module.mjs",
+    also: "dual/module.mjs",
   },
   {
     name: "a package name as a paths target without a baseUrl",
@@ -111,9 +113,11 @@ const projects: Project[] = [
 for (const project of projects)
   test(`${project.name} keeps the reuse of an unchanged project`, async (context) => {
     const root = await nativeRoot(context);
+    const { selected, passed, also } = project;
     const files = {
-      [project.selected]: "",
-      [project.passed]: "",
+      [selected]: "",
+      ...(passed && { [passed]: "" }),
+      ...(also && { [also]: "" }),
       ...project.files(root),
     };
     for (const [file, contents] of Object.entries(files))
@@ -123,8 +127,9 @@ for (const project of projects)
     const params = nativeParams(root, {}, project.resolution);
     const { generation, result } = await bundle(params, build);
     const modules = result.modules.map((module) => module.path);
-    assert.ok(modules.includes(project.selected), modules.join());
-    assert.ok(!modules.includes(project.passed), modules.join());
+    assert.ok(modules.includes(selected), modules.join());
+    assert.ok(!passed || !modules.includes(passed), modules.join());
+    assert.ok(!also || modules.includes(also), modules.join());
     assert.equal(result.compiled.reuseEvidence.complete, true);
     assert.equal((await reuse([generation], params))?.id, generation.id);
   });
