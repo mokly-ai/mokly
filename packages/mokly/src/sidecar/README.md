@@ -610,7 +610,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   package-map targets of the own, PnP, installed, linked, and configured
   packages through the shared package-map description below. Each folder
   target of an `exports` map also marks candidate narrowing unproved, and an
-  exact key keeps its priority over a folder key. With a PnP data file, its
+  exact key keeps its priority over a folder key. For the
+  [single paths](../../../../docs/protocol/mokly-sidecar-path-evidence.md#single-paths),
+  it calls `OrderedInputs`, but only for a style import that is written like a
+  package, or when a named folder has a manifest. With a PnP data file, its
   `finish` lets `PnpInputs` check each native bare selection. Its
   `selections` step then compares each import of the metafile with
   `CapturedSelection`, and a contradiction makes the evidence incomplete.
@@ -618,9 +621,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `CapturedSelection`, which follows the
   [selected module rules](../../../../docs/protocol/mokly-sidecar-path-evidence.md#selected-module).
   Its `candidates` gives the paths of one lookup in the order of esbuild
-  0.28.2, or `undefined` where the capture gives no order. It gets the `paths`
-  targets that esbuild uses from `usedPaths` in
+  0.28.2, or `undefined` where the capture gives no order.
+  [`src/sidecar/import-places.ts`](./import-places.ts) holds `ImportPlaces`,
+  which gives the places of one import in that order to the capture and to this
+  check. It gets the `paths` targets that esbuild uses from `usedPaths` in
   [`src/sidecar/mapped-paths.ts`](./mapped-paths.ts).
+  [`src/sidecar/ordered-inputs.ts`](./ordered-inputs.ts) holds
+  `OrderedInputs`. Its `record` follows these places through the paths of
+  `folder-candidate-order.ts` to the file that esbuild takes. It observes each
+  path whose folder has no whole listing, and gives the name of every path to
+  `PlanCandidates`. An absent path becomes a `noFile` input, which stays current
+  when a folder appears there.
   [`src/sidecar/captured-files.ts`](./captured-files.ts) holds
   `CapturedFiles`, which reads the presence of a path from the recorded
   listings, the entries of `PathSpellings`, and the walked paths, not from the
@@ -732,7 +743,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   folder. [`src/sidecar/package-json.ts`](./package-json.ts) holds
   `parsePackageJson`, which validates a manifest and returns a `PackageJson`.
   It keeps the order and every repeated key of the fields that resolution
-  reads, because esbuild uses the first repeated key. Its lazy
+  reads, because esbuild uses the first repeated key. Its `first` gives that
+  value also when the first value of an entry field is no string. Its lazy
   `folderExportsPossible` tells conservatively whether the `exports` of a
   manifest can hold a folder key, by the shared `packageFolderKey` test.
   `PhysicalInputs.packageJson` parses each manifest of the package walkers
