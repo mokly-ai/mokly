@@ -94,7 +94,7 @@ test("Working shows its word and its time and announces neither, and a failed tu
     </>,
   );
   // The status of the tab's column announces the word, so the line does not.
-  assert.equal(screen.queryByRole("status"), null);
+  assertSameElement(screen.queryByRole("status"), null);
   const word = screen.getByText("Working");
   assert.equal(word.parentElement?.textContent, "Working1m 12s");
   assert.ok(!word.closest("[aria-live], [aria-busy]"));

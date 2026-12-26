@@ -7,6 +7,8 @@ import { render, screen } from "@testing-library/react";
 
 import { ControlsPanel } from "../src/controls-panel/controls-panel.js";
 
+import { assertSameList } from "./dom-assertions.js";
+
 const WORDING = {
   edited: "2 props edited",
   heading: "Edit props",
@@ -31,7 +33,7 @@ test("with edits, Reset of a static depiction links to the reset, and without th
     screen.queryAllByRole("link").map((element) => element.textContent),
     [],
   );
-  assert.deepEqual(screen.queryAllByRole("button"), []);
+  assertSameList(screen.queryAllByRole("button"), []);
 });
 
 test("the alert's action and a failed start's action link to the artboards that show them", () => {

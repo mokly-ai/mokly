@@ -16,6 +16,7 @@ import {
 } from "../src/canvas-stage/canvas-stage.js";
 
 import { SECTION, laidOut, placed, zoomText } from "./canvas-stage-fixture.js";
+import { assertSameElement } from "./dom-assertions.js";
 
 /** A canvas element whose `:hover` state the test sets. */
 function hoverable(t: TestContext, canvas: Element) {
@@ -57,7 +58,7 @@ test("the hand starts over the canvas, pans with a drag, selects nothing with a 
   const pointer = hoverable(t, canvas);
   const hand = () => container.querySelector(".mbk-canvas-hand");
   assert.equal(handle.current?.holdHand(), false, "the pointer is elsewhere");
-  assert.equal(hand(), null);
+  assertSameElement(hand(), null);
   pointer.over = true;
   let held: boolean | undefined;
   act(() => {
@@ -78,7 +79,7 @@ test("the hand starts over the canvas, pans with a drag, selects nothing with a 
   press(layer, "pointerup", 140, 130);
   assert.equal(placed(container), "translate(370px, 46px)");
   act(() => handle.current?.releaseHand());
-  assert.equal(hand(), null);
+  assertSameElement(hand(), null);
 });
 
 test("releasing the hand ends a press on it, moved or not, so a held button pans nothing and the next click on Zoom in acts", (t) => {

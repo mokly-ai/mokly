@@ -36,6 +36,13 @@ parent, and then no event names it. So the observer looks again below each
 directory that it registered, for the roots and for each exact input, until
 nothing is new. An exact input whose parent directory existed needs no second
 look.
+A link can replace a directory in the same time, and the registration follows
+the link. So the observer checks the real path of each directory that it
+registered. It keeps a directory only when its path leads through no link, or
+when it is a root or lies below one and each link is above that root. A batch
+of its own removes each other watch. FSEvents keeps one watch for each real
+path. So on macOS, the handle ends no watch that another path still needs. It
+adds that path again, and the watch then reports it.
 It replaces the native observer only when effective roots change.
 `covers` reports whether its registrations already hold every directory that
 the roots of a plan need. Serve uses it to decide whether a candidate with
@@ -56,12 +63,16 @@ returns that operation and the operations that it did not try. The handle
 then sends the untried operations in a new call. A failed removal whose
 watch or path is gone counts as removed. A failed addition is skipped when
 its directory vanished. The error kind or a recheck of source projection
-shows that the directory vanished. For any other failure, the handle keeps
-the first error and returns it after the rest of the batch. When `notify`
-names no failed operation, the handle cannot tell which operations of that
-call succeeded. It then stops and keeps its attachment state from before
-that call. It returns the first error, and a later update can try those
-operations again.
+shows that the directory vanished. At the end of the batch, the handle checks
+each skipped directory again, and adds it one more time when it is back. For
+any other failure, the handle keeps the first error and returns it after the
+rest of the batch, together with the additions that have a watch and the
+removals that still have one. A failure outside the repository is only a
+warning, so the observer keeps those directories. When `notify` names no
+failed operation, the handle cannot tell which operations of that call
+succeeded. It then tries none of them again and keeps its attachment state
+from before that call. It returns the first error, and a later update can try
+those operations again.
 
 Unspecified directory writes are discarded before classification. Unknown
 platform create and remove kinds use node lookup. An event with the rescan

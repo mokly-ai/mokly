@@ -5,6 +5,7 @@ import { act, fireEvent, render } from "@testing-library/react";
 
 import { currentDocumentPath } from "@mokly/model";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import {
   DEPLOYMENT_PATH,
   familyDetailPath,
@@ -165,8 +166,8 @@ test("comparison documents use the latest transport and the viewer keeps its acc
 
   view.rerender(element(second.transport));
   await act(flush);
-  assert.equal(panes()[0], originalPanes[0]);
-  assert.equal(panes()[1], originalPanes[1]);
+  assertSameElement(panes()[0], originalPanes[0]);
+  assertSameElement(panes()[1], originalPanes[1]);
   assert.equal(first.reads[0].signal.aborted, false);
   assert.equal(second.reads.length, 0);
   view.rerender(element(second.transport, "desktop"));
