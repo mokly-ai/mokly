@@ -762,7 +762,13 @@ the new one: the `.mbk-frag-picture` layer lies over its sibling at the same
 place, and the element is inert, hidden from assistive technology, out of the
 tab order, and has no `title`, `ref` or data attributes. The host keeps the
 element's `key`, `src` and `sandbox`, so the element neither moves nor loads
-again.
+again. With `standby`, the element loads the page of the next screen under
+the live page: the `.mbk-frag-standby` layer lies under its sibling at the
+same place and size, so the browser paints it while the live page hides it.
+It is inert, hidden from assistive technology, out of the tab order, and has
+no `title` or data attributes, but it keeps its `ref`, so the host mounts its
+page. At the switch the host renders the same element, with the same `key`,
+without `standby`, so it becomes the frame's element with no new load.
 
 `StageFailure` and `PreviewNotCaptured` draw the states of a preview that has
 not arrived. `EmptyState` draws the quiet state of a

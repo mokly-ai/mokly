@@ -1,7 +1,5 @@
 # Shell Standby
 
-Status: Nothing on this page is built yet. Milestone 3, The standby of a frame (`plans/load-screen-on-intent.md#milestone-3-the-standby-of-a-frame`), and Milestone 4, Intent on links (`plans/load-screen-on-intent.md#milestone-4-intent-on-links`), of the plan Load a screen on intent in `mokly-ai/mokly-cloud` build it.
-
 A standby is the page of the next screen in a canvas frame. The shell loads it
 behind the frame's live page when the reader shows the intent to open that
 screen. The click then only shows it. This page continues the
@@ -169,32 +167,16 @@ again, and Serve then answers from its render cache.
 
 ## Decisions
 
-Decision by Cal on 2026-12-26: a switch between two screens shows the new
-screen with no wait that the reader notices. Mokly Cloud lets the browser
-reuse the shared stylesheets, fonts, and images of a catalogue for five
-minutes, and the viewer loads a screen on intent. Only this can feel instant
-in Serve and in Mokly Cloud, and its cost does not grow with the catalogue.
-These options were rejected:
+Decision: a switch between two screens shows the new screen with no wait that
+the reader notices. The viewer loads a screen on intent, and Mokly Cloud lets
+the browser reuse the shared stylesheets, fonts, and images of a catalogue.
+Only the two together can feel instant in Serve and in Mokly Cloud, and their
+cost does not grow with the catalogue. A download of every page in the
+background was rejected, because private pages would stay in the browser, a
+visitor would download the whole catalogue, and Serve would gain nothing.
 
-- The reuse of the shared files alone, because Serve gains nothing and the
-  wait only halves.
-- The reuse of the shared files with every page downloaded in the background,
-  because private pages would stay in the browser, a visitor would download
-  about 34 MB of the design catalogue, and Serve gains nothing.
-
-These options were left out:
-
-- Every screen as a live page, because 200 frames took about 1 GB of memory
-  in a test.
-- Saved pictures of the screens, because they take no input and go out of
-  date.
-- The prefetch of the browser, because Chrome does not reuse it for a page in
-  a frame.
-- Reuse of the shared files in Serve, because an edit could show old styles.
-
-The same decision allows a hidden second frame for a screen switch only. The
-decision by Cal on 2026-12-04 against a hidden second frame still holds for a
-replacement in Inspect, under
+The same decision allows a hidden second frame for a screen switch only. A
+replacement in Inspect still gets no hidden second frame, under
 [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 
 ## Related Docs

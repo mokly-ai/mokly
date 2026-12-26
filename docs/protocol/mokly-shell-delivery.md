@@ -1,6 +1,6 @@
 # Shell Delivery And Read Model Routes
 
-Status: Follow-up work remains in the fallback keys item (`plans/follow-ups/fallback-keys-checkout-folder.md`). No standby loads yet, until Milestones 3 and 4 of the plan Load a screen on intent in `mokly-ai/mokly-cloud` (`plans/load-screen-on-intent.md#milestone-3-the-standby-of-a-frame` and `plans/load-screen-on-intent.md#milestone-4-intent-on-links`) build it.
+Status: Follow-up work remains in the fallback keys item (`plans/follow-ups/fallback-keys-checkout-folder.md`).
 
 ## Purpose And Boundary
 

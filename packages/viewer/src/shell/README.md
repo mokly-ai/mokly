@@ -564,6 +564,27 @@ for their view. Only a temporary render URL bypasses that key.
 sandbox of its adapter's `opening`, under the
 [opening rules](../../../../docs/protocol/mokly-frame-mount-lifecycle.md#opening).
 
+A canvas frame of a screen can load the next screen behind its live page,
+under the [standby contract](../../../../docs/protocol/mokly-shell-standby.md).
+`standby_intent.ts` reads an intent at the shell's root: a pointer or focus
+that rests 100 ms on a link, or a press. It asks the store's `linkRoute` for
+the route, which the click rules of `store_browser_actions.ts` and
+`store_host_routes.ts` give, so an intent and a click agree on the target.
+`standby_request.ts` turns that route into a request, and the one
+`StandbyOwner` of `standby_owner.ts`, which `standby_context.tsx` gives to
+the shell, holds the screen that waits, its 30 seconds, each load again for
+another `detailId`, and each end. `frame_elements.ts` numbers the elements
+of a frame of `stage_frame.tsx`: the standby's element takes a number above
+every number that the frame gave, and at the switch the live number becomes
+the standby's number, so React keeps the element and its page.
+`frame_standby.ts` mounts the standby's page with pending usage and no
+session, and `frame_standby_record.ts` holds that mount until the switch.
+`frame_mount_hook.ts` then takes the mount, its receiver, and its opening,
+registers the session, and sends the usage. A standby that has painted
+shows with no picture; one that still loads goes on behind the picture of
+`frame_picture.ts`. `canvas_live_frame.tsx` renders the standby with the
+`standby` prop of `@mokly/ui/preview-frame`.
+
 A use case stands on the canvas at every width, under the
 [use-case rule](../../../../docs/protocol/mokly-shell-canvas-stage.md#use-case)
 of the canvas stage contract: `stages.tsx` routes it to
