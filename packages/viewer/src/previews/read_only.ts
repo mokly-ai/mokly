@@ -1,5 +1,7 @@
 /** Keep a viewer-owned snapshot document readable but inert. */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 import type { SnapshotPresentation } from "./presentation.js";
 import {
   browserFrameScheduler,
@@ -24,7 +26,7 @@ export interface PreviewReadOnlyOptions {
 }
 
 function scrollIntoView(target: Element): void {
-  target.scrollIntoView();
+  propertyOf(target, "scrollIntoView").call(target);
 }
 
 function accessible(frame: HTMLIFrameElement): Document | undefined {
