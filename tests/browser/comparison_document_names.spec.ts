@@ -23,10 +23,12 @@ const markup = (names: readonly string[], side: Side) =>
 <b id="label">Named region</b>
 <div class="named" role="region" aria-labelledby="label" tabindex="0" style="position:absolute;top:50px;left:0;width:300px;height:100px;overflow:auto;font:10px/20px sans-serif">
   <a class="inside" href="#named-end">End</a>
+  <a class="by-name" href="#named-place">Place</a>
   <a class="away" href="../../unowned.html">Away</a>
   <div style="height:400px">Text</div>
   <div id="named-end" style="height:20px">End</div>
 </div>
+<a name="named-place" style="position:absolute;top:700px;left:0">Place</a>
 <div style="height:3000px">Text</div>
 ${names.map((name) => `<img name="${name}" alt="" hidden>`).join("")}`;
 
@@ -126,5 +128,7 @@ test("a compared page that names images after each member of its document scroll
   // The anchor's target is the last 20 pixels of the region, 80 below its top.
   expect(await act(".inside", "click")).toBe(false);
   await expectAt(130, 340);
+  expect(await act(".by-name", "click")).toBe(false);
+  await expectAt(700, 340);
   expect(await act(".away", "click")).toBe(false);
 });

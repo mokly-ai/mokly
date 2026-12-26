@@ -4,6 +4,8 @@ import { test } from "node:test";
 import { withMembers } from "../../../tests/helpers/document_members.js";
 import { listenToLayerDocument } from "../src/shell/comparison_layer_listeners.js";
 
+import { nameControls } from "./comparison_scroll_fakes.js";
+
 /** A layer document: the events that the listeners hear, and its fonts. */
 function layerDocument(): EventTarget & { fonts: EventTarget } {
   const members = { fonts: new EventTarget() };
@@ -37,4 +39,24 @@ test("a wheel that the canvas takes is no reader action of a layer document, and
   } finally {
     listeners.release();
   }
+});
+
+test("a released layer document reports nothing more, also when its images hide its listener methods", () => {
+  const doc = layerDocument();
+  nameControls(doc, "addEventListener", "fonts", "removeEventListener");
+  let reports = 0;
+  const report = () => (reports += 1);
+  const listeners = listenToLayerDocument(doc as unknown as Document, {
+    acted: report,
+    changed: report,
+    keyed: report,
+    parsed: report,
+    scrolled: report,
+  });
+  doc.dispatchEvent(new Event("scroll"));
+  assert.equal(reports, 1);
+  listeners.release();
+  for (const type of ["readystatechange", "scroll", "keydown", "wheel", "load"])
+    doc.dispatchEvent(new Event(type));
+  assert.equal(reports, 1);
 });
