@@ -83,6 +83,25 @@ test("without a socket, stopped live screens show again once a read finds serve 
   assert.equal(app.state.starts, 1);
 });
 
+test("live screens that a lost sandbox ends get no more timed reads, and Try again starts a new one", async (t) => {
+  const app = await openViewSandbox(t, running, true);
+  await act(async () => app.viewer().liveStart?.start());
+  await app.settle();
+  await app.read({ state: "lost", step: null, link: null }, 60_000);
+  for (let minute = 0; minute < 3; minute += 1) {
+    await act(async () => t.mock.timers.tick(60_000));
+    await app.settle();
+  }
+  assert.equal(app.state.reads, 1);
+  assert.equal(app.viewer().liveStart?.state, "failed");
+
+  app.state.sandbox = starting;
+  await act(async () => app.viewer().liveStart?.start());
+  await app.settle();
+  assert.equal(app.state.starts, 2);
+  assert.equal(app.viewer().liveStart?.state, "starting");
+});
+
 test("a new visit after stopped live screens resumes the paused sandbox with its first prop edit", async (t) => {
   const app = await openViewSandbox(t, running, true);
   await act(async () => app.viewer().liveStart?.start());

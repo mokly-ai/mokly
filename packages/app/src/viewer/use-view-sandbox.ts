@@ -138,7 +138,8 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
      * answers paused waits for the next read rather than start again. A
      * refusal of the last start stays over each read that finds no start. Live
      * screens that opened over stored screens and then stopped stay failed
-     * until serve is ready. A notice that comes meanwhile gets one read after
+     * until serve is ready; a lost sandbox never comes back at its ID, so no
+     * timed read follows it. A notice that comes meanwhile gets one read after
      * it.
      */
     async function settle(
@@ -166,6 +167,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
         const next = viewSandboxStage(record, shown, stored);
         opened ||= stored && next.kind === "live";
         show(opened && next.kind !== "live" ? { kind: "failed" } : next);
+        opened &&= record.sandbox.state !== "lost";
       } catch (caught) {
         if (stopped) return;
         if (started) {

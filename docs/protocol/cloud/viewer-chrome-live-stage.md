@@ -53,9 +53,10 @@ and while [the newest commit](#the-newest-commit) gets ready.
   that the link is online. Another check without **Try again** needs a read
   that says that the link is offline, and then its return. An online read that
   came while the refused check ran does not count as the return. It starts a
-  check too, but only one before the return. No other refusal starts a new check. The same rule holds for a view sandbox, also over stored
-  screens. [Viewer host](./viewer-host.md#live-screens) gives the display of a
-  failed check.
+  check too, but only one before the return. No other refusal starts a new
+  check. The same rule holds for a view sandbox, also over stored screens.
+  [Viewer host](./viewer-host.md#live-screens) gives the display of a failed
+  check.
 - While the sandbox starts, resumes or starts again and the stage shows the
   start branch's screens, as while the first sandbox of a branch starts, the stage dims
   them under the note "Screens of {start branch} until the live screens
