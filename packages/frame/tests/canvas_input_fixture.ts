@@ -1,6 +1,7 @@
 import type { TestContext } from "node:test";
 
-import { withMembers } from "./document_members.js";
+import { withMembers } from "../../../tests/helpers/document_members.js";
+
 import { runtimeFixture } from "./probe_runtime_fixture.js";
 
 export function canvasInputFixture(

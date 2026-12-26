@@ -3,10 +3,9 @@ import test from "node:test";
 
 import { Window as BrowserWindow } from "happy-dom";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import { frameView, instanceKey } from "../../../tests/helpers/fake_frame.js";
 import { sameOriginAdapter } from "../dist/adapters/same_origin_adapter.js";
-
-import { withMembers } from "./document_members.js";
 
 test("a same-origin mount lists layer objects whose ids outlive a usage update", async (t) => {
   const host = new BrowserWindow({ url: "https://app.test" });

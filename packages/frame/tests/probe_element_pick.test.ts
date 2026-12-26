@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import type { FrameNavigation } from "../src/frame_adapter.js";
 
-import { withMembers } from "./document_members.js";
 import { inner, runtimeFixture } from "./probe_runtime_fixture.js";
 
 function elementPick(

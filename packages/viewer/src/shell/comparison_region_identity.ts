@@ -103,11 +103,11 @@ export function accessibleName(element: Element): string {
   if (label !== null) return collapse(label);
   const labelledBy = attribute(element, "aria-labelledby");
   if (labelledBy === null) return "";
+  const doc = propertyOf(element, "ownerDocument");
+  const byId = propertyOf(doc, "getElementById");
   const texts: string[] = [];
   for (const id of labelledBy.split(ASCII_WHITESPACE)) {
-    const target = id
-      ? propertyOf(element, "ownerDocument").getElementById(id)
-      : null;
+    const target = id ? byId.call(doc, id) : null;
     if (target) texts.push(propertyOf(target, "textContent") ?? "");
   }
   return collapse(texts.join(" "));

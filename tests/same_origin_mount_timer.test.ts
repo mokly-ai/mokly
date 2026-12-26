@@ -3,7 +3,8 @@ import test from "node:test";
 
 import { sameOriginAdapter } from "../packages/frame/dist/adapters/same_origin_adapter.js";
 import { mountLocalDocument } from "../packages/frame/dist/adapters/same_origin_mount.js";
-import { documentDouble } from "../packages/frame/tests/document_members.js";
+
+import { documentDouble } from "./helpers/document_members.js";
 
 const origin = "https://app.test";
 const url = new URL("/static/mokly-generated/home/index.mobile.html", origin);
