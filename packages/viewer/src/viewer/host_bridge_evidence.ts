@@ -138,8 +138,10 @@ export function useViewerEvidenceRestoration({
         });
         return;
       }
-      // The call that waits took over, and only has to show.
-      if (pendingOperation.current && geometry.replaced()) return;
+      // A newer owner keeps the inspection. A call that this update aborted
+      // no longer owns it.
+      if (!cancellation.current?.signal.aborted && geometry.replaced())
+        return end();
       void restoreViewerEvidence({
         current,
         geometry,

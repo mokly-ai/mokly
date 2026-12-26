@@ -12,7 +12,11 @@ import type { InstanceRef } from "../src/host/types.js";
 
 import { flush } from "./data_fakes.js";
 import { entryInstanceKey } from "./expected_keys.js";
-import { screenPath, visibleBox } from "./frame_element_host_fixture.js";
+import {
+  fakeLayout,
+  screenPath,
+  visibleBox,
+} from "./frame_element_host_fixture.js";
 import { settle } from "./frame_element_page_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
 import { recordingMount, usageUpdateHost } from "./usage_update_harness.js";
@@ -47,6 +51,8 @@ export async function twoFrames(
   const desktop = listingMount();
   const mobile = listingMount();
   const host = await usageUpdateHost(t, desktop.mounted, { mobile });
+  // Each frame has a size, so that its highlight mask draws.
+  fakeLayout(t);
   await act(() => before(host));
   await settle();
   desktop.calls.length = 0;
