@@ -52,8 +52,9 @@ export function KeptPaletteReadsScope({
  * History's kept answers for one stage: the page of a reference, with the
  * pinned row of that `stage` alone while the page lacks that row, so no page
  * brings the pinned row of an earlier stage. A pinned row that is not the
- * `publicationId` on the stage stands for its commit alone, so any row of that
- * commit takes its place.
+ * upload `publicationId` on the stage stands for its commit alone, so any row of
+ * that commit takes its place. The row of a linked project, with a null
+ * `uploadId`, always stands for its commit.
  */
 export function keptHistory(
   { history, pinned }: KeptPaletteReads,
@@ -65,7 +66,10 @@ export function keptHistory(
       const items = history.get(reference);
       if (items === undefined) return undefined;
       const row = pinned.get(stage);
-      const own = row !== undefined && rowPublication(row) === publicationId;
+      const own =
+        row !== undefined &&
+        row.uploadId !== null &&
+        rowPublication(row) === publicationId;
       return items.some(
         (item) =>
           item.sha === row?.sha &&

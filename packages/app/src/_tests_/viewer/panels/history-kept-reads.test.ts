@@ -29,9 +29,10 @@ import { historyEntry } from "../history-fixtures";
  */
 
 const sha = (digit: string) => digit.repeat(40);
-let page = ["b", "c"].map((digit) =>
-  historyEntry({ sha: sha(digit), publicationId: "p-" + digit }),
-);
+/** A ready upload of a project without a repository link. */
+const ready = (commit: string, id: string) =>
+  historyEntry({ sha: commit, publicationId: id, uploadId: id });
+let page = ["b", "c"].map((digit) => ready(sha(digit), "p-" + digit));
 
 test("a palette that opens again pins the commit on the stage, and never the commit of an earlier stage", async (t) => {
   /** Holds the answers of a palette that opens again. */
@@ -46,11 +47,7 @@ test("a palette that opens again pins the commit on the stage, and never the com
         return new Response(body, { status });
       }
       const items =
-        commit === null
-          ? page
-          : ["p-1", "p-2"].map((publicationId) =>
-              historyEntry({ sha: commit, publicationId }),
-            );
+        commit === null ? page : ["p-1", "p-2"].map((id) => ready(commit, id));
       return Response.json({ items, nextCursor: null });
     },
   };
@@ -138,7 +135,7 @@ test("a palette that opens again pins the commit on the stage, and never the com
   await settled();
 
   // A later page that holds the commit lists its row once.
-  page = [historyEntry({ sha: sha("a"), publicationId: "p-2" }), ...page];
+  page = [ready(sha("a"), "p-2"), ...page];
   show({ commit: sha("b"), publicationId: "p-b" });
   await settled();
   held = new Promise((done) => (release = done));
@@ -182,6 +179,10 @@ test("a kept row with no render gives way to its commit's row in a later page", 
   stage.set("main", { items, pinned: upload("p-0") });
   assert.deepEqual(stage.get("main"), { items, pinned: upload("p-0") });
   stage.set("main", { items, pinned: upload("p-2") });
+  assert.deepEqual(stage.get("main"), { items });
+  // A linked project has one row for the commit, which names a newer render.
+  const linked = historyEntry({ sha: sha("a"), publicationId: "p-0" });
+  stage.set("main", { items, pinned: linked });
   assert.deepEqual(stage.get("main"), { items });
 });
 

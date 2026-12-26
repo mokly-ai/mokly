@@ -174,6 +174,12 @@ test("an upload behind pages of newer uploads of its commit is still pinned", as
     later: ["failing"],
   });
   assert.deepEqual(down.result, { items: page });
+  // A stage that names no upload needs the first page only.
+  const unnamed = await read(
+    { commit: older },
+    { commits: [upload("p-9")], later: ["failing"] },
+  );
+  assert.deepEqual(unnamed.result.pinned, upload("p-9"));
 });
 
 test("a commit of a linked project keeps its one row when the stage holds an older render of it", async () => {
