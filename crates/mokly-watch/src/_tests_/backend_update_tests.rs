@@ -2,10 +2,10 @@
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
-use notify::{PathOp, UpdatePathsError};
+use notify::{PathOp, RecursiveMode, UpdatePathsError};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::error::Error;
@@ -48,7 +48,8 @@ fn an_unknown_applied_prefix_keeps_previous_attachment_state_for_retry() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
-        one_per_real_path: false,
+        trees: BTreeSet::new(),
+        join_trees: false,
         attached: paths(&["/repo/old"]),
         tree: Arc::new(Unimock::new(())),
     };
@@ -79,7 +80,8 @@ fn missing_removals_and_vanished_additions_do_not_stop_the_remaining_batch() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
-        one_per_real_path: false,
+        trees: BTreeSet::new(),
+        join_trees: false,
         attached: paths(&["/repo/old-a", "/repo/old-b"]),
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
@@ -125,7 +127,8 @@ fn a_directory_that_returns_during_the_batch_is_tried_one_more_time() {
         ));
         let mut watcher = NotifyWatch {
             watcher: Box::new(native),
-            one_per_real_path: false,
+            trees: BTreeSet::new(),
+            join_trees: false,
             attached: BTreeSet::new(),
             tree: Arc::new(Unimock::new(
                 SourceTreeMock::project
@@ -174,7 +177,8 @@ fn other_failures_keep_the_first_error_and_still_apply_later_operations() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
-        one_per_real_path: false,
+        trees: BTreeSet::new(),
+        join_trees: false,
         attached: paths(&["/repo/old-a", "/repo/old-b"]),
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
@@ -205,60 +209,65 @@ fn other_failures_keep_the_first_error_and_still_apply_later_operations() {
     );
 }
 
-/// `/repo/link` leads to `/repo/real`, and `/repo/alias` to `/repo/other`, which has no watch.
-/// `/outside` took the watch of `/repo/lost`.
+/// The watch of `/repo` covers the directories below it. Without it, `/repo/a` covers `/repo/a/b`.
 #[test]
-fn a_removed_link_gives_a_shared_watch_back_and_is_tried_again_after_a_failure() {
-    fn give_back(operations: &[PathOp]) -> bool {
-        matches!(operations, [PathOp::Watch(kept, _)] if kept == &PathBuf::from("/repo/real"))
+fn the_highest_attached_directory_covers_the_ones_below_it() {
+    fn modes(operations: &[PathOp]) -> Vec<(PathBuf, Option<bool>)> {
+        operations
+            .iter()
+            .map(|operation| match operation {
+                PathOp::Watch(path, config) => (
+                    path.clone(),
+                    Some(config.recursive_mode() == RecursiveMode::Recursive),
+                ),
+                other => (other.as_path().to_owned(), None),
+            })
+            .collect()
     }
-    let native = Unimock::new((
-        PathUpdatesMock::reported
-            .each_call(matching!())
-            .answers(&|_| Ok(paths(&["/outside", "/repo/alias", "/repo/link"]))),
-        PathUpdatesMock::apply
-            .next_call(matching!((operations) if operations.len() == 2))
-            .answers(&|_, operations| {
-                assert!(
-                    matches!(&operations[0], PathOp::Unwatch(alone) if alone == &PathBuf::from("/repo/alias"))
-                );
-                assert!(give_back(&operations[1..]));
-                Err(failed(operations, 1, notify::Error::generic("restart")))
-            }),
-        PathUpdatesMock::apply
-            .next_call(matching!((operations) if give_back(operations)))
-            .answers(&|_, _| Ok(())),
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let sent = calls.clone();
+    let native = Unimock::new(PathUpdatesMock::apply.each_call(matching!(_)).answers_arc(
+        Arc::new(move |_, operations| {
+            sent.lock().unwrap().push(modes(&operations));
+            Ok(())
+        }),
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
-        one_per_real_path: true,
-        attached: paths(&[
-            "/outside",
-            "/repo/alias",
-            "/repo/link",
-            "/repo/lost",
-            "/repo/real",
-        ]),
-        tree: Arc::new(Unimock::new(
-            SourceTreeMock::project
-                .each_call(matching!(_))
-                .answers(&|_, path| {
-                    let identity = match path.to_str() {
-                        Some("/repo/link") => "/repo/real".into(),
-                        Some("/repo/alias") => "/repo/other".into(),
-                        _ => path.into(),
-                    };
-                    Ok(Some(Node {
-                        identity,
-                        kind: FileKind::Directory,
-                        lexical_kind: FileKind::Directory,
-                    }))
-                }),
-        )),
+        attached: BTreeSet::new(),
+        trees: BTreeSet::new(),
+        join_trees: true,
+        tree: Arc::new(Unimock::new(())),
     };
-    let remove = paths(&["/repo/alias", "/repo/link", "/repo/lost"]);
-    let partial = watcher.update(&BTreeSet::new(), &remove).unwrap_err();
-    assert_eq!(partial.attached, paths(&["/repo/link"]));
-    watcher.update(&BTreeSet::new(), &partial.attached).unwrap();
-    assert_eq!(watcher.attached, paths(&["/outside", "/repo/real"]));
+    let mut expected = Vec::new();
+    for (add, remove, operations) in [
+        (
+            &["/deps", "/repo", "/repo/a"][..],
+            &[][..],
+            vec![
+                ("/deps", Some(true)),
+                ("/repo", Some(true)),
+                ("/repo/a", Some(false)),
+            ],
+        ),
+        (&["/repo/a/b"], &[], vec![("/repo/a/b", Some(false))]),
+        (
+            &[],
+            &["/repo"],
+            vec![("/repo/a", Some(true)), ("/repo", None)],
+        ),
+        (&["/repo"], &[], vec![("/repo", Some(true))]),
+    ] {
+        assert_eq!(
+            watcher.update(&paths(add), &paths(remove)).unwrap(),
+            paths(add)
+        );
+        expected.push(
+            operations
+                .into_iter()
+                .map(|(path, mode)| (PathBuf::from(path), mode))
+                .collect::<Vec<_>>(),
+        );
+    }
+    assert_eq!(*calls.lock().unwrap(), expected);
 }

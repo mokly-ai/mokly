@@ -124,7 +124,7 @@ async fn a_directory_that_returns_in_place_of_a_late_link_is_observed() {
     let plan = plan(&repository, &[]);
     let returned = directory.clone();
     let factory = paused([
-        replace_with_link(directory.clone(), outside),
+        replace_with_link(directory.clone(), outside.clone()),
         Box::new(move || {
             fs::remove_file(&returned).unwrap();
             fs::create_dir(returned).unwrap();
@@ -132,8 +132,8 @@ async fn a_directory_that_returns_in_place_of_a_late_link_is_observed() {
     ]);
     let observer = NativeObserver::with_factory(Arc::new(WorkingTree), &plan, factory).unwrap();
     assert!(observer.observes(&directory));
-    fs::write(directory.join("late.txt"), "late").unwrap();
-    wait(&observer, "specs/cards/late.txt").await;
+    fs::write(outside.join("outside.txt"), "late").unwrap();
+    assert_no_event_before(&observer, &directory.join("late.txt"), "outside.txt").await;
     observer.close();
 }
 

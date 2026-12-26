@@ -148,7 +148,6 @@ fn unspecified_directory_modifications_are_dropped_before_replacement() {
     observer.rescan(&plan).unwrap();
 }
 #[test]
-#[cfg(any(target_os = "linux", target_os = "android", target_os = "windows"))]
 fn directory_replacement_removes_and_adds_the_same_path_in_one_batch() {
     let plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
     let watch = Unimock::new((
