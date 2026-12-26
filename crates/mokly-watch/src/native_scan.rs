@@ -48,15 +48,63 @@ impl Request {
         }
         result
     }
+
+    /// Whether a directory of the request can have appeared before the registration of its
+    /// parent. `registered` holds the directories that existed, and `added` the ones that the
+    /// last batch registered.
+    pub(crate) fn unsettled(
+        &self,
+        registered: &BTreeSet<PathBuf>,
+        added: &BTreeSet<PathBuf>,
+    ) -> bool {
+        let deepest = registered.last();
+        deepest.is_some_and(|path| *path != self.directory && added.contains(path))
+    }
 }
 
 pub(crate) fn directories(tree: &dyn SourceTree, plan: &Plan) -> Result<BTreeSet<PathBuf>> {
     let mut result = BTreeSet::new();
-    let mut visited = BTreeSet::new();
-    let mut pending: Vec<_> = plan.roots.iter().cloned().collect();
     for path in &plan.roots {
         result.extend(parents(tree, path, &plan.repository));
     }
+    let pending = plan.roots.iter().cloned().collect();
+    walk(tree, plan, pending, BTreeSet::new(), &mut result)?;
+    Ok(result)
+}
+
+/// Add the directories that appeared below the `added` ones of an inventory, and each root that
+/// appeared. The result says whether one did. The inventory also holds the ancestors of the
+/// roots, and the walk does not enter their other children.
+pub(crate) fn extend(
+    tree: &dyn SourceTree,
+    plan: &Plan,
+    added: &BTreeSet<PathBuf>,
+    inventory: &mut BTreeSet<PathBuf>,
+) -> Result<bool> {
+    let within = |path: &&PathBuf| plan.roots.iter().any(|root| path.starts_with(root));
+    let mut pending: Vec<_> = added
+        .intersection(inventory)
+        .filter(within)
+        .cloned()
+        .collect();
+    let mut visited = inventory.clone();
+    for path in &pending {
+        visited.remove(path);
+    }
+    pending.extend(plan.roots.difference(inventory).cloned());
+    let known = inventory.clone();
+    walk(tree, plan, pending, visited, inventory)?;
+    Ok(!inventory.is_subset(&known))
+}
+
+/// Add the `pending` directories and the ones below them, without the `visited` ones.
+fn walk(
+    tree: &dyn SourceTree,
+    plan: &Plan,
+    mut pending: Vec<PathBuf>,
+    mut visited: BTreeSet<PathBuf>,
+    result: &mut BTreeSet<PathBuf>,
+) -> Result<()> {
     while let Some(directory) = pending.pop() {
         if plan.pruned(&directory, true) || !visited.insert(directory.clone()) {
             continue;
@@ -76,5 +124,5 @@ pub(crate) fn directories(tree: &dyn SourceTree, plan: &Plan) -> Result<BTreeSet
             }
         }
     }
-    Ok(result)
+    Ok(())
 }
