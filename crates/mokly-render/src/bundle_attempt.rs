@@ -30,7 +30,7 @@ pub(crate) fn request(
         cache = tracing::field::Empty
     );
     let _scope = span.enter();
-    let result = match runtime.pool.request(Call::Bundle(BundleRequest {
+    let mut result = match runtime.pool.request(Call::Bundle(BundleRequest {
         preparation,
         plan: edit_plan(runtime, params),
         params: params.clone(),
@@ -45,6 +45,9 @@ pub(crate) fn request(
         result.cache.unwrap_or(CacheOutcome::Unavailable).as_str(),
     );
     span.record("status", "ok");
+    runtime
+        .changed_layouts
+        .settle_bundle(&mut result, runtime.watch_stylesheets);
     if runtime.bundle_capture == BundleCapture::Full
         && let Some(records) = &runtime.edit_plans
         && let Some(plan) = &result.plan

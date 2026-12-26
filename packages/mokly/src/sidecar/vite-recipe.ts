@@ -10,11 +10,10 @@ import type { ViteFolderGraph } from "../generated/sidecar/ViteFolderGraph.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import type { ConsumerRequire } from "./paths.js";
-import type { DirectoryEntries } from "./resolution-lookups.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookCandidates } from "./storybook-folders.js";
 import { storybookInputsAgree } from "./storybook-inputs.js";
-import type { OpenViteGraph } from "./vite-contexts.js";
+import type { OpenViteGraph, SettledLookups } from "./vite-contexts.js";
 import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
 
@@ -28,7 +27,7 @@ export interface CompiledViteGraph {
 export function viteRecipe(
   params: BundleParams,
   graphs: CompiledViteGraph[],
-  directories: ReadonlyMap<string, DirectoryEntries>,
+  { directories, changedLayouts }: SettledLookups,
   probe: PreviewProbe,
   require: ConsumerRequire,
   capture: BundleCapture,
@@ -93,6 +92,7 @@ export function viteRecipe(
           }),
       envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
       storybookSetups,
+      ...(Object.keys(changedLayouts).length && { changedLayouts }),
       ...(pluginSources.length && { pluginSources }),
       builtins: [
         ...new Set(

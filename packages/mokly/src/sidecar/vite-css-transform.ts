@@ -232,7 +232,7 @@ export class ViteCssTransform {
         this.changedDirectories.get(stylesheet),
       );
       this.changedDirectories.set(stylesheet, changed);
-      settleLayouts(metadata);
+      const changedLayouts = settleLayouts([metadata]);
       return {
         snapshot: {
           file,
@@ -248,6 +248,7 @@ export class ViteCssTransform {
           dependencies,
           importedBy,
           metadataInputs: metadata.metadataInputs,
+          ...(Object.keys(changedLayouts).length && { changedLayouts }),
           metadataDirectories: Object.fromEntries(
             [...metadata.lookups].map((directory) => [
               input.paths.metadataName(directory),

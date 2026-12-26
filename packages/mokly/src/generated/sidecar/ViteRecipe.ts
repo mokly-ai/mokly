@@ -23,6 +23,11 @@ envInputs?: Array<ViteEnvInput>,
  */
 storybookSetups?: { [key in string]: string | null },
 /**
+ * The state at the end of the request of each workspace layout file that changed after a
+ * lookup read it. The metadata inputs hold the state that the lookup read.
+ */
+changedLayouts?: { [key in string]: string | null },
+/**
  * Virtual entry URL used by the module runner.
  */
 entry: string,

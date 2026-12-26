@@ -24,6 +24,7 @@ use mokly_source_interface::read_states::ReadStates;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle::BundleState;
+use crate::changed_layouts::ChangedLayouts;
 use crate::dependency_usage::{DependencyUsage, UsedDependencies};
 use crate::edit_plans::Records;
 use crate::leases::{BundleLeases, ContextLease, PreparedLease};
@@ -90,6 +91,8 @@ pub struct Runtime {
     pub(crate) bundles: Arc<Mutex<BTreeMap<String, Weak<BundleState>>>>,
     /// Installed class maps of live generations, shared by runtime clones.
     pub(crate) bundle_leases: Arc<BundleLeases>,
+    /// The layout files that the last Vite requests of this side changed.
+    pub(crate) changed_layouts: Arc<ChangedLayouts>,
     pub(crate) edit_plans: Option<Arc<Mutex<Records>>>,
     pub(crate) render_keys: Option<Arc<Mutex<Weak<RenderKeys>>>>,
     pub(crate) vite_base_env: Option<Arc<WorkingEnvInputs>>,
@@ -219,6 +222,7 @@ impl Runtime {
             css: Arc::new(Mutex::new(CssCache::default())),
             bundles: Arc::new(Mutex::new(BTreeMap::new())),
             bundle_leases: Arc::default(),
+            changed_layouts: Arc::default(),
             edit_plans: None,
             render_keys: None,
             vite_base_env: None,

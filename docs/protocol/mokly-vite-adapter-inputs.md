@@ -144,17 +144,17 @@ next lookup. A file that appears later counts as absent until the next check:
 
 A place that a link puts outside the allowed roots, or that cannot be read, is
 not a lookup input and fails no request. A package that a plugin loads during a
-request counts as a lookup of the setup, because the plugin can keep the package
-for later requests. Each file that decides the [source
+request is a lookup of the setup, because the plugin can keep it for later
+requests. Each file that decides the [source
 layout](./mokly-comparison-packages.md#workspace-package-sources) of an imported
-workspace package is a lookup input too, also when no layout matches, with its
-state at the end of the request. A plugin can write it in each compile.
+workspace package is a lookup input too, also when no layout matches. Its state
+is from the lookup, or from the end when it also changed during the last bundle,
+or the last request for the same stylesheet. A plugin can write it each time.
 
-Decision: each request keeps its own lookup inputs. Rejected: one list for all
-requests of a setup, because an input of one request then renders the results
-of the others again, and the inputs depend on the request order. Rejected: no
-directories for a stylesheet, because Serve then keeps the old CSS after a new
-local file takes over a package import.
+Decision: each request keeps its own lookup inputs. Rejected: one list for each
+setup, because an input of one request then renders the others again, and the
+inputs depend on the request order. Rejected: no directories for a stylesheet,
+because Serve then keeps old CSS after a local file takes over a package import.
 
 Equal setup inputs use equal render identities on both sides. Their logical
 names and digests determine identity independently of the physical read paths.

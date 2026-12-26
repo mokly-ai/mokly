@@ -33,6 +33,15 @@ pub struct ViteRecipe {
     )]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub storybook_setups: BTreeMap<String, Option<String>>,
+    /// The state at the end of the request of each workspace layout file that changed after a
+    /// lookup read it. The metadata inputs hold the state that the lookup read.
+    #[serde(
+        rename = "changedLayouts",
+        default,
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
+    pub changed_layouts: BTreeMap<String, Option<String>>,
     /// Virtual entry URL used by the module runner.
     pub entry: String,
     /// Each fetch indexed by the requested URL and importer.

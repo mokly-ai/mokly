@@ -20,6 +20,13 @@ interface GraphRequest {
   entry?: string;
 }
 
+/** The inputs of a bundle that are known after its last graph compiled. */
+export interface SettledLookups {
+  directories: ReadonlyMap<string, DirectoryEntries>;
+  /** The state at the end of each layout file that changed after its lookup. */
+  changedLayouts: Record<string, string | null>;
+}
+
 export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;
 
 /** Keep server lifetimes and watched events together for one side. */
@@ -104,20 +111,27 @@ export class ViteContexts {
   /** Settle the directories and layout files of a bundle after its last graph compiled. */
   async settle(
     graphs: readonly { open: OpenViteGraph; compile: GraphCompile }[],
-  ): Promise<ReadonlyMap<string, DirectoryEntries>> {
+  ): Promise<SettledLookups> {
     const { entries, changed } = await settleDirectories(
       graphs.map(({ compile }) => compile.metadata),
       this.changedDirectories,
     );
     this.changedDirectories = changed;
-    for (const { compile } of graphs) settleLayouts(compile.metadata);
-    for (const { open, compile } of graphs)
-      for (const directory of compile.metadata.directories)
-        open.setup.snapshot?.directories.set(
-          directory,
-          entries.get(directory)!,
-        );
-    return entries;
+    const changedLayouts = settleLayouts(
+      graphs.map(({ compile }) => compile.metadata),
+    );
+    for (const { open, compile } of graphs) {
+      const { snapshot } = open.setup;
+      if (!snapshot) continue;
+      const { directories, layouts, inputs } = compile.metadata;
+      for (const directory of directories)
+        snapshot.directories.set(directory, entries.get(directory)!);
+      // Vite keeps the compiler options of a configuration that it read.
+      for (const file of layouts.keys())
+        if (Object.hasOwn(snapshot.metadata, file))
+          snapshot.metadata[file] = inputs[file]!;
+    }
+    return { directories: entries, changedLayouts };
   }
 
   /** Whether a lookup found a public file that a kept setup does not list. */
