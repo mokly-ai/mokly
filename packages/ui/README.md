@@ -1,7 +1,5 @@
 # @mokly/ui
 
-Status: The panel's tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which the follow-up item for the strip's reveal (`plans/follow-ups/panel-strip-reveal-misses-cases.md`) fixes. While the host keeps `selected` on one tab, a second arrow key does not move past the next tab, which the follow-up item for the strip's arrow keys (`plans/follow-ups/panel-strip-arrow-keys.md`) fixes.
-
 `@mokly/ui` holds every element and every stylesheet of the Mokly Browse
 shell: its components, its theme, and its layout. It also holds the named
 palettes of the Mokly design language as typed data. `@mokly/viewer` composes
@@ -246,8 +244,10 @@ host that adds tabs passes its own union, such as `PanelTab | "notes"`, to
 `PanelTabItem`, and `selected` and `tabs` give the strip that union, which
 `onSelect`, `tabId`, and `panelId` then receive. The host holds the selected
 tab and receives each choice through `onSelect`. The arrow keys, Home, and End move
-between the tabs and select them, and `tabId` and `panelId` give the ids that
-join each tab to its body. `selectedRef` receives the selected tab's button,
+between the tabs and select them. Each key starts from the focused tab, also while
+the host keeps another one selected, an arrow moves to the tab on its side in
+either text direction, and the strip scrolls to the tab that the key focuses.
+`tabId` and `panelId` give the ids that join each tab to its body. `selectedRef` receives the selected tab's button,
 so the host can move focus there. A strip of five tabs or more takes less
 space round each label, and a smaller label in a narrowed panel and in a
 sheet on a screen narrower than 390px, so that five tabs fit. Tabs that pass the strip's
@@ -599,7 +599,11 @@ made. A click with no press, such as one that a script sends, also counts. While
 such as a highlight's labels and the selection's tags, and the marks that they
 name stay. `canvasTagsShown` gives the same rule for a frame's scale. A host's
 `overlay` draws over the section in the stage's box, under the zoom pill, and
-takes no press, such as the pointers of other readers.
+takes no press, such as the pointers of other readers. While the host's
+`loading` is true, because a shown frame of the section is late, the canvas
+holds one status for assistive technology, `Loading preview…`, out of sight.
+The status stays in the page with no text while nothing is late, so that each
+change of its text is announced.
 
 The parts of presence draw the other readers that a host passes, each with a
 name, a kind, `person` or `agent`, and the index of one of the eight people
@@ -661,7 +665,8 @@ container of `HostSlot`, which it gives to `slotRef` and draws only for
 content, an optional `quietLabel`, such as
 "Showing previous version", and the frame picker, a native select named
 `Frame` of the `picker`'s frames. The dock and the entry bar show below the
-layout breakpoint only.
+layout breakpoint only. A host tab's label that is too long for the dock ends
+in an ellipsis there.
 
 `CanvasSection` draws the section: the box of a screen, a document or a use
 case, or the dashed outline of a component's variant set, its head with the
@@ -741,10 +746,16 @@ its `src` or `srcDoc`, its `key`, and its data attributes in their order, and
 it loads and reads the frame's document; no component reads it. With
 `inert`, no press, click, hover, key, wheel, swipe, or move of focus by the
 reader reaches the document, and the pointer's input over the frame reaches
-what lies under it.
+what lies under it. With `picture`, the element only shows the page that it
+already holds, as the picture of an earlier page over the element that loads
+the new one: the `.mbk-frag-picture` layer lies over its sibling at the same
+place, and the element is inert, hidden from assistive technology, out of the
+tab order, and has no `title`, `ref` or data attributes. The host keeps the
+element's `key`, `src` and `sandbox`, so the element neither moves nor loads
+again.
 
-`StageLoading`, `StageFailure`, and `PreviewNotCaptured` draw the states of a
-preview that has not arrived. `EmptyState` draws the quiet state of a
+`StageFailure` and `PreviewNotCaptured` draw the states of a preview that has
+not arrived. `EmptyState` draws the quiet state of a
 stage, and `HomeState`, `MissingRouteState`, `RemovedState`, and
 `RemovedVariantState` the shell's own. `ComparisonPanes` draws the grid of a
 comparison's panes, and `ComparisonFailure` the failure of a comparison that
@@ -755,7 +766,7 @@ through refs. The host supplies the wording of its copy modules, such as the
 unavailable previous version and the comparison's state labels.
 
 A state that a host focuses after Try again takes a ref: `focusRef` on
-`StageLoading`, `EmptyState`, `PropsStatus`, `UsageStatus`, `UsageList`,
+`EmptyState`, `PropsStatus`, `UsageStatus`, `UsageList`,
 `InspectHead`, and the loading `RootState`, and `contentRef` on `InspectHead`.
 Each element then takes `tabindex="-1"`, so that a script can focus it and Tab
 skips it.
@@ -959,8 +970,10 @@ under a transparent native control, which shows the glow with `:has()` and
 adds its own forced-colours outline. The baseline rule leaves a search input
 to its field, so the catalogue's search field draws its input's glow the same
 way. A focus rule sets only the shadow, so the baseline keeps the
-forced-colours outline. `palette.test.ts` holds the glow at 3:1 on each
-surface in both appearances.
+forced-colours outline. That outline stands outside the control, so a control
+in a container that clips also sets `outline-offset: -2px` in forced colours,
+as a tab of the right panel's strip does. `palette.test.ts` holds the glow at
+3:1 on each surface in both appearances.
 
 Shell widths use `px` or `em`, not `rem`, unless a protocol contract requires
 `rem`. A `rem` length follows the root font size of the page. A host page that
@@ -1277,13 +1290,19 @@ override the desktop layout rules.
   the host can measure it. `dimmed` lays a veil of
   the canvas colour over the document, under the overlay and the marks, and
   keeps the label and the description clear; the veil takes no input.
-  `wheelPans` marks a frame whose wheel pans the canvas, which the canvas's
+  `late` draws a late frame: `kept` dims the earlier page that the frame
+  still shows under the same veil, also while the frame is active, and
+  `empty` draws no veil, also while another frame is active; both show a
+  small `Loading…` note in the style of the error note, which assistive
+  technology does not read. The host decides when a frame is late.
+  `loading` marks a frame whose document is on its way, which then shows no
+  unavailable note without a document. `wheelPans` marks a frame whose wheel pans the canvas, which the canvas's
   wheel shield reads. Its rules
   are in
   [`src/canvas-frame-dimmed/canvas-frame-dimmed.css`](./src/canvas-frame-dimmed/canvas-frame-dimmed.css)
 - [`src/canvas-frame/frame-box.tsx`](./src/canvas-frame/frame-box.tsx) — the
-  frame's box: its document, the veil, the overlay, and the line of a missing
-  or failed document
+  frame's box: its document, the veil, the overlay, and the line of a missing,
+  failed, or late document
 - [`src/canvas-frame/frame-label.tsx`](./src/canvas-frame/frame-label.tsx) —
   the frame's label: its glyph, the Before or Current tag of a frame of Side
   by side, a step's number, its name or the link that it is, `Light only`,
@@ -1335,7 +1354,8 @@ override the desktop layout rules.
   that a selection names, and the slot of a Layers row
 - [`src/preview-frame/preview-frame.tsx`](./src/preview-frame/preview-frame.tsx)
   — `FrameUnavailable`, `FrameFailure`, and `PreviewIframe`: the lines of an
-  unavailable or a failed preview, and the `<iframe>` element
+  unavailable or a failed preview, and the `<iframe>` element, also as the
+  picture of an earlier page
 - [`src/preview-state/preview-state.tsx`](./src/preview-state/preview-state.tsx)
   — the loading, failed, and missing states of a preview
 - [`src/empty-state/empty-state.tsx`](./src/empty-state/empty-state.tsx) —
@@ -1351,7 +1371,9 @@ override the desktop layout rules.
   — `CanvasComparisonStage` and `FrameComparison`: the canvas of a compare,
   with the comparison's state on a canvas in place of the section while the
   section stays mounted, and a canvas frame's document in a compare mode,
-  whose page viewport draws no scrollbar
+  whose page viewport draws no scrollbar. The viewer puts every live stage in
+  the stage, also without comparisons: with `active` false and no `state`, it
+  takes no focus and draws nothing of its own
 - [`src/swipe-divider/swipe-divider.tsx`](./src/swipe-divider/swipe-divider.tsx)
   — `SwipeDivider`: Swipe's line, grip and Before and Current tags over a
   frame, which a drag, the arrow keys, Home and End move

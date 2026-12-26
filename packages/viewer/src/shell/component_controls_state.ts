@@ -18,6 +18,7 @@ import type { EditedLayers } from "./layers_edited.js";
 export interface ComponentControlsResult {
   /** The targets that hold an edit, which their Layers rows mark. */
   edited: EditedLayers;
+  /** The selected component's form: none outside Serve or without controls. */
   instancePanel: ReactNode;
   panel: ReactNode;
   /** A render of the edits is in flight; the preview says so. */

@@ -1,3 +1,4 @@
+import { elementMethods, propertyOf } from "../dom_methods.js";
 import type { InstanceBoundary, InstanceBoxModel } from "../frame_adapter.js";
 
 import { boxListBudget, checkBoxEntry } from "./box_budget.js";
@@ -116,7 +117,7 @@ export const inspection = (
       const range = ranges[0];
       if (ranges.length !== 1 || range!.startContainer !== range!.endContainer)
         return null;
-      const nodes = [...range!.startContainer.childNodes]
+      const nodes = [...propertyOf(range!.startContainer, "childNodes")]
         .slice(range!.startOffset, range!.endOffset)
         .filter(
           (node) =>
@@ -124,7 +125,9 @@ export const inspection = (
             (node.nodeType !== 3 || hasText(node as Text)),
         );
       const element = nodes[0] as Element | undefined;
-      return nodes.length === 1 && element?.nodeType === 1
+      return nodes.length === 1 &&
+        element &&
+        propertyOf(element, "nodeType") === 1
         ? measureBoxModel(element)
         : null;
     },
@@ -137,7 +140,8 @@ export const inspection = (
       if (!range) return;
       for (const node of rangeNodes(doc, range)) {
         // A range lists no box of an element in which it ends.
-        if (node.contains(range.endContainer)) continue;
+        if (elementMethods(doc).contains.call(node, range.endContainer))
+          continue;
         if (!nodeRects(doc, node).length) continue;
         scrollFirstBox(doc, () => range.getClientRects()[0], node);
         return;

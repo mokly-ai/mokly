@@ -20,15 +20,22 @@ export function inside(root: string, file: string): boolean {
   );
 }
 
+/** Whether a path lies in the repository, outside every `node_modules` folder. */
+export function sourceFile(root: string, file: string): boolean {
+  return (
+    inside(root, file) &&
+    !logical(root, file).split("/").includes("node_modules")
+  );
+}
+
 export function repositoryOwned(
   sourceRoot: string,
   dependencyRoots: readonly string[],
   file: string,
 ): boolean {
   return (
-    inside(sourceRoot, file) &&
-    !dependencyRoots.some((root) => inside(root, file)) &&
-    !logical(sourceRoot, file).split("/").includes("node_modules")
+    sourceFile(sourceRoot, file) &&
+    !dependencyRoots.some((root) => inside(root, file))
   );
 }
 

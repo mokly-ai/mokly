@@ -1,5 +1,7 @@
 /** The CSS containing-block chain that clipping and scrolling follow. */
 
+import { elementMethods, propertyOf } from "../dom_methods.js";
+
 /** The position of a box decides which ancestors hold it: 0 in flow, 1 absolute, 2 fixed. */
 export type Escape = 0 | 1 | 2;
 
@@ -44,11 +46,7 @@ export const inTopLayer = (
   if (!escapeOf(style)) return false;
   const overlay = style.getPropertyValue("overlay");
   if (overlay) return overlay === "auto";
-  // The control of a form can hide a method of the form behind its name.
-  const { prototype } = (
-    element.ownerDocument.defaultView as Window & typeof globalThis
-  ).Element;
-  return prototype.matches.call(
+  return elementMethods(propertyOf(element, "ownerDocument")).matches.call(
     element,
     ":is(:modal,:popover-open,:fullscreen)",
   );
@@ -72,6 +70,7 @@ const transforms = [
 
 /** Whether an ancestor holds a box with this escape, so that its overflow applies. */
 export function holds(
+  doc: Document,
   element: Element,
   style: CSSStyleDeclaration,
   escape: Escape,
@@ -81,8 +80,7 @@ export function holds(
     !escape ||
     element.localName === "foreignObject" ||
     (escape === 1 &&
-      (style.position !== "static" ||
-        element === element.ownerDocument.scrollingElement))
+      (style.position !== "static" || element === doc.scrollingElement))
   )
     return true;
   const hinted = (pattern: string) =>

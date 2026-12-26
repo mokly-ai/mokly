@@ -3,8 +3,12 @@ import path from "node:path";
 import type { PhysicalInput } from "../generated/sidecar/PhysicalInput.js";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
+import type { CaptureDurability } from "./capture-durability.js";
+import type { CaptureKind } from "./capture-kind.js";
 import { MetadataInputs } from "./metadata-inputs.js";
 import type { PackageJson } from "./package-json.js";
+import type { PathSpellings, UsedEntries } from "./path-spellings.js";
+import type { PhysicalInputObserver } from "./physical-input-observer.js";
 import { EVIDENCE_LIMIT, currentEvidence } from "./physical-input-reader.js";
 import type { CapturedMetadata } from "./physical-input-reader.js";
 import { PhysicalPathInputs } from "./physical-path-inputs.js";
@@ -19,10 +23,20 @@ export class PhysicalInputs extends PhysicalPathInputs {
   private requestBytes = 0;
   private pending = Promise.resolve();
   private readonly requests = new Map<string, Promise<void>>();
-  private readonly directories = new Set<string>();
+  /** The real path of each listed directory, or nothing when the path is no directory. */
+  readonly directories = new Map<string, string | undefined>();
   private readonly files = new Map<string, CapturedMetadata>();
   private readonly observedFiles = new Set<string>();
   private readonly metadata = new MetadataInputs(this);
+
+  /** Only the evidence of a captured compilation records `spellings`. */
+  constructor(
+    durability?: CaptureDurability,
+    observer?: PhysicalInputObserver,
+    private readonly spellings?: PathSpellings,
+  ) {
+    super(durability, observer);
+  }
 
   get usage() {
     return {
@@ -63,6 +77,14 @@ export class PhysicalInputs extends PhysicalPathInputs {
     this.requests.set(key, result);
     this.pending = result;
     return result;
+  }
+
+  /** A whole listing of the parent already holds each spelling of a path. */
+  protected override pathLinks(file: string): void {
+    const known = this.pathKinds.has(file);
+    super.pathLinks(file);
+    if (!known && !this.directories.has(path.dirname(file)))
+      this.spellings?.use(file);
   }
 
   protected override save(file: string, value: PhysicalInput): void {
@@ -156,7 +178,7 @@ export class PhysicalInputs extends PhysicalPathInputs {
 
   directory(directory: string): void {
     if (!this.complete || this.directories.has(directory)) return;
-    this.directories.add(directory);
+    this.directories.set(directory, undefined);
     try {
       this.pathLinks(directory);
       if (!this.complete) return;
@@ -170,6 +192,7 @@ export class PhysicalInputs extends PhysicalPathInputs {
         const canonical =
           value.kind === "absent" ? directory : this.realPath(directory);
         this.save(canonical, value);
+        this.directories.set(directory, canonical);
         if (value.kind === "directory")
           this.observer?.directory(directory, canonical);
       }
@@ -183,8 +206,26 @@ export class PhysicalInputs extends PhysicalPathInputs {
     this.directory(base);
   }
 
+  /** What the walk of the lookups found at a path, without a new read. */
+  walkedKind(file: string): CaptureKind | undefined {
+    return this.pathKinds.get(file);
+  }
+
+  /** The entries that share the name of a walked path, without a new read. */
+  walkedEntries(file: string): UsedEntries | undefined {
+    return this.spellings?.used(file);
+  }
+
+  /** The manifest in the evidence, `null` for none, or `undefined` for a path that the capture did not read. */
+  capturedPackage(file: string): PackageJson | null | undefined {
+    if (!this.files.has(file)) return undefined;
+    return this.packageJson(file, false, false, true) ?? null;
+  }
+
   async finish(): Promise<ReuseEvidence> {
     await this.pending;
+    for (const [directory, entries] of this.spellings?.entries() ?? [])
+      this.save(directory, { kind: "spellings", entries });
     const value = {
       complete: this.complete,
       durable: false,

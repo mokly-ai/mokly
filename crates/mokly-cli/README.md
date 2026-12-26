@@ -716,6 +716,10 @@ changed.
   also words a failed rebuild for the record.
   [`src/serve_rebuild_action.rs`](./src/serve_rebuild_action.rs) runs one
   rebuild and returns its `Outcome`.
+- [`src/serve_watch_state.rs`](./src/serve_watch_state.rs) holds the `State` of
+  the active watch. After a failed stylesheet import, `Repairs` adds the paths
+  that [`src/import_lookups.rs`](./src/import_lookups.rs) finds in the
+  `BuildError`, until the next adopted candidate.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the
@@ -865,6 +869,13 @@ changed.
   print, which [`src/unprinted.rs`](./src/unprinted.rs) adds. A `Recovery path:`
   line holds the text of the failure around each place that names its path in
   the same way.
+  `Message::printed_key` in
+  [`src/redaction/printed_key.rs`](./src/redaction/printed_key.rs) gives an
+  opaque key of the text that a message prints when no secret is hidden.
+  [`src/render_errors.rs`](./src/render_errors.rs) reports the failures of one
+  entry with the same category and the same key once. For a policy failure, the
+  key leaves out the route. A repeated failure stays as text that does not
+  print.
   `Redactor::redact` hides each secret occurrence that reads input in one of
   two texts of the message, which
   [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the text

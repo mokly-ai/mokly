@@ -1,6 +1,6 @@
 # Shell Canvas Frames And Compact Layout
 
-Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them. With a long host tab label, the dock's controls spill past its end, so Fit can leave a narrow phone's screen, until the long dock label item (`plans/follow-ups/canvas-dock-long-host-label-overflows.md`) lets the label shrink.
+Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them.
 
 ## Canvas Frames
 
@@ -15,8 +15,7 @@ side by side, at one zoom.
   desktop frame is 1280 × 800 CSS pixels and a mobile frame 390 × 844. The
   frame holds its document at its nominal size and scales it with the zoom.
   The document scrolls inside the frame. A component's frame holds the
-  document of its own example or of a saved variant at the document's own
-  size.
+  document of its own example or of a saved variant at its own size.
 - **Label** — above the frame's left edge, in the mono face: the glyph of the
   frame's kind and the frame's name. A screen's frame is named by its viewport
   and its scheme, such as `Desktop · Light`. A component's frame is named by
@@ -65,6 +64,34 @@ side by side, at one zoom.
   component a wide frame, and not each version at its own size, which makes
   Swipe's divider cross a size edge, because one frame then fits both
   versions with one measurement.
+- **Loading** — at a switch between two screens or two variants, a frame keeps
+  its old page in view until the new page is ready and has painted. The new page
+  loads in a second iframe behind the old one, which is then only a picture,
+  with no input or focus, hidden from assistive technology. Frames match by
+  viewport and scheme. Every other frame starts empty, as at a first load or a
+  switch to or from a component, a use case, a page or a document. A second
+  switch before the new page paints drops that page. A failed page shows only
+  its error. The old page's highlights, markers and selection clear at once.
+- **Late frame** — a canvas frame is late when its page is not ready one second
+  after the switch, or after a later load of it starts. A wait before the load,
+  such as a deployment check, counts. In every layout and while active, a late
+  frame dims the page that it shows, if any, under the veil of a
+  [dimmed frame](./mokly-shell-canvas-active-frame.md#dimmed-frames), with a
+  small `Loading…` note in its middle in the style of its error note. While a
+  shown frame is late, the stage has one status, `Loading preview…`, and the
+  notes are hidden from assistive technology. A late frame takes no input, as
+  [Page Without Input](./mokly-shell-canvas-active-frame.md#page-without-input) says.
+
+Decision by Cal on 2026-12-25: the new page loads in a second iframe behind the
+old one, because one iframe is blank until the new page's stylesheets arrive.
+Rejected: one reused iframe, stylesheets inside each page, and a browser
+snapshot, which stayed blank in Firefox. Decision by Cal on 2026-12-24: a late
+frame dims under a note, so the reader does not take the old page for the new
+one. Rejected: `Loading…` in the label, which leaves the old page clear and has
+no room on mobile; a moving placeholder, which changes the frame twice;
+`Loading…` in the section head, which does not name the late frame; and the note
+over a clear old page, which looks new. One second, because a shorter limit
+flashes on a normal connection. One status, so four frames do not repeat it.
 
 ## Responsive Behavior
 
@@ -94,8 +121,8 @@ frame at a time:
   named `Frame`, stands at the bar's end and lists the entry's shown frames:
   for a screen, the frames of both viewports in the schemes that the Frames
   filter shows. A use case's picker lists its steps by number and title, such
-  as `1 · Welcome`. The bar and its picker stay while the selected entry's
-  preview loads or failed.
+  as `1 · Welcome`. The bar and its picker show at once from the catalogue
+  index, and they stay after the entry's detail failed.
 - The canvas shows the picked frame alone, large enough to read. The
   selection's viewport and scheme name a screen's picked frame, and a pick
   sets them. A screen opens on its frame of the selection's viewport, Mobile
@@ -124,11 +151,13 @@ frame at a time:
   pointer, the
   [Keyboard shortcuts](./mokly-shell-key-sheet.md#keyboard-shortcuts-button) button. The dock's Browse control
   draws an open eye. Fit shows only while the canvas holds a section, as the
-  [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So while the
-  selected entry's preview loads or failed, the dock holds Catalogue and the
-  selected tab. With nothing selected, the dock holds Catalogue alone. The
+  [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So after the
+  selected entry's detail failed, and while a removed entry's previous version
+  loads or failed, the dock holds Catalogue and the selected tab. With nothing selected, the dock holds Catalogue alone. The
   dock hides while a sheet is open. Decision: the dock names the selected tab
   alone, not each host tab, so it fits a narrow phone; the sheet lists all.
+  A host tab's label that is longer than the dock's room ends in an ellipsis,
+  so Fit stays on the screen.
 - A tap in the Browse tab acts on the page, and a tap in Inspect selects, under
   the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
   A phone draws no hover in any tab.

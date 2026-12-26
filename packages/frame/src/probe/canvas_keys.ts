@@ -1,21 +1,19 @@
+import { propertyOf } from "../dom_methods.js";
 import type {
   CanvasKeyEvent,
   EarlierCanvasKeyEvent,
 } from "../frame_adapter.js";
 import {
+  canonicalKeyNames,
   DEFAULT_CANVAS_KEYS,
   inTextField,
   matchesFrameKey,
   ownsActivationKey,
 } from "../keyboard.js";
 
-const ZOOM_KEYS: ReadonlySet<string> = new Set([
-  "+",
-  "=",
-  "-",
-  "Shift+0",
-  "Shift+1",
-]);
+const ZOOM_KEYS = new Set(
+  canonicalKeyNames(["+", "=", "-", "Shift+0", "Shift+1"]),
+);
 
 /** The fixed commands that versions 9 and 8 report on capture or after bubbling. */
 function earlierKey(
@@ -26,7 +24,7 @@ function earlierKey(
   const name = target?.localName;
   if (
     event.altKey ||
-    target?.isContentEditable ||
+    (target && propertyOf(target, "isContentEditable")) ||
     name === "input" ||
     name === "select" ||
     name === "textarea"
@@ -54,16 +52,19 @@ function earlierKey(
   if (key === "-") return "zoom-out";
 }
 
-/** Send zoom keys on capture and give the document first use of other keys. */
+/**
+ * Send zoom keys on capture and give the document first use of other keys. A
+ * repeat keeps its default action, because the host can ignore it.
+ */
 export function canvasKeyInput(
   send: (event: CanvasKeyEvent | EarlierCanvasKeyEvent) => void,
   earlier = false,
 ) {
-  let keys: readonly string[] = DEFAULT_CANVAS_KEYS;
+  let keys = canonicalKeyNames(DEFAULT_CANVAS_KEYS);
   const captured = new WeakSet<KeyboardEvent>();
   return {
     __setKeys(names: readonly string[]) {
-      keys = names;
+      keys = canonicalKeyNames(names);
     },
     __forward(event: KeyboardEvent, capture: boolean) {
       if (earlier) {
@@ -91,7 +92,7 @@ export function canvasKeyInput(
       )
         return;
       if (capture) captured.add(event);
-      else if (key !== "Escape") event.preventDefault();
+      else if (key !== "Escape" && !repeat) event.preventDefault();
       send({
         type: "canvas-key",
         key,

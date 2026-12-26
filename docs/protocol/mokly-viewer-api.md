@@ -1,6 +1,6 @@
 # Embeddable Viewer API
 
-Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which the follow-up item for the Changes request (`plans/follow-ups/panel-tab-changes-request-shows-browse.md`) fixes. A press on a catalogue link that a host tab's content draws through a portal still opens the entry in the viewer, which the follow-up item for portal links (`plans/follow-ups/host-portal-links-open-entries.md`) fixes.
+Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which the follow-up item for the Changes request (`plans/follow-ups/panel-tab-changes-request-shows-browse.md`) fixes.
 
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md), with the rules of [host
@@ -224,11 +224,11 @@ Without it, or with an empty list, the panel has no host tab.
   keeps the sheet's height, and the sheet opens on it at its compact height.
 - `panelTab` names the current tab. A host that gives `panelTab` also gives
   `onPanelTabChange`, and it controls the tab: a choice of the reader in the
-  strip, the sheet or the dock emits `onPanelTabChange` with the chosen tab,
-  and the panel shows that tab when the host passes it. Without `panelTab`,
-  the viewer keeps the tab and emits `onPanelTabChange` at each change. A
-  value that names no tab of the panel shows Inspect, or the Browse tab for
-  an entry without Inspect.
+  strip or by a key emits `onPanelTabChange` with the chosen tab, also when the
+  host already names it, and the panel shows that tab when the host passes it.
+  Without `panelTab`, the viewer keeps the tab and emits `onPanelTabChange` at
+  each change. A value that names no tab of the panel shows Inspect, or the
+  Browse tab for an entry without Inspect.
 - A host tab stays current through in-shell navigation, because every
   destination has it. While any host tab is current, a click on a frame
   follows the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.

@@ -235,6 +235,11 @@ only inside the repository or inside that folder. A failed projection or
 physical lookup skips only its candidate. A cancellation still fails the
 delivery. Every other runtime, such as one for a static build or a base
 preparation, maps no watch paths.
+When an import of a stylesheet finds no file, the compile has no delivery.
+`CapturingCompiler` then maps the captured paths into the `ImportLookups` of
+the import error, with the read states of the preparation. Serve watches them
+under the
+[rebuild rule](../../docs/protocol/mokly-watch-runtime.md#rebuilds).
 PostCSS read evidence retains observed whole-file and byte-range digests for
 one generation beside late baselines. Cache hits replay the validated result
 that belongs to their generation.
@@ -482,6 +487,10 @@ view after the edit and counts real process starts and hello calls.
   compares whole directories. It does not read the `durable` flag of the
   evidence. Its `matches_candidates` method defaults to the whole comparison
   for readers without a candidate implementation.
+- [`src/physical_entries.rs`](./src/physical_entries.rs) reads the kind and the
+  link target of a directory member. Its `spellings_match` checks the entries
+  that share a name with a part of an import path, under the
+  [path evidence rules](../../docs/protocol/mokly-sidecar-path-evidence.md).
 - [`src/plan_inputs.rs`](./src/plan_inputs.rs) holds `current`, the plan
   check that `bundle_attempt.rs` runs before a Serve edit. It selects
   candidate comparisons for the recorded directories that have candidate
@@ -501,7 +510,8 @@ view after the edit and counts real process starts and hello calls.
   the same entry or sets `false` for that package.
 - [`src/dependency_usage.rs`](./src/dependency_usage.rs) defines
   `DependencyUsage`, which records the dependency directories that renders
-  read.
+  read, and the repository files that the base read through a link of the
+  install.
 - [`src/error.rs`](./src/error.rs) defines `RenderError`, which keeps the
   source of each subsystem failure. `RenderError::Renderer` is the
   `bundle-failed` failure of a renderer copy that a document links and that did

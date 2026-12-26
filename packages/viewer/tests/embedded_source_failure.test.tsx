@@ -135,7 +135,8 @@ for (const shellRead of ["succeeds", "fails"])
     );
     assert.ok(stage.shell() === shell, "The shell stays mounted");
     assert.equal(attempts, 2);
-    assert.deepEqual(stage.frameOrigins(), []);
+    // The frame loads beside the detail that still loads.
+    assert.deepEqual(stage.frameOrigins(), [SERVE_ORIGIN]);
     assert.doesNotMatch(
       stage.container.textContent,
       /The catalogue could not be loaded/,

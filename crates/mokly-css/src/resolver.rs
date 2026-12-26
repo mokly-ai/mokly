@@ -6,7 +6,8 @@ use std::sync::Arc;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::error::{CssError, Result};
-use crate::package::{Package, Selection};
+use crate::package::Package;
+use crate::package_exports::{self, Selection};
 use crate::resolution::Resolution;
 use crate::{lookup_roots, paths, workspace_sources};
 
@@ -54,10 +55,12 @@ impl SourceResolver {
                 stylesheet: importer.into(),
                 specifier: specifier.into(),
                 package,
+                lookups: None,
             },
             None => CssError::Import {
                 stylesheet: importer.into(),
                 specifier: specifier.into(),
+                lookups: None,
             },
         };
         let (specifier, aliased) = self.alias(specifier);
@@ -101,7 +104,7 @@ impl SourceResolver {
                 .tree
                 .read(&manifest_root.join("package.json"))
                 .ok()
-                .and_then(|bytes| Package::parse(&bytes, &self.settings));
+                .and_then(|bytes| Package::parse(&bytes));
             let workspace = workspace_root.as_deref().map(|root| (base.as_str(), root));
             let mut file = |path: &str| {
                 let resolved = self.file(path, workspace);
@@ -121,8 +124,8 @@ impl SourceResolver {
                 resolved
             };
             if let Some(package) = package {
-                if let Some(exports) = package.exports {
-                    match exports.resolve(&subpath, &self.settings) {
+                if let Some(exports) = package.exports() {
+                    match package_exports::select(&exports, &subpath, &self.settings) {
                         Selection::File(target) => {
                             if let Some(path) =
                                 paths::resolve(&format!("{base}/package.json"), &target)
@@ -132,12 +135,12 @@ impl SourceResolver {
                             }
                         }
                         Selection::Blocked => break,
-                        Selection::Unmatched => {}
+                        Selection::Invalid | Selection::Unmatched => {}
                     }
                     continue;
                 }
                 if subpath == "." {
-                    for main in package.mains {
+                    for main in package.mains(&self.settings) {
                         if let Some(path) = paths::resolve(&format!("{base}/package.json"), &main)
                             && let Some(selected) = file(&path)
                         {

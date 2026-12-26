@@ -605,7 +605,20 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   packages through the shared package-map description below. Each folder
   target of an `exports` map also marks candidate narrowing unproved, and an
   exact key keeps its priority over a folder key. With a PnP data file, its
-  `finish` lets `PnpInputs` check each native bare selection.
+  `finish` lets `PnpInputs` check each native bare selection. Its
+  `selections` step then compares each import of the metafile with
+  `CapturedSelection`, and a contradiction makes the evidence incomplete.
+  [`src/sidecar/captured-selection.ts`](./captured-selection.ts) holds
+  `CapturedSelection`, which follows the
+  [selected module rules](../../../../docs/protocol/mokly-sidecar-path-evidence.md#selected-module).
+  Its `candidates` gives the paths of one lookup in the order of esbuild
+  0.28.2, or `undefined` where the capture gives no order. It gets the `paths`
+  targets that esbuild uses from `usedPaths` in
+  [`src/sidecar/mapped-paths.ts`](./mapped-paths.ts).
+  [`src/sidecar/captured-files.ts`](./captured-files.ts) holds
+  `CapturedFiles`, which reads the presence of a path from the recorded
+  listings, the entries of `PathSpellings`, and the walked paths, not from the
+  current files.
   [`src/sidecar/resolution-request.ts`](./resolution-request.ts)
   applies written plugin names and aliases before built-in filtering.
   [`src/sidecar/config-inputs.ts`](./config-inputs.ts) records
@@ -613,7 +626,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ConfigChain` merges the chain, once for each possible base file, and
   `ExtendsBases` in [`src/sidecar/config-extends.ts`](./config-extends.ts)
   finds and records those files. Its `extendsCandidates` lists what esbuild
-  can select for an `extends` value and needs only a manifest reader. Its
+  can select for an `extends` value and needs only a manifest reader. The
+  workspace layout reader uses it too. Its
   `located` forms each name as esbuild does, and it throws for a form that
   Node can read in another way. Each value resolves from the canonical folder
   of the configuration that declares it. That folder is also the base for
@@ -653,8 +667,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   under the
   [workspace package source rule](../../../../docs/protocol/mokly-comparison-packages.md#workspace-package-sources).
   It takes the `sourcePackages` maps of the request in layout order. It tries
-  the entry of each map for the package `name`, and then the detected layout,
-  for which it uses `ConfigChain` to read `rootDir` and `outDir`.
+  the entry of each map for the package `name`, and then the detected layouts.
+  `WorkspaceLayouts` in [`src/sidecar/workspace-layouts.ts`](./workspace-layouts.ts)
+  reads `rootDir` and `outDir` for them with `ConfigChain` and
+  `extendsCandidates`. It gives a second layout, without the shared
+  configurations, for a chain that has some.
+  [`src/sidecar/workspace-files.ts`](./workspace-files.ts) holds
+  `WorkspaceFiles`, which locates each configuration file on the side: in the
+  sources, in the selected installation, or behind a link to a workspace
+  package. The CSS reader in `crates/mokly-css` follows the same rules, and
+  `tests/fixtures/workspace-sources.json` holds the cases of both.
   [`src/sidecar/workspace-lookups.ts`](./workspace-lookups.ts) holds
   `WorkspaceLookups`, which records the candidate files and directories that
   can change that choice. It records each `package.json` probe that
@@ -671,6 +693,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   one export target that a failed bundled lookup selects, for the recovery of
   `workspaceImport` in
   [`src/sidecar/workspace-imports.ts`](./workspace-imports.ts).
+  `selectedExport` gives the same target to `CapturedSelection`, with the flag
+  of an exact target, and `usedExports` leaves out a top-level `null`.
   `bundleSelection` holds the conditions of an esbuild import. A require that
   Node loads gives no conditions, so all declared targets must agree.
 - [`src/sidecar/resolution-lookups.ts`](./resolution-lookups.ts) holds
@@ -678,6 +702,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   digests that module lookups probed. `ModulePaths.lookups` is the record of
   one request. `recordLookups` also gives each lookup of a callback to a
   second record, which can outlive the request.
+
+- [`src/sidecar/nearer-packages.ts`](./nearer-packages.ts) records where a
+  nearer copy of a package can win its next lookup. `recordNearerPackages` adds
+  the manifest candidate of the package in each `node_modules` folder up to the
+  folder that supplied the selected file. `recordBundlePackages` calls it for
+  each package import of an esbuild bundle. The Vite lookups call
+  it for each import. [`src/sidecar/lookup-places.ts`](./lookup-places.ts) holds
+  `recordLookupPlace`, which records one such place. An absent place goes to
+  `LookupRecord.vacancies`, which keeps it absent for the request without a
+  second read. An esbuild bundle records its places after the compile.
 
 ### Package Folder and PnP Evidence
 
@@ -781,10 +815,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the pinned registry once. Its `roots` walks the ancestors of the start
   folder and copies no PnP locator, fallback, or ignore rule.
   [`src/sidecar/pnp-inputs.ts`](./pnp-inputs.ts) holds `PnpInputs`, the PnP
-  capture and audit owner of a `full` compile. Its `capture` records the
+  capture and audit owner of a `full` compile. It observes the state-file
+  chain of the configuration folder first. Its `capture` records the
   folder maps of each reachable root after a fresh read confirms the pinned
-  state file and manifest. For a matching folder root that is not reachable,
-  `discover` observes only the state-file chain. `covered(pkg)` records the
+  state file and manifest. `covered(pkg)` records the
   canonical manifest of a covered root. Its `finish` checks each native bare
   selection through a read-only `PackageFolders` that borrows the
   `ConfigInputs` of `ResolutionEvidence`. It makes the evidence incomplete for
@@ -817,8 +851,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/physical-input-reader.ts`](./physical-input-reader.ts),
   which uses bounded reads and `realpathSync.native` for canonical paths. Its
   `currentEvidence` reads the evidence again for a reuse check, through a new
-  `PhysicalInputReader` with no capture cache and no saved kind. Its
-  `pathKinds` map holds the first-touch kinds, of the `CaptureKind` type in
+  `PhysicalInputReader` with no capture cache and no saved kind.
+  `physicalEntry` in [`src/sidecar/physical-entry.ts`](./physical-entry.ts)
+  gives the facts of a folder member. `PathSpellings` in
+  [`src/sidecar/path-spellings.ts`](./path-spellings.ts) records the entries
+  that share a name with a part of a visited path, for each folder without a
+  whole listing. Only `ResolutionEvidence` uses it. The `pathKinds` map of the
+  reader holds the first-touch kinds, of the `CaptureKind` type in
   [`src/sidecar/capture-kind.ts`](./capture-kind.ts).
   [`src/sidecar/file-digests.ts`](./file-digests.ts) hashes 64 KiB chunks.
   Four workers overlap first reads. Other reads are synchronous, with yields.
@@ -1383,10 +1422,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   relative file. Only a package import gets the workspace source step.
   `recordVitePath` records the directories where a new file can win over the
   selected file, and `ViteLookup` uses it for the path imports of JavaScript.
-  A package import also records the manifest candidate of the package in each
-  nearer `node_modules` directory that Vite searches, up to the package that
-  Vite chose. `viteProbe` leaves out a place that a link puts outside the
-  allowed roots or that cannot be read, so such a place fails no request.
+  For a package import, both use `recordVitePackage`, which calls
+  `recordNearerPackages`. `viteProbe` leaves out a place that a link puts
+  outside the allowed roots or that cannot be read, so such a place fails no
+  request. For Vite's plain CSS resolver, `recordVitePublicFile` records the
+  public file of a path from the root. Vite asks this resolver only for a path
+  that its list of public files lacks. So when the file exists in a kept setup,
+  the hook sets `ViteCssTransform.stalePublicFiles`, and `ViteCompiler` sends
+  `fresh-worker-required`, also when the transform fails.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
   class map and the inline CSS. A late `@import` that Vite drops is a failure.
@@ -1585,7 +1628,32 @@ and its location in development JSX.
   edits text in place and adds no line. It puts its own statement at the first
   statement of the module, so leading comments, such as a `@jsxImportSource`
   pragma, stay first. It gives the runtime the authored column of each JSX
-  tag, and it passes each opening tag to `passSpreadKeys`.
+  tag, and it passes each opening tag to `passSpreadKeys`. It gives each
+  function that it does not mark in this way to `CreatedFunctions`.
+- [`src/sidecar/story-created-functions.ts`](./story-created-functions.ts)
+  holds `CreatedFunctions`, which hooks the functions that a module creates in
+  other places, such as in the body of a factory. A function gets the hook when
+  it, or a function in it, holds JSX or a call that `ReactCalls` counts. So a
+  function whose text goes into an inline script stays as it is. A generator, an
+  async function, a method, a class field, a function in a `switch` case, a
+  function under a computed key, and a function that is called in place get no
+  hook. In a CommonJS module that is not strict, a function with its own
+  `"use strict"` or with `arguments` gets none, because the hook would change
+  its `this` or its `arguments.callee`. A callback of an iteration method or a hook, and a function that is a
+  JSX child or prop value, get none either, because no module exports them as a
+  component. React Compiler rejects a hook in a body with `"use memo"`, so a
+  function in such a body gets none. A function keeps the `name` that its place
+  gives it. The transform then loads the runtime before the imports of the
+  module, so that a circular import can call a hooked function.
+- [`src/sidecar/story-react-calls.ts`](./story-react-calls.ts) holds
+  `ReactCalls`, which finds the element calls and the hook calls of a module. A
+  name counts only when the module imports it or defines it at its top level,
+  and a member counts only on an object that the module loads from `react`. So
+  `app.useTheme()` in the text of an inline script does not count.
+  `CreatedFunctions` drops a call when a function around it declares the name
+  again.
+- [`src/sidecar/binding-names.ts`](./binding-names.ts) holds `bindingNames`,
+  which gives the names that a declaration or a parameter binds.
 - [`src/sidecar/story-body-values.ts`](./story-body-values.ts) holds
   `componentValue`, which classifies one top-level value for the transform
   after `runtimeExpression` removes the TypeScript-only syntax around it:
@@ -1594,11 +1662,12 @@ and its location in development JSX.
   class expression is a class value. A call, an optional call, or a tagged
   template is a binding value. It also tells whether a function or a class is
   anonymous, so that the transform restores only a standard `name`.
-- [`src/sidecar/story-body-functions.ts`](./story-body-functions.ts) holds
-  the hook of one definition. `instrumentFunction` runs the body of a
-  function through `body` of the runtime, with its parameters, its `this`,
-  and `new.target`. `instrumentClass` adds a private field that gives each new
-  instance to `classRender` of the runtime.
+- [`src/sidecar/story-body-functions.ts`](./story-body-functions.ts) holds the
+  hook of one definition. `instrumentFunction` runs the body of a function
+  through `body` of the runtime, with its parameters, its `this`, and
+  `new.target`, and it can put more text around the function. `instrumentClass`
+  adds a private field that gives each new instance to `classRender` of the
+  runtime.
 - [`src/sidecar/story-spread-keys.ts`](./story-spread-keys.ts) holds
   `spreadKeys`, which finds the keys of an element that has one after a spread,
   and `passSpreadKeys`. Compilers send an element whose `key` follows a spread to
@@ -1614,36 +1683,42 @@ and its location in development JSX.
   wrapper its key and its authored location there. A text check for a spread and
   a later `key` skips the parse of nearly all other modules.
 - [`src/sidecar/story-body-edits.ts`](./story-body-edits.ts) holds
-  `StoryBodyEdits`, which applies the edits of a transform. It also maps the
+  `StoryBodyEdits`, which applies the edits of a transform. `wrap` puts text
+  around a node, outside the wraps of the nodes in it. It also maps the
   compiled column of each JSX tag to its authored column. `authoredColumn` maps
   any compiled column, so that `bundleDetail` of
   [`src/sidecar/bundle-errors.ts`](./bundle-errors.ts) gives an esbuild error
   its authored position.
-- [`src/sidecar/story-use.ts`](./story-use.ts) holds `StoryUses`, the story
-  use runtime. Evaluation makes one for each graph. The JSX shims and the
+- [`src/sidecar/story-use.ts`](./story-use.ts) holds `StoryUses`, the story use
+  runtime. Evaluation makes one for each graph. The JSX shims and the
   transformed modules call it as `moklyStory`. `element` takes each element
   that a JSX shim creates, with the factory that the shim selects. After
-  `describe` has registered the story components, an element whose type is
-  not a story component stays unchanged. An element of a story component that
-  Mokly compiles keeps its type and carries its use in a hidden prop. When the
-  factory copies the props without that prop, the runtime keeps the use for
-  the copy. When the factory replaces the type, such as for Emotion's `css`
-  prop, the element records no use. A use of a story component that Mokly
-  does not compile renders through a Mokly element of its own. JSX that runs
-  before the registration, such as module-level JSX, cannot tell a story
-  component yet. Then an element of any component that Mokly does not compile
-  renders through a Mokly element, also when no stories entry names the
-  component. An element of a compiled component keeps its pending use under
-  its props object, where `body` finds it. `body` runs the render of a marked
-  function, and `classRender` gives each class instance to
-  `StoryClassRenders`. Both find the use of the render, prepare it once for
-  each component instance, and put the output in its instance and slot
-  regions. `mark` keeps each component that the transform marks. `mark` and
-  `binding` give the defining module, the binding name, and the position of a
-  `let` or `var` value of a component to `StoryComponents`. `binding` gives a
-  marked wrapper to a component that Mokly does not compile. It keeps
-  non-React classes and non-React functions with prototype members unchanged.
-  A function proxy uses the original function for direct static accessor reads
+  `describe` has registered the story components, an element whose type is not
+  a story component stays unchanged. An element of a story component that Mokly
+  compiles keeps its type and carries its use in a hidden prop. When the
+  factory copies the props without that prop, the runtime keeps the use for the
+  copy. When the factory replaces the type, such as for Emotion's `css` prop,
+  the element records no use. A use of a story component that Mokly does not
+  compile renders through a Mokly element of its own. JSX that runs before the
+  registration, such as module-level JSX, cannot tell a story component yet.
+  Then an element of any component that Mokly does not compile renders through
+  a Mokly element, also when no stories entry names the component. An element
+  of a compiled component keeps its pending use under its props object, where
+  `body` finds it. A clone has another props object, so it loses the use. So a
+  compiled function keeps its type there only when a module gives it a name of
+  its own at its top level. Any other, such as a destructured result of a
+  factory, renders through a Mokly element, also when the factory drops the
+  hidden prop. `body` runs the render of a marked function, and
+  `classRender` gives each class instance to `StoryClassRenders`. Both find the
+  use of the render, prepare it once for each component instance, and put the
+  output in its instance and slot regions. `mark` keeps each component that the
+  transform marks. `mark` and `binding` give the defining module, the binding
+  name, and the position of a `let` or `var` value of a component to
+  `StoryComponents`. `binding` gives a marked wrapper to a component that Mokly
+  does not compile. `created` marks a function that `CreatedFunctions` hooks,
+  so `binding` returns the original function or `memo` object. `binding` keeps
+  non-React classes and non-React functions with prototype members unchanged. A
+  function proxy uses the original function for direct static accessor reads
   and `instanceof` checks. Inherited accessor reads keep the subclass as the
   receiver. `sites` and `source` give an invocation source its authored column.
 - [`src/sidecar/story-class-renders.ts`](./story-class-renders.ts) holds
@@ -1711,12 +1786,17 @@ and its location in development JSX.
   [`src/sidecar/registry-paths.ts`](./registry-paths.ts) for each graph serves
   every registration.
 - [`src/sidecar/story-use-bindings.ts`](./story-use-bindings.ts) holds
-  `BodyBindings`, which keeps the marked components and the binding wrappers
-  of a graph. It tells whether Mokly compiles a type, also through `memo` and
-  `forwardRef`. `mirrorStatics` makes the type of a Mokly element, which sends
-  each read of a static field to the original type. `mirroredType` gives that
-  original type. `refComponentKind` tells a `forwardRef` component from a
-  class component.
+  `BodyBindings`, which keeps the marked components and the binding wrappers of
+  a graph. It tells whether Mokly compiles a type, also through `memo` and
+  `forwardRef`. A created function inside `forwardRef` does not count, because
+  React drops the use of such an element with a ref, and the wrapper keeps it.
+  A created function with the prototype of a React class does not count either.
+  A function that got a wrapper before its mark, such as in a circular import,
+  keeps the wrapper, so that every module sees one identity.
+  `bindingProxy` makes the wrapper of a function. `mirrorStatics` makes the
+  type of a Mokly element, which sends each read of a static field to the
+  original type. `mirroredType` gives that original type. `refComponentKind`
+  tells a `forwardRef` component from a class component.
 - [`src/sidecar/story-use-invocation.ts`](./story-use-invocation.ts) holds
   `storyInvocation`, the Symbol key of the hidden prop. That prop carries an
   `Invocation`: the type, the key, the invocation source, and the slots of a

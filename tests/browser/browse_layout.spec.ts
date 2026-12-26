@@ -250,3 +250,45 @@ test("keyboard focus draws the glow on the skip link and a catalogue row", async
   await expect(row).toHaveCSS("outline-style", "solid");
   await expect(row).toHaveCSS("outline-width", "2px");
 });
+
+test("in forced colors the panel's lone tab shows its whole focus outline and its selected rule", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  // A Markdown document has no Inspect and no Changes, so Browse fills the
+  // strip, which clips what stands outside it.
+  await page.goto("/view/example/workspace-guide/");
+  const strip = page.getByRole("tablist", { name: "Panel" });
+  await expect(strip.getByRole("tab")).toHaveText(["Browse"]);
+  const tab = strip.getByRole("tab", { name: "Browse" });
+  // A key moves the focus to the tab, so the tab shows its focus.
+  await tab.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(tab).toBeFocused();
+  await expect(tab).toHaveCSS("outline-style", "solid");
+  await expect(tab).toHaveCSS("outline-width", "2px");
+  const marks = await tab.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const rule = getComputedStyle(element, "::after");
+    const reach =
+      Number.parseFloat(style.outlineWidth) +
+      Number.parseFloat(style.outlineOffset);
+    const box = element.getBoundingClientRect();
+    const clip = element.parentElement!.getBoundingClientRect();
+    return {
+      // How far the outline reaches past each edge of the strip.
+      past: [
+        clip.left - (box.left - reach),
+        clip.top - (box.top - reach),
+        box.right + reach - clip.right,
+        box.bottom + reach - clip.bottom,
+      ].map((distance) => Math.max(0, distance)),
+      rule: [rule.content, rule.height, rule.backgroundColor],
+      outline: style.outlineColor,
+    };
+  });
+  expect(marks.past).toEqual([0, 0, 0, 0]);
+  // The rule takes the outline's system highlight, not the panel's colour.
+  expect(marks.rule).toEqual(['""', "2px", marks.outline]);
+});

@@ -90,6 +90,19 @@ span.mbk-panel-tab {
   box-shadow: var(--mbk-focus-glow-inset);
 }
 
+/* Forced colours drop the glow and paint the selected tab's rule in the
+   panel's own colour. There the focus outline also stands inside the tab, and
+   the rule takes the system highlight. */
+@media (forced-colors: active) {
+  .mbk-panel-tab:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .mbk-panel-tab:is([aria-selected="true"], [aria-current="true"])::after {
+    background: Highlight;
+  }
+}
+
 /* The label keeps the width of its bold form, so no tab shifts. */
 .mbk-panel-tab-label {
   display: inline-flex;

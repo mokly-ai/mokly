@@ -105,6 +105,13 @@ known. A result over the frame limit drops this field before its reuse evidence.
 No recipe holds it. The binary uses it for the
 [watch readiness check](./mokly-watch.md#watch-targets-and-readiness).
 
+For each import of a package that a bundle resolves, the `package.json` of the
+package in each nearer `node_modules` directory of the lookup is a bundle
+metadata input, present or absent. The nearer directories are those that the
+lookup searches before the one that supplies the package. So Serve rebuilds when
+a nearer copy of the package appears. A place that a link puts outside the
+allowed roots, or that cannot be read, is not an input and fails no request.
+
 Source-side tsconfig paths take precedence over package lookup. A mapped bare
 package resolves inside its selected package scope, with the same conditions,
 main fields, and extension settings. This prevents working tsconfig paths from
@@ -128,9 +135,10 @@ A build file known to be a target of the restored Node `require` when the
 bundle records the lookup also carries a digest. Build files read by a
 synchronous PostCSS `require` carry digests in the stylesheet input evidence.
 Layout files and package manifests used for build targets also enter the
-bundle metadata. The bundle keeps the absent build and source candidates of
-every tried layout as watch inputs. Selected source contents enter through
-the module graph and stylesheet inputs.
+bundle metadata. A layout file behind a link that gives it no logical name
+stays in the private reuse evidence only. The bundle keeps the absent build
+and source candidates of every tried layout as watch inputs. Selected source
+contents enter through the module graph and stylesheet inputs.
 
 Under the [Vite adapter](./mokly-vite-adapter.md#replaced-settings), the rule
 applies to the file that the project's Vite setup selects, on the head and the

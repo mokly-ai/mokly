@@ -1,3 +1,5 @@
+import { propertyOf } from "../dom_methods.js";
+
 import type { elementInspection } from "./elements.js";
 import type { inspection } from "./inspection.js";
 import type { ProbeRuntimeEvent } from "./runtime_types.js";
@@ -8,7 +10,7 @@ function activationTarget(event: MouseEvent): Element | null | undefined {
   if (event.type !== "click" || event.detail || event.clientX || event.clientY)
     return undefined;
   const node = event.target as Node | null;
-  return node?.nodeType === 1
+  return node && propertyOf(node, "nodeType") === 1
     ? (node as Element)
     : (node?.parentElement ?? null);
 }

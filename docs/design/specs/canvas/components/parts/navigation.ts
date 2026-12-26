@@ -61,11 +61,9 @@ export const EXPLORER_NAVIGATION_STATES = {
   [E.explorerUsage]: fitted(E.explorerUsage, usageTabs),
   [E.explorerUsageAll]: fitted(E.explorerUsageAll, usageTabs),
   [E.explorerUsageLong]: fitted(E.explorerUsageLong, usageTabs),
-  // While the usage loads or failed, the canvas holds no section, so it has
+  [E.explorerUsageLoading]: fitted(E.explorerUsageLoading, usageTabs),
+  // After the usage failed to load, the canvas holds no section, so it has
   // no Fit.
-  [E.explorerUsageLoading]: {
-    canvas: usageTabs,
-  },
   [E.explorerUsageFailed]: {
     canvas: usageTabs,
   },

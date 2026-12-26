@@ -52,6 +52,18 @@ pub fn workspace_fixture(config: &str, stylesheet: &str, additional: &[(&str, &s
     root
 }
 
+/// A built package whose `tsconfig.json` names only other configurations.
+pub fn shared_layout(config: &str, extends: &str, additional: &[(&str, &str)]) -> TempDir {
+    let layout = format!(r#"{{"extends":{extends}}}"#);
+    let mut files = vec![("packages/ui/tsconfig.json", layout.as_str())];
+    files.extend_from_slice(additional);
+    built(workspace_fixture(
+        config,
+        "@import '@acme/ui/skin.css';",
+        &files,
+    ))
+}
+
 /// Writes the ignored build output and changes the source after the base commit.
 pub fn built(root: TempDir) -> TempDir {
     let path = root.path();

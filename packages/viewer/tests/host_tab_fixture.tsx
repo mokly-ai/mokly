@@ -76,6 +76,7 @@ function recordingAdapter() {
         listInstanceBoundaries: async () => [],
         scrollTo: async () => undefined,
         subscribe: () => () => undefined,
+        updateUsage: async () => undefined,
       };
     },
   };

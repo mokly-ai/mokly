@@ -1,6 +1,8 @@
+import { propertyOf } from "../dom_methods.js";
+
 import { escapeOf, inlineBox } from "./containing_blocks.js";
 import { combineEdges, type Edges } from "./edges.js";
-import { boundsOf, boxEdges, boxScale } from "./reference_boxes.js";
+import { boundsOf, boxEdges, boxScale, rectsOf } from "./reference_boxes.js";
 
 type Size = readonly [width: number, height: number];
 
@@ -105,8 +107,7 @@ export function clipShape(
   )
     return null;
   // Browsers place the shape of a box in several parts in different ways.
-  if (!inlineBox(element, style) && element.getClientRects().length > 1)
-    return null;
+  if (!inlineBox(element, style) && rectsOf(element).length > 1) return null;
 
   const scale = boxScale(element, boundsOf(element));
   const place = (shape: string, args: string, box?: string): Edges => {
@@ -115,7 +116,8 @@ export function clipShape(
       (axis) => (reference[axis + 2]! - reference[axis]!) / scale[axis]!,
     ) as [number, number];
     return shapeEdges(
-      element.ownerDocument.defaultView! as Window & typeof globalThis,
+      propertyOf(element, "ownerDocument").defaultView! as Window &
+        typeof globalThis,
       shape,
       args,
       size,

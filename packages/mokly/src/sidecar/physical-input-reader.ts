@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import path from "node:path";
 
 import type { PhysicalEntry } from "../generated/sidecar/PhysicalEntry.js";
 import type { PhysicalInput } from "../generated/sidecar/PhysicalInput.js";
@@ -10,6 +9,8 @@ import type { CaptureDurability } from "./capture-durability.js";
 import { captureKind } from "./capture-kind.js";
 import type { CaptureKind } from "./capture-kind.js";
 import { missingFile } from "./file-digests.js";
+import { currentSpellings } from "./path-spellings.js";
+import { physicalEntry, sameEntry } from "./physical-entry.js";
 
 export const EVIDENCE_LIMIT = 8 * 1024 * 1024;
 const METADATA_FILE_LIMIT = 1024 * 1024;
@@ -182,19 +183,9 @@ export class PhysicalInputReader {
       for (let entry = handle.readSync(); entry; entry = handle.readSync()) {
         if (entries.length >= entryLimit)
           throw new Error("directory membership changed");
-        const value: PhysicalEntry = {
-          name: entry.name,
-          kind: entry.isSymbolicLink()
-            ? "link"
-            : entry.isFile()
-              ? "file"
-              : entry.isDirectory()
-                ? "directory"
-                : "other",
-          target: entry.isSymbolicLink()
-            ? this.realPath(path.join(directory, entry.name))
-            : null,
-        };
+        const value = physicalEntry(directory, entry, (file) =>
+          this.realPath(file),
+        );
         bytes +=
           Buffer.byteLength(JSON.stringify(value)) + (entries.length ? 1 : 0);
         if (bytes > limit) throw new Error("directory evidence limit");
@@ -245,6 +236,8 @@ export class PhysicalInputReader {
               fs.lstatSync(file).isSymbolicLink() &&
               this.realPath(file) === expected.target
             );
+          case "spellings":
+            return currentSpellings(file, expected.entries);
           case "directory": {
             const actual = this.readDirectory(
               file,
@@ -254,14 +247,9 @@ export class PhysicalInputReader {
             return (
               actual?.kind === "directory" &&
               actual.entries.length === expected.entries.length &&
-              actual.entries.every((entry, index) => {
-                const saved = expected.entries[index]!;
-                return (
-                  entry.name === saved.name &&
-                  entry.kind === saved.kind &&
-                  entry.target === saved.target
-                );
-              }) &&
+              actual.entries.every((entry, index) =>
+                sameEntry(entry, expected.entries[index]!),
+              ) &&
               this.realPath(file) === file
             );
           }

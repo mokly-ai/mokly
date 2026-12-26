@@ -1,35 +1,41 @@
-//! Decode package stylesheet entrypoints at the external JSON boundary.
+//! Read `package.json` as esbuild does, at the external JSON boundary.
 
-use std::cmp::Reverse;
+use std::fmt;
 use std::iter;
 
-use serde_json::Value;
+use serde::Deserialize;
+use serde::de::{Deserializer, MapAccess, SeqAccess, Visitor};
+use serde_json::value::RawValue;
 
 use crate::resolution::Resolution;
 
-pub(crate) struct Package {
-    pub(crate) mains: Vec<String>,
-    pub(crate) exports: Option<Target>,
-}
+/// The fields of one `package.json`, under esbuild's rules for a manifest. A field stays
+/// unread until a lookup asks for it, so an unused field cannot change a result.
+pub(crate) struct Package(Vec<(String, Box<RawValue>)>);
 
-pub(crate) enum Target {
-    Path(String),
-    Choices(Vec<Target>),
-    Conditions(Vec<(String, Target)>),
-    Blocked,
-}
-
-/// The outcome of one export lookup under the active conditions.
-pub(crate) enum Selection {
-    File(String),
-    /// An active target is `null` or invalid, so no later target applies.
-    Blocked,
-    Unmatched,
+/// A manifest value that keeps the order and every repeated key of each object.
+pub(crate) enum Json {
+    Null,
+    Text(String),
+    List(Vec<Json>),
+    Map(Vec<(String, Json)>),
+    /// A Boolean or a number, which no package field uses.
+    Other,
 }
 
 impl Package {
-    pub(crate) fn parse(bytes: &[u8], settings: &Resolution) -> Option<Self> {
-        let value: Value = serde_json::from_slice(bytes).ok()?;
+    /// Read a manifest, or nothing for bytes that are no JSON object.
+    pub(crate) fn parse(bytes: &[u8]) -> Option<Self> {
+        let text = str::from_utf8(bytes).ok()?.trim_start_matches('\u{feff}');
+        serde_json::from_str(text).ok()
+    }
+
+    pub(crate) fn name(&self) -> Option<String> {
+        self.text("name")
+    }
+
+    /// The root files that the main fields name, in the order of the lookup.
+    pub(crate) fn mains(&self, settings: &Resolution) -> Vec<String> {
         let fields = if settings.main_fields.is_empty() {
             vec!["style", "main", "module"]
         } else {
@@ -37,107 +43,112 @@ impl Package {
                 .chain(settings.main_fields.iter().map(String::as_str))
                 .collect()
         };
-        let mains = fields
+        fields
             .into_iter()
-            .filter_map(|field| value.get(field).and_then(Value::as_str).map(str::to_owned))
-            .collect();
-        let exports = value
-            .get("exports")
-            .filter(|exports| !exports.is_null())
-            .map(target);
-        Some(Self { mains, exports })
+            .filter_map(|field| self.text(field))
+            .collect()
     }
-}
 
-fn target(value: &Value) -> Target {
-    match value {
-        Value::String(path) if inside_package(path) => Target::Path(path.clone()),
-        Value::Array(choices) => Target::Choices(choices.iter().map(target).collect()),
-        Value::Object(conditions) => Target::Conditions(
-            conditions
-                .iter()
-                .map(|(condition, value)| (condition.clone(), target(value)))
-                .collect(),
-        ),
-        _ => Target::Blocked,
+    /// The `exports` field. A `null` counts as absent.
+    pub(crate) fn exports(&self) -> Option<Json> {
+        self.field("exports")
+            .filter(|exports| !matches!(exports, Json::Null))
     }
-}
 
-fn inside_package(path: &str) -> bool {
-    path.strip_prefix("./").is_some_and(|rest| {
-        rest.split(['/', '\\'])
-            .all(|segment| !matches!(segment, "." | ".." | "node_modules"))
-    })
-}
-
-impl Target {
-    pub(crate) fn resolve(&self, subpath: &str, settings: &Resolution) -> Selection {
-        match self {
-            Self::Path(path) if subpath == "." => Selection::File(path.clone()),
-            Self::Path(_) => Selection::Unmatched,
-            Self::Choices(choices) => {
-                let mut blocked = choices.is_empty();
-                for choice in choices {
-                    match choice.resolve(subpath, settings) {
-                        Selection::Blocked => blocked = true,
-                        Selection::Unmatched => {}
-                        file => return file,
-                    }
-                }
-                if blocked {
-                    Selection::Blocked
-                } else {
-                    Selection::Unmatched
-                }
-            }
-            Self::Conditions(conditions)
-                if conditions.iter().any(|(name, _)| name.starts_with('.')) =>
-            {
-                if let Some((_, target)) = conditions.iter().find(|(name, _)| name == subpath) {
-                    return target.resolve(".", settings);
-                }
-                let mut patterns: Vec<_> = conditions
-                    .iter()
-                    .filter_map(|(pattern, target)| {
-                        let (prefix, suffix) = pattern.split_once('*')?;
-                        let capture = subpath.strip_prefix(prefix)?.strip_suffix(suffix)?;
-                        Some((prefix.len(), suffix.len(), capture, target))
-                    })
-                    .collect();
-                patterns.sort_by_key(|(prefix, suffix, _, _)| (Reverse(*prefix), Reverse(*suffix)));
-                let Some((_, _, capture, target)) = patterns.first() else {
-                    return Selection::Unmatched;
-                };
-                match target.resolve(".", settings) {
-                    Selection::File(path) => Selection::File(path.replace('*', capture)),
-                    other => other,
-                }
-            }
-            Self::Conditions(conditions) => conditions
-                .iter()
-                .filter(|(condition, _)| active(condition, settings))
-                .map(
-                    |(condition, target)| match target.resolve(subpath, settings) {
-                        Selection::Blocked if !blocks(condition, settings) => Selection::Unmatched,
-                        selection => selection,
-                    },
-                )
-                .find(|selection| !matches!(selection, Selection::Unmatched))
-                .unwrap_or(Selection::Unmatched),
-            Self::Blocked => Selection::Blocked,
+    /// The text of a field. An empty text counts as absent.
+    fn text(&self, field: &str) -> Option<String> {
+        match self.field(field)? {
+            Json::Text(text) if !text.is_empty() => Some(text),
+            _ => None,
         }
     }
+
+    /// The first value of a repeated field counts.
+    fn field(&self, field: &str) -> Option<Json> {
+        let (_, value) = self.0.iter().find(|(name, _)| name == field)?;
+        serde_json::from_str(value.get()).ok()
+    }
 }
 
-fn active(condition: &str, settings: &Resolution) -> bool {
-    condition == "import" || blocks(condition, settings)
+impl<'de> Deserialize<'de> for Package {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_map(PackageVisitor)
+    }
 }
 
-/// esbuild applies `import` to a stylesheet import only when the consumer configures it.
-fn blocks(condition: &str, settings: &Resolution) -> bool {
-    matches!(condition, "style" | "default" | "node")
-        || match &settings.conditions {
-            Some(conditions) => conditions.iter().any(|name| name == condition),
-            None => condition == "module",
+struct PackageVisitor;
+
+impl<'de> Visitor<'de> for PackageVisitor {
+    type Value = Package;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a package manifest")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, entries: A) -> Result<Package, A::Error> {
+        ordered(entries).map(Package)
+    }
+}
+
+impl<'de> Deserialize<'de> for Json {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(JsonVisitor)
+    }
+}
+
+struct JsonVisitor;
+
+impl<'de> Visitor<'de> for JsonVisitor {
+    type Value = Json;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a JSON value")
+    }
+
+    fn visit_unit<E>(self) -> Result<Json, E> {
+        Ok(Json::Null)
+    }
+
+    fn visit_bool<E>(self, _: bool) -> Result<Json, E> {
+        Ok(Json::Other)
+    }
+
+    fn visit_i64<E>(self, _: i64) -> Result<Json, E> {
+        Ok(Json::Other)
+    }
+
+    fn visit_u64<E>(self, _: u64) -> Result<Json, E> {
+        Ok(Json::Other)
+    }
+
+    fn visit_f64<E>(self, _: f64) -> Result<Json, E> {
+        Ok(Json::Other)
+    }
+
+    fn visit_str<E>(self, text: &str) -> Result<Json, E> {
+        Ok(Json::Text(text.into()))
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut items: A) -> Result<Json, A::Error> {
+        let mut list = Vec::new();
+        while let Some(item) = items.next_element()? {
+            list.push(item);
         }
+        Ok(Json::List(list))
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, entries: A) -> Result<Json, A::Error> {
+        ordered(entries).map(Json::Map)
+    }
+}
+
+/// Keep the order and every repeated key of an object.
+fn ordered<'de, A: MapAccess<'de>, V: Deserialize<'de>>(
+    mut entries: A,
+) -> Result<Vec<(String, V)>, A::Error> {
+    let mut map = Vec::new();
+    while let Some(entry) = entries.next_entry()? {
+        map.push(entry);
+    }
+    Ok(map)
 }

@@ -206,8 +206,8 @@ export type SelectionProps =
     };
 /**
  * The right panel's tab. A host that names the tab hears each choice of the
- * reader and passes the tab that shows; without `panelTab` the viewer keeps
- * the tab and reports each change.
+ * reader, also of the tab that it already names, and passes the tab that
+ * shows; without `panelTab` the viewer keeps the tab and reports each change.
  */
 export type PanelTabProps =
   | {

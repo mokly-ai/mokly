@@ -67,6 +67,7 @@ import {
   wantedOverrides,
   type EditOverrides,
 } from "./edit_overrides.js";
+import { useOwnedState, useOwnerChange } from "./entry_owner.js";
 import { useFocusAfter } from "./focus_after.js";
 import { editedLayers } from "./layers_edited.js";
 import {
@@ -82,6 +83,7 @@ export function useComponentControls({
   contexts,
   data,
   frames,
+  owner,
   recovery,
   selected,
   target,
@@ -96,6 +98,8 @@ export function useComponentControls({
   data: WorkspaceData;
   /** The canvas's frames, on one of which the reader selects a component. */
   frames: readonly CanvasFramePlan[];
+  /** The owner of the entry's state, whose page ids and renders a switch drops. */
+  owner: string;
   /** The Try again of the Props tab, whose recovery ends on the heading. */
   recovery: RetryFocus;
   selected: CanvasSelected | undefined;
@@ -109,7 +113,9 @@ export function useComponentControls({
   latestPreviews.current = previews;
   const scope = `${target?.path ?? "none"}/${comparing}`;
   const deployment = useLiveDeployment();
-  const [stored, setStored] = useState(() => noEdits(scope, deployment));
+  const [stored, setStored] = useOwnedState(owner, () =>
+    noEdits(scope, deployment),
+  );
   const edits =
     stored.scope === scope
       ? onDeployment(stored, deployment)
@@ -120,17 +126,18 @@ export function useComponentControls({
   latest.current = edits;
   const heldPreviews = edits.previews;
   const [lifecycle] = useState(() => new EditLifecycle());
-  const focus = useFocusAfter<ControlsFocus>("heading");
-  const controlsRetry = useRetryFocus();
+  const focus = useFocusAfter<ControlsFocus>("heading", owner);
+  const controlsRetry = useRetryFocus(owner);
   const named = useNamedRetryContent(
     useNamedRetryContent(focus.ref, "heading", recovery),
     "heading",
     controlsRetry,
   );
   const pageIds = useRef(new Map<string, string>());
+  useOwnerChange(owner, () => (pageIds.current = new Map()));
   const drop = useCallback(
     () => setStored(noEdits(scope, deployment)),
-    [scope, deployment],
+    [scope, deployment, setStored],
   );
   const held = useHeldEdits(previews !== undefined, drop);
   const editing = previews ? "ready" : (start?.status ?? held.editing);
@@ -157,7 +164,7 @@ export function useComponentControls({
           ? change(kept)
           : kept,
       ),
-    [scope, deployment],
+    [scope, deployment, setStored],
   );
   const render = useCallback(
     async (overrides: EditOverrides) => {
@@ -217,10 +224,10 @@ export function useComponentControls({
         lifecycle.schedule(immediate, () => void render(wanted));
       else held.request();
     },
-    [cancel, editable, held, lifecycle, render],
+    [cancel, editable, held, lifecycle, render, setStored],
   );
 
-  useLayoutEffect(() => cancel(), [cancel, deployment, scope]);
+  useLayoutEffect(() => cancel(), [cancel, deployment, owner, scope]);
   useEffect(() => () => cancel(), [cancel]);
   const expire = useCallback(
     () => update((kept) => ({ ...withoutPreviews(kept), notice: "expired" })),

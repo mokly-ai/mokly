@@ -1,3 +1,5 @@
+import { elementMethods, propertyOf } from "../dom_methods.js";
+
 import { contentMarkers, isTemplate, MARKER } from "./markers.js";
 import type { ProbeMetadata } from "./metadata.js";
 import type { WireLayer, WireLayers, WirePlace } from "./schema.js";
@@ -33,7 +35,11 @@ export const layerAt = (
 ): Element | undefined => {
   const body = layerRoot(doc);
   let found: Element | undefined;
-  for (let node = target; node !== body; node = node.parentElement) {
+  for (
+    let node = target;
+    node !== body;
+    node = propertyOf(node, "parentElement")
+  ) {
     if (!node || !body) return;
     if (isHtml(node, "template")) found = undefined;
     else if (isHtml(node, "noscript")) found = node;
@@ -53,10 +59,6 @@ const textDigest = (text: string): number => {
 /** The first 1,024 code points of a value. */
 const cut = (value: string): string =>
   value.length > 1024 ? [...value].slice(0, 1024).join("") : value;
-const attribute = (element: Element, name: string): string | null => {
-  const value = element.getAttribute(name);
-  return value === null ? null : cut(value);
-};
 
 interface Level {
   __node: Node;
@@ -79,6 +81,12 @@ export function listLayers(
   idOf: (element: Element) => number,
 ): WireLayers {
   const body = doc.body;
+  const from = elementMethods(doc);
+  const { getAttribute } = from;
+  const attribute = (element: Element, name: string): string | null => {
+    const value = getAttribute.call(element, name);
+    return value === null ? null : cut(value);
+  };
   // A component page's root region holds the content of `body`, which is
   // the only place of layers, outside every marked region.
   const root = metadata.ranges[0]?.join() === "," ? 0 : null;
@@ -102,7 +110,7 @@ export function listLayers(
       const parent = stack.pop();
       if (!parent) break;
       level = parent;
-      node = done.__node.nextSibling;
+      node = propertyOf(done.__node, "nextSibling", from);
       continue;
     }
     if (node.nodeType === 3) {
@@ -114,7 +122,7 @@ export function listLayers(
         starts[region] = placeIn(level);
         regions.push(region);
       } else if (match?.[2]) regions.pop();
-    } else if (node.nodeType === 1) {
+    } else if (propertyOf(node, "nodeType", from) === 1) {
       const element = node as Element;
       let next: Level;
       if (element === body) {
@@ -131,11 +139,13 @@ export function listLayers(
         if (layers.length >= MAX_LAYERS) throw "limit";
         const region = regions.at(-1) ?? root;
         if (region !== null) holds[region] = true;
-        const namespace = NAMESPACES.indexOf(element.namespaceURI);
+        const namespace = NAMESPACES.indexOf(
+          propertyOf(element, "namespaceURI", from),
+        );
         const { __holder: holder } = level;
         layers.push([
           idOf(element),
-          cut(element.localName),
+          cut(propertyOf(element, "localName", from)),
           namespace < 0 ? 3 : (namespace as 0 | 1 | 2),
           holder < 0 ? null : layers[holder]![0],
           region === null ? null : `r-${region}`,
@@ -153,7 +163,7 @@ export function listLayers(
       }
       stack.push(level);
       level = next;
-      node = element.firstChild;
+      node = propertyOf(element, "firstChild", from);
       continue;
     }
     node = node.nextSibling;

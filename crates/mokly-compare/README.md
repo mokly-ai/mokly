@@ -371,8 +371,11 @@ evidence inside each region that pairs by id. For a moved view, the private
 The private `resource_walk` module then walks the references of both views
 together, under the
 [move normalisation rule](../../docs/protocol/mokly-moves.md#normalisation). It
-tells whether the views load equal files at each place, and it gives the files
-that differ behind one address of two equal files.
+tells whether the views load equal files at each place. It gives the images and
+documents that differ at a place, and each pair of stylesheets with the documents
+that load it. `comparison_resources` matches the rules of a changed pair only in
+those documents. It compares a file by its one replacement or its own path only
+for a load that no place holds.
 Registry rule ownership stays separate from delivery style groups. Both the
 shared document codec and the head comparison retain these rule records.
 The head comparison names each viewer face by its artifact path on both
@@ -448,11 +451,19 @@ base reads its own install, so it passes no working roots. `record` returns
 `None` when a file has a `filter` attribute or the install state of a root is
 not available.
 
+The provider adds what only its side trees know: the `ViteEnvInputs` of a Vite
+base, and the `LinkedReads`. `LinkedReads` holds each repository file that a
+`postcss` module of the base read through a link of the install, at the path
+of the read, with each whole-file or range witness. Its clones share one
+record, so the evidence also gets the reads of the capture and of later base
+renders. `current` reads these files again with plain reads, which cost less
+than `SourceTree` reads.
+
 A provider must not keep a base without evidence. `PreparedBase` and
 `KeptBase` carry the evidence of the preparation unchanged.
 `Freshness::current` says whether that evidence still holds for the current
 checkout identity, dependency directories, working inputs, install records,
-and head bundle. The
+linked reads, and head bundle. The
 [freshness checks rule](../../docs/protocol/mokly-base-preparation.md#freshness-checks)
 owns what the checks cover and what they miss.
 
@@ -647,7 +658,7 @@ dependencies, and no test uses the internet.
   classification's access to it with its own cancellation, and the
   release-only capability that frees that exact base.
 - [`src/base_freshness.rs`](./src/base_freshness.rs) defines `Freshness`,
-  `FreshnessChecks`, `PreparationInputs`, `DependencySelection`,
+  `FreshnessChecks`, `PreparationInputs`, `LinkedReads`, `DependencySelection`,
   `FreshnessRequest`, and `InstallInputs`: the evidence of one preparation and
   the check that says whether a kept base is still current.
 - [`src/base_vite_env.rs`](./src/base_vite_env.rs) supplies the pinned link

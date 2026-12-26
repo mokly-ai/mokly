@@ -11,12 +11,14 @@ import { useHeldReveal } from "@mokly/ui/held-reveal";
 import { routeKey } from "./data_requests.js";
 import { ElementRefs } from "./element_refs.js";
 import { sameNavFilters } from "./nav_reveal.js";
+import { scrollToNearestWithin } from "./scroll_within.js";
 import type { ShellStore } from "./store_context.js";
 
 /**
  * Bind the rail scroller to its stored offset, routes, and folder reveals. The
  * scroll to a new route's row waits while the catalogue hides, such as in a
- * closed sheet, and a folder reveal takes its place.
+ * closed sheet, and a folder reveal takes its place. Each scroll moves the
+ * rail scroller only.
  */
 export function useNavigationScroll(
   store: Pick<ShellStore, "interactive" | "state">,
@@ -52,9 +54,10 @@ export function useNavigationScroll(
     }
     if (scrolledRoute.current === routeInstallation) return;
     scrolledRoute.current = routeInstallation;
-    held.request(() =>
-      currentRow.current?.scrollIntoView({ block: "nearest" }),
-    );
+    held.request((scroller) => {
+      if (currentRow.current)
+        scrollToNearestWithin(scroller, currentRow.current);
+    });
   }, [held, interactive, currentKey, entryKind, routeInstallation]);
   useLayoutEffect(() => {
     const pane = scroll.current;
@@ -66,7 +69,7 @@ export function useNavigationScroll(
     if (summary) {
       held.cancel();
       summary.focus({ preventScroll: true });
-      summary.scrollIntoView({ block: "nearest" });
+      scrollToNearestWithin(pane, summary);
     }
     if (summary || !sameNavFilters(selection, revealed.selection))
       settled.current = revealed;

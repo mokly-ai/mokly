@@ -13,6 +13,8 @@ use crate::resolver::{ImportResolver, SourceResolver};
 use self::resolver_support::{resolver, resolver_with_files};
 
 mod resolver_error_tests;
+mod resolver_export_tests;
+mod resolver_manifest_tests;
 mod resolver_support;
 
 #[test]

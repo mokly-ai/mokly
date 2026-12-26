@@ -27,6 +27,7 @@ export const stubFrameAdapter: FrameAdapter = {
       listInstanceBoundaries: async () => [],
       scrollTo: async () => undefined,
       subscribe: () => () => undefined,
+      updateUsage: async () => undefined,
     };
   },
 };

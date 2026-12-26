@@ -183,10 +183,14 @@ names from the newest key list.
 - The list holds each key of the table, and each host key that the host
   [marks for frames](./mokly-viewer-api-host-keys.md#keys-from-a-canvas-frame),
   that can act while the off switch has its current state, except Space and
-  Enter. Decision:
+  Enter. A host key with a `tab` is in the list only while the right panel
+  [offers that tab](./mokly-viewer-api-host-keys.md#rules). Decision:
   Space and Enter stay with the page, because a page presses its own buttons
   and links with them, and the shell cannot hear the release of a Space held
   in a frame.
+- A report with the repeat flag runs the commands that a repeated keydown runs
+  in the shell. The [canvas input rules](./mokly-frame-canvas-input.md#keys)
+  give its default action.
 - A report acts only while keyboard focus is in its frame. A frame does not
   count while another window has keyboard focus, although it stays the active
   element of its page. The shell ignores every other report, because a script

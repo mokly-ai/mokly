@@ -11,10 +11,16 @@ use engine_support::{Fixture, entry};
 
 #[path = "move_engine_tests/copy_tests.rs"]
 mod copy_tests;
+#[path = "move_engine_tests/declared_style_tests.rs"]
+mod declared_style_tests;
+#[path = "move_engine_tests/declared_tests.rs"]
+mod declared_tests;
 #[path = "move_engine_tests/frame_tests.rs"]
 mod frame_tests;
 #[path = "move_engine_tests/instance_tests.rs"]
 mod instance_tests;
+#[path = "move_engine_tests/load_tests.rs"]
+mod load_tests;
 #[path = "move_engine_tests/moved_hint_tests.rs"]
 mod moved_hint_tests;
 #[path = "move_engine_tests/moved_screen.rs"]
