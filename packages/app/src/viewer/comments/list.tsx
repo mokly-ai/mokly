@@ -1,6 +1,8 @@
 import { SkeletonCircle } from "@firna/ui/skeleton";
 import type { MouseEvent } from "react";
 
+import { PlainList } from "@mokly/ui/plain-list";
+
 import type { ApiError } from "../../api/errors";
 import { Action } from "../../components/action";
 import { ErrorDetails } from "../../components/error-details";
@@ -170,7 +172,7 @@ export function ThreadList({
   now: number;
 }) {
   return (
-    <ol className="fo-comments-list">
+    <PlainList as="ol" className="fo-comments-list">
       {threads.map((thread) => (
         <ThreadRow
           key={thread.id}
@@ -180,7 +182,7 @@ export function ThreadList({
           now={now}
         />
       ))}
-    </ol>
+    </PlainList>
   );
 }
 
@@ -192,7 +194,7 @@ export function ThreadList({
 export function WaitingList() {
   return (
     <Pending label={commentCopy.reading} labelMode="screen-reader-only">
-      <ol className="fo-comments-list">
+      <PlainList as="ol" className="fo-comments-list">
         <li className="fo-comment-row-item">
           <div className="fo-comment-row">
             <span className="fo-comment-avatar-wait" aria-hidden="true">
@@ -207,7 +209,7 @@ export function WaitingList() {
             </span>
           </div>
         </li>
-      </ol>
+      </PlainList>
     </Pending>
   );
 }

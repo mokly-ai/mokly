@@ -50,7 +50,7 @@ const heading = `pricing-plan-${id}`;
   <div class="site-pricing-plan-action">
     <slot name="action" />
   </div>
-  <ul class="site-pricing-features">
+  <ul class="site-pricing-features" role="list">
     {features.map((feature) => (
       <li>
         <Icon name="check" />
