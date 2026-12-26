@@ -199,7 +199,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Navigation Disclosure Persistence](./mokly-disclosure-persistence.md)
 - [Same-Origin Frame Documents](./mokly-frame-adapter-same-origin.md)
 - [Shared UI Package](./mokly-ui-package.md)
-- [Shell Canvas Frames And Compact Layout](./mokly-shell-device-chrome.md) and [Shell Preview Scheme](./mokly-shell-preview-scheme.md)
+- [Shell Canvas Frames And Compact Layout](./mokly-shell-device-chrome.md), its [Shell Standby](./mokly-shell-standby.md), and [Shell Preview Scheme](./mokly-shell-preview-scheme.md)
 - [Shell Destination Queries](./mokly-shell-destinations.md)
 - [Shell Keys](./mokly-shell-keys.md), their [commands](./mokly-shell-key-commands.md) and the [key sheet](./mokly-shell-key-sheet.md)
 - [Standalone Appearance Control](./mokly-viewer-appearance-standalone.md)

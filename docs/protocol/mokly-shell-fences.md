@@ -1,6 +1,6 @@
 # Shell Fetch And Fences
 
-Status: A preview metadata response of the host transport with no final URL still passes the final URL check, until the transport final URL item (`plans/follow-ups/transport-metadata-skips-final-url-check.md`) checks it.
+Status: A preview metadata response of the host transport with no final URL still passes the final URL check, until the transport final URL item (`plans/follow-ups/transport-metadata-skips-final-url-check.md`) checks it. No standby loads yet, until Milestones 3 and 4 of the plan Load a screen on intent in `mokly-ai/mokly-cloud` (`plans/load-screen-on-intent.md#milestone-3-the-standby-of-a-frame` and `plans/load-screen-on-intent.md#milestone-4-intent-on-links`) build it.
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the rules that fetch the read model and fence each detail file.
@@ -26,6 +26,8 @@ the mode of an open comparison, once for each change and not for each row. It
 also requests the file on the first in-shell navigation to a screen whose family
 file arrived with another entry. During the check, the frames of that screen
 show their old pages only as pictures, and they load the new pages after it.
+A [standby](./mokly-shell-standby.md) requests no deployment file, and a ready
+standby of that screen shows only after the check.
 An embedded
 viewer makes this request only when it fetched the index from a URL. Each check
 uses the catalogue origin root. An unreadable or missing file changes nothing.

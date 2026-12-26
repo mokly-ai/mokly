@@ -1,6 +1,6 @@
 # Frame Mount Lifecycle
 
-Status: When a later load ends a `postMessageAdapter` mount before the React shell has applied a usage change that came while the frame mounted, the frame still shows an error with Try again, although its page stays usable. The follow-up item on mount ends (`plans/follow-ups/shell-learns-of-mount-ends-only-at-loads.md`) keeps such a frame ready.
+Status: When a later load ends a `postMessageAdapter` mount before the React shell has applied a usage change that came while the frame mounted, the frame still shows an error with Try again, although its page stays usable. The follow-up item on mount ends (`plans/follow-ups/shell-learns-of-mount-ends-only-at-loads.md`) keeps such a frame ready. No frame mounts a standby yet, until Milestone 3 of the plan Load a screen on intent in `mokly-ai/mokly-cloud` (`plans/load-screen-on-intent.md#milestone-3-the-standby-of-a-frame`) builds it.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md#mount-lifecycle).
 It defines how a mount loads its document, how a host opens a frame for its
@@ -79,6 +79,9 @@ subscription rather than installing a duplicate; the returned cleanup restores
 ordinary subscription semantics. This closes the interval between React session
 ownership and mount readiness without treating a loading frame as unenhanced.
 Callers that omit `onEvent` retain the explicit post-mount `subscribe` interface.
+A frame mounts its [standby](./mokly-shell-standby.md) at the intent, before
+the switch. The React shell takes the session of that mount only at the
+switch, and it acts on no event of that mount before then.
 An optional mount signal cancels both pending initialization and an active
 session. Built-in adapters remove cancellation listeners on disposal. Viewer
 cleanup also fences late custom-adapter results and disposes them immediately.

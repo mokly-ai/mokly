@@ -1,6 +1,6 @@
 # Shell Canvas Frames And Compact Layout
 
-Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them.
+Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them. A new page does not load before the click yet, until Milestones 3 and 4 of the plan Load a screen on intent in `mokly-ai/mokly-cloud` (`plans/load-screen-on-intent.md#milestone-3-the-standby-of-a-frame` and `plans/load-screen-on-intent.md#milestone-4-intent-on-links`) build the standby.
 
 ## Canvas Frames
 
@@ -66,7 +66,7 @@ side by side, at one zoom.
 - **Loading** — at a switch between two screens or two variants, a frame keeps
   its old page in view until the new page is ready and has painted. The new page
   loads in a second iframe behind the old one, which is then only a picture,
-  with no input or focus, hidden from assistive technology. Frames match by
+  with no input or focus, hidden from assistive technology. A [standby](./mokly-shell-standby.md) can load the new page before the click. Frames match by
   viewport and scheme. Every other frame starts empty, as at a first load or a
   switch to or from a component, a use case, a page or a document. A second
   switch before the new page paints drops that page. A failed page shows only
