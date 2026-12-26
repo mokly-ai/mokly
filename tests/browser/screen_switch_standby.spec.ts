@@ -3,8 +3,8 @@
  * link loads that screen's page behind the live page. The click then shows
  * that page with no new read of it, with no picture of the old page, and
  * with no blank picture between. A pointer that crosses the catalogue's
- * list loads no page. A standby that fails goes with no message, and the
- * click loads the page as with no standby.
+ * list loads no page. A standby that fails goes from its frame with no
+ * message, and the click loads that frame's page as with no standby.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -152,7 +152,14 @@ test("a standby whose page fails goes with no message, and the click loads the p
   const reads = detailsReads(page);
   await link(page, DETAILS).hover();
   await expect.poll(() => reads.length).toBeGreaterThan(0);
-  await expect(page.locator(STANDBYS)).toHaveCount(0);
+  // The failure ends the standby of its own frame only.
+  await expect(
+    page
+      .locator("[data-mokly-stage] figure")
+      .filter({ has: frame })
+      .locator(".mbk-frag-standby"),
+  ).toHaveCount(0);
+  await expect(page.locator(STANDBYS)).toHaveCount(3);
   const failed = reads.length;
   await expect(frame.contentFrame().locator("h1").first()).not.toHaveText(
     DETAILS_HEADING,
