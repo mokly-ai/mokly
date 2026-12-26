@@ -9,6 +9,7 @@ use mokly_model::canonical::compare_utf16;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::SourceTree;
+use mokly_template::engine::Engine;
 
 use crate::config::{normalize, relative, source_failure};
 use crate::config_types::ResolvedConfig;
@@ -19,7 +20,9 @@ use crate::discovery_walk::Walk;
 use crate::error::Result;
 use crate::folder_input::FolderInput;
 use crate::globs;
+use crate::prepare_sources::SlotOrigins;
 use crate::storybook_roots::display_folder;
+use crate::validate_templates::ComponentReferences;
 
 /// Source file classification, independent of JavaScript evaluation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -90,6 +93,9 @@ pub struct Inventory {
     /// Sorted private source paths and realpath aliases.
     pub sources: Vec<String>,
     pub(crate) folders: Vec<FolderInput>,
+    pub(crate) template_engine: Option<Arc<Engine>>,
+    pub(crate) component_references: Option<Arc<ComponentReferences>>,
+    pub(crate) slot_origins: Arc<SlotOrigins>,
 }
 
 /// Root discovery boundary, consumed through `dyn Discovery`.
@@ -119,11 +125,7 @@ impl Discovery for Discoverer {
             },
             None => None,
         };
-        let mut inventory = Inventory {
-            files: Vec::new(),
-            sources: Vec::new(),
-            folders: Vec::new(),
-        };
+        let mut inventory = Inventory::default();
         let mut owners = BTreeMap::new();
         let mut non_native_files = BTreeMap::new();
         let mut candidates = BTreeMap::new();

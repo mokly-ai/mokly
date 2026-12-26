@@ -108,6 +108,7 @@ mod stylesheet_keys;
 mod stylesheet_links;
 mod stylesheet_routes;
 pub mod stylesheet_text;
+mod template_inputs;
 mod validation;
 pub mod watch_rules;
 mod weight;

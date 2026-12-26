@@ -10,7 +10,8 @@ and the JavaScript fragment boundary. `mokly-catalogue` prepares definitions.
 - Parse HTML through a package-owned HTML5 arena and keep owned, thread-safe trees.
 - Read delivered HTML and XML files for document references.
 - Coerce component attributes with the shared prop schemas.
-- Apply substitutions, conditions, viewports, slots, and ignore scopes.
+- Render authored HTML and saved slots through the catalogue's template engine.
+- Resolve template value handles, `mokly-if` results, viewports, slots, and ignore scopes.
 - Attach instance, slot, root, and ignore regions as tree nodes.
 - Adapt catalogue controls and rewrite logical links to portable URLs.
 - Render Markdown and apply its independent final safety allowlist.
@@ -20,8 +21,11 @@ and the JavaScript fragment boundary. `mokly-catalogue` prepares definitions.
 ## What This Crate Does
 
 `HtmlComposer` implements `dyn Composer` over a prepared catalogue and an
-injected `dyn FragmentRenderer`. Screen and component bodies use one render
-path and the [shared template grammar](../../docs/protocol/mokly-html-screens.md#screen-body).
+injected `dyn FragmentRenderer`. It renders screen, component, and page bodies
+as text before parsing them. Each saved slot renders with its supplier's props.
+The tree pass resolves typed prop values and visibility results. Viewport
+selection stays in that pass. The
+[template contract](../../docs/protocol/mokly-html-templates.md) defines these rules.
 Literal integer component attributes use the same binary64 rounding as saved
 props. Numeric `enum`, `const`, and `oneOf` coercion returns the same rounded
 values. Each component element and each authenticated JavaScript component
@@ -29,7 +33,7 @@ instance, including a nested React invocation, reports `props-unsafe-integer`
 for each unsafe integer in its props. The subject of this invocation warning is
 the rendered entry, and its message names the component path and the instance
 id.
-Named slots retain their supplier's props and owner. A repeated slot
+Named slots retain their supplier's value handles and owner. A repeated slot
 has one logical input and multiple physical ranges. A component's own page
 has the root range `r-0` and no root marker.
 
@@ -38,10 +42,25 @@ own root that a Serve background view prepares before composition, the root
 request builders that every path shares, and the trait defaults.
 
 `parse::html` reads HTML through the catalogue's shared HTML driver with
-scripting disabled, the same driver that the catalogue checks use. The input type chooses the parse. Catalogue templates and saved slots
-give `AuthoredHtml`, and all other HTML is `DeliveredHtml`. Authored parses
-remove unknown ignore-wrapper attributes, and a located template also gets
-source locations. Delivered parses keep every authored attribute. Composition
+scripting disabled. The catalogue checks and the template parse use the same
+driver. Authored parses remove unknown ignore-wrapper attributes. The template
+parse maps each element, output failure, and traced parser error to its
+authored file, line, and column.
+The template parse keeps verified value handles as element annotations and
+keeps the authored `$path` in each attribute. The plaintext repair carries
+these annotations and source locations by serialized start tag. Parser
+reports for the authored body come from its first parse.
+The parse cache shares rendered trees and output checks across documents and
+threads. It holds at most 32 MiB and evicts the least recently used tree first.
+Its key covers the source identity, the parse mode, the rendered text, its
+output spans, and the verified handle sites with their restored attribute
+values. A macro can emit the same rendered text and spans with a different
+path. Concurrent requests for one key share one parse. Each composition gets
+its own tree and resolves values from its current render's handle table.
+A deferred value-path error reports the authored attribute location when
+composition reads the prop or condition. A saved slot uses its supplier's YAML
+source for that location.
+Delivered parses keep every authored attribute. Composition
 re-parses its output as delivered HTML. Usage and comparison use that
 browser tree. Split instance, slot, and ignore regions lose their regions.
 A re-owned instance with a colliding identity also loses its region. The
@@ -94,7 +113,11 @@ as the authored parse does, and reserved navigation metadata keeps its
 existing check. In callback output, a duplicate navigation attribute, such
 as `href`, fails with `duplicate navigation attribute <name>`, and any other
 duplicate attribute fails with `duplicate attribute <name> in consumer output`.
-In a body, only a duplicate navigation attribute fails.
+The template parse checks duplicate attributes in bodies and saved slots.
+It also checks the rendered structure of a page and forbidden elements
+produced by a template. It reports `html-element` for a hyphenated tag name
+outside `mokly-` that template output writes. A component call uses a literal
+tag name that the component registry holds.
 Ignore scopes resolve during composition. Ignore and link comments do not
 reach the output. Fragment markers require authenticated input and placement records. The
 provider returns those records separately from consumer HTML. The core
@@ -218,20 +241,27 @@ aligned byte must equal its source byte or be an LF from a CR.
   the tree arena and applies the plaintext repair. It gives an optional token
   observer the original input only, so the repair pass cannot replace the
   source evidence.
+- [`src/parse_cache.rs`](./src/parse_cache.rs) holds the shared rendered-body
+  cache. `ParseCache::register` gets a cached tree or joins a pending parse.
+  `ParseRequest::wait` completes the request. [`src/parse_capacity.rs`](./src/parse_capacity.rs)
+  charges the allocations that a tree and its diagnostics retain.
 - [`src/source_checks.rs`](./src/source_checks.rs) defines `SourceChecks`, the
-  token observer that keeps the page tag counts and the first
-  reserved-navigation or duplicate-attribute violation of callback HTML. Its
-  `validate` reports a page structure failure before that violation. The
-  public `validate` and `page` functions run the same checks over their own
-  token pass.
+  token observer that records the page structure and first markup violation.
+  It runs on rendered templates and callback HTML. The public `validate` and
+  `page` functions run checks over their own token pass.
 - [`src/html_sink.rs`](./src/html_sink.rs) implements the html5ever
   `TreeSink` and the `DriverSink` hooks for the tree arena.
 - [`src/serialize.rs`](./src/serialize.rs) provides `html`, which writes
   deterministic document bytes with the instance and slot markers.
-- [`src/props.rs`](./src/props.rs) provides `coerce`, `substitute`, and
-  `validate`, the shared attribute coercion and template substitution.
+- [`src/source_locations.rs`](./src/source_locations.rs) renders catalogue
+  templates and locates their parsed elements and errors in authored source.
+- [`src/props.rs`](./src/props.rs) provides `coerce` and `validate` for
+  component props. The same validation applies to typed values and literal
+  attributes after coercion.
 - [`src/links.rs`](./src/links.rs) provides `rewrite` and `references`, which
   turn logical links into portable URLs and anchor records.
+- [`src/template_routes.rs`](./src/template_routes.rs) provides `inputs` for
+  planning logical destinations with the props of each HTML component call.
 - [`src/controls.rs`](./src/controls.rs) provides `adapt`, which validates and
   adapts link-control roots.
 - [`src/markdown.rs`](./src/markdown.rs) defines `LinkResolver` and `render`,
@@ -257,6 +287,7 @@ The [prepared roots](./prepared-roots.md#key-code) and
 ### Related Docs
 
 - [HTML screens](../../docs/protocol/mokly-html-screens.md).
+- [Render graph and cache](../../docs/protocol/mokly-runtime.md#render-graph-and-cache).
 - [HTML components](../../docs/protocol/mokly-html-components.md).
 - [Markdown documents](../../docs/protocol/mokly-documents.md).
 - [Link controls](../../docs/protocol/mokly-link-controls.md).

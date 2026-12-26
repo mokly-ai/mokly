@@ -14,6 +14,7 @@ pub(crate) struct RoutingRecords<'a> {
     entries: BTreeMap<String, &'a ModelEntry>,
     paths: BTreeSet<String>,
     complete: NodeKey,
+    by_targets: BTreeMap<BTreeSet<String>, NodeKey>,
 }
 
 impl<'a> RoutingRecords<'a> {
@@ -32,18 +33,24 @@ impl<'a> RoutingRecords<'a> {
             entries,
             paths,
             complete,
+            by_targets: BTreeMap::new(),
         }
     }
 
     /// Reuse only exact inventory subsets; other spellings retain their requested identity.
-    pub(crate) fn key(&self, mut targets: BTreeSet<String>, opaque: bool) -> NodeKey {
+    pub(crate) fn key(&mut self, mut targets: BTreeSet<String>, opaque: bool) -> NodeKey {
         if opaque {
             if targets.is_subset(&self.paths) {
                 return self.complete.clone();
             }
             targets.extend(self.paths.iter().cloned());
         }
-        records_key(targets, &self.entries)
+        if let Some(key) = self.by_targets.get(&targets) {
+            return key.clone();
+        }
+        let key = records_key(targets.clone(), &self.entries);
+        self.by_targets.insert(targets, key.clone());
+        key
     }
 }
 

@@ -18,6 +18,8 @@ pub enum Code {
     HtmlAttribute,
     /// Invalid template prop reference.
     HtmlProps,
+    /// Template syntax or evaluation failure.
+    HtmlTemplate,
     /// Invalid supplied or declared slot.
     HtmlSlot,
     /// An unknown catalogue destination.
@@ -55,6 +57,7 @@ words! {
     HtmlElement => "html-element",
     HtmlAttribute => "html-attribute",
     HtmlProps => "html-props",
+    HtmlTemplate => "html-template",
     HtmlSlot => "html-slot",
     UnknownLinkTarget => "unknown-link-target",
     MovedLinkTarget => "moved-link-target",

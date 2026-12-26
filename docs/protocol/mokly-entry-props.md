@@ -145,8 +145,8 @@ A screen without `props` and without `variants` renders once per view with
 the empty map. A React screen variant has no `mobile` or `desktop` of its
 own; a state such as empty, error, or loading is a conditional inside the
 render. An HTML screen variant shares the body; it changes what the body shows
-through `$name` references, `{{name}}` substitution, and `mokly-if`, and a
-variant that needs another tree is a separate file.
+through the props that its [template](./mokly-html-templates.md) reads, also
+when a branch of the body draws another tree.
 
 ## Titles And Defaults
 
@@ -167,10 +167,12 @@ stories contract](./mokly-storybook.md#names-tags-and-the-description).
 - A slug outside the segment grammar, two variants with one slug, a nested
   `variants`, and an unknown key keep the diagnostics of the variants
   contract.
-- In any body, a `mokly-if`, `$name`, or `{{name}}` reference to a prop that
-  the body's entry does not declare fails with `html-props`, as does a
-  `mokly-if` reference to a prop whose schema `type` is not exactly `boolean`.
-  An absent optional prop removes a `mokly-if` element and omits a `$name`
+- In any body, a name that `{{name}}`, a
+  [value path](./mokly-html-templates.md#value-paths), or `mokly-if` reads
+  fails with `html-props` when it is neither a template variable in scope nor
+  a prop that the body's entry declares. A `mokly-if` path into a prop whose
+  schema `type` is not exactly `boolean` fails with `html-props` too. An
+  absent optional prop removes a `mokly-if` element and omits a value path
   attribute.
 
 ## Read Model

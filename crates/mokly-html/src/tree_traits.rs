@@ -42,6 +42,7 @@ fn shallow(node: &Node) -> Node {
             name: element.name.clone(),
             namespace: element.namespace.clone(),
             attributes: element.attributes.clone(),
+            attribute_handles: element.attribute_handles.clone(),
             children: Vec::new(),
         }),
         Node::Region { region, .. } => Node::Region {

@@ -65,6 +65,8 @@ pub enum Code {
     HtmlAttribute,
     /// Invalid template reference.
     HtmlProps,
+    /// Invalid or forbidden HTML template syntax.
+    HtmlTemplate,
     /// Invalid slot declaration or use.
     HtmlSlot,
     /// Nested variants.
@@ -123,6 +125,7 @@ impl Code {
             Self::HtmlElement => fixed!("html-element"),
             Self::HtmlAttribute => fixed!("html-attribute"),
             Self::HtmlProps => fixed!("html-props"),
+            Self::HtmlTemplate => fixed!("html-template"),
             Self::HtmlSlot => fixed!("html-slot"),
             Self::InvalidVariants => fixed!("invalid-variants"),
             Self::InvalidField => fixed!("invalid-field"),

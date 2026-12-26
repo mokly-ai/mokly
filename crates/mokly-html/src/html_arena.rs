@@ -1,12 +1,15 @@
 //! Parser-owned arena supports HTML5 moves without reference cycles or recursive conversion.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 
 use html5ever::{QualName, local_name, ns};
+use mokly_catalogue::template_render::RenderedBody;
 use mokly_model::catalogue::SourceLocation;
 
+use crate::parse_result::ParseRepair;
 use crate::pipeline::locator::Locator;
-use crate::tree::Node;
+use crate::tree::{Element, Node};
 
 #[derive(Clone)]
 pub(crate) struct Handle {
@@ -22,26 +25,60 @@ pub(crate) struct Entry {
     pub(crate) integration: bool,
 }
 
-pub(crate) struct Arena {
+pub(crate) struct Arena<'a> {
     pub(crate) entries: RefCell<Vec<Entry>>,
     active_source: RefCell<Option<ActiveSource>>,
     authored: bool,
     locator: Option<Locator>,
+    pub(crate) rendered: Option<RenderedSource<'a>>,
+    repair_starts: Option<&'a BTreeMap<usize, &'a Element>>,
+    pub(crate) repairs: Option<&'a RefCell<Vec<ParseRepair>>>,
+    pub(crate) token_offset: Cell<usize>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct RenderedSource<'a> {
+    pub(crate) body: &'a RenderedBody,
+    pub(crate) locate: &'a dyn Fn(usize) -> SourceLocation,
+    pub(crate) name: &'a str,
+}
+
+impl RenderedSource<'_> {
+    pub(crate) fn location(&self, output: usize) -> SourceLocation {
+        let text = &self.body.text;
+        let output = text.floor_char_boundary(output.min(text.len()));
+        let offset = if output == text.len() {
+            self.body.spans.last().map(|span| {
+                if span.is_raw() {
+                    span.source.end
+                } else {
+                    span.source.start
+                }
+            })
+        } else {
+            self.body.source_offset(output)
+        };
+        (self.locate)(offset.unwrap_or(0))
+    }
 }
 
 struct ActiveSource {
     name: String,
-    source: SourceLocation,
-    candidates: Vec<Handle>,
+    offset: usize,
+    candidate: Option<Handle>,
 }
 
-impl Default for Arena {
+impl Default for Arena<'_> {
     fn default() -> Self {
         Self {
             entries: RefCell::new(vec![Entry::new(None)]),
             active_source: RefCell::default(),
             authored: false,
             locator: None,
+            rendered: None,
+            repair_starts: None,
+            repairs: None,
+            token_offset: Cell::default(),
         }
     }
 }
@@ -67,7 +104,7 @@ impl Handle {
     }
 }
 
-impl Arena {
+impl<'a> Arena<'a> {
     pub(crate) fn new(authored: bool) -> Self {
         Self {
             authored,
@@ -84,41 +121,71 @@ impl Arena {
         }
     }
 
+    pub(crate) fn rendered(
+        source: RenderedSource<'a>,
+        repairs: &'a RefCell<Vec<ParseRepair>>,
+    ) -> Self {
+        Self {
+            authored: true,
+            rendered: Some(source),
+            repairs: Some(repairs),
+            ..Self::default()
+        }
+    }
+
+    /// A repair arena that pairs each recognized start tag with the element that wrote it.
+    pub(crate) fn repairing(starts: &'a BTreeMap<usize, &'a Element>) -> Self {
+        Self {
+            authored: true,
+            repair_starts: Some(starts),
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn repaired_element(&self, offset: usize) -> Option<&Element> {
+        self.repair_starts?.get(&offset).copied()
+    }
+
     /// Start recording the elements that one start tag creates.
     pub(crate) fn start_tag(&self, name: &[u8], offset: usize) {
-        if let Some(locator) = &self.locator {
-            self.set_active_source(
-                String::from_utf8_lossy(name).into_owned(),
-                locator.locate(offset),
-            );
+        if self.rendered.is_none()
+            && self.locator.is_none()
+            && self.repaired_element(offset).is_none()
+        {
+            return;
         }
+        self.active_source.replace(Some(ActiveSource {
+            name: String::from_utf8_lossy(name).into_owned(),
+            offset,
+            candidate: None,
+        }));
     }
 
     pub(crate) fn filters_authored_attributes(&self) -> bool {
         self.authored
     }
 
-    fn set_active_source(&self, name: String, source: SourceLocation) {
-        *self.active_source.borrow_mut() = Some(ActiveSource {
-            name,
-            source,
-            candidates: Vec::new(),
-        });
-    }
-
     pub(crate) fn finish_active_source(&self) {
         let Some(active) = self.active_source.borrow_mut().take() else {
             return;
         };
-        let Some(handle) = active.candidates.last() else {
+        let Some(handle) = active.candidate else {
             return;
         };
-        if let Some(Node::Element(element)) = &mut self.entries.borrow_mut()[handle.index].node {
-            element.origin = Some(format!(
-                "{}:{}:{}",
-                active.source.path, active.source.line, active.source.column
-            ));
-            element.source = Some(active.source);
+        let mut entries = self.entries.borrow_mut();
+        let Some(Node::Element(element)) = &mut entries[handle.index].node else {
+            return;
+        };
+        if let Some(rendered) = &self.rendered {
+            element.source = Some(rendered.location(active.offset));
+            element.origin = Some(format!("{}:{}", rendered.name, active.offset));
+        } else if let Some(locator) = &self.locator {
+            let source = locator.locate(active.offset);
+            element.origin = Some(format!("{}:{}:{}", source.path, source.line, source.column));
+            element.source = Some(source);
+        } else if let Some(original) = self.repaired_element(active.offset) {
+            element.source.clone_from(&original.source);
+            element.origin.clone_from(&original.origin);
         }
     }
 
@@ -126,7 +193,7 @@ impl Arena {
         if let Some(active) = &mut *self.active_source.borrow_mut()
             && active.name.eq_ignore_ascii_case(handle.name.local.as_ref())
         {
-            active.candidates.push(handle.clone());
+            active.candidate = Some(handle.clone());
         }
     }
 

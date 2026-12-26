@@ -1,13 +1,18 @@
 //! Parse one input into a Mokly tree, and repair trees that hold an HTML `plaintext`.
 
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+
 use mokly_catalogue::html_driver::{TokenObserver, drive, drive_with_observer};
 use mokly_catalogue::html_input::{HtmlInput, HtmlShape};
-use mokly_model::catalogue::SourceLocation;
+
+use crate::html_arena::{Arena, RenderedSource};
+use crate::parse_result::ParsedBody;
+use crate::serialize;
+use crate::source_checks::SourceChecks;
+use crate::tree::{self, Node};
 
 use super::locator::Locator;
-use crate::html_arena::Arena;
-use crate::serialize;
-use crate::tree::{self, Node};
 
 /// Parse authored or delivered HTML with the shared driver.
 pub(crate) fn parse(input: HtmlInput<'_>, observer: Option<&dyn TokenObserver>) -> Vec<Node> {
@@ -47,15 +52,40 @@ fn run(
         base_column,
         observer,
     );
+    repair(nodes, shape, authored)
+}
+
+pub(crate) fn rendered(
+    shape: HtmlShape,
+    source: RenderedSource<'_>,
+    saved_slot: bool,
+) -> ParsedBody {
+    let text = &source.body.text;
+    let checks = SourceChecks::rendered(source.body, shape, saved_slot);
+    let repairs = RefCell::default();
+    let arena = Arena::rendered(source, &repairs);
+    let nodes = drive_arena(text, shape, arena, Some(&checks));
+    let outcome = checks
+        .validate_rendered(|offset| source.location(offset))
+        .map(|()| repair(nodes, shape, true));
+    ParsedBody {
+        outcome,
+        repairs: repairs.into_inner(),
+    }
+}
+
+fn repair(nodes: Vec<Node>, shape: HtmlShape, authored: bool) -> Vec<Node> {
     if !contains_plaintext(&nodes) {
         return nodes;
     }
-    let positions = authored.then(|| positions_before_plaintext(&nodes));
-    let mut repaired = run_once(&serialize::html(&nodes), shape, authored, path, 1, 1, None);
-    if let Some(positions) = positions {
-        copy_positions(&mut repaired, &positions);
-    }
-    repaired
+    let mut starts = BTreeMap::new();
+    let (text, arena) = if authored {
+        let text = serialize::with_start_tags(&nodes, &mut starts);
+        (text, Arena::repairing(&starts))
+    } else {
+        (serialize::html(&nodes), Arena::new(false))
+    };
+    drive_arena(&text, shape, arena, None)
 }
 
 fn run_once(
@@ -71,6 +101,15 @@ fn run_once(
         Some(path) => Arena::located(Locator::new(source, path, base_line, base_column)),
         None => Arena::new(authored),
     };
+    drive_arena(source, shape, arena, observer)
+}
+
+fn drive_arena(
+    source: &str,
+    shape: HtmlShape,
+    arena: Arena<'_>,
+    observer: Option<&dyn TokenObserver>,
+) -> Vec<Node> {
     let nodes = match observer {
         Some(observer) => drive_with_observer(source, shape, arena, observer),
         None => drive(source, shape, arena),
@@ -94,40 +133,4 @@ fn contains_plaintext(nodes: &[Node]) -> bool {
     tree::walk(nodes).any(|node| {
         matches!(node, Node::Element(element) if element.is_html() && element.name == "plaintext")
     })
-}
-
-fn positions_before_plaintext(nodes: &[Node]) -> Vec<(Option<SourceLocation>, Option<String>)> {
-    let mut positions = Vec::new();
-    for node in tree::walk(nodes) {
-        let Node::Element(element) = node else {
-            continue;
-        };
-        let plaintext = element.is_html() && element.name == "plaintext";
-        positions.push((element.source.clone(), element.origin.clone()));
-        if plaintext {
-            break;
-        }
-    }
-    positions
-}
-
-fn copy_positions(nodes: &mut [Node], positions: &[(Option<SourceLocation>, Option<String>)]) {
-    let mut pending: Vec<_> = nodes.iter_mut().rev().collect();
-    let mut index = 0;
-    while let Some(node) = pending.pop() {
-        if let Node::Element(element) = node {
-            if let Some((source, origin)) = positions.get(index) {
-                element.source = source.clone();
-                element.origin = origin.clone();
-            }
-            let stop = element.is_html() && element.name == "plaintext";
-            index += 1;
-            if stop {
-                break;
-            }
-        }
-        if let Some(children) = node.children_mut() {
-            pending.extend(children.iter_mut().rev());
-        }
-    }
 }

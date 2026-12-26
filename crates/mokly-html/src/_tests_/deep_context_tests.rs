@@ -12,7 +12,7 @@ use crate::normalized_keys::Keys;
 
 fn context() -> Context {
     Context {
-        raw_text: false,
+        handles: None,
         link_base: String::new(),
         replay: false,
         props: BTreeMap::new(),

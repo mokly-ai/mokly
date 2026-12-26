@@ -19,16 +19,18 @@ comparison engine beyond the tree comparison every entry receives.
 A page has two forms. Each produces one entry of kind `page`.
 
 An HTML page is a `.page.html` file matched by a root. It starts with the front
-matter block of the [HTML screens
-contract](./mokly-html-screens.md#front-matter): `title` is required, and
-`description`, `tags`, `path`, and `movedFrom` are accepted. Every other key,
-except a [removed field](./mokly-authoring.md#removed-fields), is unknown for a
-page. The body after the closing `---` is the complete document. It may use
-component elements with literal attribute values, `to` link controls, `mock:`
-links, and `mokly-ignore` markers like a screen body. A page has no props, so a
-`$name`, `{{name}}`, or `mokly-if` reference fails with `html-props`. The slug
-is the file name with `.page.html` removed. The core composes an HTML page
-without JavaScript; no sidecar starts for it.
+matter block of the [HTML screens contract](./mokly-html-screens.md#front-matter).
+`title` is required. The front matter also accepts `description`, `tags`,
+`path`, and `movedFrom`. Every other key, except a
+[removed field](./mokly-authoring.md#removed-fields), is unknown for a page.
+The body after the closing `---` is the complete document. It may use
+component elements, `to` link controls, `mock:` links, and `mokly-ignore`
+markers like a screen body. It renders as a
+[template](./mokly-html-templates.md) with an empty context. A page has no
+props. A `{{name}}`, [value path](./mokly-html-templates.md#value-paths), or
+`mokly-if` read of a name outside its template scope fails with `html-props`.
+The slug is the file name with `.page.html` removed. An HTML page renders
+without JavaScript and starts no sidecar.
 
 ```html
 ---

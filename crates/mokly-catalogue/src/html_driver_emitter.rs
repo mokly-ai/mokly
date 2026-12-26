@@ -2,7 +2,7 @@
 
 use std::convert::Infallible;
 
-use html5ever::tokenizer::{self, TokenSink};
+use html5ever::tokenizer::TokenSink;
 use html5ever::tree_builder::TreeBuilder;
 use html5gum::emitters::callback::CallbackEmitter;
 use html5gum::{Emitter, ForwardingEmitter, State};
@@ -63,9 +63,7 @@ impl<Sink: DriverSink> ForwardingEmitter for DriverEmitter<'_, Sink> {
 
     fn emit_eof(&mut self) {
         self.inner.emit_eof();
-        let builder = self.inner.callback_mut().builder;
-        let _ = builder.process_token(tokenizer::EOFToken, 1);
-        builder.end();
+        self.inner.callback_mut().finish();
     }
 
     fn emit_current_tag(&mut self) -> Option<State> {

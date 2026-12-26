@@ -6,6 +6,8 @@ use mokly_model::catalogue::SourceLocation;
 use mokly_model::prop_schema::PropSchema;
 use serde::Serialize;
 
+pub use mokly_template::tag_name::TagName;
+
 use crate::html_input::{AuthoredHtml, HtmlOrigin, HtmlShape, line_and_column};
 
 /// A private authored body, retained outside catalogue JSON for composition.
@@ -49,7 +51,7 @@ impl Template {
         AuthoredHtml::new(&self.body, self.shape(), Some(origin))
     }
 
-    /// Text derived from the body, such as the body after prop substitution, without positions.
+    /// Text derived from the body, such as rendered HTML, without positions.
     pub fn derived_html<'a>(&self, text: &'a str) -> AuthoredHtml<'a> {
         AuthoredHtml::new(text, self.shape(), None)
     }
@@ -64,9 +66,21 @@ impl Template {
 }
 
 impl SavedSlot {
+    /// The engine name of this slot, scoped to the source file and its saved variant.
+    pub fn template_name(&self, variant_path: &str, slot: &str) -> String {
+        let slug = variant_path.rsplit('/').next().unwrap_or(variant_path);
+        // The repository path rule reserves colons, so this cannot name an entry body.
+        format!("{}:{slug}:{slot}", self.source.path)
+    }
+
     /// The saved fragment, read as authored HTML without source positions.
     pub fn html(&self) -> AuthoredHtml<'_> {
-        AuthoredHtml::new(&self.body, HtmlShape::Fragment, None)
+        self.derived_html(&self.body)
+    }
+
+    /// Text rendered from the saved fragment, without source positions.
+    pub fn derived_html<'a>(&self, text: &'a str) -> AuthoredHtml<'a> {
+        AuthoredHtml::new(text, HtmlShape::Fragment, None)
     }
 }
 
@@ -87,6 +101,13 @@ pub struct RegisteredElement {
 
 /// Shared HTML and JavaScript element namespace.
 pub type ElementRegistry = BTreeMap<String, RegisteredElement>;
+
+/// Whether a lower-case element name is disallowed in an HTML body of this shape.
+pub fn forbidden_element(name: &[u8], shape: HtmlShape) -> bool {
+    (shape == HtmlShape::Fragment
+        && matches!(name, b"script" | b"html" | b"head" | b"body" | b"base"))
+        || (name.starts_with(b"mokly-") && !matches!(name, b"mokly-ignore" | b"mokly-ignore-scope"))
+}
 
 /// Whether an attribute belongs to an ignore wrapper; ordinary elements keep all attributes.
 pub fn ignore_attribute_allowed(element: &str, attribute: &str) -> bool {

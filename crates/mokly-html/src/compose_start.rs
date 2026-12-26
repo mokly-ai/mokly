@@ -33,7 +33,7 @@ impl Start {
     }
 
     pub(crate) fn new(request: &ComposeRequest<'_>) -> Result<Self> {
-        let mut context = root_inputs::context(request)?;
+        let mut context = root_inputs::context(request.catalogue, request.entry)?;
         slots::saved(request, &mut context)?;
         Ok(Self {
             parent: root_inputs::parent(request.entry).to_owned(),

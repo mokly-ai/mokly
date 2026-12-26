@@ -199,7 +199,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
     "title": "Mokly"
   },
   "live": {
-    "generation": "b88287329949e94da441e2c036ba3d2f1fdd19d96ff3201addc55161e0df8cb9"
+    "generation": "aa7572412ffbfc057af412b21298d1512e415f33ece93ab782953eecaabb5a28"
   },
   "pages": [
     {
@@ -228,7 +228,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
         "light",
         "dark"
       ],
-      "detailId": "84e050e90ad90a9157d3c0e4290daf2ac39a410628406284d8d54699e26322cb",
+      "detailId": "907dac532801a8f69ed4f7256277e30c338451ebd9eaec91b01d130bc09b4b4f",
       "details": {
         "sourcePath": "specs/home.screen.html"
       },

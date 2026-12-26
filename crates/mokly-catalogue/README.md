@@ -154,8 +154,8 @@ a root that still needs its `main.*`. See the
 
 `Builder` implements `CatalogueBuilder`. It produces `PreparedCatalogue`: a
 validated in-memory model, private HTML and Markdown bodies, variant slot
-fragments, the element registry, the compiled prop validators, warnings, and
-the source inventory. The graph fills its private dependency-directory set from
+fragments, the element registry, compiled templates and prop validators,
+warnings, and the source inventory. The graph fills its private dependency-directory set from
 completed bundles. Each prepared generation owns that set. Cache validation
 adds no entries.
 
@@ -199,11 +199,38 @@ against a parent only when that parent is valid. Consumer slot checks also
 wait for valid component declarations. Shared HTML bodies are checked once,
 and their warnings name the parent.
 
-HTML checks cover forbidden and unknown elements, reserved names, slots,
-component cycles, template references, and unused props. Saved variant slot
-fragments use the same checks as entry bodies, except the forbidden and
-unknown element checks. Unknown ignore-wrapper attributes warn once per shared
-body and attribute, and their values are ignored. They do not validate
+Discovery compiles each HTML body and saved variant slot with `mokly-template`.
+It supplies the component registry for value paths and the shared HTML scanner.
+`PreparedCatalogue::template_engine` gives the shared engine. The body key is
+its repository-relative source path. `SavedSlot::template_name` gives the key
+for a saved slot in that file. Variants use the compiled body of their parent.
+`PreparedCatalogue::render_template` and `render_saved_slot` render the
+compiled bodies with the supplied props. They resolve the rendered text modes
+before composition or graph planning parses the output. `saved_slot_location`
+maps a decoded slot offset to the location in the original YAML.
+
+Discovery records the registered component calls with literal names in each
+entry body and saved slot. It includes calls in branches that use different
+HTML text modes. The graph uses these records to plan component dependencies.
+
+Discovery checks forbidden and unknown elements, reserved names, slots, and
+viewport values in a markup view with authored byte positions. The view omits
+template comments and other bytes that the template lexer discards. Slot checks
+use known parents and slot names. Composition checks unresolved slot names
+and placeholders in the rendered tree. Discovery reports `html-element` for
+a custom element name that a print or statement continues in either a body
+or a saved slot. This check applies outside `mokly-`. A saved slot can use
+literal custom elements outside the registry. The template
+analysis gives free names, prop paths, `mokly-if` types, and unused props.
+Literal link checks use the same markup view and report authored attribute
+locations.
+Prop path checks read declarations in `anyOf` members. Discovery checks a
+conditionally assigned name against the prop that it can still read.
+Composition checks the rendered page structure, duplicate attributes, and
+forbidden elements that template code builds. It reports `html-element` when
+template output writes a hyphenated element name outside `mokly-`.
+Unknown ignore-wrapper attributes
+warn once per shared body and attribute, and their values are ignored. They do not validate
 logical links or select component slots. Every consumer of authored-HTML
 tokens must call `html_tokens::parse`, which removes these attributes before
 validation or link checks. The authored tree parse removes them too. The token
@@ -214,8 +241,9 @@ disabled, so the checks and the tree agree on which text is markup.
 Typed HTML inputs name each parse purpose. Templates and saved slots create
 `AuthoredHtml`, so a caller that holds one of them gets the authored parse.
 All other HTML is `DeliveredHtml`. The HTML token boundary returns Mokly-owned
-token and span types, and it is the only html5gum user: other code must not
-construct an `html5gum::Tokenizer`. `html_driver::drive` runs html5gum under
+token and span types. Catalogue template scans use this driver for start tags
+and text modes. Lowering scans isolated start tags again to retain each
+authored attribute, including duplicates. `html_driver::drive` runs html5gum under
 the html5ever tree builder for any `DriverSink`: the token checks pass a sink
 that records tokens, and `mokly-html` passes its tree arena.
 `html_driver::drive_with_observer` runs the same pass and gives each original
@@ -230,11 +258,10 @@ source interval that the tokenizer consumed for the value. The map anchors at
 html5gum's own chunk ends, so Mokly has no second character-reference decoder.
 In a chunk that does not align with its source bytes, such as a character
 reference, each decoded byte maps to the first source byte of the chunk. The
-token's own `span` stays html5gum's compatibility span, and the other checks
-keep using it. In a body, catalogue validation maps each `{{...}}` failure
-through `Spanned::source_offset` to its own `{{`, also inside an attribute
-value, after a character reference, and after CRLF or CR line ends. A saved
-slot failure keeps the location of its front matter field.
+token's own `span` stays html5gum's compatibility span, and token checks
+use it. Template analysis maps expressions to the opening tag in the authored
+body. Diagnostics in a saved slot use the line and column inside the authored
+YAML string.
 Composition owns literal attribute coercion, rendered document safety, assets,
 and anchors. `SourcePolicy` classifies root matches, reserved basenames, and
 inventoried inputs in that precedence order, including physical aliases.
@@ -387,12 +414,22 @@ The property test of the source maps over the vendored HTML corpus lives in
   and places folder records after all walks of a configured root.
 - [`src/preparation.rs`](./src/preparation.rs) defines `CatalogueBuilder` and
   `Builder`, which prepare one validated `PreparedCatalogue` per pass, with
-  its shared `prop_validators`. `Builder::with_preview_mock_scan` takes a scan
+  its shared template engine and `prop_validators`. `Builder::with_preview_mock_scan` takes a scan
   that tells whether a preview file's text calls `sb.mock()`, such as
   `preview_calls_mock` of `mokly-static`. When the Vite adapter is off, the
   builder that it returns scans the selected preview file of the Storybook
   folder of each part with stories. Each preview file that calls `sb.mock()`
   gives one `storybook-mock-without-vite` warning.
+- [`src/validate_templates/mod.rs`](./src/validate_templates/mod.rs) compiles
+  the HTML bodies and saved slots and retains their registered literal calls.
+  [`src/templates.rs`](./src/templates.rs) checks
+  their markup and [`src/template_props.rs`](./src/template_props.rs) checks
+  the prop reads in their template analysis.
+- [`src/props.rs`](./src/props.rs) checks prop declarations and exposes
+  `RegisteredElement::is_control_attribute` for composition.
+- [`src/template_render.rs`](./src/template_render.rs) renders compiled bodies
+  and saved slots. `Template::parse_key` and `PreparedCatalogue::saved_slot_parse_key`
+  identify the rendered markup and the authored source that locates it.
 - [`src/prepare_definitions.rs`](./src/prepare_definitions.rs) checks defining
   module paths and attaches described JavaScript definitions to preparation.
 - [`src/prepare_entry.rs`](./src/prepare_entry.rs) prepares parent and
@@ -452,6 +489,7 @@ The property test of the source maps over the vendored HTML corpus lives in
 - [Root discovery](../../docs/protocol/mokly-root-discovery.md).
 - [Configuration](../../docs/protocol/mokly-configuration.md).
 - [HTML screens](../../docs/protocol/mokly-html-screens.md).
+- [HTML body templates](../../docs/protocol/mokly-html-templates.md).
 - [Front matter YAML](../../docs/protocol/mokly-front-matter-yaml.md).
 - [Entry props](../../docs/protocol/mokly-entry-props.md).
 - [Component controls](../../docs/protocol/mokly-component-controls.md).

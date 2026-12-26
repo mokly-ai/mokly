@@ -3,26 +3,50 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::prop_schema::PropSchema;
+use mokly_template::engine::Engine;
 
 use crate::diagnostic::Code;
 use crate::template_role::TemplateRole;
 use crate::template_types::Template;
-use crate::templates::validate;
+use crate::templates::{Validation, validate};
+
+const HEADER: &str = "---\ntitle: Home\n---\n";
+const PATH: &str = "specs/home.screen.html";
 
 fn check(body: &str, line: usize, column: usize) {
     check_locations(body, &[(line, column)]);
 }
 
 fn check_locations(body: &str, expected: &[(usize, usize)]) {
-    let header = "---\ntitle: Home\n---\n";
+    check_code(body, Code::HtmlProps, expected);
+}
+
+fn check_code(body: &str, code: Code, expected: &[(usize, usize)]) {
+    let result = validate_body(HEADER, body);
+    let locations: Vec<_> = result
+        .issues
+        .iter()
+        .filter(|issue| issue.code == code)
+        .map(|issue| {
+            let location = issue.location.as_ref().unwrap();
+            assert_eq!(location.path, PATH);
+            (location.line, location.column)
+        })
+        .collect();
+    assert_eq!(locations, expected, "{body:?}: {:?}", result.issues);
+}
+
+fn validate_body(header: &str, body: &str) -> Validation {
     let template = Template {
-        source_path: "specs/home.screen.html".into(),
+        source_path: PATH.into(),
         source: format!("{header}{body}"),
         body: body.into(),
         body_offset: header.len(),
         page: false,
     };
-    let result = validate(
+    validate(
+        &mut Engine::new(),
+        &template.source_path,
         &template,
         &PropSchema::default(),
         TemplateRole::EntryBody {
@@ -31,18 +55,7 @@ fn check_locations(body: &str, expected: &[(usize, usize)]) {
         },
         &BTreeMap::new(),
         &BTreeSet::new(),
-    );
-    let locations: Vec<_> = result
-        .issues
-        .iter()
-        .filter(|issue| issue.code == Code::HtmlProps)
-        .map(|issue| {
-            let location = issue.location.as_ref().unwrap();
-            assert_eq!(location.path, template.source_path);
-            (location.line, location.column)
-        })
-        .collect();
-    assert_eq!(locations, expected, "{body:?}");
+    )
 }
 
 #[test]
@@ -81,8 +94,9 @@ fn attribute_value_after_cr_names_its_opening_braces() {
 }
 
 #[test]
-fn reference_produced_braces_name_the_first_reference() {
-    check("<p>&amp; &lbrace;&lbrace;missing}}</p>", 4, 10);
+fn reference_produced_braces_are_literal() {
+    let result = validate_body(HEADER, "<p>&amp; &lbrace;&lbrace;missing}}</p>");
+    assert!(result.issues.is_empty(), "{:?}", result.issues);
 }
 
 #[test]
@@ -96,13 +110,14 @@ fn text_after_empty_end_tags_names_its_opening_braces() {
             11,
         ),
         ("<p>a</>b</>{{missing}}</p>", 4, 12),
-        ("<p>a</>&lbrace;&lbrace;missing}}</p>", 4, 8),
         ("<p></>{{missing}}</p>", 4, 7),
         ("<textarea>a</>{{missing}}</textarea>", 4, 15),
         ("<p title=\"a</>{{missing}}\">t</p>", 4, 15),
     ] {
         check(body, line, column);
     }
+    let result = validate_body(HEADER, "<p>a</>&lbrace;&lbrace;missing}}</p>");
+    assert!(result.issues.is_empty(), "{:?}", result.issues);
 }
 
 #[test]
@@ -132,4 +147,60 @@ fn value_quotes_and_replaced_nul_keep_source_offsets() {
     ] {
         check(body, 4, column);
     }
+}
+
+#[test]
+fn template_failures_name_the_authored_openers() {
+    for (body, column) in [
+        ("ordinary {{ name", 10),
+        ("<p>ordinary {{ name</p>", 13),
+        ("<p>{{ name | safe }}</p>", 4),
+        ("<p>{% include 'file' %}</p>", 4),
+        ("<p>{% if true %}yes</p>", 4),
+    ] {
+        let result = validate_body("---\r\ntitle: Home\r\n---\r\n", body);
+        let issues: Vec<_> = result
+            .issues
+            .iter()
+            .map(|issue| {
+                let location = issue.location.as_ref().unwrap();
+                (
+                    issue.code.as_str(),
+                    location.path.as_str(),
+                    location.line,
+                    location.column,
+                )
+            })
+            .collect();
+        assert_eq!(issues, [("html-template", PATH, 4, column)], "{body:?}");
+    }
+}
+
+#[test]
+fn template_analysis_reads_paths_with_whitespace_and_keeps_opening_offsets() {
+    let cases: [(&str, &[(usize, &str)]); 3] = [
+        (
+            "{{ name }} / {{\tbadge.count\n}}",
+            &[(1, "name"), (14, "badge.count")],
+        ),
+        ("{{ \t\n\r\u{000c}name\t }}", &[(1, "name")]),
+        ("{{ badge .count }}", &[(1, "badge.count")]),
+    ];
+    for (body, expected) in cases {
+        let result = validate_body(HEADER, body);
+        assert_eq!(result.issues.len(), expected.len(), "{body:?}");
+        for (issue, &(column, name)) in result.issues.iter().zip(expected) {
+            assert_eq!(issue.code, Code::HtmlProps);
+            assert_eq!(
+                issue.message.joined(),
+                format!("undeclared prop reference {name}")
+            );
+            let location = issue.location.as_ref().unwrap();
+            assert_eq!(
+                (location.path.as_str(), location.line, location.column),
+                (PATH, 4, column)
+            );
+        }
+    }
+    check_code("{{\u{a0}name\u{a0}}}", Code::HtmlTemplate, &[(4, 1)]);
 }

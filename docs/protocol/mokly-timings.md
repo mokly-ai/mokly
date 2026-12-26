@@ -45,7 +45,7 @@ its files are installed. Its Serve duration includes queue time.
 | `catalogue.bundle`                               | one core `bundle` request: the bundle cache lookup and restore, the sidecar's answer, and the bundle cache write; carries `cache`    |
 | `catalogue.validate`                             | registry, relationship, link, marker, and stylesheet validation                                                                      |
 | `graph.prepare`                                  | stylesheet inputs, render plans, and generation keys before document rendering                                                       |
-| `render.document`                                | one composed document: substitution, slots, composition, link rewriting, and assembly; carries `viewport` and `scheme`               |
+| `render.document`                                | one composed document: template renders, slots, composition, link rewriting, and assembly; carries `viewport` and `scheme`           |
 | `render.fragment`                                | the wait for one sidecar render, or an HTML component render in the core                                                             |
 | `render.store.read`                              | one render store lookup after a render cache miss                                                                                    |
 | `render.store.write`                             | one segment publication of the render store writer                                                                                   |

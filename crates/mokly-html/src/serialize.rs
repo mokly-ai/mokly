@@ -1,9 +1,11 @@
 //! Deterministic document bytes and frame probe markers with an explicit traversal stack.
 
+use std::collections::BTreeMap;
+
 use crate::normalization::{ATTRIBUTE, NOSCRIPT_WRAPPER_MARK};
 use crate::noscript_tags::{Closers, End, Tag, write_end, writes_bytes};
 use crate::text_mode::{TextMode, Token};
-use crate::tree::{Node, Region, RegionKind};
+use crate::tree::{Element, Node, Region, RegionKind};
 
 enum Step<'a> {
     Node(&'a Node, bool),
@@ -14,7 +16,15 @@ enum Step<'a> {
 
 /// Serialize an owned tree, writing markers only for instance and slot regions.
 pub fn html(nodes: &[Node]) -> String {
-    document_with_options(nodes, false, None).html
+    document_with_options(nodes, false, None, None).html
+}
+
+/// Record serialized start tag offsets for the authored plaintext repair.
+pub(crate) fn with_start_tags<'a>(
+    nodes: &'a [Node],
+    starts: &mut BTreeMap<usize, &'a Element>,
+) -> String {
+    document_with_options(nodes, false, None, Some(starts)).html
 }
 
 /// Internal serialization evidence for the normalization parse.
@@ -46,13 +56,14 @@ pub(crate) struct RawTextStart {
 /// Serialize a normalization pass with marked generated wrappers.
 /// A conservative retry escapes all text and disables plaintext prediction.
 pub(crate) fn for_normalization(nodes: &[Node], escape_text: bool) -> Serialized {
-    document_with_options(nodes, escape_text, Some(NOSCRIPT_WRAPPER_MARK))
+    document_with_options(nodes, escape_text, Some(NOSCRIPT_WRAPPER_MARK), None)
 }
 
-fn document_with_options(
-    nodes: &[Node],
+fn document_with_options<'a>(
+    nodes: &'a [Node],
     escape_text: bool,
     wrapper_mark: Option<&'static str>,
+    mut starts: Option<&mut BTreeMap<usize, &'a Element>>,
 ) -> Serialized {
     let mut output = String::new();
     let mut plaintext_start = None;
@@ -124,6 +135,9 @@ fn document_with_options(
                 if let Some(wrapper) = tag.open_wrapper(element, &mut mode, &mut closers) {
                     wrapper.write_start(&mut output, wrapper_mark);
                     pending.push(Step::WrapperEnd(wrapper.token, closers));
+                }
+                if let Some(starts) = &mut starts {
+                    starts.insert(output.len(), element);
                 }
                 tag.write_start(element, &mut output, plaintext);
                 let token = mode.enter(element, None);

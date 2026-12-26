@@ -12,7 +12,7 @@ use crate::context::Context;
 use crate::error::{HtmlError, Result};
 use crate::expansion::{After, Expansion, Mode};
 use crate::tree::{self, Node, RegionKind};
-use crate::{compose_finish, props};
+use crate::{callback_page, compose_finish};
 
 pub(crate) struct Output {
     pub(crate) nodes: Vec<Node>,
@@ -154,13 +154,9 @@ impl Engine<'_> {
             };
         }
         match &node {
-            Node::Text(text) => {
-                let text = if context.raw_text {
-                    props::substitute_raw(text, &context.schema, &context.props)?
-                } else {
-                    props::substitute(text, &context.schema, &context.props)?
-                };
-                Ok(Expansion::ready(vec![Node::Text(text)], context))
+            Node::Text(text) if context.handles.is_none() => {
+                callback_page::check_expression(text)?;
+                Ok(Expansion::ready(vec![node], context))
             }
             Node::Comment(text) if text.trim_start().starts_with("mokly-") => {
                 Ok(Expansion::ready(Vec::new(), context))

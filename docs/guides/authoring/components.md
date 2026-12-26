@@ -181,9 +181,20 @@ A `$name` value passes a prop without changing its type. Objects and arrays
 use this form. Missing optional props stay absent. Required props must be
 supplied at each invocation; saved page props are examples, not defaults.
 
-The component body reads only its own props. It uses the same substitutions,
-`mokly-if`, and `mokly-viewport` rules as a screen. Read
-[Props and variants](/docs/authoring/props-and-variants/) for the schema rules.
+The component body is a template, as a screen body is. It can loop, branch,
+and compute text. It reads only its own props and runs no JavaScript. It
+follows the same `mokly-if` and `mokly-viewport` rules as a screen. A macro is
+visible only in the body that defines it.
+
+Each saved slot of a variant is also a template. It renders with the props of
+that variant. Slot content renders with the props of the body that holds it.
+For example, content that a screen supplies reads the props of the screen, not
+the props of the component.
+
+Read [Write the body as a template](/docs/authoring/screens/#write-the-body-as-a-template)
+for the template language. Read
+[Props and variants](/docs/authoring/props-and-variants/) for the schema rules
+and the values that a body reads.
 
 ## Fill named slots
 
@@ -211,6 +222,19 @@ Mokly adds a number to a repeated id in one input scope, such as `button-2`.
 The `instance-numbered` warning asks for a unique `moklyInstance` on a React
 wrapper. In an HTML body, it asks for a unique `mokly-instance`.
 `mokly build --strict` fails on this warning.
+
+A loop or a macro that repeats a component with the same name gives numbered
+names with this warning. Build the name from the loop data instead:
+
+```html
+{% for row in rows %}
+<ui-task-row row="$row" mokly-instance="row-{{ row.id }}"></ui-task-row>
+{% endfor %}
+```
+
+Each row then keeps its name when you reorder, add, or remove rows. Each
+rendered name must be lowercase kebab-case, so use data values that give such
+a name.
 
 Rendered instances establish usage. A supplied slot that a component never
 renders does not create usage for components inside it. Empty component

@@ -11,12 +11,5 @@
       "line": 5,
       "column": 5
     }
-  ],
-  "warnings": [
-    {
-      "code": "html-unused-props",
-      "subject": "entry \"home\"",
-      "message": "prop \"user\" is not read by the body"
-    }
   ]
 }

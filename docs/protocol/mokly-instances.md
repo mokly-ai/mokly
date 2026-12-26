@@ -92,6 +92,12 @@ number, with the `instance-numbered` warning, under the
 comes only from slot content that a component renders more than once with the
 same logical inputs, and it repeats no id.
 
+A [template](./mokly-html-templates.md) loop or macro that repeats a
+component with the same id gives numbered ids with the `instance-numbered`
+warning, as any repeat does. `mokly-instance` from the loop data, such as
+`mokly-instance="row-{{ row.id }}"`, gives each row a stable id. Each rendered
+id follows the explicit id grammar.
+
 ## Record-Only Resolution
 
 The viewer package exports this pure function over validated usage record

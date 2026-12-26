@@ -225,6 +225,13 @@ pub(super) fn prepare(
     files: BTreeMap<PathBuf, String>,
     definitions: Arc<dyn DefinitionProvider>,
 ) -> PreparedCatalogue {
+    try_prepare(files, definitions).unwrap()
+}
+
+pub(super) fn try_prepare(
+    files: BTreeMap<PathBuf, String>,
+    definitions: Arc<dyn DefinitionProvider>,
+) -> mokly_catalogue::error::Result<PreparedCatalogue> {
     let mock = source_tree_fixture::mock_source_tree(files);
     let config = ResolvedConfig {
         input: Config::default(),
@@ -250,5 +257,4 @@ pub(super) fn prepare(
         definitions,
     }
     .prepare(&config, None)
-    .unwrap()
 }

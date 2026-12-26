@@ -38,12 +38,16 @@ The Team area shows the main features of the
   to the form and to the `invited` variant.
 - `example/team/invitation` is the invitation email, a page: one complete,
   light document that owns its styles.
+- `example/team/invitations` is the **Invitations** screen. It draws one row
+  for each item of its `invitations` prop. Its `one-open` variant has one open
+  invitation, and its `empty` variant has no invitations.
 - `example/team/member-roles` is a Markdown document. The New invitation
-  screen links to it.
+  screen links to it. The document links to the Invitations screen.
 - `specs/example/team/_folder.json` orders the folder in the order that a
   reader meets its entries.
 
-The three HTML components declare a prop schema, saved props, and slots:
+The four HTML components declare a prop schema and saved props. The panel
+also declares slots:
 
 - `<workspace-nav>` draws the workspace name, its plan, and its sections: a
   side navigation in the desktop view and a top bar in the mobile view.
@@ -52,21 +56,31 @@ The three HTML components declare a prop schema, saved props, and slots:
   both slots.
 - `<workspace-member>` is one person, with a role from an `enum` and a
   `pending` boolean. Its `pending` variant shows an open invitation.
+- `<workspace-invitation>` is one invitation. Its `invitation` prop is one
+  object, with a `status` from an `enum`: `pending`, `accepted`, or
+  `expired`. Its own props and its `last-day`, `accepted`, and `expired`
+  variants show each state.
 
 The screens and components use the template language as follows:
 
-| Feature              | Example                                                                      |
-| -------------------- | ---------------------------------------------------------------------------- |
-| `$name` reference    | `workspace="$workspace"` passes the screen's `workspace` object to the nav   |
-| `{{name}}`           | `{{workspace.name}}` and `{{openSeats}}` in text                             |
-| `mokly-if`           | the invitation notice and the pending row follow `invited`                   |
-| `mokly-viewport`     | the roles panel shows on desktop, and a link to the roles document on mobile |
-| Coerced attributes   | `count="3"` is an integer, `role="Owner"` an `enum`, `pending` a boolean     |
-| Named slot           | `slot="actions"` puts the buttons in the panel's actions row                 |
-| `mokly-instance`     | each member row has its own instance id                                      |
-| `mock:` link         | the screens, the page, and the document link to each other by path           |
-| `to` link control    | **Send invitation** opens `example/team/members/invited`                     |
-| Review-ignore region | `<mokly-ignore id="workspace-nav">` around the navigation's own output       |
+| Feature                    | Example                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------- |
+| `$name` reference          | `workspace="$workspace"` passes the screen's `workspace` object to the nav             |
+| `{{name}}`                 | `{{workspace.name}}` and `{{openSeats}}` in text                                       |
+| `mokly-if`                 | the invitation notice and the pending row follow `invited`                             |
+| `mokly-viewport`           | the roles panel shows on desktop, and a link to the roles document on mobile           |
+| Coerced attributes         | `count="3"` is an integer, `role="Owner"` an `enum`, `pending` a boolean               |
+| Named slot                 | `slot="actions"` puts the buttons in the panel's actions row                           |
+| `mokly-instance`           | each member row has its own instance id                                                |
+| `{% for %}`                | the Invitations screen draws one row for each invitation                               |
+| `{% set %}`                | the Invitations screen counts the open invitations with `selectattr`                   |
+| `plural`                   | `1 open invitation`, `2 open invitations`, `Expires in 1 day`, and `Expires in 6 days` |
+| `{% if %}` on an enum      | `<workspace-invitation>` draws one status for each `status` value                      |
+| Loop value path            | `invitation="$invitation"` passes each loop item, an object, to the row                |
+| `mokly-instance` in a loop | `mokly-instance="invitation-{{ invitation.id }}"` gives each row an id from its data   |
+| `mock:` link               | the screens, the page, and the document link to each other by path                     |
+| `to` link control          | **Send invitation** opens `example/team/members/invited`                               |
+| Review-ignore region       | `<mokly-ignore id="workspace-nav">` around the navigation's own output                 |
 
 The navigation is shell chrome that repeats on every Team screen. Its
 component wraps its own output in a Review-ignore region, so a change inside
@@ -91,6 +105,12 @@ rewrites a prop with a hyphen, such as `{{open-seats}}`, to
 literal `{` in text. The repository's
 [`.prettierrc.json`](../../.prettierrc.json) formats these files as plain
 HTML, which keeps every substitution as written.
+
+The HTML parser of Prettier fills the text between tags. It can wrap a long
+`{{ }}` or `{% %}` across lines, and it joins `{% %}` tags on adjacent lines.
+The template keeps its meaning, but the line is hard to read. Keep each line
+of template syntax short, and put a `{% set %}` on its own line before an
+element, as the Invitations screen and `<workspace-invitation>` do.
 
 ## The React example
 

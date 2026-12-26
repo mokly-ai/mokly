@@ -35,6 +35,24 @@ color-scheme views. It links its own CSS and receives no configured screen
 styles. It can use registered component elements, catalogue link controls,
 and ignore regions. A page-to-screen link opens the desktop light document.
 
+The page body is a template with no props. It can keep values in `set`
+variables, loop, branch, and call macros, as a
+[screen body](/docs/authoring/screens/#write-the-body-as-a-template) can:
+
+```html
+{% set months = ["October", "November"] %}
+<ul>
+  {% for month in months %}
+  <li>{{ month }}</li>
+  {% endfor %}
+</ul>
+```
+
+A `{{name}}`, `$name`, or `mokly-if` read of a name that is not a template
+variable in scope fails with `html-props`. The rules for
+[literal braces](/docs/authoring/screens/#write-literal-braces) apply to a
+page too.
+
 A JavaScript `definePage` callback returns the same complete-document form as
 one synchronous string. Mokly applies the same page checks to both forms.
 

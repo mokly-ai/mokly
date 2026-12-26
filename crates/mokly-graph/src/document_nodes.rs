@@ -148,6 +148,7 @@ pub(crate) fn restore(nodes: Vec<FlatNode>) -> Result<Vec<Node>> {
                 name,
                 namespace,
                 attributes: attributes.into_iter().map(Attribute::from).collect(),
+                attribute_handles: Default::default(),
                 children,
             }),
             FlatNode::Region { region, .. } => Node::Region {

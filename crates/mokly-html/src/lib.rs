@@ -23,16 +23,19 @@ pub mod props;
 pub mod safety;
 pub mod serialize;
 pub mod source_checks;
+pub mod template_routes;
 pub mod tree;
 pub mod url_safety;
 
 mod assembly;
+mod attribute_handles;
 mod autolinks;
+mod callback_page;
+mod component_props;
 mod component_root;
 mod components;
 mod compose_finish;
 mod compose_machine;
-mod conditions;
 mod context;
 mod context_drop;
 mod control_roots;
@@ -64,6 +67,9 @@ mod normalized_regions;
 mod normalized_usage;
 mod noscript_tags;
 mod noscript_text;
+mod parse_cache;
+mod parse_capacity;
+mod parse_result;
 mod pipeline;
 mod placeholders;
 mod raw_markers;
@@ -128,11 +134,29 @@ mod safety_tests;
 #[path = "_tests_/stored_root_tests.rs"]
 mod stored_root_tests;
 #[cfg(test)]
-#[path = "_tests_/substitution_tests.rs"]
-mod substitution_tests;
-#[cfg(test)]
 #[path = "_tests_/support.rs"]
 mod support;
+#[cfg(test)]
+#[path = "_tests_/template_cache_tests.rs"]
+mod template_cache_tests;
+#[cfg(test)]
+#[path = "_tests_/template_composition_tests.rs"]
+mod template_composition_tests;
+#[cfg(test)]
+#[path = "_tests_/template_diagnostic_tests.rs"]
+mod template_diagnostic_tests;
+#[cfg(test)]
+#[path = "_tests_/template_element_tests.rs"]
+mod template_element_tests;
+#[cfg(test)]
+#[path = "_tests_/template_instance_tests.rs"]
+mod template_instance_tests;
+#[cfg(test)]
+#[path = "_tests_/template_plaintext_tests.rs"]
+mod template_plaintext_tests;
+#[cfg(test)]
+#[path = "_tests_/template_values_tests.rs"]
+mod template_values_tests;
 #[cfg(test)]
 #[path = "_tests_/text_mode_tests.rs"]
 mod text_mode_tests;

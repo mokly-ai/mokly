@@ -830,3 +830,30 @@ This release removes the related docs of each entry. The index stays at version
   `FamilyDetailFile` or a `HistoricalDetailFile`.
 - Remove `relatedDocs` from each `DetailMetadata`, `EntryMetadata`, and
   `EntryRecord` value. These types of `@mokly/model` no longer have the field.
+
+## Upgrade to HTML body templates
+
+Every HTML body is now a template: the body of a screen, a component, and a
+page. Each saved slot of a component variant is a template too. Read
+[Write the body as a template](/docs/authoring/screens/#write-the-body-as-a-template).
+
+- `{{`, `{%`, and `{#` now always open template syntax. This applies in text,
+  in attribute values, in comments, and inside `<style>` and `<title>`. An
+  opening that does not close fails with `html-template`. It is no longer
+  ordinary text. Write `&#123;` in place of a literal brace, or put the
+  passage between `{% raw %}` and `{% endraw %}`. Inside `<style>`, use
+  `{% raw %}`.
+- `html-template` is a new error code. It names a template syntax error, a
+  forbidden construct such as `include` or the `safe` filter, a render
+  failure, or a render that passes a limit.
+- Template syntax can write a plain tag name, such as `<h{{ level }}>`. Only a
+  literal tag name calls a component, so a hyphenated tag name that template
+  syntax writes fails with `html-element`. Branch between complete component
+  tags instead.
+- Any duplicate attribute in a body or a saved slot now fails with
+  `build-invalid`, such as two `class` attributes on one element. Before, only
+  a duplicate navigation attribute, such as a second `href`, failed, and only
+  in a body. Mokly checks the rendered text, so two branches can each write one
+  `class`.
+- A state that needs a different tree can now share the body of its parent.
+  Branch on a prop with `{% if %}` in place of a separate file.

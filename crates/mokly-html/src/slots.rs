@@ -167,12 +167,12 @@ impl Engine<'_> {
 }
 
 pub(crate) fn saved(request: &ComposeRequest<'_>, context: &mut Context) -> Result<()> {
-    let supplier = Arc::new(context.clone());
     if let Some(supplied) = request
         .catalogue
         .slot_fragments
         .get(&request.entry.metadata.path)
     {
+        let mut slots = BTreeMap::new();
         for (name, body) in supplied {
             if !context.declared_slots.contains(name) {
                 return Err(invalid(
@@ -180,21 +180,26 @@ pub(crate) fn saved(request: &ComposeRequest<'_>, context: &mut Context) -> Resu
                     MessageText::from(fixed!("undeclared slot ")).input(name),
                 ));
             }
-            context.slots.insert(
+            let mut supplier = context.clone();
+            let nodes = source_locations::render_slot(
+                request.catalogue,
+                request.entry,
+                body,
+                name,
+                &mut supplier,
+            )?;
+            slots.insert(
                 name.clone(),
                 Slot {
-                    nodes: Arc::new(source_locations::slot(
-                        body,
-                        &request.entry.metadata.path,
-                        name,
-                    )),
-                    supplier: supplier.clone(),
+                    nodes: Arc::new(nodes),
+                    supplier: Arc::new(supplier),
                     origin_key: None,
                     key: None,
                     instance_key: None,
                 },
             );
         }
+        context.slots.extend(slots);
     }
     Ok(())
 }

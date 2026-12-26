@@ -1,11 +1,10 @@
-//! Coercion and substitution keep schema member order and preserve data types.
+//! Scalar coercion keeps schema member order and preserves data types.
 
 use mokly_catalogue::html_input::DeliveredHtml;
-use mokly_model::data::{DataValue, Props};
 use mokly_model::prop_schema::PropSchema;
 use serde_json::json;
 
-use crate::props::{coerce, substitute};
+use crate::props::coerce;
 use crate::{parse, serialize};
 
 #[test]
@@ -75,25 +74,6 @@ fn numeric_choices_return_binary64_values() {
         let value = coerce(&schema, "9007199254740992").unwrap();
         assert_eq!(serde_json::to_string(&value).unwrap(), "9007199254740992.0");
     }
-}
-
-#[test]
-fn substitutions_read_only_declared_scalars_and_leave_open_braces_literal() {
-    let schema: PropSchema = serde_json::from_value(json!({"type":"object","properties":{"label":{"type":"string"},"optional":{"type":"string"},"badge":{"type":"object","properties":{"count":{"type":"integer"}}}}})).unwrap();
-    let props: Props =
-        serde_json::from_value(json!({"label":"<A & B>","badge":{"count":2}})).unwrap();
-    assert_eq!(
-        substitute(
-            "{{label}}/{{badge.count}}/{{optional}}/{{open",
-            &schema,
-            &props
-        )
-        .unwrap(),
-        "<A & B>/2//{{open"
-    );
-    assert!(substitute("{{missing}}", &schema, &props).is_err());
-    assert!(substitute("{{badge}}", &schema, &props).is_err());
-    assert_eq!(props["label"], DataValue::String("<A & B>".into()));
 }
 
 #[test]

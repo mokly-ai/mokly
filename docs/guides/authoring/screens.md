@@ -191,20 +191,136 @@ their case. Two paths that differ only by case conflict. A file named
 `index.screen.html` is its folder's own screen. Use a `path` override when
 catalogue placement must differ from the source directory.
 
-## Use one body for every view
+## Write the body as a template
 
-`{{name}}` substitutes a scalar prop in text or an attribute. A dotted name,
-such as `{{user.name}}`, reads an object property. Mokly escapes substituted
-text. There is no raw substitution form. Spaces around the name inside the
-braces are allowed, as in `{{ name }}`.
+The body after the front matter is a template. Mokly renders the template to
+text with the props of the entry, and then reads that text as HTML. The
+template language is MiniJinja, a form of Jinja. It has three forms:
 
-`mokly-if="$name"` keeps an element only when the named boolean prop is
-true. `mokly-viewport="mobile"` or `"desktop"` keeps it in that viewport.
-The other attributes remain ordinary HTML. The screen body is a fragment;
-it does not contain `html`, `head`, `body`, `base`, or `script`.
+- `{{ expr }}` prints a value, such as `{{ status }}` or `{{ user.name }}`.
+- `{% ... %}` runs a statement, such as `if`, `for`, `set`, or `macro`.
+- `{# ... #}` is a comment. It writes nothing.
 
-Read [Props and variants](/docs/authoring/props-and-variants/) for schemas,
-optional values, and saved state inheritance.
+Mokly HTML-escapes every printed value. There is no raw form: the `safe`
+filter does not exist, and `{% autoescape %}` fails with `html-template`. A
+value from `escape`, a macro, `caller()`, or a `set` block is already HTML.
+
+- In an attribute value, such a value keeps its character references. Mokly
+  escapes only its quote characters.
+- In a raw-text element such as `<style>`, Mokly escapes only `&`, `<`, `>`,
+  and `"` in a printed value. It first turns a value that is already HTML back
+  into plain text.
+
+One body renders every view of the entry. The template cannot read the
+viewport or the color scheme. Use `mokly-viewport="mobile"` or `"desktop"` to
+keep an element in one viewport only. `mokly-if="$name"` keeps an element only
+when the boolean prop is true. The other attributes remain ordinary HTML. The
+rendered screen body is a fragment. It does not contain `html`, `head`,
+`body`, `base`, or `script`.
+
+Read [Props and variants](/docs/authoring/props-and-variants/) for the values
+that a body reads, the absent and undefined values, and saved states.
+
+## Loop and branch
+
+This screen prints a count, chooses a notice from a string prop, and repeats
+one list item for each task:
+
+```html
+---
+title: Tasks
+props:
+  status: open
+  tasks:
+    - { id: draft, title: Write the draft, done: true }
+    - { id: review, title: Ask for review, done: false }
+variants:
+  - slug: closed
+    title: Tasks, closed
+    props: { status: closed }
+  - slug: empty
+    title: Tasks, empty
+    props: { tasks: [] }
+---
+
+{% set count = tasks | length %}
+<h1>{{ count }} {{ count | plural("task", "tasks") }}</h1>
+{% if status == "closed" %}
+<p class="notice">This list is closed.</p>
+{% else %}
+<p class="notice">New tasks go to the end of the list.</p>
+{% endif %}
+<ul>
+  {% for task in tasks %}
+  <li class="task{% if task.done %} task-done{% endif %}">{{ task.title }}</li>
+  {% else %}
+  <li>No tasks yet.</li>
+  {% endfor %}
+</ul>
+```
+
+The screen shows the heading `2 tasks`. The `empty` variant shows `0 tasks`
+and the item `No tasks yet.`.
+
+Mokly infers `status` as a string, so a typo such as `Closed` takes the
+`else` branch. To accept only `open` and `closed`, declare
+`status: { enum: [open, closed] }` in `propSchema`. A declared schema replaces
+the inferred schema, so it must also declare `tasks`. Read
+[Declare a closed schema](/docs/authoring/props-and-variants/#declare-a-closed-schema).
+
+- `{% for item in list %}` repeats its content for each item. Its
+  `{% else %}` part renders when the list is empty. A loop over an object
+  visits the keys in sorted order.
+- `{% if %}`, `{% elif %}`, and `{% else %}` choose one branch. Compare a
+  prop with `==`, as in `status == "closed"`.
+- `{% set name = expr %}` keeps a computed value for later expressions.
+- `{% macro %}` defines a piece of markup that the body can call more than
+  once. A macro is visible only in the body that defines it.
+- The `plural` filter takes two words. It gives the first word when the
+  value is 1 and the second word for every other value. It has no locale
+  rules.
+- MiniJinja's built-in filters and tests, such as `length`, `upper`, `join`,
+  and `default`, are available.
+
+A variant can take another branch of the body, so one file can draw a
+different tree for each saved state.
+
+## Write literal braces
+
+`{{`, `{%`, and `{#` always open template syntax. This applies in text, in
+attribute values, in comments, and inside `<style>` and `<title>`. An opening
+that does not close fails with `html-template`.
+
+To show a literal brace, write the character reference `&#123;` in its place,
+as in `&#123;{ name }}`. A character reference never opens template syntax.
+For a longer passage, put it between `{% raw %}` and `{% endraw %}`. Inside
+`<style>`, use `{% raw %}`, because HTML does not decode a character reference
+there.
+
+## Know the limits of a body
+
+- A body reads only its props. Equal props give equal rendered text.
+- A body cannot load another template. `include`, `import`, and `extends`
+  fail with `html-template`.
+- No filter or function reads files, the clock, random values, or the
+  environment.
+- One render has a limit on the work that it does. The nesting of `if`,
+  `for`, and macro calls has a depth limit. A render that passes either limit
+  fails with `html-template`. A very large loop or a deep recursive macro can
+  reach these limits.
+- Mokly checks every branch, also a branch that no saved state takes. In the
+  body of a file, an element such as `<script>` fails in every branch. A read
+  of an undeclared name fails in every branch.
+- Mokly checks duplicate attributes on the rendered text. Two branches can
+  each write one `class`.
+- Each error names the file, the line, and the column in your source, also
+  when the rendered text causes the error.
+
+Write markup that the HTML parser does not need to repair. Make sure that
+the rendered text closes every element that it opens, in every combination of
+branches. Do not put a component element directly inside a `<table>`, a
+`<tbody>`, or a `<tr>`. Put it inside a `td`, a `th`, or a `caption`. Then the
+tree of the screen is the tree that you wrote.
 
 ## Use shared components
 
@@ -220,6 +336,22 @@ Children supply declared slots.
 Use a `$name` attribute value to pass an object or array prop unchanged.
 Use `$$` to escape a literal leading dollar. Read
 [Components](/docs/authoring/components/) for registration and named slots.
+
+A component element can be inside a loop. A `$` value also reads a loop
+variable, so `row="$row"` passes each row object unchanged:
+
+```html
+<section class="rows">
+  {% for row in rows %}
+  <ui-task-row row="$row" mokly-instance="row-{{ row.id }}"></ui-task-row>
+  {% endfor %}
+</section>
+```
+
+`mokly-instance` takes its value from the loop data, so each row keeps its own
+instance name when you reorder the rows. Without it, each row gets the same
+name and Mokly adds a number with the `instance-numbered` warning. Read
+[Keep instance names stable](/docs/authoring/components/#keep-instance-names-stable).
 
 ## Build and browse
 

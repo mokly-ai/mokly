@@ -41,6 +41,16 @@ writes no files.
 `Graph` implements `dyn RenderGraph`. It prepares a generation that Serve,
 comparison, and static output can use to render documents and read resources.
 
+Component dependency keys and document plans use the literal component calls
+that catalogue discovery records for entry bodies and saved slots. Catalogues
+constructed without discovery use the authored HTML parse for those lookups.
+
+Routing planning scans rendered HTML for entry bodies, saved slots, and
+nested HTML component calls. Each distinct set of call props renders a nested
+body once per entry. Planning uses the authored markup when it cannot resolve
+the props. JavaScript output uses the complete routing table. Resource planning
+scans rendered entry bodies and saved slots and authored nested bodies.
+
 Preparation also keeps the compressed text and the digest of each bundle in
 its generation, in root order, within the bound of the
 [kept stylesheet text rules](../../docs/protocol/mokly-imported-styles-assets.md#kept-stylesheet-text).
@@ -152,6 +162,8 @@ retention disabled.
   a declared path from the base folder of its own component's part.
 - [`src/key.rs`](./src/key.rs) provides `key` and `NodeKind`, the
   content-addressed node keys.
+- [`src/routing_inputs.rs`](./src/routing_inputs.rs) adds the destinations of
+  HTML and Markdown links to the document key.
 - [`src/config_key.rs`](./src/config_key.rs) and
   [`src/session_proof.rs`](./src/session_proof.rs) use the resolved render
   settings for the configuration key and comparison policy identity.
