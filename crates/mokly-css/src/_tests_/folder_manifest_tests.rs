@@ -138,6 +138,7 @@ fn an_index_file_that_the_extensions_leave_out_comes_after_every_other_path() {
             ("node_modules/dark/index.web.css", ""),
             ("app/named/package.json", r#"{"style":"./sub"}"#),
             ("app/named/sub/index.css", ""),
+            ("app/@scope/index.css", ""),
         ],
         &[],
     );
@@ -147,6 +148,7 @@ fn an_index_file_that_the_extensions_leave_out_comes_after_every_other_path() {
         ("dark", "node_modules/dark/index.web.css"),
         ("./dark", "app/dark/index.css"),
         ("./named", "app/named/sub/index.css"),
+        ("@scope", "app/@scope/index.css"),
         ("theme/light", "app/node_modules/theme/light/index.css"),
     ] {
         assert_eq!(

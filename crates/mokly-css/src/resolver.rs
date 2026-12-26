@@ -93,7 +93,7 @@ impl SourceResolver {
         let parts: Vec<_> = specifier.split('/').collect();
         let package_segments = if specifier.starts_with('@') { 2 } else { 1 };
         if parts.len() < package_segments {
-            return Err(failure(None));
+            return last.ok_or_else(|| failure(None));
         }
         let package = parts[..package_segments].join("/");
         let subpath = if parts.len() == package_segments {
