@@ -133,13 +133,7 @@ pub(crate) fn authored(path: &str, settings: &Resolution) -> String {
 /// The repository path of a file, by the real folder of its dependency root. A root outside the
 /// repository gives none.
 pub(crate) fn repository_path(file: &str, settings: &Resolution) -> Option<String> {
-    let root = settings
-        .dependency_roots
-        .iter()
-        .chain(settings.dependency_aliases.values())
-        .filter(|root| Path::new(file).starts_with(root))
-        .max_by_key(|root| root.len());
-    let Some(root) = root else {
+    let Some(root) = root(file, settings) else {
         return Some(file.into());
     };
     let folder = settings.dependency_folders.get(root)?;

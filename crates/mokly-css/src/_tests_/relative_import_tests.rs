@@ -145,8 +145,17 @@ fn an_import_in_a_root_outside_the_repository_stays_in_that_root() {
             ),
             ("node_modules/.mokly-roots/1/ui/entry.css", ""),
             ("node_modules/.mokly-roots/1/ui/x.css", ""),
+            (
+                "node_modules/.pnpm/theme@1/node_modules/theme/entry.css",
+                "",
+            ),
+            ("node_modules/.pnpm/theme@1/node_modules/theme/x.css", ""),
+            ("node_modules/.pnpm/theme@1/node_modules/tokens/x.css", ""),
         ],
-        &[],
+        &[(
+            "node_modules/theme",
+            "node_modules/.pnpm/theme@1/node_modules/theme",
+        )],
     );
     resolver.settings.dependency_roots =
         vec!["node_modules".into(), "node_modules/.mokly-roots/1".into()];
@@ -174,6 +183,21 @@ fn an_import_in_a_root_outside_the_repository_stays_in_that_root() {
                     "{request} with the roots {inside:?} inside"
                 );
             }
+        }
+        for (request, expected) in [
+            ("./x.css", "node_modules/theme/x.css"),
+            (
+                "../tokens/x.css",
+                "node_modules/.pnpm/theme@1/node_modules/tokens/x.css",
+            ),
+        ] {
+            assert_eq!(
+                resolver
+                    .resolve("node_modules/theme/entry.css", request)
+                    .unwrap(),
+                expected,
+                "{request} with the roots {inside:?} inside"
+            );
         }
     }
 }
