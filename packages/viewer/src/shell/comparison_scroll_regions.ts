@@ -2,8 +2,9 @@
  * Detect the inner scroll regions of a comparison document and index the
  * identities that pair them. Everything here reads the document and never
  * changes it. A form control hides each member of its form that has the name
- * of the control, so the scroll code reads the members of a compared element
- * through `propertyOf`.
+ * of the control, and a named image, form or frame hides one of the document.
+ * So the comparison code reads the members of a compared document and of its
+ * elements through `propertyOf`.
  */
 
 import { propertyOf } from "@mokly/frame/internal";
@@ -47,9 +48,8 @@ const SCROLLING = new Set(["auto", "scroll"]);
 
 /** The computed style of an element, or none without a window. */
 export function regionStyle(element: Element): CSSStyleDeclaration | undefined {
-  return propertyOf(element, "ownerDocument").defaultView?.getComputedStyle(
-    element,
-  );
+  const doc = propertyOf(element, "ownerDocument");
+  return propertyOf(doc, "defaultView")?.getComputedStyle(element);
 }
 
 /** Whether a computed overflow value lets a reader scroll that axis. */
@@ -62,8 +62,8 @@ export function scrollsOn(overflow: string | undefined): boolean {
  * element, with a computed `overflow-x` or `overflow-y` of `auto` or `scroll`.
  */
 export function isInnerRegion(element: Element): boolean {
-  if (element === propertyOf(element, "ownerDocument").scrollingElement)
-    return false;
+  const doc = propertyOf(element, "ownerDocument");
+  if (element === propertyOf(doc, "scrollingElement")) return false;
   const style = regionStyle(element);
   return scrollsOn(style?.overflowX) || scrollsOn(style?.overflowY);
 }
@@ -116,7 +116,10 @@ export function elementRect(element: Element): DOMRect {
 /** An element's border box in its document's coordinates. */
 export function documentBox(element: Element): Box {
   const rect = elementRect(element);
-  const page = propertyOf(element, "ownerDocument").scrollingElement;
+  const page = propertyOf(
+    propertyOf(element, "ownerDocument"),
+    "scrollingElement",
+  );
   const x = page?.scrollLeft ?? 0;
   const y = page?.scrollTop ?? 0;
   return {
@@ -148,7 +151,7 @@ export function collectRegions(doc: Document): RegionIndex {
   const ids = new Map<string, Element[]>();
   const names = new Map<string, Element[]>();
   const roles = new Map<string, Element[]>();
-  for (const element of doc.querySelectorAll("*")) {
+  for (const element of propertyOf(doc, "querySelectorAll").call(doc, "*")) {
     if (!isInnerRegion(element)) continue;
     regions.push(element);
     add(names, authoredName(element), element);

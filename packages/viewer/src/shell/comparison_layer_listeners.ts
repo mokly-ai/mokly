@@ -82,15 +82,25 @@ export function listenToLayerDocument(
     [doc, "focusin", acted, capture],
     [doc, "load", changed, capture],
     [doc, "toggle", changed, capture],
-    [doc.fonts, "loadingdone", changed, {}],
+    [propertyOf(doc, "fonts"), "loadingdone", changed, {}],
   ];
   for (const [target, type, listener, options] of registrations)
-    target.addEventListener(type, listener, options);
+    propertyOf(target, "addEventListener").call(
+      target,
+      type,
+      listener,
+      options,
+    );
   return {
     pointer: () => pointer,
     release() {
       for (const [target, type, listener, options] of registrations)
-        target.removeEventListener(type, listener, options);
+        propertyOf(target, "removeEventListener").call(
+          target,
+          type,
+          listener,
+          options,
+        );
     },
   };
 }

@@ -100,6 +100,33 @@ test("pinned panes resolve each document's stylesheet against its requested addr
   ]);
 });
 
+test("a snapshot whose images hide members of its document is presented", async () => {
+  const parse = () =>
+    Object.defineProperties(
+      documentFixture(),
+      Object.fromEntries(
+        [
+          "childNodes",
+          "documentElement",
+          "querySelector",
+          "querySelectorAll",
+        ].map((name) => [name, { value: { localName: "img" } }]),
+      ),
+    );
+  const fetch = async (input: RequestInfo | URL) => response(String(input));
+  const loader = createSnapshotPresentationLoader(
+    GENERATION,
+    "comparison",
+    { kind: "live" },
+    { ...environment(fetch), parse },
+  );
+  const { srcdoc } = await loader.load(BEFORE, new AbortController().signal);
+  assert.match(
+    srcdoc,
+    /^<html><head><link rel="stylesheet" href="https:[^"]+\/styles\/home\.css"><\/head><body>Snapshot<\/body><\/html>$/u,
+  );
+});
+
 test("pinned comparison confinement rejects after snapshots and other paths", async () => {
   let fetches = 0;
   const loader = createSnapshotPresentationLoader(
