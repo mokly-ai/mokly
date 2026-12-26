@@ -19,7 +19,7 @@ import {
 } from "./highlight_focus.js";
 import { firstCopy } from "./instance_copies.js";
 import { useLabelMeasures } from "./use_label_measures.js";
-import type { WorkspaceData } from "./workspace_data.js";
+import type { InspectedEntry } from "./workspace_data.js";
 import { useGeometryCycle } from "./workspace_inspection_geometry.js";
 import {
   workspaceHighlightLabels,
@@ -80,7 +80,7 @@ export function WorkspaceHighlightOverlay({
   tab,
 }: {
   canvas: HighlightCanvas;
-  data: WorkspaceData;
+  data: InspectedEntry;
   /** Whether the highlight draws. */
   drawn: boolean;
   focus: HighlightFocus | undefined;

@@ -9,6 +9,7 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_css::error::{CssError, InternalError, Result};
 use mokly_css::types::ViteStylesheetFolder;
 use mokly_css::vite::{Stylesheet, Transform};
+use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::methods::{Bundle, Call};
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::vite_css::{TransformViteCss, ViteCssOwner};
@@ -23,7 +24,7 @@ use crate::error::RenderError;
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
 use crate::storybook_links::FolderLinks;
-use crate::stylesheet_compiler::Compilation;
+use crate::stylesheet_compiler::{Compilation, TransformedInputs};
 
 pub(crate) struct ViteStylesheets {
     pool: Arc<dyn SidecarPool>,
@@ -94,6 +95,7 @@ impl ViteStylesheets {
             owner: owner(folder),
             fresh,
             used: Mutex::default(),
+            failed: Mutex::default(),
         }
     }
 }
@@ -117,6 +119,8 @@ pub(crate) struct RootStylesheets<'a> {
     owner: Option<ViteCssOwner>,
     fresh: bool,
     used: Mutex<Vec<Arc<Transformed>>>,
+    /// The files that a failed transform read or looked for.
+    failed: Mutex<FailedLookups>,
 }
 
 impl RootStylesheets<'_> {
@@ -124,8 +128,7 @@ impl RootStylesheets<'_> {
         self.used.lock().unwrap_or_else(|error| error.into_inner())
     }
 
-    /// The files that the finished transforms read or looked for.
-    pub(crate) fn inputs(&self) -> BTreeSet<String> {
+    pub(crate) fn inputs(&self) -> TransformedInputs {
         let mut inputs = BTreeSet::new();
         for result in self.used().iter() {
             let stylesheet = &result.stylesheet;
@@ -144,7 +147,12 @@ impl RootStylesheets<'_> {
                 );
             }
         }
-        inputs
+        let failed = self.failed.lock().unwrap_or_else(|e| e.into_inner());
+        TransformedInputs {
+            files: inputs,
+            failed: failed.clone(),
+            replaced: self.stylesheets.replaced(),
+        }
     }
 
     /// Retain the environment, missing inputs, lookup directories, and folder probes of the
@@ -234,6 +242,8 @@ impl Transform for RootStylesheets<'_> {
             Ok(_) => return Err(protocol_error()),
             Err(source) => {
                 let source = RenderError::Sidecar { source };
+                let lookups = source.sidecar_lookups().cloned().unwrap_or_default();
+                *self.failed.lock().unwrap_or_else(|e| e.into_inner()) = lookups;
                 return Err(match source.diagnostic() {
                     Some(source) => CssError::Runtime { source },
                     None => InternalError::Provider {

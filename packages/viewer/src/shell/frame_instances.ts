@@ -6,14 +6,13 @@
 import { FrameError, frameUsage } from "@mokly/frame/internal";
 import type { CatalogueUsage, ComponentRangeRecord } from "@mokly/model";
 
-import type { GeneratedComponentView } from "../components/views.js";
 import type { InstanceRef } from "../host/types.js";
 
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
-import type { WorkspaceData } from "./workspace_data.js";
+import type { InspectedEntry, InspectedView } from "./workspace_data.js";
 
 /** Whether the shell draws this frame in its current canvas. */
 export function frameIsShown(session: ShellFrameSession): boolean {
@@ -119,13 +118,14 @@ export function frameInstanceRef(
 /** Match the exact current workspace view, including entry id and effective axes. */
 function matchesWorkspaceFrame(
   session: ShellFrameSession,
-  data: WorkspaceData,
-  view: GeneratedComponentView,
+  data: InspectedEntry,
+  view: InspectedView,
 ): boolean {
   const identity = session.identity;
   return (
-    identity.entryPath === (view.variantPath ?? data.entry.path) &&
-    identity.stepIndex === undefined &&
+    identity.entryPath ===
+      (view.step?.screenPath ?? view.variantPath ?? data.entry.path) &&
+    identity.stepIndex === view.step?.index &&
     identity.variantPath === view.variantPath &&
     identity.viewport === view.viewport &&
     identity.colorScheme === view.colorScheme
@@ -135,8 +135,8 @@ function matchesWorkspaceFrame(
 /** Select one newest mounted session for every visible workspace view. */
 export function workspaceFrameSessions(
   sessions: readonly ShellFrameSession[],
-  data: WorkspaceData,
-  views: readonly GeneratedComponentView[],
+  data: InspectedEntry,
+  views: readonly InspectedView[],
 ): readonly ShellFrameSession[] {
   return views.flatMap((view) => {
     const candidates = sessions.filter((session) =>

@@ -109,13 +109,14 @@ function Title({ title, form = "plain" }: Pick<PanelRow, "title" | "form">) {
  * The row's end: its flag, the mark of the row the reader is on, or an empty
  * column that keeps the SHAs in line. A flag that leads somewhere is a link
  * beside the row's own link, never inside it, so a press on it opens its own
- * place and a press on the rest of the row opens the row's.
+ * place and a press on the rest of the row opens the row's. `flagId` is the
+ * flag's id, for an option that the flag names too.
  */
-export function RowEnd({ row }: { row: PanelRow }) {
+export function RowEnd({ row, flagId }: { row: PanelRow; flagId?: string }) {
   const { flag } = row;
   if (flag !== undefined)
     return (
-      <span className="fo-canvas-row-end">
+      <span className="fo-canvas-row-end" id={flagId}>
         {flag.href === undefined ? (
           <span className="fo-canvas-row-flag">{flag.label}</span>
         ) : (

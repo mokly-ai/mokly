@@ -72,10 +72,13 @@ pub(crate) trait StylesheetPreparation: ClassMapCompiler {
     fn kept_every_record(&self) -> bool;
 }
 
-/// The files that the finished transforms of an attempt read or looked for.
+/// The files that the transforms of an attempt read or looked for.
 #[derive(Default)]
 pub(crate) struct TransformedInputs {
+    /// The files of the finished transforms.
     pub(crate) files: BTreeSet<String>,
+    /// The files of a failed transform with their states.
+    pub(crate) failed: FailedLookups,
     /// The files that changed after a transform read them.
     pub(crate) replaced: BTreeSet<String>,
 }
@@ -140,7 +143,7 @@ impl RootCompiler for CapturingCompiler {
 }
 
 impl CapturingCompiler {
-    /// `transformed` gives the inputs of the finished transforms of a root that fails later.
+    /// `transformed` gives the inputs of the transforms of a root that fails.
     pub(crate) fn compile_with(
         &self,
         root: &StylesheetRoot,
@@ -185,10 +188,11 @@ impl CapturingCompiler {
                     let states = self.read_states.as_deref();
                     let settled = |path: &Path| states.is_some_and(|states| states.settled(path));
                     let plugins = postcss.as_ref().map(|postcss| postcss.lookups(&settled));
-                    let (mut files, failed) = plugins.unwrap_or_default();
+                    let (mut files, mut failed) = plugins.unwrap_or_default();
                     files.extend(self.captured(&capture));
                     let transformed = transformed();
                     files.extend(transformed.files);
+                    failed.extend(transformed.failed);
                     (files, failed, transformed.replaced)
                 }));
             }
@@ -244,7 +248,7 @@ impl CapturingCompiler {
     /// Give a failure the watch paths of its compile. Only a Serve head records them.
     /// The failure stays as it is when its paths cannot be mapped.
     /// `files` gives the files that the compile read or looked for, and those of a failed
-    /// PostCSS request with their states, and the files that changed after a transform.
+    /// sidecar request with their states, and the files that changed after a transform.
     fn with_lookups(
         &self,
         error: CssError,
