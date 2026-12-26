@@ -4,9 +4,13 @@ import { detail } from "./errors.js";
 
 /** Worker failures retain structured context until Rust selects the terminal text. */
 export class PostcssError extends Error {
-  constructor(readonly failure: PostcssFailure) {
+  constructor(
+    readonly failure: PostcssFailure,
+    options?: ErrorOptions,
+  ) {
     super(
       "detail" in failure ? failure.detail : `PostCSS ${failure.kind} failure`,
+      options,
     );
   }
 }
@@ -39,17 +43,13 @@ export function pluginFailure(
       typeof cause.column === "number"
     )
       stylesheet += `:${cause.line}:${cause.column}`;
-    return new PostcssError({
-      kind: "plugin",
-      plugin,
-      stylesheet,
-      detail: cause.reason,
-    });
+    return new PostcssError(
+      { kind: "plugin", plugin, stylesheet, detail: cause.reason },
+      { cause: error },
+    );
   }
-  return new PostcssError({
-    kind: "plugin",
-    plugin,
-    stylesheet,
-    detail: detail(error),
-  });
+  return new PostcssError(
+    { kind: "plugin", plugin, stylesheet, detail: detail(error) },
+    { cause: error },
+  );
 }

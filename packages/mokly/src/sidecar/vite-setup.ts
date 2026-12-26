@@ -52,6 +52,13 @@ export async function viteSetup(
   const postcss = new VitePostcssLookup(paths, diagnostic);
   // Cached config and preset modules can omit reads when only CSS changes.
   const record = previous ?? new SetupRecord(paths);
+  current().setupReads = () => [
+    ...[...postcss.candidates].map((file): [string, undefined] => [
+      file,
+      undefined,
+    ]),
+    ...record.failedReads(),
+  ];
   for (const folder of [directory, folders.root])
     recordLookupFolder(record, folder);
   const env = new ViteEnv(inputs?.baseEnv, paths, mode, record);

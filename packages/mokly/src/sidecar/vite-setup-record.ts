@@ -163,6 +163,17 @@ export class SetupRecord {
     );
   }
 
+  /** Each file that a failed setup read or looked for, with its digest or absence. */
+  *failedReads(): Generator<[string, string | null | undefined]> {
+    for (const [file, probe] of this.probes)
+      if (!probe) yield [file, null];
+      else if (probe.kind === "file") yield [file, undefined];
+    yield* this.settings;
+    yield* this.files;
+    for (const { file, digest } of this.env.values())
+      if (file !== null) yield [file, digest];
+  }
+
   private linked(file: string): void {
     const parent = path.dirname(file);
     if (parent === file) return;
