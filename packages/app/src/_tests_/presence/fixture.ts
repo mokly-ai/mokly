@@ -22,10 +22,14 @@ const branch = "feature/checkout";
 
 /**
  * A tab's time that only a test moves: `tick` runs every timer that is due,
- * then every animation frame that was asked for.
+ * then every animation frame that was asked for, unless `painting` is off.
  */
 export class TestClock implements PresenceClock {
   time = 1_000;
+  /** Whether frames run. A browser runs none in a hidden tab. */
+  painting = true;
+  /** Whether a timer drops the fraction of its wait, as a browser's does. */
+  wholeWaits = false;
   private frames = new Set<() => void>();
   private timers = new Set<{ at: number; run: () => void }>();
 
@@ -40,7 +44,8 @@ export class TestClock implements PresenceClock {
   };
 
   later = (delayMs: number, run: () => void) => {
-    const timer = { at: this.time + delayMs, run };
+    const wait = this.wholeWaits ? Math.trunc(delayMs) : delayMs;
+    const timer = { at: this.time + wait, run };
     this.timers.add(timer);
     return () => {
       this.timers.delete(timer);
@@ -55,6 +60,7 @@ export class TestClock implements PresenceClock {
         this.timers.delete(timer);
         timer.run();
       }
+    if (!this.painting) return;
     const frames = [...this.frames];
     this.frames.clear();
     for (const frame of frames) frame();
@@ -164,16 +170,21 @@ export function testLive(clock: TestClock) {
       return true;
     },
   };
+  const connect = () => {
+    open = true;
+    subscription?.onState?.("up");
+  };
   return {
     live,
     sent,
     sentAt,
     /** Whether presence still listens to the project's socket. */
     listened: () => subscription !== undefined,
+    /** The socket opens, before the server sends its list. */
+    connect,
     /** The socket opens, and the server sends its list. */
     open: (...participants: Participant[]) => {
-      open = true;
-      subscription?.onState?.("up");
+      connect();
       subscription?.onPresence?.({ type: "presence", participants });
     },
     drop: () => {
@@ -231,6 +242,7 @@ export function presenceFixture() {
     views,
     /** Each view that presence set, with whether it asked for its frame. */
     set,
+    connect: socket.connect,
     open: socket.open,
     drop: socket.drop,
     failOpen: socket.failOpen,

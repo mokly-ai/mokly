@@ -45,12 +45,13 @@ export function usePresenceBar(
   );
 }
 
-/** Tell presence where the reader's page is. */
+/** Tell presence where the reader's page is, and that a page that goes has none. */
 export function usePresencePlace(
   presence: ProjectPresence | undefined,
   place: ReaderPlace | undefined,
 ) {
   useEffect(() => presence?.place(place), [presence, place]);
+  useEffect(() => () => presence?.place(undefined), [presence]);
 }
 
 /**

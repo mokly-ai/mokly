@@ -11,6 +11,12 @@ export type LayoutFact =
   | { kind: "content"; file: string; digest: string | null | undefined }
   | { kind: "presence"; file: string; present: boolean };
 
+/** Stands for a file that is gone and whose bytes no lookup read. No digest equals it. */
+const goneDigest = "gone";
+
+/** A fact that a file and not a link gave. */
+export type LayoutFileFact = Exclude<LayoutFact, { kind: "link" }>;
+
 /** Every fact that decided the layout of one workspace package. */
 export class LayoutFacts {
   readonly entries = new Map<string, LayoutFact>();
@@ -56,6 +62,20 @@ export function layoutFactCurrent(fact: LayoutFact): boolean {
     case "presence":
       return unlessUnreadable(() => regularFile(fact.file)) === fact.present;
   }
+}
+
+/**
+ * What the lookup read when the end of the request has another state, or
+ * `undefined` when this fact still holds or was no readable file.
+ */
+export function replacedDigest(
+  fact: LayoutFileFact,
+  end: string | null,
+): string | null | undefined {
+  if (fact.kind === "content")
+    return fact.digest === end ? undefined : fact.digest;
+  if ((end !== null) === fact.present) return undefined;
+  return fact.present ? goneDigest : null;
 }
 
 function realPath(file: string): string | undefined {

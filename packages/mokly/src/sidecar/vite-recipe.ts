@@ -10,14 +10,14 @@ import type { ViteFolderGraph } from "../generated/sidecar/ViteFolderGraph.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import type { ConsumerRequire } from "./paths.js";
-import type { DirectoryEntries } from "./resolution-lookups.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookCandidates } from "./storybook-folders.js";
 import { storybookInputsAgree } from "./storybook-inputs.js";
 import type { StorybookLinks } from "./storybook-links.js";
-import type { OpenViteGraph } from "./vite-contexts.js";
+import type { OpenViteGraph, SettledLookups } from "./vite-contexts.js";
 import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
+import { endStates } from "./vite-layout-inputs.js";
 
 export interface CompiledViteGraph {
   plan: Awaited<ReturnType<typeof viteEntries>>["graphs"][number];
@@ -29,7 +29,7 @@ export interface CompiledViteGraph {
 export function viteRecipe(
   params: BundleParams,
   graphs: CompiledViteGraph[],
-  directories: ReadonlyMap<string, DirectoryEntries>,
+  { directories, changedLayouts }: SettledLookups,
   probe: PreviewProbe,
   require: ConsumerRequire,
   capture: BundleCapture,
@@ -52,6 +52,9 @@ export function viteRecipe(
   );
   const inputs = mergeMetadata("inputs");
   const metadataInputs = mergeMetadata("metadataInputs");
+  // Another graph can have read the state at the end.
+  for (const { file, name, read } of changedLayouts)
+    metadataInputs[name] = inputs[file] = read;
   for (const [folder, target] of Object.entries(storybookSetups)) {
     if (target !== null) continue;
     for (const name of storybookCandidates(folder, "main"))
@@ -80,6 +83,9 @@ export function viteRecipe(
           moduleGraph: compile.modules,
           setupDigest: compile.setupDigest,
           metadataInputs: compile.metadata.metadataInputs,
+          changedLayouts: changedLayouts
+            .filter(({ requests }) => requests.has(compile.metadata))
+            .map(({ name }) => name),
         }))
       : undefined;
   const compiled: CompiledGeneration = {
@@ -96,6 +102,9 @@ export function viteRecipe(
           }),
       envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
       storybookSetups,
+      ...(changedLayouts.length && {
+        changedLayouts: endStates(changedLayouts),
+      }),
       storybookLinks: links,
       ...(pluginSources.length && { pluginSources }),
       builtins: [
