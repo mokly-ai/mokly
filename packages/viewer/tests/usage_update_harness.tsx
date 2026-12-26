@@ -137,6 +137,7 @@ export async function usageUpdateHost(
   };
   const handle: RefObject<MoklyViewerHandle | null> = { current: null };
   const controls: {
+    setMobileMount?: (next: number) => void;
     setUsage?: (viewport: HarnessViewport, next: CatalogueUsage) => void;
   } = {};
 
@@ -148,6 +149,8 @@ export async function usageUpdateHost(
     );
     controls.setUsage = (viewport, next) =>
       setShown((current) => ({ ...current, [viewport]: next }));
+    const [mobileMount, setMobileMount] = useState(1);
+    controls.setMobileMount = setMobileMount;
     const callbacks = useRef<MoklyViewerProps>({
       baseUrl: ORIGIN,
       index: indexFixture(),
@@ -177,8 +180,9 @@ export async function usageUpdateHost(
               usage={shown.desktop}
               view={view!}
             />
-            {mobile ? (
+            {mobile && mobileMount ? (
               <RegistryHarnessFrame
+                key={mobileMount}
                 entry={home!}
                 onEvent={() => undefined}
                 usage={shown.mobile}
@@ -214,6 +218,12 @@ export async function usageUpdateHost(
     /** The `main` of the Mobile frame's document, session id 1. */
     mobileElement: mainElement("mobile"),
     errors,
+    /** Mount the Mobile frame again as `next`, or remove it with 0. */
+    mountMobile: (next: number) => {
+      assert.ok(controls.setMobileMount);
+      const setMobileMount = controls.setMobileMount;
+      act(() => setMobileMount(next));
+    },
     /** Each pick event and the code of each error, in one order. */
     heard,
     picks,

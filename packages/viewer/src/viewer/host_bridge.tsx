@@ -27,6 +27,7 @@ import { useHostBridgeHighlight } from "./host_bridge_highlight.js";
 import { useInspectionFailure } from "./host_bridge_inspection_failure.js";
 import { useHostBridgeLifecycle } from "./host_bridge_lifecycle.js";
 import { ViewerPickClaim } from "./host_bridge_pick_claim.js";
+import { usePresentationLoss } from "./host_bridge_presentation_loss.js";
 import { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import {
   ViewerInspectionLayer,
@@ -160,15 +161,15 @@ export function ViewerHostBridge({
     },
     [geometry, inspection, picking, publishPresentation],
   );
-  // A pending call owns the operation, so its result still shows.
-  const clearElementHighlight = useCallback(() => {
-    if (presentationRef.current?.kind !== "elements") return;
-    if (!pendingOperation.current) return clearInspection();
-    geometry.clear();
-    publishPresentation(undefined);
-  }, [clearInspection, geometry, publishPresentation]);
+  const clearElementHighlight = usePresentationLoss({
+    clearInspection,
+    geometry,
+    pendingOperation,
+    presentation: presentationRef,
+    publish: publishPresentation,
+    registry,
+  });
   const failInspection = useInspectionFailure(picking, clearInspection, report);
-
   const rematchElementHighlight = useElementHighlightRematch({
     active,
     clearElementHighlight,
