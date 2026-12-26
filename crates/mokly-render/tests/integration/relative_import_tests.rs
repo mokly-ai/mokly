@@ -1,4 +1,4 @@
-//! A stylesheet of a linked package imports the files beside its real folder.
+//! A stylesheet of a linked package starts its imports from its real folder.
 
 use std::fs;
 use std::sync::Arc;
@@ -121,6 +121,40 @@ fn a_linked_package_imports_a_file_of_its_own_dependency() {
         ".deep { color: blue }",
     );
     watched(&consumer, &["no-record"], ".deep");
+}
+
+/// The store of pnpm holds the dependencies of each workspace package.
+#[test]
+fn a_linked_package_imports_its_own_dependency_from_a_store() {
+    let consumer = consumer("@import 'shade/x.css';");
+    let store = "app/node_modules/.pnpm/shade@1/node_modules/shade";
+    consumer.write(&format!("{store}/x.css"), ".store { color: blue }");
+    consumer.write("app/node_modules/shade/x.css", ".app { color: red }");
+    fs::create_dir(consumer.root().join("packages/ui/node_modules")).unwrap();
+    link_directory(
+        &consumer.root().join(store),
+        &consumer.root().join("packages/ui/node_modules/shade"),
+    );
+    watched(&consumer, &["no-record"], ".store");
+}
+
+#[test]
+fn a_new_copy_above_the_real_folder_of_a_linked_package_rebuilds_the_stylesheet() {
+    let consumer = consumer("@import 'shade/x.css';");
+    consumer.write("app/node_modules/shade/x.css", ".app { color: red }");
+    watched(&consumer, &["no-record"], ".app");
+
+    for (folder, selected) in [
+        ("node_modules", ".repository"),
+        ("packages/node_modules", ".group"),
+        ("packages/ui/node_modules", ".own"),
+    ] {
+        consumer.write(
+            &format!("{folder}/shade/x.css"),
+            &format!("{selected} {{ color: blue }}"),
+        );
+        watched(&consumer, &["stamp-mismatch"], selected);
+    }
 }
 
 /// Only the real path reaches this link, and Mokly follows no link of a repository folder there.
