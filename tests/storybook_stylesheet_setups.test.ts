@@ -223,3 +223,37 @@ for (const [owner, others] of [
     assert.match(await read(), /color:\s*navy/u);
     await running.close();
   });
+
+test("Serve changes the setup of an imported stylesheet when the only default folder appears", async (context) => {
+  const root = await consumer(context, {
+    "mokly.config.json": '{"compiler":"vite","roots":[{"dir":"specs"}]}',
+    "specs/home.mockup.tsx": `import React from "react";
+      import { defineScreen } from "@mokly/mokly"; import "./home.css";
+      export default defineScreen({ title: "Home", description: "",
+        render: () => <p className="theme">Home</p> });`,
+    "specs/home.css": css,
+    "postcss.config.cjs": postcss("olive"),
+    ".context/new-storybook/main.ts": postcssMain("navy"),
+  });
+  const running = await serve(context, root, process.env, [], true);
+  const url = await running.ready();
+  const page = `${url}/static/mokly-generated/home/index.mobile.html`;
+  const text = async (file: string | URL) =>
+    (await fetch(file, { signal: running.signal })).text();
+  const read = async () => {
+    const links = (await text(page)).matchAll(/href="([^"]+\.css[^"]*)"/gu);
+    const sheets = [...links].map(([, href]) => text(new URL(href!, page)));
+    return (await Promise.all(sheets)).join("");
+  };
+  const before = await completed(url, running.signal, "home");
+  assert.match(await read(), /color:\s*olive/u);
+  await fs.rename(
+    path.join(root, ".context/new-storybook"),
+    path.join(root, ".storybook"),
+  );
+  await completed(url, running.signal, "home", fetch, {
+    afterRevision: before.index.revision,
+  });
+  assert.match(await read(), /color:\s*navy/u);
+  await running.close();
+});

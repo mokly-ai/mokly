@@ -180,7 +180,7 @@ pub struct ViteCss {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Vec<String>>>")]
     pub metadata_directories: BTreeMap<String, Vec<String>>,
-    /// Storybook setup candidates and the directories they selected for standalone CSS.
+    /// The Storybook folder candidates and the directories they select, when the request names no graph.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub storybook_setups: BTreeMap<String, Option<String>>,
