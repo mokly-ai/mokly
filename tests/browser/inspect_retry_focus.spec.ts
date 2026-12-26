@@ -23,7 +23,7 @@ const MOBILE_DOCUMENT = `${WELCOME}/index.mobile.html`;
 /** Welcome's Desktop document, which the stage's first frame shows. */
 const DESKTOP_DOCUMENT = `${WELCOME}/index.desktop.html`;
 
-/** Welcome's entry detail, which the routed stage waits for. */
+/** Welcome's entry detail, which the routed stage's frames load beside. */
 const DETAIL = "/mokly-viewer/entries/example/screens/welcome.json";
 
 test.beforeEach(async ({ page }) => {
@@ -84,17 +84,18 @@ test("in Inspect Try again of the stage moves focus to its first frame once that
   await openPanelTab(page, "Inspect");
   await stage.getByRole("button", { name: "Try again", exact: true }).click();
   await expect.poll(() => details.length).toBe(1);
-  await expect(
-    page.locator("[data-mokly-stage]").filter({ hasText: "Loading preview…" }),
-  ).toBeFocused();
-  await details[0]!.continue();
-  await expect.poll(() => desktop.length).toBe(1);
+  // The section shows while the detail loads, and its frames load beside
+  // it, as they did at the first load, before the detail failed.
+  await expect.poll(() => desktop.length).toBe(2);
   // A press or Tab would move focus, so the test reads the later frame's
-  // hold from `inert`, which keeps focus out of a held frame.
+  // hold from `inert`, which keeps focus out of a held frame. Its page is
+  // ready, but Inspect holds it until its usage arrives with the detail.
   const later = page.locator(canvasFrame("mobile"));
   await expect(later).toHaveAttribute("data-mokly-frame-state", "ready");
+  await expect(later).toHaveAttribute("inert");
+  await details[0]!.continue();
   await expect(later).not.toHaveAttribute("inert");
   await expect(page.locator("body")).toBeFocused();
-  await desktop[0]!.continue();
+  await desktop[1]!.continue();
   await expect(page.locator(canvasFrame("desktop"))).toBeFocused();
 });

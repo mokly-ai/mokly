@@ -339,3 +339,9 @@
 .mbk-canvas-frame-note > .mbk-frame-error {
   margin: 0;
 }
+
+/* A late frame's note holds one word on one line. */
+.mbk-canvas-frame-late {
+  margin: 0;
+  white-space: nowrap;
+}

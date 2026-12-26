@@ -27,6 +27,11 @@ import {
 
 const ACTION = "example/components/action";
 
+/** The canvas frames of the entry whose title is `title`. */
+function frames(page: Page, title: string) {
+  return page.locator(`#mb-main iframe[title^="${title} — "]`);
+}
+
 /** Follow the skip link from the keyboard. */
 async function skipToContent(page: Page) {
   await page.getByRole("link", { name: "Skip to content" }).focus();
@@ -105,7 +110,8 @@ test("Back during a pending navigation keeps the previous route, and Forward loa
   const release = await holdReads(page, detail);
   await navLink(page, DETAILS).click();
   await expect(heading(page)).toHaveText(names.get(DETAILS)!);
-  await expect(page.getByText("Loading preview…")).toBeVisible();
+  // The section shows its frames while the detail read waits.
+  await expect(frames(page, names.get(DETAILS)!)).toHaveCount(CANVAS_FRAMES);
   const aborted = page.waitForEvent(
     "requestfailed",
     (failed) => new URL(failed.url()).pathname === detail,
@@ -157,7 +163,7 @@ for (const direction of ["Back", "Forward"] as const)
       else await held.continue();
     });
     await navLink(page, DETAILS).click();
-    await expect(page.getByText("Loading preview…")).toBeVisible();
+    await expect(frames(page, names.get(DETAILS)!)).toHaveCount(CANVAS_FRAMES);
     // The route handler never sees a read that the shell gives up too early,
     // and it would then count the next read as the first.
     await expect.poll(() => reads).toBe(1);

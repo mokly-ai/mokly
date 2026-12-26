@@ -53,7 +53,7 @@ function HighlightWorkspace({
   seen: HighlightSeen;
 }) {
   const root = useShellRoot();
-  const [state, dispatch] = useCanvasSelectionState(undefined);
+  const [state, dispatch] = useCanvasSelectionState("entry", undefined);
   seen.registry = useOptionalShellFrameRegistry();
   // The workspace's frames and views keep their identity between renders.
   const plans = useMemo(() => [plan], [plan]);
@@ -77,6 +77,7 @@ function HighlightWorkspace({
   });
   seen.picks = picks;
   const views = useWorkspaceSelection({
+    owner: "entry",
     data,
     frames: plans,
     chooseFrame: (frame) => picks.selectFrame(frame.key),
@@ -89,6 +90,7 @@ function HighlightWorkspace({
   const workspaceRef = useRef<HTMLElement>(null);
   const highlightRef = useRef<HTMLElement>(null);
   const inspection = useWorkspaceInspection({
+    owner: "entry",
     browse: false,
     canvas: { mode: views.mode, picks },
     comparisonActive: false,

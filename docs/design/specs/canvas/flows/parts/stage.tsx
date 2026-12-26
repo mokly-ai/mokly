@@ -1,11 +1,13 @@
 import { canvasFrame } from "../../../library/canvas/canvas-frame.js";
 import {
   DesignInstances,
+  optional,
   useDesignInstance,
 } from "../../../library/composition.js";
 import { DepictedViewScope } from "../../../parts/depicted_view.js";
 import type { CanvasEntry } from "../../parts/entries.js";
 import { stageTags, type CanvasFrameSpec } from "../../parts/frames.js";
+import { LateStatus, lateFrames, lateState } from "../../parts/late_frames.js";
 import { EntryStatus, FramePicker } from "../../parts/stage.js";
 
 import type { StepFrames, UseCaseStep } from "./steps.js";
@@ -48,6 +50,7 @@ function StepFrame({
         step={step.number}
         screenDestination={step.screen}
         description={step.description}
+        {...optional("late", lateState(frame))}
       >
         {frame.content}
       </canvasFrame.Component>
@@ -99,6 +102,8 @@ interface UseCaseStageProps {
   filtered: boolean;
   /** The step that the compact frame picker shows: the first by default. */
   picked?: number | undefined;
+  /** Every step frame is late on a first page load, so it holds no page. */
+  late?: boolean | undefined;
   /** The section's zoom in percent, as the zoom pill shows it. */
   zoom: number;
 }
@@ -109,17 +114,21 @@ interface UseCaseStageProps {
  * step, in step order, in one row at one zoom, whose frames draw no tags
  * below 60%. The compact form's entry bar names the use case, and its frame
  * picker lists the steps by number and title and shows the picked step's
- * frame alone.
+ * frame alone. While its frames are late, the stage holds one status for a
+ * screen reader.
  */
 export function UseCaseStage({
   chosen,
   entry,
   filtered,
+  late = false,
   picked = 1,
   steps,
   zoom,
 }: UseCaseStageProps) {
   const shown = `${chosen.viewport}-${chosen.scheme}`;
+  const framesOf = (step: UseCaseStep) =>
+    late ? lateFrames(step.frames()) : step.frames();
   return (
     <>
       <UseCaseEntryBar entry={entry} picked={picked} steps={steps} />
@@ -143,8 +152,7 @@ export function UseCaseStage({
               >
                 <DesignInstances name={step.name}>
                   <DepictedViewScope view={step.view}>
-                    {step
-                      .frames()
+                    {framesOf(step)
                       .filter((frame) => filtered || frame.id === shown)
                       .map((frame) => (
                         <StepFrame
@@ -160,6 +168,7 @@ export function UseCaseStage({
             ))}
           </div>
         </div>
+        <LateStatus frames={steps.flatMap(framesOf)} />
       </div>
     </>
   );
