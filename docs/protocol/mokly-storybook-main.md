@@ -126,10 +126,10 @@ that loads `main.*` itself. For a `main.*` folder, the `package.json` of the
 folder is an input too. So is each path that Node tries for the entry file, up
 to the file that it selects. These paths are inputs also when they are absent.
 When such a load reads a file through a link with Node's `fs` module, the link
-and its target inside the repository are both inputs. A file that such a load opens for reading with `fs.open`,
-`fs.openSync`, or `fs.promises.open` is an input. Its digest covers the whole
-file as it is when the load opens it, also when the load reads only part of
-it. An open for writing makes no input.
+and its target inside the repository are both inputs. A file that such a load
+opens for reading with `fs.open`, `fs.openSync`, or `fs.promises.open` is an
+input. Its digest covers the whole file as it is when the load opens it, also
+when the load reads only part of it. An open for writing makes no input.
 
 For the reads before discovery, each version that a load observes stays a
 version of that input, across reads and across Storybook folders. So a static
@@ -139,7 +139,16 @@ An input can be a link whose target is outside the repository. For a link-only
 read, the build goes on, and its input check compares the content of the
 target. For the read of a root without `dir`, the build fails its input check.
 In both cases, only the name of the link is an input, never the path of the
-target. Serve watches the name, so it sees when a file replaces the link.
+target. Serve watches the name, so it sees when a file replaces the link. An
+edit of the target alone starts no rebuild. Each build and each rebuild in
+Serve reads the target again, so none of them reuses the earlier content.
+
+`main.*` can put the content of such a file into a title, and Mokly publishes
+that title. Decision: `main.*` runs with the
+[trust of the consumer build](./mokly-sidecar-security.md), so it can publish
+each text that it reads. Mokly itself puts neither the path nor the content of
+the target into its output.
+
 Decision: a link-only read selects no source of the build, so a link to the
 outside does not stop a build that can render its stories.
 

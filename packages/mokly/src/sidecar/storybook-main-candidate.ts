@@ -5,9 +5,6 @@ import path from "node:path";
 import { fileDigest, missingFile } from "./file-digests.js";
 import { isRecord } from "./load-storybook-main.js";
 
-// The worker replaces the functions of `fs` to record the reads of the load.
-const { readFile } = fs;
-
 export type MainCandidate =
   | { kind: "readable"; digest: string }
   | { kind: "folder" }
@@ -48,24 +45,45 @@ export async function evaluatedMain(main: string): Promise<EvaluatedMain> {
   const manifest = path.join(main, "package.json");
   const require = createRequire(main);
   const lookups: string[] = [];
-  const unreadable: string[] = [];
+  const failed: string[] = [];
   for (const candidate of entryCandidates(
     main,
     await manifestMain(manifest),
     Object.keys(require.extensions),
   )) {
-    const { kind } = await readMainCandidate(candidate);
-    (kind === "unreadable" ? unreadable : lookups).push(candidate);
-    if (kind === "readable") break;
+    const found = await lookUp(candidate);
+    if (await watchable(path.dirname(candidate)))
+      (found === "failed" ? failed : lookups).push(candidate);
+    if (found === "file") break;
   }
   try {
     const file = require.resolve(main);
     return { file, inputs: [manifest, file], lookups };
   } catch {
-    // Serve cannot watch a path in another folder that Mokly cannot open.
-    const failed = unreadable.filter((file) => path.dirname(file) === main);
     return { file: main, inputs: [manifest, main, ...failed], lookups };
   }
+}
+
+/** What `require` finds at a path. It skips each path that is no file. */
+async function lookUp(file: string): Promise<"file" | "skipped" | "failed"> {
+  try {
+    return (await fs.stat(file)).isDirectory() ? "skipped" : "file";
+  } catch (error) {
+    return missingFile(error) ? "skipped" : "failed";
+  }
+}
+
+/** Whether Serve can watch a folder, or its nearest folder that exists. */
+async function watchable(folder: string): Promise<boolean> {
+  try {
+    if ((await fs.stat(folder)).isDirectory()) {
+      await fs.access(folder, fs.constants.R_OK | fs.constants.X_OK);
+      return true;
+    }
+  } catch (error) {
+    if (!missingFile(error)) return false;
+  }
+  return watchable(path.dirname(folder));
 }
 
 /** The paths that `require` tries for the entry file of a folder, in its order. */
@@ -77,9 +95,10 @@ function entryCandidates(
   const extended = (file: string) =>
     extensions.map((extension) => file + extension);
   const index = extended(path.join(folder, "index"));
-  if (!main) return index;
+  if (!main) return [...extended(folder), ...index];
   const named = path.resolve(folder, main);
   return [
+    ...extended(folder),
     named,
     ...extended(named),
     ...extended(path.join(named, "index")),
@@ -89,7 +108,8 @@ function entryCandidates(
 
 async function manifestMain(manifest: string): Promise<string | undefined> {
   try {
-    const json: unknown = JSON.parse(await readFile(manifest, "utf8"));
+    const text = await fs.readFile(manifest, "utf8");
+    const json: unknown = JSON.parse(text.replace(/^\uFEFF/, ""));
     return isRecord(json) && typeof json.main === "string"
       ? json.main
       : undefined;

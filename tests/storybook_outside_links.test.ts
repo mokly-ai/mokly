@@ -12,9 +12,12 @@ import { command } from "./helpers/static_publication.js";
 
 const stories = (prefix: string) =>
   `module.exports = { stories: [{ directory: "../specs", titlePrefix: "${prefix}" }] };`;
-const story = (render = "null") => `import fs from "node:fs";
-  export default { title: "Controls/Button", render: () => ${render} };
+const story = (render = "null", title = "Button") => `import fs from "node:fs";
+  export default { title: "Controls/${title}", render: () => ${render} };
   export const Primary = {};`;
+const readsPrefix = `import fs from "node:fs";
+  const titlePrefix = fs.readFileSync(new URL("./prefix.txt", import.meta.url), "utf8");
+  export default { stories: [{ directory: "../specs", titlePrefix }] };`;
 const options = ["--strict", "--no-changes"];
 const fallback = "controls-button--primary";
 const linked = "library-controls-button--primary";
@@ -33,6 +36,9 @@ async function linkedConsumer(
     `require("node:fs").writeFileSync(__dirname + "/ran", ""); ${stories("Outside")}`,
   );
   await write(outside, "package.json", '{"name":"outside-manifest"}');
+  await write(outside, "prefix.txt", "Library");
+  await write(outside, "unreadable.js", stories("Outside"));
+  await fs.chmod(path.join(outside, "unreadable.js"), 0o000);
   const root = await consumer(context, {
     "mokly.config.json": JSON.stringify({
       roots: [dir ? { dir } : {}],
@@ -76,6 +82,12 @@ for (const [name, files, links, id] of [
     linked,
   ],
   ["folder entry", {}, { "main.js/index.js": "main.js" }, fallback],
+  [
+    "unreadable folder entry",
+    {},
+    { "main.js/index.js": "unreadable.js" },
+    fallback,
+  ],
 ] as const)
   test(`A build with story links accepts a Storybook ${name} linked from outside`, async (context) => {
     const { root, outside } = await linkedConsumer(context, files, links);
@@ -91,6 +103,7 @@ for (const [name, files, links, id] of [
     });
     const text = [stdout, stderr, await publishedText(output)].join("\n");
     const target = path.join(outside, Object.values(links)[0]!);
+    await fs.chmod(target, 0o600);
     const digest = createHash("sha256").update(await fs.readFile(target));
     for (const secret of [
       digest.digest("hex"),
@@ -128,9 +141,7 @@ test("A build stops when a render edits a file that only gives story links", asy
   const { root } = await linkedConsumer(
     context,
     {
-      "main.mjs": `import fs from "node:fs";
-        const titlePrefix = fs.readFileSync(new URL("./prefix.txt", import.meta.url), "utf8");
-        export default { stories: [{ directory: "../specs", titlePrefix }] };`,
+      "main.mjs": readsPrefix,
       "prefix.txt": "Library",
     },
     {},
@@ -153,6 +164,40 @@ test("A build stops when a render edits a file that only gives story links", asy
   );
 });
 
+test("Story links follow a data file linked from outside in each build and rebuild", async (context) => {
+  const { root, outside } = await linkedConsumer(
+    context,
+    { "main.mjs": readsPrefix },
+    { "prefix.txt": "prefix.txt" },
+  );
+  const built = async () => {
+    const result = await build(root, options, "plain", context.signal);
+    const text = [result.stdout, result.stderr];
+    text.push(await publishedText(result.output));
+    assert.equal(text.join("\n").includes(outside), false);
+    return result.index.components[0]?.story;
+  };
+  assert.deepEqual(await built(), storyUrl(linked));
+  await write(outside, "prefix.txt", "Edited");
+  assert.deepEqual(await built(), storyUrl(`edited-${fallback}`));
+
+  const running = await serve(context, root, process.env, [], true);
+  const url = await running.ready();
+  let current = await completed(url, running.signal, "button");
+  assert.deepEqual(
+    current.index.components[0]?.story,
+    storyUrl(`edited-${fallback}`),
+  );
+  await write(outside, "prefix.txt", "Latest");
+  await write(root, "specs/button.stories.ts", story("null", "Toggle"));
+  const expected = storyUrl("latest-controls-toggle--primary").url;
+  while (current.index.components[0]?.story?.url !== expected)
+    current = await completed(url, running.signal, "button", fetch, {
+      afterRevision: current.index.revision,
+    });
+  await running.close();
+});
+
 for (const [name, files, links, before, repair] of [
   [
     "the entry that the manifest names appears",
@@ -169,6 +214,13 @@ for (const [name, files, links, before, repair] of [
     "a file replaces an entry linked from outside",
     {},
     { "main.js/index.js": "main.js" },
+    "",
+    "main.js/index.js",
+  ],
+  [
+    "a file replaces an unreadable entry linked from outside",
+    {},
+    { "main.js/index.js": "unreadable.js" },
     "",
     "main.js/index.js",
   ],

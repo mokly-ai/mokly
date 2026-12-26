@@ -137,7 +137,7 @@ test("Storybook reads load the entry file of a selected main folder", async (con
     "manifest/main.js/package.json": '{"main":"lib/config.js"}',
     "manifest/main.js/lib/config.js": stories("manifest-specs"),
     "manifest/main.ts": "export default {};",
-    "fallback/main.js/package.json": '{"main":"lib/config"}',
+    "fallback/main.js/package.json": '\uFEFF{"main":"lib/config"}',
     "fallback/main.js/index.js": stories("fallback-specs"),
   });
   const loop = path.join(root, "fallback/main.js/lib/config");
@@ -146,7 +146,7 @@ test("Storybook reads load the entry file of a selected main folder", async (con
   const sidecar = startSidecar(context, root);
   await sidecar.call("hello");
   for (const [folder, inputs, absent] of [
-    ["index", ["index/main.js/index.js"], ["package.json"]],
+    ["index", ["index/main.js/index.js"], ["/package.json"]],
     [
       "manifest",
       [
@@ -159,7 +159,7 @@ test("Storybook reads load the entry file of a selected main folder", async (con
     [
       "fallback",
       ["fallback/main.js/index.js", "fallback/main.js/package.json"],
-      ["lib/config.js", "lib/config.json", "lib/config.node"],
+      ["/lib/config.js", "/lib/config.json", "/lib/config.node"],
     ],
   ] as const) {
     const reply = await sidecar.call<ReadStorybookReply>("readStorybook", {
@@ -181,8 +181,10 @@ test("Storybook reads load the entry file of a selected main folder", async (con
       folder,
     );
     assert.deepEqual(
-      reply.absentInputs.filter((file) => file.includes("main.js/")),
-      absent.map((file) => `${folder}/main.js/${file}`),
+      reply.absentInputs.filter((file) => /main\.js[./]/.test(file)).sort(),
+      [".js", ".json", ".node", ...absent].map(
+        (end) => `${folder}/main.js${end}`,
+      ),
       folder,
     );
   }
