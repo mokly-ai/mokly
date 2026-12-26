@@ -294,8 +294,8 @@ also fails when that exception no longer differs.
   failure with authored diagnostics. `CssError::text` gives its text as a
   `MessageText` of `mokly-model`, with Mokly's words as fixed parts and each
   value as an input part, and its `Display` prints the joined text.
-  `CssError::diagnostic` gives the same text without the crate tag for each
-  failure that has a catalogued text. One list
+  `CssError::diagnostic` gives the same text for each failure that has a
+  catalogued text, with the crate tag as a part that does not print. One list
   of Mokly's words is an input part: the hint of the supported asset
   extensions, which `stylesheet_extensions` of `mokly-content-types` writes,
   because that crate does not depend on `mokly-model`.

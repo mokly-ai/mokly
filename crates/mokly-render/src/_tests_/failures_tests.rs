@@ -45,6 +45,9 @@ fn an_import_failure_gives_its_words_fixed_and_its_values_as_input() {
     assert_eq!(
         diagnostic.message.parts(),
         [
+            MessagePart::LeftOut(Box::new(MessagePart::Fixed(fixed!(
+                "[mokly-css/build-invalid] "
+            )))),
             MessagePart::Fixed(fixed!("could not resolve CSS @import in ")),
             MessagePart::Input("styles/app.css".into()),
             MessagePart::Fixed(fixed!(": ")),

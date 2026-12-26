@@ -155,8 +155,32 @@ fn ordered<'de, A: MapAccess<'de>, V: Deserialize<'de>>(
     mut entries: A,
 ) -> Result<Vec<(String, V)>, A::Error> {
     let mut map = Vec::new();
-    while let Some(entry) = entries.next_entry()? {
-        map.push(entry);
+    while let Some((Key(key), value)) = entries.next_entry()? {
+        map.push((key, value));
     }
     Ok(map)
+}
+
+/// A key of an object. JSON allows an escape of half a character, such as `\ud800`, which no
+/// `String` holds. Such a key names no field, so it must not reject the manifest.
+struct Key(String);
+
+impl<'de> Deserialize<'de> for Key {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_bytes(KeyVisitor)
+    }
+}
+
+struct KeyVisitor;
+
+impl Visitor<'_> for KeyVisitor {
+    type Value = Key;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("an object key")
+    }
+
+    fn visit_bytes<E>(self, bytes: &[u8]) -> Result<Key, E> {
+        Ok(Key(String::from_utf8_lossy(bytes).into_owned()))
+    }
 }

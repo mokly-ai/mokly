@@ -15,7 +15,7 @@
     "packages/plain/dist/built-only.js": "",
     "packages/plain/dist/nested/package.json": "{}",
     "packages/plain/src/nested/entry.ts": "",
-    "packages/repeated/package.json": "{\"name\": \"repeated\", \"name\": \"renamed-later\"}",
+    "packages/repeated/package.json": "{\"\\ud800\": 0, \"name\": \"repeated\", \"name\": \"renamed-later\"}",
     "packages/repeated/authoring/theme.css": "",
     "packages/repeated/later/theme.css": "",
     "packages/repeated/src/theme.css": "",

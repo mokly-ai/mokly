@@ -8,7 +8,8 @@ use std::fmt;
 use std::result;
 
 use mokly_model::fixed;
-use mokly_model::message_text::MessageText;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::{MessagePart, MessageText};
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use thiserror::Error;
 
@@ -143,6 +144,8 @@ impl CssError {
     }
 
     /// The expected failure as typed data, or nothing for a failure without a catalogued text.
+    /// The crate tag stays in place as text that does not print, so a reader that hides
+    /// secrets matches one that spans it.
     pub fn diagnostic(&self) -> Option<RuntimeDiagnostic> {
         let message = match self {
             Self::Runtime { source } => return Some(source.clone()),
@@ -156,15 +159,21 @@ impl CssError {
         };
         Some(RuntimeDiagnostic {
             code: RuntimeCode::Build,
-            message,
+            message: MessageText::new()
+                .left_out(MessagePart::Fixed(self.tag()))
+                .append(message),
         })
     }
 
     /// The text of the error, as `Display` writes it: the crate tag is fixed,
     /// and the parts of [`CssError::message`] follow it.
     pub fn text(&self) -> MessageText {
-        let tag = match self {
-            Self::Repairable { source, .. } => return source.text(),
+        MessageText::from(self.tag()).append(self.message())
+    }
+
+    fn tag(&self) -> Fixed {
+        match self {
+            Self::Repairable { source, .. } => source.tag(),
             Self::Runtime { .. } => fixed!("[mokly-css/runtime] "),
             Self::Internal(_) => fixed!("[mokly-css/internal] "),
             Self::RootRoute { .. }
@@ -173,8 +182,7 @@ impl CssError {
             | Self::Asset { .. }
             | Self::Transform { .. }
             | Self::PostcssUnavailable { .. } => fixed!("[mokly-css/build-invalid] "),
-        };
-        MessageText::from(tag).append(self.message())
+        }
     }
 
     /// The words of the error without its crate tag. Mokly's words are fixed, and

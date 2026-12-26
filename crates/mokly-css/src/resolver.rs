@@ -187,7 +187,7 @@ impl SourceResolver {
         std::iter::once(path.to_owned())
             .chain(
                 self.settings
-                    .extension_order()
+                    .stylesheet_extensions()
                     .map(|extension| format!("{path}{extension}")),
             )
             .chain(std::iter::once_with(|| format!("{path}/index.css")))

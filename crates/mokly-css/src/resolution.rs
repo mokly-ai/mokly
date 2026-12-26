@@ -77,6 +77,16 @@ impl Resolution {
         })
     }
 
+    /// Extensions that an `@import` tries, in the consumer's lookup order. As esbuild, it
+    /// leaves out each extension that names a script, JSON, or text by default.
+    pub(crate) fn stylesheet_extensions(&self) -> impl Iterator<Item = &str> {
+        const OTHER: [&str; 10] = [
+            ".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx", ".json", ".txt",
+        ];
+        self.extension_order()
+            .filter(|extension| !OTHER.contains(extension))
+    }
+
     /// Extensions in the consumer's lookup order.
     pub(crate) fn extension_order(&self) -> impl Iterator<Item = &str> {
         let defaults = [".tsx", ".ts", ".jsx", ".js", ".css", ".json"];

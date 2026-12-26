@@ -38,7 +38,7 @@ installed, and so does a repair of a file that no good candidate used. The
 [watch denial rules](./mokly-watch-denial.md) apply to these files as to every
 exact input. The files of a later failed stylesheet replace them, another failure
 keeps them, and the next adopted candidate ends their watch. An import that Vite
-resolves adds no such files.
+resolves and a file that only a PostCSS plugin reads add no such files.
 Decision: the watch ends with the next good candidate, because the inputs of
 that candidate name each file that its imports use. A permanent watch was
 rejected, because it would grow with every misspelled import.

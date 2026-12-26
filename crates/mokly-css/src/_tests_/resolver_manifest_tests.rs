@@ -47,6 +47,18 @@ fn a_manifest_reads_as_esbuild_reads_it() {
             Some("a.css"),
         ),
         (
+            r#"{"style":"./script/","main":"./b.css"}"#,
+            "theme",
+            Some("b.css"),
+        ),
+        (
+            r#"{"style":"./script","main":"./b.css"}"#,
+            "theme",
+            Some("b.css"),
+        ),
+        ("{}", "theme/both", Some("both.css")),
+        (r#"{"\ud800":1,"style":"./a.css"}"#, "theme", Some("a.css")),
+        (
             r#"{"style":"./a.css","style":"./b.css"}"#,
             "theme",
             Some("a.css"),
@@ -75,6 +87,9 @@ fn a_manifest_reads_as_esbuild_reads_it() {
                 ("node_modules/theme/a.css", ""),
                 ("node_modules/theme/b.css", ""),
                 ("node_modules/theme/x/index.css", ""),
+                ("node_modules/theme/script.js", ""),
+                ("node_modules/theme/both.tsx", ""),
+                ("node_modules/theme/both.css", ""),
                 ("node_modules/theme/index.css", ""),
             ],
             &[],
