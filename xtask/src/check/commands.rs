@@ -84,7 +84,7 @@ fn repository_steps(shard: Option<Shard>, dependency_audit: DependencyAudit) -> 
             steps
         }
         RustPart::Checks => repository_checks(dependency_audit, false),
-        RustPart::Tests(tests) => std::iter::once(npm(&["ci"]))
+        RustPart::Tests(tests) => std::iter::once(npm_ci())
             .chain(test_shard(tests, false, TestScope::Complete))
             .map(Step::Run)
             .collect(),
@@ -103,11 +103,7 @@ fn repository_checks(dependency_audit: DependencyAudit, preflight: bool) -> Vec<
         DependencyAudit::Baseline => npm(&["run", "dependencies:check", "--", "--baseline"]),
         DependencyAudit::Strict => npm(&["run", "dependencies:check"]),
     };
-    let mut before = vec![
-        audit,
-        npm(&["ci"]),
-        npm(&["run", "dependencies:check:rust"]),
-    ];
+    let mut before = vec![audit, npm_ci(), npm(&["run", "dependencies:check:rust"])];
     if preflight {
         before.push(require_nextest());
     }
@@ -141,6 +137,12 @@ fn repository_checks(dependency_audit: DependencyAudit, preflight: bool) -> Vec<
         .map(Step::Run)
         .chain([source_checks])
         .collect()
+}
+
+/// Install the npm lockfile. The retry of npm itself does not cover a response
+/// that stops halfway, so a failed install runs once more.
+fn npm_ci() -> CommandSpec {
+    npm(&["ci"]).retry_once()
 }
 
 fn npm(args: &[&str]) -> CommandSpec {

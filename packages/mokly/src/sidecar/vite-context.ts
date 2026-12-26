@@ -73,6 +73,7 @@ export class ViteContext {
       this.setup?.snapshot,
       this.setup?.stylesheets.values() ?? [],
       this.setup?.observed ?? new Map(),
+      this.setup?.lookup.setupLookups.layouts ?? new Map(),
     );
   }
 
@@ -195,6 +196,8 @@ export class ViteContext {
         this.diagnostic,
         previous?.files.record,
       );
+      for (const [key, fact] of paths.lookups.layouts)
+        input.lookup.setupLookups.layouts.set(key, fact);
       this.setup = {
         ...setup,
         key,
@@ -224,9 +227,9 @@ export class ViteContext {
     if (setup === previous) {
       for (const [file, digest] of changed.files)
         setup.observed.set(file, digest);
-      if (entry !== undefined || events.size || changed.directories.size) {
-        if (compileChanged || changed.directories.size)
-          input.resolutions.clear();
+      const lookups = changed.directories.size > 0 || changed.layouts;
+      if (entry !== undefined || events.size || lookups) {
+        if (compileChanged || lookups) input.resolutions.clear();
         for (const id of input.resolutions.keys()) {
           const file = viteFile(id);
           if (file && events.has(file)) input.resolutions.delete(id);
@@ -240,6 +243,10 @@ export class ViteContext {
       }
       for (const [directory, names] of changed.directories)
         setup.snapshot?.directories.set(directory, names);
+      // No transform that used these facts is left.
+      if (changed.layouts)
+        for (const kept of [setup.snapshot, ...setup.stylesheets.values()])
+          if (kept) kept.layouts = new Map();
     } else if (entry !== undefined) {
       invalidateViteModules(setup.server, undefined, changed, events);
     }

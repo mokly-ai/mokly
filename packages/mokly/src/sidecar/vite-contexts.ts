@@ -7,6 +7,7 @@ import type { ConsumerRequire } from "./paths.js";
 import type { DirectoryEntries } from "./resolution-lookups.js";
 import { ViteContext, viteModulePaths } from "./vite-context.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
+import { settleLayouts } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
@@ -100,7 +101,7 @@ export class ViteContexts {
     return opened;
   }
 
-  /** Settle the directories of a bundle after its last graph compiled. */
+  /** Settle the directories and layout files of a bundle after its last graph compiled. */
   async settle(
     graphs: readonly { open: OpenViteGraph; compile: GraphCompile }[],
   ): Promise<ReadonlyMap<string, DirectoryEntries>> {
@@ -109,6 +110,7 @@ export class ViteContexts {
       this.changedDirectories,
     );
     this.changedDirectories = changed;
+    for (const { compile } of graphs) settleLayouts(compile.metadata);
     for (const { open, compile } of graphs)
       for (const directory of compile.metadata.directories)
         open.setup.snapshot?.directories.set(
