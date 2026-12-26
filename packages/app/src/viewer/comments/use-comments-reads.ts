@@ -115,6 +115,7 @@ export function useCommentsReads(input: {
     refused: said === "none" || answered === "none",
     list: shown ? watch.state : undefined,
     pending,
+    failed: input.entries.status === "failed",
     scope,
     screen,
     home: ({ anchor }) => threadHome(entries, anchor, screen),

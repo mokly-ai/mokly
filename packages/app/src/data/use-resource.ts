@@ -27,9 +27,16 @@ export interface KeyedResource<T> {
   state: Resource<T>;
 }
 
+/** The last answers of a read, each by what it is of. */
+export interface KeptAnswers<T> {
+  get: (key: string) => T | undefined;
+  set: (key: string, value: T) => void;
+  delete: (key: string) => void;
+}
+
 /** Where a read keeps its last answer. */
 export interface KeptAnswer<T> {
-  answers: Map<string, T>;
+  answers: KeptAnswers<T>;
   /**
    * What the kept answer is of: the request key, or less than it where a part
    * of the request key only refines the answer.

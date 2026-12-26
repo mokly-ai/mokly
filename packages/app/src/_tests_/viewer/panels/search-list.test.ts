@@ -59,3 +59,42 @@ test("the active row scrolls into view again when rows arrive above it", async (
     Element.prototype.scrollIntoView = own;
   }
 });
+
+test("an option says its row's failed build, which stays a link of its own", async () => {
+  const { SearchList } = await import("../../../viewer/panels/search-list");
+  const { ViewerPanel } = await import("../../../viewer/panel");
+  const flag = { label: "Build failed", href: "/builds/1" };
+  const view = render(
+    createElement(SharedUiThemeProvider, {
+      theme: paletteUiTheme("light"),
+      children: createElement(ViewerPanel, {
+        id: "history",
+        title: "History",
+        onClose: () => undefined,
+        children: createElement(SearchList, {
+          query: "",
+          onQuery: () => undefined,
+          groups: [
+            {
+              label: "Today",
+              rows: [
+                { ...row("Change the form"), href: "/commits/1", flag },
+                { ...row("Add the table"), href: "/commits/2" },
+              ],
+            },
+          ],
+          listName: "History",
+          children: ({ listbox }) => listbox,
+        }),
+      }),
+    }),
+  );
+  try {
+    const options = ["Change the form Build failed", "Add the table"];
+    for (const name of options) screen.getByRole("option", { name });
+    const build = screen.getByRole("link", { name: "Build failed" });
+    assert.equal(build.getAttribute("href"), flag.href);
+  } finally {
+    view.unmount();
+  }
+});
