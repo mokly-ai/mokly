@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { Message, Metafile, Plugin } from "esbuild";
+import type { Message, Metafile, Plugin, PluginBuild } from "esbuild";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { Module } from "../generated/sidecar/Module.js";
@@ -44,6 +44,7 @@ export function moduleFiles(
     name: "mokly-module-files",
     setup(build) {
       if (evidence) recordFiles(evidence, aliases).setup(build);
+      sharePeers(build);
       build.onEnd(({ metafile, errors, warnings }) => {
         if (metafile) nameInputs(metafile, loaded);
         for (const message of [...errors, ...warnings])
@@ -104,6 +105,26 @@ function recordFiles(
       });
     },
   };
+}
+
+/** A React peer with a dropped suffix stays the one runtime of the renderer. */
+function sharePeers(build: PluginBuild): void {
+  const filter = /^react(?:-dom)?(?:\/[^?#]*)?[?#]/;
+  build.onResolve({ filter }, async ({ path: name, ...args }) => {
+    if (args.pluginData !== undefined) return;
+    const { importer, kind, namespace, resolveDir } = args;
+    const lookup = { importer, kind, namespace, resolveDir };
+    const whole = await build.resolve(name, {
+      ...lookup,
+      pluginData: "consumer-peer",
+    });
+    if (!whole.errors.length && !whole.suffix) return;
+    const { errors, external, path } = await build.resolve(
+      name.slice(0, suffixStart(name)),
+      lookup,
+    );
+    return errors.length ? { errors } : { external, path };
+  });
 }
 
 function nameLocations(

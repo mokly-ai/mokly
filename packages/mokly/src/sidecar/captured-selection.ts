@@ -69,7 +69,7 @@ export class CapturedSelection {
     const lookup = [name, directory, kind, selected, suffix].join("\0");
     if (this.compared.has(lookup)) return false;
     this.compared.add(lookup);
-    if (suffix && this.present({ name: name + suffix, directory }, kind))
+    if (suffix && this.possible({ name: name + suffix, directory }, kind))
       return true;
     return (
       this.preceded(request, { kind, first: "module" }, selected) &&
@@ -77,12 +77,12 @@ export class CapturedSelection {
     );
   }
 
-  /** Whether a captured file has the whole name, which esbuild tries before it drops a suffix. */
-  private present(request: Omit<LookupRequest, "kind">, kind: ImportKind) {
+  /** Whether esbuild can find the whole name, which it tries before it drops a suffix. */
+  private possible(request: Omit<LookupRequest, "kind">, kind: ImportKind) {
     const lookup = { ...request, kind: "lookup" } as const;
     for (const file of this.ordered(lookup, { kind, first: "module" })) {
       const found = file === undefined ? undefined : this.files.file(file);
-      if (found !== null) return found !== undefined;
+      if (found !== null) return true;
     }
     return false;
   }
@@ -133,9 +133,9 @@ export class CapturedSelection {
 
   private *ordered(request: LookupRequest, selection: Selection): Candidates {
     const { name, directory } = request;
-    if (/[%*]/.test(name)) return;
+    if (/[%*]/.test(name)) return yield undefined;
     const relative = /^\.\.?(?:\/|$)/.test(name);
-    if (relative && name.includes("\\")) return;
+    if (relative && name.includes("\\")) return yield undefined;
     if (
       !relative &&
       !path.isAbsolute(name) &&
@@ -143,9 +143,9 @@ export class CapturedSelection {
         /\\|\/(?:\.{0,2}\/|\.{1,2}$)/.test(name) ||
         importerDirectory(this.paths, name, directory) !== directory)
     )
-      return;
+      return yield undefined;
     const [config, variant] = relative ? [] : this.configs.scope(directory);
-    if (!relative && (!config || variant)) return;
+    if (!relative && (!config || variant)) return yield undefined;
     for (const place of this.places.of(request, selection.kind, config)) {
       if (!place.clean) {
         yield undefined;

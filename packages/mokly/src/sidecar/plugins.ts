@@ -182,7 +182,7 @@ export function consumerPlugins(
           loader: "js",
         }));
         build.onResolve(
-          { filter: /^(react|react-dom)([/?#].*)?$/ },
+          { filter: /^(react|react-dom)(\/.*)?$/ },
           async (args) => {
             if (args.pluginData === "consumer-peer") return;
             try {
@@ -204,13 +204,13 @@ export function consumerPlugins(
           });
           if (resolved.errors.length) return { errors: resolved.errors };
           try {
-            const file = await importPath(paths, args.path, resolved);
-            await paths.dependencyUsage.resolved(
+            const file = await importPath(
+              paths,
               args.path,
+              resolved,
               args.resolveDir,
-              file,
             );
-            return { path: file };
+            return { path: file, suffix: resolved.suffix };
           } catch (error) {
             return { errors: [{ text: detail(error) }] };
           }
@@ -255,11 +255,11 @@ export function consumerPlugins(
           )
             return resolved;
           try {
-            const file = await importPath(paths, args.path, resolved);
-            await paths.dependencyUsage.resolved(
+            const file = await importPath(
+              paths,
               args.path,
+              resolved,
               args.resolveDir,
-              file,
             );
             const {
               workspaceSource: _workspaceSource,

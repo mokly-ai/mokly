@@ -14,7 +14,6 @@ import {
 import type { MainSide } from "./load-storybook-main.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
-import { suffixStart } from "./specifier.js";
 import { directStorybookInputs } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { storybookFrameworks } from "./storybook-main.js";
@@ -23,7 +22,6 @@ import type { StorybookMainCache } from "./storybook-main.js";
 export interface ConsumerRequire extends NodeJS.Require {
   peerPlugin: Plugin;
   snapshot(): Record<string, string | null>;
-  /** The external file of a peer. Each suffix shares the one runtime of the renderer. */
   resolvePeer(name: string): Promise<string>;
   loadStorybook(cache: StorybookMainCache, side: MainSide): Promise<void>;
   storybook(): Awaited<ReturnType<typeof storybookFrameworks>> | undefined;
@@ -146,7 +144,6 @@ export async function consumerRequire(
     loadStorybook,
     storybook: () => storybook,
     async resolvePeer(name: string) {
-      name = name.slice(0, suffixStart(name));
       if (!peers.has(name)) await load([name]);
       return resolve(name);
     },

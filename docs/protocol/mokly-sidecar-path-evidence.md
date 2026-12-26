@@ -140,8 +140,9 @@ whose `package.json` has `module` and no `main`, although the `module` file is
 present. So that `module` file alone does not make the evidence incomplete.
 Another earlier recorded file still does.
 
-For an import with a dropped suffix, the evidence is also incomplete when a
-recorded file has the whole name, because esbuild tries that name first.
+For an import with a dropped suffix, the evidence is also incomplete unless the
+recorded files prove that the whole name finds nothing, because esbuild tries
+that name first.
 
 A `serveEdit` compile makes no `full` capture, so the check does not run for it.
 

@@ -75,24 +75,49 @@ export function importerDirectory(
 }
 
 /**
- * Resolve from a package scope so a working-tree tsconfig cannot remap a base
- * import. As in esbuild, the whole name comes before the name without a suffix.
+ * Resolve an import at its importer. A base import that finds no file of its own
+ * side resolves from a package scope, so a working-tree tsconfig cannot remap it.
+ * A name whose suffix esbuild drops has a scope of its own.
  */
-export function packageDirectory(
+export async function resolveFromImporter(
+  paths: ModulePaths,
+  build: PluginBuild,
+  name: string,
+  options: ResolveOptions,
+): Promise<{ resolved: ResolveResult; directory: string }> {
+  const directory = options.resolveDir ?? "";
+  const selected = importerDirectory(paths, name, directory);
+  const resolved = await build.resolve(name, options);
+  const local =
+    selected === directory ||
+    resolved.external ||
+    (!resolved.errors.length &&
+      path.isAbsolute(resolved.path) &&
+      inside(paths.sourceRoot, await fs.realpath(resolved.path)));
+  if (local) return { resolved, directory };
+  const scoped = async (scope: string) => {
+    const directory = await packageDirectory(paths, selected, scope);
+    const lookup = { ...options, resolveDir: directory };
+    return { resolved: await build.resolve(name, lookup), directory };
+  };
+  const whole = await scoped(name);
+  const bare = name.slice(0, suffixStart(name));
+  const found = !whole.resolved.errors.length && !whole.resolved.suffix;
+  return found || bare === name ? whole : scoped(bare);
+}
+
+function packageDirectory(
   paths: ModulePaths,
   directory: string,
   specifier: string,
 ): Promise<string> {
-  const names = new Set([
-    packageName(specifier),
-    packageName(specifier.slice(0, suffixStart(specifier))),
-  ]);
+  const name = packageName(specifier);
   let cache = caches.get(paths);
   if (!cache) caches.set(paths, (cache = new Map()));
-  const key = JSON.stringify([directory, ...names]);
+  const key = JSON.stringify([directory, name]);
   let selected = cache.get(key);
   if (!selected) {
-    selected = lookup(paths, directory, names);
+    selected = lookup(paths, directory, name);
     cache.set(key, selected);
   }
   return selected;
@@ -101,7 +126,7 @@ export function packageDirectory(
 async function lookup(
   paths: ModulePaths,
   directory: string,
-  names: ReadonlySet<string>,
+  name: string,
 ): Promise<string> {
   const roots: string[] = [];
   while (paths.dependencyRoot && inside(paths.dependencyRoot, directory)) {
@@ -114,18 +139,17 @@ async function lookup(
   const extensions = paths.settings.resolveExtensions.length
     ? paths.settings.resolveExtensions
     : [".tsx", ".ts", ".jsx", ".js", ".css", ".json"];
-  for (const name of names)
-    for (const root of new Set(roots)) {
-      const pkg = path.join(root, name);
-      paths.lookups.file(path.join(pkg, "package.json"));
-      paths.lookups.directory(root);
-      paths.lookups.directory(pkg);
-      const information = await stat(pkg);
-      if (information?.isDirectory()) return pkg;
-      if (information?.isFile()) return root;
-      for (const extension of extensions)
-        if ((await stat(pkg + extension))?.isFile()) return root;
-    }
+  for (const root of new Set(roots)) {
+    const pkg = path.join(root, name);
+    paths.lookups.file(path.join(pkg, "package.json"));
+    paths.lookups.directory(root);
+    paths.lookups.directory(pkg);
+    const information = await stat(pkg);
+    if (information?.isDirectory()) return pkg;
+    if (information?.isFile()) return root;
+    for (const extension of extensions)
+      if ((await stat(pkg + extension))?.isFile()) return root;
+  }
   return path.join(paths.dependencyRoot!, "node_modules");
 }
 

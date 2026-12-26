@@ -1,5 +1,4 @@
 import { realpathSync } from "node:fs";
-import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -8,7 +7,7 @@ import type { PluginBuild, ResolveOptions, ResolveResult } from "esbuild";
 import type { ModulePaths } from "./module-paths.js";
 import {
   importerDirectory,
-  packageDirectory,
+  resolveFromImporter,
   resolveInPackage,
   sourceModule,
 } from "./package-directory.js";
@@ -44,6 +43,7 @@ interface RequireLookup {
 /**
  * Resolve an import. esbuild gives no suffix for an import that it cannot find,
  * so a package without its build is found again by the name without the suffix.
+ * An alias of only that name does not apply, as in esbuild.
  */
 export async function resolveImport(
   paths: ModulePaths,
@@ -52,10 +52,16 @@ export async function resolveImport(
   options: ResolveOptions,
 ): Promise<ImportResult> {
   const resolved = await resolveName(paths, build, name, options);
-  const start = suffixStart(name);
-  if (!resolved.errors.length || start === name.length) return resolved;
-  const file = await resolveName(paths, build, name.slice(0, start), options);
-  return file.errors.length ? resolved : { ...file, suffix: name.slice(start) };
+  const bare = name.slice(0, suffixStart(name));
+  if (
+    !resolved.errors.length ||
+    bare === name ||
+    Object.hasOwn(paths.settings.aliases, bare)
+  )
+    return resolved;
+  const file = await resolveName(paths, build, bare, options);
+  if (file.errors.length) return resolved;
+  return { ...file, suffix: name.slice(bare.length) };
 }
 
 /** Keep source-side tsconfig paths, then resolve packages at the matching tier position. */
@@ -65,22 +71,9 @@ async function resolveName(
   name: string,
   options: ResolveOptions,
 ): Promise<ImportResult> {
-  let directory = options.resolveDir ?? "";
-  const selected = importerDirectory(paths, name, directory);
-  let resolved = await build.resolve(name, options);
-  if (selected !== directory && !resolved.external) {
-    const local =
-      !resolved.errors.length &&
-      path.isAbsolute(resolved.path) &&
-      inside(paths.sourceRoot, await fs.realpath(resolved.path));
-    if (!local) {
-      directory = await packageDirectory(paths, selected, name);
-      resolved = await build.resolve(name, {
-        ...options,
-        resolveDir: directory,
-      });
-    }
-  }
+  const native = await resolveFromImporter(paths, build, name, options);
+  const { directory } = native;
+  let resolved: ImportResult = native.resolved;
   if (
     resolved.external ||
     !bareSpecifier(name) ||
@@ -134,14 +127,20 @@ async function resolveName(
   };
 }
 
+/** The module of an import. With its folder, the used dependency folder is recorded. */
 export async function importPath(
   paths: ModulePaths,
   name: string,
   resolved: ImportResult,
+  directory?: string,
 ): Promise<string> {
-  return resolved.workspaceSource
+  const file = resolved.workspaceSource
     ? resolved.path
-    : paths.resolve(resolved.path, name, resolved.workspaceTarget);
+    : await paths.resolve(resolved.path, name, resolved.workspaceTarget);
+  const found = withoutSuffix(name, resolved.suffix);
+  if (directory !== undefined)
+    await paths.dependencyUsage.resolved(found, directory, file);
+  return file;
 }
 
 export function errorCode(error: unknown): unknown {

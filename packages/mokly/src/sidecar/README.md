@@ -621,8 +621,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `CapturedSelection`, which follows the
   [selected module rules](../../../../docs/protocol/mokly-sidecar-path-evidence.md#selected-module).
   Its `candidates` gives the paths of one lookup in the order of esbuild
-  0.28.2, or `undefined` where the capture gives no order. Its `present` looks
-  for the whole name of an import with a dropped suffix.
+  0.28.2, or `undefined` where the capture gives no order. Its `possible` tells
+  whether the whole name of an import with a dropped suffix can find a file.
   [`src/sidecar/import-places.ts`](./import-places.ts) holds `ImportPlaces`,
   which gives the places of one import in that order to the capture and to this
   check. It gets the `paths` targets that esbuild uses from `usedPaths` in
@@ -683,9 +683,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   takes the file of each edge from its specifier, and rewrites the metafile. It
   merges the modules of one file into one input. A message location and a JSX
   call site have no specifier, so `moduleFile` takes the longest name of a
-  loaded file. An edge keeps the authored specifier
-  in `written`, because the callbacks of esbuild receive that text. The plugin
-  also records the lookup without the suffix in the reuse evidence.
+  loaded file. An edge keeps the authored specifier in `written`, because the
+  callbacks of esbuild receive that text. The plugin also records the lookup
+  without the suffix in the reuse evidence, and leads `react?a` to the React
+  peer.
   `callSiteFiles` gives the evaluator the file of a JSX call site.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
