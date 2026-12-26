@@ -110,11 +110,9 @@ fn seed(pool: &Arc<Pool>, client: &Mutex<Client>, seed: Seed) -> Storage {
         Seed::Released => {
             let (compiled, modules) = (Arc::new(compilation("source", true)), graph());
             let storage = weak(&compiled, &modules);
-            let mut state = pool.lock();
-            state.recipes = Recipes::new(1 << 20);
-            state
-                .recipes
-                .insert("source".into(), params(), modules, compiled);
+            let mut recipes = Recipes::new(1 << 20);
+            recipes.insert("source".into(), params(), modules, compiled);
+            pool.lock().recipes = recipes;
             storage
         }
         Seed::Fallback => {
