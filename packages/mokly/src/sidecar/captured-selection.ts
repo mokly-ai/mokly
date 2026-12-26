@@ -24,13 +24,18 @@ import type { PhysicalInputs } from "./physical-inputs.js";
 import type { PnpLocations } from "./pnp-locations.js";
 import type { LookupRequest } from "./resolution-request.js";
 import { resolutionOptions } from "./resolution.js";
-import { bareSpecifier, namedPackage, packageName } from "./specifier.js";
+import {
+  bareSpecifier,
+  namedPackage,
+  namesFolder,
+  packageName,
+} from "./specifier.js";
 
 /** The next path of a lookup, or `undefined` where the capture gives no order. */
 type Candidates = Generator<string | undefined, void>;
 
 /** esbuild looks beside a stylesheet before it looks for a package. */
-const styleKinds: ReadonlySet<ImportKind> = new Set([
+export const styleKinds: ReadonlySet<ImportKind> = new Set([
   "import-rule",
   "composes-from",
   "url-token",
@@ -125,7 +130,7 @@ export class CapturedSelection {
     if (/^\.\.?(?:\/|$)/.test(name)) {
       if (name.includes("\\")) return;
       const base = path.resolve(directory, name);
-      yield* /(?:^|\/)\.{0,2}$/.test(name)
+      yield* namesFolder(name)
         ? this.inside(base, selection)
         : this.whole(base, selection);
       return;

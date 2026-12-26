@@ -1,5 +1,7 @@
 import path from "node:path";
 
+import type { ImportKind } from "esbuild";
+
 import type { PhysicalInput } from "../generated/sidecar/PhysicalInput.js";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
@@ -48,7 +50,12 @@ export class PhysicalInputs extends PhysicalPathInputs {
   }
 
   /** Duplicates share their own observation before they can join the capture queue. */
-  request(name: string, directory: string, capture: () => void): Promise<void> {
+  request(
+    name: string,
+    directory: string,
+    kind: ImportKind,
+    capture: () => void,
+  ): Promise<void> {
     if (!this.complete) return Promise.resolve();
     if (
       Buffer.byteLength(name) + Buffer.byteLength(directory) >
@@ -57,7 +64,7 @@ export class PhysicalInputs extends PhysicalPathInputs {
       this.complete = false;
       return Promise.resolve();
     }
-    const key = JSON.stringify([name, directory]);
+    const key = JSON.stringify([name, directory, kind]);
     const existing = this.requests.get(key);
     if (existing) return existing;
     const bytes = Buffer.byteLength(key);

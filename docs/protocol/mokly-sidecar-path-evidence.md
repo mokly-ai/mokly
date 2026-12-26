@@ -32,6 +32,30 @@ new file in a parent folder, such as the home folder, keeps the reuse. Whole
 listings of the parent folders were rejected, because each such file would end
 it.
 
+## Single Paths
+
+The evidence records single paths, not the whole folder, in two places of a
+lookup:
+
+- **Beside a stylesheet:** esbuild looks beside the stylesheet for a style
+  import, also for a name that is written like a package, such as
+  `theme/variant`. It does this before it uses `paths`, `baseUrl`, and
+  packages. The style imports are `@import`, `composes`, and `url()`.
+- **Entry files of a folder:** the `package.json` of an imported folder can name
+  an entry file in another folder, such as `./lib/main`. This applies to a
+  folder that a relative, absolute, or aliased import, `paths`, `baseUrl`, or
+  the subpath of a package without `exports` names.
+
+In both places, the sidecar goes through the paths in the order of esbuild: the
+file, its extensions, the entry fields, and the index files. It records each
+absent path, and it stops at the first present file, because esbuild takes that
+file. So the reuse ends when an earlier file of the lookup appears. The order
+depends on the kind of the import, so the sidecar records the same name again
+for each kind.
+
+Decision: any other new file in these folders keeps the reuse. Whole listings
+were rejected, because each such file would end it.
+
 ## Yarn PnP State Files
 
 esbuild skips a `.pnp.data.json`, `.pnp.cjs`, or `.pnp.js` that is a folder or a

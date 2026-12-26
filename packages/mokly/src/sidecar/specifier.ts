@@ -26,3 +26,8 @@ export function namedPackage(source: string): string | undefined {
     return;
   return name;
 }
+
+/** An import that ends in a slash or a dot segment skips the files beside its folder. */
+export function namesFolder(name: string): boolean {
+  return /(?:^|\/)\.{0,2}$/.test(name);
+}
