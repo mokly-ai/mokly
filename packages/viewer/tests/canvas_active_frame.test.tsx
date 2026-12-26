@@ -5,6 +5,8 @@ import { act, fireEvent, within } from "@testing-library/react";
 
 import type { FrameEvent } from "@mokly/frame";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+
 import {
   ActiveCanvas,
   activeCanvas,
@@ -270,7 +272,7 @@ test("Escape ends the active frame from a focused checkbox or radio and stays wi
       input.type = type;
       view.container.firstElementChild!.append(input);
       input.focus();
-      assert.equal(document.activeElement, input);
+      assertSameElement(document.activeElement, input);
       const escape = new KeyboardEvent("keydown", {
         bubbles: true,
         cancelable: true,

@@ -1,5 +1,7 @@
 # Sidecar Module Sources
 
+Status: When a project loads a file whose name equals another import with its suffix, such as `value.mjs#own.mjs` beside `value.mjs`, the module graph, the reuse evidence, and the source locations can still name the wrong one of the two. The suffixed name item (`plans/follow-ups/file-name-equals-suffixed-import.md`) decides whether that stays.
+
 This page expands the [sidecar bundling contract](./mokly-sidecar.md#bundling).
 The source root and dependency roots identify one comparison side. All roots
 are resolved to real filesystem paths before identity and confinement checks.

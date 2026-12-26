@@ -1,5 +1,7 @@
 # Base Source And Dependency Preparation
 
+Status: A stylesheet of the base that exists and that Mokly cannot read still counts as a missing import, so the build continues with Changes unavailable in place of a failure. The unreadable stylesheet item (`plans/follow-ups/unreadable-stylesheet-reads-as-missing-import.md`) decides how a build reports it.
+
 This page defines how Mokly prepares the sources and the dependencies of the
 base side. The [comparison contract](./mokly-comparison.md#sides) owns rendered
 sides. The [Git runtime](./mokly-git.md) owns history, blobs and extraction.

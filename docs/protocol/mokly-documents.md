@@ -77,7 +77,9 @@ title 22px. Elements that the design does not show follow the same scale.
 The light document's route is `static/mokly-generated/<path>/index.html`; when
 the catalogue enables dark, `static/mokly-generated/<path>/index.dark.html`
 applies the dark palette. Serve answers both routes, and `build` writes them
-under `--out`. Nothing is written into the repository. A
+under `--out`.
+[No Writes](./mokly-runtime.md#no-writes) lists the files that commands write
+into the repository. A
 document without a dark document keeps its light one under Dark. When the
 catalogue has a dark axis, the shell names that fallback with the
 `Light only` note. A current document's note follows the file name in the

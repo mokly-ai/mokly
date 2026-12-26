@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { getByRole } from "@testing-library/react";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import type { CanvasSelected } from "../src/shell/canvas_selection.js";
 import { layersModel } from "../src/shell/layers_model.js";
 import type { LayersLayer } from "../src/shell/layers_rows.js";
@@ -40,14 +41,14 @@ test("the pane keys act in a text field, skip missing panes, and do not repeat",
   assert.ok(search instanceof HTMLInputElement);
   search.focus();
   assert.equal(press("F6", { repeat: true }, search), false);
-  assert.equal(document.activeElement, search);
+  assertSameElement(document.activeElement, search);
   assert.equal(press("F6", {}, search), true);
-  assert.equal(document.activeElement, nav);
+  assertSameElement(document.activeElement, nav);
   search.focus();
   assert.equal(press("F6", { shiftKey: true }, search), true);
-  assert.equal(document.activeElement, main);
+  assertSameElement(document.activeElement, main);
   assert.equal(press("F6", {}, main), true);
-  assert.equal(document.activeElement, nav);
+  assertSameElement(document.activeElement, nav);
 });
 
 test("Enter selects the first Layers child in Inspect and leaves native controls alone", (t) => {
