@@ -30,13 +30,21 @@ pub(crate) fn of(error: &BuildError) -> Option<Cow<'_, CompileLookups>> {
     find(error).map(Cow::Borrowed)
 }
 
-/// The lookup of one configured path that found nothing.
+/// The lookup of one configured path that found nothing. A new file behind a linked folder gives
+/// an event only at its real path, so that path counts too.
 fn absent(path: &Path) -> CompileLookups {
     let reads = ReadStates::new(Arc::new(WorkingTree));
-    reads.absent(path);
+    let real = path.ancestors().skip(1).find_map(|folder| {
+        let folder_path = dunce::canonicalize(folder).ok()?;
+        Some(folder_path.join(path.strip_prefix(folder).ok()?))
+    });
+    let paths = [Some(path.to_path_buf()), real].into_iter().flatten();
     CompileLookups {
         inputs: WatchInputs {
-            files: [path.to_string_lossy().into_owned()].into(),
+            files: paths
+                .inspect(|path| reads.absent(path))
+                .map(|path| path.to_string_lossy().into_owned())
+                .collect(),
             ..WatchInputs::default()
         },
         reads: Arc::new(reads),

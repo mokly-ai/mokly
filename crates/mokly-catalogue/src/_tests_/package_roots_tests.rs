@@ -1,7 +1,7 @@
 //! Package roots keep one normalized meaning in every source tree.
 
 use std::io;
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_source_interface::error::SourceError;
@@ -143,7 +143,7 @@ fn an_error_of_an_absent_path_names_the_path_that_repairs_it() {
         let CatalogueError::Config(issue) = validate_inputs(&tree, &config).unwrap_err() else {
             panic!()
         };
-        issue.missing
+        issue.missing.map(|path| *path)
     };
     let settings = |input| ResolvedConfig {
         input,
@@ -172,6 +172,6 @@ fn an_error_of_an_absent_path_names_the_path_that_repairs_it() {
         ),
         (config(&["../../outside"]), Some("/outside")),
     ] {
-        assert_eq!(missing(config).as_deref(), expected.map(Path::new));
+        assert_eq!(missing(config), expected.map(PathBuf::from));
     }
 }

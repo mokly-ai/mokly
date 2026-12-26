@@ -121,7 +121,7 @@ fn a_failed_import_keeps_its_lookups_in_every_preparation_failure() {
 #[test]
 fn a_configured_path_without_a_file_is_the_lookup_of_its_failure() {
     let root = tempfile::tempdir().unwrap();
-    let path = root.path().join("x.css");
+    let path = dunce::canonicalize(root.path()).unwrap().join("x.css");
     let issue = Issue::new(Code::ConfigInvalid, fixed!("x.css does not exist"));
     let of_issue = |issue| {
         let error = BuildError::Catalogue {
@@ -138,4 +138,25 @@ fn a_configured_path_without_a_file_is_the_lookup_of_its_failure() {
     assert!(!lookups.reads.changed(&path));
     fs::write(&path, "").unwrap();
     assert!(lookups.reads.changed(&path));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_configured_path_behind_a_link_names_its_real_path_too() {
+    let root = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(root.path()).unwrap();
+    fs::create_dir(root.join("assets")).unwrap();
+    std::os::unix::fs::symlink("assets", root.join("theme")).unwrap();
+    let missing = root.join("theme/new/x.css");
+    let issue = Issue::new(Code::ConfigInvalid, fixed!("x.css does not exist"));
+    let error = BuildError::Catalogue {
+        source: CatalogueError::Config(issue.missing(missing.clone())),
+    };
+    let lookups = of(&error).unwrap();
+    let real = root.join("assets/new/x.css");
+    let files = [&missing, &real].map(|path| path.to_string_lossy().into_owned());
+    assert_eq!(lookups.inputs.files, BTreeSet::from(files));
+    fs::create_dir(root.join("assets/new")).unwrap();
+    fs::write(&real, "").unwrap();
+    assert!(lookups.reads.changed(&missing) && lookups.reads.changed(&real));
 }
