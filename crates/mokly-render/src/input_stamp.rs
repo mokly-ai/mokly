@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use mokly_css::dependencies::DirectoryDependency;
 use mokly_sidecar::vite_env::ViteEnvInput;
+use mokly_source_interface::error::Result;
 use mokly_source_interface::names;
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
@@ -186,8 +187,8 @@ impl InputStamp {
             file_digest(tree, selected) == *digest
         };
         let mut scan = Scan::default();
-        selections_current(tree, previews, FileKind::File)
-            && selections_current(tree, storybook_setups, FileKind::Directory)
+        selections_current(previews, |path| selected_file(tree, path))
+            && selections_current(storybook_setups, |path| tree.directory(path))
             && files.iter().filter(|(path, _)| !dependency(path)).all(file)
             && files.iter().filter(|(path, _)| dependency(path)).all(file)
             && absent.iter().all(|path| {
@@ -219,17 +220,19 @@ impl InputStamp {
 }
 
 fn selections_current(
-    tree: &dyn SourceTree,
     selections: &BTreeMap<PathBuf, Option<PathBuf>>,
-    kind: FileKind,
+    selected: impl Fn(&Path) -> Result<Option<PathBuf>>,
 ) -> bool {
-    selections.iter().all(|(path, expected)| {
-        tree.project(path).is_ok_and(|node| {
-            node.filter(|node| node.kind == kind)
-                .map(|node| node.identity)
-                == *expected
-        })
-    })
+    selections
+        .iter()
+        .all(|(path, expected)| selected(path).is_ok_and(|found| found == *expected))
+}
+
+fn selected_file(tree: &dyn SourceTree, path: &Path) -> Result<Option<PathBuf>> {
+    let node = tree.project(path)?;
+    Ok(node
+        .filter(|node| node.kind == FileKind::File)
+        .map(|node| node.identity))
 }
 
 /// Whether a path has a `node_modules` component. `InputStamp::matches` reads these files

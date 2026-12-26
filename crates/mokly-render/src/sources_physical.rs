@@ -60,6 +60,27 @@ impl SideTree {
         Ok(Some(path.into()))
     }
 
+    /// The repository path of a real path that no dependency root holds.
+    pub(crate) fn source_alias(&self, identity: &Path) -> Option<PathBuf> {
+        if self
+            .dependency_roots
+            .iter()
+            .any(|root| identity.starts_with(root))
+        {
+            return None;
+        }
+        if identity
+            .components()
+            .any(|part| part.as_os_str() == "node_modules")
+        {
+            return None;
+        }
+        self.repository_roots
+            .iter()
+            .find_map(|root| identity.strip_prefix(root).ok())
+            .map(|relative| self.root.join(relative))
+    }
+
     /// The reserved name of an installed file whose logical name reads a tracked copy.
     fn installed_name(&self, logical: &Path) -> PathBuf {
         let name = logical.strip_prefix(&self.root).unwrap_or(logical);
