@@ -98,8 +98,10 @@ Each item is one row:
   a null `title` names its time as its title.
 - No row has a status dot or a state. A row with `failedBuildId` ends with
   Build failed in the danger tone, a link of its own to the
-  [build route](./viewer-build-navigation.md#build-route). A failed upload
-  ends with Upload failed, and its row opens nothing.
+  [build route](./viewer-build-navigation.md#build-route). The accessible name
+  of the row's option also ends with Build failed, because the link stands
+  outside the option. A failed upload ends with Upload failed, and its row
+  opens nothing.
 - Every other row opens the reference at its commit, which shows its stored
   screens, or its view sandbox when it has none, as
   [Viewer address state](./viewer-address-state.md#entry-and-resolution)

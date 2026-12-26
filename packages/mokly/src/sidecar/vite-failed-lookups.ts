@@ -11,8 +11,8 @@ import type { ViteInputs } from "./vite-plugin.js";
 import { partStorybookFolders } from "./vite-setups.js";
 
 /**
- * The files that a failed Vite bundle read, looked for, or got as a report of a plugin. `inputs`
- * holds each graph that the bundle started, also one whose setup failed. The links on the way to
+ * The files that a failed Vite request read, looked for, or got as a report of a plugin. `inputs`
+ * holds each graph that the request started, also one whose setup failed. The links on the way to
  * each Storybook folder of `params` count too, because another target can select a good setup.
  */
 export async function viteLookups(

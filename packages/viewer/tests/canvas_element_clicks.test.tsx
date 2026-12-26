@@ -125,6 +125,35 @@ test("a navigation takes back only the selection of its own click: after a click
   assert.deepEqual(selected(), element);
 });
 
+test("a navigation that no click comes before keeps the selection: after another event of the frame, and in the Browse tab", async (t) => {
+  const canvas = await renderElementCanvas(t);
+  const { emit, plan, registry, selected, session, showTab } = canvas;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  t.mock.method(window, "open", () => null);
+  const navigation = {
+    type: "navigation",
+    navigation: {
+      screenPath: "components/action",
+      target: { kind: "self" },
+      activation: "modified",
+    },
+  } as const;
+  const frame = plan.key;
+  emit(click(TOOLBAR, 2));
+  emit({ type: "hover", key: TOOLBAR, boxes: [], element: 2 });
+  emit(navigation);
+  assert.deepEqual(selected(), {
+    kind: "instance",
+    frame,
+    key: TOOLBAR,
+    copy: "r-0",
+  });
+  emit(click(TOOLBAR, 2));
+  showTab("browse");
+  emit(navigation);
+  assert.deepEqual(selected(), { kind: "element", frame, element: 2 });
+});
+
 test("while Highlight components is on a click selects components only, and a host pick takes the click", async (t) => {
   const canvas = await renderElementCanvas(t);
   const { emit, plan, registry, selected, session } = canvas;

@@ -242,7 +242,7 @@ A failed compile of a stylesheet has no delivery. When `CssError::repairable`
 says that a file can repair the failure, `CapturingCompiler` maps the captured
 paths into the `CompileLookups` of a `CssError::Repairable`, with the read states
 of the preparation. A failed PostCSS request adds the files that the sidecar
-gave, also when the memo repeats its failure. A failed bundle, and a bundle that
+gave, also when the memo repeats its failure, and so does a failed Vite transform. A failed bundle, and a bundle that
 a later step rejects, give the same `CompileLookups` through
 `RenderError::Repairable`. Serve watches them under the
 [rebuild rule](../../docs/protocol/mokly-watch-runtime.md#rebuilds).
