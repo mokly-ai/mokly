@@ -33,6 +33,8 @@ const BROKEN_VIEW: [(&str, &str); 1] = [(
 struct Serve {
     child: Child,
     url: String,
+    /// One client for every read, so that a wait reuses its connection and its local port.
+    client: reqwest::Client,
     errors: Lines<BufReader<ChildStderr>>,
     root: TempDir,
     _cache: Cache,
@@ -97,6 +99,7 @@ async fn start(config: &str, other_screens: &[(&str, &str)]) -> Serve {
     assert_eq!(listening["state"], "listening", "{line}");
     Serve {
         url: listening["url"].as_str().unwrap().to_owned(),
+        client: reqwest::Client::new(),
         errors: BufReader::new(child.stderr.take().unwrap()).lines(),
         child,
         root,
@@ -105,7 +108,8 @@ async fn start(config: &str, other_screens: &[(&str, &str)]) -> Serve {
 }
 
 async fn get(serve: &Serve, path: &str) -> String {
-    let response = reqwest::get(format!("{}{path}", serve.url)).await.unwrap();
+    let request = serve.client.get(format!("{}{path}", serve.url));
+    let response = request.send().await.unwrap();
     assert_eq!(response.status(), 200, "{path}");
     response.text().await.unwrap()
 }
