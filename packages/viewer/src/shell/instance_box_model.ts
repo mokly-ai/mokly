@@ -24,6 +24,16 @@ interface InstanceTarget {
   copy: string | undefined;
 }
 
+/**
+ * Whether the adapter applied the latest usage of a session. Before that, the
+ * frame measures the usage that it replaced, or rejects a new instance.
+ */
+const appliedUsage = ({
+  appliedUsageRevision: applied,
+  usageRevision,
+}: ShellFrameSession): boolean =>
+  applied === undefined || applied === usageRevision;
+
 /** Serialize the measurements of a selected instance with its chosen copy. */
 export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
   /** Measure the instance `key` on a session, with its chosen copy. */
@@ -50,13 +60,17 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
     return left.key === right.key && left.copy === right.copy;
   }
 
+  protected override evidence(session: ShellFrameSession): unknown {
+    return appliedUsage(session);
+  }
+
   protected async measureTarget(
     session: ShellFrameSession,
     mounted: NonNullable<ShellFrameSession["mounted"]>,
     { copy, key }: InstanceTarget,
     apply: (reading: BoxReading | undefined) => void,
   ): Promise<void> {
-    if (!frameHasInstance(session, key)) return;
+    if (!appliedUsage(session) || !frameHasInstance(session, key)) return;
     const copies = copiesOf(readyFrameRanges(session), key);
     const chosen = copies.length > 1 ? keptCopy(copies, copy) : undefined;
     const model =
@@ -70,6 +84,7 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
       apply({ box: model.box, model, sizes: instanceBoxSizes(model) });
       return;
     }
+    if (!appliedUsage(session)) return;
     const boundaries = await this.registry.geometry.lists.read(
       session,
       this.since,
