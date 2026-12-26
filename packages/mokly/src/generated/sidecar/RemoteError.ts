@@ -16,4 +16,8 @@ message: string,
 /**
  * Structured consumer PostCSS failure, only for processCss.
  */
-postcss?: PostcssFailure, };
+postcss?: PostcssFailure,
+/**
+ * The files whose change can repair a failed bundle or processCss request.
+ */
+lookups?: { [key in string]: string | null }, };

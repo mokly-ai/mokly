@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 
 import type { ModulePaths } from "./module-paths.js";
@@ -56,4 +57,17 @@ export function* ancestorNodeModules(directory: string): Generator<string> {
     if (parent === directory) return;
     directory = parent;
   }
+}
+
+/** The `node_modules` folders in which Node looks for a required package. */
+export function requireRoots(
+  name: string,
+  resolvers: NodeJS.Require[],
+  options?: Parameters<NodeJS.RequireResolve>[1],
+): string[] {
+  const search =
+    options?.paths?.map((root) =>
+      createRequire(path.resolve(root, "package.json")),
+    ) ?? resolvers;
+  return search.flatMap((resolver) => resolver.resolve.paths(name) ?? []);
 }

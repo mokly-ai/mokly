@@ -6,7 +6,10 @@ import fs from "node:fs";
  * before the read, so that a later change of the file always gives another state.
  */
 export function openedState(handle: number): string | undefined {
-  const stat = fs.fstatSync(handle, { bigint: true });
+  return statState(fs.fstatSync(handle, { bigint: true }));
+}
+
+function statState(stat: fs.BigIntStats): string | undefined {
   if (!stat.isFile()) return undefined;
   const device = BigInt.asUintN(64, stat.dev);
   const index = BigInt.asUintN(64, stat.ino);
@@ -23,5 +26,19 @@ export function fileState(file: string): string | undefined {
     return undefined;
   } finally {
     if (handle !== undefined) fs.closeSync(handle);
+  }
+}
+
+/**
+ * The state of a path as the core sees it, or `null` for no file. The core does not open a file
+ * for its state, so a file that Mokly cannot open is present.
+ */
+export function pathState(file: string): string | null {
+  const opened = fileState(file);
+  if (opened !== undefined) return opened;
+  try {
+    return statState(fs.statSync(file, { bigint: true })) ?? null;
+  } catch {
+    return null;
   }
 }

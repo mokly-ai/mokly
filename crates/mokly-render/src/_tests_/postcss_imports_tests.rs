@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use mokly_css::resolver::ImportResolverMock;
+use mokly_css::types::CssProcessor;
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::PoolMock;
 use mokly_sidecar::wire::MethodResult;

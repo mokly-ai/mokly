@@ -55,6 +55,19 @@ fn a_state_has_the_text_that_the_sidecar_writes() {
 }
 
 #[test]
+fn a_file_is_settled_until_something_writes_it_after_the_start() {
+    let (reads, disk) = record();
+    put(&disk, "before", state("1:1"));
+    put(
+        &disk,
+        "after",
+        FileState::new("1:2", 4, i128::from(i64::MAX)),
+    );
+    let settled = ["before", "after", "gone", "denied"].map(|path| reads.settled(Path::new(path)));
+    assert_eq!(settled, [true, false, false, false]);
+}
+
+#[test]
 fn only_a_read_path_with_another_state_changed() {
     let (reads, disk) = record();
     put(&disk, "same", state("1:1"));

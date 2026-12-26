@@ -16,6 +16,12 @@ resolution of the module source rules. A failed native attempt gives no plan.
 The compile then uses full resolution for every import. A compile with a plan
 starts with a [guarded attempt](#guarded-attempts) instead.
 
+An import with a
+[dropped suffix](./mokly-sidecar-modules.md#source-and-dependency-files) stays
+outside the plan, so the native result differs from its plan.
+Decision: such an import costs a second attempt. A suffix in the plan format was
+rejected, because it adds a field to each kept plan for a rare import.
+
 ## Plan Records
 
 A captured compile is a compile in the `full` mode. A plan record pairs the

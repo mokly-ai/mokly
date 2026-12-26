@@ -238,7 +238,10 @@ preparation, maps no watch paths.
 A failed compile of a stylesheet has no delivery. When `CssError::repairable`
 says that a file can repair the failure, `CapturingCompiler` maps the captured
 paths into the `CompileLookups` of a `CssError::Repairable`, with the read states
-of the preparation. Serve watches them under the
+of the preparation. A failed PostCSS request adds the files that the sidecar
+gave, also when the memo repeats its failure. A failed bundle, and a bundle that
+a later step rejects, give the same `CompileLookups` through
+`RenderError::Repairable`. Serve watches them under the
 [rebuild rule](../../docs/protocol/mokly-watch-runtime.md#rebuilds).
 PostCSS read evidence retains observed whole-file and byte-range digests for
 one generation beside late baselines. Cache hits replay the validated result
@@ -517,7 +520,11 @@ view after the edit and counts real process starts and hello calls.
   [`src/failures.rs`](./src/failures.rs) gives the catalogued text of an expected
   failure, and takes the text of a stylesheet failure from
   `CssError::diagnostic`. The describe step and the graph step keep the
-  stylesheet failure beside that text, so Serve can read its `CompileLookups`. `RenderError::Renderer` is the
+  stylesheet failure beside that text, so Serve can read its `CompileLookups`.
+  `RenderError::Repairable` adds `CompileLookups` to another failure and keeps
+  its text. `RenderError::lookups` finds them in both forms, and
+  `RenderError::sidecar_lookups` finds the files that a failed sidecar request
+  gave. `RenderError::Renderer` is the
   `bundle-failed` failure of a renderer copy that a document links and that did
   not compile in its folder graph.
 - [`src/graph.rs`](./src/graph.rs) resolves bindings before both sides use the
@@ -664,6 +671,12 @@ view after the edit and counts real process starts and hello calls.
   fails to load names the `postcss` setting of the first part with that
   module. [`src/postcss_imports.rs`](./src/postcss_imports.rs) gives the
   plugins the source path of each import that the workspace source rule maps.
+- [`src/postcss_root.rs`](./src/postcss_root.rs) defines `RootPostCss`, the
+  PostCSS transform of one stylesheet root. `PostCss::for_root` makes it. It
+  keeps the requests of the root in the `RootLookups` of
+  [`src/postcss_lookups.rs`](./src/postcss_lookups.rs), which gives a failed root
+  the files that its plugins read, reported, or did not find. It leaves out a file
+  that is not `settled`, which can be an output of a plugin.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a
   generation. The graph name of a renderer or a preview is the key of its
@@ -729,8 +742,9 @@ view after the edit and counts real process starts and hello calls.
   compiler, and returns a `Compilation`: the bundle and its `Capture`. For a
   root with a PostCSS module, it uses `PostCss::for_root` with that module,
   whose nested-import check reads through that root's tree and resolver. The
-  root still shares the PostCSS state of its attempt. `ViteRootCompiler` works the same way, but it bundles
-  the root through `mokly_css::vite::bundle` with the `Transform` of the
+  root still shares the PostCSS state of its attempt. `ViteRootCompiler` in
+  [`src/vite_root_compiler.rs`](./src/vite_root_compiler.rs) works the same way,
+  but it bundles the root through `mokly_css::vite::bundle` with the `Transform` of the
   owner of the root's setup: its folder graph or its owner part.
 - [`src/vite_base_env.rs`](./src/vite_base_env.rs) passes dotenv selection to
   the base setup. It validates the recorded physical read paths for bundle
@@ -769,6 +783,10 @@ view after the edit and counts real process starts and hello calls.
   mapping, it keeps the logical names.
   [`ListedProjections`](./src/listed_projections.rs) answers its projections
   from one listing of each directory.
+- [`src/bundle_repairs.rs`](./src/bundle_repairs.rs) holds the `describe` that
+  callers use. After a failure in a Serve head, it maps the files of the failed
+  bundle request, or those of the bundle that a later step rejected, into the
+  `CompileLookups` of a `RenderError::Repairable`.
 - [`src/input_stamp.rs`](./src/input_stamp.rs) defines `InputStamp`, the
   recorded input results that `InputStamp::matches` checks again before a
   record is reused. It checks a preview selection as a file and a Storybook

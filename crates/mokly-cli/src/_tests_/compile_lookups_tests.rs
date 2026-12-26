@@ -10,10 +10,21 @@ use mokly_css::error::CssError;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::error::{self, GraphError};
 use mokly_render::error::RenderError;
+use mokly_sidecar::error::Error;
 use mokly_source_interface::read_states::ReadStates;
 use unimock::Unimock;
 
 use super::of;
+
+fn lookups() -> Box<CompileLookups> {
+    Box::new(CompileLookups {
+        inputs: WatchInputs {
+            files: BTreeSet::from(["app/new/gone.css".into()]),
+            ..WatchInputs::default()
+        },
+        reads: Arc::new(ReadStates::new(Arc::new(Unimock::new(())))),
+    })
+}
 
 fn missing_import(package: Option<&str>) -> CssError {
     let (stylesheet, specifier) = ("app/style.css".into(), "./new/gone.css".into());
@@ -30,13 +41,7 @@ fn missing_import(package: Option<&str>) -> CssError {
     };
     CssError::Repairable {
         source: Box::new(error),
-        lookups: Box::new(CompileLookups {
-            inputs: WatchInputs {
-                files: BTreeSet::from(["app/new/gone.css".into()]),
-                ..WatchInputs::default()
-            },
-            reads: Arc::new(ReadStates::new(Arc::new(Unimock::new(())))),
-        }),
+        lookups: lookups(),
     }
 }
 
@@ -83,6 +88,20 @@ fn a_failed_import_keeps_its_lookups_in_every_preparation_failure() {
                 source: CatalogueError::Runtime {
                     source: missing_import(None).diagnostic().unwrap(),
                     cause: Some(adapter(missing_import(None))),
+                },
+            },
+        ),
+        (
+            "a bundle that the sidecar rejects",
+            BuildError::Catalogue {
+                source: CatalogueError::Runtime {
+                    source: missing_import(None).diagnostic().unwrap(),
+                    cause: Some(Box::new(RenderError::Repairable {
+                        source: Box::new(RenderError::Sidecar {
+                            source: Error::Cancelled,
+                        }),
+                        lookups: lookups(),
+                    })),
                 },
             },
         ),

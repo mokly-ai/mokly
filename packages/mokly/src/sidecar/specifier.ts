@@ -26,3 +26,16 @@ export function namedPackage(source: string): string | undefined {
     return;
   return name;
 }
+
+/** The start of the suffix that esbuild drops from a specifier without a file of the whole name. */
+export function suffixStart(specifier: string): number {
+  const start = specifier.search(/[?#]/);
+  return start > 0 ? start : specifier.length;
+}
+
+/** The specifier of a resolved import without the suffix that esbuild dropped from it. */
+export function withoutSuffix(specifier: string, suffix: string): string {
+  return suffix && specifier.endsWith(suffix)
+    ? specifier.slice(0, -suffix.length)
+    : specifier;
+}
