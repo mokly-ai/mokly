@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import { withMembers } from "./document_members.js";
 import {
   inner,
   innerBox,
@@ -46,7 +47,7 @@ test("element hover and click use the browser hit test with cached instance boxe
   const outside = doc.createElement("p");
   doc.body.append(outside);
   let target: Element = button;
-  doc.elementFromPoint = () => target;
+  withMembers(doc, { elementFromPoint: () => target });
   runtime.__subscribe(["hover", "click"]);
   runtime.__list();
   const measured = t.mock.method(button, "getClientRects");

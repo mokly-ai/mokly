@@ -1,4 +1,5 @@
-import { propertyOf } from "../dom_methods.js";
+import { isElement, isText, targetOf } from "../dom_methods.js";
+import type { PageDocument, PageElement } from "../page_types.js";
 
 import type { elementInspection } from "./elements.js";
 import type { inspection } from "./inspection.js";
@@ -6,17 +7,16 @@ import type { ProbeRuntimeEvent } from "./runtime_types.js";
 
 type Hit = Omit<Extract<ProbeRuntimeEvent, { type: "hover" }>, "type">;
 
-function activationTarget(event: MouseEvent): Element | null | undefined {
+function activationTarget(event: MouseEvent): PageElement | null | undefined {
   if (event.type !== "click" || event.detail || event.clientX || event.clientY)
     return undefined;
-  const node = event.target as Node | null;
-  return node && propertyOf(node, "nodeType") === 1
-    ? (node as Element)
-    : (node?.parentElement ?? null);
+  const node = targetOf(event);
+  if (!node || isElement(node)) return node;
+  return isText(node) ? node.parentElement : null;
 }
 
 export const runtimePoint = (
-  doc: Document,
+  doc: PageDocument,
   reader: ReturnType<typeof inspection>,
   elements: ReturnType<typeof elementInspection> | undefined,
   flushMutations: () => void,

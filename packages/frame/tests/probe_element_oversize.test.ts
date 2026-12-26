@@ -4,6 +4,7 @@ import test from "node:test";
 import { validFrameMessage } from "../dist/probe/frame_messages.js";
 import type { Message } from "../dist/probe/schema.js";
 
+import { withMembers } from "./document_members.js";
 import { probeDocument, probeWire } from "./probe_element_wire_fixture.js";
 
 function listParts(
@@ -44,7 +45,7 @@ test("the built probe sends 1,024 elements and 8,192 boxes in bounded parts and 
     clientWidth: { value: 512 },
     clientHeight: { value: 512 },
   });
-  doc.elementsFromPoint = () => [];
+  withMembers(doc, { elementsFromPoint: () => [] });
 
   const rows = Array.from({ length: 1024 }, (_, row) => row);
   doc.body.replaceChildren(
@@ -98,7 +99,7 @@ test("the built probe splits one instance key across bounded list parts from one
     clientWidth: { value: 512 },
     clientHeight: { value: 512 },
   });
-  doc.elementsFromPoint = () => [];
+  withMembers(doc, { elementsFromPoint: () => [] });
   doc.querySelector<HTMLTemplateElement>("template")!.content.textContent =
     JSON.stringify({
       ranges: Array.from({ length: 128 }, () => [key, null]),

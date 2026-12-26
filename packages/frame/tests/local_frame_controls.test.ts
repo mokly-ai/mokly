@@ -6,6 +6,7 @@ import { sameOriginAdapter } from "../src/adapters/same_origin_adapter.js";
 import { createMountAuthentication } from "../src/adapters/same_origin_identity.js";
 import type { FrameEvent } from "../src/frame_adapter.js";
 
+import { withMembers } from "./document_members.js";
 import { runtimeFixture } from "./probe_runtime_fixture.js";
 
 test("local inspection stays unavailable when the immediate document cannot authenticate", () => {
@@ -51,10 +52,7 @@ test("a same-origin canvas mount reports scroll and keeps the current pointer th
     hasAttribute: (name: string) => attributes.has(name),
     setAttribute: (name: string, value: string) => attributes.set(name, value),
   });
-  Object.defineProperties(doc, {
-    URL: { value: url.href },
-    readyState: { value: "complete" },
-  });
+  withMembers(doc, { URL: url.href, readyState: "complete" });
   Object.defineProperty(win, "frameElement", { value: frame });
   const events: FrameEvent[] = [];
   const onEvent = (event: FrameEvent) => {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { withMembers } from "./document_members.js";
 import { end, layerFixture, start } from "./probe_layer_fixture.js";
 import {
   inner,
@@ -57,7 +58,7 @@ test("an element pick stops a click on a layer and reports its session id", (t) 
   );
   const { doc, runtime, events } = fixture;
   const link = doc.querySelector("a")!;
-  doc.elementFromPoint = () => link;
+  withMembers(doc, { elementFromPoint: () => link });
   runtime.__subscribe(["click"]);
   const { link: id } = fixture.ids();
   runtime.__pickElements(true);

@@ -1,14 +1,28 @@
-import { elementMethods, propertyOf } from "../dom_methods.js";
+import {
+  elementMethods,
+  isComment,
+  isElement,
+  isHtml,
+  isTemplate,
+  isText,
+  propertyOf,
+} from "../dom_methods.js";
+import type {
+  PageDocument,
+  PageElement,
+  PageNode,
+  PageSection,
+  PageTemplate,
+} from "../page_types.js";
 
-import { contentMarkers, isTemplate, MARKER } from "./markers.js";
+import { contentMarkers, MARKER } from "./markers.js";
 import type { ProbeMetadata } from "./metadata.js";
 import type { WireLayer, WireLayers, WirePlace } from "./schema.js";
 import { MAX_LAYERS } from "./values.js";
 
-const HTML = "http://www.w3.org/1999/xhtml";
 /** The namespaces of codes 0 to 2. Any other namespace, or none, is code 3. */
 const NAMESPACES: readonly (string | null)[] = [
-  HTML,
+  "http://www.w3.org/1999/xhtml",
   "http://www.w3.org/2000/svg",
   "http://www.w3.org/1998/Math/MathML",
 ];
@@ -16,11 +30,8 @@ const NAMESPACES: readonly (string | null)[] = [
 const NO_TEXT = 2166136261;
 const encoder = new TextEncoder();
 
-export const isHtml = (node: Element, name: string): boolean =>
-  node.localName === name && node.namespaceURI === HTML;
-
 /** The HTML `body` whose descendants have layers, or null. */
-export const layerRoot = (doc: Document): HTMLElement | null => {
+export const layerRoot = (doc: PageDocument): PageSection | null => {
   const body = doc.body;
   return body && isHtml(body, "body") ? body : null;
 };
@@ -30,11 +41,11 @@ export const layerRoot = (doc: Document): HTMLElement | null => {
  * its content, and the content of a `noscript`, have no layer.
  */
 export const layerAt = (
-  doc: Document,
-  target: Element | null,
-): Element | undefined => {
+  doc: PageDocument,
+  target: PageElement | null,
+): PageElement | undefined => {
   const body = layerRoot(doc);
-  let found: Element | undefined;
+  let found: PageElement | undefined;
   for (
     let node = target;
     node !== body;
@@ -61,7 +72,7 @@ const cut = (value: string): string =>
   value.length > 1024 ? [...value].slice(0, 1024).join("") : value;
 
 interface Level {
-  __node: Node;
+  __node: PageNode;
   /** The index of the nearest layer that holds this level, or -1 for `body`. */
   __holder: number;
   /** Whether the children of this level can have layers. */
@@ -76,14 +87,14 @@ interface Level {
  * the region markers first. `idOf` gives each element its session id.
  */
 export function listLayers(
-  doc: Document,
+  doc: PageDocument,
   metadata: ProbeMetadata,
-  idOf: (element: Element) => number,
+  idOf: (element: PageElement) => number,
 ): WireLayers {
   const body = doc.body;
-  const from = elementMethods(doc);
+  const from = elementMethods(doc.defaultView!);
   const { getAttribute } = from;
-  const attribute = (element: Element, name: string): string | null => {
+  const attribute = (element: PageElement, name: string): string | null => {
     const value = getAttribute.call(element, name);
     return value === null ? null : cut(value);
   };
@@ -94,14 +105,14 @@ export function listLayers(
   const children: number[] = [];
   const starts: [number | null, number][] = [];
   // Each template of the tree, with its place.
-  const templates: [HTMLTemplateElement, [number | null, number]][] = [];
+  const templates: [PageTemplate, [number | null, number]][] = [];
   const holds: boolean[] = [];
   const regions: number[] = [];
   let top = 0;
   const placeIn = ({ __holder: holder }: Level): [number | null, number] =>
     holder < 0 ? [null, top] : [layers[holder]![0], children[holder]!];
   const stack: Level[] = [];
-  let level: Level = { __node: doc, __holder: -1, __open: false };
+  let level: Level = { __node: doc.getRootNode(), __holder: -1, __open: false };
   let node = doc.firstChild;
   for (;;) {
     if (!node) {
@@ -113,17 +124,17 @@ export function listLayers(
       node = propertyOf(done.__node, "nextSibling", from);
       continue;
     }
-    if (node.nodeType === 3) {
-      if (level.__text !== undefined) level.__text += (node as Text).data;
-    } else if (node.nodeType === 8) {
-      const match = MARKER.exec((node as Comment).data);
+    if (isText(node)) {
+      if (level.__text !== undefined) level.__text += node.data;
+    } else if (isComment(node)) {
+      const match = MARKER.exec(node.data);
       if (match?.[2] === "start") {
         const region = Number(match[3]);
         starts[region] = placeIn(level);
         regions.push(region);
       } else if (match?.[2]) regions.pop();
-    } else if (propertyOf(node, "nodeType", from) === 1) {
-      const element = node as Element;
+    } else if (isElement(node, from)) {
+      const element = node;
       let next: Level;
       if (element === body) {
         if (root !== null) starts[root] = [null, 0];
@@ -166,7 +177,7 @@ export function listLayers(
       node = propertyOf(element, "firstChild", from);
       continue;
     }
-    node = node.nextSibling;
+    node = propertyOf(node, "nextSibling", from);
   }
   // A region that holds a layer, also only in a region inside it, has no place.
   for (let index = metadata.ranges.length - 1; index > 0; index--) {

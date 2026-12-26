@@ -6,6 +6,8 @@ import { Window as BrowserWindow } from "happy-dom";
 import { sameOriginAdapter } from "../dist/adapters/same_origin_adapter.js";
 import type { ElementLayers, FrameEvent } from "../dist/frame_adapter.js";
 
+import { withMembers } from "./document_members.js";
+
 test("same-origin Inspect applies at once and survives usage and authenticated document changes", async (t) => {
   const host = new BrowserWindow({ url: "https://app.test" });
   const url = new URL(
@@ -24,8 +26,7 @@ test("same-origin Inspect applies at once and survives usage and authenticated d
     documents.push(win);
     const doc = win.document;
     Object.defineProperty(win, "frameElement", { value: frame });
-    Object.defineProperty(doc, "readyState", { value: "complete" });
-    Object.defineProperty(doc, "fonts", { value: new win.EventTarget() });
+    withMembers(doc, { fonts: new win.EventTarget(), readyState: "complete" });
     Object.defineProperty(frame, "contentDocument", {
       value: doc,
       configurable: true,
@@ -86,8 +87,7 @@ test("a native load retires Inspect and returning to the assignment does not rev
     const doc = win.document;
     doc.body.innerHTML = '<input type="checkbox">';
     Object.defineProperty(win, "frameElement", { value: frame });
-    Object.defineProperty(doc, "readyState", { value: "complete" });
-    Object.defineProperty(doc, "fonts", { value: new win.EventTarget() });
+    withMembers(doc, { fonts: new win.EventTarget(), readyState: "complete" });
     Object.defineProperty(frame, "contentDocument", {
       value: doc,
       configurable: true,
@@ -149,8 +149,7 @@ function assignedFrame(t: TestContext) {
     const doc = win.document;
     doc.body.innerHTML = html;
     Object.defineProperty(win, "frameElement", { value: frame });
-    Object.defineProperty(doc, "readyState", { value: "complete" });
-    Object.defineProperty(doc, "fonts", { value: new win.EventTarget() });
+    withMembers(doc, { fonts: new win.EventTarget(), readyState: "complete" });
     Object.defineProperty(frame, "contentDocument", {
       value: doc,
       configurable: true,

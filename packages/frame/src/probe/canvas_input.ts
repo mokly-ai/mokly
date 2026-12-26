@@ -1,6 +1,7 @@
 import type { FrameEvent } from "../frame_adapter.js";
+import type { PageDocument, PageWindow } from "../page_types.js";
 
-import type { ProbeSubscription } from "./runtime_types.js";
+import type { ProbeEnvironment, ProbeSubscription } from "./runtime_types.js";
 
 type CanvasWheel = Extract<FrameEvent, { type: "canvas-wheel" }>;
 type CanvasPinch = Extract<FrameEvent, { type: "canvas-pinch" }>;
@@ -15,12 +16,12 @@ type WebKitGesture = MouseEvent & { scale: number };
  * of the document's own scroll.
  */
 export function canvasPointerInput(
-  win: Window,
-  Abort: typeof AbortController,
+  win: PageWindow,
+  doc: PageDocument,
+  environment: Pick<ProbeEnvironment, "AbortController">,
   schedule: () => void,
   emit: (event: CanvasWheel | CanvasPinch | CanvasScroll) => void,
 ) {
-  const doc = win.document;
   const options = { capture: true, passive: false };
   let wheels: (CanvasWheel | CanvasScroll)[] = [];
   let pinch: CanvasPinch | undefined;
@@ -107,7 +108,7 @@ export function canvasPointerInput(
         wheelListener?.abort();
         wheelListener = undefined;
       } else if (!wheelListener) {
-        wheelListener = new Abort();
+        wheelListener = new environment.AbortController();
         win.addEventListener("wheel", wheel, {
           ...options,
           signal: wheelListener.signal,

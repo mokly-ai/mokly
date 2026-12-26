@@ -3,6 +3,7 @@ import test, { type TestContext } from "node:test";
 
 import { validFrameMessage } from "../dist/probe/frame_messages.js";
 
+import { withMembers } from "./document_members.js";
 import { probeDocument, probeWire } from "./probe_element_wire_fixture.js";
 
 function probe(
@@ -26,8 +27,8 @@ function probe(
     const rect = target.getBoundingClientRect();
     return Object.assign([rect], { item: () => rect });
   };
-  doc.elementFromPoint = () => target;
-  doc.elementsFromPoint = () => [target];
+  withMembers(doc, { elementFromPoint: () => target });
+  withMembers(doc, { elementsFromPoint: () => [target] });
 
   return {
     ...probeWire(t, win),

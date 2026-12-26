@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import { withMembers } from "./document_members.js";
 import {
   inner,
   innerBox,
@@ -195,7 +196,7 @@ test("a failed list ends the highlight and keeps the element pick", (t) => {
   const fixture = failingBoxes(t, true);
   const { doc, runtime } = fixture;
   const button = doc.querySelector('[data-box="inner"]')!;
-  doc.elementFromPoint = () => button;
+  withMembers(doc, { elementFromPoint: () => button });
   runtime.__listLayers();
   runtime.__highlight([], "highlight");
   runtime.__pickElements(true);
@@ -210,7 +211,9 @@ test("a failed list ends the highlight and keeps the element pick", (t) => {
 test("a click outside the keys of a suspended highlight sends no click", (t) => {
   const fixture = failingBoxes(t, true);
   const { doc, runtime } = fixture;
-  doc.elementFromPoint = () => doc.querySelector('[data-box="inner"]');
+  withMembers(doc, {
+    elementFromPoint: () => doc.querySelector('[data-box="inner"]'),
+  });
   runtime.__listLayers();
   runtime.__highlight([], "highlight");
   fixture.failList();

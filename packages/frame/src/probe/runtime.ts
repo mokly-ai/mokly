@@ -1,4 +1,6 @@
+import { domNode, pageDocument, targetOf } from "../dom_methods.js";
 import { linkEvent, type LinkEvent } from "../navigation/external.js";
+import type { PageMutation, PageWindow } from "../page_types.js";
 
 import { canvasFocus } from "./canvas_focus.js";
 import { canvasPointerInput } from "./canvas_input.js";
@@ -21,7 +23,7 @@ import type {
 
 /** One document's event core, independent of its transport and callback realm. */
 export const probeRuntime = (
-  win: Window,
+  win: PageWindow,
   metadata: ProbeMetadata,
   environment: ProbeEnvironment,
   navigate: ProbeNavigation,
@@ -34,7 +36,8 @@ export const probeRuntime = (
     earlierCanvasKeys,
   }: ProbeRuntimeOptions = {},
 ) => {
-  const doc = win.document,
+  const doc = pageDocument(win.document),
+    node = doc.getRootNode(),
     reader = inspection(doc, metadata, () => (pickingElement = false));
   const controller = new environment.AbortController();
   const options = { signal: controller.signal, capture: true };
@@ -116,13 +119,8 @@ export const probeRuntime = (
     pending ||= environment.requestAnimationFrame(tick);
   };
   const focus = canvasFocus(doc, schedule, emit);
-  const canvas = canvasPointerInput(
-    win,
-    environment.AbortController,
-    schedule,
-    emit,
-  );
-  const position = canvasPointer(win, pointerState, schedule, emit);
+  const canvas = canvasPointerInput(win, doc, environment, schedule, emit);
+  const position = canvasPointer(win, doc, pointerState, schedule, emit);
   const subscribe = (subscribed: readonly ProbeSubscription[]) => {
     if (controller.signal.aborted) return;
     canvas.__subscribe(subscribed);
@@ -159,7 +157,7 @@ export const probeRuntime = (
       (pickingElement && hit?.element !== undefined)
     )
       stop(event);
-    else link = linkEvent(event, doc, navigate);
+    else link = linkEvent(event, node, navigate);
     if (link && events.includes(link.type)) event.preventDefault();
     try {
       if (error) fail(error);
@@ -211,7 +209,7 @@ export const probeRuntime = (
     "scroll",
     (event) => {
       changed();
-      if (event.target === doc) position.__scroll();
+      if (targetOf(event) === node) position.__scroll();
     },
     passive,
   );
@@ -220,7 +218,7 @@ export const probeRuntime = (
   win.addEventListener("focus", focus.__changed, options);
   win.addEventListener("blur", focus.__changed, options);
   doc.fonts.addEventListener("loadingdone", changed, options);
-  const mutated = (records: MutationRecord[]) => {
+  const mutated = (records: readonly PageMutation[]) => {
     if (elements) {
       if (records.some(({ type }) => type === "childList"))
         elements.__invalidate();
@@ -231,8 +229,8 @@ export const probeRuntime = (
   };
   const resize = new environment.ResizeObserver(changed),
     mutations = new environment.MutationObserver(mutated);
-  if (doc.body) resize.observe(doc.body);
-  mutations.observe(doc, {
+  if (doc.body) resize.observe(domNode(doc.body));
+  mutations.observe(domNode(node), {
     attributes: true,
     childList: true,
     characterData: true,
