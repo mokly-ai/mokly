@@ -3,6 +3,7 @@ import test, { type TestContext } from "node:test";
 
 import { validFrameMessage } from "../dist/probe/frame_messages.js";
 
+import { withMembers } from "./document_members.js";
 import { probeDocument, probeWire } from "./probe_element_wire_fixture.js";
 
 function probe(
@@ -12,10 +13,7 @@ function probe(
   const { doc, win } = probeDocument(t);
   doc.body.innerHTML = `${shown}<a hidden>Hidden</a>`;
   const root = doc.scrollingElement!;
-  Object.defineProperties(root, {
-    clientWidth: { value: 100 },
-    clientHeight: { value: 100 },
-  });
+  withMembers(root, { clientWidth: 100, clientHeight: 100 });
   const scroll = t.mock.method(root, "scrollBy", () => {});
   const target = doc.body.firstElementChild!;
   doc.querySelector("[hidden]")!.getClientRects = () =>
@@ -26,8 +24,8 @@ function probe(
     const rect = target.getBoundingClientRect();
     return Object.assign([rect], { item: () => rect });
   };
-  doc.elementFromPoint = () => target;
-  doc.elementsFromPoint = () => [target];
+  withMembers(doc, { elementFromPoint: () => target });
+  withMembers(doc, { elementsFromPoint: () => [target] });
 
   return {
     ...probeWire(t, win),

@@ -1,5 +1,7 @@
 import vm from "node:vm";
 
+import { documentDouble } from "./document_members.js";
+
 export function probeHarness(bundle: string, query: string, hasMap = true) {
   const declaredHost =
     new URLSearchParams(query).get("mokly-host") ?? "https://app.test";
@@ -25,7 +27,8 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
       throw new Error("parent.location accessed");
     },
   });
-  const doc = {
+  const doc = documentDouble({
+    getRootNode: () => doc,
     querySelectorAll() {
       inspected++;
       if (!hasMap) return [];
@@ -64,7 +67,7 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     get defaultView() {
       return win;
     },
-  };
+  });
   class Observer {
     observe() {
       observed++;

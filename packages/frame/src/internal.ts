@@ -1,4 +1,5 @@
 import { FrameError } from "./adapters/frame_error.js";
+import { pageDocument, propertyOf } from "./dom_methods.js";
 import type { Box, FrameEvent } from "./frame_adapter.js";
 import { normalizeCanvasKeys } from "./keyboard.js";
 import { contentBox } from "./probe/content_box.js";
@@ -71,10 +72,10 @@ export function listenForCanvasInput(
   listener: (event: CanvasInputEvent) => void,
   environment: ProbeEnvironment = window,
 ): CanvasInputForwarding {
-  if (!doc.defaultView)
-    return { dispose: () => {}, scroll: () => {}, keys: () => {} };
+  const win = propertyOf(doc, "defaultView");
+  if (!win) return { dispose: () => {}, scroll: () => {}, keys: () => {} };
   const runtime = probeRuntime(
-    doc.defaultView,
+    win,
     unavailableMetadata("unavailable"),
     environment,
     () => undefined,
@@ -96,7 +97,7 @@ export function listenForCanvasInput(
 
 export function measureContentBox(doc: Document): Box | null {
   try {
-    return contentBox(doc);
+    return contentBox(pageDocument(doc));
   } catch (error) {
     if (error === "limit") throw new FrameError("limit");
     throw error;
