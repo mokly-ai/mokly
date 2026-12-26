@@ -9,7 +9,7 @@ import type { DropdownListEntry } from "@firna/ui/dropdown";
 import { InputFrame } from "@firna/ui/input";
 import type { InputFrameProps } from "@firna/ui/input";
 import { Search } from "lucide-react-native";
-import { useCallback, useId, useMemo, useRef } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import type { MouseEvent, ReactNode, RefObject } from "react";
 import type { TextInput, View } from "react-native";
 
@@ -82,6 +82,14 @@ function listEntries(
     selected: row.name === start,
     onPress: () => onPick(row.name),
   }));
+}
+
+/** The row that Enter picks when the list opens: the picked one, or the first. */
+function firstActive(entries: readonly DropdownListEntry[]): string | null {
+  const rows = entries.flatMap((entry) =>
+    entry.type === "item" ? [entry] : [],
+  );
+  return (rows.find((row) => row.selected) ?? rows[0])?.id ?? null;
 }
 
 /**
@@ -157,6 +165,13 @@ export function StartFromList({
     onOpen: () => undefined,
     open,
   });
+  // The list stays mounted while it is closed, and a hover moves its active
+  // row, so each opening starts again on the picked branch.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) navigation.setActiveId(firstActive(entries));
+  }
   return (
     // The portal's own padding is above its content, so the handler stands
     // around the portal, whose events reach it through the React tree.
