@@ -179,7 +179,7 @@ test("a start refused as paused keeps the message, shows the line and reads the 
     ).value,
     "Give the cards one height",
   );
-  assert.deepEqual(screen.queryAllByRole("alert"), []);
+  assert.equal(screen.queryAllByRole("alert").length, 0);
   await waitFor(() => assert.equal(starts.reads, 2));
 });
 

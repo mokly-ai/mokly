@@ -7,7 +7,7 @@ import { render, screen } from "@testing-library/react";
 
 import { TopBar } from "../src/top-bar/top-bar.js";
 
-import { assertSameElement } from "./dom-assertions.js";
+import { assertSameElement, assertSameList } from "./dom-assertions.js";
 
 test("the bar names its brand as the shell specs query it, and holds no search", () => {
   const { container } = render(<TopBar />);
@@ -19,7 +19,7 @@ test("the bar names its brand as the shell specs query it, and holds no search",
   assert.equal(brand.getAttribute("href"), "/");
   assert.equal(brand.textContent, "mokly.");
   assertSameElement(screen.queryByRole("searchbox"), null);
-  assert.deepEqual(screen.queryAllByRole("button"), []);
+  assertSameList(screen.queryAllByRole("button"), []);
 });
 
 test("the bar of the shell has no menu button, whatever drawer state it is given", () => {

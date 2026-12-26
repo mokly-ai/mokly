@@ -97,10 +97,10 @@ test("when the text arrives after Loading description…, the description is a n
     {
       lineConnected: line.isConnected,
       sameElement: description === line,
-      status: screen.queryByRole("status"),
     },
-    { lineConnected: false, sameElement: false, status: null },
+    { lineConnected: false, sameElement: false },
   );
+  assertSameElement(screen.queryByRole("status"), null);
   assert.equal(content.length === 1 && content[0] === description, true);
 });
 

@@ -5,6 +5,7 @@ import { act, fireEvent } from "@testing-library/react";
 
 import { currentDocumentPath } from "@mokly/model";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import { viewRoute } from "../src/navigation/routes.js";
 
 import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
@@ -90,10 +91,10 @@ for (const { name, reply, document, replacements } of [
         elements: elements().length,
         frames: frames(),
         picture: picture(),
-        shown: preview(),
       },
-      { checks: 1, elements: 1, frames: 2, picture: true, shown: null },
+      { checks: 1, elements: 1, frames: 2, picture: true },
     );
+    assertSameElement(preview(), null);
 
     await act(async () => {
       const pending = source.deployment();

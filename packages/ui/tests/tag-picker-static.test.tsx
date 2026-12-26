@@ -7,7 +7,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { TagPicker, type TagPickerTag } from "../src/tag-picker/tag-picker.js";
 
-import { assertSameElement } from "./dom-assertions.js";
+import { assertSameElement, assertSameList } from "./dom-assertions.js";
 import { PICKER_ID, TAGS } from "./tag-picker-fixture.js";
 
 /** The tags of a static depiction, each with the address its chip opens. */
@@ -100,7 +100,7 @@ test("an open picker of a static depiction draws its chips as links or pictures"
       ["onboarding", "../tag-onboarding/", false],
     ],
   );
-  assert.deepEqual(screen.queryAllByRole("button"), []);
+  assertSameList(screen.queryAllByRole("button"), []);
   // A link chip and a picture of the button report nothing.
   fireEvent.click(within(toolbar).getByRole("link", { name: "forms" }));
   fireEvent.click(screen.getByRole("img", { name: "Close tag picker" }));
@@ -110,7 +110,7 @@ test("an open picker of a static depiction draws its chips as links or pictures"
 test("without addresses, the chips of a static depiction are pictures", () => {
   depiction(true);
   const toolbar = screen.getByRole("toolbar", { name: "Tag filters" });
-  assert.deepEqual(within(toolbar).queryAllByRole("link"), []);
+  assertSameList(within(toolbar).queryAllByRole("link"), []);
   assert.deepEqual(
     [...toolbar.children].map((chip) => [chip.tagName, chip.className]),
     [

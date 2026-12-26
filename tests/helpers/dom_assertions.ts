@@ -18,7 +18,10 @@ function describeNode(node: Node | null | undefined): string {
   return `<${node.localName}${id}${classes}>${text ? ` "${text.slice(0, 40)}"` : ""}`;
 }
 
-/** Assert that `actual` is the node `expected`, or that both are absent. */
+/**
+ * Assert that `actual` is the node `expected`, or the same absent value: `null`
+ * matches `null` only.
+ */
 export function assertSameElement(
   actual: Node | null | undefined,
   expected: Node | null | undefined,

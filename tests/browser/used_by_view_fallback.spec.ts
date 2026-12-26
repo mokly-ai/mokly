@@ -61,6 +61,7 @@ test("a row links its instance that every viewport holds, in the reader's view",
     "data-workspace-frame",
     "desktop",
   );
+  await expect.poll(() => shownViewport(page)).toBe("desktop");
 });
 
 test("on the canvas, an instance that only a hidden viewport holds shows that viewport", async ({

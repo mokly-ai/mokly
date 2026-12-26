@@ -268,9 +268,7 @@ test("frame failures end picking once and reject one handle with one safe error"
         await attempt;
         const outcome = await host.ref.current.startPick().then(
           () => "fulfilled",
-          (error: unknown) => ({
-            rejected: error instanceof Error ? error.message : error,
-          }),
+          (error: unknown) => `rejected with ${error}`,
         );
         return {
           errors: host.events
@@ -288,6 +286,7 @@ test("frame failures end picking once and reject one handle with one safe error"
         message: "This instance is unavailable in the current view.",
       },
     ],
-    outcome: { rejected: "This instance is unavailable in the current view." },
+    outcome:
+      "rejected with Error: This instance is unavailable in the current view.",
   });
 });
