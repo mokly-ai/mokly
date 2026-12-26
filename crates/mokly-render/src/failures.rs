@@ -6,6 +6,7 @@
 //! parts, and the compile diagnostic of a renderer is input.
 
 use mokly_css::error::CssError;
+use mokly_graph::error::{GraphError, InternalError};
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
@@ -33,12 +34,7 @@ impl RenderError {
                     message: MessageText::new().input(message),
                 });
             }
-            Self::Css {
-                source: CssError::Runtime { source },
-            } => return Some(source.clone()),
-            Self::Css {
-                source: CssError::Transform { message, .. } | CssError::Asset { message, .. },
-            } => message.clone(),
+            Self::Css { source } => return source.diagnostic(),
             Self::Input { key } => {
                 MessageText::from(fixed!("conflicting fragment input ")).input(key)
             }
@@ -84,6 +80,25 @@ impl RenderError {
             code: RuntimeCode::Build,
             message,
         })
+    }
+
+    /// The failure as the graph reports it. A stylesheet failure keeps its type, so Serve
+    /// can read the files that repair it.
+    pub(crate) fn into_graph(self) -> GraphError {
+        let diagnostic = self.diagnostic();
+        match (self, diagnostic) {
+            (
+                Self::Css {
+                    source: CssError::Runtime { source },
+                },
+                _,
+            ) => GraphError::Runtime { source },
+            (Self::Css { source }, Some(_)) => GraphError::Css { source },
+            (_, Some(source)) => GraphError::Runtime { source },
+            (source, None) => GraphError::Internal(InternalError::Provider {
+                source: Box::new(source),
+            }),
+        }
     }
 }
 

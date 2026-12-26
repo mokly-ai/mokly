@@ -140,7 +140,6 @@ impl Preparation<'_> {
                 return Err(CssError::Import {
                     stylesheet: importer.into(),
                     specifier: path.into(),
-                    lookups: None,
                 });
             }
         };
@@ -272,7 +271,6 @@ impl Preparation<'_> {
         let bytes = self.read(path).ok_or_else(|| CssError::Import {
             stylesheet: importer.into(),
             specifier: path.into(),
-            lookups: None,
         })?;
         self.result.inputs.insert(path.into(), bytes.clone());
         self.alias(path, &bytes, importer);

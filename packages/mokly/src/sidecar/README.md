@@ -672,6 +672,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [workspace package source rule](../../../../docs/protocol/mokly-comparison-packages.md#workspace-package-sources).
   It takes the `sourcePackages` maps of the request in layout order. It tries
   the entry of each map for the package `name`, and then the detected layouts.
+  The first value of a repeated `name` counts.
   `WorkspaceLayouts` in [`src/sidecar/workspace-layouts.ts`](./workspace-layouts.ts)
   reads `rootDir` and `outDir` for them with `ConfigChain` and
   `extendsCandidates`. It gives a second layout, without the shared
