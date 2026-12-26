@@ -242,6 +242,7 @@ fn assert_repaired_by(css: &'static str, target: &str) {
 fn a_failed_import_gives_serve_the_files_that_can_repair_it() {
     for (css, target) in [
         ("@import './new/gone.css';", "app/new/gone.css"),
+        ("@import './folder';", "app/folder/package.json"),
         ("@import 'theme/x.css';", "node_modules/theme/x.css"),
     ] {
         assert_repaired_by(css, target);

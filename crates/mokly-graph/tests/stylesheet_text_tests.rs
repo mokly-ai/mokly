@@ -72,7 +72,6 @@ fn serves_kept_stylesheet_after_render_cache_misses_without_rebundling() {
         compiler: Compiler {
             tree: tree.clone(),
             repo_root: config.repo_root.clone(),
-            resolution: Default::default(),
             resolver: Arc::new(SourceResolver {
                 settings: Default::default(),
                 tree: tree.clone(),
