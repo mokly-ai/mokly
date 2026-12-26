@@ -726,6 +726,13 @@ view after the edit and counts real process starts and hello calls.
   parallel preparation one record insertion and delivery path. It releases
   the kept closure compilation and its byte charge for the root key at
   commit. It replays record observations during delivery.
+- [`src/lookup_settlement.rs`](./src/lookup_settlement.rs) settles the lookup
+  directories that the stylesheets of a build share, after the last root. It
+  compares the names in each record with the disk. Each stylesheet with other
+  names compiles again one time. After that, the directory gives its current
+  names to every record, so a plugin that writes into it starts no rebuild loop.
+  A build that leaves the directory unchanged ends this. The shared stylesheet
+  store holds and charges this state. Only the watched side of Serve settles.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.
@@ -753,7 +760,8 @@ view after the edit and counts real process starts and hello calls.
   result and its dotenv inputs by that owner and stylesheet path.
   `record_inputs` adds the dotenv inputs, the file names in each lookup
   directory, and the `storybook_setups` probes of each result to the stamp of
-  the compilation, and each probed folder to its resolution files.
+  the compilation, and each probed folder to its resolution files. A directory
+  that changed between two transforms of one root gets no names there.
 - [`src/stylesheet_capture.rs`](./src/stylesheet_capture.rs) defines
   `RecordingTree`, the source tree of one compilation, which keeps each read
   digest and projection. It also defines `Capture`, the stamp entries and the

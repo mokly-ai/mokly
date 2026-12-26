@@ -41,6 +41,24 @@ export async function letThrough(
   for (const route of held.splice(0)) await route.continue();
 }
 
+/**
+ * Give the first read of `pattern` to `answer`, and let each later one
+ * through. The page keeps the route, for the reason that `letThrough` gives,
+ * so use this in place of a route with `times: 1`.
+ */
+export async function answerFirst(
+  page: Page,
+  pattern: string | RegExp,
+  answer: (route: Route) => Promise<void>,
+): Promise<void> {
+  let answered = false;
+  await page.route(pattern, (route) => {
+    if (answered) return route.continue();
+    answered = true;
+    return answer(route);
+  });
+}
+
 /** Install the page's clock, paused, so only the test moves its timers. */
 export async function pauseClock(page: Page): Promise<void> {
   await page.clock.install({ time: 0 });

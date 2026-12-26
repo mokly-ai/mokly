@@ -130,12 +130,15 @@ impl SourceResolver {
             if let Some(package) = package {
                 if let Some(exports) = package.exports() {
                     match package_exports::select(&exports, &subpath, &self.settings) {
-                        Selection::File(target) => {
+                        Selection::File { path, folder } => {
                             if let Some(path) =
-                                paths::resolve(&format!("{base}/package.json"), &target)
-                                && let Some(selected) = file(&[path], false)
+                                paths::resolve(&format!("{base}/package.json"), &path)
                             {
-                                return Ok(selected);
+                                let folder =
+                                    folder && !self.has_manifest(&base, &manifest_root, &path);
+                                if let Some(selected) = file(&[path], folder) {
+                                    return Ok(selected);
+                                }
                             }
                         }
                         Selection::Blocked => break,
@@ -159,6 +162,15 @@ impl SourceResolver {
             }
         }
         Err(failure(missing_package))
+    }
+
+    /// Whether a folder of a package has its own manifest. Its entry fields come before the
+    /// index files. This lookup does not read them, so it cannot tell which file comes first.
+    fn has_manifest(&self, base: &str, root: &Path, folder: &str) -> bool {
+        Path::new(folder).strip_prefix(base).is_ok_and(|inside| {
+            let file = root.join(inside).join("package.json");
+            regular(self.tree.as_ref(), &file)
+        })
     }
 
     fn alias(&self, specifier: &str) -> (String, bool) {
@@ -187,7 +199,7 @@ impl SourceResolver {
 
     /// Select the first of `paths` that names a file, or with `folders` a folder with an index
     /// file, with the extensions that esbuild tries. When no path does, `index.css` of each
-    /// path still counts for a package export and for settings that leave out `.css`.
+    /// path still counts for an exact export target and for settings that leave out `.css`.
     fn file(
         &self,
         paths: &[String],
