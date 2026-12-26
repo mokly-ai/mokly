@@ -1,12 +1,11 @@
 //! Check signal copies and signal delivery while the command thread blocks.
 
 use std::future::ready;
-use std::io::ErrorKind;
 use std::sync::Arc;
 
 use futures_util::StreamExt;
 use mokly_cli::connect::signals::SystemSignals;
-use mokly_link::socket::{Close, CloseCode, LinkEnd, Lost};
+use mokly_link::socket::{Close, CloseCode, LinkEnd};
 use mokly_link::wire::status::{ServeState, StatusLine};
 use rustix::process::{Signal, getpid, kill_process};
 use tokio::sync::{mpsc, oneshot};
@@ -16,7 +15,7 @@ use tokio_util::sync::CancellationToken;
 use super::doubles::prepared;
 use super::host::{ExchangeReply, TestHost, UpgradeReply};
 use super::http::{GUARD, guarded};
-use super::lifecycle_fixture::{HeldRunner, RunningLifecycle, run_folder};
+use super::lifecycle_fixture::{HeldRunner, RunningLifecycle, assert_forced_end, run_folder};
 use super::run_tests::next_serve;
 use super::signal_fixture::{BlockingRunner, ControlledSignals, ObservedClock};
 
@@ -137,22 +136,7 @@ async fn connect_keeps_two_real_signals_while_its_command_thread_is_blocked() {
     guarded(async {
         assert_eq!((&mut run.finished).await.unwrap().status, 0);
         run.thread.join().unwrap();
-        // The forced stop drops the socket without a close. While the command
-        // thread was blocked, host frames could wait unread on that socket, and
-        // then the kernel ends it with a reset in place of an end of stream.
-        let ended = link.ended.await;
-        assert!(
-            matches!(
-                ended,
-                LinkEnd::Lost(
-                    Lost::Ended
-                        | Lost::Io {
-                            kind: ErrorKind::ConnectionReset
-                        }
-                )
-            ),
-            "expected the forced end of the socket: {ended:?}"
-        );
+        assert_forced_end(link.ended.await);
         assert!(!folder.try_exists().unwrap());
     })
     .await;
