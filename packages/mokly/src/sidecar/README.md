@@ -1260,6 +1260,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   entry imports that file. The worker cannot see which module uses text that a plugin
   keeps in its own memory. `ViteContext.open` therefore gives the files of the last
   bundle to the next one, without the other files that a plugin reported itself.
+  For a stylesheet, `filesOf` gives the files that its hooks ever transformed.
+  `recordNestedInputs` in [`vite-nested-inputs.ts`](./vite-nested-inputs.ts) adds
+  them to the inputs of the request and to the snapshot that the next check
+  compares. It uses the state at the end of the request, and `changedLayouts` names
+  each file that changed since the last check. So a plugin that writes the file in
+  each request starts no fresh worker and no rebuild loop.
 - [`vite-inputs.ts`](./vite-inputs.ts) records consumed bytes, rejects inconsistent
   reads, and verifies the files again after compilation. [`vite-metadata.ts`](./vite-metadata.ts)
   builds digests for setup files, plugin inputs, React manifests, the preview
@@ -1283,6 +1289,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   It checks each of the `LayoutFacts` of the last bundle and of the last request
   for each stylesheet, links included. A changed one invalidates all modules. A
   changed one of the setup needs a fresh worker.
+  [`vite-compiler-options.ts`](./vite-compiler-options.ts) holds
+  `ViteCompilerOptions`, the compiler settings of each layout file that a request of
+  the setup read. Vite keeps the options that a `tsconfig.json` extends, so
+  `ViteContext.open` asks for a fresh worker when an edit changes them. It ignores
+  the format of the file, `outDir`, and `rootDir`. `ViteContexts.settleOptions`
+  takes the settings at the end of each request, so a write by a plugin starts no
+  fresh worker.
   [`vite-lookup-listings.ts`](./vite-lookup-listings.ts) holds
   `settleDirectories`, which reads the directories one time at the end of a
   stylesheet request, or of a bundle after its last graph. A lookup directory

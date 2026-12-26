@@ -1,4 +1,5 @@
-//! Vite requests that change a workspace layout file after a lookup read it.
+//! Vite requests that change a workspace layout file after a lookup read it, or a file whose
+//! text a stylesheet hook takes with `transformRequest`. "Layout file" names both here.
 //!
 //! The sidecar reports the state that the lookup read, so an edit during the request starts a
 //! rebuild. A Vite plugin can write such a file in each request. So a file that also changed in

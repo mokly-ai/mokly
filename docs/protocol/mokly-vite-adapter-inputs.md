@@ -49,22 +49,23 @@ These files are inputs of a Vite compile, present or absent:
 
 A change to one of them causes a rebuild, reloads the setup, and moves the
 [render input key](./mokly-watch.md#invalidation-through-the-render-graph) of
-every entry that the setup compiles. A
-file that starts or stops matching a `rebuild` rule is also a change. In
-Serve, Mokly prepares again before publication when a rule match stops being
-a source, module, or stylesheet input. Mokly's watcher drives rebuilds. Each
-change that makes a setup transform again in the same process first reaches
-the `watchChange` hooks and the watcher listeners of the plugins of each
-setup, once. A `bundle` request never uses a transform of older bytes than the
-bytes that the graph reports.
+every entry that the setup compiles. A file that starts or stops matching a
+`rebuild` rule is also a change. In Serve, Mokly prepares again before
+publication when a rule match stops being a source, module, or stylesheet input.
+Mokly's watcher drives rebuilds. Each change that makes a setup transform again
+in the same process first reaches the `watchChange` hooks and the watcher
+listeners of the plugins of each setup, once. A `bundle` request never uses a
+transform of older bytes than the bytes that the graph reports.
 
-In Serve, a change to an input that reloads a setup, such as `main.*`, a
-preset module, a Vite config file, or an env file, replaces the sidecar process
-before the setup loads again. A change to a file that only a stylesheet
-transform reads keeps the process. Decision: a new process loads the setup
-again, because Storybook's preset loader and Node keep each module that they
-loaded, so a second load in one process gives the old setup. A reload in the
-same process was rejected for that reason.
+In Serve, a change to an input that reloads a setup, such as `main.*`, a preset
+module, a Vite config file, or an env file, replaces the sidecar process before
+the setup loads again. So does a change to a file that a plugin transforms with
+`transformRequest`, or to a compiler option, or a field that selects one, in a
+file that decides the layout of an imported workspace package. A state that a
+request itself leaves in these two kinds of file replaces no process, because a
+plugin can write them each time. A change to another file that only a stylesheet
+transform reads keeps the process. Decision: a new process. Rejected: a reload
+in one process, because Storybook, Node, and Vite then keep what they loaded.
 
 The `bundle` and `transformViteCss` requests of a side use the same setups
 while these inputs stay unchanged. A change to the entry files or to the
@@ -73,15 +74,14 @@ part, the file compiles with the setup that the
 [setup rules](./mokly-vite-adapter-setups.md#the-setup-of-each-part) give its
 new part.
 
-A setup stores whether the last `bundle` request that used it has stories
-files. A `bundle` request that changes this value, such as with the first
-stories file or without the last one, makes the setup transform every module
-again. The setup does not load again. A `transformViteCss` request keeps the
-stored value. Decision: the setup keeps the value of the last `bundle`
-request, because a `transformViteCss` request carries no stories files. A
-setup key with the value of each request was rejected, because each
-stylesheet transform after a bundle with stories would then load the setup
-again.
+A setup stores whether the last `bundle` request that used it has stories files.
+A `bundle` request that changes this value, such as with the first stories file
+or without the last one, makes the setup transform every module again. The setup
+does not load again. A `transformViteCss` request keeps the stored value.
+Decision: the setup keeps the value of the last `bundle` request, because a
+`transformViteCss` request carries no stories files. Rejected: a setup key with
+the value of each request, because each stylesheet transform after a bundle with
+stories would then load the setup again.
 
 Each setup uses one snapshot of the bytes or absence of each dotenv candidate.
 The evidence of a setup describes what its loaders read, at each read: the bytes
@@ -172,18 +172,18 @@ native code, and the record then misses them. Rejected: inputs for the PostCSS
 config only, because an edit to another file that the setup reads then shows
 only after Serve restarts.
 
-A plugin's report of a file outside the source root and the selected
-dependency roots is skipped with a sidecar
-[`diagnostic` event](./mokly-sidecar.md#transport). For a report inside those
-roots, Mokly keeps each regular file or absent path. It skips each other
-existing path, such as a directory, with a diagnostic event. Serve does not
-watch a skipped path. A `watch.rules` entry with the `rebuild` action can
-rebuild after edits below a reported directory. Each file that the setup
-reports for a stylesheet is also a protected input under the
-[stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-transforms).
-Each file that a plugin loads or reports while Vite transforms a module is a
-bundler file input of the
-[source inventory](./mokly-source-protection.md#complete-source-inventory).
+A plugin's report of a file outside the source root and the selected dependency
+roots is skipped with a sidecar [`diagnostic`
+event](./mokly-sidecar.md#transport). For a report inside those roots, Mokly
+keeps each regular file or absent path. It skips each other existing path, such
+as a directory, with a diagnostic event. Serve does not watch a skipped path. A
+`watch.rules` entry with the `rebuild` action can rebuild after edits below a
+reported directory. Each file that the setup reports for a stylesheet is also a
+protected input under the [stylesheet
+rules](./mokly-vite-adapter-styles.md#stylesheet-transforms). Each file that a
+plugin loads or reports while Vite transforms a module is a bundler file input
+of the [source
+inventory](./mokly-source-protection.md#complete-source-inventory).
 
 Each file that a `composes` of a CSS Module reads is an input of that CSS
 Module, also when no plugin reports the file. A change to the file has the

@@ -12,11 +12,12 @@ import { invalidateViteModule } from "./vite-invalidation.js";
 import { endStates, settleLayouts } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { viteMetadata } from "./vite-metadata.js";
+import { recordNestedInputs } from "./vite-nested-inputs.js";
+import type { CheckedSetup } from "./vite-nested-inputs.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
 import { keepViteReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
-import type { ViteSetup } from "./vite-setup.js";
 import { ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -150,7 +151,7 @@ export class ViteCssTransform {
   }
 
   async run(
-    setup: ViteSetup,
+    setup: CheckedSetup,
     input: ViteInputs,
     stylesheet: string,
     physical: string,
@@ -214,6 +215,12 @@ export class ViteCssTransform {
         setup,
         new Set([stylesheet, ...Object.keys(dependencies)]),
       );
+      const nested = await recordNestedInputs(
+        setup,
+        input,
+        active.id,
+        dependencyDigests,
+      );
       const metadata = await viteMetadata(
         input,
         setup.state,
@@ -238,7 +245,7 @@ export class ViteCssTransform {
         this.changedDirectories.get(stylesheet),
       );
       this.changedDirectories.set(stylesheet, changed);
-      const changedLayouts = settleLayouts([metadata]);
+      const layouts = { ...endStates(settleLayouts([metadata])), ...nested };
       return {
         snapshot: {
           file,
@@ -254,9 +261,7 @@ export class ViteCssTransform {
           dependencies,
           importedBy,
           metadataInputs: metadata.metadataInputs,
-          ...(changedLayouts.length && {
-            changedLayouts: endStates(changedLayouts),
-          }),
+          ...(Object.keys(layouts).length && { changedLayouts: layouts }),
           metadataDirectories: Object.fromEntries(
             [...metadata.lookups].map((directory) => [
               input.paths.metadataName(directory),

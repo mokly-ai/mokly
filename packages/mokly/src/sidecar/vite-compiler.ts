@@ -223,6 +223,7 @@ export class ViteCompiler {
             : probes;
         const links = await settledLinks(params.sourceRoot, storybookSetups);
         setup.stylesheets.set(request.file, snapshot);
+        this.contexts.settleOptions([{ setup, input }]);
         return { ...result, storybookSetups, storybookLinks: links };
       });
     } catch (error) {

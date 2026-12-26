@@ -6,6 +6,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
 import type { ConsumerRequire } from "./paths.js";
+import { ViteCompilerOptions } from "./vite-compiler-options.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteCssTransform } from "./vite-css-transform.js";
 import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
@@ -38,6 +39,7 @@ interface Setup extends Awaited<ReturnType<typeof viteSetup>> {
   lookup: ViteLookup;
   stylesheets: Map<string, ViteStylesheetSnapshot>;
   observed: Map<string, string | null>;
+  compilerOptions: ViteCompilerOptions;
   resolutions: ViteInputs["resolutions"];
   /** Each public file that a request read since the setup loaded. */
   publicFiles: Set<string>;
@@ -174,6 +176,7 @@ export class ViteContext {
     const reloadSetup =
       !previous ||
       changed.metadata ||
+      previous.compilerOptions.changed ||
       removedPublicFile(previous) ||
       [...previous.pluginReports.nested.files(previous.stylesheetValues)].some(
         (file) => events.has(file),
@@ -213,6 +216,7 @@ export class ViteContext {
         lookup: input.lookup,
         stylesheets: new Map(),
         observed: new Map(),
+        compilerOptions: new ViteCompilerOptions(),
         resolutions: input.resolutions,
         publicFiles: new Set(),
       };
@@ -266,6 +270,10 @@ export class ViteContext {
           input.files.set(file, bytes);
     }
     return { setup, input };
+  }
+
+  settleOptions(): void {
+    this.setup?.compilerOptions.settle();
   }
 
   async dispose(): Promise<void> {

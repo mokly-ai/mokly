@@ -34,7 +34,8 @@ importedBy: { [key in string]: string },
 metadataInputs: { [key in string]: string | null },
 /**
  * The state at the end of the request of each workspace layout file that changed after a
- * lookup read it.
+ * lookup read it, and of each file that a plugin transforms with `transformRequest` and
+ * that changed after the sidecar read it.
  */
 changedLayouts?: { [key in string]: string | null },
 /**
