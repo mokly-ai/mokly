@@ -38,3 +38,53 @@ esbuild skips a `.pnp.data.json`, `.pnp.cjs`, or `.pnp.js` that is a folder or a
 link that reaches no file, and it goes on to the next candidate. The evidence
 records the kind of such an entry in its parent folder and also goes on. A
 change of that kind ends the reuse.
+
+## Selected Module
+
+The sidecar records the evidence of an import before esbuild resolves it, and
+esbuild keeps its own folder listings for the whole compile. A file that
+appears or goes during a compile can thus be in the evidence and not in the
+view of esbuild. Without a check, the evidence then describes other files than
+the compile used, and it stays current.
+
+esbuild takes the first present file of a lookup. After a `full` compile, the
+sidecar follows each import through the recorded files in the order of esbuild.
+When a recorded file comes before the module that esbuild selected, the two saw
+different files, and the evidence is incomplete. No request reuses that
+compilation, no cache stores it, and the next request compiles again. The check
+reads no change stamp and resolves nothing again. It ends no reuse for a file
+that is not in the lookup. The other
+[reuse rules](./mokly-sidecar-recipes.md#reuse-and-identity) still apply to
+that file.
+
+The check covers relative, absolute, and aliased imports, `paths` and
+`baseUrl`, stylesheets beside a style import, and packages in `node_modules`
+folders with their `exports`, entry fields, and index files. It proves nothing,
+and keeps the evidence, for these lookups:
+
+- an import with `?`, `#`, `%`, or `*`
+- an absolute import or `paths` target with a dot segment or a slash at its end
+- a package under Yarn PnP
+- a package import from a file that the
+  [module resolution](./mokly-configuration-module-resolution.md) moves to
+  another folder
+- a recorded file that the sidecar replaces with a source file, unless that
+  source file is the selected module
+- a lookup without an earlier recorded file before its first unknown path, or
+  one that never reaches the selected module
+
+Without configured main fields, esbuild can select the index file of a folder
+whose `package.json` has `module` and no `main`, although the `module` file is
+present. So that `module` file alone does not make the evidence incomplete.
+Another earlier recorded file still does.
+
+A `serveEdit` compile makes no `full` capture, so the check does not run for it.
+
+Decision: the check uses the recorded files, and it ends the reuse only for a
+contradiction. A rule that also ends the reuse for a lookup without a known
+order was rejected, because it takes the reuse from correct compilations. Change
+stamps were rejected, because a change that leaves the recorded entries equal
+would end the reuse. A `module` file does not count against the index file,
+because esbuild also selects it when another import loads it, and the result of
+the compile does not always show that import. A second resolve by esbuild was
+rejected, because it adds an esbuild run to each compile and has its own window.
