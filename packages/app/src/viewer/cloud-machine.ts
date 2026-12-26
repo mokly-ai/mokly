@@ -2,6 +2,7 @@ import type { AgentAccess } from "./agent-access";
 import type { AgentBranchEntry, ViewSandboxEntry, ViewerEntry } from "./entry";
 import { setupSteps } from "./setup-steps";
 import type { SetupStep } from "./setup-steps";
+import type { ViewSandboxStage } from "./view-sandbox";
 
 /** What the cloud machine behind the open reference does now. */
 export type CloudState = "running" | "starting" | "paused";
@@ -60,7 +61,7 @@ function agentMachine(
  * refused or failed start has no machine.
  */
 function viewMachine(
-  { sandbox }: ViewSandboxEntry,
+  { sandbox }: Pick<ViewSandboxEntry, "sandbox">,
   repository: string,
   shown: ShownScreens | undefined,
 ): CloudMachine | undefined {
@@ -80,19 +81,39 @@ function viewMachine(
 }
 
 /**
- * The cloud machine behind the open reference: an agent branch's sandbox or a
- * view sandbox. A reference that shows its publication has none, and neither
- * has a sandbox that is lost or could not start.
+ * A view sandbox behind stored screens: the one that a prop edit starts for
+ * the stage's commit, or the one that gets the head ready. It starts or runs
+ * while the stage shows the stored screens. A paused sandbox there waits for
+ * no resume, and a refused or failed start has no machine.
+ */
+function behindMachine(
+  stage: ViewSandboxStage,
+  repository: string,
+  shown: ShownScreens | undefined,
+): CloudMachine | undefined {
+  if (stage.kind === "starting" && stage.sandbox?.sandbox.state === "paused")
+    return undefined;
+  return viewMachine({ sandbox: stage }, repository, shown);
+}
+
+/**
+ * The cloud machine behind the open reference: an agent branch's sandbox, a
+ * view sandbox that the stage shows, or one behind its stored screens, as
+ * `behind` gives it. Stored screens with no such machine have none, and
+ * neither has a sandbox that is lost or could not start.
  */
 export function cloudMachine(
   entry: ViewerEntry,
   repository: string,
   shown: ShownScreens | undefined,
+  behind?: ViewSandboxStage,
 ): CloudMachine | undefined {
   if (entry.kind === "agent-branch")
     return agentMachine(entry, repository, shown);
   if (entry.kind === "view-sandbox")
     return viewMachine(entry, repository, shown);
+  if (entry.kind === "publication" && behind)
+    return behindMachine(behind, repository, shown);
   return undefined;
 }
 

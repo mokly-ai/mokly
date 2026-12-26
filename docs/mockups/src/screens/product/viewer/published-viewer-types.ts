@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import type { CanvasView } from "@mokly/ui/canvas-stage";
 import type { MarkerRecord } from "@mokly/ui/embedded-layout";
 
+import type { SampleChange } from "../../../fixtures/viewer-catalogue";
+
 import type { ScreenFrame } from "./published-frames";
 import type { SampleSelection } from "./sample-screen";
 
@@ -17,7 +19,8 @@ export type AgentAccess = "start" | "read" | "none";
 
 /**
  * The agents panel that a drawing opens: the right panel on the cloud's
- * Agent tab, and what the stage shows under it: `edited` frames and `cover`
+ * Agent tab, and what the stage shows under it: `edited` frames, which
+ * draw the change of the agent's turn, and `cover`
  * over the preview pane, such as the note over the start branch's screens
  * while a sandbox starts.
  */
@@ -27,6 +30,18 @@ export interface AgentTab {
   /** The part of the first frame that the reader selected. */
   selected?: SampleSelection;
   cover?: ReactNode;
+}
+
+/**
+ * The right panel open on Inspect with a part of the first frame selected,
+ * and what the stage shows under it: frames that draw a rendered `change`,
+ * and `status` over the preview, such as the status of a prop edit's render.
+ */
+export interface InspectTab {
+  panel: ReactNode;
+  change?: SampleChange;
+  selected?: SampleSelection;
+  status?: ReactNode;
 }
 
 /**

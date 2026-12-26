@@ -11,14 +11,9 @@ import type {
   PresenceLocation,
   PresenceSelection,
   PresenceView,
-  Publication,
-  PullRequest,
 } from "../api/types";
-import type { PublicationRef } from "../data/publications";
 import type { ViewerSelection } from "../viewer/host";
-import { compactName, uploadedFor } from "../viewer/resolution";
-
-import { frameRef } from "./people";
+import { compactName } from "../viewer/resolution";
 
 /** The bounds of the presence fields, as the live presence contract sets them. */
 const limits = {
@@ -29,36 +24,32 @@ const limits = {
   zoom: { least: 0.08, most: 4 },
 };
 
-/** What the reader's page shows: a publication and the selection on it. */
-export interface ReaderPage {
-  publication: string;
-  /** The branch that the bar shows, or null when the publication has none. */
+/** The branch and commit of the screens that a reader sees. */
+type ShownScreens = Pick<PresenceLocation, "branch" | "commit">;
+
+/** The reference that a reader's bar shows. */
+type ShownReference = {
   branch: string | null;
-  /** The pull request that the bar shows, or null when it shows the branch. */
-  pullRequest: number | null;
-  selection: Pick<ViewerSelection, "screen" | "viewport" | "scheme">;
-}
+  pullRequest: PresenceLocation["pullRequest"];
+};
 
 /**
- * The branch and the pull request that the bar shows: the publication's own,
- * or the address's reference when another reference uploaded the publication
- * for the same commit. `addressed` is the pull request that the address names.
+ * Where the reader's page is, which Follow and Go to read: `ready` while its
+ * stage shows the place, `pending` while it opens the place and its live
+ * screens start, and `absent` while it shows no screens. Only a ready place
+ * goes in `location`.
  */
-export function shownReference(
-  publication: Publication,
-  ref: PublicationRef | undefined,
-  addressed: PullRequest | undefined,
-): Pick<ReaderPage, "branch" | "pullRequest"> {
-  if (ref === undefined || uploadedFor(publication, ref)) {
-    const pull = publication.pullRequest ?? addressed;
-    return { branch: publication.branch, pullRequest: pull?.number ?? null };
-  }
-  return ref.kind === "branch"
-    ? { branch: ref.name, pullRequest: null }
-    : {
-        branch: addressed?.branch ?? publication.branch,
-        pullRequest: ref.number,
-      };
+export type ReaderPlace =
+  { kind: "ready" | "pending"; place: PresenceLocation } | { kind: "absent" };
+
+export const noPlace: ReaderPlace = { kind: "absent" };
+
+/** The place that `location` sends; undefined while the page resolves. */
+export function shownPlace(
+  page: ReaderPlace | undefined,
+): PresenceLocation | null | undefined {
+  if (page === undefined) return undefined;
+  return page.kind === "ready" ? page.place : null;
 }
 
 /** A branch of 1 to 255 UTF-8 bytes with no control character. */
@@ -68,19 +59,23 @@ function sendableBranch(branch: string): boolean {
 }
 
 /**
- * The reader's place as `location` sends it, or null while the page shows no
- * publication. A path longer than the limit goes as catalogue home, and a
- * branch that the contract cannot carry sends no place at all.
+ * The reader's place as `location` sends it. A path longer than the limit
+ * goes as catalogue home. An absent or invalid branch gives no place.
  */
 export function readerLocation(
-  page: ReaderPage | null,
+  page:
+    | (ShownReference & {
+        commit: PresenceLocation["commit"];
+        selection: Pick<ViewerSelection, "screen" | "viewport" | "scheme">;
+      })
+    | null,
 ): PresenceLocation | null {
   if (page === null || page.branch === null || !sendableBranch(page.branch))
     return null;
   const { screen, viewport, scheme } = page.selection;
   return {
-    publication: page.publication,
     branch: page.branch,
+    commit: page.commit,
     pullRequest: page.pullRequest,
     screenPath:
       screen !== undefined && screen.length <= limits.path ? screen : null,
@@ -89,14 +84,23 @@ export function readerLocation(
   };
 }
 
+/** The reader's place of a page whose stage shows or opens the screens. */
+export function readerPlace(
+  kind: "ready" | "pending",
+  page: Parameters<typeof readerLocation>[0],
+): ReaderPlace {
+  const place = readerLocation(page);
+  return place === null ? noPlace : { kind, place };
+}
+
 function coordinate(value: number): boolean {
   return Number.isFinite(value) && Math.abs(value) <= limits.coordinate;
 }
 
-/** A frame of the reader's publication, or undefined past the contract's bounds. */
+/** A frame of the reader's screens, or undefined past the contract's bounds. */
 function anchor(
   frame: FrameRef,
-  publication: string,
+  screens: ShownScreens,
 ): PresenceFrame | undefined {
   const step = frame.stepIndex;
   if (frame.screenPath.length > limits.path) return undefined;
@@ -104,7 +108,8 @@ function anchor(
     return undefined;
   if (step !== undefined && step > limits.step) return undefined;
   return {
-    publication,
+    branch: screens.branch,
+    commit: screens.commit,
     screenPath: frame.screenPath,
     colorScheme: frame.colorScheme,
     ...(frame.viewport === undefined ? {} : { viewport: frame.viewport }),
@@ -115,10 +120,10 @@ function anchor(
 /** The reader's pointer as `cursor` sends it; null when it cannot go. */
 export function presenceCursor(
   pointer: StagePointer | null,
-  publication: string,
+  screens: ShownScreens,
 ): PresenceCursor | null {
   if (pointer === null) return null;
-  const frame = anchor(pointer.frame, publication);
+  const frame = anchor(pointer.frame, screens);
   const { x, y, dx, dy } = pointer;
   if (!frame || ![x, y, dx, dy].every(coordinate)) return null;
   return { frame, x, y, dx, dy };
@@ -127,10 +132,10 @@ export function presenceCursor(
 /** The reader's stage view as `view` sends it; null when it cannot go. */
 export function presenceView(
   view: StageView | null,
-  publication: string,
+  screens: ShownScreens,
 ): PresenceView | null {
   if (view === null) return null;
-  const frame = anchor(view.frame, publication);
+  const frame = anchor(view.frame, screens);
   const { zoom, x, y } = view;
   if (!frame || !coordinate(x) || !coordinate(y)) return null;
   if (!(zoom >= limits.zoom.least && zoom <= limits.zoom.most)) return null;
@@ -140,10 +145,10 @@ export function presenceView(
 /** The reader's canvas selection as `selection` sends it. */
 export function presenceSelection(
   selection: StageSelection | null,
-  publication: string,
+  screens: ShownScreens,
 ): PresenceSelection | null {
   if (selection === null) return null;
-  const frame = anchor(selection.frame, publication);
+  const frame = anchor(selection.frame, screens);
   if (!frame) return null;
   if (selection.key === undefined) return { frame };
   return /^[0-9a-f]{64}$/.test(selection.key)
@@ -151,26 +156,60 @@ export function presenceSelection(
     : null;
 }
 
+/** The frame as the viewer names it, without the branch and commit. */
+export function frameRef(frame: PresenceFrame): FrameRef {
+  return {
+    screenPath: frame.screenPath,
+    colorScheme: frame.colorScheme,
+    ...(frame.viewport === undefined ? {} : { viewport: frame.viewport }),
+    ...(frame.stepIndex === undefined ? {} : { stepIndex: frame.stepIndex }),
+  };
+}
+
 /** A person's view as the reader's stage takes it. */
 export function stageView(view: PresenceView): StageView {
   return { zoom: view.zoom, frame: frameRef(view.frame), x: view.x, y: view.y };
 }
 
-/** Whether two places name the same publication and the same screen. */
-export function sameSpot(left: PresenceLocation, right: PresenceLocation) {
+/** Whether two places or frame anchors show the same screens. */
+export function sameScreens(left: ShownScreens, right: ShownScreens) {
   return (
-    left.publication === right.publication &&
-    left.screenPath === right.screenPath
+    left.commit === right.commit &&
+    (left.commit !== null || left.branch === right.branch)
   );
 }
 
 /** Whether two places agree in every part that Go to opens. */
 export function samePlace(left: PresenceLocation, right: PresenceLocation) {
   return (
-    sameSpot(left, right) &&
+    sameScreens(left, right) &&
+    sameReference(left, right) &&
+    left.screenPath === right.screenPath &&
     left.viewport === right.viewport &&
     left.colorScheme === right.colorScheme
   );
+}
+
+/**
+ * Whether a page opens a place without a change of its address: its stage
+ * shows the same screens on the same branch or pull request.
+ */
+export function opensInPlace(
+  page: ReaderPlace | undefined,
+  place: PresenceLocation,
+): boolean {
+  const here = shownPlace(page);
+  return !!here && sameScreens(here, place) && sameReference(here, place);
+}
+
+/** Whether two reports of a page show or open the same place. */
+export function samePage(
+  left: ReaderPlace | undefined,
+  right: ReaderPlace | undefined,
+): boolean {
+  if (left === undefined || right === undefined) return false;
+  if (left.kind === "absent" || right.kind === "absent") return false;
+  return left.kind === right.kind && samePlace(left.place, right.place);
 }
 
 /** Whether two places send the same `location`. */
@@ -179,11 +218,7 @@ export function sameLocation(
   right: PresenceLocation | null,
 ): boolean {
   if (left === null || right === null) return left === right;
-  return (
-    samePlace(left, right) &&
-    left.branch === right.branch &&
-    left.pullRequest === right.pullRequest
-  );
+  return samePlace(left, right) && left.branch === right.branch;
 }
 
 /** Whether a place names the same branch or pull request as the reader's. */

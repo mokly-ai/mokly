@@ -10,9 +10,9 @@ export interface Scoped<Value> {
 /**
  * One value of the last shown screen, such as its drafts. It lives outside the
  * viewer, so a reader who opens a full page over it, such as Settings on a
- * phone, and comes back still has the value. The scope names the reader, the
- * publication and the screen. The first change under another scope drops the
- * value, so a scope that shows only while the viewer loads drops nothing. A
+ * phone, and comes back still has the value. The scope names the reader,
+ * project, reference, commit and screen. The first change under another scope
+ * drops the value, so a scope that shows only while the viewer loads drops nothing. A
  * write that ends after the drop leaves the value of the new screen.
  */
 export function scopedStore<Value>(

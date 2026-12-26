@@ -33,7 +33,10 @@ Removed screens expose only their read-only previous version, with no
 component picking, inspection, or comparison action.
 
 Defaults are home, All, Both, Light, empty search and no tags, overridden once
-by `defaultSelection`. `selection` supplies the complete controlled state;
+by `defaultSelection`. A [new source](./mokly-viewer-shell-state.md) that comes
+with a changed `defaultSelection` starts from these defaults again. A new
+source with an equal `defaultSelection` keeps the reader's selection, and a
+changed `defaultSelection` alone changes nothing. `selection` supplies the complete controlled state;
 when present, require `onSelectionChange` and do not also accept
 `defaultSelection`. A user action or imperative `select` merges a partial
 update into current state, validates it and emits a complete next state only

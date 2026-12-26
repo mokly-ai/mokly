@@ -47,7 +47,7 @@ export function reads(
       calls.push("everyBranch");
       return paged(rows.branches ?? []);
     },
-    newestReadyPublication: async () => undefined,
+    listPublications: async () => ({ items: [readTarget], nextCursor: null }),
     readyPublicationAt: async (_projectId, commit) => {
       calls.push("readyPublicationAt");
       return rows.commits?.[commit];

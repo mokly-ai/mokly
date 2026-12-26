@@ -66,6 +66,7 @@ pub enum ServeEvent {
 #[async_trait]
 pub trait ServeProcess: Send {
     /// Wait for the next event while consuming serve's stdout.
+    /// Dropping a pending call does not lose report output.
     async fn event(&mut self) -> ServeEvent;
     /// Request graceful termination and force it if necessary.
     async fn stop(self: Box<Self>);

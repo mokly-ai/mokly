@@ -5,7 +5,7 @@ import { ViewerStandaloneFailedScreen } from "../../../../screens/product/viewer
 export default defineScreen({
   title: "Branch · Unable to publish",
   description:
-    "Standalone — a publication that never arrived, opened as its own details: the branch that could not be published and the one thing the reader can do about it. History and the switcher both open a failed attempt here.",
+    "Standalone — a publication that never arrived, opened as its own details: the branch that could not be published and the one thing the reader can do about it.",
 
   tags: ["product", "canvas", "viewer", "failed"],
   render: (_props, { viewport }) => (

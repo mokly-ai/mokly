@@ -11,18 +11,26 @@ import { viewerCatalogue } from "../../../fixtures/viewer-catalogue";
 import { useMockupRenderContext } from "../../../render-context";
 import { Action, Pending, StateMessage } from "../page-parts";
 
-import { historyRows } from "./history-screen";
 import { PaletteScreen } from "./palette-frame";
 import { PaletteGroup, paletteRefGroups, waitingRow } from "./palette-groups";
+import {
+  CommitGroups,
+  historyViewers,
+  OlderCommitGroups,
+  UploadGroups,
+  waitingCommitRow,
+} from "./palette-history";
 import { actionRow, paletteActions, screenRows } from "./palette-rows";
 import type { PanelRow } from "./panel-rows";
 
 /**
  * The situations that the palette's drawings show. `search` types the query
  * of its tab. `empty` types a query that nothing matches, except on History,
- * where it is a branch with no earlier publication.
+ * where it is a branch with no earlier commit. History also draws `older`, a
+ * commit older than its page, and `uploads`, a project with no GitHub link.
  */
-export type PaletteState = "default" | "search" | "empty" | "loading" | "error";
+export type PaletteState =
+  "default" | "search" | "empty" | "loading" | "error" | "older" | "uploads";
 
 /** The drawing of one tab in one situation. */
 function screenPath(tab: PaletteTab, state: PaletteState): string {
@@ -48,8 +56,8 @@ const noMatch: Readonly<Record<PaletteTab, { title: string; line: string }>> = {
     line: "Clear the search to see every branch and pull request.",
   },
   history: {
-    title: "No publication or build matches",
-    line: "Clear the search to see this branch’s history.",
+    title: "No commit matches",
+    line: "Clear the search to see this branch’s commits.",
   },
   screens: {
     title: "No screen matches",
@@ -86,7 +94,11 @@ function Waiting({ tab }: { tab: PaletteTab }) {
       {(tab === "branches" || tab === "all") &&
         paletteRefGroups({ waiting: true })}
       {tab !== "branches" && (
-        <PaletteGroup label="" waiting="6em" rows={[waitingRow]} />
+        <PaletteGroup
+          label=""
+          waiting="6em"
+          rows={[tab === "history" ? waitingCommitRow : waitingRow]}
+        />
       )}
     </Pending>
   );
@@ -174,18 +186,7 @@ function TabRows({
     return paletteRefGroups({
       active: active ? publication.branch : undefined,
     });
-  if (tab === "history")
-    return (
-      <PaletteGroup
-        label={publication.branch}
-        name
-        rows={historyRows.map((row): PanelRow =>
-          row.waiting
-            ? row
-            : { ...row, active: active && row.current === true },
-        )}
-      />
-    );
+  if (tab === "history") return <CommitGroups active={active} />;
   if (tab === "screens") {
     const rows = screenRows(active ? viewerCatalogue.current : undefined);
     return (
@@ -230,8 +231,13 @@ export function PaletteTabScreen({
   state: PaletteState;
   viewport: Viewport;
 }) {
-  const listed = state === "default" || state === "search";
+  const listed = state !== "empty" && state !== "loading" && state !== "error";
   const active = listed && viewport === "desktop";
+  const beneath =
+    tab === "history" &&
+    (state === "default" || state === "older" || state === "uploads")
+      ? historyViewers[state]
+      : undefined;
   return (
     <PaletteScreen
       screen={screenPath(tab, state)}
@@ -239,6 +245,7 @@ export function PaletteTabScreen({
       query={queryOf(tab, state)}
       viewport={viewport}
       rowActive={active}
+      {...(beneath === undefined ? {} : { beneath })}
     >
       {state === "loading" ? (
         <Waiting tab={tab} />
@@ -250,7 +257,7 @@ export function PaletteTabScreen({
         </StateMessage>
       ) : state === "empty" ? (
         <StateMessage
-          title="No earlier publications"
+          title="No earlier commits"
           icon="branch"
           action={
             <Action
@@ -262,6 +269,10 @@ export function PaletteTabScreen({
             />
           }
         />
+      ) : state === "older" ? (
+        <OlderCommitGroups active={active} />
+      ) : state === "uploads" ? (
+        <UploadGroups active={active} />
       ) : (
         <TabRows tab={tab} search={state === "search"} active={active} />
       )}

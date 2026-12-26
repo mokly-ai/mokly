@@ -13,11 +13,11 @@ import {
   titles,
 } from "./palette-fixtures";
 
-/** Six history rows, newest first, each in October. */
+/** Six commits, newest first, each in October. */
 const history: PanelRow[] = [6, 5, 4, 3, 2, 1].map((day) => ({
-  id: "publication-" + day,
+  id: "commit-" + day,
   title: "Oct " + day,
-  detail: "Ready",
+  detail: "Cal Moore",
   sha: "abc12" + day,
 }));
 
@@ -79,7 +79,7 @@ test("All's search lists at most five matching branches, history entries, screen
     ["Branches", "History", "Screens", "Actions"],
   );
   assert.deepEqual(searched[0], ["Branches", ["one", "two", "four"]]);
-  // History matches each row's time, state and short SHA, as its tab does.
+  // History matches each row's title, author and short SHA, as its tab does.
   assert.deepEqual(searched[1], [
     "History",
     ["Oct 6", "Oct 5", "Oct 4", "Oct 3", "Oct 2"],

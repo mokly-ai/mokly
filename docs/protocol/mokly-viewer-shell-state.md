@@ -65,27 +65,52 @@ A mounted viewer keeps this shell state:
   reconciliation follow the
   [disclosure persistence contract](./mokly-disclosure-persistence.md).
   A standalone shell stores each chosen width and split for its origin. An
-  embedded viewer never accesses browser storage and keeps each choice until
-  a source or adapter change remounts its shell tree. The sheets and the tag
+  embedded viewer never accesses browser storage and keeps each choice while
+  it is mounted. The sheets and the tag
   picker panel reset on a full page load.
 - **Scroll** of comparison-document regions and the Scroll together choice
   follow their [scrolling contracts](./mokly-comparison-scrolling.md).
 - **Workspace** state (props under edit, the chosen tab of Selection, the open
   rows of Layers, the canvas selection and its box model, active pick, highlight scope) lives with
-  the mounted view and is discarded on route change or source replacement.
+  the mounted view and is discarded on route change. A source change keeps
+  prop edits, including when stored screens change to live screens.
 - **Data** is the installed index and the details the shell holds for the
   page's lifetime. The standalone Serve shell and a viewer with live delivery
   adopt each publication. For other sources, the React host supplies newer
   data by replacing `index`. [Serve update rules](./mokly-shell-delivery.md#updates-in-serve)
 
 A source change (index object identity, URL value, object base origin,
-live source origin, or `detail` function identity) or an adapter change remounts the shell tree,
-cancelling stale loads, pick and frame sessions. Selection changes do not
-remount it. Cleanup tolerates React effect setup and cleanup replay with no
-duplicate listeners or requests. The standalone Serve shell and a viewer
-following Serve read the temporary-render capability from the live descriptor.
-Other viewers show read-only Props controls. Private tokens stay out of the
-index and details. [Component controls](./mokly-component-controls.md#rendering-boundary)
+live source origin, or `detail` function identity) or an adapter change keeps
+the shell tree and its state. Until the candidate installs, the old source
+and its active pick stay. An install cancels stale loads, picks and frame
+sessions. A selection that the
+new index does not hold keeps the shell, which shows the item as not found,
+in place of the unavailable state of the whole viewer. Decision: one store across
+a change of source, so that the tab, the sheet and the prop edits stay when a
+host changes stored screens to live screens. Selection changes do not remount
+it.
+
+If the [detail fences](./mokly-shell-fences.md#fetch-and-fences) find a
+matching newer index and detail, or another deployment, the viewer reads the
+candidate's index again and prepares the route one more time. It does not
+reload the index after a transport failure or a rejected file.
+
+A live candidate with
+[`liveStart`](./mokly-viewer-live.md#live-start-over-a-stored-source)
+keeps the old source and its active pick if preparation fails. The host
+gets `failed` with `retained: true` and can offer `Try again` in Props.
+For any other candidate, if the index loads but a route detail read fails in
+transport, the viewer installs the index without details and keeps the shell.
+The shell reads the route details. If that read fails, the route shows its
+own failure state with `Try again`, as on navigation. An index failure or a
+rejected detail shows the catalogue failure state with `Try again`.
+A version failure follows the
+[version rule](./mokly-viewer-namespace.md#compatibility-failure).
+
+Cleanup tolerates React effect setup and cleanup replay with no duplicate
+listeners or requests. The
+[rendering boundary](./mokly-component-controls.md#rendering-boundary) defines
+when Props is editable and where the render token can go.
 
 ## Related Docs
 

@@ -64,13 +64,6 @@ export const tabId = (tab: CloudPanelTab) => "mkc-panel-tab-" + tab;
 export const panelId = (tab: CloudPanelTab) => "mkc-panel-body-" + tab;
 
 /**
- * A tab whose body a drawing draws: Browse, which a full page load opens on a
- * branch and on a pull request, and the cloud's host tabs. No drawing opens
- * Inspect, which shows a selection on the canvas.
- */
-export type DrawnPanelTab = Exclude<CloudPanelTab, "inspect">;
-
-/**
  * The right panel over the canvas's right edge, as the viewer draws it: the
  * package's tab strip, with Browse and Inspect always, because a published
  * screen has something to inspect, and the cloud's Comments and Agent tabs,
@@ -91,7 +84,7 @@ export function RightPanel({
   comments?: boolean;
   /** Whether the reader has the Agent tab, which the Agent tab's body needs. */
   agent?: boolean;
-  shown: DrawnPanelTab;
+  shown: CloudPanelTab;
   sheet?: FloatingPanelSheet;
   children: ReactNode;
 }) {

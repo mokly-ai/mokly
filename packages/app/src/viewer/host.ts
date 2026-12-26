@@ -15,8 +15,10 @@ import type {
   ViewerError,
   ViewerHostKey,
   ViewerHostTab,
+  ViewerLiveStart,
   ViewerLiveTransport,
   ViewerMarker,
+  ViewerSourceChange,
   ViewerTransport,
 } from "@mokly/viewer";
 
@@ -114,6 +116,11 @@ export interface ViewerSlots {
    * agent branch's stage shows its start branch's screens dimmed.
    */
   cover?: ReactNode;
+  /**
+   * The compact bar's note of the reference's newer commit, in the package's
+   * stage overlay, above the dock of a phone and the canvas controls.
+   */
+  note?: ReactNode;
 }
 
 /**
@@ -154,8 +161,8 @@ interface HostedLiveScreens {
   kind: "live";
   origin: string;
   transport: ViewerLiveTransport;
-  mountKey: number;
   onError: (error: ViewerError) => void;
+  onSourceFailure?: (error: ViewerError) => void;
 }
 
 /** The catalogue the package may mount after the stage confirms access. */
@@ -212,10 +219,18 @@ export interface ViewerHostProps {
   onMarkerChange?: (states: readonly MarkerState[]) => void;
   onPickStart?: () => void;
   onPickEnd?: (event: PickEnd) => void;
+  sourceTag?: object;
+  onSourceChange?: (event: ViewerSourceChange) => void;
+  onSourceClear?: () => void;
   /** Hears each view of the stage, beside the presence's report. */
   onStageView?: (event: StageViewEvent) => void;
   /** Hears each selection of the stage, beside the presence's report. */
   onStageSelection?: (selection: StageSelection | null) => void;
+  /**
+   * The start of the live screens of the stored screens' commit, which the
+   * package gets while it shows stored screens.
+   */
+  liveStart?: ViewerLiveStart;
 }
 
 /** The selection a route falls back to before any URL state is read. */

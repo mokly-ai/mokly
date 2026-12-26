@@ -1,23 +1,30 @@
 //! A killed Connect leaves no serve, npm shim, or sidecar behind, whichever CLI serves.
 
+use std::env;
+use std::fs;
 use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use http::{Request, StatusCode};
 use mokly_link::host::StatusLines;
 use mokly_link::wire::status::{ServeSource, ServeState};
 use rustix::process::Signal;
 use tempfile::TempDir;
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::net::TcpListener;
 use tokio::process::ChildStderr;
 use tokio::sync::mpsc;
 
 use super::host::{ExchangeReply, TestHost, UpgradeReply};
-use super::lifeline_fixture::{MARKER, install_shim, write_page_and_packages};
+use super::http::full;
+use super::lifeline_fixture::{
+    MARKER, install_shim, install_shim_with_prelude, write_page_and_packages,
+};
 use super::linux_processes::{Watched, is_child_of, matching_processes};
-use super::process_fixture::{checkout_with_viewer, start};
-use super::process_path::Tool;
+use super::process_fixture::{checkout_with_viewer, start, start_with_environment};
+use super::process_path::{Tool, child_path_entries};
 use super::run_tests::next_serve;
 
 /// The hang guard of each awaited event. It is no speed contract.
@@ -49,6 +56,91 @@ async fn connect_kill_ends_the_bundled_serve_and_its_sidecar() {
 #[tokio::test]
 async fn connect_kill_ends_the_npm_shim_its_serve_and_its_sidecar() {
     serve_ends_with_a_killed_connect(Cli::Shim).await;
+}
+
+#[tokio::test]
+async fn a_view_install_replaces_serve_without_publishing_early_readiness() {
+    let checkout = TempDir::new().unwrap();
+    let home = TempDir::new().unwrap();
+    checkout_with_viewer(checkout.path());
+    write_page_and_packages(checkout.path());
+    let marker = home.path().join("install-done");
+    let held_probe = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let path = env::join_paths(child_path_entries(
+        home.path(),
+        None,
+        &[Tool::Git, Tool::Node],
+    ))
+    .unwrap();
+    let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
+    let (connect, _stdout, stderr) = start_with_environment(
+        checkout.path(),
+        home.path(),
+        &host.endpoint,
+        "plain",
+        &path,
+        &[
+            ("MOKLY_SERVE_INSTALL_DONE", marker.as_os_str()),
+            ("MOKLY_SERVE_WAIT_FOR_INSTALL", "1".as_ref()),
+        ],
+    );
+    let mut stderr = Stderr::read(stderr);
+    tokio::time::timeout(GUARD, async {
+        let link = host.opened.recv().await.unwrap();
+        let [sidecar, serve] = stderr.markers.recv().await.unwrap();
+        assert_eq!(serve, child_with_config(checkout.path(), connect.id()));
+        let mut old = Watched::default();
+        old.add("bundled serve", serve);
+        old.add("bundled sidecar", sidecar);
+
+        loop {
+            let status = link
+                .link
+                .screen(Request::get("/").body(full("")).unwrap())
+                .await
+                .unwrap()
+                .status();
+            if status != StatusCode::SERVICE_UNAVAILABLE {
+                assert_eq!(status, StatusCode::OK);
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+        install_shim_with_prelude(
+            checkout.path(),
+            home.path(),
+            &format!(
+                r#"if (process.argv[2] === "--version") await fetch("http://{}/");"#,
+                held_probe.local_addr().unwrap()
+            ),
+        );
+        fs::write(marker, []).unwrap();
+        let (mut release, _) = held_probe.accept().await.unwrap();
+        let mut status = link.link.open_status().await.unwrap();
+        assert_eq!(next_serve(&mut status).await, ServeState::Starting);
+        release
+            .write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+            .await
+            .unwrap();
+        assert_eq!(ready_source(&mut status).await, ServeSource::Checkout);
+        assert_eq!(
+            link.link
+                .screen(Request::get("/").body(full("")).unwrap())
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::OK
+        );
+        let survivors = old.survivors(GUARD).await;
+        assert!(
+            survivors.is_empty(),
+            "old Serve tree survived: {survivors:?}"
+        );
+        connect.terminate();
+        assert!(connect.wait().await.success());
+    })
+    .await
+    .unwrap_or_else(|_| panic!("the install handoff did not finish:\n{}", stderr.text()));
 }
 
 /// Kill Connect while serve runs a sidecar, and check that each recorded process ends.

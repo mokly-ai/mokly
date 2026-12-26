@@ -1,199 +1,52 @@
-import type { Build, HistoryEntry, Publication } from "../../api/types";
-import { readHistory } from "../../data/builds";
-import type { PublicationRef } from "../../data/publications";
+import { readHistory } from "../../data/history";
 import { useResource } from "../../data/use-resource";
-import { buildPath, referencePath } from "../../navigation/paths";
-import { buildSlot } from "../build-state";
-import { publicationReference } from "../entry-parts";
-import {
-  publicationState,
-  publicationTones,
-  publishedMoment,
-  refOf,
-  shortSha,
-  uploadedFor,
-} from "../resolution";
-import { publicationStatus } from "../state-words";
 
+import { historyGroups } from "./history-rows";
+import type { HistoryPlace } from "./history-rows";
 import { useKeptPaletteReads } from "./kept-reads";
-import type { PanelRow } from "./panel-rows";
-
-/**
- * What one attempt on this reference says about itself: Current publication
- * for the one the stage shows, else the words that the pill gives its state.
- */
-function detailFor(publication: Publication, current: boolean): string {
-  return current
-    ? "Current publication"
-    : publicationStatus(publication).detail;
-}
-
-/** Where history rows lead, and which entry the stage is already showing. */
-interface RowContext {
-  workspaceSlug: string;
-  projectSlug: string;
-  /** The reference whose history this is. */
-  publicationRef?: PublicationRef;
-  currentId?: string;
-  currentBuildId?: string;
-  /** The one commit that the address names. */
-  commit?: string;
-  /** Whether the stage is an agent branch's, which can show its start branch. */
-  agentStage?: boolean;
-}
-
-/**
- * The reference that a publication's row opens at its commit: the reader's own
- * reference, also when another reference uploaded the publication. An agent
- * branch that shows its start branch's publication opens the start branch.
- */
-function rowReference(
-  publication: Publication,
-  { publicationRef: reader, agentStage }: RowContext,
-): PublicationRef | undefined {
-  if (!reader) return publicationReference(publication);
-  return agentStage && !uploadedFor(publication, reader)
-    ? refOf(publication)
-    : reader;
-}
-
-/**
- * The publication the stage shows takes the neutral fill, and its state line
- * already says Current publication, so it carries no mark. At its commit's
- * address the reader is already there, so it carries no destination. At its
- * reference's address it opens the commit, as every other row does.
- */
-function publicationRow(
-  publication: Publication,
-  context: RowContext,
-): PanelRow {
-  const current = publication.id === context.currentId;
-  const state = publicationState(publication);
-  const ref = rowReference(publication, context);
-  const openable =
-    (state === "ready" || state === "failed") && ref && publication.headSha;
-  return {
-    id: publication.id,
-    title: publishedMoment(publication.publishedAt),
-    detail: detailFor(publication, current),
-    status: publicationTones[state],
-    sha: shortSha(publication.headSha),
-    current,
-    ...((current && context.commit === publication.headSha) || !openable
-      ? {}
-      : {
-          // The reference at the publication's commit, never the publication:
-          // a ready one shows itself there, and a failed one leaves the commit
-          // to its view sandbox.
-          href: referencePath(
-            context.workspaceSlug,
-            context.projectSlug,
-            ref,
-            publication.headSha,
-          ),
-        }),
-  };
-}
-
-/**
- * A build stands for its own upload until that upload commits, in the words
- * that the pill says of it, so History and the pill never name one build in
- * two ways. Its details are the build's own address, and the build the stage
- * shows is where the reader already is, as the current publication is.
- */
-function buildRow(build: Build, context: RowContext): PanelRow {
-  const slot = buildSlot(build);
-  const current = build.id === context.currentBuildId;
-  return {
-    id: build.id,
-    title: publishedMoment(build.createdAt),
-    detail: slot.detail,
-    status: publicationTones[slot.state],
-    sha: shortSha(build.headSha),
-    current,
-    ...(current
-      ? {}
-      : {
-          href: buildPath(context.workspaceSlug, context.projectSlug, build.id),
-        }),
-  };
-}
-
-function rowFor(entry: HistoryEntry, context: RowContext): PanelRow {
-  return entry.kind === "build"
-    ? buildRow(entry.build, context)
-    : publicationRow(entry.publication, context);
-}
-
-/**
- * History's rows: the entry the stage shows first, pinned, when the
- * page does not hold it, then the page newest first.
- */
-function historyRows(
-  read: { items: HistoryEntry[]; pinned?: HistoryEntry },
-  context: RowContext,
-): PanelRow[] {
-  const rows = read.items.map((entry) => rowFor(entry, context));
-  return read.pinned
-    ? [{ ...rowFor(read.pinned, context), pinned: true }, ...rows]
-    : rows;
-}
+import type { ListGroup } from "./search-list";
 
 /** Whose history the palette reads, and where its rows lead. */
-export interface HistoryPlace {
+export interface HistoryInput extends HistoryPlace {
   projectId: string;
-  workspaceSlug: string;
-  projectSlug: string;
-  /** The publication the stage shows, whose row says Current publication. */
-  currentId?: string;
-  /** The build the stage shows, whose row is where the reader is. */
-  currentBuildId?: string;
   refLabel?: string;
-  publicationRef?: PublicationRef;
-  /** The one commit that the address names. */
-  commit?: string;
-  /** Whether the stage is an agent branch's. */
-  agentStage?: boolean;
   onFollow: (href: string) => void;
 }
 
 /**
  * The read of this reference's history, which the palette's History tab and
- * All's search share, and its rows, each row that leads somewhere with the
+ * All's search share, and its groups, each row that leads somewhere with the
  * press that follows it. The rows are listed once the read answers, or at once
  * from the reference's kept answer when a palette opens again, also when the
- * stage shows another entry since then. Nothing is read until `enabled`.
+ * stage shows another commit since then. Nothing is read until `enabled`.
  */
-export function useHistoryRead(place: HistoryPlace, enabled = true) {
-  const { projectId, publicationRef, currentId, currentBuildId } = place;
+export function useHistoryRead(input: HistoryInput, enabled = true) {
+  const { projectId, publicationRef, shownCommit, publicationId } = input;
   const answers = useKeptPaletteReads()?.history;
   const key = publicationRef
-    ? publicationRef.kind + ":" + place.refLabel
+    ? publicationRef.kind + ":" + input.refLabel
     : "everything";
-  // The shown entry only adds the pinned row, so the kept answer is the
+  // The shown commit only adds the pinned row, so the kept answer is the
   // reference's, whatever the stage shows.
   const reference = ["viewer-history", projectId, key].join(":");
   const history = useResource(
     () =>
       readHistory(projectId, publicationRef, {
-        publicationId: currentId,
-        buildId: currentBuildId,
+        commit: shownCommit,
+        publicationId,
       }),
-    [reference, currentId ?? "", currentBuildId ?? ""].join(":"),
+    [reference, shownCommit ?? "", publicationId ?? ""].join(":"),
     enabled,
     [],
     { kept: answers && { answers, key: reference } },
   );
   const read =
     history.state.status === "ready" ? history.state.value : undefined;
-  const rows = read
-    ? historyRows(read, place).map((row) =>
-        row.href
-          ? { ...row, onFollow: () => place.onFollow(row.href as string) }
-          : row,
-      )
+  const groups: ListGroup[] = read
+    ? historyGroups(read, input, new Date())
     : [];
-  return { state: history.state, reload: history.reload, rows };
+  const rows = groups.flatMap((group) => group.rows);
+  return { state: history.state, reload: history.reload, groups, rows };
 }
 
 /** The palette's read of the history, as `useHistoryRead` gives it. */

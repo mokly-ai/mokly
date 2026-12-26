@@ -81,16 +81,22 @@ test("the recent branches are the newest first, and a branch with no attempt com
 
 test("History's search matches a row's time, state and short SHA", () => {
   const rows = [
-    { id: "a", title: "Today", detail: "Ready", sha: "7a3c9e5" },
+    {
+      id: "a",
+      title: "Add the pricing table",
+      detail: "Cal Moore · 14:20",
+      sha: "7a3c9e5",
+    },
     {
       id: "b",
-      title: "Yesterday",
-      detail: "Unable to publish",
+      title: "Rename Plans to Pricing",
+      detail: "Alex Kim · 11:47",
       sha: "1d84f26",
+      flag: { label: "Build failed" },
     },
   ];
   assert.deepEqual(
-    ["", "unable", "7A3C", "today", "none"].map((query) =>
+    ["", "build failed", "7A3C", "14:20", "none"].map((query) =>
       matchingWords(rows, query).map((row) => row.id),
     ),
     [["a", "b"], ["b"], ["a"], ["a"], []],

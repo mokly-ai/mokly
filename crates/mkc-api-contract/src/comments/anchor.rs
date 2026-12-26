@@ -5,10 +5,9 @@ use mkc_mokly_contract::index_values::{ColorScheme, Viewport};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use utoipa::openapi::schema::{Array, ArrayBuilder, ObjectBuilder, Type};
-use uuid::Uuid;
 
 use crate::error::{ApiError, Result};
-use crate::input::deserialize_present;
+use crate::input::{deserialize_present, full_commit_sha};
 
 use super::input::MAX_JSON_INTEGER;
 
@@ -16,9 +15,10 @@ use super::input::MAX_JSON_INTEGER;
 #[derive(Clone, Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Anchor {
-    /// Publication where the thread started.
-    pub publication_id: Uuid,
-    /// Entry path of the screen in the origin publication.
+    /// Full lowercase SHA of the commit where the thread started.
+    #[schema(pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$")]
+    pub commit: String,
+    /// Entry path of the screen at that commit.
     pub screen_path: EntryPath,
     /// Zero-based index of the step. Omit for a screen outside a use case.
     #[serde(default, deserialize_with = "deserialize_present")]
@@ -115,7 +115,9 @@ pub enum ElementOwner {
 impl Anchor {
     /// Check the anchor's form before checking it against a publication.
     pub fn validate(&self) -> Result<()> {
-        if self.step_index.is_some_and(|index| !valid_index(index)) {
+        if !full_commit_sha(&self.commit)
+            || self.step_index.is_some_and(|index| !valid_index(index))
+        {
             return Err(ApiError::ValidationFailed);
         }
         let valid = match &self.part {

@@ -62,19 +62,30 @@ export function nextFrameGeneration(
   return current;
 }
 
-/** The element generation of one mounted frame; see `nextFrameGeneration`. */
+/**
+ * The element generation of one mounted frame; see `nextFrameGeneration`.
+ * Another `owner`, the frame registry of another source, also advances it,
+ * so the frame opens a new element on the new source's origin.
+ */
 export function useFrameGeneration(
   source: string | undefined,
   documentKey: string | undefined,
+  owner?: object,
   page?: string,
 ): number {
-  const state = useRef<FrameGeneration>({
+  const state = useRef<FrameGeneration & { owner?: object | undefined }>({
     source,
     documentKey,
     ...(page === undefined ? {} : { page }),
     generation: 0,
+    owner,
   });
-  state.current = nextFrameGeneration(state.current, source, documentKey, page);
+  const held = state.current;
+  const next = nextFrameGeneration(held, source, documentKey, page);
+  state.current =
+    held.owner === owner
+      ? { ...next, owner }
+      : { ...next, generation: held.generation + 1, owner };
   return state.current.generation;
 }
 
@@ -152,15 +163,21 @@ export function useFrameSource(
  * of that document, so nothing of the next entry reaches the earlier
  * document. It drops a load of another entry, so that document's session
  * ends at the switch, as at a switch with no wait, and it has nothing to
- * load until the wait ends. Once the wait ends, it loads `load`.
+ * load until the wait ends. It also drops a load of another `owner`, the
+ * frame registry of another source, whose document the new source would open
+ * before its wait ends. Once the wait ends, it loads `load`.
  */
 export function useLoadSource<Load extends { identity: { entryPath: string } }>(
   load: Load,
   waits: boolean,
+  owner?: object,
 ): Load | undefined {
-  const allowed = useRef(waits ? undefined : load);
-  if (!waits) allowed.current = load;
-  else if (allowed.current?.identity.entryPath !== load.identity.entryPath)
-    allowed.current = undefined;
-  return allowed.current;
+  const allowed = useRef({ load: waits ? undefined : load, owner });
+  if (!waits) allowed.current = { load, owner };
+  else if (
+    allowed.current.owner !== owner ||
+    allowed.current.load?.identity.entryPath !== load.identity.entryPath
+  )
+    allowed.current = { load: undefined, owner };
+  return allowed.current.load;
 }

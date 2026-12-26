@@ -1,4 +1,4 @@
-//! Build schemas keep a nullable step, one strict reference choice and closed history variants.
+//! Build schemas keep a nullable step, one strict reference choice and closed history rows.
 
 #![allow(clippy::unwrap_used)]
 
@@ -42,16 +42,41 @@ fn request_build_keeps_one_strict_reference_choice() {
 }
 
 #[test]
-fn history_variants_are_closed_discriminated_objects() {
-    let variants = document()["components"]["schemas"]["HistoryEntry"]["oneOf"]
+fn history_rows_require_commit_fields_and_reject_old_discriminators() {
+    let validator = validator_at("/components/schemas/HistoryEntry");
+    let mut row = json!({
+        "sha": "72d6047e8b1c5a93f0d24e6b7a1c8f35e09d4b21",
+        "title": null,
+        "author": null,
+        "time": "2026-12-24T11:30:00Z",
+        "publicationId": null,
+        "failedBuildId": null,
+        "uploadFailed": false
+    });
+    assert!(validator.is_valid(&row), "{row}");
+    row["kind"] = json!("publication");
+    assert!(!validator.is_valid(&row), "{row}");
+
+    let mut fields = row.as_object().unwrap().clone();
+    fields.remove("kind");
+    for key in fields.keys() {
+        let mut incomplete = fields.clone();
+        incomplete.remove(key);
+        assert!(!validator.is_valid(&json!(incomplete)), "missing {key}");
+    }
+}
+
+#[test]
+fn history_filter_and_open_trigger_are_in_the_contract() {
+    let validator = validator_at("/components/schemas/Build/properties/trigger");
+    assert!(validator.is_valid(&json!("open")));
+    let doc = document();
+    let parameters = doc["paths"]["/v1/projects/{projectId}/history"]["get"]["parameters"]
         .as_array()
         .unwrap();
-    assert_eq!(variants.len(), 2);
-    for (variant, kind) in variants.iter().zip(["publication", "build"]) {
-        assert_eq!(variant["additionalProperties"], false, "{kind}");
-        assert_eq!(variant["properties"]["kind"]["enum"], json!([kind]));
-        let required = variant["required"].as_array().unwrap();
-        assert!(required.contains(&json!("kind")));
-        assert!(required.contains(&json!(kind)));
-    }
+    let commit = parameters.iter().find(|value| value["name"] == "commit");
+    assert_eq!(
+        commit.unwrap()["schema"]["pattern"],
+        "^([a-f0-9]{40}|[a-f0-9]{64})$"
+    );
 }

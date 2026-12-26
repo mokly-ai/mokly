@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Build",
   description:
-    "Build — one build's details in the stage: the branch and commit it publishes, its three steps with Install running, the live output with the runner's command lines quiet, and Cancel. History's Publishing row opens it.",
+    "Build — one build's details in the stage: the branch and commit it publishes, its three steps with Install running, the live output with the runner's command lines quiet, and Cancel. Open the newer build of a superseded build opens it.",
   tags: ["product", "canvas", "viewer", "build"],
   propSchema: {
     type: "object",

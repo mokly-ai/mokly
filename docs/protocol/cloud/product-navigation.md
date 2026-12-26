@@ -39,8 +39,8 @@ reserved against workspace slugs. See [Marketing site](./marketing-site.md).
 | `/:workspace/-/new/cli`                                   | Create a project that publishes with the CLI                                          |
 | `/:workspace/:project/setup`                              | Project created; configure publishing                                                 |
 | `/:workspace/:project`                                    | Default branch's latest ready publication, shown at this address                      |
-| `/:workspace/:project/branches/<branch>`                  | A branch: its latest ready publication, which follows the branch as it moves          |
-| `/:workspace/:project/pull-requests/:number`              | A PR: its latest ready publication, which follows the PR as it moves                  |
+| `/:workspace/:project/branches/<branch>`                  | A branch: its latest ready publication, resolved again at each open                   |
+| `/:workspace/:project/pull-requests/:number`              | A PR: its latest ready publication, resolved again at each open                       |
 | `…/branches/<branch>?commit=...`, `…/:number?commit=...`  | A branch or PR at one commit: its ready publication, or a view sandbox of the commit  |
 | The three forms above with `/~/<entry path>`              | One catalogue entry on that page, as [Viewer paths](./viewer-paths.md) defines        |
 | `/:workspace/:project/publications/:publicationId`        | Outside links only: replace with the publication's reference at its commit            |
@@ -223,7 +223,7 @@ catalogue for nothing the chrome cannot show. A user signed in with a project,
 and a signed-out reader of a public project, are always inside the hosted
 `@mokly/viewer` stage, and every piece of
 cloud chrome lives in the package's slots: the workspace and project
-switcher, the branch and pull request switcher, publication history, share,
+switcher, the branch and pull request switcher, commit history, share,
 and the account menu with Theme, Settings, Docs, Changelog and Sign out.
 Project and workspace lists are panels opened from that chrome, not
 destinations. Settings opens the dialog over the viewer; workspace and project

@@ -10,19 +10,21 @@ status of each reason.
 
 ## Operations
 
-| Operation       | Method and path                                                     | Scope           | Body            | Success            |
-| --------------- | ------------------------------------------------------------------- | --------------- | --------------- | ------------------ |
-| `listThreads`   | `GET /v1/projects/{projectId}/publications/{publicationId}/threads` | `reviews:read`  | None            | 200 `Page<Thread>` |
-| `createThread`  | `POST /v1/projects/{projectId}/threads`                             | `reviews:write` | `CreateThread`  | 201 `Thread`       |
-| `getThread`     | `GET /v1/threads/{threadId}`                                        | `reviews:read`  | None            | 200 `Thread`       |
-| `resolveThread` | `PATCH /v1/threads/{threadId}`                                      | `reviews:write` | `ResolveThread` | 200 `Thread`       |
-| `replyToThread` | `POST /v1/threads/{threadId}/comments`                              | `reviews:write` | `Reply`         | 201 `Comment`      |
-| `editComment`   | `PATCH /v1/comments/{commentId}`                                    | `reviews:write` | `UpdateComment` | 200 `Comment`      |
-| `deleteComment` | `DELETE /v1/comments/{commentId}`                                   | `reviews:write` | `DeleteComment` | 204, no body       |
+| Operation       | Method and path                         | Scope           | Body            | Success            |
+| --------------- | --------------------------------------- | --------------- | --------------- | ------------------ |
+| `listThreads`   | `GET /v1/projects/{projectId}/threads`  | `reviews:read`  | None            | 200 `Page<Thread>` |
+| `createThread`  | `POST /v1/projects/{projectId}/threads` | `reviews:write` | `CreateThread`  | 201 `Thread`       |
+| `getThread`     | `GET /v1/threads/{threadId}`            | `reviews:read`  | None            | 200 `Thread`       |
+| `resolveThread` | `PATCH /v1/threads/{threadId}`          | `reviews:write` | `ResolveThread` | 200 `Thread`       |
+| `replyToThread` | `POST /v1/threads/{threadId}/comments`  | `reviews:write` | `Reply`         | 201 `Comment`      |
+| `editComment`   | `PATCH /v1/comments/{commentId}`        | `reviews:write` | `UpdateComment` | 200 `Comment`      |
+| `deleteComment` | `DELETE /v1/comments/{commentId}`       | `reviews:write` | `DeleteComment` | 204, no body       |
 
 Each ID in a path is a UUID. `createThread` and `replyToThread` require an
 `Idempotency-Key` header, as [Versions and retries](#versions-and-retries)
-says. `listThreads` takes these optional query parameters:
+says. `listThreads` takes exactly one of `branch`, a branch name, and
+`pullRequest`, a positive number, with the rules of `listPublications`, and
+these optional query parameters:
 
 | Parameter    | Values                                | When absent    |
 | ------------ | ------------------------------------- | -------------- |
@@ -35,7 +37,7 @@ says. `listThreads` takes these optional query parameters:
 
 `screenPath`, `state` and `viewport` filter by the same field of the thread
 or its anchor, and `scheme` by `colorScheme`. The list holds only the threads
-in the [scope](./screen-comments.md#scope) of the publication. It orders them
+in the [scope](./screen-comments.md#scope) of the reference. It orders them
 newest first, by the creation time of their first comment, and by thread ID
 for equal times. Each item is a full thread with its comments.
 
@@ -43,7 +45,7 @@ for equal times. Each item is a full thread with its comments.
 
 ```ts
 interface Anchor {
-  publicationId: string;
+  commit: string;
   screenPath: string;
   stepIndex?: number;
   viewport: "mobile" | "desktop";
@@ -64,13 +66,15 @@ type AnchorPart =
     };
 type ElementOwner =
   { kind: "root" } | { kind: "instance" | "slot"; key: string; copy: number };
+type Reference =
+  { kind: "branch"; name: string } | { kind: "pull-request"; number: number };
 interface Thread {
   id: string;
   branch: string;
+  pullRequest: number | null;
   anchor: Anchor;
   state: "open" | "resolved";
   readOnly: "merged" | "closed" | null;
-  originExpired: boolean;
   version: number;
   authorId: string | null;
   authorName: string | null;
@@ -95,7 +99,7 @@ interface Comment {
 | Shape           | Fields                                                                |
 | --------------- | --------------------------------------------------------------------- |
 | `Page<Thread>`  | `items: Thread[]`, `nextCursor: string \| null`, the shared list page |
-| `CreateThread`  | `anchor: Anchor`, `body: string`                                      |
+| `CreateThread`  | `reference: Reference`, `anchor: Anchor`, `body: string`              |
 | `ResolveThread` | `state: "open" \| "resolved"`, `version: number`                      |
 | `Reply`         | `body: string`                                                        |
 | `UpdateComment` | `body: string`, `version: number`                                     |
@@ -104,11 +108,12 @@ interface Comment {
 Every field is required, except `stepIndex`. No object takes another field.
 IDs are UUIDs, and times are RFC 3339 UTC.
 
-- `branch` is the branch name of the thread's
-  [scope](./screen-comments.md#scope).
+- `branch` and `pullRequest` are the branch name and the pull request number
+  of the thread's [scope](./screen-comments.md#scope).
+- `reference` names the branch or the pull request of the address where the
+  thread starts, in the shape of the view sandbox start.
 - `readOnly` is `merged` or `closed` when the stored state of the thread's
   pull request is merged, or closed without a merge. It is null otherwise.
-- `originExpired` is true when the origin publication has expired.
 - `comments` holds one comment or more, oldest first, tombstones in place.
 - `authorId` and `authorName` of a thread name the
   [thread author](./screen-comments.md#thread-author), also when the first
@@ -125,6 +130,8 @@ IDs are UUIDs, and times are RFC 3339 UTC.
 
 The anchor takes these forms:
 
+- `commit` is a full lowercase SHA of 40 or 64 hexadecimal characters. The
+  server does not check that the reference holds it.
 - `screenPath` meets the shared `EntryPath` schema and the server checks of
   share links: it names no Windows device name and has no first segment
   `mokly-generated`, as [Viewer address
@@ -157,9 +164,9 @@ gets `payload-too-large`.
 
 ## Flags
 
-- `Publication.canComment` is true when the caller has member access, a
-  bearer also holds `reviews:write`, the publication is ready and unexpired,
-  and the stored state of its pull request is neither closed nor merged.
+- `Project.canComment` is true when the caller has member access and a bearer
+  also holds `reviews:write`. The app offers no new thread at a pull request
+  whose row in `listPullRequests` is closed or merged.
 - `canReply` is true when the caller can write comments and the thread is not
   read-only.
 - `canResolve` is true when `canReply` is true and the caller is the
@@ -201,15 +208,15 @@ the build reads. A bearer without the scope of the route gets `scope-missing`,
 at the [check point](./scopes.md#the-check-point). The domain reasons of each
 operation:
 
-| Operation       | Reasons                                                                                                          |
-| --------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `listThreads`   | `validation-failed`; `not-found`, also when the publication is not a ready, unexpired publication of the project |
-| `createThread`  | `validation-failed`, `invalid-anchor`, `review-closed`, `not-found`                                              |
-| `getThread`     | `not-found`                                                                                                      |
-| `resolveThread` | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                       |
-| `replyToThread` | `validation-failed`, `not-found`, `review-closed`                                                                |
-| `editComment`   | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                       |
-| `deleteComment` | `validation-failed`, `not-found`, `permission-denied`, `version-conflict`                                        |
+| Operation       | Reasons                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| `listThreads`   | `validation-failed`; `not-found`, also for a reference that `listBranches` or `listPullRequests` does not list |
+| `createThread`  | `validation-failed`, `invalid-anchor`, `review-closed`, `not-found`, also for such a reference                 |
+| `getThread`     | `not-found`                                                                                                    |
+| `resolveThread` | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                     |
+| `replyToThread` | `validation-failed`, `not-found`, `review-closed`                                                              |
+| `editComment`   | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                     |
+| `deleteComment` | `validation-failed`, `not-found`, `permission-denied`, `version-conflict`                                      |
 
 `resolveThread` returns `permission-denied` when the caller is neither the
 thread author nor has project administration. `editComment` returns it when
@@ -218,7 +225,7 @@ neither the author nor has project administration.
 An edit or a delete of a deleted comment returns `not-found`.
 
 After the check point, the server checks in this order: the body, access, the
-anchor, the read-only rule, the author rule, then the version. The read-only
+reference, the anchor, the read-only rule, the author rule, then the version. The read-only
 rule does not apply to `deleteComment`. A request with
 a used `Idempotency-Key` gets its stored record after the access check. The
 [REST API](./rest-api.md#reason-catalogue) gives the status of each reason and
