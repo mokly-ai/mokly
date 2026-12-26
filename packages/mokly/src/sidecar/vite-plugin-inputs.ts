@@ -1,26 +1,18 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import fs from "node:fs";
 
 import type { DevEnvironment, Environment, Plugin, Rollup } from "vite";
 
 import { recordLookups } from "./resolution-lookups.js";
 import type { LookupRecord } from "./resolution-lookups.js";
-import {
-  beginLoad,
-  endLoad,
-  hookReports,
-  moduleReports,
-  reachable,
-} from "./vite-module-reports.js";
+import { hookReports, moduleReports } from "./vite-module-reports.js";
 import type {
+  Caller,
   HookReports,
   ModuleReports,
-  Reachable,
   Reports,
 } from "./vite-module-reports.js";
 import type { ViteInputs } from "./vite-plugin.js";
-import { consumedFile, reportDigest, reportFile } from "./vite-report-files.js";
-import type { ConsumedFile } from "./vite-report-files.js";
+import { recordedFile, reportDigest, reportFile } from "./vite-report-files.js";
 import type { ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -31,12 +23,11 @@ export class VitePluginReports {
     Environment,
     Map<string, ModuleReports>
   >();
-  private readonly running = new AsyncLocalStorage<HookReports | undefined>();
-  /**
-   * The nested files that have no certain caller. Each request takes them, so an
-   * edit asks for a fresh worker.
-   */
-  readonly shared = new Set<string>();
+  private readonly running = new AsyncLocalStorage<Caller>();
+  /** Vite keeps the module of a URL for each later caller, so these have no certain one. */
+  private readonly shared = moduleReports("");
+  /** The files behind the modules that have a caller. */
+  private readonly owned = new Set<string>();
 
   constructor(private readonly values: ViteStylesheetValues) {}
 
@@ -100,106 +91,98 @@ export class VitePluginReports {
     const request = environment.transformRequest.bind(environment);
     container.load = async (id) => {
       const caller = this.running.getStore();
-      const reports = this.module(environment, id);
-      const pending = hookReports();
-      // Two loads at the same time cannot say which one gave the result.
-      if (beginLoad(reports, pending))
-        for (const hook of reports.running) this.share(hook);
-      reports.pendingLoad = pending;
-      let transforms = false;
+      const module = this.module(environment, id);
+      const hook = (module.pendingLoad = hookReports());
       try {
-        const loaded = await this.running.run(pending, () =>
-          recordLookups(pending.lookups, () => load(id)),
+        return await this.running.run({ module, hook }, () =>
+          recordLookups(hook.lookups, () => load(id)),
         );
-        transforms = loaded != null || fs.existsSync(viteFile(id) ?? id);
-        return loaded;
       } finally {
-        if (!transforms) endLoad(reports);
-        reports.source = await consumedFile(current(), id);
-        if (caller) this.nest(caller, reports);
+        module.source = await recordedFile(current(), id);
+        if (caller) this.nest(caller, module);
       }
     };
     container.resolveId = (source, importer, options) => {
-      const resolve = () => resolveId(source, importer, options);
-      // Vite keeps the module of a URL for each later caller.
-      if (!importer)
-        return this.running.run({ ...hookReports(), shared: true }, resolve);
-      if (this.running.getStore()) return resolve();
-      const { pendingLoad, transform } = this.module(environment, importer);
-      return this.running.run(pendingLoad ?? transform, resolve);
+      const module = importer
+        ? this.module(environment, importer)
+        : this.shared;
+      const hook = module.pendingLoad ?? module.transform;
+      const caller = importer && this.running.getStore();
+      return this.running.run(caller || { module, hook }, () =>
+        resolveId(source, importer, options),
+      );
     };
     environment.transformRequest = async (url) => {
       const caller = this.running.getStore();
       const result = await request(url);
-      const module =
-        caller && (await environment.moduleGraph.getModuleByUrl(url));
-      if (caller && module?.id)
-        this.nest(caller, this.module(environment, module.id));
+      const id =
+        caller && (await environment.moduleGraph.getModuleByUrl(url))?.id;
+      if (caller && id) this.nest(caller, this.module(environment, id));
       return result;
     };
-    container.transform = async (code, id, options) => {
+    container.transform = (code, id, options) => {
       const reports = this.module(environment, id);
       reports.load = reports.pendingLoad ?? hookReports();
       delete reports.pendingLoad;
       const hook = (reports.transform = hookReports());
-      if (reports.active > 1) this.share(hook);
-      reports.running.add(hook);
-      try {
-        return await this.running.run(hook, () =>
-          recordLookups(hook.lookups, () => transform(code, id, options)),
-        );
-      } finally {
-        endLoad(reports);
-      }
+      return this.running.run({ module: reports, hook }, () =>
+        recordLookups(hook.lookups, () => transform(code, id, options)),
+      );
     };
   }
 
-  private nest(caller: HookReports, module: ModuleReports): void {
-    caller.nested.set(module, module.source);
-    if (caller.shared) this.share(caller);
+  private nest(caller: Caller, module: ModuleReports): void {
+    caller.hook.loads.add(module);
+    caller.module.nested.add(module);
+    for (const file of this.files(module)) this.owned.add(file);
   }
 
-  private share(hook: HookReports): void {
-    hook.shared = true;
-    for (const file of this.files(reachable([], [hook]))) this.shared.add(file);
+  /** The file of a module, and the files that its stylesheet value holds. */
+  private files({ id, source }: ModuleReports): string[] {
+    return [...(source ? [source] : []), ...this.values.files(id)];
+  }
+
+  /**
+   * The files that the hooks of a module transformed, also in an earlier
+   * request. Vite knows no import between them.
+   */
+  nestedFiles(environment: Environment, id: string): Set<string> {
+    const module = this.environments.get(environment)?.get(id);
+    return this.behind(module ? [...module.nested] : []);
+  }
+
+  private behind(modules: Iterable<ModuleReports>): Set<string> {
+    const reached = new Set(modules);
+    const files = new Set<string>();
+    for (const module of reached) {
+      for (const file of this.files(module)) files.add(file);
+      for (const nested of module.nested) reached.add(nested);
+    }
+    return files;
+  }
+
+  /**
+   * The files of `kept` that only modules outside the request transformed. A
+   * file whose caller is not certain is not one of them.
+   */
+  unused(kept: ReadonlySet<string>): string[] {
+    const shared = this.behind(this.shared.nested);
+    return [...kept].filter(
+      (file) => this.owned.has(file) && !shared.has(file),
+    );
   }
 
   forModule(environment: Environment, id: string): Reports {
     const collected: Reports = new Map();
-    for (const { files } of this.reachable(environment, id).hooks)
+    for (const { files } of this.reachable(environment, id))
       for (const [file, digest] of files)
         if (!collected.has(file)) collected.set(file, digest);
     return collected;
   }
 
-  /** The files that the nested transforms of a module consumed. */
-  nestedSources(environment: Environment, id: string): ConsumedFile[] {
-    const { hooks } = this.reachable(environment, id);
-    return hooks
-      .flatMap(({ nested }) => [...nested.values()])
-      .filter((source) => source !== undefined);
-  }
-
-  /**
-   * The files behind the modules that the hooks of a module loaded or
-   * transformed. Vite knows no import between them.
-   */
-  nestedFiles(environment: Environment, id: string): Set<string> {
-    return this.files(this.reachable(environment, id));
-  }
-
-  private files({ modules, hooks }: Reachable): Set<string> {
-    const files = new Set<string>();
-    for (const module of modules)
-      for (const file of this.values.files(module.id)) files.add(file);
-    for (const { nested } of hooks)
-      for (const source of nested.values()) if (source) files.add(source.file);
-    return files;
-  }
-
   /** The lookups behind the transform of a module, which later requests reuse. */
   lookups(environment: Environment, id: string): LookupRecord[] {
-    return this.reachable(environment, id).hooks.map(({ lookups }) => lookups);
+    return [...this.reachable(environment, id)].map(({ lookups }) => lookups);
   }
 
   /** The record of the running transform, for lookups that have no hook context. */
@@ -207,14 +190,23 @@ export class VitePluginReports {
     return this.module(environment, id).transform.lookups;
   }
 
-  private reachable(environment: Environment, id: string): Reachable {
-    const reports = this.environments.get(environment)?.get(id);
-    if (!reports) return { modules: [], hooks: [] };
-    const { load, transform, pendingLoad } = reports;
-    return reachable(
-      [reports],
-      [load, transform, ...(pendingLoad ? [pendingLoad] : [])],
-    );
+  /** The hooks of a module and of each module that its hooks loaded or transformed. */
+  private *reachable(
+    environment: Environment,
+    id: string,
+  ): Generator<HookReports> {
+    const module = this.environments.get(environment)?.get(id);
+    const reachable = new Set(module ? [module] : []);
+    for (const reports of reachable)
+      for (const hook of [
+        reports.load,
+        reports.transform,
+        reports.pendingLoad,
+      ]) {
+        if (!hook) continue;
+        yield hook;
+        for (const loaded of hook.loads) reachable.add(loaded);
+      }
   }
 
   private trackResolve(
@@ -282,7 +274,7 @@ export class VitePluginReports {
     context.load = async (options) => {
       const keep = report(options.id);
       loads.add(this.module(context.environment, options.id));
-      const loaded = await this.running.run(undefined, () => load(options));
+      const loaded = await load(options);
       if (keep) watch(options.id);
       return loaded;
     };

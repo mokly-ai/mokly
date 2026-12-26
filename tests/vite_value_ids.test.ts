@@ -48,6 +48,7 @@ test("the files of a stylesheet value follow the id that the fetch confines", as
     external: async () => undefined,
     lookup: { resolve: async () => undefined },
     files,
+    kept: new Set(),
     pluginInputs: new Map(),
     entryImports: new Map(),
     jsxSources: { has: () => false },
@@ -60,7 +61,6 @@ test("the files of a stylesheet value follow the id that the fetch confines", as
     {
       forModule: () => new Map(),
       nestedFiles: () => new Set(),
-      nestedSources: () => [],
       lookups: () => [],
     } as never,
     values,

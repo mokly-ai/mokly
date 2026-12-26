@@ -9,21 +9,14 @@ export async function recordViteInput(
   input: ViteInputs,
   file: string,
 ): Promise<void> {
-  keepViteInput(input, file, await fs.readFile(file));
-}
-
-/** Record the bytes that a result holds. Vite can keep that result from an earlier request. */
-export function keepViteInput(
-  input: ViteInputs,
-  file: string,
-  bytes: Uint8Array,
-): void {
+  const bytes = await fs.readFile(file);
   const prior = input.files.get(file);
   if (prior && !Buffer.from(prior).equals(bytes))
     throw new Error(
       `${input.paths.name(file)} changed during Vite compilation`,
     );
   input.files.set(file, bytes);
+  input.kept.delete(file);
 }
 
 /**

@@ -1237,21 +1237,22 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `keepHooks` gives the lookups and the nested transforms of every load and
   transform hook of a module to the record of that module, whatever method of
   Vite starts them. A nested transform is a `transformRequest` that a hook
-  calls, so Vite knows no import. `nestedSources` gives the bytes that each of
-  them consumed, and a request that uses the module fails when the file has other
-  bytes by then. `nestedFiles` gives the files for `invalidateViteModules`.
-  `shared` holds the nested files without a certain caller: those of a hook that
-  resolves a URL for each later caller, and those of two loads of one module at
-  the same time. `ViteContext.open` gives them to each request, so an edit of one
-  asks for a fresh worker.
+  calls, so Vite knows no import. `nestedFiles` gives the files behind the
+  modules that a module ever loaded or transformed, for the request that uses it
+  and for `invalidateViteModules`. `transformLookups` gives the record of the
+  running transform to a stylesheet value. A later request that reuses the
+  transform takes these lookups from `lookups`, so it reports them without a new
+  lookup. Reports outside the selected roots or for existing non-file paths emit
+  a diagnostic.
+  `ViteContext.open` gives the files of the last bundle to the next one, as
+  `ViteInputs.kept`, so an edit of one asks for a fresh worker. `unused` then
+  names the kept files that only modules outside the request transformed. The
+  bundle does not report them, and only the snapshot keeps them. A file without
+  a known caller stays an input of each request, as does one behind a URL that
+  Vite resolved, because Vite keeps that module for each later caller.
   [`vite-module-reports.ts`](./vite-module-reports.ts) holds the record of one
-  module.
-  `transformLookups` gives the record of the running transform to a stylesheet
-  value. A later request that reuses the transform takes these lookups from
-  `lookups`, so it reports them without a new lookup. Reports outside the
-  selected roots or for existing non-file paths emit a diagnostic.
-  [`vite-report-files.ts`](./vite-report-files.ts) confines and digests the
-  reported files.
+  module. [`vite-report-files.ts`](./vite-report-files.ts) confines and digests
+  the reported files.
 - [`vite-inputs.ts`](./vite-inputs.ts) records consumed bytes, rejects inconsistent
   reads, and verifies the files again after compilation. [`vite-metadata.ts`](./vite-metadata.ts)
   builds digests for setup files, plugin inputs, React manifests, the preview

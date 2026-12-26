@@ -57,6 +57,8 @@ export interface ViteInputs {
   entry: string;
   entryImports: Map<string, string>;
   files: Map<string, Uint8Array>;
+  /** The files that only an earlier request of this setup used so far. */
+  kept: Set<string>;
   /** The state of each file of `files` when the last compile verified its bytes. */
   states?: Map<string, string>;
   pluginInputs: Map<string, string | null>;

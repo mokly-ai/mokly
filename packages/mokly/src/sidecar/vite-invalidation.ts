@@ -39,6 +39,8 @@ export function snapshotViteInputs(
   input: ViteInputs,
   metadata: Awaited<ReturnType<typeof viteMetadata>>,
   setup: SetupSnapshot,
+  kept: ReadonlyMap<string, Uint8Array>,
+  previous: ViteSnapshot | undefined,
 ): ViteSnapshot {
   const { paths } = input;
   const ownerAliasManifests = new Map(paths.lookups.manifests);
@@ -48,13 +50,14 @@ export function snapshotViteInputs(
     ...setup.probes.keys(),
   ]);
   return {
-    files: new Map(input.files),
+    files: new Map([...input.files, ...kept]),
     reports: new Set(input.pluginInputs.keys()),
     ownerAliasManifests,
     layouts: paths.lookups.layouts,
     layoutFiles: metadata.layouts,
-    metadata: Object.fromEntries(
-      Object.entries(metadata.inputs).filter(
+    metadata: Object.fromEntries([
+      ...[...kept.keys()].map((file) => [file, previous!.metadata[file]!]),
+      ...Object.entries(metadata.inputs).filter(
         ([file]) =>
           ownerAliasManifests.has(file) ||
           (!setupFiles.has(file) &&
@@ -65,7 +68,7 @@ export function snapshotViteInputs(
                 paths.metadataName(file),
               ))),
       ),
-    ),
+    ]),
     directories: new Map(),
   };
 }

@@ -111,6 +111,7 @@ export class ViteContext {
       entry: entry ?? "",
       entryImports: new Map(),
       files: new Map(),
+      kept: new Set(),
       pluginInputs: new Map(),
       diagnostic: this.diagnostic,
       cssModules: new Set(),
@@ -259,12 +260,16 @@ export class ViteContext {
         setup.pluginReports,
       );
     }
-    if (entry !== undefined)
-      for (const file of setup.pluginReports.shared) {
-        const bytes = setup.snapshot?.files.get(file);
-        if (bytes && !setup.snapshot?.reports.has(file))
+    if (entry !== undefined) {
+      for (const [file, bytes] of setup.snapshot?.files ?? [])
+        if (
+          setup.snapshot?.metadata[file] !== undefined &&
+          !setup.snapshot.reports.has(file)
+        ) {
           input.files.set(file, bytes);
-      }
+          input.kept.add(file);
+        }
+    }
     return { setup, input };
   }
 

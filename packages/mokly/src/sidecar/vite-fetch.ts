@@ -13,7 +13,7 @@ import type { ViteFetchResult } from "../generated/sidecar/ViteFetchResult.js";
 import { bareSpecifier } from "./specifier.js";
 import { viteFailure } from "./vite-errors.js";
 import { externalType, viteExternalFile } from "./vite-external.js";
-import { keepViteInput, recordViteInput } from "./vite-inputs.js";
+import { recordViteInput } from "./vite-inputs.js";
 import {
   resolveViteJsxSource,
   resolveViteLibrary,
@@ -80,15 +80,15 @@ export function createViteFetch(
   const environment = server.environments.ssr!;
   const virtualImporters = new ViteVirtualImporters();
   const retain = (file: string) => {
+    input.kept.delete(file);
     if (input.files.has(file)) return;
     const bytes = retainedFiles.get(file);
     if (!bytes) throw new Error("Vite transform has no consumed source bytes");
     input.files.set(file, bytes);
   };
   const keepReports = (id: string, reads: readonly string[] = []) => {
-    for (const { file, bytes } of reports.nestedSources(environment, id))
-      keepViteInput(input, file, bytes);
     for (const file of reports.nestedFiles(environment, id)) {
+      input.kept.delete(file);
       const bytes = retainedFiles.get(file);
       if (bytes && !input.files.has(file)) input.files.set(file, bytes);
     }

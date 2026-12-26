@@ -183,13 +183,37 @@ for (const [name, hook] of [
          await Promise.all(["/one.js", "/two.js"].map((url) => this.environment.transformRequest(url)));
      }`,
   ],
+  [
+    "behind the plugin loads of two loads at the same time",
+    `resolveId(source) {
+       if (/^\\/(?:one|two)\\.js$/.test(source)) return import.meta.dirname + "/data/both.js";
+     },
+     async load(id) {
+       if (/\\/data\\/(?:first|last)\\.js$/.test(id))
+         return "export default " + (await nested(this, helper));
+       if (!id.endsWith("/both.js")) return;
+       const loads = (globalThis.loads ??= []);
+       const last = loads.length === 1;
+       await new Promise((resolve) => {
+         loads.push(resolve);
+         if (last) for (const ready of loads) ready();
+       });
+       const child = import.meta.dirname + "/data/" + (last ? "last" : "first") + ".js";
+       await this.load({ id: child });
+       return "export default 1;";
+     },
+     async transform(_code, id) {
+       if (/\\/(?:kept|later)\\.js$/.test(id))
+         await Promise.all(["/one.js", "/two.js"].map((url) => this.environment.transformRequest(url)));
+     }`,
+  ],
 ] as const)
   test(`a kept Vite worker keeps the helper ${name}`, async (context) => {
     const { bundle, write, sidecar } = await nestedTransformFixture(
       context,
       hook,
     );
-    for (const name of ["both", "other"])
+    for (const name of ["both", "other", "first", "last"])
       await write(`data/${name}.js`, 'export default "";');
     assert.equal(reports(await bundle("review")), true);
     assert.equal(reports(await bundle("other")), true);
@@ -197,3 +221,33 @@ for (const [name, hook] of [
     await assert.rejects(bundle("other"), { code: "fresh-worker-required" });
     await sidecar.call("shutdown");
   });
+
+test("an edit of a helper that selects a module and that the entry imports compiles", async (context) => {
+  const { bundle, write, sidecar } = await nestedTransformFixture(
+    context,
+    `async resolveId(source) {
+       if (source !== "/selected.js") return;
+       await nested(this, helper);
+       return "\\0selected";
+     },
+     load(id) {
+       if (id === "\\0selected") return "export default 1;";
+     },
+     async transform(_code, id) {
+       if (id.endsWith("/kept.js"))
+         await this.environment.transformRequest("/selected.js");
+     }`,
+  );
+  await write(
+    "src/review.mockup.ts",
+    reviewPage(
+      "text + helper",
+      'import text from "./kept.js"; import helper from "../data/helper.js";',
+    ),
+  );
+  await bundle("review");
+  await bundle("review");
+  await write(helper, 'export default "second";');
+  assert.match(JSON.stringify(await bundle("review")), /second/u);
+  await sidecar.call("shutdown");
+});
