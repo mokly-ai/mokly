@@ -1,7 +1,8 @@
 /**
  * The requests of the compact layout's sheet pan: which selection a request
- * waits for, the read of an instance's or an element's box after a page
- * scroll, and whether a waiting request may place the canvas.
+ * waits for, the reads of an instance's or an element's box and of the
+ * highlight labels after a page scroll, and whether a waiting request may
+ * place the canvas.
  */
 
 import type { Box } from "@mokly/frame";
@@ -30,7 +31,10 @@ export interface SheetPanRequest {
 export interface PendingSheetPan {
   id: number;
   request: SheetPanRequest;
-  /** Whether the page scroll ended, with the box that a read after it gave. */
+  /**
+   * Whether the page scroll ended and the highlight labels show their places
+   * after it, with the box that a read after it gave.
+   */
   scrolled: { box: Box | undefined } | undefined;
 }
 
@@ -106,6 +110,20 @@ export function readBox(
   return { box, stop: () => stop() };
 }
 
+/**
+ * Wait until the highlight labels of a frame stand where a page scroll left
+ * them: a read of their places that starts now, which the label layer draws
+ * from. It ends at once while nothing asks for the frame's labels, and a read
+ * that fails or that a newer document replaces ends it too, so no pan waits
+ * for good.
+ */
+export async function labelsRead(
+  registry: ShellFrameRegistry,
+  session: ShellFrameSession,
+): Promise<void> {
+  await registry.geometry.refresh([session]).catch(() => undefined);
+}
+
 function sameBox(first: Box, second: Box | undefined): boolean {
   return (
     second !== undefined &&
@@ -139,8 +157,9 @@ function targeted(
 
 /**
  * Whether a waiting request may place the canvas: the selection is its
- * target, and after a page scroll, the drawn box is the box that a read
- * after the scroll gave, so the marks stand where the scroll left them.
+ * target, and after a page scroll, the highlight labels are read again and
+ * the drawn box is the box that a read after the scroll gave, so the marks
+ * stand where the scroll left them.
  */
 export function sheetPanReady(
   pending: PendingSheetPan,

@@ -274,8 +274,9 @@ of a host's tabs: it holds the host's content in a `hostTab` container of
 and fills the panel's body with it, so the host's content can fill the panel
 and scroll its own parts. Content taller than the panel scrolls the container.
 `InspectPanel` holds the sections of the Browse tab or of Inspect in their
-order. `InspectSection` draws one section with its head and an optional
-count, and `InspectFold` a folded section, a native disclosure, with its
+order. Its text breaks a word that is wider than its column at any character,
+and a path chip keeps its own rule. `InspectSection` draws one section with
+its head and an optional count, and `InspectFold` a folded section, a native disclosure, with its
 count. `InspectHead` draws an entry's title, its `Component` tag, its status,
 and its description above the rows that the host gives. While the host says
 that the entry's detail is `pending`, one line stands where the description

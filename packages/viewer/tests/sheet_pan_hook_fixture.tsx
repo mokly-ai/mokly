@@ -10,6 +10,7 @@ import test, { type TestContext } from "node:test";
 import { act } from "@testing-library/react";
 import { useLayoutEffect, type ReactNode } from "react";
 
+import type { Box } from "@mokly/frame";
 import type { CanvasStageHandle } from "@mokly/ui/canvas-stage";
 
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
@@ -114,10 +115,13 @@ function phoneLayout(t: TestContext) {
 
 /** The workspace's pan, with a canvas handle that records each pan. */
 function Pan({
+  box,
   owner,
   probe,
   selected,
 }: {
+  /** The drawn box of a selected instance. */
+  box?: Box | undefined;
   owner: string;
   probe: Probe;
   selected?: CanvasSelected | undefined;
@@ -130,7 +134,7 @@ function Pan({
   probe.store = useShellStore();
   probe.registry = useOptionalShellFrameRegistry();
   probe.elements = useShellRoot()?.elements;
-  probe.pan = useSheetPan(selected, undefined, () => probe.named, owner);
+  probe.pan = useSheetPan(selected, box, () => probe.named, owner);
   return null;
 }
 
@@ -183,9 +187,9 @@ async function waitingPan(t: TestContext) {
   // The standalone shell installs the route of the page's address.
   history.replaceState(null, "", `/view/${PATH}/`);
   const probe: Probe = { pans: [] };
-  const node = (selected?: CanvasSelected, owner = PATH) => (
+  const node = (selected?: CanvasSelected, owner = PATH, box?: Box) => (
     <Root plan={plan}>
-      <Pan owner={owner} probe={probe} selected={selected} />
+      <Pan box={box} owner={owner} probe={probe} selected={selected} />
     </Root>
   );
   const view = renderInShell(fakeAdapter().adapter, PATH, node());
