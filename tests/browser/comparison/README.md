@@ -43,23 +43,22 @@ the Browse tab first, also from the compact layout's closed panel sheet.
 loading or failure state, which exists only then and never holds a pane.
 `comparison_outcomes.ts` builds the expected outcome lines of a screen's
 shown frames, the Light row first, or of one row of a variant set.
-`comparison_static_frames.ts` names which frames a mode compares on the copy:
-every shown frame in Overlay, Difference, and Swipe, the first shown frame in
-Side by side, and the compact layout's one frame. Its `expectSectionMode`
+`comparison_static_frames.ts` names which frames compare on the copy: every
+shown frame, and the compact layout's one frame. Its `expectSectionMode`
 checks that a compared frame shows a mode as one stack or a Before and
 Current pair. `comparison_absence.ts` checks that an entry, such as a removed
 entry's previous version, renders no band, no comparison state, and no pane.
 `comparison_sections.ts` opens a comparison and finds one compared frame by
 its kind and its scheme: in Overlay, Difference, and Swipe the frame's
 figure, whose one viewport stacks both versions, and in Side by side the
-canvas section that holds the frame's Before and Current pair. On a variant
-set every eligible row compares, so a spec also names a component frame's row
-by its title, such as `Featured`, and the helper finds the frame's figure, or
-its Before figure in Side by side, by its accessible name. Its readers
-take that section: each version's pane frame, the page viewports, the shown
-mode, and the frame labels. `comparison_scroll.ts` measures the page offsets
-and ranges in the documents' CSS pixels, which the canvas zoom does not
-change, and `comparison_region_offsets.ts` measures inner scroll regions.
+frame's Before and Current figures. On a variant set every eligible row
+compares, so a spec also names a component frame's row by its title, such as
+`Featured`, and the helper finds the frame's figure, or
+its pair in Side by side, by its accessible name. Its readers take that section:
+each version's pane frame, the page viewports, the shown mode, and the frame
+labels. `comparison_scroll.ts` measures the page offsets and ranges in the
+documents' CSS pixels, which the canvas zoom does not change, and
+`comparison_region_offsets.ts` measures inner scroll regions.
 `comparison_band.ts` reads the band through its hooks, the `Comparison mode`
 group of mode icons, the `Scroll together` switch and Refresh: its geometry,
 the order of its controls, and the drawn state of the switch, whose knob's

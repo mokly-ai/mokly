@@ -145,8 +145,10 @@
 
 /* A component's frame takes its document's size, so it can be narrower than
    its label. The label then keeps its whole name and runs on past the
-   frame's right edge, into its column of the set or the gap beside it. */
-.cv-frame[data-cv-kind="component"] > .cv-frame-label {
+   frame's right edge, into its column of the set or the gap beside it. In
+   Side by side, whose columns stand close together, a name too long for the
+   frame ends in an ellipsis. */
+.cv-frame[data-cv-kind="component"]:not([data-cv-side]) > .cv-frame-label {
   min-width: 100%;
   right: auto;
   width: max-content;

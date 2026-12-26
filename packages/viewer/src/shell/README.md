@@ -197,9 +197,8 @@ route names, and a screen, or a removed component or variant, while its
 routed views are eligible. A row that does not compare keeps its live frames
 while a mode shows. `comparison_presentation.ts`
 turns the frames into the demand, with one key for each row: each row with the
-axes of its frames, or in Side by side the row of the compared frame alone.
-Without frames, the routed row is keyed on the selection's axes.
-`comparison_request.ts` establishes one row's generation root: a pinned
+axes of its frames. Without frames, the routed row is keyed on the selection's
+axes. `comparison_request.ts` establishes one row's generation root: a pinned
 catalogue's advertised root without a request, or the root that Serve's
 selection endpoint redirects to. The standalone shell renews it with HEAD.
 An embedded live viewer requests it and renews it with GET through the host
@@ -1480,14 +1479,12 @@ modes to the section, under the offer rule of the [screen
 controls](../../../../docs/protocol/mokly-changes-controls.md#screen-controls):
 every mode while the workspace offers its compare, as a variant set does
 while a shown row compares, and none otherwise; the row of
-`@mokly/ui/compare-modes` with a chip for each shown frame whose row
-compares, or for each view of a removed component or variant; Scroll
-together of `use_scroll_together.ts`; and Refresh while the comparison holds
-a row's generation. While the Browse tab shows the section, the shell key table
-routes the keys 1 to 5 to the modes, and the Scroll together and
-Refresh keys to their controls while they show. The section's
-comparison details list the outcome line of each compared frame, such as
-`Desktop · Light · Screen changed` (`comparison_outcome.ts`). The canvas
+`@mokly/ui/compare-modes`; Scroll together of `use_scroll_together.ts`; and
+Refresh while the comparison holds a row's generation. While the Browse tab
+shows the section, the shell key table routes the keys 1 to 5 to the modes, and
+the Scroll together and Refresh keys to their controls while they show. The
+section's comparison details list the outcome line of each compared frame, such
+as `Desktop · Light · Screen changed` (`comparison_outcome.ts`). The canvas
 shows the chosen mode only while Browse is the selected tab: the workspace
 gates the compare with `shown`, and the inspection, the edit previews and
 the frames' selection read that a compare shows only then, so every other
@@ -1498,26 +1495,26 @@ its own frame, so it shows in each mode that keeps the frame on the canvas.
 [pane layout](../../../../docs/protocol/mokly-comparison-panes.md#layout):
 `workspace_comparison.ts` gives it the frames that compare, from the canvas's
 shown frames (`comparison_rows.ts`; a removed component or variant, which has
-no live frames, gets the frames of its own views and its own section), and
-the frame that Side by side compares, which starts on the first compared
-frame, the picked frame in the compact layout, and which `setComparedFrame`
-of `comparison_compared_frame.ts` chooses. `comparison_canvas_state.ts`
-decides what the canvas holds: `Loading comparison…` until every demanded row
-has a generation, the failure when every drawn row failed, whose Try again
-requests every row again, or the line of an entry without a comparison, which
-`@mokly/ui/canvas-comparison` draws on a canvas in place of the section while
-the section's live frames stay mounted out of sight, or the compared frames.
-Through the context of `comparison_canvas_context.ts`, `canvas_stage.tsx`
-then takes the section of `comparison_cells.tsx`: in Overlay, Difference and
-Swipe each compared frame takes its live frame's cell, and in Side by side
-the section holds the compared frame's Before and Current frames. A frame
-that misses one of its two versions makes the compare fall back to Side by
-side. A failed row's frames have no versions: each draws the row's failure in
-its cell, whose Try again requests that row again. The
-container's `shown` input, true by default, gates the compare: while it is
-false the canvas shows its live frames, while the mode, the loaded comparison
-and its presentations stay. `comparison_canvas_parts.ts` keeps one scroll
-controller for each compared frame, Swipe's divider position, which every
+no live frames, gets the frames of its own views and its own section).
+`comparison_canvas_state.ts` decides what the canvas holds: `Loading
+comparison…` until every demanded row has a generation, the failure when every
+drawn row failed, whose Try again requests every row again, or the line of an
+entry without a comparison, which `@mokly/ui/canvas-comparison` draws on a
+canvas in place of the section while the section's live frames stay mounted out
+of sight, or the compared frames. Through the context of
+`comparison_canvas_context.ts`, `canvas_stage.tsx` then takes the section of
+`comparison_cells.tsx`: in Overlay, Difference and
+Swipe each compared frame takes its live frame's cell. In Side by side each live
+column that holds a pair takes two columns, for the Before and the Current
+frame, and a frame without a pair stands in the Current column. The context's
+`pairs` gives such a section its narrow column gap. A frame that misses one of
+its two versions makes the compare fall back to Side by side. A failed row's
+frames have no versions: each draws the row's failure in its cell, whose Try
+again requests that row again. The container's `shown` input, true by default,
+gates the compare: while it is false the canvas shows its live frames, while the
+mode, the loaded comparison and its presentations stay.
+`comparison_canvas_parts.ts` keeps one scroll controller for each compared
+frame, Swipe's divider position, which every
 frame shares and which opens in the middle, and the measured sizes of
 component frames (`comparison_frame_size.ts`): the larger width and height of
 both versions, measured once with `measureContentBox` when both documents

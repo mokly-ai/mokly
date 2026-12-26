@@ -7,39 +7,21 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import {
   CompareModes,
-  type CompareFrame,
   type CompareMode,
 } from "../src/compare-modes/compare-modes.js";
 
 import { assertSameList } from "./dom-assertions.js";
-
-const FRAMES: readonly CompareFrame[] = [
-  { key: "desktop-light", kind: "desktop", label: "Desktop · Light" },
-  { key: "mobile-light", kind: "mobile", label: "Mobile · Light" },
-  { key: "desktop-dark", kind: "desktop", label: "Desktop · Dark" },
-];
 
 /** The props of a modes panel; every callback records into `calls`. */
 function props(mode: CompareMode, calls: unknown[][] = []) {
   return {
     loaded: true,
     mode,
-    onFrame: (key: string) => calls.push(["frame", key]),
     onMode: (value: CompareMode) => calls.push(["mode", value]),
     onRefresh: () => calls.push(["refresh"]),
     onTogether: (on: boolean) => calls.push(["together", on]),
     together: true,
   };
-}
-
-/** Each item of a group: its element, text, address, and current mark. */
-function items(group: HTMLElement) {
-  return [...group.children].map((item) => [
-    item.tagName,
-    item.textContent,
-    item.getAttribute("href"),
-    item.getAttribute("aria-current"),
-  ]);
 }
 
 test("a mode with an address is a link, and the shown mode's link is the current page", () => {
@@ -100,42 +82,4 @@ test("a panel that is not interactive draws a mode without an address and Refres
   assert.deepEqual(calls, []);
   fireEvent.click(screen.getByRole("switch", { name: "Scroll together" }));
   assert.deepEqual(calls, [["together", false]]);
-});
-
-test("a chip with an address is a link and an inert panel's chip without one is text, each marking the chosen frame as the current page", () => {
-  const cases = [
-    {
-      frame: "mobile-light",
-      chips: [
-        ["A", "Desktop · Light", "#desktop-light", null],
-        ["A", "Mobile · Light", "#mobile-light", "page"],
-        ["SPAN", "Desktop · Dark", null, null],
-      ],
-    },
-    {
-      frame: "desktop-dark",
-      chips: [
-        ["A", "Desktop · Light", "#desktop-light", null],
-        ["A", "Mobile · Light", "#mobile-light", null],
-        ["SPAN", "Desktop · Dark", null, "page"],
-      ],
-    },
-  ];
-  for (const { frame, chips } of cases) {
-    const { unmount } = render(
-      <CompareModes
-        {...props("side")}
-        frame={frame}
-        frameHref={(key) => (key === "desktop-dark" ? undefined : `#${key}`)}
-        frames={FRAMES}
-        interactive={false}
-      />,
-    );
-    assert.deepEqual(
-      items(screen.getByRole("group", { name: "Compared frame" })),
-      chips,
-      frame,
-    );
-    unmount();
-  }
 });

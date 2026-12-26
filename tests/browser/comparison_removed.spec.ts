@@ -135,14 +135,15 @@ for (const changed of [false, true])
     ).toBeVisible();
     await chooseMode(page, "Side by side");
     await expect(gone).toBeHidden();
-    // Side by side compares the variant's first frame: its previous version
-    // beside the missing current side, worded with the design catalogue's
-    // copy.
+    // Side by side compares the variant's Light and Dark frames: each
+    // previous version beside the missing current side, worded with the design
+    // catalogue's copy.
     await expect(
       page.locator('[data-mokly-stage] [data-compare-mode="side"]'),
-    ).toHaveCount(2);
-    await expect(comparisonFrames(page)).toHaveCount(1);
+    ).toHaveCount(4);
+    await expect(comparisonFrames(page)).toHaveCount(2);
     await expect(page.locator(".mb-pane--after .mb-pane-missing")).toHaveText([
+      "This variant has been removed.",
       "This variant has been removed.",
     ]);
   });

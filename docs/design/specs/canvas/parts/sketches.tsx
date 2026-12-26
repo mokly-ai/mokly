@@ -17,7 +17,7 @@ export const FITS = {
   welcome: 38,
   welcomeLight: 42,
   profile: 42,
-  sideBySide: 29,
+  sideBySide: 21,
   document: 100,
   phone: 72,
   phoneDesktop: 27,

@@ -89,6 +89,7 @@ export function useCanvasView<Frame extends CanvasCell>(
         compact?: boolean | undefined;
         frames: readonly Frame[];
         kind: CanvasSectionKind;
+        pairs?: boolean | undefined;
       }
     | undefined,
   fitKey: string,
@@ -111,7 +112,13 @@ export function useCanvasView<Frame extends CanvasCell>(
     [compact, fixed, stage],
   );
   const computed = section
-    ? sectionExtent(section.kind, section.frames, reading, compact)
+    ? sectionExtent(
+        section.kind,
+        section.frames,
+        reading,
+        compact,
+        section.pairs ?? false,
+      )
     : undefined;
   // The extent keeps its identity while its value stays the same, so a
   // host's render that changes no length refits nothing.

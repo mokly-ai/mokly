@@ -106,7 +106,7 @@ async function expectNoModes(page: Page, path: string): Promise<void> {
 
 /**
  * Side by side: the outcome line of every compared frame in the
- * comparison details, and the two versions of the one frame that it compares.
+ * comparison details, and the two versions of each of them.
  */
 async function expectSideBySide(
   page: Page,
@@ -117,7 +117,7 @@ async function expectSideBySide(
     "true",
   );
   await expect(outcomeLines(page)).toHaveText(lines);
-  await expect(comparisonFrames(page)).toHaveCount(2);
+  await expect(comparisonFrames(page)).toHaveCount(lines.length * 2);
 }
 
 /** Register the affected-only comparison journeys for one host. */
@@ -173,7 +173,7 @@ export function registerAffectedComparisons(
     );
     // The shell honours the link's comparison intent: before any click on a
     // tab, Browse is selected, Side by side is shown, and the canvas
-    // compares the two versions of one frame.
+    // compares the two versions of each frame.
     await expect(
       page.getByRole("tab", { name: "Browse", exact: true }),
     ).toHaveAttribute("aria-selected", "true");
@@ -181,7 +181,7 @@ export function registerAffectedComparisons(
       "aria-pressed",
       "true",
     );
-    await expect(comparisonFrames(page)).toHaveCount(2);
+    await expect(comparisonFrames(page)).toHaveCount(4);
     await expectModesOffered(page, comparisonPaths.consumer);
     // The link names its usage's Mobile view, so the canvas shows the Mobile
     // column, and each of its frames has its outcome line.

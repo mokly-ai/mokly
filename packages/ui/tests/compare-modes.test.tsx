@@ -7,24 +7,14 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import {
   CompareModes,
-  type CompareFrame,
   type CompareMode,
 } from "../src/compare-modes/compare-modes.js";
-
-import { assertSameElement } from "./dom-assertions.js";
-
-const FRAMES: readonly CompareFrame[] = [
-  { key: "desktop-light", kind: "desktop", label: "Desktop · Light" },
-  { key: "mobile-light", kind: "mobile", label: "Mobile · Light" },
-  { key: "desktop-dark", kind: "desktop", label: "Desktop · Dark" },
-];
 
 /** The props of a modes panel; every callback records into `calls`. */
 function props(mode: CompareMode, calls: unknown[][] = []) {
   return {
     loaded: true,
     mode,
-    onFrame: (key: string) => calls.push(["frame", key]),
     onMode: (value: CompareMode) => calls.push(["mode", value]),
     onRefresh: () => calls.push(["refresh"]),
     onTogether: (on: boolean) => calls.push(["together", on]),
@@ -103,49 +93,6 @@ test("a press on a mode reports its mode", () => {
     ["mode", "difference"],
     ["mode", "current"],
   ]);
-});
-
-test("Side by side shows a chip for each frame, presses the chosen one, and reports a chip press", () => {
-  const calls: unknown[][] = [];
-  render(
-    <CompareModes
-      {...props("side", calls)}
-      frame="mobile-light"
-      frames={FRAMES}
-    />,
-  );
-  const chips = within(
-    screen.getByRole("group", { name: "Compared frame" }),
-  ).getAllByRole("button");
-  assert.deepEqual(
-    chips.map((chip) => [chip.textContent, chip.getAttribute("aria-pressed")]),
-    [
-      ["Desktop · Light", "false"],
-      ["Mobile · Light", "true"],
-      ["Desktop · Dark", "false"],
-    ],
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Desktop · Dark" }));
-  assert.deepEqual(calls, [["frame", "desktop-dark"]]);
-});
-
-test("the chips show only in Side by side, and only with frames", () => {
-  const cases = [
-    ["overlay", FRAMES],
-    ["current", FRAMES],
-    ["side", []],
-  ] as const;
-  for (const [mode, frames] of cases) {
-    const { unmount } = render(
-      <CompareModes {...props(mode)} frame="desktop-light" frames={frames} />,
-    );
-    assertSameElement(
-      screen.queryByRole("group", { name: "Compared frame" }),
-      null,
-      `${mode} with ${frames.length} frames`,
-    );
-    unmount();
-  }
 });
 
 test("a comparison mode adds Scroll together and, once loaded, Refresh; Current adds neither", () => {

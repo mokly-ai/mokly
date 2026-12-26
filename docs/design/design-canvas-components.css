@@ -75,30 +75,6 @@
   border-radius: 4px;
 }
 
-/* ---- Side by side on a variant set ----------------------------------- */
-
-/* The stage holds the pair of each frame that compares and shows the
-   compared frame's: the version before in the set's first column and the
-   current version in its second, whatever the frame's scheme. */
-.cv-frames[data-cv-kind="component"][data-cv-compare="side-by-side"]
-  .cv-frame[data-cv-side="before"] {
-  grid-column: 1;
-}
-
-.cv-frames[data-cv-kind="component"][data-cv-compare="side-by-side"]
-  .cv-frame[data-cv-side="after"] {
-  grid-column: 2;
-}
-
-.cv-frames[data-cv-chosen="default-light"]
-  .cv-frame:not([data-cv-frame="default-light"]),
-.cv-frames[data-cv-chosen="compact-light"]
-  .cv-frame:not([data-cv-frame="compact-light"]),
-.cv-frames[data-cv-chosen="expanded-light"]
-  .cv-frame:not([data-cv-frame="expanded-light"]) {
-  display: none;
-}
-
 /* ---- Props ----------------------------------------------------------- */
 
 /* Saved props that cannot be edited here: the notice, then Switch to
@@ -122,13 +98,11 @@
    the frame picker keeps its kind tag's glyph alone, so the status stays
    clear of the picker; the tag keeps its words for assistive technology.
    Side by side shows the picked frame's two versions next to each other, at
-   the compact zoom that fits both, with room between them for a narrow
-   frame's label. */
+   the compact zoom that fits both. */
 @container cv (width < 56.25rem) {
   .cv-work:has([data-cv-frame-pick])
     .cv-frames[data-cv-kind="component"][data-cv-compare="side-by-side"] {
     display: flex;
-    gap: 24px;
     justify-content: center;
   }
 

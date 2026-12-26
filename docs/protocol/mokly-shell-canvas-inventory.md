@@ -91,7 +91,7 @@ compact height unless the column says expanded.
 | `app/viewer/elements/path/actions`                        | Element selection (variant)  | One step down: the Toolbar's row of Actions                            | Inspect | Inspect           |
 | `app/viewer/elements/unavailable`                         | Element selection            | No element details; the Toolbar stays selected                         | Inspect | Inspect           |
 | `app/viewer/changes/current`                              | Changes                      | Welcome's Changes section in Current                                   | Browse  | Browse            |
-| `app/viewer/changes/side-by-side`                         | Changes                      | Side by side on Desktop · Light                                        | Browse  | None              |
+| `app/viewer/changes/side-by-side`                         | Changes                      | Side by side on every frame                                            | Browse  | None              |
 | `app/viewer/changes/overlay`                              | Changes                      | Overlay on every frame                                                 | Browse  | None              |
 | `app/viewer/changes/difference`                           | Changes                      | Difference on every frame                                              | Browse  | None              |
 | `app/viewer/changes/swipe`                                | Changes                      | Swipe's divider on every frame                                         | Browse  | None              |

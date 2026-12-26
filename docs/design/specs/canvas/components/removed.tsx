@@ -73,13 +73,13 @@ function RemovedSet({
 
 /**
  * Compact's comparison on Browse: its missing current side makes the
- * comparison fall back to Side by side, which shows Compact · Light's
- * version before beside the explicit message of its missing current
- * version, at full size. Only Compact's frames compare, so the stage holds
- * their pairs, and the compact frame picker picks the other pair in place.
+ * comparison fall back to Side by side, which shows the version before of
+ * each of Compact's frames beside the explicit message of its missing
+ * current version, at full size. Only Compact's frames compare, so the stage
+ * holds their pairs, and the compact frame picker picks one of them.
  * A removed variant compares the frames of its own views, which the compact
  * pick does not narrow, so the comparison details list the outcome of both.
- * A comparison draws no selection. On a phone, the compared pair.
+ * A comparison draws no selection. On a phone, the picked pair.
  */
 function RemovedComparison({ viewport }: { viewport: ArtboardViewport }) {
   const outcomes = frameOutcomes(

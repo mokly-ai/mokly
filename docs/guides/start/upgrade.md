@@ -256,8 +256,10 @@ the canvas:
 - Remove each import of `@mokly/ui/compared-rail`.
 - Render `ChangeStepper` of `@mokly/ui/change-stepper` over the canvas, and
   remove its `keyHints` and each import of `ChangeStepperControl`.
-- Remove `comparable` from `CompareModes` of `@mokly/ui/compare-modes`. Render
-  the modes only for an entry that offers a comparison.
+- Remove `comparable`, `frame`, `frames`, `frameHref`, and `onFrame` from
+  `CompareModes` of `@mokly/ui/compare-modes`, and each import of
+  `CompareFrame`. Render the modes only for an entry that offers a comparison.
+  Side by side shows a pair for every shown frame, so it needs no frame choice.
 - Remove `base` and `hidden` from `ComparisonEvidence` of
   `@mokly/ui/comparison-evidence`. It draws no heading.
 

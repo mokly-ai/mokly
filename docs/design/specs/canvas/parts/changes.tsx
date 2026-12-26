@@ -7,13 +7,8 @@ import { optional, useDesignInstance } from "../../library/composition.js";
 import { useArtboard } from "../../parts/design_navigation.js";
 import { reasonEvidence } from "../../parts/reason_sentences.js";
 
-import type { CompareFrame, CompareMode } from "./changes_sketches.js";
-import {
-  CANVAS_PAGES as C,
-  WELCOME_MODES,
-  type CanvasDestination,
-} from "./destinations.js";
-import type { CanvasFrameSpec } from "./frames.js";
+import type { CompareMode } from "./changes_sketches.js";
+import { WELCOME_MODES, type CanvasDestination } from "./destinations.js";
 
 /**
  * The content of Welcome that the example excludes from comparisons, its
@@ -78,25 +73,10 @@ export function WorkspaceDetails(
   return <ComparisonFold {...props} mark="data-workspace-evidence" />;
 }
 
-/**
- * A variant set's frames as Side by side's chips: each frame by its label,
- * its saved variant or the component's title for its own example, and its
- * scheme, with the component glyph.
- */
-export function setChips(frames: readonly CanvasFrameSpec[]) {
-  return frames.map(({ id, label }) => ({
-    id,
-    kind: "component" as const,
-    label,
-  }));
-}
-
 /** The comparison that Browse shows of a screen: its mode, and what it says. */
 export interface ScreenComparison {
   /** The artboards of the other modes, where the state has some. */
   destinations?: Partial<Record<CompareMode, CanvasDestination>> | undefined;
-  /** The compared frame, in Side by side. */
-  frame?: CompareFrame | undefined;
   mode: CompareMode;
   /** The outcome line of each compared frame, in a mode other than Current. */
   outcomes?: readonly string[] | undefined;
@@ -104,8 +84,8 @@ export interface ScreenComparison {
 
 /**
  * The Changes section of Welcome, which the canonical branch changed: the
- * compare modes in the shown mode, Current by default, with the compared
- * frame of Side by side; and the comparison details, which list each
+ * compare modes in the shown mode, Current by default, and the comparison
+ * details, which list each
  * compared frame's outcome in a loaded comparison and end with Welcome's
  * excluded content. The shown mode opens the artboard that renders it, and
  * every other mode opens Welcome in that mode, unless the state names other
@@ -113,7 +93,6 @@ export interface ScreenComparison {
  */
 export function WelcomeChanges({
   destinations = WELCOME_MODES,
-  frame,
   mode = "current",
   outcomes,
 }: Partial<ScreenComparison>) {
@@ -127,11 +106,6 @@ export function WelcomeChanges({
             ...destinations,
             ...optional(mode, design),
           }}
-          {...optional("frame", frame)}
-          {...optional(
-            "frameDestination",
-            frame === undefined ? undefined : C.changesSide,
-          )}
         />
       }
       details={

@@ -128,9 +128,8 @@ follow the [pane](./mokly-comparison-panes.md) and
 [scrolling](./mokly-comparison-scrolling.md) contracts: script-disabled,
 frame-sized documents with inert links and aligned regions. Overlay,
 Difference and Swipe show both versions inside each compared frame;
-Side by side shows the two versions of one chosen frame next to each other.
-Missing panes stay explicit, dimensions match, and only Current offers pixel
-measurements.
+Side by side shows them next to each other. Missing panes stay explicit,
+dimensions match, and only Current offers pixel measurements.
 
 Loading, unavailable, and failed comparison states use plain product copy.
 Failure offers a retry. All and Changes share the same comparison eligibility.
@@ -189,8 +188,6 @@ mode, a comparison shows. Inspect and each host tab always show the current
 versions. The chosen mode and its loaded comparison stay, so a return to the
 Browse tab shows that mode without a new load.
 
-Side by side adds a chip for each frame of a compared row, such as
-Desktop · Light, and the chosen chip names the compared frame.
 Every mode other than Current adds the Scroll together switch, which `s`
 turns on and off. In these modes, Refresh shows while a compared row holds a
 loaded comparison, and `r` acts as Refresh while it shows. So Refresh is

@@ -16,9 +16,6 @@ import { welcomeFrames } from "./sketches.js";
 /** A compare mode of the Changes section. */
 export type CompareMode = CompareModesProps["mode"];
 
-/** The frame that Side by side compares. */
-export type CompareFrame = NonNullable<CompareModesProps["frame"]>;
-
 /**
  * Welcome's two versions, as today's Changes designs depict them: the
  * version before, and the current version with its new introduction and the

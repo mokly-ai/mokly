@@ -58,12 +58,11 @@ a compared row compares its own view in the chosen mode of the
 [comparison panes](./mokly-comparison-panes.md). A row without a comparison,
 such as an Added variant or an Unmodified row that uses no changed component,
 keeps its current frames. A failed row shows the comparison failure on its own
-frames, and the other rows still compare. Side by side shows one frame's two
-versions next to each other, each in its own frame with a Before or Current
-tag. A chip names each frame of a compared row as the frame's label does.
-Overlay and Difference hold both versions in each frame of a compared row:
-Current sits on top at half opacity, or blends by difference over the opaque
-Before layer. Both versions of a frame share one size: the larger width and
+frames, and the other rows still compare. Side by side shows each compared
+frame's two versions next to each other, each in its own frame with a Before or
+Current tag. Overlay and Difference hold both versions in each frame of a
+compared row: Current sits on top at half opacity, or blends by difference over
+the opaque Before layer. Both versions of a frame share one size: the larger width and
 the larger height of the two. On the depicted Action branch, no version before
 is larger than its current version, so each frame keeps the size of its
 current version.
@@ -215,8 +214,9 @@ The Layers tree lists the error document's elements under that frame.
 Changes shows a failed story as an ordinary changed variant. In
 `app/viewer/stories/failed/side-by-side`, Side by side shows Expanded's last render
 at the branch point, with the list open, as Before. It shows the error document
-as Current. The comparison details say that the rendered content changed, and
-they name the saved variant with its unchanged saved props.
+as Current. The Menu's own example, which is unmodified, and the added Disabled
+keep their current frames. The comparison details say that the rendered content
+changed, and they name the saved variant with its unchanged saved props.
 
 Details of a stories entry name the story that the page renders in a Story
 row, directly below Source. On the Menu's own page,

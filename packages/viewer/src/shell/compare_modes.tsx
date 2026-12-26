@@ -5,8 +5,7 @@
  * row compares, offers every mode, and any other workspace none. While
  * Browse is the selected tab, the mode keys select an offered mode. This
  * container reads the workspace's compare and the Scroll together choice;
- * `@mokly/ui/compare-modes` draws the row of modes, the frame chips of Side by
- * side, the switch and Refresh.
+ * `@mokly/ui/compare-modes` draws the row of modes, the switch and Refresh.
  */
 
 import type { ReactNode } from "react";
@@ -14,11 +13,9 @@ import type { ReactNode } from "react";
 import {
   CompareModes,
   type CompareControl,
-  type CompareFrame,
   type CompareMode,
 } from "@mokly/ui/compare-modes";
 
-import type { ComparisonFramePlan } from "./comparison_rows.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
 import { useShellKeyHints } from "./shell_key_sheet.js";
 import type { ShellKeyId } from "./shell_key_table.js";
@@ -46,24 +43,6 @@ export function useCompareModeKeyAction(
     selectMode(mode);
     return true;
   });
-}
-
-/**
- * The chip of each shown frame whose row compares, in the canvas's order, or
- * of each view of a removed component or variant, which passes no compared
- * frames: the frame's own name, such as `Desktop · Light`, and its kind.
- */
-export function compareFrames(
-  plans: ReadonlyMap<
-    string,
-    Pick<ComparisonFramePlan, "key" | "kind" | "name">
-  >,
-  compared: readonly { key: string }[] | undefined,
-): CompareFrame[] {
-  const keys = compared && new Set(compared.map(({ key }) => key));
-  return [...plans.values()]
-    .filter((plan) => !keys || keys.has(plan.key))
-    .map((plan) => ({ key: plan.key, kind: plan.kind, label: plan.name }));
 }
 
 /**
@@ -106,12 +85,9 @@ export function useCompareModes({
   if (!offered) return undefined;
   return (
     <CompareModes
-      frame={controller.comparedFrame}
-      frames={compareFrames(compare.canvas.plans, compare.compared)}
       keyHints={keyHints}
       loaded={loaded}
       mode={controller.mode}
-      onFrame={controller.setComparedFrame}
       onMode={controller.selectMode}
       onRefresh={controller.refresh}
       onTogether={together.set}

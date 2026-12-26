@@ -155,8 +155,7 @@ test("saved variant selection and refresh keep each compared row's comparison sc
   for (const request of requests.slice(2))
     expect(request.searchParams.get("refresh")).toBe("1");
   // The parent keeps Overlay and its own comparison: its page requests
-  // nothing. Side by side compares the shown route's first frame, so the
-  // catalogue's Card row opens Card's page.
+  // nothing.
   await page
     .locator(`nav.mbk-nav a[data-nav-row][data-entry-id="${card}"]`)
     .click();

@@ -52,7 +52,7 @@ side by side, at one zoom.
 - **Comparison** — in a comparison, each frame of a
   [compared row](./mokly-selected-comparisons.md) holds both versions as its
   compare mode draws them, and a frame whose row does not compare keeps its
-  current version. In Side by side, each of the compared frame's two versions
+  current version. In Side by side, each of a compared frame's two versions
   stands in its own frame, whose label starts with a `Before` or a `Current`
   tag. The [comparison panes](./mokly-comparison-panes.md) fix each mode. A
   screen's frame keeps its nominal size. A component's frame takes the larger
@@ -62,8 +62,7 @@ side by side, at one zoom.
   its measurement. Decision: the larger width and height of the two versions,
   not the desktop width with the larger height, which gives a narrow
   component a wide frame, and not each version at its own size, which makes
-  Swipe's divider cross a size edge, because one frame then fits both
-  versions with one measurement.
+  Swipe's divider cross a size edge, because one measurement then fits both.
 - **Loading** — at a switch between two screens or two variants, a frame keeps
   its old page in view until the new page is ready and has painted. The new page
   loads in a second iframe behind the old one, which is then only a picture,
@@ -108,7 +107,8 @@ at **73.75rem (1180px)**:
 ### Compact Layout
 
 Below the layout breakpoint, the shell draws the compact layout, with one
-frame at a time:
+frame at a time, or with a variant set's whole set until a selection picks one
+of its frames:
 
 - The floating panels close. The catalogue and the right panel each open as a
   bottom sheet over the canvas, one at a time, with a grabber and a close

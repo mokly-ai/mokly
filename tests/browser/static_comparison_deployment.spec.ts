@@ -33,7 +33,7 @@ test("a new deployment reloads an old tab while its non-null comparison URL stay
   );
   await chooseMode(page, "Side by side");
   await expect(page.locator("iframe[data-mokly-comparison-frame]")).toHaveCount(
-    2,
+    4,
   );
   expect(await (await firstStylesheet).text()).not.toContain(deploymentComment);
   await page.locator("html").evaluate((html) => {
@@ -52,7 +52,7 @@ test("a new deployment reloads an old tab while its non-null comparison URL stay
     `${fixture.url}/view/${comparisonPaths.changed}/?viewport=desktop&comparison=side`,
   );
   await expect(page.locator("iframe[data-mokly-comparison-frame]")).toHaveCount(
-    2,
+    4,
   );
   await expect(
     paneFrame(comparisonSection(page, "desktop"), "after")
@@ -95,6 +95,6 @@ test("a deployment check reloads before opening a changed comparison", async ({
   );
   await chooseMode(page, "Side by side");
   await expect(page.locator("iframe[data-mokly-comparison-frame]")).toHaveCount(
-    2,
+    4,
   );
 });

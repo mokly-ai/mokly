@@ -20,8 +20,8 @@ import { FailedStoryInspect } from "./parts/inspect.js";
 import {
   MENU_FITS,
   expandedFrames,
-  expandedSideFrames,
   menuSetFrames,
+  menuSideFrames,
 } from "./parts/sketches.js";
 
 const EXPANDED = MENU_STORIES.expanded;
@@ -67,8 +67,9 @@ function FailedStory({
 /**
  * Expanded's comparison on Browse, in Side by side: Before holds
  * its last render on the branch point, with the list open, and Current the
- * error document. Only Expanded's frames compare, so the stage holds their
- * pairs, and the compact frame picker picks the other pair in place.
+ * error document. Only Expanded's row compares, so each other frame of the
+ * Menu's set keeps its current version, in the Current column of its scheme.
+ * The compact frame picker picks one frame, or one pair, in place.
  */
 function FailedComparison({ viewport }: { viewport: ArtboardViewport }) {
   const outcomes = frameOutcomes(
@@ -90,8 +91,8 @@ function FailedComparison({ viewport }: { viewport: ArtboardViewport }) {
       <CanvasStage
         compare="side-by-side"
         entry={EXPANDED.entry}
-        frames={expandedSideFrames()}
-        pickable={expandedFrames()}
+        frames={menuSideFrames()}
+        pickable={menuSetFrames()}
         picked={EXPANDED_FRAME}
         zoom={MENU_FITS.pair.zoom}
       />
@@ -120,7 +121,7 @@ export const canvasStoryFailedScreen = defineScreen({
       explorerState(
         "side-by-side",
         "Failed story in Side by side",
-        "Expanded's comparison in Side by side: it rendered on the branch point, so Before shows its last render, with the list open, and Current shows the error document. The story reads as an ordinary changed variant.",
+        "Expanded's comparison in Side by side: it rendered on the branch point, so Before shows its last render, with the list open, and Current shows the error document. The story reads as an ordinary changed variant. The Menu's own example, which did not change, and the added Disabled story keep their current frames.",
         (viewport) => <FailedComparison viewport={viewport} />,
       ),
     ],

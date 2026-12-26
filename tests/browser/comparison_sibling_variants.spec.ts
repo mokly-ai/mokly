@@ -121,15 +121,21 @@ test("Side by side stays authoritative while switching sibling variants", async 
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.component}/`);
-  await showMode(page, "Side by side", 2);
+  // Card and Featured both compare, each in both schemes.
+  await showMode(page, "Side by side", 8);
   await openSibling(page, comparisonPaths.changedVariant);
   await openChanges(page);
   await expect(modeButton(page, "Side by side")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  // Side by side compares the sibling's first frame, its Light frame.
-  await expect(comparisonFrames(page).last()).toHaveAttribute(
+  await expect(comparisonFrames(page)).toHaveCount(8);
+  await expect(
+    paneFrame(
+      comparisonSection(page, "component", "light", "Featured"),
+      "after",
+    ),
+  ).toHaveAttribute(
     "data-mokly-preview-source",
     /card\/featured\/index\.desktop\.html$/,
   );

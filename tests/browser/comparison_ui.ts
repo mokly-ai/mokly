@@ -209,9 +209,8 @@ export function compareState(page: Page): Locator {
 
 /**
  * Choose a diff mode and wait for its frames to hold the loaded versions:
- * `frames` pane documents in all, two for each compared frame of Overlay,
- * Difference or Swipe, such as eight for the four frames of a wide canvas,
- * and two for the compared frame of Side by side.
+ * `frames` pane documents in all, two for each compared frame, such as eight
+ * for the four frames of a wide canvas.
  */
 export async function showMode(
   page: Page,
