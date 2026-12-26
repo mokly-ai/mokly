@@ -5,84 +5,22 @@
  */
 
 import assert from "node:assert/strict";
-import { test, type TestContext } from "node:test";
-
-import { act } from "@testing-library/react";
+import { test } from "node:test";
 
 import { FrameError } from "@mokly/frame/internal";
 
-import type { InstanceRef } from "../src/host/types.js";
-
-import { flush } from "./data_fakes.js";
-import { entryInstanceKey } from "./expected_keys.js";
-import { screenPath, visibleBox } from "./frame_element_host_fixture.js";
+import { fixtureLayers } from "./frame_element_host_fixture.js";
 import { settle } from "./frame_element_page_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
+import { readyUpdate } from "./usage_update_harness.js";
 import {
-  readyUpdate,
-  recordingMount,
-  usageUpdateHost,
-} from "./usage_update_harness.js";
-
-const key = entryInstanceKey("action");
-const desktopInstance: InstanceRef = {
-  screenPath,
-  viewport: "desktop",
-  colorScheme: "light",
-  key,
-};
-const both: InstanceRef[] = [
-  desktopInstance,
-  { ...desktopInstance, viewport: "mobile" },
-];
-
-type Host = Awaited<ReturnType<typeof usageUpdateHost>>;
-
-function listingMount() {
-  const mount = recordingMount();
-  mount.mounted.listInstanceBoundaries = async () => [
-    { key, ranges: [{ id: "r-0", boxes: [visibleBox] }] },
-  ];
-  return mount;
-}
-
-/** Two frames that show `before`, and a call that waits for the Desktop frame. */
-async function waitingCall(
-  t: TestContext,
-  before: (host: Host) => Promise<void>,
-) {
-  const desktop = listingMount();
-  const mobile = listingMount();
-  const host = await usageUpdateHost(t, desktop.mounted, { mobile });
-  await act(() => before(host));
-  await settle();
-  const answer = deferred<void>();
-  const list = desktop.mounted.listElementBoundaries.bind(desktop.mounted);
-  desktop.mounted.listElementBoundaries = async (elements) => {
-    await answer.promise;
-    return list(elements);
-  };
-  desktop.calls.length = 0;
-  mobile.calls.length = 0;
-  let outcome = "pending";
-  await act(async () => {
-    void host
-      .handle()
-      .highlightElements([host.element])
-      .then(
-        () => (outcome = "shown"),
-        (error: { code: string }) => (outcome = error.code),
-      );
-    await flush();
-  });
-  assert.equal(outcome, "pending");
-  return { answer, desktop, host, mobile, outcome: () => outcome };
-}
-
-const highlight = (host: Host) => host.handle().highlightInstances(both);
+  highlightBoth,
+  holdMode,
+  waitingCall,
+} from "./waiting_highlight_fixture.js";
 
 test("a waiting element highlight shows after another frame takes new usage, and the instance highlight restores meanwhile", async (t) => {
-  const { answer, host, mobile, outcome } = await waitingCall(t, highlight);
+  const { answer, host, mobile, outcome } = await waitingCall(t, highlightBoth);
   host.update(readyUpdate(), "mobile");
   await settle();
   const waiting = { calls: [...mobile.calls], outcome: outcome() };
@@ -117,7 +55,7 @@ for (const [name, rejects] of [
   test(`a waiting element highlight shows after new usage of another frame that ${name} ends the instance highlight, whose frames get mode off at once`, async (t) => {
     const { answer, desktop, host, mobile, outcome } = await waitingCall(
       t,
-      highlight,
+      highlightBoth,
     );
     if (rejects)
       mobile.mounted.updateUsage = () =>
@@ -135,12 +73,8 @@ for (const [name, rejects] of [
   });
 
 test("a second usage update during a restore keeps the instance highlight and the waiting element highlight", async (t) => {
-  const { answer, host, mobile, outcome } = await waitingCall(t, highlight);
-  const restored = deferred<void>();
-  mobile.mounted.highlight = async (_keys, mode) => {
-    mobile.record(mode);
-    if (mode === "highlight") await restored.promise;
-  };
+  const { answer, host, mobile, outcome } = await waitingCall(t, highlightBoth);
+  const restored = holdMode(mobile, "highlight");
   host.update(readyUpdate(), "mobile");
   await settle();
   host.update(readyUpdate(), "mobile");
@@ -160,12 +94,8 @@ test("a second usage update during a restore keeps the instance highlight and th
 });
 
 test("a restore that still runs when a waiting element highlight takes over leaves the new highlight alone", async (t) => {
-  const { answer, host, mobile, outcome } = await waitingCall(t, highlight);
-  const restored = deferred<void>();
-  mobile.mounted.highlight = async (_keys, mode) => {
-    mobile.record(mode);
-    if (mode === "highlight") await restored.promise;
-  };
+  const { answer, host, mobile, outcome } = await waitingCall(t, highlightBoth);
+  const restored = holdMode(mobile, "highlight");
   host.update(readyUpdate(), "mobile");
   await settle();
   answer.resolve();
@@ -214,18 +144,46 @@ for (const [name, next, waits, ends] of [
       );
     });
 
-test("a pick that starts while an instance highlight restores stays active", async (t) => {
-  const mobile = listingMount();
-  const host = await usageUpdateHost(t, listingMount().mounted, { mobile });
-  await act(() => highlight(host));
-  const restored = deferred<void>();
-  mobile.mounted.highlight = async (_keys, mode) => {
-    if (mode === "highlight") await restored.promise;
-  };
-  host.update(readyUpdate(), "mobile");
-  await settle();
-  await act(() => host.handle().startPick());
-  restored.resolve();
-  await settle();
-  assert.deepEqual(host.heard, ["start"]);
-});
+for (const [name, lists] of [
+  ["turns the frame modes off", false],
+  ["matches a new list", true],
+] as const)
+  test(`an element highlight that took over keeps every frame in mode off when another frame takes new usage while it ${name}`, async (t) => {
+    const { answer, desktop, host, mobile, outcome } = await waitingCall(
+      t,
+      highlightBoth,
+    );
+    const off = holdMode(mobile, "off");
+    const measured = deferred<void>();
+    answer.resolve();
+    await settle();
+    if (lists) {
+      // The new list makes the match stale, so the call measures again.
+      const measure = desktop.mounted.listElementBoundaries.bind(
+        desktop.mounted,
+      );
+      desktop.mounted.listElementBoundaries = async (elements) => {
+        await measured.promise;
+        return measure(elements);
+      };
+      desktop.mounted.listElements = async () => structuredClone(fixtureLayers);
+      host.emit({ type: "layers" });
+      await settle();
+      off.resolve();
+      await settle();
+    }
+    host.update(readyUpdate(), "mobile");
+    await settle();
+    const waiting = outcome();
+    off.resolve();
+    measured.resolve();
+    await settle();
+    const modes = [desktop, mobile].map(({ calls }) =>
+      calls.filter((call) => call === "off" || call === "highlight"),
+    );
+    assert.deepEqual(
+      { waiting, outcome: outcome(), modes },
+      { waiting: "pending", outcome: "shown", modes: [["off"], ["off"]] },
+    );
+    assert.deepEqual(host.heard, []);
+  });

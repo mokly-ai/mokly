@@ -33,7 +33,6 @@ interface EvidenceRestorationHookInput {
   failInspection(error: unknown): void;
   geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController | undefined;
-  operation: MutableRefObject<number>;
   pendingOperation: MutableRefObject<number>;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   pickClaim: ViewerPickClaim;
@@ -53,7 +52,6 @@ export function useViewerEvidenceRestoration({
   failInspection,
   geometry,
   inspection,
-  operation,
   pendingOperation,
   pendingSessions,
   pickClaim,
@@ -70,11 +68,10 @@ export function useViewerEvidenceRestoration({
   return useCallback(
     (changedSessions: readonly ShellFrameSession[]) => {
       endReplacedPick(changedSessions, { elementPick, geometry, picking });
-      // End what shows. A host call that waits meanwhile is an element
-      // highlight, which takes over only when it shows, so it goes on.
+      // End only the pick or the highlight that shows. An element highlight
+      // call that waits, and a newer owner of the inspection, go on.
       const end = (reason?: PickEnd) => {
-        if (!pendingOperation.current) clearInspection(reason);
-        else if (reason) picking.end(reason);
+        if (reason) picking.end(reason);
         else if (inspection) dropHighlight({ geometry, inspection, publish });
       };
       const changedPick = changedSessions.filter((session) =>
@@ -121,14 +118,12 @@ export function useViewerEvidenceRestoration({
         )
       )
         return end({ reason: "evidence" });
-      // A restore has its own number, so that it never ends a host call. A
-      // host call that starts later still ends the restore.
+      // A restore has its own number, so that it and a host call that has not
+      // taken the inspection over never end each other.
       const request = ++restores.current;
-      const owner = operation.current;
       const current = () =>
         active.current &&
         restores.current === request &&
-        operation.current === owner &&
         presentation.current === currentPresentation;
       if (currentPresentation.kind === "elements") {
         // Only the frames whose element state the new usage reset match again.
@@ -143,6 +138,8 @@ export function useViewerEvidenceRestoration({
         });
         return;
       }
+      // The call that waits took over, and only has to show.
+      if (pendingOperation.current && geometry.replaced()) return;
       void restoreViewerEvidence({
         current,
         geometry,
@@ -171,7 +168,6 @@ export function useViewerEvidenceRestoration({
       failInspection,
       geometry,
       inspection,
-      operation,
       pendingOperation,
       pendingSessions,
       pickClaim,

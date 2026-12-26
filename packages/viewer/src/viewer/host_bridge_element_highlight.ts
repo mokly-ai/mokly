@@ -107,7 +107,7 @@ export function useHostBridgeElementHighlight({
         const show = (latest: readonly FrameElementHighlight[]) => {
           const sessions = latest.map(({ session }) => session);
           registry.elementGeometry.supersede(sessions);
-          geometry.begin(sessions);
+          geometry.begin(sessions, claim);
           flushSync(() =>
             publish({ kind: "elements", elements: references, frames: latest }),
           );

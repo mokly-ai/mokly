@@ -75,12 +75,11 @@ export function dropHighlight({
 }: Pick<DepartedFramesInput, "geometry" | "publish"> & {
   inspection: ShellInspectionController;
 }): void {
-  const claim = geometry.release();
+  const replaced = geometry.replaced();
+  geometry.release();
   publish(undefined);
   // A restore that failed can leave the frames in its mode without a claim.
-  const { active } = inspection.getSnapshot();
-  if (!active || active.id === claim?.id)
-    void inspection.highlightInstances([]).catch(() => undefined);
+  if (!replaced) void inspection.highlightInstances([]).catch(() => undefined);
 }
 
 /**
