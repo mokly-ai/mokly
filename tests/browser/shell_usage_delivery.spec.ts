@@ -66,9 +66,8 @@ test("Used by shows Loading usage until the detail arrives, then the complete li
   await expect(mainHeading(page, "Action")).toBeVisible();
   const usage = await openUsage(page);
   await expect(usage.getByRole("status")).toHaveText("Loading usage…");
-  await expect(page.locator("[data-mokly-stage] [role=status]")).toHaveText(
-    "Loading preview…",
-  );
+  // The section and its frames show while the detail loads.
+  await expect(page.locator("#mb-main iframe").first()).toBeVisible();
 
   await detail.release();
   await expect(
@@ -93,9 +92,8 @@ test("a variant's Used by waits for its parent detail and reuses it for a siblin
   const usage = await openUsage(page);
   await expect.poll(() => detail.held.length).toBe(1);
   await expect(usage.getByRole("status")).toHaveText("Loading usage…");
-  await expect(page.locator("[data-mokly-stage] [role=status]")).toHaveText(
-    "Loading preview…",
-  );
+  // The section and its frames show while the detail loads.
+  await expect(page.locator("#mb-main iframe").first()).toBeVisible();
 
   await detail.release();
   await expect(

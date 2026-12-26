@@ -5,7 +5,7 @@
  * one frame, and the pill above the dock names the canvas selection.
  */
 
-import { useMemo, useRef } from "react";
+import { Fragment, useMemo, useRef } from "react";
 
 import { ChangeStatus } from "@mokly/ui/change-status";
 import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
@@ -15,7 +15,6 @@ import type { CanvasMode } from "./canvas_modes.js";
 import { usePreviousVersionLabel } from "./canvas_removed_section.js";
 import type { Catalogue } from "./catalogue.js";
 import { branchPoints } from "./catalogue_branch_point.js";
-import { ComparisonCanvas } from "./comparison_canvas.js";
 import { useComparedFrameChoice } from "./comparison_compared_frame.js";
 import {
   comparisonFrames,
@@ -26,9 +25,8 @@ import { useComponentControls } from "./component_controls.js";
 import type { ShellContext } from "./context.js";
 import { controlTarget } from "./control_values.js";
 import { ShellEntryBar } from "./entry_bar.js";
-import { FrameStageContext } from "./frame_layout_context.js";
 import { targetHead } from "./head.js";
-import { removedPreviewData, RemovedPreviewStage } from "./previews.js";
+import { removedPreviewData } from "./previews.js";
 import { useRetryFocus } from "./retry_focus.js";
 import { useShownPanelTab } from "./right_panel.js";
 import { useShellStore } from "./store_context.js";
@@ -36,11 +34,12 @@ import { useComparison } from "./use_comparison.js";
 import { useWorkspaceComparison } from "./workspace_comparison.js";
 import { useActiveWorkspace } from "./workspace_context.js";
 import type { WorkspaceData } from "./workspace_data.js";
-import { workspaceEvidenceEntry } from "./workspace_entry.js";
+import { workspaceEvidenceEntry, workspaceKey } from "./workspace_entry.js";
 import { workspaceInspectable } from "./workspace_inspect.js";
 import { useWorkspaceInspection } from "./workspace_inspection.js";
 import { WorkspacePanel } from "./workspace_panel.js";
 import { useWorkspacePicks } from "./workspace_picks.js";
+import { WorkspacePreview } from "./workspace_preview.js";
 import { useWorkspaceSelection } from "./workspace_selection_view.js";
 import { WorkspaceStage } from "./workspace_stage.js";
 import { selectedChangedViews } from "./workspace_views_data.js";
@@ -62,6 +61,8 @@ export function ComponentWorkspace({
   const workspace = useActiveWorkspace();
   if (!workspace) throw new Error("The active workspace is unavailable.");
   const { data, selection, resolvedView, presentation } = workspace;
+  // The entry state's owner: screens share the workspace, under `entry_owner.ts`.
+  const owner = workspaceKey(catalogue, entry);
   const variant = selection.variant;
   const variantPath = variant?.value.path;
   const previousPath = branchPoints(catalogue).previousPath(
@@ -81,8 +82,9 @@ export function ComponentWorkspace({
     data,
     entry,
     mode: () => mode.current,
+    owner,
   });
-  const choice = useComparedFrameChoice();
+  const choice = useComparedFrameChoice(owner);
   const historical = data.removed || variant?.removed === true;
   // A removed entry has no live frames, so its own row compares alone.
   const compared = historical
@@ -101,14 +103,15 @@ export function ComponentWorkspace({
       set,
     });
   const tab = useShownPanelTab(workspaceInspectable(data));
+  const settled = comparisonEligibilityKnown(
+    catalogue.publicModel.changesStatus,
+    workspace.detailDelivery,
+  );
   const comparison = useComparison({
     ...(choice.chosen === undefined ? {} : { comparedFrame: choice.chosen }),
     effectiveColorScheme: resolvedView.colorScheme,
     eligible: offered,
-    eligibilityKnown: comparisonEligibilityKnown(
-      catalogue.publicModel.changesStatus,
-      workspace.detailDelivery,
-    ),
+    eligibilityKnown: settled,
     ...(compared ? { frames: compared } : {}),
     historical,
     entryId: variantPath ?? entry.path,
@@ -131,12 +134,13 @@ export function ComponentWorkspace({
     () => canvasEditContexts(data.views, canvas.frames, editRow, savedViews),
     [canvas.frames, data.views, editRow, savedViews],
   );
-  const propsRecovery = useRetryFocus();
+  const propsRecovery = useRetryFocus(owner);
   const controls = useComponentControls({
     comparing,
     contexts,
     data,
     frames: canvas.frames,
+    owner,
     recovery: propsRecovery,
     selected: picked.selected,
     target: editTarget,
@@ -152,6 +156,7 @@ export function ComponentWorkspace({
     data,
     edited: controls.edited,
     frames: edited,
+    owner,
     picks,
     previewViews: controls.previewViews,
     removedRow: chosenRow?.removed ? chosenRow : undefined,
@@ -159,8 +164,6 @@ export function ComponentWorkspace({
     wide,
   });
   mode.current = views.mode;
-  // The frames, each marked when the canvas draws it selected.
-  const frames = views.frames;
   const inspection = useWorkspaceInspection({
     workspaceRef,
     highlightRef,
@@ -170,6 +173,7 @@ export function ComponentWorkspace({
     data,
     invalidSelection: Boolean(data.removed || variant?.removed),
     onLabel: views.selectLabel,
+    owner,
     views: views.shown,
   });
   const target = { kind: "entry" as const, entry };
@@ -181,22 +185,21 @@ export function ComponentWorkspace({
     compared,
     comparison,
     data,
-    frames,
+    frames: views.frames,
     head,
     status: headStatus,
     usingChanged: presentation.usingChanged,
     variant,
   });
-  const previous = usePreviousVersionLabel(
-    preview,
-    store.state.selection.colorScheme,
-  );
+  const scheme = store.state.selection.colorScheme;
+  const previous = usePreviousVersionLabel(preview, scheme);
   const stage = (
     <WorkspaceStage
       canvas={{
         ...views.canvas,
         fitKey: canvas.fitKey,
-        frames,
+        // Each frame is marked when the canvas draws it selected.
+        frames: views.frames,
         status: headStatus,
       }}
       catalogue={catalogue}
@@ -213,6 +216,7 @@ export function ComponentWorkspace({
       entryBar={
         <ShellEntryBar
           component={entry.kind === "component"}
+          key={`${owner}:bar`}
           picker={canvas.picker}
           quietLabel={previous.label}
           status={<ChangeStatus status={headStatus} />}
@@ -220,13 +224,14 @@ export function ComponentWorkspace({
         />
       }
       overlay={
-        <>
+        <Fragment key={`${owner}:overlay`}>
           {inspection.overlay}
           {views.pill}
-        </>
+        </Fragment>
       }
       panel={
         <WorkspacePanel
+          key={`${owner}:panel`}
           input={{
             catalogue,
             marks: {
@@ -266,10 +271,7 @@ export function ComponentWorkspace({
             set: set
               ? { ...views.set, chosen: chosenRow?.value.path }
               : undefined,
-            settled: comparisonEligibilityKnown(
-              catalogue.publicModel.changesStatus,
-              workspace.detailDelivery,
-            ),
+            settled,
             status: headStatus,
             target: editTarget,
             variantPath,
@@ -278,17 +280,15 @@ export function ComponentWorkspace({
       }
       previewRef={previewRef}
       preview={
-        <FrameStageContext value={previewRef}>
-          {preview ? (
-            <RemovedPreviewStage data={preview} onShown={previous.onShown} />
-          ) : data.comparisons ? (
-            <ComparisonCanvas {...compare.canvas} shown={tab === "browse"}>
-              {stage}
-            </ComparisonCanvas>
-          ) : (
-            stage
-          )}
-        </FrameStageContext>
+        <WorkspacePreview
+          compare={compare.canvas}
+          onShown={previous.onShown}
+          owner={owner}
+          preview={preview}
+          previewRef={previewRef}
+          shown={tab === "browse"}
+          stage={stage}
+        />
       }
       previewStatus={controls.previewStatus}
       ref={workspaceRef}

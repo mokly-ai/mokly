@@ -11,29 +11,54 @@ import { resolvedFrameSource } from "./stage_sources.js";
 export interface FrameGeneration {
   source: string | undefined;
   documentKey: string | undefined;
+  /** The screen whose page the element loads, when the caller names one. */
+  page?: string | undefined;
   generation: number;
 }
 
 /**
  * The generation of one frame element advances when the document the frame
  * shows keeps its source but its `documentKey` changes, so the shell replaces
- * only that frame's element and loads the new bytes. A source change, such as
- * a scheme swap, keeps the element and the adapter navigates it.
+ * only that frame's element and loads the new bytes. It also advances at a
+ * switch to another screen's `page` while the frame has an element, also
+ * when the next source is not known yet, such as during a deployment check.
+ * The new page then loads in a new element behind the old one, under
+ * `frame_picture.ts`, and its first source keeps that generation. Another
+ * source of the same page, such as a scheme swap, keeps the element and the
+ * adapter navigates it.
  */
 export function nextFrameGeneration(
   current: FrameGeneration,
   source: string | undefined,
   documentKey: string | undefined,
+  page?: string,
 ): FrameGeneration {
+  const next = (generation: number): FrameGeneration => ({
+    source,
+    documentKey,
+    ...(page === undefined ? {} : { page }),
+    generation,
+  });
   if (
     current.source === source &&
     current.documentKey !== undefined &&
     documentKey !== undefined &&
     current.documentKey !== documentKey
   )
-    return { source, documentKey, generation: current.generation + 1 };
-  if (current.source !== source || current.documentKey !== documentKey)
-    return { ...current, source, documentKey };
+    return next(current.generation + 1);
+  if (
+    current.source !== undefined &&
+    current.page !== undefined &&
+    page !== undefined &&
+    current.page !== page
+  )
+    return next(current.generation + 1);
+  if (
+    current.source !== source ||
+    current.documentKey !== documentKey ||
+    current.page !== page
+  )
+    return next(current.generation);
   return current;
 }
 
@@ -41,9 +66,15 @@ export function nextFrameGeneration(
 export function useFrameGeneration(
   source: string | undefined,
   documentKey: string | undefined,
+  page?: string,
 ): number {
-  const state = useRef<FrameGeneration>({ source, documentKey, generation: 0 });
-  state.current = nextFrameGeneration(state.current, source, documentKey);
+  const state = useRef<FrameGeneration>({
+    source,
+    documentKey,
+    ...(page === undefined ? {} : { page }),
+    generation: 0,
+  });
+  state.current = nextFrameGeneration(state.current, source, documentKey, page);
   return state.current.generation;
 }
 
@@ -86,7 +117,11 @@ export function useFrameSource(
   const initial = useRef<{ generation: number; source: string | undefined }>(
     undefined,
   );
-  if (initial.current?.generation !== generation)
+  // A frame without a source has no element, so its first source opens it.
+  if (
+    initial.current?.generation !== generation ||
+    initial.current.source === undefined
+  )
     initial.current = {
       generation,
       source: resolvedFrameSource(source, baseUrl),
@@ -107,4 +142,25 @@ export function useFrameSource(
     if (currentUrl !== nextUrl) frame.setAttribute("src", resolved);
   }, [adapterOwned, baseUrl, frameRef, source, generation]);
   return initial.current.source;
+}
+
+/**
+ * What a frame may load: its source with what goes with that source, such
+ * as the document's key, the frame's identity and its usage. While `waits`,
+ * such as during a deployment check, the frame starts no new load. It keeps
+ * what it loads or shows of the same entry, with the identity and the usage
+ * of that document, so nothing of the next entry reaches the earlier
+ * document. It drops a load of another entry, so that document's session
+ * ends at the switch, as at a switch with no wait, and it has nothing to
+ * load until the wait ends. Once the wait ends, it loads `load`.
+ */
+export function useLoadSource<Load extends { identity: { entryPath: string } }>(
+  load: Load,
+  waits: boolean,
+): Load | undefined {
+  const allowed = useRef(waits ? undefined : load);
+  if (!waits) allowed.current = load;
+  else if (allowed.current?.identity.entryPath !== load.identity.entryPath)
+    allowed.current = undefined;
+  return allowed.current;
 }

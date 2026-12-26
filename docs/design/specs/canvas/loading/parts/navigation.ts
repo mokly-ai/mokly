@@ -19,18 +19,25 @@ const changesFilter = (fit: CanvasDestination): NavigationState => ({
 
 /**
  * Welcome's stage while its detail loads or after it failed: the Changes
- * filter keeps Welcome selected. The canvas holds no section, so it draws no
- * zoom controls. No artboard shows the panel sheet closed before the entry's
- * detail arrives, so that control is a picture.
+ * filter keeps Welcome selected. While the detail loads, the canvas holds
+ * Welcome's section, and Fit refits the artboard's own frames. After a
+ * failure, the canvas holds no section, so it draws no zoom controls. No
+ * artboard shows the stage zoomed, or the panel sheet closed, before the
+ * entry's detail arrives, so those controls are pictures.
  */
-const entryStage: NavigationState = { changes: C.catalogue };
+const entryStage = (fit?: CanvasDestination): NavigationState => ({
+  changes: C.catalogue,
+  ...(fit === undefined ? {} : { canvas: { fit } }),
+});
 
 /**
  * The Action's stage while its detail loads or after it failed. As on the
  * Action's variant set, no artboard shows the Action in the Changes filter,
- * so the filter is a picture, and the canvas holds no section to fit.
+ * so the filter is a picture. While the detail loads, Fit refits the set;
+ * after a failure, the canvas holds no section to fit.
  */
-const componentStage: NavigationState = {};
+const componentStage = (fit?: CanvasDestination): NavigationState =>
+  fit === undefined ? {} : { canvas: { fit } };
 
 /**
  * The authored transitions of the Loading and recovery artboards.
@@ -42,10 +49,11 @@ export const LOADING_NAVIGATION_STATES = {
   [C.loadingCatalogue]: {},
   [C.loadingCatalogueFailed]: {},
   [C.loadingCatalogueVersion]: {},
-  [C.loadingEntry]: entryStage,
-  [C.loadingEntryFailed]: entryStage,
-  [C.loadingEntryComponent]: componentStage,
-  [C.loadingEntryComponentFailed]: componentStage,
+  [C.loadingEntry]: entryStage(C.loadingEntry),
+  [C.loadingEntrySwitch]: entryStage(C.loadingEntrySwitch),
+  [C.loadingEntryFailed]: entryStage(),
+  [C.loadingEntryComponent]: componentStage(C.loadingEntryComponent),
+  [C.loadingEntryComponentFailed]: componentStage(),
   [C.loadingChanges]: changesFilter(C.loadingChanges),
   [C.loadingChangesPreparing]: changesFilter(C.loadingChangesPreparing),
   [C.loadingChangesUnavailable]: changesFilter(C.loadingChangesUnavailable),

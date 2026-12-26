@@ -21,14 +21,13 @@ const LOADING: PendingDetails = { status: "loading" };
 const FAILED: PendingDetails = { status: "failed", retry: P.propsLoading };
 
 /**
- * The Action's variant set with Default chosen while the route's details
- * load, or after their load failed: the stage and Props wait for all
- * route details. The stage holds the shipped state in place of the
- * frames, with no zoom controls, and Props waits,
- * because the details carry the declared order of the fields.
- * After a failure, the stage says that the component could not be shown,
- * and it and Props each offer Try again. No frame mounts, so the
- * Layers tree waits for the component preview.
+ * The Action's variant set with Default chosen on a first page load while
+ * the route's details load, or after their load failed. While they load,
+ * the stage holds the set from the catalogue index, each frame late with no
+ * earlier page, and Props waits, because the details carry the declared
+ * order of the fields. After a failure, the stage says that the component
+ * could not be shown, and it and Props each offer Try again. No page is
+ * ready, so the Layers tree waits for the component preview.
  */
 function Loading({
   details,
@@ -64,7 +63,7 @@ function Loading({
 export const canvasPropsLoadingScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Default chosen while the route's details load: the stage holds Loading preview… in place of the frames, Props shows Loading props… and no fields. The Layers tree waits for the component preview. The fields wait for the details, which carry their declared order, so they never move after they show.",
+    "Default chosen on a first page load while the route's details load: the stage holds the variant set with Default's frame selected, and each late frame holds Loading… alone. Props shows Loading props… and no fields. The Layers tree waits for the component preview. The fields wait for the details, which carry their declared order, so they never move after they show.",
   ...artboardStates(
     {
       state: "loading",

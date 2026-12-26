@@ -6,7 +6,8 @@
  * that opens the step's screen, and the step's description, and the marks
  * that the canvas lays over the frame, such as the hover outline of a host's
  * element pick. Its document's canvas input moves the canvas, as a screen's
- * frame's does.
+ * frame's does. A step frame whose page is not ready in time is late, under
+ * `frame_late.ts`.
  */
 
 import { useContext, type ReactNode } from "react";
@@ -23,6 +24,7 @@ import type { CanvasFrameSize } from "./canvas_frame_size.js";
 import type { CanvasStepPlan } from "./canvas_frames.js";
 import type { UseCaseFramePlan } from "./canvas_use_case_frames.js";
 import { useHeldFrameRetry } from "./frame_inspect_state.js";
+import { useFrameLate } from "./frame_late.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import { useViewFrame, viewSources } from "./stage_frame.js";
 
@@ -86,6 +88,7 @@ export function CanvasUseCaseFrame({
     viewport,
   });
   const retry = useHeldFrameRetry(frame);
+  const late = useFrameLate(frame, away === undefined);
   return (
     <CanvasFrame
       description={step.description}
@@ -96,6 +99,8 @@ export function CanvasUseCaseFrame({
       held={frame.held}
       height={size.height}
       kind={plan.kind}
+      late={late}
+      loading={frame.waiting}
       label={step.title}
       lightOnly={step.lightOnly}
       link={{ href: viewHref(entry.path), label: stepLinkLabel(step, entry) }}

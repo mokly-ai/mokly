@@ -134,7 +134,7 @@ export const canvasUseCaseScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "The tour while its details load: its own detail and the detail of each step screen. The canvas holds Loading preview… in place of the section, with no zoom controls, and the compact entry bar picks the first step. Browse's head shows the title, the status, and the Details rows at once, and Loading description… where the description stands. On a phone, the Browse sheet is open.",
+          "The tour on a first page load while its details load: its own detail and the detail of each step screen. The canvas holds the tour's section from the catalogue index, with the zoom pill and the dock's Fit, and each late step frame holds Loading… alone. The compact entry bar picks the first step. Browse's head shows the title, the status, and the Details rows at once, and Loading description… where the description stands. On a phone, the Browse sheet is open.",
         desktop: (
           <PendingUseCase details={PENDING_TOUR.loading} viewport="desktop" />
         ),

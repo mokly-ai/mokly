@@ -5,8 +5,9 @@
  * choose another frame through `setComparedFrame`.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
+import { useOwnedState } from "./entry_owner.js";
 import type { ComparisonController } from "./use_comparison.js";
 
 /**
@@ -28,10 +29,16 @@ export interface ComparedFrameChoice {
   setComparedFrame(key: string): void;
 }
 
-/** Keep the reader's choice of the compared frame. */
-export function useComparedFrameChoice(): ComparedFrameChoice {
-  const [chosen, setChosen] = useState<string>();
-  const setComparedFrame = useCallback((key: string) => setChosen(key), []);
+/** Keep the reader's choice of the compared frame, for the entry of `owner`. */
+export function useComparedFrameChoice(owner: string): ComparedFrameChoice {
+  const [chosen, setChosen] = useOwnedState<string | undefined>(
+    owner,
+    undefined,
+  );
+  const setComparedFrame = useCallback(
+    (key: string) => setChosen(key),
+    [setChosen],
+  );
   return { chosen, setComparedFrame };
 }
 

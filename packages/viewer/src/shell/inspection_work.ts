@@ -10,7 +10,7 @@ export class ObsoleteInspection extends FrameError {
 /** A request fences both effects and caller completion, even for custom adapters. */
 export class InspectionWork {
   constructor(
-    private signal: AbortSignal,
+    readonly signal: AbortSignal,
     private available: () => boolean,
   ) {}
   current = (): boolean => !this.signal.aborted && this.available();

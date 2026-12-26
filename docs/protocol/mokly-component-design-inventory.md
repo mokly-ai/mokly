@@ -29,7 +29,7 @@ order.
 | `app/viewer/components/usage`                         | Component explorer            | Default in Current: Used by and the affected screens                      | Browse  | Browse            |
 | `app/viewer/components/usage/long`                    | Component explorer (variant)  | Ten consumers: the first five, and Show all 10                            | Browse  | Browse            |
 | `app/viewer/components/usage/all`                     | Component explorer (variant)  | The ten consumers after Show all 10, and Show fewer                       | Browse  | Browse            |
-| `app/viewer/components/usage/loading`                 | Component explorer (variant)  | The family file loads: the stage and Used by wait                         | Browse  | Browse            |
+| `app/viewer/components/usage/loading`                 | Component explorer (variant)  | The family file loads: the late set shows, and Used by waits              | Browse  | Browse            |
 | `app/viewer/components/usage/failed`                  | Component explorer (variant)  | The family file failed: the stage and Used by say so                      | Browse  | Browse            |
 | `app/viewer/components/usage/inspect`                 | Component explorer (variant)  | Default's frame selected on Inspect                                       | Inspect | Inspect           |
 | `app/viewer/components/affected`                      | Component explorer            | Unmodified Welcome, which the Action affects, in Side by side             | Browse  | None              |
@@ -61,7 +61,7 @@ order.
 | `app/viewer/props/read-only/browse`                   | Props and controls (variant)  | A static build: Default's frame selected, and Variants checks it          | Browse  | Browse            |
 | `app/viewer/props/read-only/disabled-browse`          | Props and controls (variant)  | A static build with Disabled chosen in Variants                           | Browse  | Browse            |
 | `app/viewer/props/read-only/no-props`                 | Props and controls (variant)  | Details, a screen without props, on the Props tab                         | Inspect | Inspect           |
-| `app/viewer/props/loading`                            | Props and controls            | `Loading props…` and no fields while the route's details load             | Inspect | Inspect           |
+| `app/viewer/props/loading`                            | Props and controls            | `Loading props…` and no fields, beside the late frames                    | Inspect | Inspect           |
 | `app/viewer/props/loading/failed`                     | Props and controls (variant)  | The route's details failed: the stage and Props say so                    | Inspect | Inspect           |
 | `app/viewer/instances/editing`                        | Component on a page           | Welcome's View details Action selected, its label and its emphasis edited | Inspect | Inspect           |
 | `app/viewer/instances/editing/several`                | Component on a page (variant) | The Toolbar's title edited after the Action: both edits show              | Inspect | Inspect           |

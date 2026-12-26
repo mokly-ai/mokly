@@ -31,6 +31,12 @@ function* members(directory: string): Generator<Dirent> {
   }
 }
 
+/** Entries of one name, with the real path of their folder. */
+export interface UsedEntries {
+  directory: string;
+  entries: readonly PhysicalEntry[];
+}
+
 interface Listing {
   directory: string;
   /** Absent for a directory that this user cannot list. */
@@ -54,6 +60,13 @@ export class PathSpellings {
         key,
         found.map((entry) => member(listing.directory, entry)),
       );
+  }
+
+  /** The recorded entries that share the name of a used path. */
+  used(file: string): UsedEntries | undefined {
+    const listing = this.listings.get(path.dirname(file));
+    const entries = listing?.used.get(foldedName(path.basename(file)));
+    return listing && entries && { directory: listing.directory, entries };
   }
 
   /** A directory that cannot be listed gives no entry. */

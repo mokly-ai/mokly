@@ -26,9 +26,9 @@ const { published, serve } = CHOSEN_PAIRS;
  * on its other tab, so its links never reach an editable form. Details, the
  * screen without props, opens its Browse tab, and
  * its panel sheet closes onto Details' Inspect with the sheet closed. While the
- * route's details load or failed, the canvas holds no section, so it has no
- * Fit, and no artboard shows the set on Browse in that state, so its Browse
- * tab is a picture.
+ * route's details load, Fit refits the set; after their load failed, the
+ * canvas holds no section, so it has no Fit. No artboard shows the set on
+ * Browse in those states, so its Browse tab is a picture.
  */
 export const PROPS_NAVIGATION_STATES = {
   [P.propsEditing]: fitted(P.propsEditing, browseOf(serve.default)),
@@ -69,6 +69,6 @@ export const PROPS_NAVIGATION_STATES = {
       fit: P.propsNoProps,
     },
   },
-  [P.propsLoading]: {},
+  [P.propsLoading]: { canvas: { fit: P.propsLoading } },
   [P.propsLoadingFailed]: {},
 } satisfies Record<PropsDestination, NavigationState>;
