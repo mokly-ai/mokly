@@ -28,9 +28,12 @@ wrong-audience or old-key cookies continue anonymously; visibility policy
 allows public catalogues and denies private ones. Responses clear invalid
 cookies with the same host-only attributes and `Max-Age=0`, even on denial.
 Cookie-clearing responses use `no-store`, including public blob URLs. Revoking membership or
-deleting the project takes effect on the next request; signing out alone
-leaves the capability usable for at most its five-minute lifetime. An existing private catalogue returns 401
-without access while a nonexistent publication returns 404. Decision: that
+deleting the project takes effect on the next network request; signing out alone
+leaves the capability usable for at most its five-minute lifetime. The browser can
+still show the styles, fonts and images of a private catalogue that it already
+loaded, without a network request, for at most five minutes. An existing private
+catalogue returns 401 without a valid cookie. It returns 404 for a valid cookie
+whose access ended, and a nonexistent publication returns 404. Decision: that
 existence oracle is deliberate, because the viewer uses 401 to start the
 grant exchange. A browser that refuses the cookie gets the message that
 [Catalogue isolation](./viewer.md#catalogue-isolation) defines. There is no
