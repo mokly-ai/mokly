@@ -20,7 +20,7 @@ import {
   viteKeepsResult,
   viteMissingImport,
 } from "./vite-lookup-paths.js";
-import { recordMissingVitePath } from "./vite-missing-paths.js";
+import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
@@ -134,7 +134,7 @@ export class ViteLookup {
           target,
           selected,
           importer,
-        );
+        ).catch(missingTarget(this, file, from!, this.pathOptions));
         if (confined !== file)
           resolved = {
             ...resolved,

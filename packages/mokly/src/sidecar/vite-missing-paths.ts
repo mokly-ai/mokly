@@ -36,3 +36,19 @@ export function recordMissingVitePath(
     ...(tryPrefix && { prefix: tryPrefix }),
   });
 }
+
+/**
+ * Record a selected `file` that no side can read, and keep the error. Vite selects the target of
+ * an export or of a `tsconfig.json` path without a check that the file exists.
+ */
+export function missingTarget(
+  lookup: ViteLookup,
+  file: string,
+  from: string,
+  options: VitePathOptions,
+): (error: unknown) => never {
+  return (error) => {
+    recordMissingVitePath(lookup, file, from, options);
+    throw error;
+  };
+}

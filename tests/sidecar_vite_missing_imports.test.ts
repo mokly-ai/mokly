@@ -65,6 +65,12 @@ for (const [name, specifier, config, repairs] of [
     ["lib/new/gone.ts"],
   ],
   [
+    "the export of a folder",
+    "../lib/card",
+    "export default {};",
+    ["lib/card/generated/card.mjs"],
+  ],
+  [
     "the path of an alias, with the extensions of the project",
     "@lib/new/gone",
     ALIAS,
@@ -76,6 +82,7 @@ for (const [name, specifier, config, repairs] of [
     async (context, vite) => {
       const { root, message, lookups } = await failed(context, vite, {
         "vite.config.ts": config,
+        "lib/card/package.json": '{"exports":"./generated/card.mjs"}',
         [SCREEN]: `import value from ${JSON.stringify(specifier)};\nexport default value;`,
       });
       assert.match(message, /^src\/screen\.mockup\.tsx: vite/);
@@ -109,6 +116,16 @@ test("a failed Vite bundle names the partial that Sass misses", async (context) 
   });
   assert.equal(lookups["src/theme/_gone.scss"], null);
   assert.equal(lookups["src/theme/gone/_index.scss"], null);
+});
+
+// Vite 8.1.7 checks the file itself, and then reports a missing package.
+test("a failed Vite bundle names the target of a tsconfig path", async (context) => {
+  const { lookups } = await failed(context, "vite", {
+    "vite.config.ts": "export default { resolve: { tsconfigPaths: true } };",
+    "tsconfig.json": '{"compilerOptions":{"paths":{"@paths/*":["./lib/*"]}}}',
+    [SCREEN]: 'import value from "@paths/new/gone";\nexport default value;',
+  });
+  assert.equal(lookups["lib/new/gone.ts"], null);
 });
 
 test("a package that Vite misses names no path of a module", async (context) => {
