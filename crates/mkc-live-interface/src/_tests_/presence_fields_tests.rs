@@ -3,7 +3,6 @@
 #![allow(clippy::unwrap_used)]
 
 use serde_json::{Value, error::Category, from_value, json, to_value};
-use uuid::Uuid;
 
 use crate::messages::ClientEvent;
 
@@ -11,13 +10,21 @@ use crate::messages::ClientEvent;
 fn presence_accepts_the_boundary_values_and_an_absent_frame_viewport_or_key() {
     let mut max_location = location();
     max_location["branch"] = json!("é".repeat(127) + "a");
+    max_location["commit"] = json!("1a".repeat(32));
     max_location["screenPath"] = json!("a".repeat(256));
     max_location["pullRequest"] = json!(1);
     let mut max_frame = frame();
+    max_frame["branch"] = max_location["branch"].clone();
+    max_frame["commit"] = max_location["commit"].clone();
     max_frame["stepIndex"] = json!(1_000_000);
     max_frame["screenPath"] = json!("a".repeat(256));
+    let mut live_location = location();
+    live_location["commit"] = Value::Null;
+    let mut live_frame = frame();
+    live_frame["commit"] = Value::Null;
     let cases = [
         json!({"type": "location", "location": max_location}),
+        json!({"type": "location", "location": live_location}),
         json!({"type": "cursor", "cursor": {
             "frame": max_frame, "x": -1_000_000.0, "y": 1_000_000.0, "dx": 0.0, "dy": 1.0
         }}),
@@ -27,7 +34,7 @@ fn presence_accepts_the_boundary_values_and_an_absent_frame_viewport_or_key() {
         json!({"type": "view", "view": {
             "frame": frame(), "zoom": 4.0, "x": 1.0, "y": 0.0
         }}),
-        json!({"type": "selection", "selection": {"frame": frame()}}),
+        json!({"type": "selection", "selection": {"frame": live_frame}}),
     ];
     for wire in cases {
         let event = from_value::<ClientEvent>(wire.clone()).unwrap();
@@ -38,7 +45,10 @@ fn presence_accepts_the_boundary_values_and_an_absent_frame_viewport_or_key() {
 #[test]
 fn presence_rejects_out_of_range_and_missing_fields_of_known_kinds() {
     let cases = [
-        ("/location/publication", json!("not-a-uuid")),
+        ("/location/commit", json!("a".repeat(39))),
+        ("/location/commit", json!("A".repeat(40))),
+        ("/location/commit", json!("g".repeat(64))),
+        ("/location/commit", json!(3)),
         ("/location/branch", json!("")),
         ("/location/branch", json!("with\ncontrol")),
         ("/location/branch", json!("é".repeat(128))),
@@ -50,6 +60,11 @@ fn presence_rejects_out_of_range_and_missing_fields_of_known_kinds() {
         ("/location/screenPath", json!("account/AUX")),
         ("/location/viewport", json!("wide")),
         ("/location/colorScheme", json!("auto")),
+        ("/cursor/frame/commit", json!("a".repeat(41))),
+        ("/cursor/frame/commit", json!("a".repeat(64) + "\n")),
+        ("/cursor/frame/branch", json!("")),
+        ("/cursor/frame/branch", json!("with\ncontrol")),
+        ("/cursor/frame/branch", json!("é".repeat(128))),
         ("/cursor/frame/screenPath", json!("a".repeat(257))),
         ("/cursor/frame/screenPath", Value::Null),
         ("/cursor/frame/stepIndex", json!(1_000_001)),
@@ -79,8 +94,11 @@ fn presence_rejects_out_of_range_and_missing_fields_of_known_kinds() {
     }
 
     for fields in [
+        &["location", "commit"][..],
         &["location", "pullRequest"][..],
         &["location", "screenPath"][..],
+        &["cursor", "frame", "branch"][..],
+        &["cursor", "frame", "commit"][..],
         &["cursor", "y"][..],
         &["location"][..],
         &["cursor"][..],
@@ -91,6 +109,7 @@ fn presence_rejects_out_of_range_and_missing_fields_of_known_kinds() {
         match fields {
             [kind] => wire.as_object_mut().unwrap().remove(*kind),
             [kind, field] => wire[*kind].as_object_mut().unwrap().remove(*field),
+            [kind, object, field] => wire[*kind][*object].as_object_mut().unwrap().remove(*field),
             _ => unreachable!("expected an event field"),
         };
         assert_invalid(wire);
@@ -115,14 +134,14 @@ fn event(kind: &str) -> Value {
 
 fn location() -> Value {
     json!({
-        "publication": Uuid::from_u128(1), "branch": "main", "pullRequest": null,
+        "commit": "a".repeat(40), "branch": "main", "pullRequest": null,
         "screenPath": null, "viewport": "both", "colorScheme": "light"
     })
 }
 
 fn frame() -> Value {
     json!({
-        "publication": Uuid::from_u128(1),
+        "commit": "a".repeat(40), "branch": "main",
         "screenPath": "account/home", "colorScheme": "light"
     })
 }

@@ -9,9 +9,9 @@ for the one frame of the canvas that scrolls its document with the wheel.
 
 At most one frame of the canvas is active. Only the active frame scrolls its
 document with the wheel. Every frame still takes clicks, hover and keys. These
-rules hold in every tab of the
-[right panel](./mokly-component-inspector-design.md#right-panel): the Browse
-tab, Inspect, and Changes.
+rules hold in every tab of the [right
+panel](./mokly-component-inspector-design.md#right-panel) and in every compare
+mode.
 
 - A press in a frame's document makes that frame active. The press still
   reaches the frame, so one click on an inactive frame activates the frame
@@ -26,10 +26,10 @@ tab, Inspect, and Changes.
   component and Inspect. In Inspect, a click, a frame's label, a highlight
   label, a row of the [Layers tree](./mokly-viewer-layers.md), and a link
   that names an instance, such as a Used by link, select.
-- A component or element selection stays while the Browse tab or Changes
-  shows. When Inspect shows again, the frame that holds that selection
+- A component or element selection stays while the Browse tab shows. When
+  Inspect shows again, the frame that holds that selection
   becomes the active frame.
-- In Changes, both versions of one comparison frame are active together, in
+- In a comparison, both versions of one comparison frame are active together, in
   every compare mode.
 - A click on the empty canvas, Escape, a press in another frame, a change
   between the compact and the wide layout, and a move to another entry end the
@@ -60,7 +60,7 @@ the screen there.
 
 Decision by Cal on 2026-12-03: one active frame and these scroll rules hold in
 every tab, not only for the frame that holds the selection, because the Browse
-tab and Changes select no instance and their frames must still scroll. The
+tab selects no instance and its frames must still scroll. The
 wheel in Inspect does not pan the canvas over every frame, as in a design tool,
 because a reader must reach content below the fold to click it.
 
@@ -124,8 +124,8 @@ dims, in every tab. The active frame stays clear unless it is late.
 - Apart from a late frame, nothing dims while no frame is active, and nothing
   dims in the compact layout, where every frame is active.
 - Nothing dims while the active frame is hidden, such as by the Frames filter
-  or as a live frame while Changes compares. The frame stays active.
-- In Changes, both versions of the active comparison frame stay clear.
+  or as a live frame while a comparison shows. The frame stays active.
+- In a comparison, both versions of the active comparison frame stay clear.
 - Apart from a late frame, the dimming follows the active frame only. This
   also applies while a frame's page takes no input under
   [Page Without Input](#page-without-input).

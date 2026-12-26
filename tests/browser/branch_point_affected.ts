@@ -20,7 +20,7 @@ import {
   type BranchPointHost,
   expectHead,
   expectRouted,
-  openChanges,
+  openChangesFilter,
   openEntry,
   variantBar,
 } from "./branch_point_ui.js";
@@ -206,7 +206,7 @@ export async function affectedDestinations(
       ).toHaveText("New consumer");
       expect(requests).toHaveLength(count);
     }
-    const row = (await openChanges(page)).locator(
+    const row = (await openChangesFilter(page)).locator(
       `a[data-nav-row][data-entry-id="${path}"]`,
     );
     if (listed) await expect(row).toBeVisible();

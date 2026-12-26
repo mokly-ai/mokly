@@ -16,17 +16,12 @@ import { staticRequests } from "./static_delivery_assertions.js";
 import { setFrames } from "./workspace_actions.js";
 
 // A variant set's frames show each row's desktop view, so a component
-// compares its desktop views. With one scheme shown, Side by side compares the
-// first shown frame, the own example's, and Overlay and Difference compare the
+// compares its desktop views. With one scheme shown, each mode compares the
 // shown frame of each eligible row: the own example's and the changed Featured
 // variant's, while the added Fresh variant's row stays current. Each compared
-// frame holds both versions, so each case names its count of pane frames.
+// frame holds both versions, which makes four pane frames.
 for (const scheme of ["light", "dark"] as const) {
-  for (const [label, panes] of [
-    ["Side by side", 2],
-    ["Overlay", 4],
-    ["Difference", 4],
-  ] as const) {
+  for (const label of ["Side by side", "Overlay", "Difference"] as const) {
     test(`desktop/${scheme}: a copied component comparison presents ${label} with each side's styles`, async ({
       page,
     }) => {
@@ -46,7 +41,7 @@ for (const scheme of ["light", "dark"] as const) {
         COMPARE_MODES[label],
         `Card · ${scheme === "dark" ? "Dark" : "Light"}`,
       );
-      await expect(comparisonFrames(page)).toHaveCount(panes);
+      await expect(comparisonFrames(page)).toHaveCount(4);
       const source = new URL(
         currentPanePath(comparisonPaths.component, "desktop", scheme),
         page.url(),

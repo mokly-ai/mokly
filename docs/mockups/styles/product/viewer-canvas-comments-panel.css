@@ -1,4 +1,4 @@
-/* The Comments tab, a host tab of the viewer's right panel between Changes
+/* The Comments tab, a host tab of the viewer's right panel between Inspect
    and Agent, in the panel over the canvas's edge on desktop and in the
    panel's sheet on a phone. `viewer-canvas-comments-pins.css` draws the
    pins and the pick's prompt. `viewer.css` imports both sheets, so the

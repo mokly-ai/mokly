@@ -59,7 +59,6 @@ export function frame(
 ): ComparisonFrameDemand {
   return {
     entry: { path },
-    key: `${path}:${scheme}`,
     scheme,
     viewport: "desktop",
   };

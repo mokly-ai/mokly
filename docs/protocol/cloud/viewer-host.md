@@ -18,11 +18,9 @@ It is controlled: the route supplies the complete selection and writes every
 `onSelectionChange` proposal back to the address. The package owns Browse,
 Changes, its catalogue, frames and their loading, empty and unavailable
 presentation. The cloud owns stage selection, the access exchange, routing
-and the chrome placed in the package slots. The cloud reads the index and
-details for a publication. The package reads the index and details for an
-agent branch's live screens. A ready publication or confirmed live screens
-mount a catalogue. Other stage states show one cloud-owned card beneath the
-same slot bar.
+and the chrome placed in the package slots. A ready publication or confirmed
+live access can mount the catalogue. Other stage states show a cloud card
+beneath the same slot bar.
 
 The host passes the package a complete selection: an optional entry path, the
 optional snapshot identity of a removed record, the view, the viewport, the
@@ -34,8 +32,7 @@ omitted, because the package refuses a selection with a key it does not know.
 The mapping between the address and the package selection is lossless in both
 directions. [Viewer address state](./viewer-address-state.md) defines the URL
 grammar and the history rules, and [Viewer catalogue](./viewer-catalogue.md)
-defines the index and the details. The package takes no root identifier, so
-the host passes none.
+defines the index and the details.
 
 The package draws its own top bar, catalogue and stage chrome around the
 cloud slots, so its interface follows the app chrome. The app's scheme is the
@@ -91,9 +88,9 @@ a private catalogue, its transport, for one publication origin and access
 policy, in memory only. The
 source changes only when the publication origin or the access policy changes,
 and the `postMessageAdapter({ frameOrigin: catalogueOrigin })` frame boundary
-changes only with that origin; the package runtime remounts only when one of
-them changes. A traversal that reconstructs the route keeps the same source
-and its version failure.
+changes only with that origin. A change of either keeps the viewer, as
+[One viewer for each address](#one-viewer-for-each-address) says. A traversal
+that reconstructs the route keeps the same source and its version failure.
 
 #### Live Screens
 
@@ -101,8 +98,8 @@ For an agent branch's [live screens](./viewer-chrome-agent.md#the-live-stage),
 the app obtains a [screen grant](./catalogue-session-host.md#screen-grants) and
 exchanges it at the [session host](./catalogue-session-host.md). It confirms the
 exchange with a credentialed HEAD request for the index. A 401 on this request
-shows the blocked-cookie state. The stage mounts the viewer only after
-confirmation. Other access failures show **Live screens couldn’t open** and
+shows the blocked-cookie state. The stage gives the viewer the live source
+only after confirmation. Other access failures show **Live screens couldn’t open** and
 **Try again**.
 
 The host passes the session host's `mokly-viewer/index.json` URL as `index`.
@@ -124,9 +121,38 @@ remaining time. A failed renewal keeps the viewer mounted. The app retries
 after one second while the page is visible and doubles the delay up to 60
 seconds. A successful exchange resets the retry delay.
 
-A `catalogue` error keeps the live viewer mounted with its own unavailable
-state and **Try again**. The package reloads a replacement Serve deployment
-itself and keeps the selection.
+A `catalogue` error without stored screens gives the live viewer its own
+retry. The package reloads a replacement Serve deployment itself and keeps
+the selection.
+
+### One Viewer For Each Address
+
+- The app keeps one mounted viewer, with one package store, while the address
+  names the same project and reference, and the same commit or none.
+- A change of source keeps that viewer: stored screens to live screens and
+  back, the head in place after View latest, and a replacement Serve
+  deployment. The store keeps the screen, the selection, the tab of the right
+  panel, the phone sheet, the scroll and the prop edits, as
+  [Viewer shell state](../mokly-viewer-shell-state.md#shell-tree-and-state) says.
+- While the new source gets access and prepares the current route, the old
+  source stays on the stage. The host draws no card in its place.
+- Over stored screens that a reader can make live, the app passes the
+  package's [live start](../mokly-viewer-live.md#live-start-over-a-stored-source):
+  `starting` until the live screens install, `failed` after a failed start,
+  refused access or a failed source change,
+  and `unavailable` with "Live screens resume on {date}" after a
+  minutes refusal. After a failed install or reload it supplies the stored
+  source again, and the edit stays.
+- Another reference, another commit in the address or another project mounts
+  a new viewer. Decision: one store for each address, rather than one for each
+  source, so that a change of source keeps what the reader did.
+
+The host tags a source with its reference and commit. The installed snapshot
+from `onSourceChange` supplies the pill, comment scope and picks, palette rows,
+and presence place and titles. The old snapshot stays while a candidate opens.
+Each source change, live revision or Serve reload reports a new snapshot.
+The snapshot's detail reader accepts only details that match its index. The app
+does not read a second copy of the live index.
 
 ### Package Presentation
 
@@ -147,17 +173,17 @@ filled button is the cloud's Share, as
 widths Share sits in **More**, and the cloud does not promote another action
 to fill that budget. The app does not deep-import package rendering code.
 
-The package has no ready or loading callback, and the host does not
-manufacture lifecycle events. Cloud consumes only the documented `onError`
-codes: `catalogue`, `version`, `selection`, `frame`, `comparison` and
-`markers`.
-
 ### Host Keys
 
-The host passes the package three
+The host passes the package four
 [host keys](../mokly-viewer-api-host-keys.md), which the key sheet lists in
 its Project group:
 
+- `c`, labelled `Comments`, makes the
+  [Comments tab](./screen-comments-viewer.md#the-comments-tab) current while
+  the right panel offers it beside an entry. Its `tab` names the `comments`
+  host tab, so that tab's key hint names `c`. The host passes the key only to
+  a reader who has that tab.
 - `a`, labelled `Agent`, makes the
   [Agent tab](./viewer-chrome-agent.md#the-agent-tab) current while the right
   panel offers it beside an entry. Its `tab` names the `agent` host tab, so
@@ -171,10 +197,10 @@ its Project group:
   [key hint](../mokly-shell-key-sheet.md#key-hints) names Shift+H.
 
 Each key follows the package's key rules, the off switch included, so the
-cloud binds no key listener of its own. The host marks all three with
+cloud binds no key listener of its own. The host marks all four with
 `frames`, so they act also from a
 [canvas frame](../mokly-viewer-api-host-keys.md#keys-from-a-canvas-frame).
-Decision: all three, because each only shows a part of the viewer and changes
+Decision: all four, because each only shows a part of the viewer and changes
 no data.
 
 The host keeps the package's

@@ -1,7 +1,7 @@
 /**
  * Temporary prop edits in Serve keep the last valid preview through a failed
  * and a superseded render, and selecting a comparison restores the saved
- * props: the comparison that the Changes tab shows compares them, Inspect,
+ * props: the comparison that Browse shows compares them, Inspect,
  * which shows the current frames, offers their editable controls without a
  * comparison line, and Current shows the saved props again.
  */
@@ -79,7 +79,7 @@ test("failed and superseded edits keep the last valid preview; comparisons resto
   await loadComparison(page, "Overlay");
   // The edited row's Light frame compares the saved props: its Current
   // version shows the saved label and the current commit's `.accent` colour.
-  // The canvas shows the mode while the Changes tab is selected.
+  // The canvas shows the mode while the Browse tab is selected.
   await expectCardPane(page, "after", "Card content", "light", "Card");
   // Inspect shows the current frames, and Props edits them: its controls show
   // the saved props that the comparison restored, without a comparison line.

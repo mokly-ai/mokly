@@ -42,7 +42,7 @@ export default defineScreen({
       slug: "empty",
       title: "Share · Empty",
       description:
-        "Share — the branch has nothing published, and the stage shows its view sandbox, which follows the head: the link names the branch, with the screen and the viewport that the address names, and no screen is offered.",
+        "Share — the branch has nothing published, and the stage shows the view sandbox of its head commit: the link names the branch, with the screen and the viewport that the address names, and no screen is offered.",
       tags: ["product", "canvas", "viewer", "empty"],
       props: { state: "empty" },
     },

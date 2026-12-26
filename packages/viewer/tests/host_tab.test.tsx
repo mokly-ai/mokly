@@ -20,7 +20,7 @@ import {
 
 const home = { screenPath: HOME, viewport: "desktop" } as const;
 
-test("the host tab follows Browse, Inspect and Changes, and panelTab shows its content in the hostTab slot", async (t) => {
+test("the host tab follows Browse and Inspect, and panelTab shows its content in the hostTab slot", async (t) => {
   const heard: ViewerPanelTab[] = [];
   const viewer = await renderHostedViewer(t, {
     defaultSelection: home,
@@ -29,7 +29,7 @@ test("the host tab follows Browse, Inspect and Changes, and panelTab shows its c
     slots: { hostTabs: [agentTab] },
   });
   const shown = panel(viewer.container);
-  assert.deepEqual(shown.tabs, ["Browse", "Inspect", "Changes", "Agent"]);
+  assert.deepEqual(shown.tabs, ["Browse", "Inspect", "Agent"]);
   assert.deepEqual(shown.selected, ["Agent"]);
   const body = within(viewer.container).getByRole("tabpanel", {
     name: "Agent",
@@ -90,12 +90,12 @@ test("without panelTab the viewer keeps the tab and reports each change", async 
   });
   // A full page load opens the Browse tab.
   assert.deepEqual(panel(viewer.container).selected, ["Browse"]);
-  for (const label of ["Agent", "Changes", "Agent"])
+  for (const label of ["Agent", "Browse", "Agent"])
     await act(async () => {
       fireEvent.click(tab(viewer.container, label));
     });
   assert.deepEqual(panel(viewer.container).selected, ["Agent"]);
-  assert.deepEqual(heard, ["agent", "changes", "agent"]);
+  assert.deepEqual(heard, ["agent", "browse", "agent"]);
 });
 
 test("while the host tab is current, a click on a frame selects the instance, and the host tab stays current", async (t) => {
@@ -125,11 +125,7 @@ test("while the host tab is current, a click on a frame selects the instance, an
 
 test("without a host tab, the panel and the dock hold no host tab", async (t) => {
   const viewer = await renderHostedViewer(t, { defaultSelection: home });
-  assert.deepEqual(panel(viewer.container).tabs, [
-    "Browse",
-    "Inspect",
-    "Changes",
-  ]);
+  assert.deepEqual(panel(viewer.container).tabs, ["Browse", "Inspect"]);
   assert.equal(
     viewer.container.querySelector('[data-mokly-slot="hostTab"]'),
     null,
@@ -150,7 +146,7 @@ test("every tab, also the host tab, keeps the right panel's one width and its se
   const first = panelResize(viewer.container);
   assert.notEqual(first.width, "");
   assert.equal(first.separators, 1);
-  for (const label of ["Agent", "Changes", "Agent", "Inspect"]) {
+  for (const label of ["Agent", "Browse", "Agent", "Inspect"]) {
     await act(async () => {
       fireEvent.click(tab(viewer.container, label));
     });

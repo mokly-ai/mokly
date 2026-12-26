@@ -1,10 +1,11 @@
 /**
- * Factual comparison evidence of a screen or a component, in the Changes tab
- * of the right panel. This container projects the evidence, words each
- * reason, and decides which facts show. `@mokly/ui/comparison-evidence`
- * renders them in the designs' order.
+ * Factual comparison evidence of a screen or a component, in the closed
+ * Comparison details fold of its Changes section. This container projects the
+ * evidence, words each reason, and decides which facts show.
+ * `@mokly/ui/comparison-evidence` renders them in the designs' order.
  */
 
+import { ComparisonDetails } from "@mokly/ui/changes-section";
 import { ComparisonEvidence } from "@mokly/ui/comparison-evidence";
 
 import { isComponentVariant } from "../catalogue/variants.js";
@@ -25,8 +26,9 @@ import { propText } from "./workspace_props.js";
  * sentence per reason; the changed and excluded stylesheets; the paired prop
  * values; then the changed components used here. An entry that only changed
  * components affect ends with their explanation in place of the no-changes
- * line. The Compared rail names the branch point, so the evidence gives no
- * name.
+ * line. The fold counts the changed stylesheets. An entry whose status is not
+ * known yet has none, and the package hides a fold without a fact, such as
+ * while the entry's detail loads.
  */
 export function WorkspaceEvidence({
   compared = false,
@@ -38,15 +40,13 @@ export function WorkspaceEvidence({
   /** A comparison of the routed entry is loaded. */
   compared?: boolean;
   data: WorkspaceData;
-  /** The outcome line of each compared frame, which the Changes tab lists. */
+  /** The outcome line of each compared frame, which the details list. */
   outcomes?: readonly string[];
   previousPath?: string;
   variantPath?: string;
 }) {
   const evidence = workspaceComparisonEvidence(data, compared);
-  const hidden = data.status === undefined && !evidence.comparison;
-  if (hidden)
-    return <ComparisonEvidence base="" hidden mark="data-workspace-evidence" />;
+  if (data.status === undefined && !evidence.comparison) return null;
   const wording = entryWording(data.entry.kind);
   const savedView = data.variants.find(
     (item) => item.value.path === variantPath,
@@ -55,63 +55,64 @@ export function WorkspaceEvidence({
   const savedPropsChanged =
     savedProps !== undefined &&
     JSON.stringify(savedProps.before) !== JSON.stringify(savedProps.after);
+  const styles = stylesheetDetails(
+    evidence.reasons,
+    evidence.resourceViews,
+    data.entry.kind === "component"
+      ? { kind: "component", componentId: evidence.componentId }
+      : { kind: "screen" },
+  );
   return (
-    <ComparisonEvidence
-      base=""
-      changedComponents={data.relatedComponents.map((component) => ({
-        href: viewHref(component.path),
-        key: component.path,
-        title: component.title,
-      }))}
-      hidden={false}
-      ignored={evidence.ignoredIds}
-      inputChanges={data.inputChanges
-        .filter((item) => item.variantPath === variantPath)
-        .map((change) => ({
-          after: propText(decodeProps(change.after)),
-          before: propText(decodeProps(change.before)),
-          colorScheme: change.colorScheme,
-          instanceId: change.instanceId,
-          key: `${change.instanceId}/${change.viewport}/${change.colorScheme}`,
-          title: change.title,
-          viewport: change.viewport,
+    <ComparisonDetails files={styles.files?.stylesheets.length}>
+      <ComparisonEvidence
+        changedComponents={data.relatedComponents.map((component) => ({
+          href: viewHref(component.path),
+          key: component.path,
+          title: component.title,
         }))}
-      mark="data-workspace-evidence"
-      noChanges={
-        !evidence.sharedImpact &&
-        data.status === "Unmodified" &&
-        (savedView?.status ?? "Unmodified") === "Unmodified"
-          ? wording.noChanges
-          : undefined
-      }
-      outcomes={outcomes}
-      previousPath={previousPath}
-      reasons={reasonSentences(evidence.reasons)}
-      savedProps={
-        savedProps && savedPropsChanged
-          ? {
-              after: propText(decodeProps(savedProps.after)),
-              before: propText(decodeProps(savedProps.before)),
-            }
-          : undefined
-      }
-      savedVariant={
-        data.entry.kind === "component" && isComponentVariant(data.entry)
-          ? {
-              savedPropsUnchanged:
-                savedProps !== undefined && !savedPropsChanged,
-              title: data.entry.title,
-            }
-          : undefined
-      }
-      sharedImpact={evidence.sharedImpact ? wording.sharedImpact : undefined}
-      {...stylesheetDetails(
-        evidence.reasons,
-        evidence.resourceViews,
-        data.entry.kind === "component"
-          ? { kind: "component", componentId: evidence.componentId }
-          : { kind: "screen" },
-      )}
-    />
+        ignored={evidence.ignoredIds}
+        inputChanges={data.inputChanges
+          .filter((item) => item.variantPath === variantPath)
+          .map((change) => ({
+            after: propText(decodeProps(change.after)),
+            before: propText(decodeProps(change.before)),
+            colorScheme: change.colorScheme,
+            instanceId: change.instanceId,
+            key: `${change.instanceId}/${change.viewport}/${change.colorScheme}`,
+            title: change.title,
+            viewport: change.viewport,
+          }))}
+        mark="data-workspace-evidence"
+        noChanges={
+          !evidence.sharedImpact &&
+          data.status === "Unmodified" &&
+          (savedView?.status ?? "Unmodified") === "Unmodified"
+            ? wording.noChanges
+            : undefined
+        }
+        outcomes={outcomes}
+        previousPath={previousPath}
+        reasons={reasonSentences(evidence.reasons)}
+        savedProps={
+          savedProps && savedPropsChanged
+            ? {
+                after: propText(decodeProps(savedProps.after)),
+                before: propText(decodeProps(savedProps.before)),
+              }
+            : undefined
+        }
+        savedVariant={
+          data.entry.kind === "component" && isComponentVariant(data.entry)
+            ? {
+                savedPropsUnchanged:
+                  savedProps !== undefined && !savedPropsChanged,
+                title: data.entry.title,
+              }
+            : undefined
+        }
+        sharedImpact={evidence.sharedImpact ? wording.sharedImpact : undefined}
+        {...styles}
+      />
+    </ComparisonDetails>
   );
 }

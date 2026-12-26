@@ -7,7 +7,7 @@ import { latestPollIntervalMs } from "./latest";
 
 interface StageUpdate {
   entry: AgentBranchEntry;
-  hasLatest: boolean;
+  latest?: { commit: string | null };
 }
 
 function nextStage(
@@ -23,14 +23,16 @@ function nextStage(
     current.publication.state !== "ready" ||
     candidate.kind === "live"
   ) {
-    return { entry: answer, hasLatest: false };
+    return { entry: answer };
   }
   return {
     entry: { ...answer, stage: current },
-    hasLatest:
+    latest:
       candidate.kind === "publication" &&
       candidate.publication.state === "ready" &&
-      candidate.publication.id !== current.publication.id,
+      candidate.publication.id !== current.publication.id
+        ? { commit: candidate.publication.headSha }
+        : undefined,
   };
 }
 
@@ -44,9 +46,11 @@ export function useAgentStage(
   const [held, setHeld] = useState<
     StageUpdate & { initial: AgentBranchEntry }
   >();
-  const controls = useRef<{ refresh: () => void; openLatest: () => void }>(
-    undefined,
-  );
+  const controls = useRef<{
+    refresh: () => void;
+    openLatest: () => void;
+    restore: (update: StageUpdate) => void;
+  }>(undefined);
 
   useEffect(() => {
     if (!initial || typeof document === "undefined") return;
@@ -56,6 +60,7 @@ export function useAgentStage(
     let reading = false;
     let queued = false;
     let acceptLatest = false;
+    let revision = 0;
     let retryDelay: number | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let connected = false;
@@ -82,22 +87,24 @@ export function useAgentStage(
       reading = true;
       queued = false;
       const replace = acceptLatest;
+      const started = revision;
       acceptLatest = false;
       try {
         const branch = await reads.getAgentBranch(projectId, shown.branch.id);
-        if (stopped) return;
+        if (stopped || started !== revision) return;
         const answer = await resolveAgentEntry(
           { projectId, publishingAllowed, viewSandbox: false },
           branch,
           reads,
           shown.stage,
         );
-        if (stopped) return;
+        if (stopped || started !== revision) return;
         const update = nextStage(shown, answer, replace);
         shown = update.entry;
         setHeld({ initial: first, ...update });
         retryDelay = undefined;
       } catch {
+        if (stopped || started !== revision) return;
         acceptLatest ||= replace;
         retryDelay =
           retryDelay === undefined
@@ -125,6 +132,13 @@ export function useAgentStage(
         acceptLatest = true;
         wake();
       },
+      restore(update) {
+        revision += 1;
+        acceptLatest = false;
+        shown = update.entry;
+        setHeld({ ...update, initial: first });
+        schedule();
+      },
     };
     const unsubscribe = watchAgentBranch(
       projectId,
@@ -151,6 +165,8 @@ export function useAgentStage(
   return {
     entry: active?.entry ?? initial,
     refresh: initial === undefined ? undefined : refresh,
-    onLatest: active?.hasLatest ? openLatest : undefined,
+    onLatest: active?.latest ? openLatest : undefined,
+    latestCommit: active?.latest?.commit ?? undefined,
+    restore: active ? () => controls.current?.restore(active) : undefined,
   };
 }

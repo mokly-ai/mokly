@@ -4,9 +4,8 @@ import {
   expectBody,
   mutationHeaders,
 } from "../api/client";
-import type { Build, BuildLog, HistoryEntry } from "../api/types";
+import type { Build, BuildLog } from "../api/types";
 
-import { getPublication } from "./publications";
 import type { PublicationRef } from "./publications";
 
 /**
@@ -14,97 +13,6 @@ import type { PublicationRef } from "./publications";
  * comes back with this many may have more behind it, so the reader asks again.
  */
 export const logWindowLimit = 100;
-
-/** The query one reference narrows a history read to. */
-function referenceQuery(ref?: PublicationRef): {
-  branch?: string;
-  pullRequest?: number;
-} {
-  if (ref?.kind === "branch") return { branch: ref.name };
-  if (ref?.kind === "pull-request") return { pullRequest: ref.number };
-  return {};
-}
-
-/**
- * One reference's publications and builds, newest first. History keeps its
- * own single-page read, as it did before builds joined it.
- */
-export async function listHistory(
-  projectId: string,
-  ref?: PublicationRef,
-): Promise<HistoryEntry[]> {
-  const page = await expectBody((id) =>
-    api.GET("/v1/projects/{projectId}/history", {
-      params: { path: { projectId }, query: referenceQuery(ref) },
-      headers: correlationHeader(id),
-    }),
-  );
-  return page.items;
-}
-
-/** The entry the stage shows, which History always lists. */
-export interface ShownEntry {
-  /** The publication the stage shows, or the one a build page published. */
-  publicationId?: string;
-  /** The build the stage shows, before it has a publication. */
-  buildId?: string;
-}
-
-/** History's page, and the entry the stage shows when the page lacks it. */
-export interface HistoryRead {
-  items: HistoryEntry[];
-  /** The entry the stage shows, read on its own: History lists it first. */
-  pinned?: HistoryEntry;
-}
-
-/** Whether History's page holds the entry the stage shows. */
-function holds(items: HistoryEntry[], shown: ShownEntry): boolean {
-  return items.some((entry) =>
-    entry.kind === "publication"
-      ? entry.publication.id === shown.publicationId
-      : shown.publicationId === undefined && entry.build.id === shown.buildId,
-  );
-}
-
-/**
- * The entry the stage shows, read on its own. A published build is listed as
- * its publication, so a build that has published has no row of its own. The
- * page still answers when this read fails: the pill and the stage already
- * name the entry, so History draws its page without the pinned row.
- */
-async function readShown(
-  projectId: string,
-  shown: ShownEntry,
-): Promise<HistoryEntry | undefined> {
-  try {
-    if (shown.publicationId !== undefined)
-      return {
-        kind: "publication",
-        publication: await getPublication(projectId, shown.publicationId),
-      };
-    if (shown.buildId === undefined) return undefined;
-    const build = await getBuild(projectId, shown.buildId);
-    return build.state === "published" ? undefined : { kind: "build", build };
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * History's one page, newest first, and the entry the stage shows. An old
- * link can open a publication older than every entry of the page; then that
- * entry is read on its own, so History always lists what the stage shows.
- */
-export async function readHistory(
-  projectId: string,
-  ref: PublicationRef | undefined,
-  shown: ShownEntry,
-): Promise<HistoryRead> {
-  const items = await listHistory(projectId, ref);
-  if (holds(items, shown)) return { items };
-  const pinned = await readShown(projectId, shown);
-  return pinned === undefined ? { items } : { items, pinned };
-}
 
 /** One build of the project; a build the reader may not see is `not-found`. */
 export function getBuild(projectId: string, buildId: string): Promise<Build> {

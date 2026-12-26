@@ -17,7 +17,7 @@ import { assertSameElement } from "./dom-assertions.js";
 
 const TABS = [
   { id: "inspect", label: "Inspect" },
-  { id: "changes", label: "Changes" },
+  { id: "browse", label: "Browse" },
 ] as const;
 
 /** A host that holds the selected tab and records each choice. */
@@ -64,7 +64,7 @@ test("the strip is a tab list named Panel whose selected tab names its panel", (
     tabs.map((tab) => [tab.textContent, tab.getAttribute("aria-selected")]),
     [
       ["Inspect", "true"],
-      ["Changes", "false"],
+      ["Browse", "false"],
     ],
   );
   assert.deepEqual(
@@ -73,16 +73,16 @@ test("the strip is a tab list named Panel whose selected tab names its panel", (
   );
   const panel = screen.getByRole("tabpanel", { name: "Inspect" });
   assert.equal(panel.textContent, "inspect");
-  assert.equal(tabs[1]?.getAttribute("aria-controls"), "body-changes");
+  assert.equal(tabs[1]?.getAttribute("aria-controls"), "body-browse");
   // The body of a tab that is not selected stays mounted and hidden.
   assert.equal(
-    document.getElementById("body-changes")?.hasAttribute("hidden"),
+    document.getElementById("body-browse")?.hasAttribute("hidden"),
     true,
   );
   // Each label keeps the width of its bold form.
   assert.equal(
     tabs[1]?.querySelector("[data-text]")?.getAttribute("data-text"),
-    "Changes",
+    "Browse",
   );
 });
 
@@ -94,19 +94,19 @@ test("the arrow keys select the next tab and wrap, and Home and End the ends", (
   for (const key of ["ArrowRight", "ArrowRight", "ArrowLeft", "End", "Home"])
     fireEvent.keyDown(document.activeElement!, { key });
   assert.deepEqual(chosen, [
-    "changes",
+    "browse",
     "inspect",
-    "changes",
-    "changes",
+    "browse",
+    "browse",
     "inspect",
   ]);
   assertSameElement(document.activeElement, tab("Inspect"));
-  fireEvent.click(tab("Changes"));
-  assert.equal(tab("Changes").getAttribute("aria-selected"), "true");
-  assert.deepEqual(chosen.at(-1), "changes");
+  fireEvent.click(tab("Browse"));
+  assert.equal(tab("Browse").getAttribute("aria-selected"), "true");
+  assert.deepEqual(chosen.at(-1), "browse");
 });
 
-test("the strip lists a host's tabs after Inspect and Changes in the host's order, and the keys and a press reach each", () => {
+test("the strip lists a host's tabs after Inspect and Browse in the host's order, and the keys and a press reach each", () => {
   const chosen: PanelStripTab[] = [];
   // A host's id is free text, such as one with quotes.
   const notes = 'notes "draft"';
@@ -138,7 +138,7 @@ test("the strip lists a host's tabs after Inspect and Changes in the host's orde
       ]),
     [
       ["Inspect", "tab-inspect", "body-inspect"],
-      ["Changes", "tab-changes", "body-changes"],
+      ["Browse", "tab-browse", "body-browse"],
       ["Agent", "tab-agent", "body-agent"],
       ["Notes", "tab-notes%20%22draft%22", "body-notes%20%22draft%22"],
     ],
@@ -218,8 +218,8 @@ test("the host's ref holds the selected tab's button, also after a choice", () =
   render(<Host chosen={[]} selectedRef={selectedRef} />);
   const tab = (name: string) => screen.getByRole("tab", { name });
   assertSameElement(selectedRef.current, tab("Inspect"));
-  fireEvent.click(tab("Changes"));
-  assertSameElement(selectedRef.current, tab("Changes"));
+  fireEvent.click(tab("Browse"));
+  assertSameElement(selectedRef.current, tab("Browse"));
 });
 
 test("a host callback ref gets the selected tab's button once, and its cleanup runs when another tab is chosen", () => {
@@ -231,10 +231,10 @@ test("a host callback ref gets the selected tab's button once, and its cleanup r
     };
   };
   render(<Host chosen={[]} selectedRef={selectedRef} />);
-  fireEvent.click(screen.getByRole("tab", { name: "Changes" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Browse" }));
   assert.deepEqual(calls, [
     "attach Inspect",
     "cleanup Inspect",
-    "attach Changes",
+    "attach Browse",
   ]);
 });

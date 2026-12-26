@@ -89,10 +89,11 @@ export function useDocumentFrame(
       source: wanted,
     },
     framesWait(useRouteDelivery()),
+    registry,
   );
   const source = load?.source;
   const waiting = source !== wanted;
-  const generation = useFrameGeneration(source, load?.documentKey);
+  const generation = useFrameGeneration(source, load?.documentKey, registry);
   const opening = useFrameOpening(
     store.interactive ? registry?.adapter : undefined,
     source,

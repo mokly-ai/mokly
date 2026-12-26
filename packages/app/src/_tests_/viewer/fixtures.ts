@@ -27,7 +27,6 @@ export function publication(over: Partial<Publication> = {}): Publication {
     catalogueUrl: "https://p-p1.catalogues.example",
     reviewId: null,
     changes: { state: "available", added: 1, changed: 0, removed: 0 },
-    canComment: false,
     failureCode: null,
     pullRequest: null,
     ...over,
@@ -42,6 +41,7 @@ export function branch(
 ): Branch {
   return {
     name,
+    headSha: null,
     latestPublicationId: latest,
     updatedAt,
     newestPublication: null,
@@ -56,6 +56,7 @@ export function pullRequest(over: Partial<PullRequest> = {}): PullRequest {
     title: "Host the viewer",
     author: "octocat",
     branch: "feature",
+    headSha: null,
     fork: false,
     state: "open",
     url: "https://github.com/mokly-ai/mokly-cloud/pull/4",

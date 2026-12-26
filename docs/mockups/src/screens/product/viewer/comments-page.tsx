@@ -6,7 +6,6 @@ import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
 import { staticNoop } from "../../../components/static-controls";
 import type { DrawnThread, ThreadPart } from "../../../fixtures/comments";
 import { commentPeople } from "../../../fixtures/comments";
-import { currentScreen } from "../../../fixtures/viewer-catalogue";
 
 import { draftMarker, pinned, threadMarkers } from "./comments-pins";
 import { fitStageView, focusView } from "./comments-places";
@@ -21,7 +20,7 @@ import { StandalonePage } from "./standalone-page";
 
 /**
  * The comments drawings' viewer: the right panel on the cloud's Comments
- * tab, a host tab between Changes and Agent, over the canvas's edge on
+ * tab, a host tab between Inspect and Agent, over the canvas's edge on
  * desktop and in the panel's sheet on a phone, with the pins of the shown
  * threads in the `markers` slot and the view that the stage holds. The pins
  * show while the tab is current, also while a phone's sheet is closed, as
@@ -85,7 +84,6 @@ export function commentsView(drawing: CommentsDrawing): CommentsView {
   const view = stageView(drawing);
   const panel = (
     <RightPanel
-      changes={currentScreen.changed}
       shown="comments"
       sheet={viewport === "mobile" && !closed ? openSheet : closedSheet}
     >

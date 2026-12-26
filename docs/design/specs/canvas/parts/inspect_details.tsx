@@ -12,6 +12,9 @@ import {
 } from "./instance_records.js";
 import { DETAILS_LAYERS } from "./layer_screens.js";
 
+/** Details alone in Browse's list, because it has no saved variant. */
+export const DETAILS_VARIANTS = [{ label: "Details", current: true }] as const;
+
 /**
  * Browse for Details, which the canonical branch added: a screen in both
  * schemes with no saved variant, which renders the Action and the Toolbar,
@@ -23,7 +26,7 @@ export function DetailsBrowse(state: ScreenBrowseState) {
       {...state}
       entry={CANVAS_ENTRIES.details}
       subject="details"
-      variants={[{ label: "Details", current: true }]}
+      variants={DETAILS_VARIANTS}
     />
   );
 }

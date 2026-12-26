@@ -38,8 +38,9 @@ frame that scrolls its document with the wheel.
   Decision: the zoom controls show only while the canvas holds a section, not
   whenever an entry is selected and not as a disabled pill, because they act
   only on a section, and a control that does nothing adds noise. The [canvas commands](./mokly-shell-key-commands.md#canvas) give the zoom level's action and the canvas shortcuts.
-- The panels, the zoom pill, the section head, and the frames' labels and size
-  tags keep their size at every zoom.
+- The panels, the zoom pill, the
+  [change stepper](./mokly-changes-controls.md#change-stepper) at its left, the
+  section head, and the frames' labels and size tags keep their size at every zoom.
 
 Decision: the full canvas with pan and zoom, not a restyled one-frame stage or
 a fitted view without zoom, because a reader compares every viewport and scheme

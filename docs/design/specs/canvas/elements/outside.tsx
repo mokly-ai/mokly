@@ -4,8 +4,6 @@ import {
   artboardStates,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
-import { REMOVED_SCREENS } from "../../parts/nav_data.js";
-import { OUTCOME_PAGES } from "../outcomes/parts/destinations.js";
 import { INVOICE, invoiceFrames } from "../outcomes/parts/invoice.js";
 import { InvoiceInspect } from "../outcomes/parts/invoice_inspect.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
@@ -57,14 +55,7 @@ function Heading({ viewport }: { viewport: ArtboardViewport }) {
 function InvoiceButton({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <CanvasShell
-      catalogue={{
-        filter: "changes",
-        activeKey: "invoice",
-        targets: {
-          "example/tour": CANVAS_PAGES.useCase,
-          [REMOVED_SCREENS.farewell.key]: OUTCOME_PAGES.removedInspect,
-        },
-      }}
+      catalogue={{ filter: "changes", activeKey: "invoice" }}
       compactZoom={FITS.phone}
       design={CANVAS_PAGES.elementOutsideInvoice}
       entry={INVOICE}

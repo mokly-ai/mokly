@@ -60,8 +60,6 @@ export interface ComparisonController {
 
 /** What a workspace tells its comparison. */
 export interface ComparisonOptions {
-  /** Side by side: the key of the compared frame among `frames`. */
-  comparedFrame?: string;
   effectiveColorScheme?: "dark" | "light";
   eligible: boolean;
   /**
@@ -73,8 +71,7 @@ export interface ComparisonOptions {
   entryId: string;
   /**
    * The shown frames whose rows compare, in canvas order. The comparison
-   * requests one generation for each of their rows; Side by side requests only
-   * the row of the compared frame. Without `frames`, the comparison holds the
+   * requests one generation for each of their rows. Without `frames`, the comparison holds the
    * routed entry's row alone (`entryId`, with `historical`), keyed on the
    * selection's axes.
    */
@@ -133,7 +130,6 @@ function useComparisonRows(
 
 /** Keep one request owner across rapid toolbar, viewport, and scheme changes. */
 export function useComparison({
-  comparedFrame,
   effectiveColorScheme,
   eligible,
   eligibilityKnown,
@@ -155,7 +151,6 @@ export function useComparison({
   const demand =
     environment && eligible && mode !== "current"
       ? comparisonDemand({
-          comparedFrame,
           comparisonUrl: model.comparisonUrl,
           entryId,
           frames,

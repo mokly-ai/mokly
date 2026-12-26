@@ -4,13 +4,16 @@ import path from "node:path";
 import type { Rollup } from "vite";
 
 import { jsonObject } from "./config-json.js";
-import { TextLines, type Position } from "./text-lines.js";
+import type { Edit, StorySite } from "./story-body-edits.js";
+import { TextLines } from "./text-lines.js";
 
 /** One change of a module's code, and the source map that came with it. */
 export interface CodeChange {
   before: string;
   after: string;
   map?: unknown;
+  /** The JSX tags of the new code, when the source transform made the change. */
+  sites?: readonly StorySite[] | undefined;
 }
 
 /** The map entry in front of a position in the new code. */
@@ -19,8 +22,11 @@ export interface MapEntry {
   authored: number;
   /** The offset of the entry in the new code. */
   start: number;
-  /** The end in the new code of the text from the entry that is equal in both codes, on its line. */
-  equalEnd: () => number;
+  /**
+   * The end in the new code of the text from the entry that is equal in both
+   * codes, on its line. It reads no text behind `limit`.
+   */
+  equalEnd: (limit: number) => number;
 }
 
 /**
@@ -64,9 +70,16 @@ export function entryReader(
     let result = found.get(start);
     if (!result) {
       const authored = old.offset(entry.originalLine, entry.originalColumn);
-      let end: number | undefined;
-      const equalEnd = () =>
-        (end ??= start + equalLength(before, authored, after, start));
+      let end = start;
+      const equalEnd = (limit: number) => {
+        while (
+          end < limit &&
+          before[authored + end - start] === after[end] &&
+          after[end] !== "\n"
+        )
+          end++;
+        return end;
+      };
       result = { authored, start, equalEnd };
       found.set(start, result);
     }
@@ -74,42 +87,39 @@ export function entryReader(
   };
 }
 
-function equalLength(
-  before: string,
-  from: number,
-  after: string,
-  start: number,
-): number {
-  let length = 0;
-  while (
-    start + length < after.length &&
-    before[from + length] === after[start + length] &&
-    after[start + length] !== "\n"
-  )
-    length++;
-  return length;
-}
-
-/** Move the entries of a source map behind text that was inserted at a position, without a line break. */
+/** The source map of `code` after insertions, in source order, that hold no line break. */
 export function insertedMap(
   map: Rollup.SourceMapInput,
-  [line, column]: Position,
-  length: number,
+  code: string,
+  insertions: readonly Edit[],
 ): Rollup.SourceMapInput {
   const value = mapObject(map);
   if (!value) return map;
   const lines = value.mappings.split(";");
-  const entries = lines[line]?.split(",") ?? [];
-  let generated = 0;
-  for (const [index, entry] of entries.entries()) {
-    const [delta, end] = firstNumber(entry);
-    generated += delta;
-    if (generated < column) continue;
-    entries[index] = `${encoded(delta + length)}${entry.slice(end)}`;
-    lines[line] = entries.join(",");
-    return { ...value, mappings: lines.join(";") };
+  const positions = new TextLines(code);
+  const shifts = new Map<number, [column: number, length: number][]>();
+  for (const { start, text } of insertions) {
+    const [line, column] = positions.position(start);
+    const moves = shifts.get(line) ?? [];
+    moves.push([column, text.length]);
+    shifts.set(line, moves);
   }
-  return map;
+  for (const [line, moves] of shifts) {
+    let generated = 0;
+    let next = 0;
+    const entries = lines[line]?.split(",") ?? [];
+    for (const [index, entry] of entries.entries()) {
+      const [delta, end] = firstNumber(entry);
+      generated += delta;
+      let shift = 0;
+      while (next < moves.length && moves[next]![0] <= generated)
+        shift += moves[next++]![1];
+      if (shift)
+        entries[index] = `${encoded(delta + shift)}${entry.slice(end)}`;
+    }
+    if (entries.length) lines[line] = entries.join(",");
+  }
+  return { ...value, mappings: lines.join(";") };
 }
 
 function mapObject(
@@ -118,9 +128,12 @@ function mapObject(
   try {
     const value: unknown = typeof map === "string" ? JSON.parse(map) : map;
     if (!jsonObject(value)) return;
-    // The map class of a plugin can hold its mappings in a getter.
-    const { mappings } = value;
-    return typeof mappings === "string" ? { ...value, mappings } : undefined;
+    // The map class of a plugin can hold its fields in getters.
+    const { mappings, version, names, sources, sourcesContent, sourceRoot } =
+      value;
+    if (typeof mappings !== "string") return;
+    const fields = { version, names, sources, sourcesContent, sourceRoot };
+    return { ...value, ...fields, mappings };
   } catch {
     // A plugin can return a string that is no source map.
     return;

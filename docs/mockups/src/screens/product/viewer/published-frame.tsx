@@ -1,6 +1,8 @@
 import { CanvasFrame } from "@mokly/ui/canvas-frame";
 import type { CanvasSectionFrame } from "@mokly/ui/canvas-section";
 
+import type { SampleChange } from "../../../fixtures/viewer-catalogue";
+
 import { frameSizes } from "./published-frames";
 import type { ScreenFrame } from "./published-frames";
 import { SampleScreen } from "./sample-screen";
@@ -10,17 +12,20 @@ import type { SampleSelection } from "./sample-screen";
  * One frame of the current screen on the canvas: the package's bare frame at
  * its viewport's nominal size, with its label and size tag, holding the
  * sample screen in the frame's own scheme, whatever the document's scheme
- * is, as a frame of the viewer shows its own view. `edited` draws the screen
- * as an agent session changed it, in an agent branch's live screens or its
- * newest publication. `selected` outlines the reader's selection.
+ * is, as a frame of the viewer shows its own view. `change` draws the
+ * screen as the scenario's recorded change left it, such as an agent
+ * session's turn or a prop edit that rendered. `selected` outlines the
+ * reader's selection.
  */
 export function PublishedFrame({
   frame,
-  edited,
+  commit,
+  change,
   selected,
 }: {
   frame: ScreenFrame;
-  edited: boolean;
+  commit: string | undefined;
+  change: SampleChange | undefined;
   selected?: SampleSelection | undefined;
 }) {
   const { width, height } = frameSizes[frame.viewport];
@@ -35,7 +40,8 @@ export function PublishedFrame({
       <SampleScreen
         viewport={frame.viewport}
         scheme={frame.scheme}
-        edited={edited}
+        commit={commit}
+        change={change}
         selected={selected}
       />
     </CanvasFrame>
@@ -48,7 +54,8 @@ export function PublishedFrame({
  */
 export function sectionFrames(
   frames: readonly ScreenFrame[],
-  edited: boolean,
+  commit: string | undefined,
+  change: SampleChange | undefined,
   selected?: SampleSelection,
 ): CanvasSectionFrame[] {
   return frames.map((frame, index) => ({
@@ -59,7 +66,8 @@ export function sectionFrames(
     node: (
       <PublishedFrame
         frame={frame}
-        edited={edited}
+        commit={commit}
+        change={change}
         selected={index === 0 ? selected : undefined}
       />
     ),

@@ -1,6 +1,7 @@
 import { libraryStyleFiles, type LibraryStyle } from "./style_files.js";
 export type LibraryGroup =
   | "canvas"
+  | "changes"
   | "chrome"
   | "controls"
   | "inspector"
@@ -37,6 +38,7 @@ export const CANVAS_SAMPLES: ReadonlySet<string> = new Set<LibraryStyle>([
   "swipe-divider",
   "change-stepper",
   "compare-modes",
+  "changes-section",
   "cursor",
   "row-readers",
   "key-cap",

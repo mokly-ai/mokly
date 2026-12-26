@@ -73,6 +73,7 @@ function Workspace({
   seen.registry = useOptionalShellFrameRegistry();
   seen.store = useShellStore();
   seen.views = useWorkspaceSelection({
+    comparing: mode === "compare",
     owner: "entry",
     data,
     frames: plans,
@@ -80,7 +81,7 @@ function Workspace({
     picks,
     edited: NO_EDITS,
     previewViews: [],
-    tab: mode,
+    tab: mode === "compare" ? "browse" : mode,
     wide: true,
   });
   return null;
@@ -124,7 +125,7 @@ function workspaceInShell(t: TestContext) {
   return { node, plan, seen, view };
 }
 
-test("the Browse tab draws and clears only a selected frame, Inspect every selection, and Changes none, a frame's label selects outside Changes, and a click on a frame selects in Inspect only", async (t) => {
+test("the Browse tab draws and clears only a selected frame, Inspect every selection, and a compare mode none, a frame's label selects outside a compare mode, and a click on a frame selects in Inspect only", async (t) => {
   const { node, plan, seen, view } = workspaceInShell(t);
   // For each tab and selection: whether the canvas marks the frame, which
   // lights its label and makes it active, whether it draws the selection
@@ -151,7 +152,7 @@ test("the Browse tab draws and clears only a selected frame, Inspect every selec
       clicks: true,
     },
     {
-      mode: "changes",
+      mode: "compare",
       kind: "frame",
       marked: false,
       drawn: false,
@@ -218,7 +219,7 @@ test("the Browse tab draws and clears only a selected frame, Inspect every selec
   }
 });
 
-test("the hover outline under a resting pointer shows in Inspect, and a new render in the Browse tab, then in Changes, shows none", async (t) => {
+test("the hover outline under a resting pointer shows in Inspect, and a new render in the Browse tab, then in a compare mode, shows none", async (t) => {
   const { node, seen, view } = workspaceInShell(t);
   try {
     await act(flush);
@@ -235,7 +236,7 @@ test("the hover outline under a resting pointer shows in Inspect, and a new rend
     await act(flush);
     // Without a selection, the canvas draws only the outline over a frame.
     const outlined = [seen.views!.canvas.overlay !== undefined];
-    for (const mode of ["browse", "changes"] as const) {
+    for (const mode of ["browse", "compare"] as const) {
       view.rerender(node(mode));
       outlined.push(seen.views!.canvas.overlay !== undefined);
     }
@@ -245,14 +246,14 @@ test("the hover outline under a resting pointer shows in Inspect, and a new rend
   }
 });
 
-test("a highlight label selects its instance and selects Inspect from the Browse tab and from Changes", async (t) => {
+test("a highlight label selects its instance and selects Inspect from the Browse tab, also in a compare mode", async (t) => {
   const { node, plan, seen, view } = workspaceInShell(t);
   try {
     await act(flush);
     const [session] = seen.registry!.values();
     assert.ok(session);
-    for (const mode of ["browse", "changes"] as const) {
-      act(() => seen.store!.setPanelTab(mode));
+    for (const mode of ["browse", "compare"] as const) {
+      act(() => seen.store!.setPanelTab("browse"));
       view.rerender(node(mode));
       act(() => seen.picks!.clear());
       act(() =>

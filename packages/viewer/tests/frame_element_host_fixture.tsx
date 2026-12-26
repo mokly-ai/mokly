@@ -107,7 +107,7 @@ export async function elementHost(
     page = { usage, list: fixtureLayers },
     mounted = hostMount(page.list),
     mobileMounted = hostMount(page.list),
-    tab = "Changes",
+    tab = "Browse",
     viewport = "desktop",
     onStageViewChange,
     detailGate,
@@ -116,7 +116,7 @@ export async function elementHost(
     page?: { usage: MountedUsage; list: ElementLayers };
     mounted?: MountedFrame;
     mobileMounted?: MountedFrame;
-    tab?: "Changes" | "Inspect";
+    tab?: "Browse" | "Inspect";
     viewport?: "desktop" | "both";
     onStageViewChange?: (event: StageViewEvent) => void;
     /** Holds each detail until it settles. */
@@ -134,7 +134,7 @@ export async function elementHost(
   t.after(() => unmount());
   registerDom(t);
   fakeLayout(t);
-  const index = rawIndexFixture();
+  let index = rawIndexFixture();
   const decoded = decodedDetailFixtures();
   for (const path of checked
     ? [screenPath, `${screenPath}/empty`]
@@ -198,8 +198,7 @@ export async function elementHost(
   unmount = rendered.unmount;
   await act(flush);
   // A checked viewer reads its index first.
-  if (checked) await rendered.findByRole("tab", { name: "Changes" });
-  fireEvent.click(rendered.getByRole("tab", { name: "Changes" }));
+  if (checked) await rendered.findByRole("tab", { name: "Browse" });
   act(() => ref.current?.select({ viewport }));
   await act(flush);
   if (tab === "Inspect") {
@@ -233,6 +232,11 @@ export async function elementHost(
     },
     update: (markers?: readonly ViewerMarker[], listens = false) =>
       rendered.rerender(viewer(markers, listens)),
+    /** Give the viewer a new `index` object of the same catalogue. */
+    changeSource: () => {
+      index = structuredClone(index);
+      rendered.rerender(viewer());
+    },
   };
 }
 

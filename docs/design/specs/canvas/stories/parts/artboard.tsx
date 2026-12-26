@@ -15,7 +15,7 @@ import { MENU_FITS } from "./sketches.js";
  * and Storybook rows of Details, at the head of Browse, are the point of
  * every story state, so each story state shows Browse, and a phone opens the
  * panel sheet over the stage, where they show. The failed story also shows
- * Inspect, which its Changes tab opens, in the same open sheet.
+ * Inspect in the same open sheet.
  */
 export function StoryArtboard({
   catalogue,

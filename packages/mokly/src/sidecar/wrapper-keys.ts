@@ -5,6 +5,8 @@ export interface JsxSource {
   fileName: string;
   lineNumber: number;
   columnNumber: number;
+  /** The id of the module, when Mokly gave it to the call. */
+  moklyModule?: string;
 }
 
 const isWrapper = (type: unknown): boolean =>

@@ -1,6 +1,7 @@
 /**
  * Another inspection owner ends a host pick of either target once with
- * `cancelled`, at that owner's call.
+ * `cancelled`, at that owner's call, and a change of source ends it once with
+ * `source-change`.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -160,3 +161,22 @@ test("a host that starts a pick again inside the onPickEnd of another owner's cl
   );
   assert.deepEqual(host.errors, []);
 });
+
+for (const target of ["instance", "element"] as const)
+  test(`a change of source ends an active ${target} pick once with source-change and keeps the shell`, async (t) => {
+    const host = await elementHost(t, { mounted: listedMount() });
+    const shell = host.rendered.container.querySelector("[data-mokly-shell]");
+    assert.ok(shell);
+    await act(() => host.handle().startPick(target));
+    await act(async () => {
+      host.changeSource();
+      await flush();
+    });
+    await act(flush);
+    assert.deepEqual(host.picks, ["start", { reason: "source-change" }]);
+    assert.ok(
+      host.rendered.container.querySelector("[data-mokly-shell]") === shell,
+      "The shell stays mounted",
+    );
+    assert.deepEqual(host.errors, []);
+  });
