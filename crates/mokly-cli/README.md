@@ -871,9 +871,11 @@ changed.
   the same way.
   `Message::printed_key` in
   [`src/redaction/printed_key.rs`](./src/redaction/printed_key.rs) gives an
-  opaque key of the text that a message prints when no secret is hidden. By it,
+  opaque key of the text that a message prints when no secret is hidden.
   [`src/render_errors.rs`](./src/render_errors.rs) reports the failures of one
-  entry that print the same text once.
+  entry with the same category and the same key once. For a policy failure, the
+  key leaves out the route. A repeated failure stays as text that does not
+  print.
   `Redactor::redact` hides each secret occurrence that reads input in one of
   two texts of the message, which
   [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the text

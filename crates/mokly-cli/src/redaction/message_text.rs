@@ -39,6 +39,17 @@ impl Message {
             .fold(self, |message, part| message.left_out(left_out(part)))
     }
 
+    /// Add the parts of another message as text that does not print, such as a
+    /// failure that printed before. A match reads or leaves out each part, and
+    /// reads an escaped value raw or in its escaped form.
+    pub(crate) fn left_out_message(self, other: Message) -> Self {
+        other
+            .parts()
+            .iter()
+            .cloned()
+            .fold(self, |message, part| message.left_out(part))
+    }
+
     /// Add `printed`, which prints in the place of `text` of a failure, such
     /// as other words between its two causes. A match reads `text` or
     /// `printed`, never both, and a secret that spans the place hides all of

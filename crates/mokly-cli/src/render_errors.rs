@@ -118,11 +118,12 @@ pub(crate) fn issue_text(issue: &Issue, outer: codes::Code) -> Message {
 
 pub(crate) fn diagnostics(error: &GraphError) -> Vec<Diagnostic> {
     let mut output = Vec::new();
-    let mut before = MessageText::new();
+    let mut before = Message::new();
     collect(error, "", &mut before, &mut BTreeSet::new(), &mut output);
     if let Some(last) = output.last_mut() {
-        let rest = MessageText::from(fixed!("\n")).append(before);
-        last.message = mem::take(&mut last.message).left_out_text(&rest);
+        last.message = mem::take(&mut last.message)
+            .left_out_message(fixed!("\n").into())
+            .append(before);
     }
     output
 }
@@ -130,24 +131,24 @@ pub(crate) fn diagnostics(error: &GraphError) -> Vec<Diagnostic> {
 /// Add the diagnostic of each failure once for each subject, category, and
 /// printed text. The key of a policy failure is its joined text without its
 /// leading route. No line prints the key. `before` is the text since the last
-/// diagnostic, which does not print: the tags of the failures around it, and a
-/// repeated failure, as its raw parts and as its joined text.
+/// diagnostic, which does not print: the tags of the failures around it, and
+/// the diagnostic of a repeated failure.
 fn collect(
     error: &GraphError,
     entry: &str,
-    before: &mut MessageText,
+    before: &mut Message,
     seen: &mut BTreeSet<(String, Fixed, PrintedKey)>,
     output: &mut Vec<Diagnostic>,
 ) {
     match error {
         GraphError::Attempt { failures, .. } => {
-            *before = mem::take(before).append(leading_tag(&error.text()));
+            *before = mem::take(before).left_out_text(&leading_tag(&error.text()));
             for failure in failures {
                 collect(failure, entry, before, seen, output);
             }
         }
         GraphError::Document { entry, source } => {
-            *before = mem::take(before).append(leading_tag(&error.text()));
+            *before = mem::take(before).left_out_text(&leading_tag(&error.text()));
             collect(source, entry, before, seen, output);
         }
         _ => {
@@ -173,18 +174,16 @@ fn collect(
             };
             let code = source.map_or(codes::Code::BuildInvalid, runtime_code);
             let (category, ..) = code.presentation();
+            let message = presentation(error, Unprinted::Keep);
             if seen.insert((subject.into(), category, detail.printed_key())) {
                 output.push(Diagnostic {
                     code,
-                    message: Message::new()
-                        .left_out_text(&mem::take(before))
-                        .append(presentation(error, Unprinted::Keep)),
+                    message: mem::take(before).append(message),
                 });
             } else {
                 *before = mem::take(before)
-                    .append(error.text())
-                    .input(error)
-                    .fixed(fixed!("\n"));
+                    .left_out_message(message)
+                    .left_out_message(fixed!("\n").into());
             }
         }
     }

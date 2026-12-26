@@ -109,6 +109,32 @@ fn a_secret_across_the_words_of_a_failed_comparison_is_hidden() {
             "[mokly/build-invalid] comparison against base ref \"main\" failed: a b\\u000a[redacted] end\n",
         ),
         (
+            "a secret across the printed white space of a repeated failure",
+            comparison(
+                "main",
+                attempt(vec![
+                    routed("first", "a b"),
+                    spaced(),
+                    routed("third", "ken end"),
+                ]),
+            ),
+            "a  b\nken",
+            "[mokly/build-invalid] comparison against base ref \"main\" failed: a b\\u000a[redacted] end\n",
+        ),
+        (
+            "a secret that reads one repeated failure twice",
+            comparison(
+                "main",
+                attempt(vec![
+                    routed("first", "again"),
+                    routed("second", "again"),
+                    routed("third", "ken end"),
+                ]),
+            ),
+            "again[mokly-graph/build-invalid] [mokly-html/build-invalid] [mokly-html] second: [mokly-html/runtime] [mokly-model/runtime] again\nken",
+            "[mokly/build-invalid] comparison against base ref \"main\" failed: again\\u000aken end\n",
+        ),
+        (
             "a secret across the text of a failed Git read",
             comparison(
                 "to",
