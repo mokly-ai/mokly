@@ -41,7 +41,9 @@ looked for:
   The files are those of the compile of that stylesheet.
 - The PostCSS module fails to load, a plugin fails, or a later step rejects its
   result. The files are the repository modules of the plugins, the files that the
-  plugins read or reported, and the missing file that a failed read names.
+  plugins read or reported, and the missing file that a failed read names. A file
+  that something wrote after the attempt started is not one of them, unless a
+  plugin whose result was good reported it.
 
 So a new target starts a fresh attempt also in a folder that did not exist, in an
 unwatched folder, and in a package that was not installed, and so does a repair of
@@ -50,6 +52,9 @@ a file that no good candidate used. The
 exact input. The files of a later failure of this list replace them, another
 failure keeps them, and the next adopted candidate ends their watch. When Vite
 finds no target for an import, Serve does not watch the paths that Vite tried.
+Decision: a file that a failed plugin run also writes gets no watch, because the
+write of each attempt would start the next one. So Serve can miss a correction
+that a person saves while the failing attempt runs.
 Decision: the watch ends with the next good candidate, because the inputs of
 that candidate name each file that its imports use. A permanent watch was
 rejected, because it would grow with every misspelled import.

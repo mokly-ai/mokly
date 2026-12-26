@@ -1,6 +1,7 @@
 //! The PostCSS processor of one stylesheet root, over the context that all roots share.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 use std::sync::Arc;
 
 use mokly_css::delivery_record::DeliveryRecord;
@@ -24,15 +25,22 @@ pub(crate) struct RootPostCss {
 
 impl RootPostCss {
     /// The files that the plugins read or looked for: those of the good results, and those of
-    /// the failed requests with their states.
-    pub(crate) fn lookups(&self) -> (BTreeSet<String>, FailedLookups) {
+    /// the failed requests with their states. A file that is not `settled` can be an output of a
+    /// plugin, so it is no repair.
+    pub(crate) fn lookups(
+        &self,
+        settled: &dyn Fn(&Path) -> bool,
+    ) -> (BTreeSet<String>, FailedLookups) {
         let shared = &self.shared;
+        let root = &shared.side.source_root;
         let requests = self.lookups.stylesheets();
         let results = requests.iter().filter_map(|(key, path)| {
             let result = shared.cached(key)?.result;
-            Some(names(&result, path, &shared.side.source_root))
+            Some(names(&result, path, root, settled))
         });
-        (results.flatten().collect(), self.lookups.failures())
+        let mut failed = self.lookups.failures();
+        failed.retain(|name, state| state.is_none() || settled(&root.join(name)));
+        (results.flatten().collect(), failed)
     }
 }
 

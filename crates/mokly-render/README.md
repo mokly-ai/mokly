@@ -675,7 +675,8 @@ view after the edit and counts real process starts and hello calls.
   PostCSS transform of one stylesheet root. `PostCss::for_root` makes it. It
   keeps the requests of the root in the `RootLookups` of
   [`src/postcss_lookups.rs`](./src/postcss_lookups.rs), which gives a failed root
-  the files that its plugins read, reported, or did not find.
+  the files that its plugins read, reported, or did not find. It leaves out a file
+  that is not `settled`, which can be an output of a plugin.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a
   generation. The graph name of a renderer or a preview is the key of its

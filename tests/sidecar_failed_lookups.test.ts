@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import type { TestContext } from "node:test";
 
 import {
   digestStates,
@@ -13,56 +12,9 @@ import { fileState } from "../packages/mokly/src/sidecar/file-states.js";
 import { missingImports } from "../packages/mokly/src/sidecar/missing-imports.js";
 import { ModulePaths } from "../packages/mokly/src/sidecar/module-paths.js";
 
+import { failure, project } from "./helpers/failed_lookups.js";
 import { nativeRoot, write } from "./helpers/native_resolution.js";
-import { bundleParams, cssParams, startSidecar } from "./helpers/sidecar.js";
-
-type Lookups = Record<string, string | null>;
-
-/** The error text and the lookups of a request that must fail. */
-async function failure(request: Promise<unknown>) {
-  const error = await request.then(
-    () => assert.fail("the request must fail"),
-    (error: Error & { lookups?: Lookups }) => error,
-  );
-  return { message: error.message, lookups: error.lookups ?? {} };
-}
-
-async function project(context: TestContext, files: Record<string, string>) {
-  const root = await nativeRoot(context);
-  for (const [file, text] of Object.entries(files))
-    await write(path.join(root, file), text);
-  const sidecar = startSidecar(context);
-  await sidecar.call("hello");
-  const moduleResolution = {
-    ...bundleParams().moduleResolution,
-    aliases: { aliased: "old" },
-    packageRoots: [root],
-  };
-  const bundle = (compiler: { vite?: true } = {}) =>
-    sidecar.call(
-      "bundle",
-      bundleParams({
-        sourceRoot: root,
-        entryFiles: ["app/entry.ts"],
-        parts: [{}],
-        storiesFiles: [],
-        moduleResolution,
-        ...compiler,
-      }),
-    );
-  const css = () =>
-    sidecar.call(
-      "processCss",
-      cssParams({
-        sourceRoot: root,
-        postcss: "config/postcss.mjs",
-        sourcePath: "app/view.css",
-        text: "a{}",
-        moduleResolution,
-      }),
-    );
-  return { root, bundle, css };
-}
+import { bundleParams } from "./helpers/sidecar.js";
 
 for (const [name, specifier, repairs] of [
   [
@@ -159,6 +111,16 @@ for (const [name, config, files] of [
     ["vite.config.ts", "tools/gone.ts"],
   ],
   [
+    "the link that its config follows",
+    'import "./tools/link"; export default {};',
+    ["tools/link.ts", "tools/broken.ts"],
+  ],
+  [
+    "the PostCSS configuration that it cannot read",
+    'export default { css: { postcss: import.meta.dirname + "/tools/postcss" } };',
+    ["tools/postcss/.postcssrc.json"],
+  ],
+  [
     "the file that a failed plugin reported",
     `export default { plugins: [{ name: "rules", transform() {
       this.addWatchFile(import.meta.dirname + "/rules/bad.txt");
@@ -173,99 +135,16 @@ for (const [name, config, files] of [
       "app/entry.ts": 'export { value } from "../lib/broken";',
       "lib/broken.ts": "export const value = = 1;",
       "tools/broken.ts": 'throw new Error("broken");',
+      "tools/postcss/.postcssrc.json": "{",
       "rules/bad.txt": "bad",
     });
+    await fs.symlink("broken.ts", path.join(root, "tools/link.ts"));
     await fs.symlink(
       path.resolve("node_modules"),
       path.join(root, "node_modules"),
     );
     const { lookups } = await failure(bundle({ vite: true }));
     for (const file of files)
-      assert.equal(
-        lookups[file],
-        fileState(path.join(root, file)) ?? null,
-        file,
-      );
-  });
-
-for (const [name, module, repairs] of [
-  [
-    "a file that a plugin rejects",
-    `export default {plugins: [{postcssPlugin: "rules", Once() {
-      if (fs.readFileSync(rules + "present.txt", "utf8") !== "good")
-        throw new Error("rejected");
-    }}]};`,
-    ["rules/present.txt"],
-  ],
-  [
-    "a file that a plugin misses",
-    `export default {plugins: [{postcssPlugin: "rules", Once() {
-      try {
-        fs.readFileSync(rules + "gone.txt");
-      } catch (cause) {
-        throw new Error("no rules", { cause });
-      }
-    }}]};`,
-    ["rules/gone.txt"],
-  ],
-  [
-    "a file that a plugin misses below the working directory",
-    `export default {plugins: [{postcssPlugin: "rules", Once() {
-      fs.readFileSync("rules/gone.txt");
-    }}]};`,
-    ["rules/gone.txt"],
-  ],
-  [
-    "a computed module that a plugin misses",
-    `export default {plugins: [{postcssPlugin: "rules", Once() {
-      createRequire(import.meta.url)("../rules/" + ["gone"].join() + ".json");
-    }}]};`,
-    ["rules/gone.json"],
-  ],
-  [
-    "a computed import that a plugin misses",
-    `export default {plugins: [{postcssPlugin: "rules", async Once() {
-      await import(["../rules/gone.mjs"].join());
-    }}]};`,
-    ["rules/gone.mjs"],
-  ],
-  [
-    "the files that a plugin reported before its failure",
-    `export default {plugins: [{postcssPlugin: "rules", Once(_, {result}) {
-      result.messages.push({type: "dependency", file: rules + "gone.txt"});
-      result.messages.push({type: "dir-dependency", dir: rules + "new"});
-      throw new Error("rejected");
-    }}]};`,
-    ["rules/gone.txt", "rules/new"],
-  ],
-  [
-    "a module that the configuration misses",
-    'import "../plugins/gone.mjs"; export default {plugins: []};',
-    ["plugins/gone.mjs", "plugins/gone.mts"],
-  ],
-  [
-    "a module that the configuration cannot run",
-    'import "../plugins/broken.mjs"; export default {plugins: []};',
-    ["plugins/broken.mjs"],
-  ],
-  [
-    "a plugin that is not installed",
-    "export default {plugins: {fresh: {}}};",
-    ["node_modules/fresh/package.json", "node_modules/fresh/index.js"],
-  ],
-] as const)
-  test(`a failed PostCSS request names ${name}`, async (context) => {
-    const { root, css } = await project(context, {
-      "app/view.css": "a{}",
-      "rules/present.txt": "bad",
-      "plugins/broken.mjs": 'throw new Error("broken");',
-      "config/postcss.mjs": `import fs from "node:fs";
-        import { createRequire } from "node:module";
-        const rules = import.meta.dirname + "/../rules/";
-        ${module}`,
-    });
-    const { lookups } = await failure(css());
-    for (const file of ["config/postcss.mjs", ...repairs])
       assert.equal(
         lookups[file],
         fileState(path.join(root, file)) ?? null,

@@ -251,6 +251,10 @@ mod postcss_imports_tests;
 mod postcss_request_tests;
 
 #[cfg(test)]
+#[path = "_tests_/postcss_output_tests.rs"]
+mod postcss_output_tests;
+
+#[cfg(test)]
 #[path = "_tests_/postcss_support.rs"]
 mod postcss_support;
 

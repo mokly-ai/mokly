@@ -1,4 +1,4 @@
-//! Find the lookups of the stylesheet compile that failed a Serve preparation.
+//! Find the lookups of the bundle or the stylesheet compile that failed a Serve preparation.
 
 use std::error::Error;
 
@@ -9,7 +9,7 @@ use mokly_css::error::CssError;
 use mokly_graph::error::GraphError;
 use mokly_render::error::RenderError;
 
-/// The lookups of the first failed stylesheet, or none when another problem failed the build.
+/// The lookups of the first failure that has them, or none when no file can repair the build.
 pub(crate) fn of(error: &BuildError) -> Option<&CompileLookups> {
     find(error)
 }

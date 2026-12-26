@@ -1,6 +1,7 @@
+import fs from "node:fs";
 import path from "node:path";
 
-import { digestStates, failedLookups } from "./failed-lookups.js";
+import { failedLookups } from "./failed-lookups.js";
 import type { FailedLookups } from "./failed-lookups.js";
 import { missingFile } from "./file-digests.js";
 import { pathState } from "./file-states.js";
@@ -13,56 +14,78 @@ import {
   repositoryModule,
 } from "./postcss-resolution.js";
 
+const nativeExtensions = [".js", ".json", ".node"];
+
 /**
  * The files whose change can repair a failed PostCSS request. `reported` gives the files that the
  * plugins named before the failure. As in the inventory of a good request, the files of the
  * installed packages are no inputs.
  */
-export async function postcssLookups(
+export function postcssLookups(
   paths: ModulePaths,
   error: unknown,
   reported: Iterable<string>,
-): Promise<FailedLookups> {
+): FailedLookups {
   const { sourceRoot } = paths;
   const { modules, reads } = readEvidence([
     ...paths.resolvedDependencies,
     ...loadedFiles(sourceRoot),
     ...nodeLoadedFiles(sourceRoot, loadedModulePaths()).keys(),
   ]);
-  const digests = new Map<string, string | undefined>();
-  for (const file of [...modules, ...reads.map(({ path }) => path)])
-    if (repositoryModule(sourceRoot, file)) digests.set(file, undefined);
-  for (const { kind, path, digest } of reads)
-    if (kind === "whole-file" && digests.has(path)) digests.set(path, digest);
-  const states = await digestStates(digests);
+  const states = new Map<string, string | null>();
+  for (const file of modules)
+    if (repositoryModule(sourceRoot, file)) states.set(file, pathState(file));
+  for (const { path: file } of reads) {
+    const state = pathState(file);
+    if (state !== null && repositoryModule(sourceRoot, file))
+      states.set(file, state);
+  }
   for (const file of reported)
-    if (!states.has(file)) states.set(file, pathState(file));
-  return failedLookups(paths, states, [
-    ...absentCandidates(),
-    ...missingReads(error),
-  ]);
+    if (repositoryModule(sourceRoot, realPath(file)))
+      states.set(file, pathState(file));
+  for (const [file, state] of missingReads(error))
+    if (!states.has(file)) states.set(file, state);
+  return failedLookups(paths, states, absentCandidates());
 }
 
 /** The files that a plugin tried to read or to load, from the errors of a failure. */
-function* missingReads(error: unknown): Generator<string> {
+function* missingReads(error: unknown): Generator<[string, string | null]> {
   const seen = new Set<unknown>();
   while (error instanceof Error && !seen.has(error)) {
     seen.add(error);
     if (missingFile(error) && "path" in error && typeof error.path === "string")
-      yield path.resolve(error.path);
-    yield* missingModule(error);
+      yield [path.resolve(error.path), null];
+    for (const file of missingModule(error)) yield [file, pathState(file)];
     error = error.cause;
   }
 }
 
 /** The files that Node tried for a computed `require` of a path, from its own error. */
 function* missingModule(error: Error): Generator<string> {
-  const { code, requireStack } = error as NodeJS.ErrnoException & {
-    requireStack?: string[];
-  };
-  if (code !== "MODULE_NOT_FOUND" || !requireStack?.[0]) return;
+  const { code, path: manifest } = error as NodeJS.ErrnoException;
+  const { requireStack } = error as { requireStack?: string[] };
+  if (code !== "MODULE_NOT_FOUND") return;
+  if (manifest) yield manifest;
   const name = /^Cannot find module '(.+)'/.exec(error.message)?.[1];
-  if (!name || !(path.isAbsolute(name) || /^\.\.?[\\/]/.test(name))) return;
-  const file = path.resolve(path.dirname(requireStack[0]), name);
-  for (const extension of ["", ".js", ".json", ".node"]) yield file + extension;
+  const importer = requireStack?.[0];
+  if (
+    !name ||
+    !(path.isAbsolute(name) || (importer && /^\.\.?[\\/]/.test(name)))
+  )
+    return;
+  const file = path.resolve(path.dirname(importer ?? name), name);
+  yield file;
+  yield path.join(file, "package.json");
+  for (const extension of nativeExtensions) {
+    yield file + extension;
+    yield path.join(file, "index" + extension);
+  }
+}
+
+function realPath(file: string): string {
+  try {
+    return fs.realpathSync.native(file);
+  } catch {
+    return file;
+  }
 }

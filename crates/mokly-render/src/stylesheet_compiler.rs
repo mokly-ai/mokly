@@ -1,7 +1,7 @@
 //! Each root gets a recording tree and resolver while PostCSS keeps its attempt state.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_css::compile_lookups::CompileLookups;
@@ -175,7 +175,9 @@ impl CapturingCompiler {
             Ok(bundle) => bundle,
             Err(error) => {
                 return Err(self.with_lookups(error, || {
-                    let plugins = postcss.as_ref().map(|postcss| postcss.lookups());
+                    let states = self.read_states.as_deref();
+                    let settled = |path: &Path| states.is_some_and(|states| states.settled(path));
+                    let plugins = postcss.as_ref().map(|postcss| postcss.lookups(&settled));
                     let (mut files, failed) = plugins.unwrap_or_default();
                     files.extend(self.captured(&capture));
                     files.extend(transformed());

@@ -92,7 +92,9 @@ fn each_root_of_a_failed_input_gets_the_files_that_can_repair_it() {
             );
             root.process("a.css", ".a {}", &Default::default())
                 .unwrap_err();
-            assert_eq!(root.lookups(), (BTreeSet::new(), files.clone()));
+            assert_eq!(root.lookups(&|_| true), (BTreeSet::new(), files.clone()));
+            let missing = FailedLookups::from([("rules/gone.txt".into(), None)]);
+            assert_eq!(root.lookups(&|_| false), (BTreeSet::new(), missing));
         }
     }
 }

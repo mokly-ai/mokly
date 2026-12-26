@@ -12,9 +12,9 @@ export async function viteLookups(
   inputs: Iterable<ViteInputs>,
 ): Promise<FailedLookups> {
   const lookups: FailedLookups = {};
-  for (const { paths, files, pluginInputs, setupRecord } of inputs) {
+  for (const { paths, files, pluginInputs, setupReads } of inputs) {
     const digests = new Map<string, string | null | undefined>([
-      ...(setupRecord?.failedReads() ?? []),
+      ...(setupReads?.() ?? []),
       ...pluginInputs,
     ]);
     for (const [file, bytes] of files)

@@ -86,6 +86,8 @@ async fn a_file_that_a_failed_plugin_reads_or_misses_publishes_without_another_e
               Once(root, { result }) {
                 const css = root.source.input.css;
                 const rules = (name) => path.join(import.meta.dirname, 'rules', name);
+                const cache = path.join(import.meta.dirname, 'cache/runs.txt');
+                fs.writeFileSync(cache, fs.readFileSync(cache, 'utf8') + '.');
                 if (css.includes('rejects') && fs.readFileSync(rules('read.txt'), 'utf8') !== 'good')
                   throw new Error('rejected');
                 if (css.includes('misses')) fs.readFileSync(rules('gone.txt'));
@@ -95,6 +97,8 @@ async fn a_file_that_a_failed_plugin_reads_or_misses_publishes_without_another_e
             };
             export default { plugins: [plugin] };",
         );
+        fs::create_dir(root.join("cache")).unwrap();
+        write(&root.join("cache/runs.txt"), "");
         fs::create_dir(root.join("rules")).unwrap();
         write(&root.join("rules/read.txt"), "bad");
     })

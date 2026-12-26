@@ -53,12 +53,20 @@ impl RootLookups {
 }
 
 /// The repository name of each file and directory that a good result names. As in the
-/// inventory of the result, a path outside the repository or in a package is no input.
-pub(crate) fn names(result: &Css, stylesheet: &str, source_root: &Path) -> BTreeSet<String> {
+/// inventory of the result, a path outside the repository or in a package is no input. Only the
+/// plugin knows whether it also writes a file that it reads and does not report, so such a file
+/// must be `settled`. The write of each attempt would otherwise start the next one.
+pub(crate) fn names(
+    result: &Css,
+    stylesheet: &str,
+    source_root: &Path,
+    settled: &dyn Fn(&Path) -> bool,
+) -> BTreeSet<String> {
     let evidence = &result.read_evidence;
     let reads = evidence.reads.iter().map(|read| match read {
         Read::WholeFile { path, .. } | Read::ByteRange { path, .. } => path,
     });
+    let reads = reads.filter(|path| settled(Path::new(path)));
     let folder = source_root.join(stylesheet).parent().map(PathBuf::from);
     let folder = folder.unwrap_or_else(|| source_root.into());
     let dependencies = result.dependencies.iter().map(|input| &input.path);
