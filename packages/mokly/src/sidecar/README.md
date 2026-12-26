@@ -585,7 +585,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   with stories files, `previewsCurrent` must also find the recorded
   `storybookPreviews` unchanged. For a Vite compilation,
   `storybookSetupsCurrent` must also find each recorded Storybook folder probe
-  unchanged. It tries the captured compilations first, and
+  unchanged, and `storybookLinksCurrent` each link on the way to a folder. It tries the captured compilations first, and
   also checks their reuse evidence. Then a `serveEdit` request tries the
   marked compilations with these live checks, their private folder files, and
   their preview link targets and Vite setup selections. A `full` request never
@@ -1192,7 +1192,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   declaring exports, the import resolutions, the renderer states, the module
   graph, and the setup digest of each graph. The bundle result keeps the union
   of the module graphs, which drives watching. Every recipe keeps one list of
-  Node built-ins for the side, and the `storybookSetups` probes. The `main.*`
+  Node built-ins for the side, the `storybookSetups` probes, and the
+  `storybookLinks` of the probed folders. The `main.*`
   candidate names of each absent Storybook folder join its inputs as absent
   files.
   [`vite-declaring-exports.ts`](./vite-declaring-exports.ts) reads the
@@ -1312,7 +1313,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each part once, in configuration order. It gives the existing folders and
   one probe for each folder: the real directory of the folder, or `null` when
   the folder is absent. `storybookSetupsCurrent` probes the folders again and
-  compares the results. `loadViteProjectConfig` gives the merged Storybook
+  compares the results. [`storybook-links.ts`](./storybook-links.ts) follows
+  the links that lead to each folder, one at a time. `storybookLinks` gives
+  each link inside the source root with its written target, and the first
+  missing path of a broken way with `null`. The core watches these paths. `loadViteProjectConfig` gives the merged Storybook
   setup of one folder, or the app config of the setup folder of an app setup.
   With an optional file, it gives
   the result of the file's default export, which it calls with
@@ -1473,9 +1477,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the one graph of a single setup, takes the setup of the first part. With
   several setups, the request opens every graph, so the owner aliases also
   apply on a fresh worker, and the result adds the setup and env inputs of the
-  other graphs. When the request names no graph, the result carries the folder
-  probes as `storybookSetups`, and a probe that changed during the transform
-  sends `fresh-worker-required`.
+  other graphs. The result carries the folder probes as `storybookSetups`, or
+  only the probe of the graph's own folder when the request names a graph. A
+  probe that changed during the transform sends `fresh-worker-required`.
+  `storybookLinks` holds the links of these folders at the end of the request.
   [`vite-css-transform.ts`](./vite-css-transform.ts) defines
   `ViteCssTransform`, whose `run` method runs that request. It returns the CSS,
   the class map of a CSS Module, and the digests of the inputs of the
@@ -1661,7 +1666,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
   `postcssLookups`, the files of a failed PostCSS request, and
   [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds
-  `viteLookups`, the files of a failed Vite bundle.
+  `viteLookups`, the files of a failed Vite bundle and the links on the way to
+  its Storybook folders.
 - [`src/generated/sidecar`](../generated/sidecar) holds the request and
   result types that `cargo xtask generate-types` writes from the Rust types.
   `BundleReply`, the reply of `bundle`, is the full `BundleResult` or the short
