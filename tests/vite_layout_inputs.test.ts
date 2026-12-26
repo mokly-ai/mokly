@@ -42,11 +42,18 @@ test("each graph keeps the state that its own lookup of a layout file read", (co
     [graph(read), graph(end)],
     [graph(end), graph(read)],
   ]) {
-    const reads = graphs.map(({ layouts }) => layouts.get(file)![0]!);
-    assert.deepEqual(settleLayouts(graphs), [{ file, name, read, end }]);
+    const reads = graphs.map(({ layouts }) => ({
+      digest: (layouts.get(file)![0] as { digest: string }).digest,
+    }));
+    const requests = new Set(
+      graphs.filter((_, index) => reads[index]!.digest === read),
+    );
+    assert.deepEqual(settleLayouts(graphs), [
+      { requests, file, name, read, end },
+    ]);
     assert.deepEqual(
       graphs.map(({ metadataInputs }) => ({ digest: metadataInputs[name] })),
-      reads.map((fact) => ({ digest: "digest" in fact && fact.digest })),
+      reads,
     );
   }
 });

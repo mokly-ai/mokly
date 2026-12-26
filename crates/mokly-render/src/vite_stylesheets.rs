@@ -31,8 +31,8 @@ pub(crate) struct ViteStylesheets {
     tree: Arc<dyn SourceTree>,
     side: SideInputs,
     setup: Bundle,
-    changed_layouts: Arc<ChangedLayouts>,
-    watched: bool,
+    /// None when no rebuild follows.
+    changed_layouts: Option<Arc<ChangedLayouts>>,
     /// Each transformed stylesheet, by the owner of its setup and by its path.
     transformed: Mutex<BTreeMap<Option<ViteCssOwner>, BTreeMap<String, Transformed>>>,
 }
@@ -44,7 +44,7 @@ struct Transformed {
     /// The names in each directory where a new file can change a lookup.
     directories: BTreeMap<String, Vec<String>>,
     /// The digest to compare with the disk, for each layout file that changed during the
-    /// transform of a watched side.
+    /// transform. Empty when no rebuild follows.
     changed_layouts: Digests,
     /// The files of `changed_layouts` whose digest is the one that the transform read.
     replaced: BTreeSet<String>,
@@ -60,7 +60,6 @@ impl ViteStylesheets {
             side: side.clone(),
             setup: bundle_inputs::params(config, &[], side),
             changed_layouts: runtime.changed_layouts.clone(),
-            watched: runtime.watch_stylesheets,
             transformed: Mutex::default(),
         }
     }
@@ -230,19 +229,19 @@ impl Transform for RootStylesheets<'_> {
         for path in result.dependencies.keys() {
             input.usage.record(&input.side.dependency_aliases, path);
         }
-        let changed: Vec<_> = result.changed_layouts.keys().cloned().collect();
-        let settled = input.changed_layouts.settled(
+        let settled = changed_layouts::settled(
+            input.changed_layouts.as_deref(),
             LayoutRequest::Stylesheet {
                 owner: self.owner.clone(),
                 path: path.into(),
             },
-            result.changed_layouts,
-            input.watched,
+            &result.changed_layouts,
         );
         changed_layouts::replace(&mut result.metadata_inputs, &settled);
-        let changed_layouts: Digests = changed
-            .into_iter()
-            .filter(|_| input.watched)
+        let changed_layouts: Digests = result
+            .changed_layouts
+            .into_keys()
+            .filter(|_| input.changed_layouts.is_some())
             .filter_map(|path| {
                 let digest = result.metadata_inputs.get(&path)?.clone();
                 Some((path, digest))

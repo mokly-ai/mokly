@@ -739,7 +739,9 @@ view after the edit and counts real process starts and hello calls.
   the `Runtime`, because each request can run in a new worker. A file that the
   last request did not change keeps the digest of the lookup, so Serve builds
   again one time. A file that it also changed takes its digest at the end of the
-  request. A side without a watch takes that digest at once.
+  request. A folder graph that read the file as another input keeps its digest.
+  `Runtime::with_layout_rebuilds` turns this on for a watched Serve. Each other
+  side takes the digest at the end at once.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.

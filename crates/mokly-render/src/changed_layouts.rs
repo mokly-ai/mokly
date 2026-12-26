@@ -11,6 +11,8 @@ use std::sync::{Arc, Mutex};
 use mokly_sidecar::results;
 use mokly_sidecar::vite_css::ViteCssOwner;
 
+use crate::runtime::Runtime;
+
 /// The digest of each file, or none for a file that is absent.
 pub(crate) type Digests = BTreeMap<String, Option<String>>;
 
@@ -30,55 +32,84 @@ pub(crate) struct ChangedLayouts {
     last: Mutex<BTreeMap<LayoutRequest, BTreeSet<String>>>,
 }
 
+impl Runtime {
+    /// Let a layout edit during a Vite request start a rebuild. Without this, no build follows
+    /// the request, so each layout file takes its state at the end.
+    pub fn with_layout_rebuilds(mut self) -> Self {
+        self.changed_layouts.get_or_insert_default();
+        self
+    }
+}
+
 impl ChangedLayouts {
-    /// The files of `changed` that take their state at the end of the request. A side without a
-    /// watch cannot build again, so all its files take that state.
-    pub(crate) fn settled(
-        &self,
-        request: LayoutRequest,
-        changed: Digests,
-        watched: bool,
-    ) -> Digests {
-        if !watched {
-            return changed;
-        }
+    /// The files of `changed` that the last equal request also changed.
+    fn repeated(&self, request: LayoutRequest, changed: &Digests) -> Digests {
         let mut last = self.last.lock().unwrap_or_else(|error| error.into_inner());
         let before = last.remove(&request).unwrap_or_default();
         if !changed.is_empty() {
             last.insert(request, changed.keys().cloned().collect());
         }
-        changed
-            .into_iter()
-            .filter(|(path, _)| before.contains(path))
+        let repeated = changed.iter().filter(|(path, _)| before.contains(*path));
+        repeated
+            .map(|(path, digest)| (path.clone(), digest.clone()))
             .collect()
     }
+}
 
-    /// Give a bundle result the settled digests, and keep only the other files in its
-    /// `changed_layouts`. A reused result has no new lookup, and its inputs are current.
-    pub(crate) fn settle_bundle(&self, result: &mut results::Bundle, watched: bool) {
-        let changed = match &result.compiled.vite {
-            Some(vite) => vite.changed_layouts.clone(),
-            None => Digests::new(),
-        };
-        let current = if result.reused {
-            Digests::new()
-        } else {
-            changed.clone()
-        };
-        let settled = self.settled(LayoutRequest::Bundle, current, watched);
-        if changed.is_empty() {
-            return;
-        }
-        let compiled = Arc::make_mut(&mut result.compiled);
-        replace(&mut compiled.metadata_inputs, &settled);
-        if let Some(vite) = &mut compiled.vite {
-            vite.changed_layouts
-                .retain(|path, _| !result.reused && !settled.contains_key(path));
-            for graph in &mut vite.folder_graphs {
-                replace(&mut graph.metadata_inputs, &settled);
+/// The files of `changed` that take their state at the end of the request: each one without
+/// `layouts`, because no rebuild follows.
+pub(crate) fn settled(
+    layouts: Option<&ChangedLayouts>,
+    request: LayoutRequest,
+    changed: &Digests,
+) -> Digests {
+    match layouts {
+        Some(layouts) => layouts.repeated(request, changed),
+        None => changed.clone(),
+    }
+}
+
+/// Give a bundle result the settled digests, and keep only the files that start a rebuild in its
+/// `changed_layouts`. A folder graph can read a layout file as another input. It keeps that
+/// digest, and a later state of the file then starts a rebuild. A reused result has no new
+/// lookup, and its inputs are current.
+pub(crate) fn settle_bundle(layouts: Option<&ChangedLayouts>, result: &mut results::Bundle) {
+    let changed = match &result.compiled.vite {
+        Some(vite) => vite.changed_layouts.clone(),
+        None => Digests::new(),
+    };
+    let current = if result.reused {
+        Digests::new()
+    } else {
+        changed.clone()
+    };
+    let mut settled = settled(layouts, LayoutRequest::Bundle, &current);
+    if changed.is_empty() {
+        return;
+    }
+    let compiled = Arc::make_mut(&mut result.compiled);
+    let Some(vite) = &mut compiled.vite else {
+        return;
+    };
+    for graph in &mut vite.folder_graphs {
+        for path in &graph.changed_layouts {
+            if let Some(digest) = settled.get(path) {
+                graph.metadata_inputs.insert(path.clone(), digest.clone());
             }
         }
     }
+    settled.retain(|path, end| {
+        let mut graphs = vite.folder_graphs.iter();
+        graphs.all(|graph| {
+            graph
+                .metadata_inputs
+                .get(path)
+                .is_none_or(|read| read == end)
+        })
+    });
+    vite.changed_layouts
+        .retain(|path, _| !result.reused && !settled.contains_key(path));
+    replace(&mut compiled.metadata_inputs, &settled);
 }
 
 /// Replace the digest of each file that `inputs` holds.

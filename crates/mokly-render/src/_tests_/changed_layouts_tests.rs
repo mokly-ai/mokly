@@ -1,9 +1,11 @@
 //! A layout file that a Vite request changes rebuilds one time, and then takes its last state.
 
+use std::sync::Arc;
+
 use mokly_sidecar::results;
 use serde_json::json;
 
-use super::{ChangedLayouts, Digests, LayoutRequest};
+use super::{ChangedLayouts, Digests, LayoutRequest, settle_bundle, settled};
 
 const LAYOUT: &str = "packages/local/layout.json";
 
@@ -56,7 +58,8 @@ fn bundle(changed: &Digests, reused: bool) -> results::Bundle {
                     "declaredExports": {},
                     "moduleGraph": [],
                     "setupDigest": "setup",
-                    "metadataInputs": inputs
+                    "metadataInputs": inputs,
+                    "changedLayouts": changed.keys().collect::<Vec<_>>()
                 }]
             }
         }
@@ -66,13 +69,12 @@ fn bundle(changed: &Digests, reused: bool) -> results::Bundle {
 
 /// The digest of the layout file in the bundle and in its folder graph.
 fn settled_bundle(
-    layouts: &ChangedLayouts,
+    layouts: Option<&ChangedLayouts>,
     changed: &Digests,
     reused: bool,
-    watched: bool,
 ) -> [Option<String>; 2] {
     let mut result = bundle(changed, reused);
-    layouts.settle_bundle(&mut result, watched);
+    settle_bundle(layouts, &mut result);
     let compiled = &result.compiled;
     let graph = &compiled.vite.as_ref().unwrap().folder_graphs[0];
     [&compiled.metadata_inputs, &graph.metadata_inputs].map(|inputs| {
@@ -92,9 +94,33 @@ fn a_bundle_result_keeps_only_the_changed_files_that_start_a_rebuild() {
         (&second, true, &Digests::new()),
     ] {
         let mut result = bundle(changed, reused);
-        layouts.settle_bundle(&mut result, true);
+        settle_bundle(Some(&layouts), &mut result);
         let vite = result.compiled.vite.as_ref().unwrap();
         assert_eq!(&vite.changed_layouts, expected, "{changed:?} {reused}");
+    }
+}
+
+#[test]
+fn a_graph_that_read_the_file_as_another_input_keeps_its_digest_and_starts_a_rebuild() {
+    let layouts = ChangedLayouts::default();
+    let changed = digests(&[(LAYOUT, Some("last"))]);
+    for _ in 0..2 {
+        let mut result = bundle(&changed, false);
+        let vite = Arc::make_mut(&mut result.compiled).vite.as_mut().unwrap();
+        let mut plugin = vite.folder_graphs[0].clone();
+        plugin.changed_layouts.clear();
+        vite.folder_graphs.push(plugin);
+        settle_bundle(Some(&layouts), &mut result);
+        let vite = result.compiled.vite.as_ref().unwrap();
+        assert_eq!(
+            vite.folder_graphs[1].metadata_inputs[LAYOUT].as_deref(),
+            Some("read")
+        );
+        assert_eq!(
+            result.compiled.metadata_inputs[LAYOUT].as_deref(),
+            Some("read")
+        );
+        assert_eq!(vite.changed_layouts, changed);
     }
 }
 
@@ -116,7 +142,7 @@ fn a_file_takes_its_last_state_only_when_the_last_request_also_changed_it() {
         (digests(&[(LAYOUT, Some("fifth"))]), Some("read")),
     ] {
         assert_eq!(
-            settled_bundle(&layouts, &changed, false, true),
+            settled_bundle(Some(&layouts), &changed, false),
             both(expected),
             "{changed:?}"
         );
@@ -124,13 +150,9 @@ fn a_file_takes_its_last_state_only_when_the_last_request_also_changed_it() {
 }
 
 #[test]
-fn a_side_without_a_watch_takes_the_last_state_at_once() {
+fn a_side_without_rebuilds_takes_the_last_state_at_once() {
     let changed = digests(&[(LAYOUT, Some("last"))]);
-    let layouts = ChangedLayouts::default();
-    assert_eq!(
-        settled_bundle(&layouts, &changed, false, false),
-        both(Some("last"))
-    );
+    assert_eq!(settled_bundle(None, &changed, false), both(Some("last")));
 }
 
 #[test]
@@ -139,7 +161,7 @@ fn a_reused_bundle_keeps_the_state_that_its_lookup_read() {
     let layouts = ChangedLayouts::default();
     for reused in [false, true] {
         assert_eq!(
-            settled_bundle(&layouts, &changed, reused, true),
+            settled_bundle(Some(&layouts), &changed, reused),
             both(Some("read"))
         );
     }
@@ -155,11 +177,11 @@ fn each_stylesheet_and_the_bundle_keep_their_own_changed_files() {
         stylesheet("two.css"),
     ];
     for request in &first {
-        let settled = layouts.settled(request.clone(), changed.clone(), true);
-        assert_eq!(settled, Digests::new(), "{request:?}");
+        let digests = settled(Some(&layouts), request.clone(), &changed);
+        assert_eq!(digests, Digests::new(), "{request:?}");
     }
     for request in first {
-        let settled = layouts.settled(request.clone(), changed.clone(), true);
-        assert_eq!(settled, changed, "{request:?}");
+        let digests = settled(Some(&layouts), request.clone(), &changed);
+        assert_eq!(digests, changed, "{request:?}");
     }
 }

@@ -45,6 +45,8 @@ export interface LayoutRequest {
 
 /** A layout file that changed after a lookup of the request read it. */
 export interface ChangedLayout {
+  /** The requests whose own lookup read the earlier state. */
+  requests: Set<LayoutRequest>;
   file: string;
   name: string;
   read: string | null;
@@ -64,7 +66,8 @@ export function settleLayouts(
 ): ChangedLayout[] {
   const ends = new Map<string, string | null | undefined>();
   const changed = new Map<string, ChangedLayout>();
-  for (const { paths, layouts, modules, inputs, metadataInputs } of requests)
+  for (const request of requests) {
+    const { paths, layouts, modules, inputs, metadataInputs } = request;
     for (const [file, facts] of layouts) {
       if (!ends.has(file)) ends.set(file, layoutDigest(file));
       const end = ends.get(file);
@@ -79,9 +82,18 @@ export function settleLayouts(
         .map((fact) => replacedDigest(fact, end))
         .find((digest) => digest !== undefined);
       metadataInputs[name] = inputs[file] = read === undefined ? end : read;
-      if (read !== undefined && !changed.has(file))
-        changed.set(file, { file, name, read, end });
+      if (read === undefined) continue;
+      const layout = changed.get(file) ?? {
+        requests: new Set(),
+        file,
+        name,
+        read,
+        end,
+      };
+      layout.requests.add(request);
+      changed.set(file, layout);
     }
+  }
   return [...changed.values()].filter(
     ({ file }) => !requests.some(({ modules }) => modules.has(file)),
   );

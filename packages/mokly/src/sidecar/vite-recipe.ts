@@ -80,6 +80,9 @@ export function viteRecipe(
           moduleGraph: compile.modules,
           setupDigest: compile.setupDigest,
           metadataInputs: compile.metadata.metadataInputs,
+          changedLayouts: changedLayouts
+            .filter(({ requests }) => requests.has(compile.metadata))
+            .map(({ name }) => name),
         }))
       : undefined;
   const compiled: CompiledGeneration = {

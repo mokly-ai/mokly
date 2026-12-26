@@ -13,6 +13,7 @@ use mokly_sidecar::resolution_plan::ResolutionPlan;
 use mokly_sidecar::results;
 
 use crate::bundle::BundleState;
+use crate::changed_layouts;
 use crate::error::{RenderError, Result};
 use crate::input_stamp::InputStamp;
 use crate::leases::BundleEpoch;
@@ -47,9 +48,7 @@ pub(crate) fn request(
         result.cache.unwrap_or(CacheOutcome::Unavailable).as_str(),
     );
     span.record("status", "ok");
-    runtime
-        .changed_layouts
-        .settle_bundle(&mut result, runtime.watch_stylesheets);
+    changed_layouts::settle_bundle(runtime.changed_layouts.as_deref(), &mut result);
     if runtime.bundle_capture == BundleCapture::Full
         && let Some(records) = &runtime.edit_plans
         && let Some(plan) = &result.plan
