@@ -23,14 +23,21 @@ import { standbyRevision } from "./standby_request.js";
 
 const StandbyContext = createContext<StandbyOwner | undefined>(undefined);
 
-/** Give one standby owner to a shell, and keep it told of the route. */
+/**
+ * Give one standby owner to a shell, and keep it told of the route. While
+ * another deployment has replaced the catalogue, the frames and the links
+ * get no owner, so no frame keeps or starts a standby and no intent starts
+ * one, and the owner ends its screen and its timer.
+ */
 export function StandbyProvider({
   catalogue,
   children,
+  replaced,
   route,
 }: {
   catalogue: Catalogue;
   children: ReactNode;
+  replaced: boolean;
   route: ShellRoute;
 }) {
   const [owner] = useState(() => new StandbyOwner());
@@ -43,8 +50,15 @@ export function StandbyProvider({
     () => owner.revise(standbyRevision(catalogue)),
     [catalogue, owner],
   );
+  useLayoutEffect(() => {
+    if (replaced) owner.end();
+  }, [owner, replaced]);
   useEffect(() => () => owner.end(), [owner]);
-  return <StandbyContext value={owner}>{children}</StandbyContext>;
+  return (
+    <StandbyContext value={replaced ? undefined : owner}>
+      {children}
+    </StandbyContext>
+  );
 }
 
 /** The standby owner of the shell, if one holds the caller. */

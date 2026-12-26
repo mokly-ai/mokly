@@ -244,6 +244,7 @@ function ShellStoreContents({
                 <SearchKeyHostContext.Provider value={searchKeyHost}>
                   <StandbyProvider
                     catalogue={activeCatalogue}
+                    replaced={data.replaced}
                     route={state.route}
                   >
                     <WorkspaceProvider>{children}</WorkspaceProvider>

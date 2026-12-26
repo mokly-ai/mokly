@@ -50,6 +50,8 @@ export interface ShellDataStore {
   /** Reload one held route detail, including its normal fence and failure state. */
   reloadDetail(request: DetailRequest): void;
   extra: ExtraDetails;
+  /** Whether another deployment replaced the catalogue. */
+  replaced: boolean;
 }
 
 /** The details that a part of the page needs beside the route's own. */
@@ -185,7 +187,14 @@ export function useShellDataStore(input: ShellDataStoreInput): ShellDataStore {
     }),
     [controller, failed],
   );
-  return { snapshot, routeDelivery, live, reloadDetail, extra: extraDetails };
+  return {
+    snapshot,
+    routeDelivery,
+    live,
+    reloadDetail,
+    extra: extraDetails,
+    replaced,
+  };
 }
 
 function useStableDelivery(
