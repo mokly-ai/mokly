@@ -101,6 +101,16 @@ testViteVersions(
   },
 );
 
+test("a failed Vite bundle names the partial that Sass misses", async (context) => {
+  const { lookups } = await failed(context, "vite", {
+    "vite.config.ts": "export default {};",
+    "src/inline.scss": '@use "theme/gone";',
+    [SCREEN]: 'import css from "./inline.scss?inline";\nexport default css;',
+  });
+  assert.equal(lookups["src/theme/_gone.scss"], null);
+  assert.equal(lookups["src/theme/gone/_index.scss"], null);
+});
+
 test("a package that Vite misses names no path of a module", async (context) => {
   const { lookups } = await failed(context, "vite", {
     "vite.config.ts": "export default {};",
