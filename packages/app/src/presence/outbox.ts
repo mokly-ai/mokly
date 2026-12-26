@@ -27,7 +27,7 @@ export const sendSpacingMs = 1000 / 30;
  * since the last send, so at most 30 go in a second.
  */
 class Throttle<T> {
-  private pending: { value: T } | undefined;
+  private pending: { value: T; soon: boolean } | undefined;
   private cancel: (() => void) | undefined;
   private last = Number.NEGATIVE_INFINITY;
 
@@ -38,17 +38,15 @@ class Throttle<T> {
 
   /** Send the value at the next frame that the spacing allows. */
   push(value: T) {
-    this.pending = { value };
+    this.pending = { value, soon: false };
     this.cancel ??= this.clock.frame(this.flush);
   }
 
   /** Send the value as soon as the spacing allows, without a frame. */
   soon(value: T) {
     this.drop();
-    this.pending = { value };
-    const wait = this.last + sendSpacingMs - this.clock.now();
-    if (wait <= 0) this.flush();
-    else this.cancel = this.clock.later(wait, this.flush);
+    this.pending = { value, soon: true };
+    this.flush();
   }
 
   /** Forget a value that has not gone yet. */
@@ -58,12 +56,20 @@ class Throttle<T> {
     this.pending = undefined;
   }
 
+  /**
+   * Send the value, or wait for the rest of the spacing the way the value
+   * waits. A browser's timer can wake before its time, and a hidden tab gets
+   * no frame, so a value of `soon` waits for a timer again.
+   */
   private readonly flush = () => {
     this.cancel = undefined;
     const pending = this.pending;
     if (!pending) return;
-    if (this.clock.now() - this.last < sendSpacingMs) {
-      this.cancel = this.clock.frame(this.flush);
+    const wait = this.last + sendSpacingMs - this.clock.now();
+    if (wait > 0) {
+      this.cancel = pending.soon
+        ? this.clock.later(wait, this.flush)
+        : this.clock.frame(this.flush);
       return;
     }
     this.pending = undefined;
