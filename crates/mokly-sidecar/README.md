@@ -701,7 +701,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `ViteExternalType`. The recipe also keeps the Node built-ins of the side,
   the `storybook_setups` probes, and, for one graph, the declaring exports of
   its modules. Each probe gives the directory that a candidate Storybook
-  folder selects, or `None` when the folder is absent. When the parts have
+  folder selects, or `None` when the folder is absent. The `storybook_links`
+  give each link on the way to such a directory. When the parts have
   several setups, its `folder_graphs` hold one `ViteFolderGraph` of
   [`src/vite_folder_graph.rs`](./src/vite_folder_graph.rs) for each setup.
   Its `folder` names the setup: the Storybook folder, or `./` and the base
@@ -739,9 +740,11 @@ spawn the built sidecar and render a component, screen, story, and page. The
   the owner part of a stylesheet that no graph imports, by its position in the
   parts of the request. A stylesheet of the one graph of a single setup names
   no owner. Its result is `results::ViteCss`: the CSS, the class map of a
-  CSS Module, and the digests of the inputs. When the request names no graph,
-  its `storybook_setups` holds each candidate Storybook folder with the
-  directory that it selects, or `None` when the folder is absent. The
+  CSS Module, and the digests of the inputs. Its `storybook_setups` holds each
+  candidate Storybook folder with the directory that it selects, or `None`
+  when the folder is absent. For a request that names a graph, it holds only
+  the folder of that graph. Its `storybook_links` give the links on the way to
+  these directories. The
   generated types name them `TransformViteCssParams` and `ViteCssResult`. The
   `imported_by` field, `ViteCssResult.importedBy` on the wire, maps each input
   that the stylesheet resolver resolved without a plugin report to the logical

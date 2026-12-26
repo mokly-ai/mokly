@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { assertSameList } from "../../../tests/helpers/dom_assertions.js";
+
 import { environment } from "./appearance_fixture.js";
 
 test("a scheme in the address never sets the appearance", async (t) => {
@@ -97,5 +99,5 @@ test("React appearance changes keep one mounted frame owner", async (t) => {
   await world.system(true);
   schemes.push(world.scheme() ?? "missing");
   assert.deepEqual(schemes, ["dark", "light", "dark"]);
-  assert.deepEqual(world.frames(), frames);
+  assertSameList(world.frames(), frames);
 });

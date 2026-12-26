@@ -1,5 +1,7 @@
 # Path Evidence
 
+Status: Where names that differ only in letter case are different files, the reuse does not end yet when such a name appears for an absent path. The absent path item (`plans/follow-ups/absent-paths-ignore-letter-case.md`) decides whether the evidence records it.
+
 These rules extend the
 [reuse rules](./mokly-sidecar-recipes.md#reuse-and-identity) of a captured
 compilation for the folders on the path of an import.
@@ -92,6 +94,27 @@ Yarn shows a `.zip` archive and a virtual folder, such as `.yarn/__virtual__/`,
 as folders, but only to a process that loads its file system. For a virtual
 package, the sidecar follows the import in the folder on disk that the location
 stands for. It does not follow an import in an archive.
+
+## Skipped Configuration Files
+
+esbuild skips a `package.json`, `tsconfig.json`, or `jsconfig.json` that is a
+folder or a link that reaches no file, as if the file were absent. The evidence
+records that no file is at the path. So the reuse continues while esbuild skips
+the entry, and it ends when the entry becomes a file or reaches one. A whole
+listing also records a link that reaches nothing, without a target. When such a
+link shares its name with another entry in another letter case, the `full`
+evidence is incomplete, because the listing does not keep the order of the two.
+
+A Serve edit compilation keeps the record in its private lookup files. It carries
+no [marker](./mokly-sidecar-recipes.md#capture-modes), so the next request
+compiles again, in two cases:
+
+- The skipped entry is a link to a folder, or a folder that a mapped lookup
+  reaches through a link. The live checks follow the link, so they do not see a
+  file in its place or its new target.
+- The sidecar reads the entry after the compile started, and the entry, its
+  folder, or the nearest present folder of its target is not older than the
+  compile. esbuild could then have read a file there.
 
 ## Yarn PnP State Files
 

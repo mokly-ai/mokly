@@ -9,10 +9,12 @@ use mokly_compare::locations::{Locations, SystemLocations};
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::types::RenderGeneration;
+use mokly_model::build_state::BuildDiagnostic;
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::observer::Observer;
 use mokly_watch::plan::Plan;
 
+use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_plan::PlanRecord;
 
 pub(super) struct State {
@@ -23,6 +25,7 @@ pub(super) struct State {
     pub(super) pending: BTreeSet<String>,
     pub(super) refresh: bool,
     pub(super) failed: bool,
+    pub(super) attempts: Attempts,
     pub(super) attach_reported: bool,
     pub(super) closed: bool,
     /// When the latest preparation began.
@@ -61,6 +64,17 @@ pub(super) struct Retry {
 }
 
 impl Retry {
+    /// Whether `event` changes an input of the adopted candidate. A new path in a source root or
+    /// beside an input is none, because a failed rebuild can create it.
+    pub(super) fn adopted(&self, event: &Event) -> bool {
+        self.adopted.requires(&event.path)
+    }
+
+    /// Whether the failure names the file of `event`.
+    pub(super) fn named(&self, event: &Event) -> bool {
+        self.active.requires(&event.path)
+    }
+
     pub(super) fn accepts(&self, event: &Event) -> bool {
         matches!(event.kind, Kind::File | Kind::Membership)
             && !self.active.denied(&event.path, false)
@@ -100,8 +114,17 @@ impl Repairs {
 /// Keep the adopted plan after a failed rebuild. The lookups of a failed stylesheet replace those
 /// of an earlier failure, and another failure keeps them. A lookup file that changed after its
 /// read, in a directory without a watch, replays.
-pub(super) fn failed(state: &Mutex<State>, lookups: Option<&CompileLookups>) {
-    lock(state).failed = true;
+pub(super) fn failed(
+    state: &Mutex<State>,
+    lookups: Option<&CompileLookups>,
+    failure: &[BuildDiagnostic],
+    now: SystemTime,
+) {
+    {
+        let mut state = lock(state);
+        state.failed = true;
+        state.attempts.fail(failure.to_vec(), now);
+    }
     let Some(lookups) = lookups else { return };
     let (plan, observer) = {
         let mut state = lock(state);

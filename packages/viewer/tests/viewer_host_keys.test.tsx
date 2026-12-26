@@ -230,7 +230,7 @@ test("the key sheet lists only accepted host keys in Project, in the host's orde
   const dialog = openSheet(viewer.container);
   const groups = within(dialog).getAllByRole("region");
   const project = within(dialog).getByRole("region", { name: "Project" });
-  assert.equal(groups.at(-1), project);
+  assertSameElement(groups.at(-1), project);
   assert.deepEqual(
     Array.from(project.querySelectorAll("dt, dd"), (cell) => cell.textContent),
     ["Show timeline", "T", "Find project", "A"],

@@ -31,9 +31,11 @@ export function fileState(file: string): string | undefined {
 
 /**
  * The state of a path as the core sees it, or `null` for no file. The core does not open a file
- * for its state, so a file that Mokly cannot open is present.
+ * for its state, so a file that Mokly cannot open is present. Most paths of a lookup are absent,
+ * and `existsSync` finds that without the cost of an error.
  */
 export function pathState(file: string): string | null {
+  if (!fs.existsSync(file)) return null;
   const opened = fileState(file);
   if (opened !== undefined) return opened;
   try {

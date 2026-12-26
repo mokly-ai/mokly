@@ -178,9 +178,8 @@ for (const preferred of ["lib/value.ts", "lib/value/index.ts"])
     });
     const full = await bundle(fixture.params, build);
     assert.equal(
-      full.result.compiled.reuseEvidence.complete,
-      false,
-      "rich directory evidence already fails closed on a broken link",
+      (await reuse([full.generation], fixture.params))?.runtimeKey,
+      full.result.compiled.runtimeKey,
     );
     const first = await bundle(
       fixture.params,
@@ -197,6 +196,7 @@ for (const preferred of ["lib/value.ts", "lib/value/index.ts"])
       first.result.compiled.runtimeKey,
     );
     await fixture.addPreferred();
+    assert.equal(await reuse([full.generation], fixture.params), undefined);
     const native = await bundle(
       fixture.params,
       build,

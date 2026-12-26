@@ -35,7 +35,7 @@ test("the host tab follows Browse, Inspect and Changes, and panelTab shows its c
     name: "Agent",
   });
   const slot = body.querySelector('[data-mokly-slot="hostTab"]');
-  assert.equal(slot?.parentElement, body);
+  assertSameElement(slot?.parentElement, body);
   assert.equal(slot?.textContent, "Agent panel Open Action");
   // The dock names the host tab by its glyph and its label.
   assert.deepEqual(dock(viewer.container), [

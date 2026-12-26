@@ -112,9 +112,11 @@ export abstract class PhysicalPathInputs extends PhysicalInputReader {
     try {
       this.pathLinks(file);
       if (!this.complete) return undefined;
-      const value = this.readFilePath(file, this.pathKinds.get(file));
+      const known = this.pathKinds.get(file);
+      const value = this.readFilePath(file, known);
       if (value.kind === "file") this.save(value.path, { kind: "filePath" });
-      if (value.kind === "absent") this.save(file, value);
+      if (value.kind === "absent")
+        this.save(file, this.withoutFile(file, known));
       return value;
     } catch {
       this.complete = false;

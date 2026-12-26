@@ -26,6 +26,7 @@ import { RegistryBridge } from "./registry-bridge.js";
 import { directoryFiles } from "./resolution-inputs.js";
 import { StoryComponents } from "./story-components.js";
 import { previewModules, previewsCurrent } from "./storybook-folders.js";
+import { storybookLinksCurrent } from "./storybook-links.js";
 import { toolchainIdentity } from "./toolchain.js";
 import { storybookSetupsCurrent } from "./vite-project-config.js";
 import { setupCandidate } from "./vite-setup-input.js";
@@ -203,6 +204,10 @@ export async function reuse(
       (await storybookSetupsCurrent(
         paths.sourceRoot,
         generation.compiled.vite?.storybookSetups ?? {},
+      ).catch(() => false)) &&
+      (await storybookLinksCurrent(
+        paths.sourceRoot,
+        generation.compiled.vite,
       ).catch(() => false)) &&
       (!params.storiesFiles.length ||
         (generation.compiled.storybookPreviews !== undefined &&
