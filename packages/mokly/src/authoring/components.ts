@@ -22,6 +22,7 @@ import {
   instanceProps,
   invocationSource,
   renderInstance,
+  useInputs,
 } from "./usage.js";
 
 /** Render an adapter under instance ownership, while slots retain input ownership. */
@@ -43,47 +44,51 @@ export function componentWrapper(definition: object, data: DefinitionData) {
         );
       validateDestination(registered.path);
       const { moklyInstance, __moklySource, __moklyKey, ...supplied } = input;
-      const componentPath = registered.path;
-      const props: Record<string, unknown> = {};
-      const slots: [name: string, value: ReactNode][] = [];
+      const local = resolveWrapperInstanceId(
+        registered.path.split("/").at(-1)!,
+        parent.seen,
+        moklyInstance,
+        __moklyKey,
+      );
       const names = (data.input.slots ?? []) as string[];
-      for (const [name, value] of Object.entries(supplied)) {
-        if (names.includes(name)) slots.push([name, value as ReactNode]);
-        else props[name] = value;
-      }
-      const normalized = copyData(props) as Record<string, unknown>;
-      const source = invocationSource(
-        __moklySource,
-        session.sourceRoot,
-        session.dependencyRoots,
-        session.sourcePaths,
-      );
-      const recorded = instanceProps(normalized);
-      const placement = instancePlacement(
-        session,
-        parent,
-        { componentPath, propsKey: recorded.propsKey, source },
-        (taken) =>
-          resolveWrapperInstanceId(
-            componentPath.split("/").at(-1)!,
-            taken,
-            moklyInstance,
-            __moklyKey,
+      const entries = Object.entries(supplied);
+      const readSource = () =>
+        invocationSource(
+          __moklySource,
+          session.sourceRoot,
+          session.dependencyRoots,
+          session.sourcePaths,
+        );
+      const placement = instancePlacement(session, parent, local, () => {
+        const saved = entries.filter(([name]) => !names.includes(name));
+        return useInputs(
+          registered.path!,
+          instanceProps(
+            copyData(Object.fromEntries(saved)) as Record<string, unknown>,
+          ).propsKey,
+          readSource(),
+          new Map(
+            entries
+              .filter(([name]) => names.includes(name))
+              .map(([name, value]) => [name, rememberedSlot(value)?.draft.key]),
           ),
-      );
-      const slotProps = Object.fromEntries(
-        slots.map(([name, value]) => [
-          name,
-          wrapSlot(
+        );
+      });
+      const props: Record<string, unknown> = {};
+      const slotProps: Record<string, ReactNode> = {};
+      for (const [name, value] of entries) {
+        if (names.includes(name))
+          slotProps[name] = wrapSlot(
             runtime,
-            value,
+            value as ReactNode,
             parent,
             placement.key,
             placement.regionId,
             name,
-          ),
-        ]),
-      );
+          );
+        else props[name] = value;
+      }
+      const normalized = copyData(props) as Record<string, unknown>;
       const edit = instanceEdit(session, placement.key, registered.path);
       if (edit) {
         for (const name of edit.unset) delete normalized[name];
@@ -101,10 +106,11 @@ export function componentWrapper(definition: object, data: DefinitionData) {
           `${session.location}: ${detail(error)}`,
         );
       }
+      const source = readSource();
       const draft = {
         ...placement,
-        componentPath,
-        ...(edit ? instanceProps(normalized) : recorded),
+        componentPath: registered.path,
+        ...instanceProps(normalized),
         ...(source ? { source } : {}),
       };
       const render = data.input.render as (

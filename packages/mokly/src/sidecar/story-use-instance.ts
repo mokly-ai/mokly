@@ -9,11 +9,16 @@ import {
   instanceProps,
   instanceRegion,
   invocationSource,
+  useInputs,
 } from "../authoring/usage.js";
 import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 
 import type { Generation } from "./bundle.js";
-import { originalSlot, storyUseContent } from "./story-use-content.js";
+import {
+  forwardedSlots,
+  originalSlot,
+  storyUseContent,
+} from "./story-use-content.js";
 import {
   storyInvocation,
   type CreateSuppliedElement,
@@ -63,6 +68,13 @@ export function prepareStoryUse(
   let draft: InstanceDraft | undefined;
   if (component) {
     const componentPath = component.path;
+    const local = resolveInstanceId(
+      componentPath.split("/").at(-1)!,
+      parent.seen,
+      use.key,
+      clean,
+      generation.params.instanceNameProps,
+    );
     const source = storySource(use.source, session);
     const record = (values: Props) =>
       instanceProps(
@@ -70,19 +82,16 @@ export function prepareStoryUse(
           generation.storyComponents.declaredName(folder, type),
         ),
       );
-    const recorded = record(clean);
-    const placement = instancePlacement(
-      session,
-      parent,
-      { componentPath, propsKey: recorded.propsKey, source },
-      (taken) =>
-        resolveInstanceId(
-          componentPath.split("/").at(-1)!,
-          taken,
-          use.key,
-          clean,
-          generation.params.instanceNameProps,
-        ),
+    let recorded: ReturnType<typeof record> | undefined;
+    const placement = instancePlacement(session, parent, local, () =>
+      useInputs(
+        componentPath,
+        (recorded ??= record(clean)).propsKey,
+        source,
+        component.contentSlots
+          ? forwardedSlots(React.isValidElement, clean, readInvocation)
+          : new Map(),
+      ),
     );
     const edit = instanceEdit(session, placement.key, componentPath);
     // The element that React made keeps its other props, so an unset prop is
@@ -109,7 +118,7 @@ export function prepareStoryUse(
     draft = {
       ...placement,
       componentPath,
-      ...(edit ? record(effective) : recorded),
+      ...(edit ? record(effective) : (recorded ??= record(clean))),
       ...(source ? { source } : {}),
     };
   }

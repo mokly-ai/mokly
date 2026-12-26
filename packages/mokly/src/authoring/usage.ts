@@ -7,13 +7,14 @@ import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 import type { InvocationSource } from "../generated/sidecar/InvocationSource.js";
 
 import { digest, encodeProps } from "./data.js";
-import type { TakenIds } from "./instance-names.js";
+import { firstFreeId, type InstanceId } from "./instance-names.js";
 import type {
   AuthoringRuntime,
-  HeldId,
+  InputIds,
   Owner,
   RenderSession,
   StyleCapture,
+  UseInputs,
 } from "./runtime.js";
 
 export function inputOwner(owner: Owner): InputOwner {
@@ -30,60 +31,86 @@ export function inputScope(owner: InputOwner, slotKey: string | undefined) {
   ];
 }
 
-/** The inputs of a use that every placement of one instance shares. */
-export interface PlacedInputs {
-  componentPath: string;
-  propsKey: string;
-  source?: InvocationSource | undefined;
+export function useInputs(
+  componentPath: string,
+  propsKey: string,
+  source: InvocationSource | undefined,
+  sources: UseInputs["sources"],
+): UseInputs {
+  const site = source && [source.path, source.line, source.column];
+  return { record: JSON.stringify([componentPath, propsKey, site]), sources };
+}
+
+function oneInstance(left: UseInputs, right: UseInputs): boolean {
+  return (
+    left.record === right.record &&
+    [...left.sources].every(
+      ([name, source]) =>
+        !right.sources.has(name) || right.sources.get(name) === source,
+    )
+  );
+}
+
+/**
+ * The id of a use in its input scope. `local` is its id in its own slot, which
+ * each placement of the slot repeats, and `base` is that id without its number.
+ * `read` can read authored values, so it runs only when another slot of the
+ * scope holds an id that the use can take.
+ */
+function scopeId(
+  { held, sites }: InputIds,
+  site: string | undefined,
+  local: string,
+  base: string,
+  read: () => UseInputs,
+): string {
+  let ids = sites.get(site);
+  if (!ids) sites.set(site, (ids = new Map<string, string>()));
+  const placed = ids.get(local);
+  if (placed !== undefined) return placed;
+  const own = new Set(ids.values());
+  let result: UseInputs | undefined;
+  const inputs = () => (result ??= read());
+  const taken = {
+    has(id: string) {
+      const holder = held.get(id);
+      return (
+        holder !== undefined &&
+        (own.has(id) || !oneInstance(holder.inputs(), inputs()))
+      );
+    },
+  };
+  const id = taken.has(local) ? firstFreeId(base, taken) : local;
+  ids.set(local, id);
+  if (!held.has(id)) held.set(id, { order: held.size, inputs });
+  return id;
 }
 
 export function instancePlacement(
   session: RenderSession,
   parent: Owner,
-  { componentPath, propsKey, source }: PlacedInputs,
-  resolve: (taken: TakenIds) => { id: string; numbered: boolean },
+  local: InstanceId,
+  read: () => UseInputs,
 ) {
+  parent.seen.add(local.id);
   const owner = inputOwner(parent);
   const scope = inputScope(owner, parent.slotKey);
   const scopeKey = JSON.stringify(scope);
-  let held = session.inputIds.get(scopeKey);
-  if (!held) {
-    held = new Map<string, HeldId>();
-    session.inputIds.set(scopeKey, held);
+  let ids = session.inputIds.get(scopeKey);
+  if (!ids) {
+    ids = { held: new Map(), sites: new Map() };
+    session.inputIds.set(scopeKey, ids);
   }
-  const record = JSON.stringify([
-    componentPath,
-    propsKey,
-    source && [source.path, source.line, source.column],
-  ]);
-  const { id, numbered } = resolve({
-    has(id) {
-      if (parent.seen.has(id)) return true;
-      const holder = held.get(id);
-      // Another placement of this slot repeats its ids. So does the same use in
-      // another slot, such as in the rows of one list.
-      return (
-        holder !== undefined &&
-        !holder.sites.has(parent.site) &&
-        holder.record !== record
-      );
-    },
-  });
-  parent.seen.add(id);
-  let holder = held.get(id);
-  if (!holder) {
-    holder = { order: held.size, record, sites: new Set() };
-    held.set(id, holder);
-  }
-  holder.sites.add(parent.site);
+  const base = local.numbered ? local.id.replace(/-\d+$/u, "") : local.id;
+  const id = scopeId(ids, parent.site, local.id, base, read);
   return {
     regionId: session.nextRegion(),
     key: digest(["mokly-instance-v1", ...scope, id]),
     id,
     owner,
     ...(parent.slotKey ? { slotKey: parent.slotKey } : {}),
-    order: holder.order,
-    ...(numbered ? { numbered } : {}),
+    order: ids.held.get(id)!.order,
+    ...(id === base ? {} : { numbered: true }),
   };
 }
 

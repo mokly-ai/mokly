@@ -15,6 +15,7 @@ export const Icon = ({ label }) => <i>{label}</i>;
 export const Twice = ({ children }) => <>{children}{children}</>;
 export const Pass = ({ children }) => <Row>{children}</Row>;
 export const Double = ({ children }) => <><Row key="a">{children}</Row><Row key="b">{children}</Row></>;
+export const Slots = ({ left, right }) => <Box><div>{[left, right].map((slot, index) => <Box key={index}><Row>{slot}</Row></Box>)}</div></Box>;
 `;
 
 const wrapper = `import { defineComponent } from "@mokly/mokly";
@@ -24,8 +25,18 @@ export default defineComponent({
   render: ({ children }) => <section>{children}</section>,
 });`;
 
-/** The body of each screen, and the ids of its uses in their render order. */
-const screens: Record<string, [body: string, ids: string[]]> = {
+const twoSlots = `import { defineComponent } from "@mokly/mokly";
+import panel from "./Panel.mockup.js";
+const Panel = panel.Component;
+export default defineComponent({
+  title: "Panels", description: "", slots: ["left", "right"],
+  propSchema: { type: "object", additionalProperties: false, properties: {} },
+  render: ({ left, right }) =>
+    <Panel>{[left, right].map((slot, index) => <Panel key={index}><Panel>{slot}</Panel></Panel>)}</Panel>,
+});`;
+
+/** The body of each screen, and the id and the label of each use in it. */
+const screens: Record<string, [body: string, uses: string[]]> = {
   chain: ["<Box><Box><Box>a</Box></Box></Box>", ["Box", "Box", "Box-2"]],
   siblings: [
     "<Box><Box><Box>a</Box><Box>b</Box></Box></Box>",
@@ -37,7 +48,7 @@ const screens: Record<string, [body: string, ids: string[]]> = {
   ],
   rows: [
     `<Box><div>{["x", "y"].map((label) => <Row key={label}><Icon label={label} /></Row>)}</div></Box>`,
-    ["Box", "Row-x", "Icon", "Row-y", "Icon-2"],
+    ["Box", "Row-x", "Icon x", "Row-y", "Icon-2 y"],
   ],
   equal: [
     `<Box><div>{["x", "y"].map((row) => <Row key={row}><Icon /></Row>)}</div></Box>`,
@@ -45,40 +56,61 @@ const screens: Record<string, [body: string, ids: string[]]> = {
   ],
   forwarded: [
     "<Box><Pass><Icon label={1} /><Icon label={2} /></Pass></Box>",
-    ["Box", "Pass", "Row", "Icon", "Icon-2"],
+    ["Box", "Pass", "Row", "Icon 1", "Icon-2 2"],
   ],
   placed: [
     "<Box><div><Icon label={1} /><Twice><Row><Icon label={2} /></Row></Twice></div></Box>",
-    ["Box", "Icon", "Twice", "Row", "Icon-2"],
+    ["Box", "Icon 1", "Twice", "Row", "Icon-2 2"],
   ],
   forwardedTwice: [
     "<Box><Double><Icon label={1} /><Icon label={2} /></Double></Box>",
-    ["Box", "Double", "Row-a", "Icon", "Icon-2", "Row-b"],
+    ["Box", "Double", "Row-a", "Icon 1", "Icon-2 2", "Row-b"],
   ],
   wrappers: [
     `<Panel><Panel><Panel><Icon label={1} /></Panel><Panel><Icon label={2} /></Panel></Panel></Panel>`,
-    ["Panel", "Panel", "Panel-2", "Icon", "Panel-3", "Icon-2"],
+    ["Panel", "Panel", "Panel-2", "Icon 1", "Panel-3", "Icon-2 2"],
   ],
   equalWrappers: [
     `<Panel>{["x", "y"].map((row) => <Panel key={row}><Panel><Icon label={row} /></Panel></Panel>)}</Panel>`,
-    ["Panel", "Panel-x", "Panel", "Icon", "Panel-y", "Icon-2"],
+    ["Panel", "Panel-x", "Panel", "Icon x", "Panel-y", "Icon-2 y"],
   ],
   mixed: [
     `<Panel><Box><Panel><Icon label={1} /></Panel><Box><Icon label={2} /></Box></Box></Panel>`,
-    ["Panel", "Box", "Panel", "Icon", "Box-2", "Icon-2"],
+    ["Panel", "Box", "Panel", "Icon 1", "Box-2", "Icon-2 2"],
+  ],
+  placedAgain: [
+    `<Box><div>{[[1], [2, 1]].map((labels, row) => <Twice key={row}><Row>{createElement("b", null, ...labels.map((label) => <Icon label={label} />))}</Row></Twice>)}</div></Box>`,
+    ["Box", "Twice-0", "Row", "Icon 1", "Twice-1", "Row-2", "Icon-2 2"],
+  ],
+  equalInOneSlot: [
+    `<Box><div>{[[1, 2], [1, 1]].map((labels, row) => <Row key={row}>{createElement("b", null, ...labels.map((label) => <Icon label={label} />))}</Row>)}</div></Box>`,
+    ["Box", "Row-0", "Icon 1", "Icon-2 2", "Row-1", "Icon-3 1"],
+  ],
+  equalFromTwoTags: [
+    `<Box><div><Row key="a"><Icon label={1} /></Row><Row key="b"><Icon label={1} /></Row></div></Box>`,
+    ["Box", "Row-a", "Icon 1", "Row-b", "Icon-2 1"],
+  ],
+  sources: [
+    "<Slots left={<b>a</b>} right={<b>a</b>} />",
+    ["Slots", "Box", "Box-0", "Row", "Box-1", "Row-2"],
+  ],
+  wrapperSources: [
+    "<Panels left={<b>a</b>} right={<b>a</b>} />",
+    ["Panels", "Panel", "Panel-0", "Panel", "Panel-1", "Panel-2"],
   ],
 };
 
 for (const vite of [false, true])
   test(`${vite ? "Vite" : "esbuild"} gives the uses of nested slots their own ids`, async (context) => {
     const { root } = await viteFixture(context);
-    const files = {
+    const files: Record<string, string> = {
       "../mokly.config.json": JSON.stringify({
         compiler: vite ? "vite" : "mokly",
         roots: [{ dir: "usage" }],
       }),
       "ui.tsx": components,
       "Panel.mockup.tsx": wrapper,
+      "Panels.mockup.tsx": twoSlots,
       ...storyMetas("./ui.js", [
         "Box",
         "Row",
@@ -86,14 +118,15 @@ for (const vite of [false, true])
         "Twice",
         "Pass",
         "Double",
+        "Slots",
       ]),
       ...Object.fromEntries(
         Object.entries(screens).map(([name, [body]]) => [
           `${name}.mockup.tsx`,
-          `import { defineScreen } from "@mokly/mokly";
-import panel from "./Panel.mockup.js";
-import { Box, Double, Icon, Pass, Row, Twice } from "./ui.js";
-const Panel = panel.Component;
+          `import { defineScreen } from "@mokly/mokly"; import { createElement } from "react";
+import panel from "./Panel.mockup.js"; import panels from "./Panels.mockup.js";
+import { Box, Double, Icon, Pass, Row, Slots, Twice } from "./ui.js";
+const Panel = panel.Component; const Panels = panels.Component;
 export default defineScreen({ title: "${name}", description: "",
   render: () =>
 ${body} });`,
@@ -109,7 +142,7 @@ ${body} });`,
       "plain",
     ).result;
     assert.equal(code, 0, stderr);
-    for (const [name, [body, ids]] of Object.entries(screens))
+    for (const [name, [, uses]] of Object.entries(screens))
       await context.test(name, async () => {
         const { views } = await currentDetail(
           path.join(root, ".context/site"),
@@ -118,29 +151,36 @@ ${body} });`,
         for (const { usage } of views) {
           assert.equal(usage.status, "ready");
           assert.deepEqual(
-            usage.instances.map(({ id }) => id).sort(),
-            ids.toSorted(),
+            usage.instances
+              .map(({ id, props }) =>
+                [id, ...(props.label ? [props.label[1]] : [])].join(" "),
+              )
+              .toSorted(),
+            uses.toSorted(),
           );
         }
         const warnings = stderr
           .split("\n")
-          .filter((line) => line.includes(`entry "${name}":`));
-        const numbered = ids.filter((id) => /[A-Z][a-z]+-\d$/u.test(id));
-        assert.equal(warnings.length, numbered.length, warnings.join("\n"));
-        for (const id of numbered) {
-          const component = id.split("-")[0]!;
-          const source = warnings
-            .map((line) =>
-              line.match(
-                `component "${component}" instance "${id}" at "usage/${name}\\.mockup\\.tsx":7:(\\d+) has a numbered id`,
-              ),
-            )
-            .find(Boolean);
-          assert.ok(source, `${id}: ${warnings.join("\n")}`);
-          assert.ok(
-            body.slice(Number(source[1]) - 1).startsWith(`<${component}`),
-          );
-        }
+          .filter((line) => line.includes(`entry "${name}":`))
+          .map((line) => {
+            const [, component, id, file, row, column] =
+              /component "(\w+)" instance "([\w-]+)" at "usage\/([\w.]+)":(\d+):(\d+) has a numbered id/u.exec(
+                line,
+              )!;
+            const source = files[file!]!.split("\n")[Number(row) - 1]!;
+            assert.ok(
+              source.slice(Number(column) - 1).startsWith(`<${component}`),
+              line,
+            );
+            return id;
+          });
+        assert.deepEqual(
+          warnings.toSorted(),
+          uses
+            .map((use) => use.split(" ")[0]!)
+            .filter((id) => /^[A-Z][a-z]+-[2-9]$/u.test(id))
+            .toSorted(),
+        );
       });
   });
 
@@ -150,6 +190,7 @@ test("a slot that a component places again with other inputs keeps its key", asy
     forwarded: "<Box><Forward><Icon /></Forward></Box>",
   };
   const fixture = await storyUseFixture(context, {
+    "Panel.mockup.tsx": wrapper,
     "ui.tsx": `import { cloneElement } from "react";${components}
 export const Vary = ({ children }) => <>{cloneElement(children, { label: 1 })}{cloneElement(children, { label: 2 })}</>;
 export const Forward = ({ children }) => <>{children}<Row>{cloneElement(children, { label: 2 })}</Row></>;`,

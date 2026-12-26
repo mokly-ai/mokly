@@ -53,11 +53,18 @@ export interface Owner {
   site?: string;
   seen: Set<string>;
 }
-/** The use that holds an id in its input scope. */
-export interface HeldId {
-  order: number;
+/** What two uses must share to be one instance. */
+export interface UseInputs {
   record: string;
-  sites: Set<string | undefined>;
+  /** The slot that each slot of the use forwards, by slot name. */
+  sources: ReadonlyMap<string, string | undefined>;
+}
+/** The ids of one input scope. */
+export interface InputIds {
+  /** The use that holds each id, in the order of the ids. */
+  held: Map<string, { order: number; inputs: () => UseInputs }>;
+  /** The id that each use of a slot got, by the id that the slot alone gives it. */
+  sites: Map<string | undefined, Map<string, string>>;
 }
 export interface MarkerToken {
   comment: string;
@@ -74,7 +81,7 @@ export interface RenderSession {
   location: string;
   /** Temporary prop edits by instance key, absent for a saved view. */
   instanceEdits?: Readonly<Record<string, InstanceEdit>> | undefined;
-  inputIds: Map<string, Map<string, HeldId>>;
+  inputIds: Map<string, InputIds>;
   instances: InstanceDraft[];
   slots: SlotDraft[];
   registrations: {
