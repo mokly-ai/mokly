@@ -57,11 +57,10 @@ export async function viteMetadata(
   );
   for (const [file, digest] of input.pluginInputs)
     metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
-  for (const { name, file, digest } of setup.inputs) {
-    metadataInputs[name] = digest;
-    if (file) inputs[file] = digest;
-  }
-  for (const { name, file, digest, looped } of setup.settings.values()) {
+  for (const { name, file, digest, looped } of [
+    ...setup.inputs,
+    ...setup.settings.values(),
+  ]) {
     if (file && looped) paths.lookups.loop(file);
     metadataInputs[name] = digest;
     if (file) inputs[file] = digest;

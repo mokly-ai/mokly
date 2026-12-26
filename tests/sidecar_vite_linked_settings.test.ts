@@ -83,6 +83,51 @@ for (const setting of ["tsconfig.json", "jsconfig.json", "tools/tsconfig.json"])
     },
   );
 
+for (const [candidate, text, shown] of [
+  [
+    "vite.config.js",
+    "export default { define: { __TEXT__: JSON.stringify('config') } };",
+    "config",
+  ],
+  [".env", "VITE_TEXT=env", "env"],
+] as const)
+  testViteVersions(
+    `a Vite setup takes the next candidate for a link to itself at ${candidate}, and a file in its place needs a fresh worker`,
+    async (context, vite) => {
+      if (skip) return context.skip();
+      const { at, bundle, page, needsWorker, write, replaceWorker, shutdown } =
+        await linkedSettings(context, vite);
+      await write(
+        "src/review.mockup.ts",
+        reviewPage("import.meta.env.VITE_TEXT ?? __TEXT__"),
+      );
+      await fs.symlink(candidate, at(candidate));
+      for (let request = 0; request < 2; request += 1)
+        assert.equal(await page(await bundle()), "first");
+      await fs.unlink(at(candidate));
+      await write(candidate, text);
+      await needsWorker();
+      await replaceWorker();
+      assert.equal(await page(await bundle()), shown);
+      await shutdown();
+    },
+  );
+
+for (const candidate of ["vite.config.js", ".env"])
+  test(
+    `a Vite setup does not skip a ${candidate} behind more links than the system follows`,
+    { skip },
+    async (context) => {
+      const { at, bundle, write, shutdown } = await linkedSettings(context);
+      await write("links/0", "");
+      for (let index = 1; index <= 50; index += 1)
+        await fs.symlink(`${index - 1}`, at(`links/${index}`));
+      await fs.symlink("links/50", at(candidate));
+      await assert.rejects(bundle(), /ELOOP/u);
+      await shutdown();
+    },
+  );
+
 test(
   "a Vite setup beside a looped tsconfig.json sees a new file that takes over a mapped import",
   { skip },
@@ -114,7 +159,12 @@ test(
   },
 );
 
-for (const setting of ["tsconfig.json", "jsconfig.json"])
+for (const setting of [
+  "tsconfig.json",
+  "jsconfig.json",
+  "vite.config.js",
+  ".env",
+])
   test(
     `mokly build with Vite skips a link to itself at the root ${setting}`,
     { skip },
