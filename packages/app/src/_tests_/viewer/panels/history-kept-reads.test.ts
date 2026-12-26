@@ -175,6 +175,14 @@ test("a kept row with no render gives way to its commit's row in a later page", 
   ];
   keptHistory(reads, "another stage").set("main", { items });
   assert.deepEqual(stage.get("main"), { items });
+  // A failed upload names itself, so another upload of its commit is no copy.
+  const upload = historyEntry({
+    sha: sha("a"),
+    uploadId: "p-0",
+    uploadFailed: true,
+  });
+  stage.set("main", { items, pinned: upload });
+  assert.deepEqual(stage.get("main"), { items, pinned: upload });
 });
 
 test("a pull request keeps its History page when its title arrives or changes", async (t) => {

@@ -7,6 +7,7 @@ export function historyEntry(fields: Partial<HistoryEntry> = {}): HistoryEntry {
     author: null,
     time: "2025-03-03T10:05:00Z",
     publicationId: null,
+    uploadId: null,
     failedBuildId: null,
     uploadFailed: false,
     ...fields,

@@ -214,6 +214,33 @@ test("only the upload on the stage says Current beside a page with another uploa
     "9999999",
     "Current",
   ]);
+  // The stage can show the upload that another reference made of the commit.
+  const elsewhere = await drawHistory(
+    { items: [{ ...upload("p-9"), uploadId: "p-9" }] },
+    shown,
+  );
+  assert.deepEqual(groups(elsewhere.html), groups(linked.html));
+});
+
+test("the failed upload on the stage says Current, and a newer failed upload of its commit keeps Upload failed", async () => {
+  const failed = (uploadId: string, time: string) =>
+    historyEntry({ sha: sha("9"), time, uploadId, uploadFailed: true });
+  const { html } = await drawHistory(
+    {
+      items: [
+        failed("p-2", "2026-12-24T13:20:00Z"),
+        failed("p-1", "2026-12-24T12:12:00Z"),
+      ],
+    },
+    { shownCommit: sha("9"), publicationId: "p-1" },
+  );
+  assert.deepEqual(
+    groups(html).flatMap((group) => group.rows.map((row) => row.words)),
+    [
+      ["08:20 AM", "9999999", "Upload failed"],
+      ["07:12 AM", "9999999", "Current"],
+    ],
+  );
 });
 
 test("the search matches a row's words and Build failed, and says when nothing matches", async () => {

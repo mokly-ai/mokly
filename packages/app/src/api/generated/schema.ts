@@ -3045,6 +3045,11 @@ export interface components {
             publicationId: string | null;
             /**
              * Format: uuid
+             * @description The upload that this row stands for, also a failed one, or null for a commit of a linked project.
+             */
+            uploadId: string | null;
+            /**
+             * Format: uuid
              * @description The newest failed build when there is no render and the reader may see builds.
              */
             failedBuildId: string | null;

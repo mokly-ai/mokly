@@ -50,6 +50,7 @@ fn history_rows_require_commit_fields_and_reject_old_discriminators() {
         "author": null,
         "time": "2026-12-24T11:30:00Z",
         "publicationId": null,
+        "uploadId": null,
         "failedBuildId": null,
         "uploadFailed": false
     });

@@ -27,12 +27,14 @@ const olderRow = historyEntry({ sha: older, title: "Set up the screens" });
 /**
  * Reads History while the API answers `pages` for the page and `commits` for
  * a read through the commit filter, and records the query of each read.
+ * `later` holds the pages behind `commits`, and a page past them fails.
  * `failing` makes the commit read fail.
  */
 async function read(
   shown: ShownCommit,
   options: {
     commits?: HistoryEntry[];
+    later?: (HistoryEntry[] | "failing")[];
     failing?: boolean;
     reference?: PublicationRef;
   } = {},
@@ -53,7 +55,15 @@ async function read(
         return json({ items: page, nextCursor: "c2" });
       if (options.failing)
         return json({ error: { reason: "internal", message: "down" } }, 500);
-      return json({ items: options.commits ?? [olderRow], nextCursor: null });
+      const { commits = [olderRow], later = [] } = options;
+      const at = Number(url.searchParams.get("cursor") ?? 0);
+      const items = [commits, ...later][at];
+      if (items === "failing")
+        return json({ error: { reason: "internal", message: "down" } }, 500);
+      return json({
+        items,
+        nextCursor: at < later.length ? String(at + 1) : null,
+      });
     },
   };
   api.use(interceptor);
@@ -113,6 +123,54 @@ test("a page with another upload of the commit on the stage pins the upload on t
     "/v1/projects/proj/history?branch=main",
     "/v1/projects/proj/history?branch=main&commit=" + newer,
   ]);
+});
+
+test("a failed upload on the stage is pinned by its upload's ID", async () => {
+  const failed = (uploadId?: string) =>
+    historyEntry({ sha: older, uploadId, uploadFailed: true });
+  const shown = { commit: older, publicationId: "p-1" };
+  const { result } = await read(shown, {
+    commits: [failed("p-9"), failed("p-1")],
+  });
+  assert.deepEqual(result.pinned, failed("p-1"));
+  // An older API names no upload, so the commit's first row stands for it.
+  const unnamed = await read(shown, { commits: [failed(), failed()] });
+  assert.equal(unnamed.result.pinned?.uploadFailed, true);
+});
+
+test("an upload behind pages of newer uploads of its commit is still pinned", async () => {
+  const upload = (uploadId: string, ready = false) =>
+    historyEntry({
+      sha: older,
+      uploadId,
+      publicationId: ready ? uploadId : null,
+      uploadFailed: !ready,
+    });
+  const shown = { commit: older, publicationId: "p-1" };
+  const found = await read(shown, {
+    commits: [upload("p-9")],
+    later: [[upload("p-8")], [upload("p-1", true)], "failing"],
+  });
+  assert.deepEqual(found.result.pinned, upload("p-1", true));
+  // The search stops at the page that holds the upload.
+  const filtered = "/v1/projects/proj/history?branch=main&commit=" + older;
+  assert.deepEqual(found.asked.slice(1), [
+    filtered,
+    filtered + "&cursor=1",
+    filtered + "&cursor=2",
+  ]);
+  // When no row is that upload, the commit's first row stands for it.
+  const absent = await read(shown, {
+    commits: [upload("p-9")],
+    later: [[upload("p-8")]],
+  });
+  assert.deepEqual(absent.result.pinned, upload("p-9"));
+  // A later page that fails fails the search, so the page stands alone.
+  const down = await read(shown, {
+    commits: [upload("p-9")],
+    later: ["failing"],
+  });
+  assert.deepEqual(down.result, { items: page });
 });
 
 test("a commit of a linked project keeps its one row when the stage holds an older render of it", async () => {
