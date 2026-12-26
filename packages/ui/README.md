@@ -57,8 +57,8 @@ reader's reduced motion, resets links and text blocks, and gives a focusable
 element the focus glow. Safari exposes a list without markers as a group, so
 each list that a component draws without markers is a `PlainList`, which states
 the list role. A list inside a navigation landmark does not need it, because
-Safari keeps it a list. A host draws its own lists without markers through
-`@mokly/ui/plain-list` for the same reason.
+Safari keeps it a list. `@mokly/ui/plain-list` exports it for the lists of a
+host, such as the cloud app, whose styles load after the package's.
 No rule reaches the host page or host slot content. A
 host that renders a component outside a viewer root puts it inside an element
 with the viewer root class, or declares the tokens itself, as `design.css` of

@@ -64,7 +64,7 @@ export function useWorkspaceInspection(
   const idle = input.views.length === 0;
   const heard = idle ? undefined : registry;
   const inspection = registry?.inspection;
-  const { activeInspection, revision } = useInspectionStores(registry, heard);
+  const { activeInspection, revision } = useInspectionStores(heard);
   const sessions = useMemo(
     () =>
       registry
@@ -165,13 +165,8 @@ export function useWorkspaceInspection(
 
   useEffect(() => {
     if (!highlighting) return;
-    const currentClaim = claim.current;
-    if (
-      currentClaim &&
-      currentClaim.id === activeInspection &&
-      inspection?.current(currentClaim)
-    )
-      return;
+    // The registry answers, because an entry without views hears no claim.
+    if (claim.current && inspection?.current(claim.current)) return;
     claim.current = undefined;
     latest.current.highlighting = false;
     setHighlighting(false);

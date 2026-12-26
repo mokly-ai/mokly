@@ -5,20 +5,19 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { ShellFrameRegistry } from "./frame_registry.js";
 
 /**
- * The revision of `registry`'s frames and the id of its inspection's active
- * claim, or 0. Only `heard` renders the caller again at a change, so an
- * entry without views gives none. The values are always the current ones,
- * because the release of an earlier highlight compares its claim with them.
+ * The revision of `heard`'s frames and the id of its inspection's active
+ * claim, or 0. Each change renders the caller again. An entry without views
+ * hears no registry, so both stay 0 and nothing renders it.
  */
-export function useInspectionStores(
-  registry: ShellFrameRegistry | undefined,
-  heard: ShellFrameRegistry | undefined,
-): { activeInspection: number; revision: number } {
+export function useInspectionStores(heard: ShellFrameRegistry | undefined): {
+  activeInspection: number;
+  revision: number;
+} {
   const subscribe = useCallback(
     (listener: () => void) => heard?.subscribe(listener) ?? (() => {}),
     [heard],
   );
-  const snapshot = useCallback(() => registry?.snapshot() ?? 0, [registry]);
+  const snapshot = useCallback(() => heard?.snapshot() ?? 0, [heard]);
   const revision = useSyncExternalStore(subscribe, snapshot, () => 0);
   const subscribeInspection = useCallback(
     (listener: () => void) =>
@@ -26,8 +25,8 @@ export function useInspectionStores(
     [heard],
   );
   const inspectionSnapshot = useCallback(
-    () => registry?.inspection.getSnapshot().active?.id ?? 0,
-    [registry],
+    () => heard?.inspection.getSnapshot().active?.id ?? 0,
+    [heard],
   );
   const activeInspection = useSyncExternalStore(
     subscribeInspection,

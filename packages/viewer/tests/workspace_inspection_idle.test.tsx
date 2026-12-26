@@ -8,11 +8,12 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
 import { act, render } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 
 import {
   ShellFrameRegistryProvider,
+  ShellFrameRegistry,
   useOptionalShellFrameRegistry,
-  type ShellFrameRegistry,
 } from "../src/shell/frame_registry.js";
 import {
   ShellRootProvider,
@@ -59,7 +60,15 @@ interface Seen {
   result?: WorkspaceInspectionResult;
 }
 
-function Highlight({ seen, views }: { seen: Seen; views: InspectedView[] }) {
+function Highlight({
+  committed,
+  seen,
+  views,
+}: {
+  committed?: () => void;
+  seen: Seen;
+  views: InspectedView[];
+}) {
   const root = useShellRoot();
   const registry = useOptionalShellFrameRegistry();
   assert.ok(root && registry);
@@ -80,6 +89,7 @@ function Highlight({ seen, views }: { seen: Seen; views: InspectedView[] }) {
     views,
     workspaceRef: root.elements.main,
   });
+  useLayoutEffect(() => committed?.(), [committed]);
   return <div ref={root.ref} />;
 }
 
@@ -90,10 +100,10 @@ async function hosted(t: TestContext, views: InspectedView[]) {
   t.after(() => unmount());
   registerDom(t);
   const seen: Seen = { renders: 0 };
-  const view = (shown: InspectedView[]) => (
+  const view = (shown: InspectedView[], committed?: () => void) => (
     <ShellRootProvider>
       <ShellFrameRegistryProvider adapter={adapter}>
-        <Highlight seen={seen} views={shown} />
+        <Highlight committed={committed} seen={seen} views={shown} />
       </ShellFrameRegistryProvider>
     </ShellRootProvider>
   );
@@ -103,27 +113,32 @@ async function hosted(t: TestContext, views: InspectedView[]) {
   assert.ok(elements && registry);
   const session = pageSession(registry, DATA.entry.path);
   await act(flush);
-  const show = async (shown: InspectedView[]) => {
-    rendered.rerender(view(shown));
+  const show = async (shown: InspectedView[], committed?: () => void) => {
+    rendered.rerender(view(shown, committed));
     await act(flush);
   };
   return { elements, registry, seen, session, show };
 }
 
 test("without views the highlight hears no frame and no pick, measures no geometry, and leaves Escape alone, also after its views went", async (t) => {
+  let listeners = 0;
+  const subscribe = ShellFrameRegistry.prototype.subscribeEvents;
+  // Counted from the first render, which could already subscribe.
+  t.mock.method(
+    ShellFrameRegistry.prototype,
+    "subscribeEvents",
+    function (this: ShellFrameRegistry, listener: FrameListener) {
+      const stop = subscribe.call(this, listener);
+      listeners += 1;
+      return () => {
+        listeners -= 1;
+        stop();
+      };
+    },
+  );
   const { elements, registry, seen, show } = await hosted(t, NO_VIEWS);
   let cycles = 0;
   t.after(registry.geometry.subscribe(() => (cycles += 1)));
-  let listeners = 0;
-  const subscribe = registry.subscribeEvents.bind(registry);
-  t.mock.method(registry, "subscribeEvents", (listener: FrameListener) => {
-    const stop = subscribe(listener);
-    listeners += 1;
-    return () => {
-      listeners -= 1;
-      stop();
-    };
-  });
   const rendersAt = async (change: () => void) => {
     const before = seen.renders;
     await act(async () => {
@@ -164,6 +179,21 @@ test("without views the highlight hears no frame and no pick, measures no geomet
   });
   await show(NO_VIEWS);
   assert.deepEqual(await work(), idle);
+});
+
+test("without views a frame or a pick that changes in the same commit renders the highlight once", async (t) => {
+  const { registry, seen, show } = await hosted(t, NO_VIEWS);
+  const rendersWith = async (views: InspectedView[], change: () => void) => {
+    const before = seen.renders;
+    await show(views, change);
+    return seen.renders - before;
+  };
+  // A reading frame is replaced as its page commits, as at a scheme change.
+  assert.equal(await rendersWith(NO_VIEWS, () => registry.changed()), 1);
+  assert.equal(
+    await rendersWith(NO_VIEWS, () => void registry.inspection.claim("pick")),
+    1,
+  );
 });
 
 test("a highlight ends and releases its frames when the entry's last view goes", async (t) => {
