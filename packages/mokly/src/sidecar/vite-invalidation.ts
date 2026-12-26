@@ -49,16 +49,18 @@ export function snapshotViteInputs(
     ...setup.settings.keys(),
     ...setup.probes.keys(),
   ]);
+  const inputs = { ...metadata.inputs };
+  for (const file of kept.keys()) inputs[file] ??= previous!.metadata[file]!;
   return {
     files: new Map([...input.files, ...kept]),
     reports: new Set(input.pluginInputs.keys()),
     ownerAliasManifests,
     layouts: paths.lookups.layouts,
     layoutFiles: metadata.layouts,
-    metadata: Object.fromEntries([
-      ...[...kept.keys()].map((file) => [file, previous!.metadata[file]!]),
-      ...Object.entries(metadata.inputs).filter(
+    metadata: Object.fromEntries(
+      Object.entries(inputs).filter(
         ([file]) =>
+          kept.has(file) ||
           ownerAliasManifests.has(file) ||
           (!setupFiles.has(file) &&
             ((!inside(paths.sourceRoot, file) &&
@@ -68,7 +70,7 @@ export function snapshotViteInputs(
                 paths.metadataName(file),
               ))),
       ),
-    ]),
+    ),
     directories: new Map(),
   };
 }
