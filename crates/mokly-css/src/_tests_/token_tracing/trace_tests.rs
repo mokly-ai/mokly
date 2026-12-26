@@ -155,3 +155,53 @@ fn a_malformed_style_declaration_leaves_a_later_reader_available() {
         );
     }
 }
+
+#[test]
+fn a_dropped_declaration_reads_no_token() {
+    let mut tree = tree();
+    let definitions = [":root{--x:red}", ":root{--x:blue}"];
+    for value in [
+        "color red var(--x)",
+        "color red var()",
+        "color:var()",
+        "color:var(--x) var()",
+        "--alias:var(--x) var();background:var(--alias)",
+        "padding:var(--x 8px)",
+        "@media print{color:var(--x)}",
+        "color:var(--x) {}",
+    ] {
+        tree.elements[3]
+            .attributes
+            .insert("style".into(), value.into());
+        let trees = [None, Some(&tree)];
+        assert_eq!(
+            proofs(matching(definitions, trees, &readers(trees, &[]))),
+            [],
+            "{value}"
+        );
+    }
+}
+
+#[test]
+fn a_reader_after_a_block_or_in_a_fallback_keeps_the_element() {
+    let mut tree = tree();
+    let definitions = [":root{--x:red}", ":root{--x:blue}"];
+    for value in [
+        "@media print { color: red } color: var(--x)",
+        "a{color:red} color:var(--x)",
+        "} color:var(--x)",
+        "} --alias:{var(--x)};color:var(--alias)",
+        "color:var(1px,var(--x))",
+        "color:var(--x,var(--y z))",
+    ] {
+        tree.elements[3]
+            .attributes
+            .insert("style".into(), value.into());
+        let trees = [None, Some(&tree)];
+        assert_eq!(
+            proofs(matching(definitions, trees, &readers(trees, &[]))),
+            [("[style]".into(), false, vec![(After, 3)])],
+            "{value}"
+        );
+    }
+}
