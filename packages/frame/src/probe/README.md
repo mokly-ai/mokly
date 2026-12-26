@@ -189,9 +189,10 @@ commands and the path of the built script.
   document. The functions after `isElement` hold the plain reads, each with the
   reason that no name can change its result.
 - [`page_types.ts`](../page_types.ts) gives the types of the nodes, the window,
-  the ranges and the document of a page. They have no member that a name can
-  hide, so a new plain read does not compile. The frame code takes these types
-  in place of `Document`, `Element` and `Node`.
+  the ranges and the document of a page. They leave out each member that a name
+  can hide, so a new plain read does not compile. Only the constant
+  `ELEMENT_NODE` stays, as `unknown`, so that each DOM node has the type. The
+  frame code takes these types in place of `Document`, `Element` and `Node`.
 - [`links.ts`](./links.ts) holds `probeNavigation`, which turns a marked
   link activation into a logical navigation.
 - [`../../scripts/probe-bundle.mjs`](../../scripts/probe-bundle.mjs)

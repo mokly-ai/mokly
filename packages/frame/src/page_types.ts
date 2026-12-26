@@ -1,7 +1,7 @@
 /**
  * The types that the frame code gives to the nodes of a page. A named image,
  * form, or frame hides a member of its document, and a control hides a member
- * of its form. These types have no such member, so a plain read of one does
+ * of its form. These types leave out such members, so a plain read of one does
  * not compile. `dom_methods.ts` gives the reads that a name cannot change.
  */
 
@@ -9,7 +9,7 @@ declare const domType: unique symbol;
 
 /**
  * A node of a page, as the DOM type `N`. Each DOM node has the type, because
- * each one has the constant.
+ * each one has the constant. No code reads it, because a name can hide it.
  */
 export interface PageNode<N extends Node = Node> {
   readonly ELEMENT_NODE: unknown;
