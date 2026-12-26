@@ -40,7 +40,8 @@ includes local stylesheets named in the configuration.
 
 1. The target must be a repository path outside `node_modules`. The nearest
    `package.json` above the target, within the repository, must have a
-   `name`. Its directory is the package root.
+   `name`, and the first value of a repeated `name` counts. Its directory is
+   the package root.
 2. Try the layouts of the package in the [layout order](#layout-order). A
    layout maps build folders to source folders inside the package root.
    Match the build folder against the target path that the package declares,

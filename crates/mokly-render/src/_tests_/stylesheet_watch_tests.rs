@@ -217,30 +217,45 @@ fn failed_compile(css: &'static str, reads: Option<Arc<ReadStates>>) -> CssError
         local_css: true,
         postcss: None,
     });
-    result.err().expect("the import has no target")
+    result.err().expect("the stylesheet is invalid")
+}
+
+/// A Serve head gives the failure of `css` with `target`, and another compile gives no files.
+fn assert_repaired_by(css: &'static str, target: &str) {
+    let absent = FileStatesMock::state
+        .each_call(matching!(_))
+        .answers(&|_, _| Ok(None));
+    let reads = Arc::new(ReadStates::new(Arc::new(Unimock::new(absent))));
+    let error = failed_compile(css, Some(reads));
+    let files = &error
+        .lookups()
+        .expect("a Serve head records them")
+        .inputs
+        .files;
+    for file in ["app/style.css", target] {
+        assert!(files.contains(file), "{file} for {css}: {files:?}");
+    }
+    assert!(failed_compile(css, None).lookups().is_none(), "{css}");
 }
 
 #[test]
 fn a_failed_import_gives_serve_the_files_that_can_repair_it() {
-    let reads = || {
-        let absent = FileStatesMock::state
-            .each_call(matching!(_))
-            .answers(&|_, _| Ok(None));
-        Arc::new(ReadStates::new(Arc::new(Unimock::new(absent))))
-    };
     for (css, target) in [
         ("@import './new/gone.css';", "app/new/gone.css"),
         ("@import 'theme/x.css';", "node_modules/theme/x.css"),
     ] {
-        let error = failed_compile(css, Some(reads()));
-        let files = &error
-            .lookups()
-            .expect("a Serve head records them")
-            .inputs
-            .files;
-        for file in ["app/style.css", target] {
-            assert!(files.contains(file), "{file} for {css}: {files:?}");
-        }
-        assert!(failed_compile(css, None).lookups().is_none(), "{css}");
+        assert_repaired_by(css, target);
+    }
+}
+
+/// The lookup of an asset stops at the first folder that is missing.
+#[test]
+fn a_failed_asset_or_transform_gives_serve_the_files_that_can_repair_it() {
+    for (css, target) in [
+        (".a { background: url('./gone.svg') }", "app/gone.svg"),
+        (".a { background: url('./new/gone.svg') }", "app/new"),
+        (".a { color: red }}} {{{", "app/style.css"),
+    ] {
+        assert_repaired_by(css, target);
     }
 }

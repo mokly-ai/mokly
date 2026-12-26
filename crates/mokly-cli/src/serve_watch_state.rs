@@ -1,4 +1,4 @@
-//! The active watch, and what a failed stylesheet import adds to it until the next good build.
+//! The active watch, and what a failed stylesheet adds to it until the next good build.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::SystemTime;
 
 use mokly_compare::locations::{Locations, SystemLocations};
-use mokly_css::import_lookups::ImportLookups;
+use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::types::RenderGeneration;
 use mokly_watch::event::{Event, Kind};
@@ -29,7 +29,7 @@ pub(super) struct State {
     pub(super) started: SystemTime,
     /// The inputs, plan, and targets of the adopted candidate.
     pub(super) record: Option<Arc<PlanRecord>>,
-    /// The lookups of the last failed import since the adopted candidate.
+    /// The lookups of the last failed stylesheet since the adopted candidate.
     pub(super) repairs: Option<Repairs>,
 }
 
@@ -44,7 +44,7 @@ impl State {
     }
 }
 
-/// The watch paths of a failed import, and the cache locations that no plan admits.
+/// The watch paths of a failed stylesheet, and the cache locations that no plan admits.
 pub(super) struct Repairs {
     inputs: WatchInputs,
     cache_root: Option<PathBuf>,
@@ -71,10 +71,10 @@ impl Repairs {
     }
 }
 
-/// Keep the adopted plan after a failed rebuild. The lookups of a failed import replace those
+/// Keep the adopted plan after a failed rebuild. The lookups of a failed stylesheet replace those
 /// of an earlier failure, and another failure keeps them. A lookup file that changed after its
 /// read, in a directory without a watch, replays.
-pub(super) fn failed(state: &Mutex<State>, lookups: Option<&ImportLookups>) {
+pub(super) fn failed(state: &Mutex<State>, lookups: Option<&CompileLookups>) {
     lock(state).failed = true;
     let Some(lookups) = lookups else { return };
     let (plan, observer) = {

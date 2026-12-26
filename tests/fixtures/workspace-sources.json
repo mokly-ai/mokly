@@ -15,6 +15,10 @@
     "packages/plain/dist/built-only.js": "",
     "packages/plain/dist/nested/package.json": "{}",
     "packages/plain/src/nested/entry.ts": "",
+    "packages/repeated/package.json": "{\"\\ud800\": 0, \"name\": \"repeated\", \"name\": \"renamed-later\"}",
+    "packages/repeated/authoring/theme.css": "",
+    "packages/repeated/later/theme.css": "",
+    "packages/repeated/src/theme.css": "",
     "packages/configured/package.json": "{\"name\": \"configured\"}",
     "packages/configured/tsconfig.json": "{\"extends\": [\"./configs/build\", \"./configs/source.json\"]}",
     "packages/configured/configs/build.json": "{\"compilerOptions\": {\"outDir\": \"../compiled\", \"rootDir\": \"../first\"}}",
@@ -214,6 +218,15 @@
     "node_modules/@acme/stored": "node_modules/.store/stored/node_modules/@acme/stored"
   },
   "cases": [
+    {
+      "name": "the first value of a repeated package name counts",
+      "target": "packages/repeated/dist/theme.css",
+      "sourcePackages": [
+        { "renamed-later": { "dist": "later" } },
+        { "repeated": { "dist": "authoring" } }
+      ],
+      "expected": "packages/repeated/authoring/theme.css"
+    },
     {
       "name": "a source can replace a missing build target",
       "target": "packages/plain/dist/button.js",

@@ -30,14 +30,15 @@ attempt, a regular-file event in any watched, non-denied directory starts a
 fresh attempt. This includes a newly created import target that the accepted
 inventory does not name.
 
-When Mokly finds no file for a stylesheet import, Serve also watches each file
-that the compile of that stylesheet read or looked for. So a new target starts
-a fresh attempt also in a folder that did not exist, in an unwatched folder,
-and in a package that was not installed. The
+When a stylesheet import or asset finds no file, or a stylesheet or its PostCSS
+plugin fails to transform, Serve also watches each file that the compile of that
+stylesheet read or looked for. So a new target starts a fresh attempt also in a
+folder that did not exist, in an unwatched folder, and in a package that was not
+installed, and so does a repair of a file that no good candidate used. The
 [watch denial rules](./mokly-watch-denial.md) apply to these files as to every
-exact input. The files of a later failed import replace them, another failure
-keeps them, and the next adopted candidate ends their watch. A missing asset of
-a stylesheet and an import that Vite resolves add no such files.
+exact input. The files of a later failed stylesheet replace them, another failure
+keeps them, and the next adopted candidate ends their watch. An import that Vite
+resolves and a file that only a PostCSS plugin reads add no such files.
 Decision: the watch ends with the next good candidate, because the inputs of
 that candidate name each file that its imports use. A permanent watch was
 rejected, because it would grow with every misspelled import.

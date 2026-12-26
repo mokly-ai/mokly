@@ -1,5 +1,7 @@
 # Vite Adapter Storybook Mocks
 
+Status: Without the Vite adapter, Mokly can miss a call in rare forms, such as one whose module name is `"./session" + 1`. It can also warn about a call that Storybook ignores, such as one on a function parameter named `sb`. The mock scan item (`plans/follow-ups/storybook-mock-scan-differs-from-storybook.md`) decides how Mokly finds the calls.
+
 This page continues the
 [Vite adapter Storybook setup](./mokly-vite-adapter-storybook.md). It defines
 the mocks of `sb.mock()` under the adapter, and the warning for these calls
