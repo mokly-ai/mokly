@@ -1,19 +1,25 @@
 import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 
+import type { HistoryEntry } from "../../api/types";
 import type { HistoryPage } from "../../data/history";
+import type { KeptAnswers } from "../../data/use-resource";
 
 import type { Refs } from "./ref-rows";
 
 /** The last answers of each of the command palette's reads, by what they are of. */
 export interface KeptPaletteReads {
   refs: Map<string, Refs>;
-  history: Map<string, HistoryPage>;
+  /** History's page of each reference, whatever the stage shows. */
+  history: Map<string, HistoryPage["items"]>;
+  /** The row that each stage's last read pins, or none, by the whole stage. */
+  pinned: Map<string, HistoryEntry | undefined>;
 }
 
 const noReads = (): KeptPaletteReads => ({
   refs: new Map(),
   history: new Map(),
+  pinned: new Map(),
 });
 
 const Context = createContext<KeptPaletteReads | undefined>(undefined);
@@ -39,6 +45,40 @@ export function KeptPaletteReadsScope({
   const [kept, setKept] = useState(() => ({ reader, reads: noReads() }));
   if (kept.reader !== reader) setKept({ reader, reads: noReads() });
   return <Context.Provider value={kept.reads}>{children}</Context.Provider>;
+}
+
+/**
+ * History's kept answers for one stage: the page of a reference, with the
+ * pinned row of that `stage` alone while the page lacks that row, so no page
+ * brings the pinned row of an earlier stage. A pinned row with no render names
+ * its commit alone, so any row of that commit takes its place.
+ */
+export function keptHistory(
+  { history, pinned }: KeptPaletteReads,
+  stage: string,
+): KeptAnswers<HistoryPage> {
+  return {
+    get: (reference) => {
+      const items = history.get(reference);
+      if (items === undefined) return undefined;
+      const row = pinned.get(stage);
+      return items.some(
+        ({ sha, publicationId }) =>
+          sha === row?.sha &&
+          (row.publicationId === null || publicationId === row.publicationId),
+      )
+        ? { items }
+        : { items, pinned: row };
+    },
+    set: (reference, read) => {
+      history.set(reference, read.items);
+      pinned.set(stage, read.pinned);
+    },
+    delete: (reference) => {
+      history.delete(reference);
+      pinned.delete(stage);
+    },
+  };
 }
 
 /** The kept answers of the projects' pages, or undefined outside them. */

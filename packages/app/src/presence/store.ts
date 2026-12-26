@@ -33,6 +33,7 @@ import {
   presenceSelection,
   presenceView,
   samePage,
+  sameTarget,
   shownPlace,
 } from "./place";
 import type { ReaderPlace } from "./place";
@@ -65,6 +66,11 @@ export class ProjectPresence {
   private failed = false;
   private listing = false;
   private page: ReaderPlace | undefined;
+  /**
+   * The last place that a page reported, which a page that resolves can show
+   * again. Undefined after Follow starts on a page that has reported none.
+   */
+  private reported: ReaderPlace | undefined;
   private section = false;
   /** The reader's last stage view, which Go to keeps. */
   private view: StageView | null = null;
@@ -142,8 +148,12 @@ export class ProjectPresence {
     this.kept.placed(after);
     const moved = !samePage(before, after);
     if (moved) this.section = false;
-    if (after !== undefined && moved)
-      this.following.run(readerMoved(...this.step()));
+    if (after !== undefined && moved) {
+      const stays =
+        this.reported === undefined || sameTarget(this.reported, after);
+      this.reported = after;
+      this.following.run(readerMoved(...this.step(), stays));
+    }
     this.refresh();
   }
 
@@ -203,12 +213,17 @@ export class ProjectPresence {
     this.refresh();
   }
 
-  /** Follow a person whose place names their screens. */
+  /**
+   * Follow a person whose place names their screens. The list is old while the
+   * socket is down, and until the first list of the open socket arrives.
+   */
   startFollowing(person: string) {
     const leader = this.people.find(({ id }) => id === person);
     if (!leader?.location) return;
     this.kept.drop();
-    this.following.run(startFollow(leader, this.side()));
+    this.reported = this.page;
+    const old = this.socket === "down" || this.listing;
+    this.following.run(startFollow(leader, this.side(), old));
     this.refresh();
   }
 

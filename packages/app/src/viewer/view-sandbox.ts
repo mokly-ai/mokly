@@ -91,6 +91,11 @@ export function needsResume(stage: ViewSandboxStage): boolean {
   return stage.kind === "starting" && stage.sandbox?.sandbox.state === "paused";
 }
 
+/** Whether a read ends the refusal of the last start: the sandbox starts or runs. */
+export function startsOrRuns({ sandbox }: ViewSandbox): boolean {
+  return sandbox.state === "starting" || sandbox.state === "running";
+}
+
 /** How long the next read waits without a socket: 3 seconds while it starts. */
 export function readIntervalMs(stage: ViewSandboxStage): number {
   return stage.kind === "starting" && !needsResume(stage) ? 3_000 : 60_000;

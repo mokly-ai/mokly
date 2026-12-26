@@ -59,6 +59,7 @@ function backend(t: TestContext) {
     requests: [] as { mode: string | null; body: { commit: string } }[],
     reads: [] as string[],
     outcome: "sandbox" as ViewSandboxPreparation["outcome"],
+    refused: false,
     visibility: "visible" as DocumentVisibilityState,
     hideAfterRead: false,
   };
@@ -79,6 +80,7 @@ function backend(t: TestContext) {
         const body = (await request.json()) as { commit: string };
         const mode = new URL(request.url).searchParams.get("mode");
         state.requests.push({ mode, body });
+        if (state.refused) return new Response(null, { status: 503 });
         const { outcome } = state;
         return Response.json(
           outcome === "sandbox"
@@ -262,4 +264,18 @@ test("a paused record offers its exact commit without resume or fast reads", asy
   assert.deepEqual(viewer.followed, [
     referencePath("acme", "web", { kind: "branch", name: "topic" }, head),
   ]);
+});
+
+test("a paused record that follows a refused preparation offers its commit", async (t) => {
+  const api = backend(t);
+  api.refused = true;
+  api.sandbox = (commit) =>
+    sandboxAt(commit, { state: "paused", step: null, link: null });
+  const viewer = mount(t);
+  await viewer.tick();
+  assert.equal(viewer.hook.result.current.offer?.state, "failed");
+
+  api.refused = false;
+  await viewer.tick();
+  assert.equal(viewer.hook.result.current.offer?.state, "ready");
 });

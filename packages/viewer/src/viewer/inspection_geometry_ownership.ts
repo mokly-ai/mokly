@@ -9,7 +9,7 @@ import type {
 /** Supersede only geometry generations previously claimed by the public view. */
 export class ViewerInspectionGeometryOwnership {
   private sessions: readonly ShellFrameSession[] = [];
-  /** The claim of the instance highlight that owns the geometry. */
+  /** The claim of the highlight that owns the geometry. */
   private claim: ShellInspectionClaim | undefined;
 
   constructor(private readonly registry: ShellFrameRegistry | undefined) {}
@@ -21,6 +21,17 @@ export class ViewerInspectionGeometryOwnership {
     this.supersede(false);
     this.claim = claim;
     this.sessions = [...new Set(sessions)];
+  }
+
+  /** Follow the new claim of a restore, and keep the shown measurements. */
+  follow(claim: ShellInspectionClaim): void {
+    this.claim = claim;
+  }
+
+  /** Whether a newer owner took the inspection from the shown highlight. */
+  replaced(): boolean {
+    const active = this.registry?.inspection.getSnapshot().active;
+    return Boolean(this.claim && active && active.id !== this.claim.id);
   }
 
   owns(session: ShellFrameSession): boolean {

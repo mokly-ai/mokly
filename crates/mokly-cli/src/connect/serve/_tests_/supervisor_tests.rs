@@ -154,7 +154,7 @@ pub(super) fn host_origin() -> HostOrigin {
 fn no_checkout_cli() -> Unimock {
     Unimock::new(
         CliProbeMock::candidate
-            .each_call(matching!(_, _))
+            .each_call(matching!())
             .returns(None::<PathBuf>),
     )
 }

@@ -26,8 +26,8 @@ export class ShellFrameElementGeometry extends FrameGeometryController<ElementBo
     super(
       ownerRegistry,
       (root) =>
-        new ShellFrameGeometry(root, (session, _mounted, current) =>
-          this.measure(session, current),
+        new ShellFrameGeometry(root, (session, _mounted, held) =>
+          this.measure(session, held),
         ),
     );
   }
@@ -47,7 +47,7 @@ export class ShellFrameElementGeometry extends FrameGeometryController<ElementBo
 
   private async measure(
     session: ShellFrameSession,
-    current: () => boolean,
+    held: () => boolean,
   ): Promise<readonly ElementBoundary[] | undefined> {
     const registry = this.ownerRegistry;
     const { elements } = registry;
@@ -64,14 +64,17 @@ export class ShellFrameElementGeometry extends FrameGeometryController<ElementBo
         if (state.layers.positions.has(element)) listed.add(element);
     if (!listed.size) return [];
     try {
-      return await requestListedElements(registry, session, () =>
-        state.mounted.listElementBoundaries([...listed]),
+      return await requestListedElements(
+        registry,
+        session,
+        () => state.mounted.listElementBoundaries([...listed]),
+        held,
       );
     } catch (error) {
       if (!(error instanceof StaleElementList)) throw error;
       // The page removed a listed element, which is no measurement error.
       // The read waits for the frame's next list, whose refresh reads again.
-      await nextFrameList(registry, session, state, current);
+      await nextFrameList(registry, session, state, held);
       return undefined;
     }
   }

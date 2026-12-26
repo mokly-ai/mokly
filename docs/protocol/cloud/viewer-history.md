@@ -98,8 +98,10 @@ Each item is one row:
   a null `title` names its time as its title.
 - No row has a status dot or a state. A row with `failedBuildId` ends with
   Build failed in the danger tone, a link of its own to the
-  [build route](./viewer-build-navigation.md#build-route). A failed upload
-  ends with Upload failed, and its row opens nothing.
+  [build route](./viewer-build-navigation.md#build-route). The accessible name
+  of the row's option also ends with Build failed, because the link stands
+  outside the option. A failed upload ends with Upload failed, and its row
+  opens nothing.
 - Every other row opens the reference at its commit, which shows its stored
   screens, or its view sandbox when it has none, as
   [Viewer address state](./viewer-address-state.md#entry-and-resolution)
@@ -107,10 +109,15 @@ Each item is one row:
   choice of the reader stays the same (Cal, 2026-12-24).
 - The row of the commit on the stage says Current in place of its status,
   and the keys start on it. It is no link once the address names that commit.
-  Of several uploads of that commit, only the one on the stage says Current.
-- When the page does not hold the commit on the stage, History reads its row
-  with `commit` and lists it first, pinned, with its date. If that read fails,
-  History shows its page alone.
+  The accessible name of the row's option ends with Current, also while the row
+  is a link. Of several uploads of that commit, only the one on the stage says
+  Current.
+- When the page does not hold the commit on the stage, or holds only other
+  uploads of it, History reads its row with `commit` and lists it first,
+  pinned, with its date. If that read fails, History shows its page alone.
+- When no row is the upload on the stage, the first row of its commit says
+  Current. A linked project always needs this for an older render, because its
+  one row of a commit names the newest render.
 - A reference with no earlier commit offers Choose another branch, which
   opens Branches.
 - The live screens of an agent branch have no commit, so they have no row.

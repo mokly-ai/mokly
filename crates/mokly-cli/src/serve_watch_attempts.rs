@@ -12,6 +12,10 @@ use crate::serve_watch_files;
 /// another name for each run.
 const NEW_NAME_LIMIT: u32 = 3;
 
+/// The failures in a row, each started only by the writes of the one before it, after which such a
+/// write starts no rebuild. A plugin can fail with another text, or name another file, each time.
+const OWN_WRITE_LIMIT: u32 = 10;
+
 /// The failed rebuilds since the last adopted candidate.
 ///
 /// A plugin or a module can write a file and then fail. Only the inputs of the adopted
@@ -35,6 +39,8 @@ struct Failed {
     ended: SystemTime,
     /// The same failures in a row, each started only by the writes of the one before it.
     count: u32,
+    /// The failures in a row that started like this, with any text.
+    runs: u32,
     /// The files whose write during these failures already started a rebuild.
     started: BTreeSet<PathBuf>,
 }
@@ -57,8 +63,11 @@ impl Attempts {
 
     /// The rebuild that began last fails at `now`.
     pub(super) fn fail(&mut self, failure: Vec<BuildDiagnostic>, now: SystemTime) {
-        let previous = self.failed.take();
-        let same = previous.filter(|last| self.own && !self.other && last.failure == failure);
+        let previous = self.failed.take().filter(|_| self.own && !self.other);
+        let runs = previous
+            .as_ref()
+            .map_or(1, |last| last.runs.saturating_add(1));
+        let same = previous.filter(|last| last.failure == failure);
         let (count, started) = same.map_or((1, BTreeSet::new()), |last| {
             (last.count.saturating_add(1), last.started)
         });
@@ -67,6 +76,7 @@ impl Attempts {
             began: self.began.take().unwrap_or(now),
             ended: now,
             count,
+            runs,
             started,
         });
         self.own = false;
@@ -80,7 +90,8 @@ impl Attempts {
 
     /// Whether `change` starts a rebuild. A write during the failed rebuild can be a repair of the
     /// author or an output of the project, so each file starts one rebuild until the failure
-    /// changes. A file that the failure does not name then also needs a name that lasts.
+    /// changes. A file that the failure does not name then also needs a name that lasts. No such
+    /// write starts a rebuild after `OWN_WRITE_LIMIT` failures.
     pub(super) fn starts(&mut self, change: &Change<'_>) -> bool {
         let Some(failed) = &mut self.failed else {
             return true;
@@ -92,9 +103,10 @@ impl Attempts {
             self.other = true;
             return true;
         }
-        let limited = !change.named
+        let unnamed = !change.named
             && failed.count > 1
             && (!change.present || failed.count >= NEW_NAME_LIMIT);
+        let limited = unnamed || failed.runs >= OWN_WRITE_LIMIT;
         let starts = !limited && failed.started.insert(change.path.into());
         self.own |= starts;
         starts

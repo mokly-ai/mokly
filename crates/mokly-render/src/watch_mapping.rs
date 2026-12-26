@@ -27,6 +27,8 @@ pub(crate) struct Reads<'a> {
     /// The links that moved after the module resolution followed them, and their earlier
     /// targets. Each input below one of these paths counts as replaced.
     pub(crate) moved: Vec<&'a Path>,
+    /// The inputs that changed after a compiler read them, by their logical names.
+    pub(crate) replaced: BTreeSet<&'a str>,
 }
 
 impl Reads<'_> {
@@ -51,7 +53,9 @@ impl Reads<'_> {
             }
         }
         for place in places {
-            if self.moved.iter().any(|moved| place.starts_with(moved)) {
+            if self.replaced.contains(name)
+                || self.moved.iter().any(|moved| place.starts_with(moved))
+            {
                 self.states.replaced(place);
             } else {
                 self.states.observe(place);

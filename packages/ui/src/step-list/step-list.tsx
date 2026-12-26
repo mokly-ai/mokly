@@ -2,14 +2,13 @@
  * The steps of a start in their order, each done, running or waiting. The
  * host's glyph shows the state, and its word says it to assistive technology,
  * which skips the glyph, so a list cannot leave a state out. The step that
- * runs is the current step. The rule of the list removes the markers, and
- * Safari exposes a list without markers as a group, so the list states its
- * role.
+ * runs is the current step.
  */
 
 import type { ReactNode } from "react";
 
 import { AgentGlyph, AgentHiddenText } from "../agent-shared/agent-shared.js";
+import { PlainList } from "../plain-list/plain-list.js";
 
 /** The state of one step. */
 export type StepState = "done" | "running" | "waiting";
@@ -37,7 +36,7 @@ export function StepList({
   steps: readonly Step[];
 }) {
   return (
-    <ol className="mbk-step-list mbk-reset" role="list">
+    <PlainList as="ol" className="mbk-step-list">
       {steps.map(({ label, state }) => (
         <li
           aria-current={state === "running" ? "step" : undefined}
@@ -52,6 +51,6 @@ export function StepList({
           </span>
         </li>
       ))}
-    </ol>
+    </PlainList>
   );
 }

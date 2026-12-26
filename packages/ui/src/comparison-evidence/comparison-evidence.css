@@ -17,13 +17,11 @@
   margin-top: 0;
 }
 
-/* The outcome line of each compared frame, one under another, without a
-   marker, wrapping anywhere in the narrow panel. */
+/* The outcome line of each compared frame, one under another, wrapping
+   anywhere in the narrow panel. */
 .mbk-comparison-evidence .mbk-comparison-outcomes {
   display: grid;
   gap: 2px;
-  padding: 0;
-  list-style: none;
 }
 
 .mbk-comparison-evidence > .mbk-comparison-outcomes > li {
@@ -69,16 +67,6 @@
 
 .mbk-comparison-evidence.mbk-reset > pre + p:not(:has(+ pre)) {
   margin-top: 14px;
-}
-
-/* Each list that EvidenceList draws: the changed files, the stylesheets that
-   were examined and excluded, and the selectors of an outcome. The list has
-   no markers and no indent. Safari exposes a list without markers as a
-   group, so EvidenceList states the list role in the markup. The rule of
-   each list follows this rule, so that a list can set its own padding. */
-.mbk-evidence-list {
-  padding: 0;
-  list-style: none;
 }
 
 /* The changed files, and the stylesheets that were examined and excluded:

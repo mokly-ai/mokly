@@ -51,4 +51,8 @@ setupDigest: string,
 /**
  * Logical extra inputs of this graph.
  */
-metadataInputs: { [key in string]: string | null }, };
+metadataInputs: { [key in string]: string | null },
+/**
+ * The workspace layout files that changed after a lookup of this graph read them.
+ */
+changedLayouts?: Array<string>, };

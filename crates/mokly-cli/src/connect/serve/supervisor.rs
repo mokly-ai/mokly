@@ -126,14 +126,7 @@ impl Supervisor<'_> {
     }
 
     async fn select(&self, directory: &Path) -> SelectedCli {
-        select(
-            self.probe,
-            self.bundled,
-            directory,
-            &self.checkout.root,
-            self.reporter.clone(),
-        )
-        .await
+        select(self.probe, self.bundled, directory, self.reporter.clone()).await
     }
 
     fn publish_ready(&self, cli: &SelectedCli) {

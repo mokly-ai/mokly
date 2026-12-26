@@ -135,6 +135,17 @@ for (const viewport of ["desktop", "mobile"] as const)
                 chevronClippingAncestors: [],
               });
           }
+          // The stage clips what leaves it, so the note of the newest commit
+          // keeps its words and View latest whole inside it.
+          const note = page.locator(".fo-latest-note-place");
+          for (const [state, part] of [
+            ["failed", note.getByRole("button", { name: "View latest" })],
+            ["waiting", note.locator(".fo-latest-words")],
+          ] as const) {
+            await page.goto(url("branch/latest", state));
+            await page.addStyleTag({ content: "html { font-size: 200%; }" });
+            await expect(part, state).toBeInViewport({ ratio: 1 });
+          }
         },
       );
 

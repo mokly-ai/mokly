@@ -14,7 +14,10 @@ import {
 import type { CatalogueTransport } from "./catalogue-source.web";
 import { createScreenRenewal } from "./live-screen-renewal";
 
-type RefusedAccess = Extract<AccessState, { status: "refused" }>;
+type RefusedAccess = Extract<AccessState, { status: "refused" }> & {
+  /** The session host has no online link to the running sandbox. */
+  offline?: true;
+};
 
 export type LiveScreenAccess =
   | { status: "granting" }
@@ -101,6 +104,8 @@ export async function confirmScreenAccess(
     });
     if (response.status === 401)
       return { status: "blocked", origin: root.origin };
+    if (response.status === 503)
+      return { status: "refused", error: unexpectedError(), offline: true };
     if (!response.ok) throw unexpectedError();
     const { renew, watchScreenRenewal } = createScreenRenewal(
       exchangedAt,

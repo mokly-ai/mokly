@@ -147,9 +147,15 @@ export class ShellFrameElementController {
     };
   }
 
+  /**
+   * Run a frame request, and report an error that ends an active pick to it.
+   * `held` tells whether the caller still waits for the answer: the error of
+   * a read that newer work replaced reaches no pick.
+   */
   async inspect<T>(
     session: ShellFrameSession,
     request: () => Promise<T>,
+    held: () => boolean = () => true,
   ): Promise<T> {
     const pick = this.pick;
     const frame = this.frames.get(session);
@@ -164,6 +170,7 @@ export class ShellFrameElementController {
         pick?.onRequestError &&
         pick.sessions.has(session) &&
         current() &&
+        held() &&
         isPickRequestError(session, error)
       ) {
         if (typeof error === "object" && error !== null)
