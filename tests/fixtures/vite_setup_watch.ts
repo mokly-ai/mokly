@@ -107,8 +107,9 @@ export async function withSetupWatch(
     write: (file: string, text: string) => Promise<void>;
     remove: (file: string) => Promise<void>;
   }) => Promise<void>,
+  sidecars = 1,
 ) {
-  const server = await serve(context, root, process.env, [], true);
+  const server = await serve(context, root, process.env, [], true, sidecars);
   const url = await server.ready();
   const signal = AbortSignal.any([context.signal, server.signal]);
   const events = await fetch(`${url}/mokly-viewer/events`, { signal });

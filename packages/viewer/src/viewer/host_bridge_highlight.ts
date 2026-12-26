@@ -5,15 +5,15 @@ import { useCallback } from "react";
 import { flushSync } from "react-dom";
 
 import type { viewerFailures } from "../host/failures.js";
-import type { MoklyViewerHandle, PickEnd } from "../host/types.js";
+import type { InstanceRef, MoklyViewerHandle, PickEnd } from "../host/types.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
+import { matchesFrameInstance } from "../shell/frame_instances.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "../shell/frame_registry.js";
 import { ObsoleteInspection } from "../shell/inspection_work.js";
 
-import { viewerInstanceSessions } from "./host_bridge_evidence.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
 import type { Picking } from "./picking.js";
@@ -70,7 +70,7 @@ export function useHostBridgeHighlight({
         }
         const activation = await presenting;
         if (operation.current !== request) throw new ObsoleteInspection();
-        if (activation) geometry.begin(activation.sessions);
+        if (activation) geometry.begin(activation.sessions, activation.claim);
         else geometry.clear();
         flushSync(() =>
           publishPresentation(
@@ -113,4 +113,16 @@ export function useHostBridgeHighlight({
       report,
     ],
   );
+}
+
+/** Identify mounted sessions addressed by a pending exact highlight request. */
+function viewerInstanceSessions(
+  inspection: ShellInspectionController,
+  instances: readonly InstanceRef[],
+): readonly ShellFrameSession[] {
+  return inspection
+    .visibleSessions()
+    .filter((session) =>
+      instances.some((instance) => matchesFrameInstance(session, instance)),
+    );
 }
