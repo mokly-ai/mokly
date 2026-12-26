@@ -296,6 +296,20 @@
   transform-origin: 0 0;
 }
 
+/* The cover of a frame that holds a standby: the opaque preview surface of
+   the frame's scheme, over the standby and under the frame's page and its
+   picture, so the standby never shows, also in a frame with no page. */
+.mbk-canvas-frame-cover {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--mbk-screen-bg);
+}
+
+[data-preview-color-scheme="dark"] .mbk-canvas-frame-cover {
+  background: var(--mbk-dark-screen-bg);
+}
+
 /* The line of a frame without a document, or whose document failed to
    load, on a small surface in the frame's middle, at its own size. */
 .mbk-canvas-frame-note {

@@ -29,12 +29,12 @@
 
 /* A standby loads under the frame's live page, at the frame's size, so the
    browser lays it out and paints it. The frame's document box is a stacking
-   context, so the standby stays above the frame's surface, and the live
-   page's own opaque surface hides it. */
+   context, so the standby stays above the frame's surface, and the cover of
+   the frame box, `.mbk-canvas-frame-cover`, lies over it. */
 .mbk-frag-standby {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
 }
 
 /* A preview surface follows the scheme of the shown document, independently

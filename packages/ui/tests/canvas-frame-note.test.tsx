@@ -1,6 +1,7 @@
 import "./dom.js";
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { render, screen } from "@testing-library/react";
@@ -8,7 +9,10 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { CanvasFrame } from "../src/canvas-frame/canvas-frame.js";
-import type { FrameRetry } from "../src/preview-frame/preview-frame.js";
+import {
+  PreviewIframe,
+  type FrameRetry,
+} from "../src/preview-frame/preview-frame.js";
 
 const UNAVAILABLE =
   '<p class="mbk-empty mbk-reset">This preview is unavailable.</p>';
@@ -79,4 +83,59 @@ test("a frame that an earlier Mokly built names the way on, without Try again", 
     "This preview was built with an older version of Mokly. Update Mokly in the project, then publish it again.",
   );
   assert.equal(screen.queryAllByRole("button").length, 0);
+});
+
+/** A frame that holds `children`, with no failure. */
+function standbyFrame(children: ReactNode) {
+  return (
+    <CanvasFrame
+      height={844}
+      kind="mobile"
+      label="Mobile · Light"
+      scheme="light"
+      width={390}
+    >
+      {children}
+    </CanvasFrame>
+  );
+}
+
+const COVER =
+  '<div aria-hidden="true" class="mbk-canvas-frame-cover mbk-reset">';
+
+test("a standby is not the frame's document: a frame with only a standby is unavailable, and a cover lies over the standby under every shown document", () => {
+  const alone = renderToStaticMarkup(
+    standbyFrame(<PreviewIframe src="/next.html" standby />),
+  );
+  assert.equal(note(alone), UNAVAILABLE);
+  assert.ok(alone.includes(`${COVER}</div><iframe aria-hidden="true"`));
+
+  const shown = renderToStaticMarkup(
+    standbyFrame([
+      <PreviewIframe key={1} src="/home.html" title="Home" />,
+      <PreviewIframe key={2} src="/next.html" standby />,
+    ]),
+  );
+  assert.equal(note(shown), undefined);
+  assert.ok(shown.includes(COVER));
+
+  const none = renderToStaticMarkup(
+    standbyFrame(<PreviewIframe src="/home.html" title="Home" />),
+  );
+  assert.equal(none.includes("mbk-canvas-frame-cover"), false);
+});
+
+test("the stylesheet puts a standby under the cover, and the cover under the page and its picture", () => {
+  const css = (file: string) =>
+    readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+  const zIndex = (sheet: string, selector: string) =>
+    new RegExp(
+      `\\n${selector.replace(".", "\\.")} \\{[^}]*z-index: (-?\\d+);`,
+      "u",
+    ).exec(sheet)?.[1];
+  const preview = css("preview-frame/preview-frame.css");
+  const canvas = css("canvas-frame/canvas-frame.css");
+  assert.equal(zIndex(preview, ".mbk-frag-standby"), "-2");
+  assert.equal(zIndex(canvas, ".mbk-canvas-frame-cover"), "-1");
+  assert.equal(zIndex(preview, ".mbk-frag-picture"), "1");
 });

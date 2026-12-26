@@ -4,7 +4,7 @@
  * size, and the line of a missing, failed, or late document.
  */
 
-import { Children, type ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
 
 import {
   FrameFailure,
@@ -13,8 +13,19 @@ import {
   type FrameRetry,
 } from "../preview-frame/preview-frame.js";
 
+/** Whether a child is a `PreviewIframe` that loads a standby. */
+function isStandby(child: ReturnType<typeof Children.toArray>[number]) {
+  return (
+    isValidElement<{ standby?: boolean }>(child) && child.props.standby === true
+  );
+}
+
 /**
- * The frame's box, which clips what it holds to the frame's size. The veil
+ * The frame's box, which clips what it holds to the frame's size. A
+ * standby, a page that the frame may show next, is not the frame's
+ * document: an opaque surface in the frame's scheme lies over it and under
+ * every shown document, and a frame that holds only a standby has no
+ * document. The veil
  * lies over the document and under the overlay and the line. A late frame's
  * note is a picture of the stage's one status, so assistive technology does
  * not read it.
@@ -40,14 +51,25 @@ export function FrameBox({
 }) {
   // Empty slots, such as a frame's picture and page when it has neither,
   // count as no document.
-  const unavailable = !loading && Children.toArray(children).length === 0;
+  const items = Children.toArray(children);
+  const standby = items.some(isStandby);
+  const unavailable =
+    !loading && items.filter((child) => !isStandby(child)).length === 0;
   return (
     <div
       className="mbk-canvas-frame-clip mbk-reset"
       // The canvas reads the mark: a press here moves nothing alone.
       data-canvas-held={held ? "" : undefined}
     >
-      <div className="mbk-canvas-frame-document mbk-reset">{children}</div>
+      <div className="mbk-canvas-frame-document mbk-reset">
+        {standby ? (
+          <div
+            aria-hidden="true"
+            className="mbk-canvas-frame-cover mbk-reset"
+          />
+        ) : null}
+        {children}
+      </div>
       {/* The veil of a dimmed frame takes no input, so a press reaches the
           document under it. */}
       <div aria-hidden="true" className="mbk-canvas-frame-veil mbk-reset" />
