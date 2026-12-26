@@ -2,6 +2,7 @@ import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { HistoryEntry } from "../../api/types";
+import { rowPublication } from "../../data/history";
 import type { HistoryPage } from "../../data/history";
 import type { KeptAnswers } from "../../data/use-resource";
 
@@ -50,22 +51,29 @@ export function KeptPaletteReadsScope({
 /**
  * History's kept answers for one stage: the page of a reference, with the
  * pinned row of that `stage` alone while the page lacks that row, so no page
- * brings the pinned row of an earlier stage. A pinned row with no render names
- * its commit alone, so any row of that commit takes its place.
+ * brings the pinned row of an earlier stage. A pinned row that is not the
+ * upload `publicationId` on the stage stands for its commit alone, so any row of
+ * that commit takes its place. The row of a linked project, with a null
+ * `uploadId`, always stands for its commit.
  */
 export function keptHistory(
   { history, pinned }: KeptPaletteReads,
   stage: string,
+  publicationId: string | undefined,
 ): KeptAnswers<HistoryPage> {
   return {
     get: (reference) => {
       const items = history.get(reference);
       if (items === undefined) return undefined;
       const row = pinned.get(stage);
+      const own =
+        row !== undefined &&
+        row.uploadId !== null &&
+        rowPublication(row) === publicationId;
       return items.some(
-        ({ sha, publicationId }) =>
-          sha === row?.sha &&
-          (row.publicationId === null || publicationId === row.publicationId),
+        (item) =>
+          item.sha === row?.sha &&
+          (!own || rowPublication(item) === publicationId),
       )
         ? { items }
         : { items, pinned: row };

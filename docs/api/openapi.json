@@ -14033,6 +14033,7 @@
           "author",
           "time",
           "publicationId",
+          "uploadId",
           "failedBuildId",
           "uploadFailed"
         ],
@@ -14068,6 +14069,14 @@
             ],
             "format": "uuid",
             "description": "The ready stored render, or null when there is none."
+          },
+          "uploadId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The upload that this row stands for, also a failed one, or null for a commit of a linked project."
           },
           "failedBuildId": {
             "type": [
