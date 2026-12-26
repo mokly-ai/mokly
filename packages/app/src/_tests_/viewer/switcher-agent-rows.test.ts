@@ -15,7 +15,7 @@ import { readRefs } from "../../viewer/panels/ref-rows";
 import type { RefRow } from "../../viewer/switcher-row";
 import { agentBranch, discoveryLeave } from "../data/agent-fixtures";
 
-import { branchRow, summary } from "./build-fixtures";
+import { branchRow, pullRow, summary } from "./build-fixtures";
 
 /*
  * The agent branches in the switcher's Branches group, as
@@ -162,12 +162,14 @@ function page(items: unknown[], nextCursor: string | null = null): Response {
 }
 
 /**
- * Answer the switcher's three reads by their path: one branch and no pull
- * request, and the agent branches from `agents`, which takes the cursor.
+ * Answer the switcher's three reads by their path: one branch, the agent
+ * branches from `agents` and the pull requests from `pulls`, which both take
+ * the cursor. No `pulls` answers no pull request.
  */
 function answerReads(
   t: TestContext,
   agents: (cursor: string | null) => Response | Promise<Response>,
+  pulls: (cursor: string | null) => Response = () => page([]),
 ) {
   const mock: Middleware = {
     onRequest({ request }) {
@@ -176,7 +178,8 @@ function answerReads(
       if (path.endsWith("/agent-branches"))
         return agents(url.searchParams.get("cursor"));
       if (path.endsWith("/branches")) return page([branchRow("main")]);
-      if (path.endsWith("/pull-requests")) return page([]);
+      if (path.endsWith("/pull-requests"))
+        return pulls(url.searchParams.get("cursor"));
       return new Response(null, { status: 500 });
     },
   };
@@ -218,6 +221,42 @@ test("agent branches past the cap make the switcher's read capped, and the read 
     },
     // The default branch and one agent branch from each page of the cap.
     { rows: 1 + referencePageLimit, truncated: true },
+  );
+});
+
+test("the switcher reads every page of the pull requests", async (t) => {
+  answerReads(
+    t,
+    () => page([]),
+    (cursor) =>
+      cursor === "next"
+        ? page([pullRow({ number: 7, title: "Later page" })])
+        : page([pullRow({ number: 52, title: "First page" })], "next"),
+  );
+  const refs = await readRefs("project", discoveryLeave());
+  assert.deepEqual(
+    {
+      titles: refs.pullRequests.map((row) => row.title),
+      truncated: refs.truncated,
+    },
+    { titles: ["#52 First page", "#7 Later page"], truncated: false },
+  );
+});
+
+test("pull requests past the cap alone make the switcher's read capped", async (t) => {
+  let served = 0;
+  answerReads(
+    t,
+    () => page([]),
+    () => {
+      served += 1;
+      return page([pullRow({ number: served })], "more");
+    },
+  );
+  const refs = await readRefs("project", discoveryLeave());
+  assert.deepEqual(
+    { rows: refs.pullRequests.length, truncated: refs.truncated },
+    { rows: referencePageLimit, truncated: true },
   );
 });
 
