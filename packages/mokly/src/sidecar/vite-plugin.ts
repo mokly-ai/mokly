@@ -5,7 +5,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import { cssModulePrefix } from "./css-modules.js";
 import { jsxModuleSource } from "./jsx-module-source.js";
 import type { ModulePaths } from "./module-paths.js";
-import { transformViteSource } from "./source-transform.js";
+import { transformSource, viteModuleForm } from "./source-transform.js";
 import { nextFontModulePrefix } from "./storybook-vite-next-fonts.js";
 import {
   authoringModuleSource,
@@ -25,6 +25,7 @@ import {
   resolveViteLibrary,
   resolveViteModule,
 } from "./vite-module-resolve.js";
+import { followJsx, reportJsxMoves } from "./vite-moved-jsx.js";
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { VitePeers } from "./vite-react-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
@@ -157,10 +158,20 @@ export function moklyVitePlugin(
   return {
     name: "mokly",
     enforce: "pre",
+    configureServer: {
+      order: "pre",
+      handler({ environments }) {
+        for (const { plugins } of Object.values(environments))
+          reportJsxMoves(plugins);
+      },
+    },
     transform(code, id) {
       const { compile, paths } = current();
-      return transformViteSource(code, viteId(id), paths, compile.storyUses)
-        ?.code;
+      const form = viteModuleForm(viteId(id), paths);
+      if (!form) return;
+      const edited = transformSource(code, form, compile.storyUses);
+      followJsx(this, form, code, edited);
+      return edited?.code;
     },
     async load(id) {
       const input = current();

@@ -115,9 +115,11 @@ each import in this list before every plugin of the setup:
 The setup decides the parse and JSX settings of each module, such as
 `tsconfig.json` options. The esbuild
 [parsing policy](./mokly-sidecar-modules.md#authoring-and-evaluation) does not
-apply. The JSX development shim attaches
+apply. The JSX development shim attaches the authored
 [invocation source](./mokly-instances.md#optional-invocation-source) when the
-setup emits the development JSX runtime.
+setup emits the development JSX runtime. When a plugin of the setup moves the
+JSX, its source map gives the position. A use omits `source` when the position
+stays unknown, such as after a plugin that prints a module without a map.
 
 ## Module Graph
 
