@@ -14,6 +14,7 @@ use self::resolver_support::{resolver, resolver_with_files};
 
 mod folder_manifest_tests;
 mod own_package_tests;
+mod relative_import_tests;
 mod resolver_error_tests;
 mod resolver_export_tests;
 mod resolver_manifest_tests;
