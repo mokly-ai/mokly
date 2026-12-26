@@ -114,6 +114,33 @@ test("each return of the link starts one access check, also when no read saw it 
   assert.ok(stage.shell());
 });
 
+test("online reads that come before a refusal start one check and keep the one of the link's return", async (t) => {
+  const first = Promise.withResolvers<void>();
+  const second = Promise.withResolvers<void>();
+  t.after(() => [first, second].forEach(({ resolve }) => resolve()));
+  const answers = {
+    confirmation: first.promise,
+    confirmStatuses: [503, 503, 503],
+  };
+  const host = liveSession(t, answers);
+  const stage = await host.mount(false, agentRead(true));
+  await stage.change(agentRead(true));
+  assert.equal(host.grants(), 1);
+
+  answers.confirmation = second.promise;
+  await act(async () => first.resolve());
+  assert.equal(host.grants(), 2);
+  await stage.change(agentRead(true));
+  await act(async () => second.resolve());
+  stage.getByText(card);
+  assert.equal(host.grants(), 2, "A second early read starts no check");
+
+  await stage.change(agentRead(true));
+  assert.equal(host.grants(), 3);
+  await stage.change(agentRead(true));
+  assert.equal(host.grants(), 3, "The return started its one check");
+});
+
 test("the link's return starts no access check after a refusal that no offline link gave, and Try again does", async (t) => {
   for (const refusal of [{ confirmStatuses: [404] }, { refusedGrants: [1] }]) {
     await t.test(JSON.stringify(refusal), async (t) => {

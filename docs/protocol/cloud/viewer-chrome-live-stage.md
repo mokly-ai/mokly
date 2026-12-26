@@ -51,10 +51,12 @@ and while [the newest commit](#the-newest-commit) gets ready.
 - When the [session host](./catalogue-session-host.md#answers) answers an
   access check with 503, the app starts one new check when a later read says
   that the link is online. Another check without **Try again** needs a read
-  that says that the link is offline, and then its return. No other refusal
-  starts a new check. The same rule holds for a view sandbox, also over stored
-  screens. [Viewer host](./viewer-host.md#live-screens) gives the display of a
-  failed check.
+  that says that the link is offline, and then its return. An online read that
+  came while the refused check ran does not count as the return. It starts a
+  check too, but only one before the return. No other refusal starts a new
+  check. The same rule holds for a view sandbox, also over stored screens.
+  [Viewer host](./viewer-host.md#live-screens) gives the display of a failed
+  check.
 - While the sandbox starts, resumes or starts again and the stage shows the
   start branch's screens, as while the first sandbox of a branch starts, the stage dims
   them under the note "Screens of {start branch} until the live screens
@@ -145,7 +147,8 @@ the agent reads serve's errors through its Mokly MCP server
 - While the live screens show, they stay while serve starts again or the
   link is offline. When serve stops or the sandbox stops running, the stage
   shows the stored screens of that commit again, keeps the prop edits, and
-  Props offers Try again.
+  Props offers Try again. The app then starts the sandbox again only after
+  that press. When a read finds serve ready again, the live screens show.
 - Decision: the live screens wait for `running` and a ready Serve. The
   sandbox can run before [Connect selects the CLI after the install](../mokly-connect.md#serve).
   Until that selection ends, Connect reports `starting`. On an older
