@@ -67,6 +67,7 @@ request does not cancel or supersede it.
 | `request` (branch)    | Named branch; stored tip                          | Default branch, or none on it |
 | `request` (pull req.) | Named pull request; stored head                   | Pull request base branch      |
 | `rerun`               | The re-run build's reference, head and base       | As that build                 |
+| `open`                | A view sandbox's reference; the commit it opens   | As `request`                  |
 
 `push` fires for a push to the repository's stored default branch that leaves
 a tip (tag refs and deletions never build). `pull-request` fires only for the
@@ -78,11 +79,25 @@ project commits, and before the create request is answered, the API reads the
 default branch tip through the installation and schedules; a provider failure
 schedules nothing and never fails the creation.
 
+`open` builds a commit that a project reader opens before it has a ready
+publication, so that its next open needs no sandbox. It fires when the
+[view sandbox start route](./view-sandboxes.md#routes) answers for a commit
+with no ready publication: the pinned commit, or the head of the reference.
+The commit must be the observed head of the reference or in its
+[commit list](./viewer-history.md#the-commit-list), so that an anonymous
+reader of a public project cannot build any SHA. A project gets at most one
+`open` build of each commit, ever, and none while a build of that commit is
+active or while a failed or timed-out build of that commit is retained. It
+does not depend on Automatic builds and posts no GitHub check. A reference that gets no view sandbox gets
+no `open` build. Decision: a build behind the first open, rather than a view
+sandbox at each open, because a stored render needs no sandbox (Cal,
+2026-12-23).
+
 Every trigger schedules only for a project that can build and whose
 `publishingAllowed` holds, and never when a
 ready publication exists for `(project, head SHA, config path)` or an active
 (`queued` or `running`) build exists for `(project, head SHA)`. Automatic,
-`setup` and `rerun` triggers skip silently; requests are refused as the
+`setup`, `rerun` and `open` triggers skip silently; requests are refused as the
 [build API](./cloud-build-api.md#requestbuild) defines. A request never
 schedules or supersedes with a head older than the newest recorded one.
 
@@ -114,8 +129,8 @@ A branch build's reference is `(project, branch)` with no pull request; a pull
 request build's is `(project, pull_request)`. Scheduling a `push`,
 `pull-request`, `setup` or `request` build supersedes every queued build, and
 every running build whose upload has not committed, of the same reference with
-a different head; `supersededBy` names the new build. A `rerun` supersedes
-nothing.
+a different head, except an `open` build; `supersededBy` names the new
+build. A `rerun` and an `open` build supersede nothing.
 
 [cancelBuild](./cloud-build-api.md#cancelbuild) cancels a queued build, or a
 running build whose upload has not committed. Any other build is returned

@@ -42,7 +42,7 @@ const family = [
   ["pull-request", false],
   ["menus/projects", true],
   ["menus/switcher", true],
-  ["menus/history", true],
+  ["menus/command-palette/history", true],
   ["menus/share", true],
 ] as const;
 

@@ -3,10 +3,11 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PresenceLocation } from "../api/types";
 
 import { documentPresence } from "./document";
+import type { ReaderPlace } from "./place";
 import { usePresenceHolder } from "./scope";
 import { emptyBar } from "./snapshots";
 import type { PresenceBar } from "./snapshots";
-import type { ProjectPresence, ReaderPlace } from "./store";
+import type { ProjectPresence } from "./store";
 
 /**
  * The project's presence on a page of the project. Only a member gets a
@@ -54,8 +55,8 @@ export function usePresencePlace(
 
 /**
  * Tell presence where the reader's page is, and let presence open a person's
- * place on this page: `navigate` opens the publication, the screen, the
- * viewport and the scheme of a place.
+ * place: `navigate` opens the reference at its commit, and the screen, the
+ * viewport and the scheme of the place.
  */
 export function usePresencePage(
   presence: ProjectPresence | undefined,

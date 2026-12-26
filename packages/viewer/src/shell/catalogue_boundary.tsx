@@ -141,6 +141,8 @@ function hostEvents(events: ViewerEvents, errors: HostErrors): ViewerEvents {
     guarded.onScreenNavigate = hostCall(events.onScreenNavigate, errors);
   if (events.onSearchKey)
     guarded.onSearchKey = hostCall(events.onSearchKey, errors);
+  if (events.onSourceChange)
+    guarded.onSourceChange = hostCall(events.onSourceChange, errors);
   if (events.onSelectionChange)
     guarded.onSelectionChange = hostCall(events.onSelectionChange, errors);
   if (events.onStagePointer)

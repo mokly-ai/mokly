@@ -104,6 +104,7 @@ export function attempt(
 export function branchRow(name: string, over: Partial<Branch> = {}): Branch {
   return {
     name,
+    headSha: null,
     newestBuild: null,
     newestPublication: null,
     latestPublicationId: null,
@@ -119,6 +120,7 @@ export function pullRow(over: Partial<PullRequest> = {}): PullRequest {
     title: buildPullRequest.title,
     author: buildPullRequest.author,
     branch: "calummoore/catalogue-hosting",
+    headSha: null,
     fork: false,
     state: "open",
     url: buildPullRequest.url,

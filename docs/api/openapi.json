@@ -5084,7 +5084,8 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Read publication and build history.",
+        "summary": "Read commit or upload history for one reference.",
+        "description": "Supply exactly one of `branch` and `pullRequest`.",
         "operationId": "listHistory",
         "parameters": [
           {
@@ -5099,6 +5100,7 @@
           {
             "name": "branch",
             "in": "query",
+            "description": "Branch name of at most 2048 UTF-8 bytes, with no control characters. Supply exactly one of this and `pullRequest`.",
             "required": false,
             "schema": {
               "type": "string",
@@ -5109,10 +5111,21 @@
           {
             "name": "pullRequest",
             "in": "query",
+            "description": "Pull request number. Supply exactly one of this and `branch`.",
             "required": false,
             "schema": {
               "type": "integer",
               "minimum": 1
+            }
+          },
+          {
+            "name": "commit",
+            "in": "query",
+            "description": "Only rows of this full commit SHA.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
             }
           },
           {
@@ -7129,8 +7142,8 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Start, resume or return the view sandbox of a branch or an open pull request from the project's repository, at its head or at one commit.",
-        "description": "Needs project read access. A reader with no credential may start the view sandbox of a public project.",
+        "summary": "Start a view sandbox or prepare the observed head of a reference.",
+        "description": "Needs project read access. A reader with no credential can call it for a public project. Without a mode, the route starts, resumes or returns the view sandbox. Background mode requires the exact observed head and never resumes a sandbox. Its answer names no build or build details.",
         "operationId": "startViewSandbox",
         "parameters": [
           {
@@ -7140,6 +7153,18 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "The optional mode of a view sandbox start. When absent, the request is a foreground start.",
+              "enum": [
+                "background"
+              ]
             }
           },
           {
@@ -7174,11 +7199,11 @@
         },
         "responses": {
           "200": {
-            "description": "The view sandbox, as it starts or runs.",
+            "description": "The view sandbox, or the outcome of background preparation.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ViewSandbox"
+                  "$ref": "#/components/schemas/StartViewSandboxAnswer"
                 }
               }
             }
@@ -8807,13 +8832,13 @@
         ]
       }
     },
-    "/v1/projects/{projectId}/publications/{publicationId}/threads": {
+    "/v1/projects/{projectId}/threads": {
       "get": {
         "tags": [
           "Review"
         ],
-        "summary": "List the threads in the scope of a publication.",
-        "description": "Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.",
+        "summary": "List the threads in the scope of a branch or pull request.",
+        "description": "Supply exactly one of `branch` and `pullRequest`. Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.",
         "operationId": "listThreads",
         "parameters": [
           {
@@ -8826,12 +8851,25 @@
             }
           },
           {
-            "name": "publicationId",
-            "in": "path",
-            "required": true,
+            "name": "branch",
+            "in": "query",
+            "description": "Branch name of at most 2048 UTF-8 bytes, with no control characters.\nSupply exactly one of this and `pullRequest`.",
+            "required": false,
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "maxLength": 2048,
+              "minLength": 1
+            }
+          },
+          {
+            "name": "pullRequest",
+            "in": "query",
+            "description": "Pull request number. Supply exactly one of this and `branch`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
             }
           },
           {
@@ -8946,9 +8984,7 @@
           "unauthenticated",
           "validation-failed"
         ]
-      }
-    },
-    "/v1/projects/{projectId}/threads": {
+      },
       "post": {
         "tags": [
           "Review"
@@ -11280,21 +11316,21 @@
         "type": "object",
         "description": "The original screen, view and part of a thread.",
         "required": [
-          "publicationId",
+          "commit",
           "screenPath",
           "viewport",
           "colorScheme",
           "part"
         ],
         "properties": {
-          "publicationId": {
+          "commit": {
             "type": "string",
-            "format": "uuid",
-            "description": "Publication where the thread started."
+            "description": "Full lowercase SHA of the commit where the thread started.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           },
           "screenPath": {
             "$ref": "#/components/schemas/EntryPath",
-            "description": "Entry path of the screen in the origin publication."
+            "description": "Entry path of the screen at that commit."
           },
           "stepIndex": {
             "type": "integer",
@@ -11878,6 +11914,7 @@
         "type": "object",
         "required": [
           "name",
+          "headSha",
           "latestPublicationId",
           "newestPublication",
           "newestBuild",
@@ -11886,6 +11923,14 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "headSha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Observed head commit, or null without a provider observation.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           },
           "latestPublicationId": {
             "type": [
@@ -11965,7 +12010,8 @@
               "pull-request",
               "setup",
               "request",
-              "rerun"
+              "rerun",
+              "open"
             ]
           },
           "branch": {
@@ -13232,10 +13278,15 @@
         "type": "object",
         "description": "Start a thread with its first comment.",
         "required": [
+          "reference",
           "anchor",
           "body"
         ],
         "properties": {
+          "reference": {
+            "$ref": "#/components/schemas/ViewSandboxReference",
+            "description": "The branch or pull request where the thread starts."
+          },
           "anchor": {
             "$ref": "#/components/schemas/Anchor",
             "description": "The screen, view and part where the thread starts."
@@ -14192,46 +14243,64 @@
         "additionalProperties": false
       },
       "HistoryEntry": {
-        "oneOf": [
-          {
-            "type": "object",
-            "required": [
-              "publication",
-              "kind"
-            ],
-            "properties": {
-              "publication": {
-                "$ref": "#/components/schemas/Publication"
-              },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "publication"
-                ]
-              }
-            },
-            "additionalProperties": false
+        "type": "object",
+        "description": "A commit or, for a project without a repository link, one upload.",
+        "required": [
+          "sha",
+          "title",
+          "author",
+          "time",
+          "publicationId",
+          "failedBuildId",
+          "uploadFailed"
+        ],
+        "properties": {
+          "sha": {
+            "type": "string",
+            "description": "The full commit ID.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           },
-          {
-            "type": "object",
-            "required": [
-              "build",
-              "kind"
+          "title": {
+            "type": [
+              "string",
+              "null"
             ],
-            "properties": {
-              "build": {
-                "$ref": "#/components/schemas/Build"
-              },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "build"
-                ]
-              }
-            },
-            "additionalProperties": false
+            "description": "First line of the commit message, or null without commit metadata."
+          },
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit author, or null without commit metadata."
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commit time or, without commit metadata, the stored attempt's time."
+          },
+          "publicationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The ready stored render, or null when there is none."
+          },
+          "failedBuildId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The newest failed build when there is no render and the reader may see builds."
+          },
+          "uploadFailed": {
+            "type": "boolean",
+            "description": "Whether this row is a failed upload of an unlinked project."
           }
-        ]
+        },
+        "additionalProperties": false
       },
       "IneligibleCause": {
         "type": "string",
@@ -15413,7 +15482,7 @@
                 "oneOf": [
                   {
                     "$ref": "#/components/schemas/PresenceLocation",
-                    "description": "The current place, or null when no publication is open."
+                    "description": "The current place, or null when the page shows no screens."
                   },
                   {
                     "type": "null"
@@ -15514,16 +15583,28 @@
       },
       "PresenceFrame": {
         "type": "object",
-        "description": "The identity of one frame in one publication.",
+        "description": "The identity of one frame in the shown screens.",
         "required": [
-          "publication",
+          "commit",
+          "branch",
           "screenPath",
           "colorScheme"
         ],
         "properties": {
-          "publication": {
-            "$ref": "#/components/schemas/PublicationId",
-            "description": "The publication that owns the frame."
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit of the shown screens, or null when they have no commit.",
+            "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?(?![\\s\\S])"
+          },
+          "branch": {
+            "type": "string",
+            "description": "The branch shown in the reader's bar, in 1 to 255 UTF-8 bytes without control characters.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])"
           },
           "screenPath": {
             "$ref": "#/components/schemas/PresencePath",
@@ -15550,7 +15631,7 @@
         "type": "object",
         "description": "The place shown in the reader's bar and catalogue.",
         "required": [
-          "publication",
+          "commit",
           "branch",
           "pullRequest",
           "screenPath",
@@ -15558,9 +15639,13 @@
           "colorScheme"
         ],
         "properties": {
-          "publication": {
-            "$ref": "#/components/schemas/PublicationId",
-            "description": "The publication that the reader has open."
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit of the shown screens, or null when they have no commit.",
+            "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?(?![\\s\\S])"
           },
           "branch": {
             "type": "string",
@@ -15788,6 +15873,7 @@
           "visibility",
           "requireApproval",
           "canAdmin",
+          "canComment",
           "publishingAllowed",
           "automaticBuilds",
           "repositoryConnected",
@@ -15836,6 +15922,10 @@
           },
           "canAdmin": {
             "type": "boolean"
+          },
+          "canComment": {
+            "type": "boolean",
+            "description": "True when the caller has project member access. A bearer also needs `reviews:write`."
           },
           "publishingAllowed": {
             "type": "boolean",
@@ -15977,6 +16067,7 @@
           "visibility",
           "requireApproval",
           "canAdmin",
+          "canComment",
           "publishingAllowed",
           "automaticBuilds",
           "repositoryConnected",
@@ -16027,6 +16118,10 @@
           },
           "canAdmin": {
             "type": "boolean"
+          },
+          "canComment": {
+            "type": "boolean",
+            "description": "True when the caller has project member access. A bearer also needs `reviews:write`."
           },
           "publishingAllowed": {
             "type": "boolean",
@@ -16102,7 +16197,6 @@
           "catalogueUrl",
           "reviewId",
           "changes",
-          "canComment",
           "pullRequest"
         ],
         "properties": {
@@ -16190,10 +16284,6 @@
           "changes": {
             "$ref": "#/components/schemas/Changes"
           },
-          "canComment": {
-            "type": "boolean",
-            "description": "True when the caller has member access and the publication is ready and unexpired.\nThe stored pull request state must be neither closed nor merged.\nA bearer also needs `reviews:write`."
-          },
           "pullRequest": {
             "oneOf": [
               {
@@ -16207,11 +16297,6 @@
           }
         },
         "additionalProperties": false
-      },
-      "PublicationId": {
-        "type": "string",
-        "format": "uuid",
-        "description": "An immutable publication or upload attempt identifier."
       },
       "PublicationPullRequest": {
         "type": "object",
@@ -16353,6 +16438,7 @@
           "title",
           "author",
           "branch",
+          "headSha",
           "fork",
           "state",
           "url",
@@ -16378,6 +16464,14 @@
           },
           "branch": {
             "type": "string"
+          },
+          "headSha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Observed head commit, or null when the observation has no head.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           },
           "fork": {
             "type": "boolean",
@@ -17245,11 +17339,24 @@
               "string",
               "null"
             ],
-            "description": "The pinned commit that the sandbox checks out, or null for the head of the reference.",
+            "description": "The pinned commit that the sandbox checks out, or null for the head of the reference.\nBackground preparation requires the full SHA of the observed head.",
             "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           }
         },
         "additionalProperties": false
+      },
+      "StartViewSandboxAnswer": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ViewSandbox",
+            "description": "Foreground start or resume."
+          },
+          {
+            "$ref": "#/components/schemas/ViewSandboxPreparation",
+            "description": "Background preparation of the exact observed head."
+          }
+        ],
+        "description": "The answer to a view sandbox start in foreground or background mode."
       },
       "Subscription": {
         "type": "object",
@@ -17349,10 +17456,10 @@
         "required": [
           "id",
           "branch",
+          "pullRequest",
           "anchor",
           "state",
           "readOnly",
-          "originExpired",
           "version",
           "authorId",
           "authorName",
@@ -17369,6 +17476,15 @@
           "branch": {
             "type": "string",
             "description": "Branch of the thread's scope."
+          },
+          "pullRequest": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Pull request of the thread's scope, or null for a branch thread.",
+            "minimum": 1
           },
           "anchor": {
             "$ref": "#/components/schemas/Anchor",
@@ -17397,10 +17513,6 @@
               }
             ],
             "description": "The stored pull request state when it makes the thread read-only. Null otherwise."
-          },
-          "originExpired": {
-            "type": "boolean",
-            "description": "Whether the original publication has expired."
           },
           "version": {
             "type": "integer",
@@ -17802,6 +17914,96 @@
         },
         "additionalProperties": false
       },
+      "ViewSandboxPreparation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A new or existing record, which preparation did not resume.",
+            "required": [
+              "sandbox",
+              "outcome"
+            ],
+            "properties": {
+              "sandbox": {
+                "$ref": "#/components/schemas/ViewSandbox",
+                "description": "The record to follow, even when it is paused or lost."
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "sandbox"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "A build of that commit is getting it ready.",
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "waiting"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "The commit could not get ready.",
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "failed"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "The commit already has a ready publication.",
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "ready"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "The reference no longer has this head.",
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "stale"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "description": "What a visible viewer needs to know about preparation of the exact head."
+      },
       "ViewSandboxReference": {
         "oneOf": [
           {
@@ -17824,11 +18026,12 @@
                   "branch"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           {
             "type": "object",
-            "description": "An open pull request from the project's repository.",
+            "description": "A pull request from the project's repository.",
             "required": [
               "number",
               "kind"
@@ -17845,10 +18048,11 @@
                   "pull-request"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           }
         ],
-        "description": "The branch or pull request that a view sandbox shows."
+        "description": "A reference to a branch or pull request of the project."
       },
       "Viewport": {
         "type": "string",

@@ -21,9 +21,9 @@ export type SentenceDeclaration =
  * these declarations for their headings and sentences.
  * The GitHub accounts pane read by a member draws no control either, so it is
  * compared by the heading its accounts sit under, and so is the Project API
- * keys pane read by a member, by the heading of its keys. History for a publication
- * older than its page draws only rows, so it is compared by the line of the
- * row it pins. A deployment without the key
+ * keys pane read by a member, by the heading of its keys. History for a commit
+ * older than its page and History of uploads draw only rows, so they are
+ * compared by the mark of the row it pins and by an upload's status. A deployment without the key
  * that seals logins says that logins open soon in each Agents pane, with no
  * control, and a member reads the workspace's Agents pane with no control, so
  * those drawings are compared by the pane's own line and the badge of a
@@ -218,10 +218,11 @@ export const sentences: Partial<
     "Published screens",
     "Send Claude a message to start it again.",
   ],
-  // History for a publication older than its page draws only rows, and no
-  // control: the pinned row's line, which names the publication the stage
-  // shows, is the page's subject.
-  "app/viewer/menus/history/older": ["Current publication"],
+  // History for a commit older than its page, and a project's uploads, draw
+  // only rows, and no control: the pinned row's mark, which names the commit
+  // the stage shows, and the one status of an upload are their subjects.
+  "app/viewer/menus/command-palette/history/older": ["Current"],
+  "app/viewer/menus/command-palette/history/uploads": ["Upload failed"],
   // The key sheet over the viewer draws only the package's controls, so the
   // labels of the cloud's keys for the Branches and History tabs are its
   // subject. They match the labels that the app gives the viewer.

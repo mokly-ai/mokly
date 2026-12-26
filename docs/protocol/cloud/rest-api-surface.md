@@ -129,10 +129,9 @@ current and retired claims; missing, empty, overlong or invalid inputs return
 [Platform model](./platform-model.md#slugs). A concurrent winner is still
 reported by the create or update command.
 
-Publication reads and history include nullable `pullRequest` context: admitted
-number, observed title/author login and canonical GitHub URL. Association uses
-the bound repository and stored upload PR number, never a branch or current
-SHA. Missing observations produce null; historical author logins may be null.
+[Viewer read model](./viewer-read-model.md#history-and-publication-context)
+gives the `pullRequest` context of publication reads, and
+[Viewer history](./viewer-history.md#listhistory) gives the rows of History.
 Branch and PR list rows include nullable `newestPublication` (`id`, `state`,
 `publishedAt`, `headSha`) from the newest eligible publication in any state, as
 [Viewer read model](./viewer-read-model.md#branches--listbranches) defines; their

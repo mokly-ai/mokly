@@ -1550,36 +1550,6 @@
     "slug": "menu"
   },
   {
-    "oldId": "viewer-history",
-    "path": "app/viewer/menus/history",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/app/viewer/menus/history.mockup.tsx"
-  },
-  {
-    "oldId": "viewer-history-empty",
-    "path": "app/viewer/menus/history/empty",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/app/viewer/menus/history.mockup.tsx",
-    "parent": "app/viewer/menus/history",
-    "slug": "empty"
-  },
-  {
-    "oldId": "viewer-history-loading",
-    "path": "app/viewer/menus/history/loading",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/app/viewer/menus/history.mockup.tsx",
-    "parent": "app/viewer/menus/history",
-    "slug": "loading"
-  },
-  {
-    "oldId": "viewer-history-error",
-    "path": "app/viewer/menus/history/error",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/app/viewer/menus/history.mockup.tsx",
-    "parent": "app/viewer/menus/history",
-    "slug": "error"
-  },
-  {
     "oldId": "viewer-projects",
     "path": "app/viewer/menus/projects",
     "kind": "screen",

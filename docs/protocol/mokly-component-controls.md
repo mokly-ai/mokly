@@ -4,15 +4,8 @@ Status: The select option builder (`plans/follow-ups/select-option-builder.md`) 
 
 ## Scope And User Behaviour
 
-Saved variants work in every catalogue. Serve renders temporary edits of
-the props of a screen, of a component, and of a
-[component inside either](./mokly-component-instance-edits.md) through the catalogue render path, with the
-[sidecar](./mokly-sidecar.md) for JavaScript entries. Static `build` output
-shows saved props with read-only controls and
-`Open this catalogue locally to edit props.`
-as secondary text. Static frames add no interactive control or consumer
-JavaScript runtime. The [live descriptor](./mokly-shell-delivery.md#live-descriptor)
-grants this capability; an environment badge does not.
+Saved variants work in every catalogue. The [rendering boundary](#rendering-boundary)
+defines when Props offers temporary edits.
 
 Props in the inspector lists controls derived from the
 [entry prop schema](./mokly-entry-props.md#one-model): text for `string`, a toggle for
@@ -103,6 +96,24 @@ show the states.
 
 ## Rendering Boundary
 
+Props edits the current frames of a screen, a component, or a
+[component instance](./mokly-component-instance-edits.md). A removed entry
+and a prop without an editable control stay read-only. An instance also
+needs a current component with at least one editable control.
+
+The [live descriptor](./mokly-shell-delivery.md#live-descriptor) grants the
+render capability, not an environment badge. Serve gives it to its own
+shell and to embedded live viewers whose
+[host origin](./mokly-serve-host.md) it admits. Instance editing requires
+`instances: true` once the descriptor installs. The form can show while the
+descriptor loads, or with a retry when it fails. A host can offer the form
+over stored frames with [live start](./mokly-viewer-live.md#live-start-over-a-stored-source).
+Stored frames without a live start show saved props read-only, with
+`Open this catalogue locally to edit props.` when there are controls.
+Static frames add no interactive control or consumer JavaScript runtime.
+
+An edit renders the view of each shown frame of the edited screen or row.
+Each render request carries one view and all edits of the page.
 Serve exposes the private route `POST /mokly-viewer/components/render`. The
 request names the entry by path and carries the view axes, the installed
 revision, a page id, and the overrides. It accepts no module path, source,
@@ -144,7 +155,8 @@ of `instances`, the edits of the components inside the view. A `set` value is JS
 and the JSON `null` value is a value, not an unset sentinel. Serve then
 renders the entry's view with the merged props, with the same composition,
 collected styles, markers, link rewriting, document safety, and resource
-validation as a catalogue render. Server-supplied context cannot be
+validation as a catalogue render, with the [sidecar](./mokly-sidecar.md) for
+JavaScript entries. Server-supplied context cannot be
 overridden, and no second renderer or React resolution exists.
 
 A successful response returns an opaque render id, the revision, a sandboxed
@@ -168,15 +180,12 @@ origin runs scripts so the frame probe can complete its handshake.
 The shell swaps only the matching preview frame. It uses the returned usage
 and the frame's element layers for inspection, element selection, and
 highlighting. No client-side prop interpolation or arbitrary HTML execution
-substitutes for the server render. A failed validation or render keeps the last valid
-preview, shows an actionable error, and offers retry and reset.
+substitutes for the server render. A failed validation or render keeps the
+last valid preview of that view and deployment, shows an actionable error,
+and offers retry and reset. A new deployment discards all temporary previews,
+including hidden ones, and cancels the old render work. It keeps the edits.
 
-The standalone shell that Serve delivers builds this capability. An embedded
-viewer with a [live source](./mokly-viewer-live.md) builds it too, when the
-Serve of that source admits the host page's origin as its
-[host origin](./mokly-serve-host.md). An embedded viewer without a live source
-and the static output have no capability. Their controls are read-only, and
-they open no event stream. An embedded viewer passes the render POST to the
+An embedded viewer passes the render POST to the
 [host transport](./mokly-shell-fences.md#host-transport) when the host supplies
 it. The transport sends the method, headers, and body from the viewer. The
 viewer checks the response's final URL against the render route. The

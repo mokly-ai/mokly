@@ -38,7 +38,10 @@ const CLOUD_DOCUMENTS = [
   "protocol/cloud/screen-comments.md",
   "protocol/cloud/settings-dialog.md",
   "protocol/cloud/settings-dialog-github.md",
+  "protocol/cloud/viewer-build-navigation.md",
   "protocol/cloud/viewer-builds.md",
+  "protocol/cloud/viewer-chrome-live-stage.md",
+  "protocol/cloud/viewer-history.md",
   "protocol/cloud/viewer.md",
 ];
 
