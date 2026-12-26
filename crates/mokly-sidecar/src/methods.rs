@@ -118,6 +118,25 @@ pub struct BundleRequest {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub end_service: bool,
+    /// The files that a project plugin can write again while this request runs; see
+    /// docs/protocol/mokly-vite-adapter-inputs.md for the rule. None for a side without rebuilds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub expected_writes: Option<ExpectedWrites>,
+}
+
+/// The files that Vite or a plugin can keep in memory and that a project plugin can write again
+/// while a request runs. An edit of any other file during the request needs a new worker.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExpectedWrites {
+    /// The logical names of the files.
+    pub files: Vec<String>,
+    /// The state that the last repeated write left for each of these files, or `null` for an
+    /// absent file. A worker that keeps an earlier state takes this one.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
+    pub states: BTreeMap<String, Option<String>>,
 }
 
 /// Consumer PostCSS transformation inputs.

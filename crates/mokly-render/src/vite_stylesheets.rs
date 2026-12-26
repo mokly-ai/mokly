@@ -11,31 +11,22 @@ use mokly_css::types::ViteStylesheetFolder;
 use mokly_css::vite::{Stylesheet, Transform};
 use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::methods::{Bundle, Call};
-use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::vite_css::{TransformViteCss, ViteCssOwner};
 use mokly_sidecar::vite_env::ViteEnvInput;
 use mokly_sidecar::wire::MethodResult;
-use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle_inputs;
-use crate::changed_layouts::{self, ChangedLayouts, Digests, LayoutRequest};
-use crate::dependency_usage::DependencyUsage;
+use crate::changed_layouts::{self, Digests, LayoutRequest};
 use crate::error::RenderError;
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
-use crate::storybook_links::FolderLinks;
 use crate::stylesheet_compiler::{Compilation, TransformedInputs};
 
 pub(crate) struct ViteStylesheets {
-    pool: Arc<dyn SidecarPool>,
-    usage: Arc<dyn DependencyUsage>,
+    runtime: Runtime,
     root: PathBuf,
-    tree: Arc<dyn SourceTree>,
     side: SideInputs,
     setup: Bundle,
-    /// None when no rebuild follows.
-    changed_layouts: Option<Arc<ChangedLayouts>>,
-    folder_links: Option<Arc<FolderLinks>>,
     /// Each transformed stylesheet, by the owner of its setup and by its path.
     transformed: Mutex<BTreeMap<Option<ViteCssOwner>, Transforms>>,
     /// The layout files that changed after a transform read them, and that start a rebuild.
@@ -58,14 +49,10 @@ struct Transformed {
 impl ViteStylesheets {
     pub(crate) fn new(runtime: &Runtime, config: &ResolvedConfig, side: &SideInputs) -> Self {
         Self {
-            pool: runtime.pool.clone(),
-            usage: runtime.dependency_usage.clone(),
+            runtime: runtime.clone(),
             root: config.repo_root.clone(),
-            tree: runtime.inventory_tree.clone(),
             side: side.clone(),
             setup: bundle_inputs::params(config, &[], side),
-            changed_layouts: runtime.changed_layouts.clone(),
-            folder_links: runtime.folder_links.clone(),
             transformed: Mutex::default(),
             replaced: Mutex::default(),
         }
@@ -135,7 +122,7 @@ impl RootStylesheets<'_> {
             let files = stylesheet.dependencies.keys();
             let files = files.chain(stylesheet.metadata.keys());
             inputs.extend(files.chain(result.storybook_setups.keys()).cloned());
-            if let Some(links) = &self.stylesheets.folder_links {
+            if let Some(links) = &self.stylesheets.runtime.folder_links {
                 let root = &self.stylesheets.root;
                 let folders = result.storybook_setups.keys();
                 let folders: Vec<_> = folders.map(|folder| root.join(folder)).collect();
@@ -219,10 +206,11 @@ impl Transform for RootStylesheets<'_> {
             self.used().push(result.clone());
             return Ok(result.stylesheet.clone());
         }
-        let file = match input
-            .side
-            .physical_source(path, input.tree.as_ref(), &input.root)
-        {
+        let file = match input.side.physical_source(
+            path,
+            input.runtime.inventory_tree.as_ref(),
+            &input.root,
+        ) {
             Ok(file) => file,
             Err(source) => {
                 return Err(InternalError::Provider {
@@ -231,40 +219,40 @@ impl Transform for RootStylesheets<'_> {
                 .into());
             }
         };
-        let request = Call::TransformViteCss(TransformViteCss {
+        let layouts = input.runtime.changed_layouts.as_deref();
+        let request = LayoutRequest::Stylesheet {
+            owner: self.owner.clone(),
+            path: path.into(),
+        };
+        let call = Call::TransformViteCss(TransformViteCss {
             setup: input.setup.clone(),
             owner: self.owner.clone(),
             stylesheet: path.into(),
             file: file.to_string_lossy().into_owned(),
+            expected_writes: layouts.map(|layouts| layouts.expected(&request)),
         });
-        let mut result = match input.pool.request(request) {
+        let mut result = match input.runtime.pool.request(call) {
             Ok(MethodResult::ViteCss(result)) => result,
             Ok(_) => return Err(protocol_error()),
             Err(source) => {
                 let source = RenderError::Sidecar { source };
                 let lookups = source.sidecar_lookups().cloned().unwrap_or_default();
                 *self.failed.lock().unwrap_or_else(|e| e.into_inner()) = lookups;
-                return Err(match source.diagnostic() {
-                    Some(source) => CssError::Runtime { source },
-                    None => InternalError::Provider {
-                        source: Box::new(source),
-                    }
-                    .into(),
-                });
+                let (runtime, side) = (&input.runtime, &input.side);
+                changed_layouts::settle_failure(runtime, request, &source, side, &input.root);
+                return Err(source.into_transform());
             }
         };
-        if let Some(links) = &input.folder_links {
+        if let Some(links) = &input.runtime.folder_links {
             let folders = result.storybook_setups.keys();
             links.record(&input.root, folders, &result.storybook_links);
         }
         for path in result.dependencies.keys() {
-            input.usage.record(&input.side.dependency_aliases, path);
+            input
+                .runtime
+                .dependency_usage
+                .record(&input.side.dependency_aliases, path);
         }
-        let layouts = input.changed_layouts.as_deref();
-        let request = LayoutRequest::Stylesheet {
-            owner: self.owner.clone(),
-            path: path.into(),
-        };
         let (changed_layouts, replaced) =
             changed_layouts::settle_stylesheet(layouts, request, &mut result);
         input.replacing().extend(replaced);

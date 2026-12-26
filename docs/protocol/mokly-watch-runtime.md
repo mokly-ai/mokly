@@ -64,7 +64,8 @@ Decision: a file that a failed plugin run also writes gets no watch, because the
 write of each attempt would start the next one. So Serve can miss a correction
 that a person saves while the failing attempt runs.
 
-A failed attempt can also write files itself, in a plugin or a module. An input of
+A failed attempt can also write files itself, in a plugin or a module. An
+[expected write](#changes-during-a-vite-request) starts no attempt. Any other input of
 the last good candidate always starts the next attempt, and so does a file that
 changes after the failure. Another file or folder that changed during the failed attempt
 starts one attempt. It starts no second one while the text of the failure stays the same and
@@ -85,6 +86,40 @@ Warning scopes follow the
 rule: an attempt starts a new scope, a failed attempt flushes only its own
 warnings before its failure line, and late warnings of a superseded attempt
 are dropped.
+
+## Changes During A Vite Request
+
+Vite and its plugins keep two kinds of file in memory: a file that a plugin transforms
+with `transformRequest`, and a file whose compiler options an imported workspace
+package uses. Such a file can change while a `bundle` or `transformViteCss` request
+runs. A person can save it, or a project plugin can write it in each request. Mokly
+cannot see which of the two made the change, so Serve compares it with the earlier
+requests.
+
+- The first change counts as an edit. The request reports the state that it read, so
+  Serve builds again. A sidecar process that keeps the earlier state does not answer
+  the next request, and a new process answers it.
+- A change is an expected write when the last `bundle` request, or the last request for
+  the same stylesheet, also changed the file. It is one too when the last request of
+  another kind made an expected write to the file. The file then takes its state at the
+  end of the request. No rebuild follows, the process stays, and Vite reads the file
+  again for the next request. Another process that keeps an earlier state takes the
+  state that the write left.
+- A failed request follows the same rule. An expected write starts no next attempt,
+  because each attempt would write the file and fail again.
+
+The [`expectedWrites`](../../packages/mokly/src/generated/sidecar/ExpectedWrites.ts) field
+of a request names these files, and `changedLayouts` of its reply gives each changed file
+with its state at the end. A side that Serve does not watch sends no `expectedWrites`,
+and each file takes its state at the end, because no rebuild follows.
+
+A person who saves the same file during two equal requests in a row gets the second save
+with the next edit, because it counts as an expected write. A plugin that keeps text in
+its own memory can show the earlier text after an expected write.
+
+Decision: the earlier requests decide. Rejected: each change counts as an edit, because a
+plugin that writes the file then starts a new process and a rebuild without end. Rejected:
+each change counts as a write of a plugin, because Serve then does not show a save.
 
 ## Configuration Changes
 

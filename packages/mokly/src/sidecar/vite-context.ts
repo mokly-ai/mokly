@@ -18,6 +18,7 @@ import type { ViteSnapshot } from "./vite-invalidation.js";
 import { ViteJsxSources } from "./vite-jsx-sources.js";
 import {
   nestedInputsChanged,
+  outdatedNestedInputs,
   settleNestedInputs,
 } from "./vite-nested-inputs.js";
 import type { loadVite } from "./vite-peers.js";
@@ -25,6 +26,7 @@ import type { ViteCompileSettings, ViteInputs } from "./vite-plugin.js";
 import { removedPublicFile } from "./vite-public-imports.js";
 import { captureReactPeers, type VitePeers } from "./vite-react-peers.js";
 import { ViteLookup } from "./vite-resolution.js";
+import { setupKey } from "./vite-setup-key.js";
 import { setupSnapshot } from "./vite-setup-snapshot.js";
 import { viteSetup } from "./vite-setup.js";
 import type { ViteGraphSetup } from "./vite-setups.js";
@@ -127,42 +129,7 @@ export class ViteContext {
     };
     this.input = input;
     options.started.push(input);
-    const setupFields = {
-      vite: true,
-      viteInputs: true,
-      evaluation: false,
-      entryFiles: false,
-      parts: true,
-      storiesFiles: false,
-      fileParts: false,
-      instanceNameProps: false,
-      moduleResolution: true,
-      sourceRoot: true,
-      configurationDirectory: true,
-      repositoryRoots: true,
-    } satisfies Record<keyof BundleParams, boolean>;
-    const { rebuildFiles: _rebuildFiles, ...setupInputs } =
-      params.viteInputs ?? {};
-    const values: Record<string, unknown> = {
-      ...params,
-      sourceRoot: paths.sourceRoot,
-      configurationDirectory: directory,
-      repositoryRoots: paths.repositoryRoots,
-      viteInputs: setupInputs,
-    };
-    const key = JSON.stringify([
-      Object.fromEntries(
-        Object.entries(setupFields).flatMap(([name, included]) =>
-          included ? [[name, values[name]]] : [],
-        ),
-      ),
-      paths.dependencyRoots,
-      paths.dependencyRoot,
-      folders,
-      Object.entries(require.snapshot()).sort(([left], [right]) =>
-        left < right ? -1 : left > right ? 1 : 0,
-      ),
-    ]);
+    const key = setupKey(params, paths, directory, folders, require);
     const previous = this.setup?.key === key ? this.setup : undefined;
     if (entry !== undefined)
       input.compile = { storyUses: params.storiesFiles.length > 0 };
@@ -181,7 +148,7 @@ export class ViteContext {
       !previous.files.record.reusable ||
       removedPublicFile(previous) ||
       (await nestedInputsChanged(previous, events)) ||
-      previous.compilerOptions.changed ||
+      previous.compilerOptions.changed.length > 0 ||
       previous.state.stamp !==
         (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
@@ -273,12 +240,29 @@ export class ViteContext {
     return { setup, input };
   }
 
-  settleOptions(): void {
-    this.setup?.compilerOptions.settle();
+  /** Keep the layout files that the lookups of the request read. */
+  keepOptions(): void {
+    this.setup?.compilerOptions.add(this.input!.paths.lookups.layouts.values());
   }
 
-  async settleNestedInputs(): Promise<void> {
-    if (this.setup) await settleNestedInputs(this.setup);
+  /** The files whose earlier state Vite or a plugin can keep. */
+  async outdated(): Promise<string[]> {
+    if (!this.setup) return [];
+    const { compilerOptions } = this.setup;
+    return [
+      ...compilerOptions.changed,
+      ...(await outdatedNestedInputs(this.setup)),
+    ];
+  }
+
+  /** Take the state now of each kept file, or of those that `expects` accepts. */
+  async settle(
+    expects?: (file: string) => boolean,
+    nested = true,
+  ): Promise<void> {
+    if (!this.setup) return;
+    this.setup.compilerOptions.settle(expects);
+    if (nested) await settleNestedInputs(this.setup, expects);
   }
 
   async dispose(): Promise<void> {

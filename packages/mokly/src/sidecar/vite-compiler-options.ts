@@ -37,20 +37,30 @@ export class ViteCompilerOptions {
   add(layouts: Iterable<LayoutFact>): void {
     for (const fact of layouts)
       if (fact.kind === "content" && !this.settings.has(fact.file))
-        this.settings.set(fact.file, undefined);
+        this.settings.set(
+          fact.file,
+          fact.text === undefined
+            ? undefined
+            : compilerSettings(fact.file, fact.text),
+        );
   }
 
   /**
-   * Take the state at the end of a request. A plugin can write such a file in each
-   * request, and each write would otherwise start a fresh worker.
+   * Take the state now of each file, or of those that `expects` gives. A plugin can
+   * write such a file in each request, and each write would otherwise start a fresh
+   * worker.
    */
-  settle(): void {
-    this.settings = this.current();
+  settle(expects?: (file: string) => boolean): void {
+    for (const [file, settings] of this.current())
+      if (!expects || expects(file)) this.settings.set(file, settings);
   }
 
-  /** Whether an edit since the last request changed an option. */
-  get changed(): boolean {
-    return described(this.settings) !== described(this.current());
+  /** The files whose options are not the ones that Vite can keep. */
+  get changed(): string[] {
+    const now = described(this.current());
+    return described(this.settings).flatMap(([file, text], index) =>
+      text === now[index]![1] ? [] : [file],
+    );
   }
 
   /** A file that cannot be read keeps its last state, so it fails no request. */
@@ -58,7 +68,12 @@ export class ViteCompilerOptions {
     return new Map(
       [...this.settings].map(([file, last]) => {
         try {
-          return [file, regularFile(file) ? compilerSettings(file) : undefined];
+          return [
+            file,
+            regularFile(file)
+              ? compilerSettings(file, fs.readFileSync(file, "utf8"))
+              : undefined,
+          ];
         } catch {
           return [file, last];
         }
@@ -67,17 +82,27 @@ export class ViteCompilerOptions {
   }
 }
 
+/** A file that is gone after its read keeps the folder of its path. */
+function realFolder(file: string): string {
+  try {
+    return path.dirname(fs.realpathSync.native(file));
+  } catch {
+    return path.dirname(file);
+  }
+}
+
 /** Without any option, a new file that gives none changes nothing. */
 function described(
   settings: ReadonlyMap<string, CompilerSettings | undefined>,
-): string {
-  const values = [...settings.values()];
-  const absent = values.some((value) => value?.options) ? null : "{}";
-  return JSON.stringify(values.map((value) => value?.text ?? absent));
+): [file: string, text: string | null][] {
+  const options = [...settings.values()].some((value) => value?.options);
+  return [...settings].map(([file, value]) => [
+    file,
+    value?.text ?? (options ? null : "{}"),
+  ]);
 }
 
-function compilerSettings(file: string): CompilerSettings {
-  const text = fs.readFileSync(file, "utf8");
+function compilerSettings(file: string, text: string): CompilerSettings {
   let json: unknown;
   try {
     json = parseJson(text);
@@ -99,7 +124,7 @@ function compilerSettings(file: string): CompilerSettings {
       ...Object.fromEntries(selected),
       // Vite resolves these paths from the real folder of the file.
       ...(selected.length && {
-        folder: path.dirname(fs.realpathSync.native(file)),
+        folder: realFolder(file),
       }),
       ...(options && { compilerOptions: Object.fromEntries(compilerOptions) }),
     }),

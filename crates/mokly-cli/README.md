@@ -720,7 +720,8 @@ changed.
   the active watch. After a failed bundle or stylesheet, `Repairs` adds the paths
   that [`src/compile_lookups.rs`](./src/compile_lookups.rs) finds in the
   `BuildError`, until the next adopted candidate. A configuration error gives the
-  path that it misses.
+  path that it misses. `State::repeats` finds an expected write of the failure,
+  which starts no attempt.
   [`src/serve_watch_attempts.rs`](./src/serve_watch_attempts.rs) defines
   `Attempts`, which stops a failed rebuild whose own writes start the next one.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one

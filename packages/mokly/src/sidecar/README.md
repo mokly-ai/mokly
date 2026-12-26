@@ -67,8 +67,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   restore, and an inherited value takes precedence.
 - [`src/sidecar/bundle-request.ts`](./bundle-request.ts) holds
   `splitBundleRequest`, which splits a `bundle` request into its bundle
-  settings and its request-only `capture`, `plan`, `preparation`, and
-  `endService` values. An omitted `capture` selects `full`. The type check
+  settings and its request-only `capture`, `plan`, `preparation`, `endService`,
+  and `expectedWrites` values. An omitted `capture` selects `full`. The type check
   fails when the request has a key that is neither a setting nor one of these
   values, so a new request-only value cannot reach the settings.
 - [`src/sidecar/paths.ts`](./paths.ts) holds `consumerRequire`, which resolves
@@ -1012,9 +1012,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-context.ts`](./vite-context.ts) defines `ViteContext`, which keeps one
   Vite server for the JavaScript and stylesheet requests of one setup of a
   side: Storybook's merged setup of a folder, or the app setup of a base
-  folder. Its setup key takes only the bundle params that `open` classifies as
-  setup inputs, so a change to any other field keeps the server. The
-  classification in `ViteContext.open` is the one list of these fields.
+  folder. [`vite-setup-key.ts`](./vite-setup-key.ts) holds `setupKey`, the key of
+  the setup. It takes only the bundle params that it classifies as setup inputs,
+  so a change to any other field keeps the server. This classification is the one
+  list of these fields.
   [Inputs And Serve](../../../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve)
   gives the rule that a change to the entry files or the stories files keeps
   the setup. The setup stores whether the last `bundle` request had stories
@@ -1268,10 +1269,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   A plugin can also keep such text for a later stylesheet. So `stylesheetFiles` gives
   the files that the hooks of every stylesheet so far transformed.
   `recordNestedInputs` in [`vite-nested-inputs.ts`](./vite-nested-inputs.ts) reports
-  each of them that did not change during the request. `reported` keeps their states,
-  `settleNestedInputs` takes them again in every setup after a stylesheet request, and
-  `nestedInputsChanged` compares them before the next one. So a stylesheet plugin
-  that writes the file in each request starts no fresh worker and no rebuild loop.
+  each of them with the state that the stylesheet can use, without those that an
+  expected write changed. `reported` keeps these states, and `nestedInputsChanged`
+  compares them before the next request.
+- [`vite-request-writes.ts`](./vite-request-writes.ts) holds `RequestWrites`, which
+  applies the
+  [rule for a change during a request](../../../../docs/protocol/mokly-watch-runtime.md#changes-during-a-vite-request)
+  to the `expectedWrites` of a request. Its `start` lets each setup take the state
+  that a repeated write left in a request of another worker. Its `settle` gives each
+  file that changed during the request, and lets each setup take the state of an
+  expected one with `ViteContext.settle`. A setup that keeps an earlier state of
+  another file asks for a fresh worker at the next request.
 - [`vite-inputs.ts`](./vite-inputs.ts) records consumed bytes, rejects inconsistent
   reads, and verifies the files again after compilation. [`vite-metadata.ts`](./vite-metadata.ts)
   builds digests for setup files, plugin inputs, React manifests, the preview
@@ -1299,9 +1307,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ViteCompilerOptions`, the compiler settings of each layout file that a request of
   the setup read. Vite keeps the options that a `tsconfig.json` extends, so
   `ViteContext.open` asks for a fresh worker when an edit changes them. It ignores
-  the format of the file, the order of its options, `outDir`, and `rootDir`. `ViteContexts.settleOptions`
-  takes the settings at the end of each request, so a write by a plugin starts no
-  fresh worker.
+  the format of the file, the order of its options, `outDir`, and `rootDir`. It keeps
+  the settings of the text that the lookup read, so it also finds an edit during the
+  request. Its `settle` takes the settings again after an expected write.
   [`vite-lookup-listings.ts`](./vite-lookup-listings.ts) holds
   `settleDirectories`, which reads the directories one time at the end of a
   stylesheet request, or of a bundle after its last graph. A lookup directory

@@ -2,22 +2,39 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
 use mokly_sidecar::compiled::ReuseEvidence;
+use mokly_sidecar::methods::{Bundle, BundleCapture};
 use mokly_sidecar::resolution_plan::{DirectoryCandidates, ResolutionPlan};
 
 use crate::physical_inputs::PhysicalInputs;
+use crate::runtime::Runtime;
 
 /// The most threads that check one record, which are bound by filesystem latency.
 const THREADS: usize = 4;
 
-pub(crate) fn current(
-    plan: &ResolutionPlan,
-    evidence: &ReuseEvidence,
-    reader: &dyn PhysicalInputs,
-) -> bool {
+/// The recorded resolution plan of a Serve edit, while its inputs did not change.
+pub(crate) fn edit(runtime: &Runtime, params: &Bundle) -> Option<Arc<ResolutionPlan>> {
+    if runtime.bundle_capture != BundleCapture::ServeEdit || runtime.base.is_some() {
+        return None;
+    }
+    let records = runtime.edit_plans.as_ref()?;
+    let record = records
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .get(params)?;
+    current(
+        &record.plan,
+        &record.evidence,
+        runtime.physical_inputs.as_ref(),
+    )
+    .then(|| record.plan.clone())
+}
+
+fn current(plan: &ResolutionPlan, evidence: &ReuseEvidence, reader: &dyn PhysicalInputs) -> bool {
     if !evidence.captured() {
         return false;
     }

@@ -497,8 +497,8 @@ view after the edit and counts real process starts and hello calls.
   link target of a directory member. Its `spellings_match` checks the entries
   that share a name with a part of an import path, under the
   [path evidence rules](../../docs/protocol/mokly-sidecar-path-evidence.md).
-- [`src/plan_inputs.rs`](./src/plan_inputs.rs) holds `current`, the plan
-  check that `bundle_attempt.rs` runs before a Serve edit. It selects
+- [`src/plan_inputs.rs`](./src/plan_inputs.rs) holds `edit`, the plan
+  of a Serve edit, when its check in `current` passes. The check selects
   candidate comparisons for the recorded directories that have candidate
   names, under the
   [candidate name rules](../../docs/protocol/mokly-sidecar-plans.md#candidate-names).
@@ -736,13 +736,14 @@ view after the edit and counts real process starts and hello calls.
   names to every record, so a plugin that writes into it starts no rebuild loop.
   A build that leaves the directory unchanged ends this. The shared stylesheet
   store holds and charges this state. Only the watched side of Serve settles.
-- [`src/changed_layouts.rs`](./src/changed_layouts.rs) settles the workspace
-  layout files that a Vite request changes after a lookup read them. It keeps
-  the names of the last bundle and of the last request for each stylesheet on
-  the `Runtime`, because each request can run in a new worker. A file that the
-  last request did not change keeps the digest of the lookup, so Serve builds
-  again one time. A file that it also changed takes its digest at the end of the
-  request. A folder graph that read the file as another input keeps its digest.
+- [`src/changed_layouts.rs`](./src/changed_layouts.rs) applies the
+  [rule for a change during a Vite request](../../docs/protocol/mokly-watch-runtime.md#changes-during-a-vite-request).
+  It keeps the files that the last bundle and the last request for each stylesheet
+  changed on the `Runtime`, because each request can run in a new worker. `expected`
+  gives the files of an expected write to the next request. A file of another change
+  keeps the digest of the lookup, so Serve builds again one time. A file of an
+  expected write takes its digest at the end of the request. After a failure,
+  `settle_failure` records the file in the `ReadStates` of the preparation. A folder graph that read the file as another input keeps its digest.
   `Runtime::with_layout_rebuilds` turns this on for a watched Serve. Each other
   side takes the digest at the end at once.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines

@@ -174,6 +174,7 @@ pub(super) fn exercise(finish: Finish, kind: Seed) -> Observation {
                             message: "source failed".into(),
                             postcss: None,
                             lookups: None,
+                            changed_layouts: Default::default(),
                         },
                     }),
                     (Call::Bundle(_), _) => response(json!({
@@ -252,6 +253,7 @@ pub(super) fn exercise(finish: Finish, kind: Seed) -> Observation {
             preparation: None,
             plan: None,
             end_service: false,
+            expected_writes: None,
         }))
     });
     started.recv().unwrap();

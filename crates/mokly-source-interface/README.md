@@ -132,7 +132,8 @@ counts without using the disk.
 - [`src/read_states.rs`](./src/read_states.rs) defines `FileState`, the
   identity, length, and modification time of a file, and `FileStates`, the
   boundary that reads it. `ReadStates` keeps the first state of each file that
-  one preparation read, and `changed` compares it with the disk.
+  one preparation read, and `changed` compares it with the disk. `expect` keeps
+  the state of a file that each run of the project writes again.
 - [`src/range_evidence.rs`](./src/range_evidence.rs) provides `verify`, which
   repeats the request of each observed byte range of one path in one streamed
   pass and compares the digests.

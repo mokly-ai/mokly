@@ -115,6 +115,7 @@ fn failed_bundle_requests_never_publish_the_unserved_live_recipe() {
                         code: RemoteCode::Request(RequestCode::BundleFailed),
                         message: "invalid source".into(),
                         lookups: None,
+                        changed_layouts: Default::default(),
                     })
                 } else {
                     Ok(MethodResult::Empty)
@@ -132,6 +133,7 @@ fn failed_bundle_requests_never_publish_the_unserved_live_recipe() {
         params: super::params(),
         capture: None,
         end_service: false,
+        expected_writes: None,
     }));
     assert!(matches!(
         result,
@@ -196,6 +198,7 @@ fn edit_requests_never_offer_even_captured_results_and_full_requests_still_offer
             params: super::params(),
             capture: Some(BundleCapture::ServeEdit),
             end_service: false,
+            expected_writes: None,
         }))
         .unwrap()
         .into_bundle();

@@ -155,3 +155,18 @@ fn a_followed_link_with_another_target_changed() {
     assert!(reads.changed(Path::new("moved")));
     assert!(!reads.changed(Path::new("kept")));
 }
+
+#[test]
+fn an_expected_output_counts_until_its_state_changes() {
+    let (reads, disk) = record();
+    put(&disk, "kept", state("1:1"));
+    put(&disk, "edited", state("1:2"));
+    put(&disk, "unknown", state("1:3"));
+    for path in ["kept", "edited", "removed", "denied"] {
+        reads.expect(Path::new(path));
+    }
+    put(&disk, "edited", state("1:9"));
+    let paths = ["kept", "edited", "removed", "denied", "unknown"];
+    let expected = paths.map(|path| reads.expected(Path::new(path)));
+    assert_eq!(expected, [true, false, true, false, false]);
+}

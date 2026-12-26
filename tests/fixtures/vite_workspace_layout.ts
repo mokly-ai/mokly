@@ -2,6 +2,7 @@ import path from "node:path";
 import type { TestContext } from "node:test";
 
 import type { BundleResult } from "../../packages/mokly/src/generated/sidecar/BundleResult.js";
+import type { ExpectedWrites } from "../../packages/mokly/src/generated/sidecar/ExpectedWrites.js";
 import type { ViteCssResult } from "../../packages/mokly/src/generated/sidecar/ViteCssResult.js";
 import { link, moduleNames } from "../helpers/native_resolution.js";
 
@@ -57,10 +58,11 @@ export async function layoutWorker(
     head,
     side: fixture.roots[side],
     worker,
-    bundle: (file = entry) =>
+    bundle: (file = entry, expectedWrites?: ExpectedWrites) =>
       worker.sidecar.call<BundleResult>("bundle", {
         ...fixture.params(side),
         entryFiles: [file],
+        ...(expectedWrites && { expectedWrites }),
       }),
     transform: (file = stylesheet, parts?: Array<{ dir: string }>, index = 0) =>
       worker.sidecar.call<ViteCssResult>("transformViteCss", {

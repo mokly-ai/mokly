@@ -50,6 +50,7 @@ fn prepared(context: &str) -> Call {
         capture: None,
         plan: None,
         end_service: false,
+        expected_writes: None,
     })
 }
 

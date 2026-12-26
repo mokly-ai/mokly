@@ -20,6 +20,7 @@ fn a_failed_warm_up_call_ends_the_warm_up_without_retiring_a_reusable_process() 
                 code: RemoteCode::Request(RequestCode::BundleFailed),
                 message: "injected".into(),
                 lookups: None,
+                changed_layouts: Default::default(),
             },
             &[],
             true,

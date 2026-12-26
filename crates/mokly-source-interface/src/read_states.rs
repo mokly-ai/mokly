@@ -60,6 +60,7 @@ pub struct ReadStates {
     files: Arc<dyn FileStates>,
     started: SystemTime,
     seen: Mutex<HashMap<PathBuf, Seen>>,
+    expected: Mutex<HashMap<PathBuf, Option<FileState>>>,
     links: OnceLock<Arc<dyn FollowedLinks>>,
 }
 
@@ -70,6 +71,7 @@ impl ReadStates {
             files,
             started: SystemTime::now(),
             seen: Mutex::default(),
+            expected: Mutex::default(),
             links: OnceLock::new(),
         }
     }
@@ -115,6 +117,21 @@ impl ReadStates {
     /// Record that a compiler read other bytes at `path` than this preparation did.
     pub fn replaced(&self, path: &Path) {
         self.lock().insert(path.into(), Seen::Several);
+    }
+
+    /// Record the state of `path` now as an output that each run of the project writes again.
+    pub fn expect(&self, path: &Path) {
+        if let Ok(state) = self.files.state(path) {
+            let mut expected = self.expected.lock().unwrap_or_else(|e| e.into_inner());
+            expected.insert(path.into(), state);
+        }
+    }
+
+    /// Whether `path` still has the state of such an output.
+    pub fn expected(&self, path: &Path) -> bool {
+        let expected = self.expected.lock().unwrap_or_else(|e| e.into_inner());
+        let expected = expected.get(path);
+        expected.is_some_and(|state| self.files.state(path).is_ok_and(|now| now == *state))
     }
 
     /// Whether `path` does not have the recorded state now, or is a followed link with another

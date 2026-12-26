@@ -83,6 +83,7 @@ fn child_checks_environment() {
             },
             capture: None,
             end_service: false,
+            expected_writes: None,
         }))
         .unwrap()
     else {

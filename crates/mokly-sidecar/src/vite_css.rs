@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::methods::Bundle;
+use crate::methods::{Bundle, ExpectedWrites};
 
 /// One stylesheet to transform through the side's Vite setup.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
@@ -25,6 +25,10 @@ pub struct TransformViteCss {
     pub stylesheet: String,
     /// Selected physical source file.
     pub file: String,
+    /// The files that a project plugin can write again while this request runs, as for a bundle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub expected_writes: Option<ExpectedWrites>,
 }
 
 /// The owner of the Vite setup that transforms one stylesheet.

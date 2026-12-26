@@ -114,6 +114,7 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
             },
             capture: None,
             end_service: false,
+            expected_writes: None,
         }))
         .unwrap();
     let MethodResult::Bundle(bundled) = bundled else {

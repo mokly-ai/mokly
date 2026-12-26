@@ -55,6 +55,13 @@ export class Session {
     this.vite = new ViteCompiler(phase);
   }
 
+  private counted(compile: typeof build): typeof build {
+    return (options) => {
+      this.operation("esbuild");
+      return compile(options);
+    };
+  }
+
   async call(request: Request): Promise<unknown> {
     try {
       const generation =
@@ -101,8 +108,10 @@ export class Session {
       case "readStorybook":
         return readStorybook(request.params);
       case "bundle": {
-        const { params, capture, plan, preparation, endService } =
-          splitBundleRequest(request.params);
+        const { params, capture, preparation, ...rest } = splitBundleRequest(
+          request.params,
+        );
+        const writes = rest.expectedWrites;
         try {
           let source: Generation | undefined;
           let readStates: Record<string, string> | undefined;
@@ -128,23 +137,17 @@ export class Session {
                 ),
               }
             : params.vite
-              ? await this.vite.bundle(params, this.compile, capture)
+              ? await this.vite.bundle(params, this.compile, capture, writes)
               : await bundle(
                   params,
-                  (options) => {
-                    this.operation("esbuild");
-                    return this.compile(options);
-                  },
+                  this.counted(this.compile),
                   this.measurements,
                   capture === "full" && this.capture
                     ? new CaptureDurability(this.capture)
                     : undefined,
                   capture,
-                  plan,
-                  (options) => {
-                    this.operation("esbuild");
-                    return this.kept.compile(options);
-                  },
+                  rest.plan,
+                  this.counted((options) => this.kept.compile(options)),
                 );
           const reply: BundleReply =
             source &&
@@ -161,7 +164,7 @@ export class Session {
             await this.workers.dispose(preparation.context).catch(() => {});
           throw error;
         } finally {
-          if (endService && !params.vite) await this.kept.endIdleService();
+          if (rest.endService && !params.vite) await this.kept.endIdleService();
         }
       }
       case "restoreGeneration": {
