@@ -161,27 +161,25 @@ test("a folder that hides the main file keeps the later files in the evidence", 
   await write(path.join(root, "value/package.json"), main);
   await write(path.join(root, "value/index.js"), "");
   // esbuild takes the entry of a name that the file system lists last.
-  const hides = async (folder: string) => {
+  const file = () => fs.writeFile(path.join(lib, "main.js"), "");
+  const folder = () => fs.mkdir(path.join(lib, "MAIN.JS"));
+  let last: string | undefined;
+  for (const steps of [
+    [file, folder],
+    [folder, file],
+  ]) {
     await fs.rm(lib, { recursive: true, force: true });
-    await fs.mkdir(path.join(lib, folder), { recursive: true });
-    await fs.writeFile(path.join(lib, "main.js"), "");
-    const entries = await fs.readdir(lib);
-    return entries.at(-1) === folder;
-  };
-  let hidden = false;
-  try {
-    for (const folder of [
-      "MAIN.JS",
-      "Main.js",
-      "mAin.js",
-      "maIn.js",
-      "maiN.js",
-    ])
-      if ((hidden = await hides(folder))) break;
-  } catch {
-    // Only a file system that separates letter case holds both entries.
+    await fs.mkdir(lib);
+    try {
+      for (const step of steps) await step();
+    } catch {
+      // Only a file system that separates letter case holds both entries.
+      return;
+    }
+    for await (const entry of await fs.opendir(lib)) last = entry.name;
+    if (last === "MAIN.JS") break;
   }
-  if (!hidden) return;
+  if (last !== "MAIN.JS") return;
   const params = nativeParams(root);
   const { generation, result } = await bundle(params, build);
   assert.ok(moduleNames(result).includes("value/index.js"));
