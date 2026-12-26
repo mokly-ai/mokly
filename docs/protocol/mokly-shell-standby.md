@@ -1,8 +1,8 @@
 # Shell Standby
 
-A standby is the page of the next screen in a canvas frame. The shell loads it
-behind the frame's live page when the reader shows the intent to open that
-screen. The click then only shows it. This page continues the
+A standby is the page of the next screen in one canvas frame. The shell loads
+it behind the frame's live page when the reader shows the intent to open that
+screen. The screen that waits has a standby in each frame with a match. The click then only shows it. This page continues the
 [loading rule](./mokly-shell-device-chrome.md#canvas-frames) of the canvas
 frames.
 
@@ -34,8 +34,11 @@ case, a page, a document, or a removed entry gets no standby.
 A frame gets a standby only where the loading rule keeps the old page as a
 picture at that switch: a shown frame of the shown screen that matches a frame
 of the next screen by viewport and scheme. The next screen's frame must be one
-that the click would show. A frame without such a match gets no standby. A
-frame of a comparison or of a removed entry gets no standby.
+that the click would show. The canvas's own calculation of its shown frames
+decides that, with the selection after the click under the navigation
+contract: the viewport and the scheme that the link names, else the ones that
+the shell shows. A frame without such a match gets no standby. A frame of a
+comparison or of a removed entry gets no standby.
 
 The standby stands behind the live page, at the frame's size and zoom. An
 opaque surface in the frame's scheme lies between the standby and each page
@@ -47,8 +50,9 @@ stays in view. A standby adds no entry to the browser history.
 
 A frame holds at most two documents. While the picture of an old page lies
 over a page that still loads, the route load goes first: the frame starts no
-standby, and a standby that the switch does not take goes. The frame starts
-the standby when the new page has painted, if its screen still waits.
+standby. The frame starts the standby when the new page has painted, if its
+screen still waits. A standby that the switch does not take goes at the
+switch, also when no picture lies over the new page.
 
 One screen waits at a time. Its standby holds one page in each frame that has
 a match. An intent on the link of another screen replaces it. An intent on the
@@ -99,7 +103,8 @@ is already done at the click.
 
 ## End Of A Standby
 
-A standby goes, with no message, when one of these happens:
+A standby goes with no message. The screen that waits ends, and with it the
+standby in every frame, when one of these happens:
 
 - an intent on the link of another screen,
 - 30 seconds after its intent with no switch to its screen,
@@ -108,12 +113,20 @@ A standby goes, with no message, when one of these happens:
 - a new frame adapter, base URL, or preview adapter of the host, because
   the standby's page belongs to the old ones,
 - a switch to an entry other than the screen that waits,
+- a change of the shown schemes or viewports.
+
+The standby of one frame goes, and the standbys of the other frames stay,
+when one of these happens:
+
 - its frame leaves the canvas,
-- a change of the shown schemes or viewports,
-- a failed load of its page.
+- a switch to its screen that does not take it, such as a switch to another
+  fragment of its page,
+- a failed load of its page. That frame then loads no new standby for the
+  screen until a new intent starts the screen again after an end, or the
+  screen loads again for another `detailId`.
 
 A standby that goes leaves the live page as it is. Each later intent starts a
-new standby.
+new standby, except after a deployment check that found another deployment.
 
 A new revision that lists another `detailId` for the family of the screen that
 waits loads the standby again. Its 30 seconds go on. Any other revision leaves
@@ -168,7 +181,12 @@ in-shell visit to a screen whose family file arrived with another entry. At
 every other switch it shows at once, and the check runs beside it. When the
 check finds another deployment, the shell acts as the fences say, and the
 standby goes at once. In an embedded host the page stays after the error, as
-the fences say, but the standby does not wait for the host.
+the fences say, but the standby does not wait for the host. From then on no
+intent starts a standby, until the host installs a catalogue.
+
+A standby that a check holds paints only behind the opaque surface, so the
+reader never saw it. At a second switch while the check holds the first, the
+last page that the reader saw stays as the picture.
 
 Decision: a ready standby waits only where a frame waits today, because a wait
 at each switch costs a round trip and gives no new protection.

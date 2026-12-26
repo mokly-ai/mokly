@@ -578,13 +578,23 @@ the route, which the click rules of `store_browser_actions.ts` and
 the shell, holds the screen that waits, its 30 seconds, each load again for
 another `detailId`, and each end. Each screen records the deployment and the
 frame registry of its intent, and a frame of another one loads no standby.
+While another deployment has replaced the catalogue, `standby_context.tsx`
+gives the frames and the links no owner, and ends the owner's screen. A frame
+loads a standby only when the canvas shows its match after the click:
+`canvasFrames` of `workspace_canvas.ts`, the canvas's own calculation, reads
+the selection that the link gives under the navigation's rule.
 `frame_elements.ts` numbers the elements of a frame of `stage_frame.tsx`:
 the standby's element takes a number above every number that the frame
 gave, and at each switch to its page and address the live number and record
 become the standby's, so React keeps the element, its page, and its paint.
 While a picture lies over a page that loads, the frame starts no standby, so
 a frame holds at most two documents. A check that finds another deployment
-ends a standby that no session took.
+ends a standby that no session took. Only an element that showed its page,
+painted with the `src` that it opened with, becomes a picture, so a standby
+that painted behind the cover never does. The frame mounts its standby only
+while it renders the standby or its live element takes it, so a switch that
+does not take the standby ends its mount. A standby that fails ends in its
+frame only, and the frame remembers its key and loads that standby no more.
 `frame_standby.ts` mounts the standby's page with pending usage and no
 session, and `frame_standby_record.ts` holds that mount until the switch.
 `frame_mount_hook.ts` then takes the mount, its receiver, and its opening,
