@@ -210,9 +210,15 @@ async function restoreViewerEvidence({
   checkCurrent(current);
   if (!activation) throw new FrameError("missing-instance");
   geometry.begin(activation.sessions);
-  await inspection.run(activation.claim, () =>
-    registry.geometry.refresh(activation.sessions),
-  );
+  try {
+    await inspection.run(activation.claim, () =>
+      registry.geometry.refresh(activation.sessions),
+    );
+  } catch (error) {
+    // A failed measurement keeps the highlight, as every other refresh of it
+    // does, so that the layer reports the failure.
+    if (error instanceof ObsoleteInspection) throw error;
+  }
   checkCurrent(current);
   return activation.sessions;
 }

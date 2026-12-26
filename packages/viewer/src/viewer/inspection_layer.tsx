@@ -8,7 +8,6 @@ import { HighlightMask } from "@mokly/ui/highlight-mask";
 
 import type { ElementRef, InstanceRef } from "../host/types.js";
 import type { FrameElementHighlight } from "../shell/frame_element_inspection.js";
-import { SupersededFrameGeometry } from "../shell/frame_geometry.js";
 import { frameInspectionMask } from "../shell/frame_inspection_mask.js";
 import {
   frameEntryKeys,
@@ -88,6 +87,13 @@ function InstanceInspectionLayer({
   const owner = useRef({});
   const demand = useRef<readonly ShellFrameSession[]>([]);
   const reported = useRef(new Set<number>());
+  // The markers share the results of a frame, so each frame keeps the cycle
+  // of the result that it had when it joined the presentation. A failure of
+  // that cycle is not one of the presentation.
+  const joined = useRef<{
+    presentation: typeof presentation;
+    cycles: ReadonlyMap<ShellFrameSession, number>;
+  }>({ presentation: undefined, cycles: new Map() });
   const registryRevision = useSyncExternalStore(
     registry.subscribe.bind(registry),
     registry.snapshot,
@@ -120,22 +126,29 @@ function InstanceInspectionLayer({
   useGeometryCycle(registry.geometry, current !== undefined);
 
   useEffect(() => {
-    if (!sessions.length) return;
-    let current = true;
-    void registry.geometry.refresh(sessions).catch((error: unknown) => {
-      if (current && !(error instanceof SupersededFrameGeometry))
-        onError(error);
-    });
-    return () => {
-      current = false;
+    const kept =
+      joined.current.presentation === current
+        ? joined.current.cycles
+        : undefined;
+    joined.current = {
+      presentation: current,
+      cycles: new Map(
+        sessions.map((session) => [
+          session,
+          kept?.get(session) ?? registry.geometry.snapshot(session).cycle,
+        ]),
+      ),
     };
-  }, [onError, registry, sessions]);
+    if (sessions.length)
+      void registry.geometry.refresh(sessions).catch(() => undefined);
+  }, [current, registry, sessions]);
 
   useEffect(() => {
     for (const session of sessions) {
       const snapshot = registry.geometry.snapshot(session);
       if (
         snapshot.result?.kind !== "error" ||
+        joined.current.cycles.get(session) === snapshot.cycle ||
         reported.current.has(snapshot.cycle)
       )
         continue;

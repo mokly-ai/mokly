@@ -661,7 +661,8 @@ container of `HostSlot`, which it gives to `slotRef` and draws only for
 content, an optional `quietLabel`, such as
 "Showing previous version", and the frame picker, a native select named
 `Frame` of the `picker`'s frames. The dock and the entry bar show below the
-layout breakpoint only.
+layout breakpoint only. A host tab's label that is too long for the dock ends
+in an ellipsis there.
 
 `CanvasSection` draws the section: the box of a screen, a document or a use
 case, or the dashed outline of a component's variant set, its head with the
@@ -959,8 +960,10 @@ under a transparent native control, which shows the glow with `:has()` and
 adds its own forced-colours outline. The baseline rule leaves a search input
 to its field, so the catalogue's search field draws its input's glow the same
 way. A focus rule sets only the shadow, so the baseline keeps the
-forced-colours outline. `palette.test.ts` holds the glow at 3:1 on each
-surface in both appearances.
+forced-colours outline. That outline stands outside the control, so a control
+in a container that clips also sets `outline-offset: -2px` in forced colours,
+as a tab of the right panel's strip does. `palette.test.ts` holds the glow at
+3:1 on each surface in both appearances.
 
 Shell widths use `px` or `em`, not `rem`, unless a protocol contract requires
 `rem`. A `rem` length follows the root font size of the page. A host page that
