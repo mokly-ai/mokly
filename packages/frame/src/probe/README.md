@@ -53,7 +53,9 @@ define the map format and the markers.
 The frame probe draws nothing in the preview document. It reports instance
 boundaries and geometry changes so the shell can draw masks, outlines, and
 labels with `@mokly/ui` components above the frame. Highlight requests set the
-keys and mode of the pick listeners. The press and click listeners are on the
+keys and mode of the pick listeners. A failed measurement keeps the mode and
+stops only the measurement of an idle frame until the next good list, so its
+error does not repeat at each change. The press and click listeners are on the
 window, in the capture phase, under the frame's
 [input listeners](../../../../docs/protocol/mokly-frame-canvas-input.md#input-listeners).
 Hover and click carry the session id of the innermost element with a layer

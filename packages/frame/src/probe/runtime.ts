@@ -42,7 +42,9 @@ export const probeRuntime = (
   let events: readonly ProbeSubscription[] = [],
     keys: readonly string[] = [];
   // `layersChanged`, from the options, marks a `layers` event that waits.
-  let active = false,
+  // A failed read clears only `active`, and a good list sets it from `held`.
+  let held = false,
+    active = false,
     pickingElement = false,
     inspecting = false,
     pending = 0,
@@ -56,13 +58,14 @@ export const probeRuntime = (
     try {
       return operation();
     } catch (error) {
+      handleInstanceBoxLimit(error);
       active = false;
       throw error;
     }
   };
   const handleInstanceBoxLimit = (error: unknown) => {
     if (!pickingElement || error !== "limit" || metadata.error) return false;
-    active = false;
+    held = active = false;
     return true;
   };
   const fail = (error: unknown) => {
@@ -91,7 +94,7 @@ export const probeRuntime = (
     let hover: ReturnType<typeof point> | undefined;
     try {
       if (pointer !== false && events.includes("hover"))
-        hover = point(pointer, active ? keys : undefined);
+        hover = point(pointer, held ? keys : undefined);
       else if (active) reader.__cached();
     } catch (error) {
       pointer = false;
@@ -143,8 +146,8 @@ export const probeRuntime = (
     let hit: ReturnType<typeof point> | undefined;
     let error: ReturnType<typeof inspectionError> | undefined;
     try {
-      if (active || pickingElement || events.includes("click"))
-        hit = point(event, active ? keys : undefined);
+      if (held || pickingElement || events.includes("click"))
+        hit = point(event, held ? keys : undefined);
     } catch (failure) {
       active = false;
       error = inspectionError(failure);
@@ -152,7 +155,7 @@ export const probeRuntime = (
     let link: LinkEvent | undefined;
     if (
       (event.type === "click" && takesInput(event)) ||
-      (hit?.key && active) ||
+      (hit?.key && held) ||
       (pickingElement && hit?.element !== undefined)
     )
       stop(event);
@@ -160,7 +163,7 @@ export const probeRuntime = (
     if (link && events.includes(link.type)) event.preventDefault();
     try {
       if (error) fail(error);
-      if (hit && (hit.key !== null || (!active && hit.element !== undefined)))
+      if (hit && (hit.key !== null || (!held && hit.element !== undefined)))
         emit({ type: "click", ...hit });
     } finally {
       if (link) emit(link);
@@ -193,10 +196,9 @@ export const probeRuntime = (
   win.addEventListener("click", activate, options);
   win.addEventListener("auxclick", activate, options);
   on("keydown", (event) => {
-    if (event.key === "Escape" && (active || pickingElement)) {
+    if (event.key === "Escape" && (held || pickingElement)) {
       event.preventDefault();
-      active = false;
-      pickingElement = false;
+      held = active = pickingElement = false;
       emit({ type: "pick-end", reason: "escape" });
     } else forward(event, true);
   });
@@ -252,7 +254,11 @@ export const probeRuntime = (
   };
   win.addEventListener("pagehide", dispose, options);
   return {
-    __list: () => run(reader.__list),
+    __list() {
+      const boundaries = run(reader.__list);
+      active = held;
+      return boundaries;
+    },
     __highlight: (
       requested: readonly string[],
       mode: "off" | "highlight" | "pick",
@@ -260,12 +266,13 @@ export const probeRuntime = (
       run(() => {
         // Every highlight request ends the reuse, a clear and a refusal too.
         reader.__invalidate();
+        held = false;
         if (mode !== "off") {
           reader.__keys(requested);
           reader.__list();
         }
         keys = requested;
-        active = mode !== "off";
+        held = active = mode !== "off";
       }),
     __scroll: (key: string) => run(() => reader.__scroll(key)),
     // A browser can return a promise here, which no caller may clone.
