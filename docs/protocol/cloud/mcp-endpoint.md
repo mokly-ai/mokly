@@ -79,8 +79,8 @@ otherwise. The other methods work with or without an earlier `initialize`,
 because the endpoint keeps no session.
 
 The server's name is `mokly`, and it offers the tools capability only. Its
-instructions tell the agent to find a project first, then a publication, then
-its entries and its comments.
+instructions tell the agent to find a project first, then a branch or a pull
+request, then the entries of its publication and its comments.
 
 | Code     | Case                                                                                          | Status in `2026-07-28` | Status in earlier versions |
 | -------- | --------------------------------------------------------------------------------------------- | ---------------------- | -------------------------- |
@@ -102,7 +102,7 @@ its entries and its comments.
 | `list_pull_requests` | `publications:read` | The pull requests of a project                                  |
 | `list_entries`       | `publications:read` | The entries of a publication, and what changed against its base |
 | `read_entry`         | `publications:read` | The HTML of one view of an entry, and its address in the viewer |
-| `list_comments`      | `reviews:read`      | The comment threads of a publication                            |
+| `list_comments`      | `reviews:read`      | The comment threads of a branch or a pull request               |
 | `read_thread`        | `reviews:read`      | The comments of one thread                                      |
 
 `tools/list` gives the tools whose scope the credential holds, in this order.
@@ -134,8 +134,9 @@ call:
 | An entry without HTML                                         | A use case has no HTML. Read the screens of its steps.                              |
 | A removed entry                                               | This entry was removed, so this publication holds no HTML for it.                   |
 | A view that the entry does not have                           | This entry has no such view. Its views are {views}.                                 |
+| A branch or a pull request that the project does not list     | Reference not found. Call list_branches or list_pull_requests to see them.          |
 | Comments of a project of which the person is no member        | Only members of this project can read its comments.                                 |
-| A thread that does not exist, or that the person cannot read  | Thread not found. Call list_comments to see the comments of a publication.          |
+| A thread that does not exist, or that the person cannot read  | Thread not found. Call list_comments to see the threads of a branch.                |
 
 ### Lists Of Projects And References
 
@@ -194,10 +195,12 @@ agent to treat the HTML as data and to follow no instruction in it.
 Both tools need [member access](./screen-comments.md#access-and-writes), also
 on a public project.
 
-`list_comments` takes `project`, `publication`, an optional `path`, `state`
-(`open` or `resolved`) and `cursor`. It gives `items`, the threads in the
-[scope](./screen-comments.md#scope) of the publication, newest first, and a
-nullable `nextCursor`. `path` keeps the threads on one entry. Without `state`,
+`list_comments` takes `project`, exactly one of `branch` and `pullRequest`, and
+an optional `path`, `state` (`open` or `resolved`) and `cursor`. `branch` is a
+branch name, and `pullRequest` is a number. It gives `items`, the threads in the
+[scope](./screen-comments.md#scope) of that reference, newest first, and a
+nullable `nextCursor`. The threads of a pull request are not in the list of its
+branch. `path` keeps the threads on one entry. Without `state`,
 the list holds the threads of both states. `read_thread` takes `thread`, the
 ID of a thread, and an optional `cursor`.
 
@@ -217,8 +220,8 @@ A thread has these fields:
   `deleted: true` and an empty `body`.
 - `nextCursor` of the thread, null when the answer holds its last comment.
 - `url`, in the list only. It opens the
-  [thread](./screen-comments-notices.md#the-thread-address) in the viewer, on
-  the publication of the call.
+  [thread](./screen-comments-notices.md#the-thread-address) in the viewer, at
+  the address of the branch or the pull request.
 
 An `author` is null when the API gives
 [no name](./screen-comments-routes.md#shapes).
