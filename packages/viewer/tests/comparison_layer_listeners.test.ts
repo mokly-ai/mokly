@@ -43,6 +43,7 @@ test("a wheel that the canvas takes is no reader action of a layer document, and
 
 test("a released layer document reports nothing more, also when its images hide its listener methods", () => {
   const doc = layerDocument();
+  const { fonts } = doc;
   nameControls(doc, "addEventListener", "fonts", "removeEventListener");
   let reports = 0;
   const report = () => (reports += 1);
@@ -54,9 +55,11 @@ test("a released layer document reports nothing more, also when its images hide 
     scrolled: report,
   });
   doc.dispatchEvent(new Event("scroll"));
-  assert.equal(reports, 1);
+  fonts.dispatchEvent(new Event("loadingdone"));
+  assert.equal(reports, 2);
   listeners.release();
+  fonts.dispatchEvent(new Event("loadingdone"));
   for (const type of ["readystatechange", "scroll", "keydown", "wheel", "load"])
     doc.dispatchEvent(new Event(type));
-  assert.equal(reports, 1);
+  assert.equal(reports, 2);
 });
