@@ -228,3 +228,22 @@ test("a usage update that replaces a shown frame without element details ends th
   );
   assert.deepEqual(host.errors, []);
 });
+
+test("a usage update that replaces a frame that joined after the start keeps the element pick, and a click then selects", async (t) => {
+  const desktop = recordingMount();
+  const mobile = recordingMount();
+  delete mobile.mounted.updateUsage;
+  const host = await usageUpdateHost(t, desktop.mounted, { mobile });
+  host.mountMobile(0);
+  await act(() => host.handle().startPick("element"));
+  host.mountMobile(1);
+  await settle();
+  host.update(readyUpdate(), "mobile");
+  await settle();
+  assert.deepEqual(host.picks, ["start"]);
+  host.emit({ type: "click", key: null, boxes: [], element: 1 });
+  assert.deepEqual(host.picks, [
+    "start",
+    { reason: "selected", element: host.element },
+  ]);
+});
