@@ -37,8 +37,9 @@ A stored login can retry a refusal under the
 
 Local validation uses the same categories. Other local typed failures keep
 their categories, and no request follows a build failure. Unexpected
-preparation is `upload-failed` with fixed product copy. Failed publication
-leaves the complete built directory in place.
+preparation is `upload-failed` with fixed product copy. The
+[upload contract](./mokly-upload.md#cli) defines what a failed publication
+retains.
 
 ## Export Files And Limits
 

@@ -5,6 +5,8 @@ import { act, fireEvent, within } from "@testing-library/react";
 
 import { FrameError } from "@mokly/frame/internal";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+
 import { flush } from "./data_fakes.js";
 import {
   elementHost,
@@ -48,14 +50,14 @@ test("element highlight is atomic, replaces an instance highlight, and leaves po
   });
   assert.ok(label("Action · action"));
   await act(() => handle.highlightElements([host.element, host.element]));
-  assert.equal(label("Action · action"), null);
+  assertSameElement(label("Action · action"), null);
   assert.ok(label("main.action"));
   assert.deepEqual(calls, ["highlight", "off"]);
   await act(() => handle.highlightInstances([]));
-  assert.equal(label("main.action"), null);
+  assertSameElement(label("main.action"), null);
   await act(() => handle.highlightInstance(host.instance));
   await act(() => handle.highlightElements([]));
-  assert.equal(label("Action · action"), null);
+  assertSameElement(label("Action · action"), null);
 });
 
 test("a rejected element highlight keeps the prior masks and labels", async (t) => {

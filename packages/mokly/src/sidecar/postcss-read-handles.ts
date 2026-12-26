@@ -39,7 +39,7 @@ export function observeHandle(handle: FileHandle): void {
         const meta =
           name === "readv"
             ? vectorArguments(args[1], vectors)
-            : readArguments(args, true);
+            : readArguments(args, "handle");
         if (!meta) {
           invalidate(this.fd);
           return Reflect.apply(original, this, args);
