@@ -61,7 +61,10 @@ impl StorybookReader for Runtime {
             }
             Err(source) => {
                 return Err(match source.diagnostic() {
-                    Some(source) => CatalogueError::Runtime { source },
+                    Some(diagnostic) => CatalogueError::Runtime {
+                        source: diagnostic,
+                        cause: Some(Box::new(source)),
+                    },
                     None => InternalError::Provider {
                         source: Box::new(source),
                     }

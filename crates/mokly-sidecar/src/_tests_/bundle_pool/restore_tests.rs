@@ -46,6 +46,7 @@ fn rejected_restore_retires_only_its_token_then_bundles_once() {
                     Err(Error::Remote {
                         code: RemoteCode::Request(RequestCode::BundleFailed),
                         message: "rejected".into(),
+                        lookups: None,
                     })
                 }
                 Call::Bundle(_) => {
@@ -186,6 +187,7 @@ fn a_restore_retirement_store_fault_reports_unavailable_for_an_incomplete_result
                 Call::RestoreGeneration(_) => Err(Error::Remote {
                     code: RemoteCode::Request(RequestCode::BundleFailed),
                     message: "rejected".into(),
+                    lookups: None,
                 }),
                 Call::Bundle(_) => {
                     let mut result = answer("partial", false);

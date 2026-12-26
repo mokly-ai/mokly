@@ -9,6 +9,8 @@ import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 
+import { assertSameElement } from "../../../../../tests/helpers/dom_assertions";
+
 // Expo Router cannot load outside its runtime, so the router resolves to the
 // press doubles. The hook belongs to this file's own process.
 const doubles = new URL("../press-doubles.ts", import.meta.url).href;
@@ -71,7 +73,7 @@ test("History draws its clock alone, and its hover names it and its key while th
     const { width, height } = getComputedStyle(control);
     assert.deepEqual([width, height], ["30px", "30px"], at);
     assert.equal(control.getAttribute("aria-keyshortcuts"), shortcut, at);
-    assert.equal(control.closest("[title]"), null, at);
+    assertSameElement(control.closest("[title]"), null, at);
     assert.equal(tooltip(), null, at);
 
     fireEvent.pointerEnter(control, { pointerType: "mouse" });

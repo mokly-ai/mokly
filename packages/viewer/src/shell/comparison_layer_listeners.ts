@@ -5,6 +5,8 @@
  * target, and the loads, toggles and fonts that call for a new measurement.
  */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 /** What a layer document reports to its section controller. */
 export interface LayerDocumentEvents {
   /**
@@ -37,9 +39,11 @@ type Registration = [
   AddEventListenerOptions,
 ];
 
-function element(target: EventTarget | null): Element | undefined {
-  const node = target as Partial<Node> | null;
-  return node?.nodeType === 1 ? (target as Element) : undefined;
+/** The target of an event, when it is an element. */
+export function targetElement(target: EventTarget | null): Element | undefined {
+  return target && propertyOf(target as Node, "nodeType") === 1
+    ? (target as Element)
+    : undefined;
 }
 
 /** Listen to a layer document until the returned listeners are released. */
@@ -52,7 +56,7 @@ export function listenToLayerDocument(
   const changed = () => events.changed();
   const parsed = () => events.parsed();
   const pressed = (event: Event) => {
-    pointer = element(event.target) ?? pointer;
+    pointer = targetElement(event.target) ?? pointer;
     events.acted();
   };
   const keyed = (event: Event) => {
@@ -78,15 +82,25 @@ export function listenToLayerDocument(
     [doc, "focusin", acted, capture],
     [doc, "load", changed, capture],
     [doc, "toggle", changed, capture],
-    [doc.fonts, "loadingdone", changed, {}],
+    [propertyOf(doc, "fonts"), "loadingdone", changed, {}],
   ];
   for (const [target, type, listener, options] of registrations)
-    target.addEventListener(type, listener, options);
+    propertyOf(target, "addEventListener").call(
+      target,
+      type,
+      listener,
+      options,
+    );
   return {
     pointer: () => pointer,
     release() {
       for (const [target, type, listener, options] of registrations)
-        target.removeEventListener(type, listener, options);
+        propertyOf(target, "removeEventListener").call(
+          target,
+          type,
+          listener,
+          options,
+        );
     },
   };
 }

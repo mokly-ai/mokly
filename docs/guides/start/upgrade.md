@@ -417,8 +417,11 @@ before it compiles.
   removed, because the head draws no count line and no empty line.
 - Give a selected frame of `InspectSelection` its `entry` and its `frame`
   label, in place of its `variant` and its `scheme`.
-- Hold the shown tab in your state. Pass it as `tab`, change it in `onTab`,
-  and pass the content of Props for a selected frame as `frameProps`.
+- Hold the shown tab in your state. Pass it as `tab`, and change it in
+  `onTab`.
+- Pass the content of Props for a selected frame or instance as `props`. For
+  an instance, it replaces the list of its supplied props and slots, so leave
+  it out to keep that list.
 
 ## Upgrade to frame wire version 7
 

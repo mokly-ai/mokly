@@ -10,9 +10,11 @@ import type { ViteFolderGraph } from "../generated/sidecar/ViteFolderGraph.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import type { ConsumerRequire } from "./paths.js";
+import type { DirectoryEntries } from "./resolution-lookups.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookCandidates } from "./storybook-folders.js";
 import { storybookInputsAgree } from "./storybook-inputs.js";
+import type { StorybookLinks } from "./storybook-links.js";
 import type { OpenViteGraph } from "./vite-contexts.js";
 import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
@@ -27,11 +29,13 @@ export interface CompiledViteGraph {
 export function viteRecipe(
   params: BundleParams,
   graphs: CompiledViteGraph[],
+  directories: ReadonlyMap<string, DirectoryEntries>,
   probe: PreviewProbe,
   require: ConsumerRequire,
   capture: BundleCapture,
   toolchain: string | undefined,
   storybookSetups: NonNullable<ViteRecipe["storybookSetups"]>,
+  links: StorybookLinks,
 ) {
   const first = graphs[0]!;
   const { input } = first.open;
@@ -41,8 +45,11 @@ export function viteRecipe(
     ...Object.assign({}, ...graphs.map(({ compile }) => compile.previews)),
   };
   const storybook = require.storybook();
-  const mergeMetadata = (field: keyof GraphCompile["metadata"]) =>
+  const mergeMetadata = (field: "inputs" | "metadataInputs") =>
     Object.assign({}, ...graphs.map(({ compile }) => compile.metadata[field]));
+  const lists = [...directories].map(
+    ([directory, { files }]) => [directory, [...files]] as [string, string[]],
+  );
   const inputs = mergeMetadata("inputs");
   const metadataInputs = mergeMetadata("metadataInputs");
   for (const [folder, target] of Object.entries(storybookSetups)) {
@@ -88,6 +95,7 @@ export function viteRecipe(
           }),
       envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
       storybookSetups,
+      storybookLinks: links,
       ...(pluginSources.length && { pluginSources }),
       builtins: [
         ...new Set(
@@ -105,6 +113,7 @@ export function viteRecipe(
           modules,
           metadataInputs,
           storybookSetups,
+          links,
           ...Object.entries(previews),
           graphs.map(({ compile }) => compile.rootModules),
           storybook?.peers,
@@ -145,8 +154,10 @@ export function viteRecipe(
         ...(storybook?.dependencyDirectories ?? []),
       ]),
     ].sort(),
-    inputDirectories: mergeMetadata("inputDirectories"),
-    metadataDirectories: mergeMetadata("metadataDirectories"),
+    inputDirectories: Object.fromEntries(lists),
+    metadataDirectories: Object.fromEntries(
+      lists.map(([directory, names]) => [paths.metadataName(directory), names]),
+    ),
     inputs,
     metadataInputs,
   };

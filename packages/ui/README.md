@@ -302,11 +302,11 @@ Selection section for nothing, an instance, an element, or a frame. With a
 selection, a strip at the top of the section holds the Detail and Props icon
 tabs and the label of the selection's frame, and it stays in place while the
 section scrolls. The host holds the shown `tab` and changes it in `onTab`.
-Detail draws the selection's facts. Props draws the props and the slots of a
-selected instance, or `frameProps`, such as an edit form, for a selected
-frame. Props is off for an element, and for a frame without `frameProps`, and
-Detail then shows. Both bodies stay mounted, so a form keeps its state while
-Detail shows. A selected frame gives its `entry`, its label, and, where known,
+Detail draws the selection's facts. Props draws `props`, such as an edit form,
+for a selected frame or instance. Without `props`, it lists the supplied props
+and the slots of an instance. Props is off for an element, and for a frame
+without `props`, and Detail then shows. Both bodies stay mounted, so a form
+keeps its state while Detail shows. A selected frame gives its `entry`, its label, and, where known,
 its size, its count of `components`, and its source. `BoxModel` draws the box model of an instance or an element as one image whose
 accessible name gives the same numbers in words. The head of a selected
 element holds the chip of its holding component, such as `Action · primary`,

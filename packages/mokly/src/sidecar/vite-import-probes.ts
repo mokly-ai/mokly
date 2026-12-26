@@ -119,7 +119,8 @@ export class ConfigImportProbes {
       );
     for (const [file, input] of this.physical.inputs)
       if (input.kind === "file") this.record.settingRead(file, input.digest);
-      else if (input.kind === "absent") this.record.settingRead(file, null);
+      else if (input.kind === "absent" || input.kind === "noFile")
+        this.record.settingRead(file, null);
       else if (input.kind === "link") this.record.probe(file);
   }
 

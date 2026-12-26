@@ -1564,7 +1564,10 @@ offset and canvas colour. `comparison_scroll_regions.ts` detects a document's
 inner scroll regions and indexes them, `comparison_region_identity.ts` reads
 authored names, ids, roles, accessible names and text fingerprints, and
 `comparison_region_match.ts` is the pure four-rule matcher; none of them change
-the document. `comparison_region_mirror.ts` collects regions and matches at
+the document. A form control hides each member of its form that has the name of
+the control, and a named image, form or frame hides one of the document. So the
+comparison code reads the members of a compared document and of its elements
+with `propertyOf` of `@mokly/frame/internal`. `comparison_region_mirror.ts` collects regions and matches at
 most once per measurement, reserves pairs, records each region's last offset
 for the echo rule, and writes both axes at once. `comparison_scroll_keys.ts`
 maps keys to page steps and `comparison_key_route.ts` finds the region a key

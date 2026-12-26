@@ -1,23 +1,27 @@
-import type { Metafile } from "esbuild";
-
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import type { FolderOrder } from "./folder-order.js";
 import { MetafileEdges } from "./metafile-edges.js";
 import type { MetafileCursor } from "./metafile-edges.js";
+import type { FileMetafile } from "./module-files.js";
 import type { ModulePaths } from "./module-paths.js";
 import { PackageFolderLookups } from "./package-folder-lookups.js";
 import type { ServeEditConfigs } from "./serve-edit-configs.js";
 import { ServeEditPaths } from "./serve-edit-paths.js";
 
-/** Share request work while each recorder owns its observations and final commit. */
+/**
+ * Share request work while each recorder owns its observations and final commit.
+ * No recorder observes the whole name of an import with a dropped suffix.
+ */
 export function serveEditLookups(
-  metafile: Metafile,
+  metafile: FileMetafile,
   paths: ModulePaths,
   configuration: string,
   order: FolderOrder,
   configs: ServeEditConfigs,
 ): ReuseEvidence | undefined {
+  for (const { imports } of Object.values(metafile.inputs))
+    if (imports.some((edge) => edge.written !== undefined)) return undefined;
   const edges = new MetafileEdges(metafile, paths.sourceRoot);
   const aliases = Object.entries(paths.settings.aliases).sort(
     ([a], [b]) => b.length - a.length,

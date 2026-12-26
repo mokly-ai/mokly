@@ -2,7 +2,7 @@
 
 use std::fs::{self, File};
 use std::io::{self, ErrorKind};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use mokly_sidecar::compiled::{PhysicalEntry, PhysicalInput, ReuseEvidence};
 use mokly_source_interface::error::{Result, SourceError};
@@ -15,6 +15,8 @@ use crate::{physical_entries, plan_directory};
 pub trait PhysicalInputs: Send + Sync {
     /// Compare one observation. Read errors must reject reuse, including recorded absence.
     fn matches(&self, path: &Path, expected: &PhysicalInput) -> Result<bool>;
+    /// Whether `path` is a link with the `written` target, or whether nothing is there for none.
+    fn matches_link(&self, path: &Path, written: Option<&Path>) -> Result<bool>;
     /// Compare a plan directory using proved names. Other readers retain full checks.
     fn matches_candidates(
         &self,
@@ -33,6 +35,16 @@ pub struct SystemPhysicalInputs;
 impl PhysicalInputs for SystemPhysicalInputs {
     fn matches(&self, path: &Path, expected: &PhysicalInput) -> Result<bool> {
         checked_result(path, self.read(path, expected))
+    }
+
+    fn matches_link(&self, path: &Path, written: Option<&Path>) -> Result<bool> {
+        let Some(written) = written else {
+            return self.matches(path, &PhysicalInput::Absent);
+        };
+        checked_result(
+            path,
+            link_target(path).map(|now| now.as_deref() == Some(written)),
+        )
     }
 
     fn matches_candidates(
@@ -63,6 +75,7 @@ impl SystemPhysicalInputs {
                 Err(error) => Err(error),
                 Ok(_) => Ok(false),
             },
+            PhysicalInput::NoFile => no_file(path),
             PhysicalInput::File { digest } => {
                 if Path::new(&real_path(path)?) != path {
                     return Ok(false);
@@ -111,6 +124,21 @@ impl SystemPhysicalInputs {
     }
 }
 
+/// The written target of a link, or none for another entry and for a missing one. Windows gives
+/// an absolute target with a prefix that Node leaves out.
+fn link_target(path: &Path) -> io::Result<Option<PathBuf>> {
+    match fs::symlink_metadata(path) {
+        Ok(entry) if entry.file_type().is_symlink() => {
+            Ok(Some(dunce::simplified(&fs::read_link(path)?).to_owned()))
+        }
+        Ok(_) => Ok(None),
+        Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+            Ok(None)
+        }
+        Err(error) => Err(error),
+    }
+}
+
 /// Keep the physical input path and operation on each native read error.
 pub(crate) fn checked_result<T>(path: &Path, result: io::Result<T>) -> Result<T> {
     match result {
@@ -126,9 +154,11 @@ pub(crate) fn checked_result<T>(path: &Path, result: io::Result<T>) -> Result<T>
 /// A link whose target is its own path records that esbuild skips the link, because the link
 /// reaches a folder or nothing.
 fn skipped_link(path: &Path) -> io::Result<bool> {
-    if !fs::symlink_metadata(path)?.file_type().is_symlink() {
-        return Ok(false);
-    }
+    Ok(fs::symlink_metadata(path)?.file_type().is_symlink() && no_file(path)?)
+}
+
+/// A path that esbuild does not select as a file, because it reaches a folder or nothing.
+fn no_file(path: &Path) -> io::Result<bool> {
     match fs::metadata(path) {
         Ok(reached) => Ok(reached.is_dir()),
         Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {

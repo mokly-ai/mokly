@@ -12,6 +12,7 @@ mod watch_tests;
 
 mod fixture;
 mod postcss_restart_tests;
+mod sidecar_repair_tests;
 mod startup_edit_tests;
 mod startup_tests;
 mod stylesheet_install_tests;

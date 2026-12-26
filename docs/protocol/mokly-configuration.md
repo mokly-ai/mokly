@@ -58,11 +58,12 @@ The top level holds `parts` and the catalogue-wide fields:
 
 The resolved config has one repository root, one sorted resolved source-file
 set across every root of every part, and normalized repo-relative POSIX paths.
-No field names an output directory, because no command writes into the
-repository: `build` takes its output directory from `--out` under the
-[static build contract](./mokly-export.md), `mokly-static/` at the repository
-root by default, which Git must ignore, and `publish` builds into its own
-directory outside the repository. The render cache is process memory, and the
+No field names an output directory: `build` takes its output directory from
+`--out` under the [static build contract](./mokly-export.md), `mokly-static/`
+at the repository root by default, which Git must ignore, and `publish` builds
+into its own directory outside the repository.
+[No Writes](./mokly-runtime.md#no-writes) lists the files that commands write
+into the repository. The render cache is process memory, and the
 base-side caches live in the operating system's cache directory under the
 [architecture page](../architecture/rust-core.md#render-graph).
 

@@ -4,8 +4,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
+use mokly_model::storybook::StorybookEntry;
 use mokly_sidecar::bundle_outcomes::CacheOutcome;
-use mokly_sidecar::methods::{Bundle, BundleCapture, BundleRequest, Call};
+use mokly_sidecar::definitions::Definitions;
+use mokly_sidecar::methods::{Bundle, BundleCapture, BundleRequest, Call, Describe};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
 use mokly_sidecar::resolution_plan::ResolutionPlan;
 use mokly_sidecar::results;
@@ -55,12 +57,35 @@ pub(crate) fn request(
             .unwrap_or_else(|error| error.into_inner())
             .insert(params, plan.clone(), result.compiled.reuse_evidence.clone());
     }
+    if let (Some(links), Some(vite)) = (&runtime.folder_links, &result.compiled.vite) {
+        let folders = vite.storybook_setups.keys();
+        links.record(
+            Path::new(&params.source_root),
+            folders,
+            &vite.storybook_links,
+        );
+    }
     let epoch = BundleEpoch {
         number: result.epoch,
         id: result.generation.clone(),
         pool: runtime.pool.clone(),
     };
     Ok((result, epoch))
+}
+
+/// Evaluate a generation, and read its definitions.
+pub(crate) fn describe_generation(
+    runtime: &Runtime,
+    generation: &str,
+    storybook_entries: &BTreeMap<String, Arc<Vec<StorybookEntry>>>,
+) -> Result<Definitions> {
+    match runtime.pool.request(Call::Describe(Describe {
+        generation: generation.into(),
+        storybook_entries: storybook_entries.clone(),
+    })) {
+        Ok(result) => Ok(result.into_definitions()),
+        Err(source) => Err(RenderError::Sidecar { source }),
+    }
 }
 
 fn edit_plan(runtime: &Runtime, params: &Bundle) -> Option<Arc<ResolutionPlan>> {

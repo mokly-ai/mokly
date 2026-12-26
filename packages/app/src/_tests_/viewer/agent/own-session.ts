@@ -5,16 +5,18 @@ import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { act, render, screen } from "@testing-library/react";
 import type { DetachedWindowAPI } from "happy-dom";
 import type { Middleware } from "openapi-fetch";
-import { Fragment, createElement, useState } from "react";
-import type { ComponentType, ReactNode } from "react";
+import { createElement, useState } from "react";
 
 import { api, setCsrfToken } from "../../../api/client";
 import type { ApiReason } from "../../../api/reasons";
+import type { Configuration } from "../../../api/types";
 import type { AgentFollowState } from "../../../data/agent-follow-state";
 import type {
   AgentSession,
   AgentSessionEvent,
 } from "../../../data/agent-sessions";
+import { ConfigurationProvider } from "../../../data/configuration-provider";
+import { configurationRefreshMs } from "../../../data/configuration-refresh";
 import { agentView } from "../../../viewer/agent/state";
 import type { Spent } from "../../../viewer/agent/state";
 import { useAgentTab } from "../../../viewer/agent/use-agent-tab";
@@ -22,6 +24,7 @@ import { apiFailure } from "../../api-responses";
 import {
   agentBranch,
   agentMessage,
+  agentSchedule,
   agentSession,
   configuration,
 } from "../../data/agent-fixtures";
@@ -54,18 +57,13 @@ export function reduceMotion(t: TestContext): void {
   });
 }
 
-/**
- * Hold every request until the test answers it, oldest first. A read of the
- * page's configuration gets its answer at once and is not one of them.
- */
+/** Hold every request until the test answers it, oldest first. */
 export function heldApi(t: TestContext) {
   const requests: Request[] = [];
   const answers: ((response: Response) => void)[] = [];
   const waiting: (() => void)[] = [];
   const mock: Middleware = {
-    onRequest({ request, schemaPath }) {
-      if (schemaPath === "/v1/configuration")
-        return Response.json(configuration());
+    onRequest({ request }) {
       requests.push(request);
       for (const wake of waiting.splice(0)) wake();
       return new Promise<Response>((resolve) => answers.push(resolve));
@@ -126,8 +124,8 @@ export function refused(reason: ApiReason): Response {
 
 /** What changes around the tab after it drew, as the viewer hears it. */
 export interface OwnSession {
-  /** Whether the configuration answer says that agent messages are paused. */
-  pause: (paused: boolean) => void;
+  /** The operator pauses agent messages or not, and the page reads it. */
+  pause: (paused: boolean) => Promise<void>;
   /** The project read finds sandbox time again. */
   timeBack: () => void;
   /** The settings close over the no-login notice, which forgets the refusal. */
@@ -137,13 +135,13 @@ export interface OwnSession {
 /**
  * The Agent tab on the reader's own session, whose log holds the failed
  * turn or `events`, with the tab's own state and its one write, as the viewer
- * gives them. `page` stands around the tab: the line of paused agent messages
- * needs the page's `ConfigurationProvider` there.
+ * gives them. The page's configuration stands around it, whose reads reach no
+ * API: the first says that messages are on, and each later one fails until
+ * `pause` says what the operator set.
  */
 export async function drawOwnSession(
   activity: AgentSession["activity"] = "idle",
   events: AgentSessionEvent[] = failedTurn("agent_failed"),
-  page: ComponentType<{ children: ReactNode }> = Fragment,
 ): Promise<OwnSession> {
   const { AgentPanel } = await import("../../../viewer/agent-panel");
   const own = agentSession({
@@ -163,14 +161,19 @@ export async function drawOwnSession(
     },
   };
   const nothing = () => undefined;
+  let answer: Configuration | undefined = configuration();
+  const browser = agentSchedule();
   const around: OwnSession = {
-    pause: nothing,
+    pause: (paused) =>
+      act(async () => {
+        answer = configuration({ agentMessages: !paused });
+        browser.tick(configurationRefreshMs);
+      }),
     timeBack: nothing,
     settingsClosed: nothing,
   };
   function Tab() {
     const [spent, setSpent] = useState<Spent | null>(null);
-    const [paused, setPaused] = useState(false);
     const access = {
       kind: "can-start",
       owner: false,
@@ -186,7 +189,6 @@ export async function drawOwnSession(
       onSpent: setSpent,
       context: noContext,
     });
-    around.pause = (next) => act(() => setPaused(next));
     around.timeBack = () => act(() => setSpent(null));
     around.settingsClosed = () => act(() => tab.send.clearError());
     return createElement(AgentPanel, {
@@ -200,7 +202,6 @@ export async function drawOwnSession(
         readerId: reader.id,
         choice: tab.choice,
         refusal: tab.refusal,
-        paused,
       }),
       follow,
       apply: nothing,
@@ -216,12 +217,23 @@ export async function drawOwnSession(
       },
     });
   }
+  const readAnswer = async () => {
+    if (!answer) throw new Error("The configuration read failed.");
+    return answer;
+  };
+  const schedule = { ...browser.schedule, now: () => 0 };
   render(
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
-      children: createElement(page, null, createElement(Tab)),
+      children: createElement(ConfigurationProvider, {
+        readAnswer,
+        schedule,
+        children: createElement(Tab),
+      }),
     }),
   );
+  await act(async () => undefined);
+  answer = undefined;
   return around;
 }
 

@@ -50,7 +50,7 @@ function refusal(reason: ApiReason): Response {
 
 /**
  * Answer the dialog's reads, with the configuration answer that `paused`
- * gives, refuse each search of the start branches with `refuseSearch`, and refuse
+ * gives, and paused after a start that was refused as paused, refuse each search of the start branches with `refuseSearch`, and refuse
  * each start with `reason`. Return the starts, in order,
  * and the configuration reads.
  */
@@ -73,7 +73,13 @@ export function answering(
       switch (schemaPath) {
         case "/v1/configuration":
           starts.reads += 1;
-          return Response.json(configuration({ agentMessages: !paused }));
+          return Response.json(
+            configuration({
+              agentMessages:
+                !paused &&
+                (starts.length === 0 || reason !== "agent-messages-paused"),
+            }),
+          );
         case "/v1/projects/{projectId}/start-branches":
           if (search !== null) return refusal(refuseSearch(search));
           return Response.json({
@@ -98,11 +104,8 @@ export function answering(
   return starts;
 }
 
-/**
- * The dialog for a reader who can start a branch, on the bar's `main`, while
- * the page's answer says `paused` or not.
- */
-export async function drawDialog(paused = false): Promise<void> {
+/** The dialog for a reader who can start a branch, on the bar's `main`. */
+export async function drawDialog(): Promise<void> {
   const { NewBranchDialog } = await import("../../../viewer/panels/new-branch");
   const nothing = () => undefined;
   const dialog = createElement(NewBranchDialog, {
@@ -124,7 +127,6 @@ export async function drawDialog(paused = false): Promise<void> {
       openAgents: nothing,
       recheckSpent: nothing,
     },
-    paused,
     context: noContext,
   });
   render(

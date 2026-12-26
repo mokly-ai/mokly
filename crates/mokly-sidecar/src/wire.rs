@@ -11,6 +11,7 @@ use crate::bundle_reply::BundleReply;
 use crate::client_origins::Origins;
 use crate::definitions::Definitions;
 use crate::error::{Error, ProtocolError, RemoteCode, Result};
+use crate::failed_lookups::FailedLookups;
 use crate::methods::Call;
 use crate::operations::Operation;
 use crate::postcss_failure::PostcssFailure;
@@ -46,6 +47,10 @@ pub struct RemoteError {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub postcss: Option<PostcssFailure>,
+    /// The files whose change can repair a failed bundle or processCss request.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub lookups: Option<FailedLookups>,
 }
 
 /// Exactly one response outcome; raw JSON is decoded using the pending method.
@@ -149,13 +154,15 @@ impl Response {
                 error:
                     RemoteError {
                         postcss: Some(source),
+                        lookups,
                         ..
                     },
                 ..
-            } => Err(Error::Postcss { source }),
+            } => Err(Error::Postcss { source, lookups }),
             Self::Failure { error, .. } => Err(Error::Remote {
                 code: error.code,
                 message: error.message,
+                lookups: error.lookups,
             }),
             Self::Success { result, .. } => Ok(result),
         }

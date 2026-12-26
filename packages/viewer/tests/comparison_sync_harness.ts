@@ -1,22 +1,62 @@
 /**
  * A comparison section controller over fake viewports, frames and documents,
- * shared by the controller's page and region tests.
+ * with a manual size observer and animation-frame queue, shared by the
+ * controller's page and region tests.
  */
 
 import type { ComparisonSide } from "../src/shell/comparison_scroll_owner.js";
 import { createComparisonScrollSync } from "../src/shell/comparison_scroll_sync.js";
-import type { ComparisonScrollOptions } from "../src/shell/comparison_scroll_types.js";
+import type {
+  ComparisonScrollEnvironment,
+  ComparisonScrollOptions,
+  SizeObserver,
+} from "../src/shell/comparison_scroll_types.js";
 
 import {
   FakeDocument,
   FakeFrame,
   FakeStyle,
   FakeViewport,
-  fakeEnvironment,
 } from "./comparison_scroll_fakes.js";
 
 /** Every fake document and viewport is this size. */
 export const SIZE = { height: 700, width: 1000 };
+
+/** Manual size observation and animation frames for one controller. */
+function fakeEnvironment() {
+  const frames = new Map<number, () => void>();
+  const observed = new Set<unknown>();
+  let changed = (): void => undefined;
+  let next = 0;
+  const environment: ComparisonScrollEnvironment = {
+    cancelFrame: (handle) => void frames.delete(handle),
+    observeSizes(callback): SizeObserver {
+      changed = callback;
+      return {
+        observe: (target) => void observed.add(target),
+        unobserve: (target) => void observed.delete(target),
+      };
+    },
+    requestFrame(callback) {
+      next += 1;
+      frames.set(next, callback);
+      return next;
+    },
+  };
+  return {
+    environment,
+    observed,
+    /** Run every pending animation frame callback once. */
+    animate(): number {
+      const pending = [...frames.values()];
+      frames.clear();
+      for (const callback of pending) callback();
+      return pending.length;
+    },
+    /** Report a size change, as a resize observer does. */
+    resize: () => changed(),
+  };
+}
 
 /** A controller with `viewports` shared viewports and a layer factory. */
 export function setup(

@@ -133,6 +133,8 @@ result.messages.push({type:'dependency',file:'web.txt'});root.append({prop:'web'
       ),
     );
   assert.ok(
-    ranges.some((read) => read.offset === 8 && read.length === 0 && read.eof),
+    ranges.some(
+      (read) => read.offset === 8 && read.length === 0 && read.requested === 2,
+    ),
   );
 });

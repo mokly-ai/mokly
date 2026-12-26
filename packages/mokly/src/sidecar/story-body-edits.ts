@@ -17,13 +17,22 @@ interface Token {
   loc: { start: { line: number; column: number } };
 }
 
-/** Column translations from the compiler's edited input to the authored JSX. */
-export type StorySite = [line: number, compiled: number, authored: number];
+/**
+ * One JSX tag: its line and column in the code that a JSX compiler reads, then
+ * its authored column, and its authored line when that differs.
+ */
+export type StorySite = [
+  line: number,
+  compiled: number,
+  authored: number,
+  authoredLine?: number,
+];
 
-/** The edits of one module, in source order, and the code that they give. */
+/** The edits of one module, in source order, and the code and JSX tags that they give. */
 export interface EditedModule {
   code: string;
   edits: readonly Edit[];
+  sites: readonly StorySite[];
 }
 
 /** The authored form of a 0-based column in UTF-8 bytes, on a 1-based compiled line. */
@@ -114,7 +123,7 @@ export class StoryBodyEdits {
     );
   }
 
-  finish(): EditedModule & { sites: StorySite[] } {
+  finish(): EditedModule {
     const edits = this.edits.sort(inOrder);
     const code: string[] = [];
     let from = 0;

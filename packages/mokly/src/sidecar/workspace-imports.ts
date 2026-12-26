@@ -8,6 +8,7 @@ import type { ModulePaths } from "./module-paths.js";
 import {
   packageExportTarget,
   type PackageSelection,
+  usedExports,
 } from "./package-export-target.js";
 import { PackageJson, parsePackageJson } from "./package-json.js";
 import { ancestorNodeModules, nearestPackage } from "./package-lookup.js";
@@ -134,7 +135,7 @@ function recordPackage(paths: ModulePaths, pkg: WorkspacePackage): void {
 
 /** Exports use native self-reference. Ordinary packages use native directory lookup. */
 export function workspaceRequest(pkg: WorkspacePackage): string {
-  if (pkg.manifest.values("exports").length === 0)
+  if (usedExports(pkg.manifest) === undefined)
     return path.resolve(pkg.root, pkg.subpath);
   return pkg.name + pkg.subpath.slice(1);
 }
@@ -220,7 +221,7 @@ function packageLocation(
   }
   if (
     own?.manifest.values("name")[0] === identifier &&
-    own.manifest.values("exports").length > 0 &&
+    usedExports(own.manifest) !== undefined &&
     (!selected || contains(own.directory, selected))
   )
     return own.directory;
@@ -255,7 +256,7 @@ function selectedTargets(
   { root, manifest, subpath }: WorkspacePackage,
   { mainFields, conditions }: PackageSelection,
 ): string[] {
-  const exports = manifest.values("exports")[0];
+  const exports = usedExports(manifest);
   if (exports !== undefined) {
     if (!conditions) return [...exportTargets(manifest, root, subpath)];
     const target = packageExportTarget(root, exports, subpath, conditions);
@@ -276,7 +277,7 @@ function* exportTargets(
   pkg: string,
   subpath: string,
 ): Generator<string> {
-  const [exports] = manifest.values("exports");
+  const exports = usedExports(manifest);
   if (exports === undefined) return;
   const keys =
     exports instanceof PackageJson ? exports.entries.map(([key]) => key) : [];

@@ -1,17 +1,18 @@
-import { closestToTarget } from "../dom_methods.js";
+import { closestToTarget, propertyOf } from "../dom_methods.js";
 import type { FrameNavigation } from "../frame_adapter.js";
 import { frameLinkActivation } from "../navigation/activation.js";
+import type { PageNode } from "../page_types.js";
 
 import type { ProbeMetadata } from "./metadata.js";
 const LINK = "data-mokly-frame-probe-link";
 /** Cache accepted identities once, independently of the portable href or link text. */
 export const probeNavigation =
-  (doc: Document, metadata: ProbeMetadata) =>
+  (doc: PageNode<Document>, metadata: ProbeMetadata) =>
   (event: MouseEvent): FrameNavigation | undefined => {
     const link = closestToTarget(event, `[${LINK}]`);
     if (
       !link ||
-      link.ownerDocument !== doc ||
+      propertyOf(link, "ownerDocument") !== doc ||
       !(
         link instanceof HTMLAnchorElement ||
         link instanceof HTMLAreaElement ||

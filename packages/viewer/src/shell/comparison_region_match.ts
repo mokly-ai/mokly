@@ -5,6 +5,8 @@
  * worse than none, so any doubt leaves the region without a counterpart.
  */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 import {
   authoredName,
   isScrollOff,
@@ -110,7 +112,7 @@ function scored(match: RegionMatch): Element | undefined {
     const score = regionScore(
       intersectionOverUnion(box, facts.box(candidate)),
       jaccard(text, facts.fingerprint(candidate)),
-      source.localName === candidate.localName,
+      propertyOf(source, "localName") === propertyOf(candidate, "localName"),
     );
     if (!best || score > best.score) {
       if (best) runnerUp = Math.max(runnerUp ?? 0, best.score);

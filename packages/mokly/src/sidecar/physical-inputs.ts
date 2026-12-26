@@ -1,5 +1,7 @@
 import path from "node:path";
 
+import type { ImportKind } from "esbuild";
+
 import type { PhysicalInput } from "../generated/sidecar/PhysicalInput.js";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
@@ -8,10 +10,20 @@ import type { CaptureKind } from "./capture-kind.js";
 import { MetadataInputs } from "./metadata-inputs.js";
 import type { PackageJson } from "./package-json.js";
 import type { PathSpellings, UsedEntries } from "./path-spellings.js";
+import { folderLink } from "./physical-entry.js";
 import type { PhysicalInputObserver } from "./physical-input-observer.js";
 import { EVIDENCE_LIMIT, currentEvidence } from "./physical-input-reader.js";
 import type { CapturedMetadata } from "./physical-input-reader.js";
 import { PhysicalPathInputs } from "./physical-path-inputs.js";
+
+/** Whether a value holds the earlier value of the same path and more. */
+function narrower(previous: PhysicalInput, value: PhysicalInput): boolean {
+  return (
+    (previous.kind === "filePath" && value.kind === "file") ||
+    (previous.kind === "noFile" &&
+      ["absent", "directory", "spellings"].includes(value.kind))
+  );
+}
 
 /** Filesystem observations, metadata parsing, request retention, and every byte bound have one owner. */
 export class PhysicalInputs extends PhysicalPathInputs {
@@ -48,7 +60,12 @@ export class PhysicalInputs extends PhysicalPathInputs {
   }
 
   /** Duplicates share their own observation before they can join the capture queue. */
-  request(name: string, directory: string, capture: () => void): Promise<void> {
+  request(
+    name: string,
+    directory: string,
+    kind: ImportKind,
+    capture: () => void,
+  ): Promise<void> {
     if (!this.complete) return Promise.resolve();
     if (
       Buffer.byteLength(name) + Buffer.byteLength(directory) >
@@ -57,7 +74,7 @@ export class PhysicalInputs extends PhysicalPathInputs {
       this.complete = false;
       return Promise.resolve();
     }
-    const key = JSON.stringify([name, directory]);
+    const key = JSON.stringify([name, directory, kind]);
     const existing = this.requests.get(key);
     if (existing) return existing;
     const bytes = Buffer.byteLength(key);
@@ -89,11 +106,7 @@ export class PhysicalInputs extends PhysicalPathInputs {
 
   protected override save(file: string, value: PhysicalInput): void {
     const previous = this.inputs.get(file);
-    if (
-      !this.complete ||
-      (previous && !(previous.kind === "filePath" && value.kind === "file"))
-    )
-      return;
+    if (!this.complete || (previous && !narrower(previous, value))) return;
     const bytes =
       Buffer.byteLength(JSON.stringify([file, value])) +
       1 -
@@ -108,7 +121,7 @@ export class PhysicalInputs extends PhysicalPathInputs {
 
   file(file: string, identity = false): PhysicalInput | undefined {
     const value = this.captureFile(file)?.input;
-    if (identity && (value?.kind === "file" || value?.kind === "absent"))
+    if (identity && value)
       this.identityInputs.set(
         file,
         value.kind === "file" ? value.digest : null,
@@ -126,7 +139,7 @@ export class PhysicalInputs extends PhysicalPathInputs {
       const value = this.inspectMetadata(file);
       if (!value) return undefined;
       this.save(
-        value.input.kind === "absent" ? file : this.realPath(file),
+        value.input.kind === "file" ? this.realPath(file) : file,
         value.input,
       );
       this.observedFiles.add(file);
@@ -169,7 +182,11 @@ export class PhysicalInputs extends PhysicalPathInputs {
     if (!this.complete) return undefined;
     try {
       this.inspectPath(file);
-      return this.readMetadata(file, this.pathKinds.get(file));
+      const value = this.readMetadata(file, this.pathKinds.get(file));
+      // The live checks of a Serve edit do not see a file that replaces the link.
+      if (!this.spellings && value.input.kind === "noFile" && folderLink(file))
+        throw new Error("folder link without its entry");
+      return value;
     } catch {
       this.complete = false;
       return undefined;
@@ -214,6 +231,12 @@ export class PhysicalInputs extends PhysicalPathInputs {
   /** The entries that share the name of a walked path, without a new read. */
   walkedEntries(file: string): UsedEntries | undefined {
     return this.spellings?.used(file);
+  }
+
+  /** The entries of a name in the order of the filesystem. A whole listing has another order. */
+  sharedEntries(file: string): UsedEntries | undefined {
+    this.spellings?.use(file);
+    return this.walkedEntries(file);
   }
 
   /** The manifest in the evidence, `null` for none, or `undefined` for a path that the capture did not read. */

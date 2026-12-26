@@ -11,7 +11,6 @@ use mokly_source_interface::tree::SourceTree;
 
 use crate::delivery_record::physical_path;
 use crate::error::{AssetFailure, CssError, Result, TransformFailure};
-use crate::resolution::Resolution;
 use crate::resolver::ImportResolver;
 use crate::types::{Bundle, CssProcessor, StylesheetBundler, StylesheetRoot, ViteStylesheetFolder};
 use crate::{delivery, modules, paths, syntax};
@@ -24,8 +23,6 @@ pub struct Compiler {
     pub repo_root: PathBuf,
     /// Consumer-compatible stylesheet resolver.
     pub resolver: Arc<dyn ImportResolver>,
-    /// Resolution settings used to identify package-name imports.
-    pub resolution: Resolution,
     /// Identity or sidecar PostCSS step.
     pub processor: Arc<dyn CssProcessor>,
 }
@@ -140,7 +137,6 @@ impl Preparation<'_> {
                 return Err(CssError::Import {
                     stylesheet: importer.into(),
                     specifier: path.into(),
-                    lookups: None,
                 });
             }
         };
@@ -209,12 +205,13 @@ impl Preparation<'_> {
                 } else {
                     self.resolutions
                         .insert((path.into(), reference.value.clone()), target.clone());
+                    let package = !reference.value.starts_with(['.', '/'])
+                        && self
+                            .compiler
+                            .resolver
+                            .package_import(path, &reference.value)?;
                     self.source(&target, path)?;
-                    if self
-                        .compiler
-                        .resolution
-                        .is_package_import(path, &reference.value, &target)
-                    {
+                    if package {
                         self.record_package_import(&target);
                     }
                 }
@@ -272,7 +269,6 @@ impl Preparation<'_> {
         let bytes = self.read(path).ok_or_else(|| CssError::Import {
             stylesheet: importer.into(),
             specifier: path.into(),
-            lookups: None,
         })?;
         self.result.inputs.insert(path.into(), bytes.clone());
         self.alias(path, &bytes, importer);

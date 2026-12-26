@@ -9,6 +9,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { accentColor } from "../helpers/comparison_catalogue.js";
 
 import { comparisonFrames, modeButton, navRow } from "./comparison_ui.js";
+import { answerFirst } from "./page_clock.js";
 import {
   closeReadOnlyCatalogue,
   test,
@@ -159,9 +160,9 @@ test("renewal failure offers a retry that reacquires the selected comparison", a
     (await lightAfter(page).getAttribute(PANE_SOURCE))!,
   );
   allowBrowserError(networkFailure(changes.url, new URL(generation).pathname));
-  await page.route(SELECTED_GENERATION, (route) => route.abort("failed"), {
-    times: 1,
-  });
+  await answerFirst(page, SELECTED_GENERATION, (route) =>
+    route.abort("failed"),
+  );
   // One change of the shown frames, the Mobile column, renews the row. A
   // second change would request the failed row again for its new frames.
   await openPanelTab(page, "Browse");

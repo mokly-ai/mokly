@@ -11,7 +11,7 @@ import { expect } from "@playwright/test";
 
 import { comparisonPaths, test } from "./comparison_test.js";
 import { chooseMode, expectNoCompareModes, showMode } from "./comparison_ui.js";
-import { hold } from "./page_clock.js";
+import { hold, letThrough } from "./page_clock.js";
 import {
   expectReplaced,
   frameElement,
@@ -42,9 +42,7 @@ test("a screen with changes and one without each load the new page behind a pict
   await expect.poll(() => held.length).toBeGreaterThan(0);
   expect(await isPicture(page, element)).toBe(true);
   expect(await shownAddress(element)).toContain(`/${comparisonPaths.changed}/`);
-  for (const route of held.splice(0)) await route.continue();
-  await page.unroute(pattern);
-  for (const route of held.splice(0)) await route.continue();
+  await letThrough(page, pattern, held);
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
   await expect(page.locator(PICTURES)).toHaveCount(0);
   await expectReplaced(frame, element);

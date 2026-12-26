@@ -26,10 +26,11 @@ test("only the builds no worker started have no time", () => {
   );
 });
 
-test("a running and a published card draw their times as durations", () => {
+test("cards draw their times as durations, from one hour with the hour", () => {
   for (const [path, text, duration] of [
     ["app/viewer/branch/build", "1:42", "PT102S"],
     ["app/viewer/branch/build/published", "2:14", "PT134S"],
+    ["app/viewer/branch/build/failed/infrastructure", "1:02:05", "PT3725S"],
   ] as const) {
     const page = parse(
       readFileSync(screenFile(path, "desktop", "light"), "utf8"),

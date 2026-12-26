@@ -1,6 +1,6 @@
 # Cloud Build Runner
 
-Status: The follow-up item Own Mokly check runs the unbuilt workspace CLI (`plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`) builds the fallback from a repository CLI that cannot start, with its build-log line. Until then, such a CLI fails the build with `unsupported-mokly-version`. Milestone 7 of the Bun package manager plan (`plans/bun-package-manager-support.md#milestone-7-one-install-rule-with-bun-private`) builds the Bun install and the Bun download. Milestone 8 of that plan (`plans/bun-package-manager-support.md#milestone-8-pin-move-and-cause-removal-private`) removes `unsupported-lockfile`. The follow-up item Fallback publish can run checkout Bun (`plans/follow-ups/fallback-publish-can-run-checkout-bun.md`) makes a publish through the fallback CLI run the Bun of the install. Until then, that publish runs `npm exec` in the checkout, so a `bun` that the project installs can run the base install of the publish.
+Status: The follow-up item Own Mokly check runs the unbuilt workspace CLI (`plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`) builds the fallback from a repository CLI that cannot start, with its build-log line. Until then, such a CLI fails the build with `unsupported-mokly-version`. The follow-up item Fallback publish can run checkout Bun (`plans/follow-ups/fallback-publish-can-run-checkout-bun.md`) makes a publish through the fallback CLI run the Bun of the install. Until then, that publish runs `npm exec` in the checkout, so a `bun` that the project installs can run the base install of the publish.
 
 The rules of a [cloud build](./cloud-builds.md) attempt that the Mokly CLI, a
 consumer repository and the viewer meet: the CLI failure codes, the steps that
@@ -87,20 +87,26 @@ that reports another version, writes one build-log line and fails the build at
 `install` as an `exit` failure. X.Y.Z in the line is the version that
 `packageManager` names:
 `Unable to download Bun X.Y.Z, the version that packageManager names.`
+The attempt deadline comes first. When no time remains before the runner starts
+that line, it does not write the line, and the build ends as `timed-out` at `install`.
 Decision: the template holds one pinned Bun, and a build downloads the Bun
 release that `packageManager` names when it differs, as `rustup` does for Rust. Rejected: the template's Bun only,
 because a lockfile newer than that Bun fails until the next template release.
 Rejected: a download in every build, because it costs about 52 MB per build.
 
 **Publish.** Candidates are the package roots of Install, in their order. The
-first `node_modules/.bin/mokly` found is the repository's CLI. The runner first runs `<that path> --version`. When the
-probe exits 0, output that is not a SemVer or a version below the CLI floor
-fails the build with `unsupported-mokly-version`. Otherwise it runs
+first `node_modules/.bin/mokly` found is the repository's CLI. The runner first
+runs its version probe, `<that path> --version`. When the probe exits 0 and its
+standard output is only a SemVer at or above the CLI floor, the runner runs
 `<that path> publish --config <config_path> --repository
 github.com/<owner>/<name> <mode>`.
-The repository's CLI cannot start when its version probe does not exit 0. A
+When the probe exits 0 with any other standard output, the build fails with
+`unsupported-mokly-version`. When the probe completes with a nonzero exit or
+with no exit status, the repository's CLI cannot start. A
 workspace CLI whose package is not built and a CLI without its native binary
-are two examples. When no candidate has a CLI, or when the repository's CLI
+are two examples. When the attempt deadline or the 64 MiB output cap stops the
+probe, the attempt ends as [Budgets](#budgets) says, with no fallback.
+When no candidate has a CLI, or when the repository's CLI
 cannot start, the runner uses the fallback CLI, the newest npm release:
 `npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same
 arguments. Before it falls back from a CLI that cannot start, the runner

@@ -1,6 +1,7 @@
 /** The CSS containing-block chain that clipping and scrolling follow. */
 
-import { elementMethods, propertyOf } from "../dom_methods.js";
+import { elementMethods, tagOf, windowOf } from "../dom_methods.js";
+import type { PageDocument, PageElement } from "../page_types.js";
 
 /** The position of a box decides which ancestors hold it: 0 in flow, 1 absolute, 2 fixed. */
 export type Escape = 0 | 1 | 2;
@@ -9,17 +10,20 @@ const set = (value: string | undefined): boolean => !!value && value !== "none";
 
 /** An inline box of HTML takes no transform, containment, or overflow. */
 export const inlineBox = (
-  element: Element,
+  element: PageElement,
   style: CSSStyleDeclaration,
 ): boolean => style.display === "inline" && "offsetWidth" in element;
 
 /** Containment does not apply to an inline box or to the rows of a table. */
-const containable = (element: Element, style: CSSStyleDeclaration): boolean =>
+const containable = (
+  element: PageElement,
+  style: CSSStyleDeclaration,
+): boolean =>
   !inlineBox(element, style) &&
   !/^table-(row|header|footer|column)/.test(style.display);
 
 export const paintContained = (
-  element: Element,
+  element: PageElement,
   style: CSSStyleDeclaration,
 ): boolean =>
   containable(element, style) &&
@@ -27,7 +31,7 @@ export const paintContained = (
     /(auto|hidden)/.test(style.contentVisibility));
 
 export const skipsContent = (
-  element: Element,
+  element: PageElement,
   style: CSSStyleDeclaration,
 ): boolean =>
   containable(element, style) && style.contentVisibility === "hidden";
@@ -40,13 +44,13 @@ export const escapeOf = (style: CSSStyleDeclaration): Escape =>
  * clips it and only the viewport scrolls it.
  */
 export const inTopLayer = (
-  element: Element,
+  element: PageElement,
   style: CSSStyleDeclaration,
 ): boolean => {
   if (!escapeOf(style)) return false;
   const overlay = style.getPropertyValue("overlay");
   if (overlay) return overlay === "auto";
-  return elementMethods(propertyOf(element, "ownerDocument")).matches.call(
+  return elementMethods(windowOf(element)).matches.call(
     element,
     ":is(:modal,:popover-open,:fullscreen)",
   );
@@ -70,15 +74,15 @@ const transforms = [
 
 /** Whether an ancestor holds a box with this escape, so that its overflow applies. */
 export function holds(
-  doc: Document,
-  element: Element,
+  doc: PageDocument,
+  element: PageElement,
   style: CSSStyleDeclaration,
   escape: Escape,
 ): boolean {
   if (style.display === "contents") return false;
   if (
     !escape ||
-    element.localName === "foreignObject" ||
+    tagOf(element) === "foreignObject" ||
     (escape === 1 &&
       (style.position !== "static" || element === doc.scrollingElement))
   )

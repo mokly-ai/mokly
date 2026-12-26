@@ -5,6 +5,8 @@ import { fireEvent, within } from "@testing-library/react";
 
 import type { ViewerHostKey } from "@mokly/viewer";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+
 import { agentTab, HOME, renderHostedViewer, tab } from "./host_tab_fixture.js";
 import { press } from "./shell_command_fixture.js";
 
@@ -204,7 +206,10 @@ test("a production viewer leaves out an invalid host key without a warning", asy
   const dialog = within(viewer.container).getByRole("dialog", {
     name: "Keyboard shortcuts",
   });
-  assert.equal(within(dialog).queryByRole("region", { name: "Project" }), null);
+  assertSameElement(
+    within(dialog).queryByRole("region", { name: "Project" }),
+    null,
+  );
 });
 
 function openSheet(container: HTMLElement) {
@@ -225,7 +230,7 @@ test("the key sheet lists only accepted host keys in Project, in the host's orde
   const dialog = openSheet(viewer.container);
   const groups = within(dialog).getAllByRole("region");
   const project = within(dialog).getByRole("region", { name: "Project" });
-  assert.equal(groups.at(-1), project);
+  assertSameElement(groups.at(-1), project);
   assert.deepEqual(
     Array.from(project.querySelectorAll("dt, dd"), (cell) => cell.textContent),
     ["Show timeline", "T", "Find project", "A"],

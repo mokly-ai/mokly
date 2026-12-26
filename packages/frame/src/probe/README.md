@@ -53,7 +53,9 @@ define the map format and the markers.
 The frame probe draws nothing in the preview document. It reports instance
 boundaries and geometry changes so the shell can draw masks, outlines, and
 labels with `@mokly/ui` components above the frame. Highlight requests set the
-keys and mode of the pick listeners. The press and click listeners are on the
+keys and mode of the pick listeners. A failed measurement keeps the mode and
+stops only the measurement of an idle frame until the next good list, so its
+error does not repeat at each change. The press and click listeners are on the
 window, in the capture phase, under the frame's
 [input listeners](../../../../docs/protocol/mokly-frame-canvas-input.md#input-listeners).
 Hover and click carry the session id of the innermost element with a layer
@@ -182,8 +184,15 @@ commands and the path of the built script.
 - [`dom_methods.ts`](../dom_methods.ts) gives the DOM methods and properties
   that the frame code uses on the nodes of a page. It reads them from the
   prototype, because a form control named after a member hides that member on
-  its form. A plain read stays only where a hidden value cannot change the
-  result, such as a comparison with a text node or with a tag that is no form.
+  its form, and a named image, form or frame hides a member of its document.
+  `pageDocument` gives one object that the frame code uses in place of the
+  document. The functions after `isElement` hold the plain reads, each with the
+  reason that no name can change its result.
+- [`page_types.ts`](../page_types.ts) gives the types of the nodes, the window,
+  the ranges and the document of a page. They leave out each member that a name
+  can hide, so a new plain read does not compile. Only the constant
+  `ELEMENT_NODE` stays, as `unknown`, so that each DOM node has the type. The
+  frame code takes these types in place of `Document`, `Element` and `Node`.
 - [`links.ts`](./links.ts) holds `probeNavigation`, which turns a marked
   link activation into a logical navigation.
 - [`../../scripts/probe-bundle.mjs`](../../scripts/probe-bundle.mjs)

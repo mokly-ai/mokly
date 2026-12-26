@@ -21,6 +21,7 @@ mod changes_source_admission;
 mod changes_static;
 mod changes_validation_admission;
 mod command_diagnostics;
+mod compile_lookups;
 #[cfg(test)]
 #[path = "_tests_/dependency_source_support.rs"]
 mod dependency_source_support;
@@ -34,7 +35,6 @@ mod entry_mcp;
 mod entry_publish;
 mod entry_serve;
 mod entry_skills;
-mod import_lookups;
 mod interrupts;
 mod login_interaction;
 mod one_shot;
@@ -105,6 +105,7 @@ mod serve_trace_fields;
 mod serve_trace_stages;
 mod serve_warnings;
 mod serve_watch;
+mod serve_watch_attempts;
 mod serve_watch_events;
 mod serve_watch_files;
 mod serve_watch_plan;

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
+import { propertyOf } from "@mokly/frame/internal";
 import { PreviewIframe } from "@mokly/ui/preview-frame";
 
 import {
@@ -117,7 +118,8 @@ export function SnapshotFrame(props: {
   const scrollBy = useCallback(
     (top: number) => {
       const doc = frame.current && presentedDocument(frame.current);
-      doc?.defaultView?.scrollBy({ top, behavior: "instant" });
+      const view = doc && propertyOf(doc, "defaultView");
+      view?.scrollBy({ top, behavior: "instant" });
     },
     [frame],
   );

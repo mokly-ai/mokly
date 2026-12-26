@@ -66,30 +66,23 @@ impl LinkedReads {
     }
 }
 
-/// Whether a file with these bytes gives the result of the read.
+/// Whether the same request gives the result of the read in a file with these bytes.
 fn gives(bytes: &[u8], read: &ReadBaseline) -> bool {
     let part = match read {
         ReadBaseline::ObservedRange {
-            offset,
-            length,
-            eof,
-            ..
+            offset, requested, ..
         } => {
-            let start = usize::try_from(*offset).unwrap_or(usize::MAX);
-            let length = usize::try_from(*length).unwrap_or(usize::MAX);
-            let end = start.saturating_add(length);
-            if *eof && bytes.len() > end {
-                return false;
-            }
-            if length == 0 {
-                Some(&[][..])
-            } else {
-                bytes.get(start..end)
-            }
+            let place = |offset: u64| {
+                usize::try_from(offset)
+                    .unwrap_or(usize::MAX)
+                    .min(bytes.len())
+            };
+            let end = requested.map_or(bytes.len(), |count| place(offset.saturating_add(count)));
+            &bytes[place(*offset)..end]
         }
-        _ => Some(bytes),
+        _ => bytes,
     };
-    part.is_some_and(|part| digest(part) == read.digest())
+    digest(part) == read.digest()
 }
 
 /// Evidence sampled while the base prepares, never replaced at keep.

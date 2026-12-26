@@ -8,6 +8,10 @@ import test from "node:test";
 
 import { act } from "@testing-library/react";
 
+import {
+  assertNotSameElement,
+  assertSameElement,
+} from "../../../tests/helpers/dom_assertions.js";
 import type { EmbeddedShellEnvironment } from "../src/shell/store_host.js";
 
 import {
@@ -101,9 +105,9 @@ test("a search key from inside a frame moves focus to the search field, and Esca
     assert.ok(row);
     assert.ok(row.hasAttribute("hidden"));
     act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "escape" }));
-    assert.notEqual(document.activeElement, field);
+    assertNotSameElement(document.activeElement, field);
     act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "search" }));
-    assert.equal(document.activeElement, field);
+    assertSameElement(document.activeElement, field);
     assert.equal(row.hasAttribute("hidden"), false);
   } finally {
     view.unmount();
@@ -188,7 +192,7 @@ test("a host that takes the search keys hears them from the root and from inside
       );
       assert.equal(requests, before + 2);
     }
-    assert.notEqual(document.activeElement, field);
+    assertNotSameElement(document.activeElement, field);
     assert.ok(row.hasAttribute("hidden"));
 
     const slash = new KeyboardEvent("keydown", {
