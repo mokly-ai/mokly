@@ -152,3 +152,33 @@ test("a dangling manifest of an unused PnP package keeps the reuse", async (cont
   await write(path.join(root, "two/missing.json"), manifest({ main: "./new" }));
   assert.equal(await reuse([generation], params), undefined);
 });
+
+for (const location of [
+  "cache/chosen.zip/node_modules/chosen",
+  ".yarn/__virtual__/chosen-virtual-1/1/chosen",
+])
+  test(`the evidence leaves out ${location}, which Yarn shows as a folder`, async (context) => {
+    const root = await nativeRoot(context);
+    const files = {
+      "entry.mjs": 'import "chosen";',
+      ...pnp(
+        "one",
+        { chosen: { one: "./one/", yarn: `./${location}/` } },
+        { fallbackPool: [["chosen", "yarn"]] },
+      ),
+      ...folder("one"),
+      ...folder(location),
+    };
+    for (const [file, text] of Object.entries(files))
+      await write(path.join(root, file), text);
+    const params = nativeParams(root);
+    const { generation, result } = await bundle(params, build);
+    const { complete, inputs } = result.compiled.reuseEvidence;
+    assert.ok(complete);
+    const folderPath = path.join(root, location);
+    assert.ok(!Object.keys(inputs).some((file) => file.startsWith(folderPath)));
+    await write(path.join(root, location, "lib/main.js"), "");
+    assert.equal((await reuse([generation], params))?.id, generation.id);
+    await write(path.join(root, "one/lib/main.js"), "");
+    assert.equal(await reuse([generation], params), undefined);
+  });
