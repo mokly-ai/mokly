@@ -1,4 +1,4 @@
-/** The DOM methods and properties that the frame code uses on the nodes of a page. */
+/** The DOM methods and properties that the frame code and the viewer use on the nodes of a page. */
 
 /**
  * The methods of a document's elements, each called with its element as the
@@ -14,7 +14,7 @@ export const elementMethods = (doc: Document): Element =>
  * same result, such as a comparison with a tag that is no form. A walk over
  * many nodes gives the element prototype as `from`, which reads faster.
  */
-export const propertyOf = <N extends Node, K extends keyof N>(
+export const propertyOf = <N extends object, K extends keyof N>(
   node: N,
   name: K,
   from: object = Object.getPrototypeOf(node) as N,

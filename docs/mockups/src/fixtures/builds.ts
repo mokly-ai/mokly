@@ -105,7 +105,7 @@ export const builds = {
     step: "checkout",
     cause: "infrastructure",
     time: "15 Sep, 08:41",
-    elapsed: 6_000,
+    elapsed: 3_725_000,
     output: unreachableOutput(heads.infrastructure),
   },
   /** Claimed after the workspace returned to Free, so no step ran. */

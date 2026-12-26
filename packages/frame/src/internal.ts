@@ -38,6 +38,7 @@ export {
   ownsActivationKey,
   shellKeyCollisionName,
 } from "./keyboard.js";
+export { propertyOf } from "./dom_methods.js";
 export { clipNode } from "./probe/clipping.js";
 
 export type CanvasInputEvent = Extract<
