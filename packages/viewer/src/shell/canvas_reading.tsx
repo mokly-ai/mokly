@@ -5,7 +5,8 @@
  * as the one-frame stage does. A document without a dark render keeps its
  * light document under Dark, and its label then names that fallback. The
  * canvas holds a Markdown document fixed, so the wheel always scrolls it. A
- * page keeps the canvas's pan and zoom.
+ * page keeps the canvas's pan and zoom. A reading frame whose page is not
+ * ready in time is late, under `frame_late.ts`.
  */
 
 import { useContext } from "react";
@@ -15,6 +16,7 @@ import { PreviewIframe } from "@mokly/ui/preview-frame";
 
 import { useDocumentScroll } from "./canvas_document_scroll.js";
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
+import { useFrameAway } from "./canvas_frame_shown.js";
 import { readingFrameLabel } from "./canvas_frames.js";
 import { CanvasEntryStage } from "./canvas_stage.js";
 import type { Catalogue } from "./catalogue.js";
@@ -25,6 +27,7 @@ import {
   type DocumentEntry,
 } from "./document_stage_frame.js";
 import { useHeldFrameRetry } from "./frame_inspect_state.js";
+import { useFrameLate } from "./frame_late.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import { targetHead } from "./head.js";
 import { publicEntryStatus } from "./public_workspace.js";
@@ -57,6 +60,7 @@ function ReadingFrame({
   );
   useDocumentScroll(frame.scrollBy);
   const retry = useHeldFrameRetry(frame);
+  const late = useFrameLate(frame, useFrameAway({}) === undefined);
   return (
     <CanvasFrame
       error={frame.status === "error"}
@@ -66,6 +70,8 @@ function ReadingFrame({
       held={frame.held}
       kind="document"
       label={label}
+      late={late}
+      loading={frame.waiting}
       retry={{ onClick: retry }}
       scheme={scheme}
       wheelPans={input.forwardScroll}

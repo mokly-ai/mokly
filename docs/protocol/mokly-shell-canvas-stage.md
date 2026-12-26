@@ -1,17 +1,6 @@
 # Shell Canvas Stage
 
-Status: Outside Inspect, a pinch over a failed, an outdated, or an ended frame
-still zooms the page, and the wheel over such an inactive frame scrolls its
-page, until
-the failed-frame pinch item (`plans/follow-ups/pinch-over-failed-frame-zooms-page.md`)
-decides which frames take that input. In every tab, a pinch over a frame whose
-page reloads itself still zooms the page until the new page's load, and the
-wheel over it scrolls the page while it is inactive, until
-the reloaded page item (`plans/follow-ups/reloaded-pages-lack-inspect-until-load.md`)
-closes that window. A two-finger touch pinch
-over a frame on Android and on touch-screen Windows still zooms the page, until
-the touch pinch item (`plans/follow-ups/canvas-touch-pinch-over-frames.md`)
-forwards it.
+Status: Outside Inspect, a pinch over a failed, an outdated, or an ended frame still zooms the page, and the wheel over such an inactive frame scrolls its page, until the failed-frame pinch item (`plans/follow-ups/pinch-over-failed-frame-zooms-page.md`) decides which frames take that input. In every tab, a pinch over a frame whose page reloads itself still zooms the page until the new page's load, and the wheel over it scrolls the page while it is inactive, until the reloaded page item (`plans/follow-ups/reloaded-pages-lack-inspect-until-load.md`) closes that window. A two-finger touch pinch over a frame on Android and on touch-screen Windows still zooms the page, until the touch pinch item (`plans/follow-ups/canvas-touch-pinch-over-frames.md`) forwards it.
 
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the canvas below the top bar: the panels that float over it, the selected
@@ -45,7 +34,7 @@ frame that scrolls its document with the wheel.
   of the stage, 12px above the canvas's bottom edge. It is a group named
   `Zoom` that holds Zoom out, the zoom as a whole percentage, Zoom in, and
   Fit. While the canvas holds no section, such as with nothing selected or
-  while the selected entry's preview loads or failed, it has no zoom pill.
+  after the selected entry's detail failed, it has no zoom pill.
   Decision: the zoom controls show only while the canvas holds a section, not
   whenever an entry is selected and not as a disabled pill, because they act
   only on a section, and a control that does nothing adds noise. The [canvas commands](./mokly-shell-key-commands.md#canvas) give the zoom level's action and the canvas shortcuts.
@@ -102,8 +91,19 @@ The selected entry stands on the canvas as one section.
 - A removed screen, page or document opens as the section of its previous
   version, under the
   [removed previews](./mokly-removed-previews.md#behavior) contract.
-- While the selected entry's preview loads, or after it failed, the canvas
-  holds that state in place of the section.
+- When a current entry opens, its section shows at once from the catalogue
+  index: the head, the frames at their sizes with their labels, and the zoom
+  pill. Its frames load beside the entry's detail, not after it. The
+  [canvas frames](./mokly-shell-device-chrome.md#canvas-frames) give what a
+  frame shows while it loads.
+- After the selected entry's detail failed, the canvas holds that failure with
+  Try again in place of the section.
+
+Decision by Cal on 2026-12-24: the section comes from the index at once, and
+its frames load beside the detail, because a frame's address needs only the
+entry's path, viewport and scheme. A stage that keeps the whole old screen
+until the detail arrives was rejected: the click feels slower, and the frames
+still start blank.
 
 ## Frames Filter
 

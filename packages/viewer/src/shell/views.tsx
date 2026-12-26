@@ -41,7 +41,7 @@ import type { RouteTarget } from "./target.js";
 import { TargetPanel } from "./target_panel.js";
 import { useUseCaseChoice } from "./use_case_choice.js";
 import { ComponentWorkspace } from "./workspace.js";
-import { workspaceKey } from "./workspace_entry.js";
+import { workspaceIdentity } from "./workspace_entry.js";
 
 /** One renderable Mokly shell state. */
 export type ShellView =
@@ -172,7 +172,7 @@ export function ShellMain(props: {
             catalogue={props.catalogue}
             context={props.context}
             entry={target.entry}
-            key={workspaceKey(props.catalogue, target.entry)}
+            key={workspaceIdentity(props.catalogue, target.entry)}
           />
         ) : (
           <TargetView

@@ -22,6 +22,8 @@ export interface ActiveSession extends ShellFrameSession {
   appliedUsageRevision: number;
   initializing: boolean;
   rejectReady(error: unknown): void;
+  /** A frame event reported a failure, which only a new mount ends. */
+  failed?: boolean;
   unsubscribe?: () => void;
   updates: Promise<void>;
   replacing?: boolean;
@@ -78,7 +80,8 @@ export async function adoptUsage(
     () => {
       if (
         !session.controller.signal.aborted &&
-        session.usageRevision === revision
+        session.usageRevision === revision &&
+        !session.failed
       ) {
         setStatus("ready");
         session.status = "ready";

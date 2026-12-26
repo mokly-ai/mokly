@@ -48,7 +48,12 @@ the label; a frame that keeps its light view under Dark adds `Light only`
 after its name; while another frame is active, a frame dims, with a veil of
 the canvas colour over its document that takes no input, at 40% over a frame
 of the canvas's own scheme and at 25% over a frame of the other scheme,
-while its label stays clear and its overlay stays above the veil;
+while its label stays clear and its overlay stays above the veil; a late
+frame, whose page is not ready one second after its load starts, takes no
+input, dims the earlier page that it keeps under the same veil, also where
+it is active or in the compact layout, and holds `Loading…` in its middle in
+the style of the frame's error note, or the note alone before its first
+page;
 `canvas/zoom-pill`, zoom out, the zoom level, zoom in
 and Fit, whose Fit-only form the dock holds; `canvas/selection`, the
 selected instance's or element's outline with eight handles, its name and

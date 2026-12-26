@@ -45,6 +45,7 @@ import {
   comparedRowDocuments,
   type ComparedFrame,
 } from "./comparison_selection.js";
+import { useEntryOwner } from "./entry_owner.js";
 import { entryWording } from "./entry_wording.js";
 import { focusThen } from "./retry_focus.js";
 import type { ComparisonController } from "./use_comparison.js";
@@ -143,9 +144,10 @@ export function ComparisonCanvas({
     mode,
     rows,
   });
-  const sync = useComparisonSyncs(together.on);
-  const [split, setSplit] = useSwipeSplit(mode);
-  const sizes = useComparedSizes();
+  const entry = useEntryOwner();
+  const sync = useComparisonSyncs(together.on, entry);
+  const [split, setSplit] = useSwipeSplit(mode, entry);
+  const sizes = useComparedSizes(entry);
   // The stage holds the state and then the frames, so Try again focuses it.
   const stage = useRef<HTMLDivElement>(null);
   const component = entryKind === "component";

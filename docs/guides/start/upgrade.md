@@ -192,6 +192,10 @@ subpaths and exports:
 - `PreviewFrame`, `DocumentFrame`, `FramePlacement`, and `FrameViewport` of
   `@mokly/ui/preview-frame`. `PreviewIframe` stays.
 - `PreviewLoading` and `PreviewUnavailable` of `@mokly/ui/preview-state`.
+- `StageLoading` of `@mokly/ui/preview-state`. The stage shows the section
+  at once while the details load, and a slow frame shows its own `Loading…`
+  note through the `late` prop of `CanvasFrame` in `@mokly/ui/canvas-frame`.
+  `StageFailure` stays.
 - `IconSelect`, `IconSwitch`, and `IconSelectOption` of
   `@mokly/ui/icon-control`. `IconButton` stays.
 - `ComparisonStage`, `ComparisonSection`, and `ComparisonUnavailable` of

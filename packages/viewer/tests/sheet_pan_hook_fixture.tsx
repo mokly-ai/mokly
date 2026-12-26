@@ -114,9 +114,11 @@ function phoneLayout(t: TestContext) {
 
 /** The workspace's pan, with a canvas handle that records each pan. */
 function Pan({
+  owner,
   probe,
   selected,
 }: {
+  owner: string;
   probe: Probe;
   selected?: CanvasSelected | undefined;
 }) {
@@ -128,7 +130,7 @@ function Pan({
   probe.store = useShellStore();
   probe.registry = useOptionalShellFrameRegistry();
   probe.elements = useShellRoot()?.elements;
-  probe.pan = useSheetPan(selected, undefined, () => probe.named);
+  probe.pan = useSheetPan(selected, undefined, () => probe.named, owner);
   return null;
 }
 
@@ -181,9 +183,9 @@ async function waitingPan(t: TestContext) {
   // The standalone shell installs the route of the page's address.
   history.replaceState(null, "", `/view/${PATH}/`);
   const probe: Probe = { pans: [] };
-  const node = (selected?: CanvasSelected) => (
+  const node = (selected?: CanvasSelected, owner = PATH) => (
     <Root plan={plan}>
-      <Pan probe={probe} selected={selected} />
+      <Pan owner={owner} probe={probe} selected={selected} />
     </Root>
   );
   const view = renderInShell(fakeAdapter().adapter, PATH, node());

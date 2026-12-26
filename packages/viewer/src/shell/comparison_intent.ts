@@ -21,8 +21,7 @@ export function comparisonEligibilityKnown(
   return (
     changesStatus !== "pending" &&
     changesStatus !== "preparing" &&
-    delivery.status !== "loading" &&
-    delivery.status !== "replaced"
+    (delivery.status === "ready" || delivery.status === "failed")
   );
 }
 

@@ -54,7 +54,7 @@ function Workspace({
   plans: readonly CanvasFramePlan[];
   seen: Seen;
 }) {
-  const [state, dispatch] = useCanvasSelectionState(undefined);
+  const [state, dispatch] = useCanvasSelectionState("entry", undefined);
   const picks = useCanvasSelection({
     dispatch,
     mode: () => mode,
@@ -74,6 +74,7 @@ function Workspace({
   seen.store = useShellStore();
   seen.views = useWorkspaceSelection({
     comparing: mode === "compare",
+    owner: "entry",
     data,
     frames: plans,
     chooseFrame: (frame) => picks.selectFrame(frame.key),

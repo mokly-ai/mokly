@@ -10,15 +10,16 @@ import { FLOW_PAGES as F, type FlowDestination } from "./destinations.js";
  * and the sheet's close returns to the use case. No artboard shows the use
  * case zoomed, or with the sheet open on Dark or on the second step, so
  * those controls are pictures. The Frames filter and the frame picker work
- * in place. While the route's details load or failed, the canvas holds no
- * section to fit, and no artboard shows the sheet closed before the details
- * arrive, so those controls are pictures.
+ * in place. While the route's details load, Fit refits the tour's section;
+ * after their load failed, the canvas holds no section to fit. No artboard
+ * shows the sheet closed before the details arrive, so that control is a
+ * picture.
  */
 export const FLOW_NAVIGATION_STATES = {
   [F.useCase]: { canvas: { fit: F.useCase, panelSheet: F.useCaseMobile } },
   [F.useCaseMobile]: { canvas: { fit: F.useCaseMobile, close: F.useCase } },
   [F.useCaseDark]: { canvas: { fit: F.useCaseDark } },
   [F.useCaseSecondStep]: { canvas: { fit: F.useCaseSecondStep } },
-  [F.useCaseLoading]: {},
+  [F.useCaseLoading]: { canvas: { fit: F.useCaseLoading } },
   [F.useCaseFailed]: {},
 } satisfies Record<FlowDestination, NavigationState>;

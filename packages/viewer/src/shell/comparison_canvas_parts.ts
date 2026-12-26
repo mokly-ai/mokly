@@ -3,10 +3,12 @@
  * controller for each compared frame, which share the comparison's
  * last-scrolled version, Swipe's divider, which every frame draws at one
  * place and which opens in the middle, and the measured sizes of component
- * frames, measured once for each pair of documents.
+ * frames, measured once for each pair of documents. Each part belongs to
+ * the entry of an `entry` owner, under `entry_owner.ts`, and another entry
+ * starts it again.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { SWIPE_START } from "@mokly/ui/swipe-divider";
 
@@ -27,6 +29,7 @@ import {
 import { createComparisonScrollSync } from "./comparison_scroll_sync.js";
 import type { ComparisonScrollSync } from "./comparison_scroll_types.js";
 import type { ComparedFrame } from "./comparison_selection.js";
+import { useOwnedState } from "./entry_owner.js";
 
 /**
  * One scroll controller for each name, created on first use, all sharing
@@ -34,24 +37,28 @@ import type { ComparedFrame } from "./comparison_selection.js";
  */
 export function useComparisonSyncs(
   together: boolean,
+  entry?: string,
 ): (name: string) => ComparisonScrollSync {
-  const [owner] = useState(createScrollOwner);
-  const syncs = useRef(new Map<string, ComparisonScrollSync>());
+  const [owner] = useOwnedState(entry, createScrollOwner);
+  const [syncs] = useOwnedState(
+    entry,
+    () => new Map<string, ComparisonScrollSync>(),
+  );
   const latest = useRef(together);
   latest.current = together;
   useEffect(() => {
-    for (const sync of syncs.current.values()) sync.setTogether(together);
-  }, [together]);
+    for (const sync of syncs.values()) sync.setTogether(together);
+  }, [syncs, together]);
   return useCallback(
     (name: string) => {
-      let sync = syncs.current.get(name);
+      let sync = syncs.get(name);
       if (!sync) {
         sync = createComparisonScrollSync({ owner, together: latest.current });
-        syncs.current.set(name, sync);
+        syncs.set(name, sync);
       }
       return sync;
     },
-    [owner],
+    [owner, syncs],
   );
 }
 
@@ -61,9 +68,10 @@ export function useComparisonSyncs(
  */
 export function useSwipeSplit(
   mode: CanvasCompareMode | undefined,
+  entry?: string,
 ): [number, (position: number) => void] {
-  const [split, setSplit] = useState(SWIPE_START);
-  const [opened, setOpened] = useState(mode);
+  const [split, setSplit] = useOwnedState(entry, SWIPE_START);
+  const [opened, setOpened] = useOwnedState(entry, mode);
   if (opened !== mode) {
     setOpened(mode);
     if (mode === "swipe") setSplit(SWIPE_START);
@@ -95,7 +103,7 @@ function presentSides(
  * its versions once both are measured. `measure` gives a component frame's
  * versions the listener of their measurements.
  */
-export function useComparedSizes(): {
+export function useComparedSizes(entry?: string): {
   measure(
     frame: Pick<ComparedFrame, "documents" | "key">,
   ): (side: ComparisonSide, size: CanvasFrameSize) => void;
@@ -104,9 +112,9 @@ export function useComparedSizes(): {
     kind: "component" | "desktop" | "mobile",
   ): CanvasFrameSize;
 } {
-  const [measured, setMeasured] = useState<
+  const [measured, setMeasured] = useOwnedState<
     Readonly<Record<string, MeasuredVersions>>
-  >({});
+  >(entry, {});
   const measure = useCallback(
     (frame: Pick<ComparedFrame, "documents" | "key">) => {
       const key = measureKey(frame);
@@ -117,7 +125,7 @@ export function useComparedSizes(): {
             : { ...current, [key]: { ...current[key], [side]: size } },
         );
     },
-    [],
+    [setMeasured],
   );
   const size = useCallback(
     (

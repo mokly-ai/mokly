@@ -17,6 +17,12 @@
  * divider, keeps its size at every zoom. The frame's marks, such as the
  * canvas selection, stand over its document and outside its clip, so they can
  * reach beyond the frame's edges.
+ *
+ * A late frame, whose page is not ready a while after its load started,
+ * shows a small `Loading…` note in its middle, in the style of the error
+ * note. It dims the earlier page that it still shows under the veil of a
+ * dimmed frame, also while it is active. With no earlier page, it shows the
+ * note alone, with no veil, also while another frame is active.
  */
 
 import { useId, type CSSProperties, type ReactNode, type Ref } from "react";
@@ -40,6 +46,12 @@ export type { CanvasFrameLink, CanvasFrameSide } from "./frame-label.js";
  * view, or the `document` of a page or a Markdown document.
  */
 export type CanvasFrameKind = "component" | "desktop" | "document" | "mobile";
+
+/**
+ * How a late frame stands: `kept` over the earlier page that it still shows,
+ * or `empty` before its first page.
+ */
+export type CanvasFrameLate = "empty" | "kept";
 
 /**
  * A frame's size tag: its nominal width and height in whole CSS pixels,
@@ -80,7 +92,9 @@ export function CanvasFrame({
   kind,
   label,
   labelRef,
+  late,
   lightOnly = false,
+  loading = false,
   link,
   marks,
   onSelect,
@@ -137,10 +151,21 @@ export function CanvasFrame({
   /** Receives the frame's label, such as for a host that places it in view. */
   labelRef?: Ref<HTMLElement> | undefined;
   /**
+   * Whether the frame is late, and whether it still shows an earlier page,
+   * which then dims under the veil. The host decides when a frame is late.
+   */
+  late?: CanvasFrameLate | undefined;
+  /**
    * Whether the frame keeps its light view while Dark is chosen, because its
    * view has no dark render. The label then adds `Light only`.
    */
   lightOnly?: boolean;
+  /**
+   * Whether the frame's document is on its way, such as while the host
+   * waits before it loads the page. A frame without a document then shows
+   * no unavailable note.
+   */
+  loading?: boolean;
   /**
    * The link that the frame's name is, with a chevron, such as the link of a
    * use-case step that opens the step's screen.
@@ -218,6 +243,7 @@ export function CanvasFrame({
       data-canvas-side={side}
       data-dimmed={dimmed ? "" : undefined}
       data-focus-visible={focusVisible ? "" : undefined}
+      data-late={late}
       data-preview-color-scheme={scheme}
       data-selected={selected ? "" : undefined}
       data-unsized={unsized ? "" : undefined}
@@ -257,6 +283,8 @@ export function CanvasFrame({
         <FrameBox
           error={error}
           held={held}
+          late={late !== undefined}
+          loading={loading}
           outdated={outdated}
           overlay={overlay}
           retry={retry}

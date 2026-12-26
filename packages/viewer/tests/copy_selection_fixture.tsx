@@ -141,7 +141,7 @@ function Root({
 }
 
 function CopySelection({ plan, seen }: { plan: CanvasFramePlan; seen: Seen }) {
-  const [state, dispatch] = useCanvasSelectionState(undefined);
+  const [state, dispatch] = useCanvasSelectionState("entry", undefined);
   seen.dispatch = dispatch;
   seen.registry = useOptionalShellFrameRegistry();
   const picks = useCanvasSelection({
@@ -163,6 +163,7 @@ function CopySelection({ plan, seen }: { plan: CanvasFramePlan; seen: Seen }) {
   useCanvasActiveFrame(false, "components/action", picks.escape);
   seen.views = useWorkspaceSelection({
     comparing: false,
+    owner: "entry",
     data: WORKSPACE,
     frames: [plan],
     chooseFrame: (frame) => picks.selectFrame(frame.key),

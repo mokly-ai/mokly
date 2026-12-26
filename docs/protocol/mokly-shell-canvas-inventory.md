@@ -8,14 +8,12 @@ Inspect tabs, the [Layers tree](./mokly-viewer-layers.md), and
 the [compact layout](./mokly-shell-device-chrome.md#compact-layout). This page
 lists nine of the family's eighteen folders: the `Canvas viewer` folder and
 its Canvas stage, Browse, Browse and Inspect, Layers, Element selection,
-Changes, Change outcomes, and Use cases folders. The
-[presence inventory](./mokly-shell-canvas-inventory-presence.md) lists the
-Presence folder, and the
-[keyboard shortcuts inventory](./mokly-shell-canvas-inventory-keys.md) the
-Keyboard shortcuts folder. The
-[loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
-lists the Loading and recovery, Search, and Comparison evidence folders, and it
-holds the rules of the use case and the removed entries. The
+Changes, Change outcomes, and Use cases folders. The Presence folder is in the
+[presence inventory](./mokly-shell-canvas-inventory-presence.md), and the
+Keyboard shortcuts folder in the [keys inventory](./mokly-shell-canvas-inventory-keys.md).
+The [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
+lists the Loading and recovery, Search, and Comparison evidence folders, and
+the rules of the use case and the removed entries. The
 [component design inventory](./mokly-component-design-inventory.md) lists the
 Component explorer, Props and controls, Component on a page, and Storybook
 stories folders. The family rules below apply to every entry of the five pages.
@@ -53,7 +51,7 @@ compact height unless the column says expanded.
 | `app/viewer/stage/component-set/toolbar-secondary-browse` | Canvas stage (variant)       | The Toolbar's second Action stays selected, and no selection draws     | Browse  | Browse            |
 | `app/viewer/stage/document`                               | Canvas stage                 | Payment terms as one reading frame                                     | Browse  | None              |
 | `app/viewer/stage/document/light-only`                    | Canvas stage (variant)       | Payment terms without a dark page: Light only under Dark               | Browse  | None              |
-| `app/viewer/stage/document/loading`                       | Canvas stage (variant)       | Payment terms while its detail loads: the head waits                   | Browse  | Browse            |
+| `app/viewer/stage/document/loading`                       | Canvas stage (variant)       | Payment terms while its detail loads: a late frame, the head waits     | Browse  | Browse            |
 | `app/viewer/stage/document/failed`                        | Canvas stage (variant)       | Payment terms' detail failed, with Try again                           | Browse  | Browse            |
 | `app/viewer/stage/catalogue`                              | Canvas stage                 | The catalogue in the Changes filter, naming its base                   | Browse  | Catalogue         |
 | `app/viewer/stage/home`                                   | Canvas stage                 | Home guidance on the canvas, no right panel                            | None    | Catalogue         |
@@ -125,11 +123,11 @@ compact height unless the column says expanded.
 | `app/viewer/flows/tour/mobile`                            | Use cases (variant)          | The Frames filter chooses Mobile                                       | Browse  | Browse            |
 | `app/viewer/flows/tour/dark`                              | Use cases (variant)          | The Frames filter chooses Dark                                         | Browse  | None              |
 | `app/viewer/flows/tour/second-step`                       | Use cases (variant)          | The phone's frame picker on step 2, Details                            | Browse  | None              |
-| `app/viewer/flows/tour/loading`                           | Use cases (variant)          | The tour while its details load: the head waits                        | Browse  | Browse            |
+| `app/viewer/flows/tour/loading`                           | Use cases (variant)          | The tour while its details load: the late steps show, the head waits   | Browse  | Browse            |
 | `app/viewer/flows/tour/failed`                            | Use cases (variant)          | The tour's details failed, with Try again                              | Browse  | Browse            |
 
 The entries marked as variants stay under their parent screen in authored
-order rather than becoming folder members. The family holds 64 screens and 117
+order rather than becoming folder members. The family holds 64 screens and 118
 saved variants. `app/viewer/overview` is the family's canonical screen,
 and each folder holds at most five screens.
 
@@ -163,10 +161,9 @@ and each folder holds at most five screens.
   canvas, in every tab and also while its detail loads: left of the zoom pill,
   and above the dock on a phone, where an open sheet covers it and a selection
   pill takes its place.
-- While the selected entry's detail loads, or after it failed, the Browse
-  tab's head waits for it as the
-  [inspector design](./mokly-component-inspector-design.md#browse) says. A
-  mobile render of such a state on the Browse tab opens the Browse sheet.
+- While the entry's detail loads, or after it failed, the Browse tab's head
+  waits as the [inspector design](./mokly-component-inspector-design.md#browse)
+  says. A mobile render of such a state on the Browse tab opens the Browse sheet.
 - Each Canvas screen browses the
   [depicted catalogue](./mokly-shell-design-catalogue.md#canvas-states) on the
   canonical branch or on one of the Canvas branches that the depicted

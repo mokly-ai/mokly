@@ -143,7 +143,7 @@ test("a failed URL index source can retry", async ({
   ]);
 });
 
-test("another deployment keeps the stage loading until the host replaces the index", async ({
+test("another deployment keeps the shown frames until the host replaces the index", async ({
   page,
 }) => {
   const other = "1".repeat(64);
@@ -178,9 +178,9 @@ test("another deployment keeps the stage loading until the host replaces the ind
   };
   await expect.poll(errors).toEqual([changed]);
   const viewer = page.locator("#one");
-  await expect(
-    viewer.getByRole("status").filter({ hasText: "Loading preview…" }),
-  ).toBeVisible();
+  // The section stays, and it keeps the frames that it shows until the host
+  // replaces the index.
+  await expect(viewer.locator("iframe:visible").first()).toBeVisible();
   deploymentId = other;
   await page.evaluate((deploymentId) => {
     const host = window.viewerHarness.get("one");

@@ -1,3 +1,4 @@
+import { asApiError } from "../../api/errors";
 import type { components } from "../../api/generated/schema";
 import type { Build, Publication, PullRequest } from "../../api/types";
 import type { PublicationRef } from "../../data/publications";
@@ -115,6 +116,22 @@ export function startBranch(input: {
 export interface StartPage {
   items: readonly StartBranch[];
   nextCursor: string | null;
+}
+
+/**
+ * The page of a search of the start branches. The route refuses a text that
+ * no search can hold, such as one with a control character, and the same text
+ * meets that refusal each time, so it matches no branch. Every other failure
+ * stays one.
+ */
+export async function searchPage(read: Promise<StartPage>): Promise<StartPage> {
+  try {
+    return await read;
+  } catch (caught) {
+    if (asApiError(caught)?.reason === "validation-failed")
+      return { items: [], nextCursor: null };
+    throw caught;
+  }
 }
 
 /** What the start branches route says of the bar's branch. */

@@ -194,8 +194,9 @@ export const CANVAS_NAVIGATION_STATES = {
   [C.document]: { canvas: { fit: C.document } },
   // A branch of its own: only Fit opens an artboard of its story.
   [C.documentLightOnly]: { canvas: { fit: C.documentLightOnly } },
-  // While the detail loads or failed, the canvas holds no section to fit.
-  [C.documentLoading]: {},
+  // While the detail loads, the canvas holds the reading frame; after a
+  // failure, it holds no section to fit.
+  [C.documentLoading]: { canvas: { fit: C.documentLoading } },
   [C.documentFailed]: {},
   [C.catalogue]: {
     all: C.overview,

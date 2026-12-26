@@ -1,3 +1,5 @@
+import { propertyOf } from "../dom_methods.js";
+
 import { escapeOf, inlineBox } from "./containing_blocks.js";
 import { combineEdges, type Edges } from "./edges.js";
 import { boundsOf, boxEdges, boxScale, rectsOf } from "./reference_boxes.js";
@@ -114,7 +116,8 @@ export function clipShape(
       (axis) => (reference[axis + 2]! - reference[axis]!) / scale[axis]!,
     ) as [number, number];
     return shapeEdges(
-      element.ownerDocument.defaultView! as Window & typeof globalThis,
+      propertyOf(element, "ownerDocument").defaultView! as Window &
+        typeof globalThis,
       shape,
       args,
       size,

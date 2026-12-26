@@ -2,14 +2,17 @@ import {
   DropdownList,
   DropdownPortal,
   comboboxInputA11y,
+  dropdownListNavigationItems,
   dropdownRowDomId,
+  selectedDropdownListEntryId,
+  selectedOrFirstId,
   useComboboxNavigation,
 } from "@firna/ui/dropdown";
 import type { DropdownListEntry } from "@firna/ui/dropdown";
 import { InputFrame } from "@firna/ui/input";
 import type { InputFrameProps } from "@firna/ui/input";
 import { Search } from "lucide-react-native";
-import { useCallback, useId, useMemo, useRef } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import type { MouseEvent, ReactNode, RefObject } from "react";
 import type { TextInput, View } from "react-native";
 
@@ -157,6 +160,19 @@ export function StartFromList({
     onOpen: () => undefined,
     open,
   });
+  // The list stays mounted while it is closed, and a hover moves its active
+  // row, so each opening starts again on the picked branch.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open)
+      navigation.setActiveId(
+        selectedOrFirstId(
+          dropdownListNavigationItems(entries),
+          selectedDropdownListEntryId(entries),
+        ),
+      );
+  }
   return (
     // The portal's own padding is above its content, so the handler stands
     // around the portal, whose events reach it through the React tree.

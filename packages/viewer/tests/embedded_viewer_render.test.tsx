@@ -95,12 +95,13 @@ for (const screenPath of [
       );
       assert.doesNotMatch(html, /mokly build|renamed or removed/);
     } else if (screenPath) {
-      // The first render waits for the entry's detail; its frames follow it.
+      // The first render draws the section from the index while the entry's
+      // detail loads, and its frames load beside the detail.
+      assert.doesNotMatch(html, /Loading preview…/);
       assert.match(
         html,
-        /aria-busy="true"[^>]*><p class="mbk-reset" role="status">Loading/,
+        /<iframe[^>]*src="https:\/\/catalogue.example\/static\//,
       );
-      assert.doesNotMatch(html, /<iframe/);
       assert.match(
         heldEmbeddedMarkup({ selection: { screenPath } }),
         /src="https:\/\/catalogue.example\/static\//,

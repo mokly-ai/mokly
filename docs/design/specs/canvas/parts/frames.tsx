@@ -38,6 +38,12 @@ export interface CanvasFrameSpec {
    * view, and its label names that fallback.
    */
   lightOnly?: boolean;
+  /**
+   * The frame's page is not ready one second after its load started: it
+   * keeps the earlier page that `content` holds, or, with no `content`, it
+   * has no earlier page.
+   */
+  late?: boolean;
 }
 
 /**
