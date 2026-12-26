@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use mokly_source_interface::tree::SourceTree;
 
-use crate::{paths, workspace_sources};
+use crate::workspace_sources;
 
 /// Workspace source overrides from one configuration. A value of `None` ends layout lookup.
 pub type SourcePackages = BTreeMap<String, Option<BTreeMap<String, String>>>;
@@ -52,30 +52,6 @@ impl Resolution {
         target: &Path,
     ) -> Option<String> {
         workspace_sources::override_hint(tree, root, target, self)
-    }
-
-    /// Tell whether an already resolved CSS import used package lookup.
-    pub(crate) fn is_package_import(&self, importer: &str, specifier: &str, target: &str) -> bool {
-        if specifier.starts_with(['.', '/']) {
-            return false;
-        }
-        if self.aliases.keys().any(|alias| {
-            specifier == alias
-                || specifier
-                    .strip_prefix(alias)
-                    .is_some_and(|tail| tail.starts_with('/'))
-        }) {
-            return true;
-        }
-        // Bare CSS paths also try the importing directory before searching packages.
-        let local = paths::resolve(importer, specifier);
-        let suffix = local.as_deref().and_then(|path| target.strip_prefix(path));
-        !suffix.is_some_and(|suffix| {
-            let extension = suffix.strip_prefix("/index").unwrap_or(suffix);
-            suffix.is_empty()
-                || suffix == "/index.css"
-                || self.extension_order().any(|known| known == extension)
-        })
     }
 
     /// Extensions that an `@import` tries, in the consumer's lookup order. As esbuild, it

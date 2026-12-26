@@ -253,6 +253,10 @@ also fails when that exception no longer differs.
   an extension tries, as esbuild does.
   `ImportResolver::workspace_source` names the source that replaces a built
   file of a workspace package.
+- [`src/file_lookup.rs`](./src/file_lookup.rs) defines `FileLookup`, which
+  selects the file that a resolved path names: the file, the file with an
+  extension, or, for a folder, the entry files of its `package.json` and then its
+  index files.
 - [`src/package.rs`](./src/package.rs) defines `Package`, the reader of a
   package's `name`, main fields, and `exports`. Only the `extends` lookup in
   `workspace_extends.rs` reads a manifest without it, because it follows the
