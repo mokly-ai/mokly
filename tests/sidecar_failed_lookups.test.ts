@@ -13,7 +13,7 @@ import { missingImports } from "../packages/mokly/src/sidecar/missing-imports.js
 import { ModulePaths } from "../packages/mokly/src/sidecar/module-paths.js";
 
 import { failure, project } from "./helpers/failed_lookups.js";
-import { nativeRoot, write } from "./helpers/native_resolution.js";
+import { link, nativeRoot, write } from "./helpers/native_resolution.js";
 import { bundleParams } from "./helpers/sidecar.js";
 
 for (const [name, specifier, repairs] of [
@@ -151,6 +151,25 @@ for (const [name, config, files] of [
         file,
       );
   });
+
+test("a failed Vite bundle names the links on the way to its Storybook folder", async (context) => {
+  const { root, bundle } = await project(context, {
+    "app/entry.ts": "export {};",
+    "store/broken/main.ts": 'import "./gone.js"; export default {};',
+  });
+  const at = (file: string) => path.join(root, file);
+  await link(at("links/current"), at("book"));
+  await link(at("store/broken"), at("links/current"));
+  // No file system reads a name of this length.
+  await link(at("x".repeat(300)), at("links/unreadable"));
+  await link(path.resolve("node_modules"), at("node_modules"));
+  for (const other of ["store/broken", "links/unreadable"]) {
+    const parts = [{ storybook: "book" }, { storybook: other }];
+    const { lookups } = await failure(bundle({ vite: true, parts }));
+    for (const file of ["book", "links/current"])
+      assert.equal(lookups[file], null, `${file} beside ${other}`);
+  }
+});
 
 test("a file that changed after its read has no state", async (context) => {
   const root = await nativeRoot(context);

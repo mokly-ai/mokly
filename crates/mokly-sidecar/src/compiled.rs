@@ -9,7 +9,9 @@ use ts_rs::TS;
 use crate::methods::{Bundle, BundleCapture};
 use crate::results::Module;
 use crate::storybook::PreviewSelection;
-pub use crate::vite_recipe::{ViteExternalType, ViteFetchResult, ViteModuleFetch, ViteRecipe};
+pub use crate::vite_recipe::{
+    StorybookLinks, ViteExternalType, ViteFetchResult, ViteModuleFetch, ViteRecipe,
+};
 
 /// One physical filesystem observation used only to validate compilation reuse.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]

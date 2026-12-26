@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import type { TestContext } from "node:test";
 
+import type { BundlePart } from "../../packages/mokly/src/generated/sidecar/BundlePart.js";
+
 import { nativeRoot, write } from "./native_resolution.js";
 import { bundleParams, cssParams, startSidecar } from "./sidecar.js";
 
@@ -31,7 +33,7 @@ export async function project(
     aliases: { aliased: "old" },
     packageRoots: [root],
   };
-  const bundle = (compiler: { vite?: true } = {}) =>
+  const bundle = (compiler: { vite?: true; parts?: BundlePart[] } = {}) =>
     sidecar.call(
       "bundle",
       bundleParams({
