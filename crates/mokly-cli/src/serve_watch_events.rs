@@ -11,7 +11,7 @@ use crate::serve_watch_state::State;
 
 type Accepted = Vec<(Event, Action)>;
 pub(super) fn drain(state: Arc<Mutex<State>>) -> (Accepted, Vec<ServerError>, bool) {
-    let (plan, observer, failed, resources) = {
+    let (plan, observer, retry, resources) = {
         let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
         let pending = std::mem::take(&mut state.pending);
         let refresh = std::mem::take(&mut state.refresh);
@@ -19,7 +19,7 @@ pub(super) fn drain(state: Arc<Mutex<State>>) -> (Accepted, Vec<ServerError>, bo
         (
             state.active_plan(),
             state.observer.clone(),
-            state.failed,
+            state.retry(),
             !pending.is_empty() || refresh,
         )
     };
@@ -34,10 +34,8 @@ pub(super) fn drain(state: Arc<Mutex<State>>) -> (Accepted, Vec<ServerError>, bo
                     || plan.ancestors.contains_key(&event.path)
                     || plan.roots.contains(&event.path);
                 let action = plan.classify(&event).or_else(|| {
-                    (failed
-                        && matches!(event.kind, Kind::File | Kind::Membership)
-                        && !plan.denied(&event.path, false))
-                    .then_some(Action::Rebuild)
+                    let retry = retry.as_ref()?;
+                    retry.accepts(&event).then_some(Action::Rebuild)
                 });
                 if let Some(action) = action {
                     accepted.push((event, action));

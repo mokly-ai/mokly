@@ -223,6 +223,11 @@ impl Plan {
         targets
     }
 
+    /// Whether a root or a required path puts a watch on `directory`, or can put one there.
+    pub fn covers(&self, directory: &Path) -> bool {
+        self.ancestors.contains_key(directory) || self.scanned(directory, &mut HashMap::new())
+    }
+
     /// Whether the scan of a root enters `directory`. `known` keeps each answer.
     fn scanned<'p>(&self, directory: &'p Path, known: &mut HashMap<&'p Path, bool>) -> bool {
         if let Some(scanned) = known.get(directory) {

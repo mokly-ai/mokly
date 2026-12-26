@@ -17,7 +17,7 @@ impl Error {
     /// Expected terminal data, absent for an unhandled infrastructure failure.
     pub fn diagnostic(&self) -> Option<RuntimeDiagnostic> {
         let (code, message) = match self {
-            Self::Postcss { source } => return Some(source.diagnostic()),
+            Self::Postcss { source, .. } => return Some(source.diagnostic()),
             Self::Unavailable { .. } => (RuntimeCode::Unavailable, self.sentence()),
             Self::Version { .. } => (RuntimeCode::Version, self.sentence()),
             Self::Protocol(_) => (RuntimeCode::Protocol, self.sentence()),
@@ -33,7 +33,7 @@ impl Error {
                 },
                 self.sentence(),
             ),
-            Self::Remote { code, message } => (
+            Self::Remote { code, message, .. } => (
                 match code {
                     RemoteCode::Request(RequestCode::BundleFailed) => RuntimeCode::Bundle,
                     RemoteCode::Request(RequestCode::RenderFailed) => RuntimeCode::Render,

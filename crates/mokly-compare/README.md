@@ -457,7 +457,7 @@ base, and the `LinkedReads`. `LinkedReads` holds each repository file that a
 of the read, with each whole-file or range witness. Its clones share one
 record, so the evidence also gets the reads of the capture and of later base
 renders. `current` reads these files again with plain reads, which cost less
-than `SourceTree` reads.
+than `SourceTree` reads, and compares the result of the request of each witness.
 
 A provider must not keep a base without evidence. `PreparedBase` and
 `KeptBase` carry the evidence of the preparation unchanged.
