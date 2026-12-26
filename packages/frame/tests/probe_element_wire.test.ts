@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import { validFrameMessage } from "../dist/probe/frame_messages.js";
 
-import { withMembers } from "./document_members.js";
 import { probeDocument, probeWire } from "./probe_element_wire_fixture.js";
 
 function probe(

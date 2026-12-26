@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { documentDouble } from "../../../tests/helpers/document_members.js";
 import { pageDocument } from "../src/dom_methods.js";
 import { elementInspection } from "../src/probe/elements.js";
 import { unavailableMetadata } from "../src/probe/metadata.js";
 
-import { documentDouble } from "./document_members.js";
 import { digests, end, layerFixture, start } from "./probe_layer_fixture.js";
 import { inner, runtimeFixture } from "./probe_runtime_fixture.js";
 

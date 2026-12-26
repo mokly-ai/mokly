@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import {
   createRegionMirror,
   type RegionLayer,
@@ -31,10 +32,12 @@ function section(together = true) {
   for (const [index, layer] of layers.entries()) {
     const doc = docs[layer.side];
     const all = doc.querySelectorAll.bind(doc);
-    doc.querySelectorAll = (selector) => {
-      collected.push(layer.side);
-      return all(selector);
-    };
+    withMembers(doc, {
+      querySelectorAll(selector: "*") {
+        collected.push(layer.side);
+        return all(selector);
+      },
+    });
     doc.addEventListener(
       "scroll",
       (event) => {

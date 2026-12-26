@@ -56,7 +56,8 @@ impl ViteStylesheets {
     }
 
     /// Retain the selected transforms' environment, missing inputs, lookup directories, and
-    /// folder probes.
+    /// folder probes. A directory that changed between two transforms of the root gets no
+    /// names, so the record is stale until the build settles the directory.
     pub(crate) fn record_inputs(&self, root: &StylesheetRoot, compilation: &mut Compilation) {
         let owner = owner(root.vite_folder.as_ref());
         let transformed = self
@@ -86,9 +87,13 @@ impl ViteStylesheets {
             }
             for (path, names) in &result.directories {
                 let names = Some(names.iter().map(PathBuf::from).collect());
-                let current = stamp.memberships.get(&self.root.join(path));
-                compilation.capture.consistent &= current.is_none_or(|current| *current == names);
-                stamp.memberships.insert(self.root.join(path), names);
+                let kept = stamp
+                    .memberships
+                    .entry(self.root.join(path))
+                    .or_insert_with(|| names.clone());
+                if *kept != names {
+                    *kept = None;
+                }
             }
             for (path, target) in &result.storybook_setups {
                 stamp.storybook_setups.insert(

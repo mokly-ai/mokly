@@ -25,6 +25,7 @@ impl CachedStylesheets {
         shared: Option<&mut StylesheetCache>,
     ) -> Result<Bundle> {
         lock(&self.closure_compilations).take(&key);
+        lock(&self.compiled).insert(key.clone());
         let record = Arc::new(Record::new(
             self.tree.as_ref(),
             &self.root,

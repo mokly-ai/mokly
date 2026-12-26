@@ -10,10 +10,8 @@ import {
   sameFrameResource,
 } from "../packages/frame/dist/adapters/same_origin_identity.js";
 import { initialFrameLoad } from "../packages/frame/dist/adapters/same_origin_load.js";
-import {
-  documentDouble,
-  withMembers,
-} from "../packages/frame/tests/document_members.js";
+
+import { documentDouble, withMembers } from "./helpers/document_members.js";
 
 test("resource identity retains origin, path and query while excluding hash", () => {
   const expected = new URL(

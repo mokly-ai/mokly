@@ -122,7 +122,6 @@ test("Back during a pending navigation keeps the previous route, and Forward loa
   await expect(heading(page)).toHaveText(names.get(WELCOME)!);
   await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
   release();
-  await page.unrouteAll({ behavior: "wait" });
   await expect(page).toHaveURL(new RegExp(`${route(WELCOME)}$`));
   await expect(heading(page)).toHaveText(names.get(WELCOME)!);
   await expect(page.getByText("Loading preview…")).toHaveCount(0);

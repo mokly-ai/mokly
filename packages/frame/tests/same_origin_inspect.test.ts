@@ -3,10 +3,9 @@ import test, { type TestContext } from "node:test";
 
 import { Window as BrowserWindow } from "happy-dom";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import { sameOriginAdapter } from "../dist/adapters/same_origin_adapter.js";
 import type { ElementLayers, FrameEvent } from "../dist/frame_adapter.js";
-
-import { withMembers } from "./document_members.js";
 
 test("same-origin Inspect applies at once and survives usage and authenticated document changes", async (t) => {
   const host = new BrowserWindow({ url: "https://app.test" });
