@@ -19,6 +19,8 @@ export interface OpenThreadInput {
   list: Resource<readonly Thread[]> | undefined;
   /** The first catalogue index has not answered. Keep the address as it is. */
   pending?: boolean;
+  /** The first catalogue index failed, so a thread opens under its screen. */
+  failed?: boolean;
   /** The project and the reference, whose threads the address can name. */
   scope: Omit<ThreadWatchScope, "entry"> | undefined;
   /** The screen that the stage shows. */
@@ -35,6 +37,17 @@ export interface OpenThreadInput {
 
 /** The answers that say that the reader has no such threads. */
 const gone: readonly string[] = ["not-found", "scope-missing"];
+
+/** The thread that showed open, and where. */
+interface Opened {
+  thread: Thread;
+  screen: string | undefined;
+  /**
+   * No index said which entry holds the thread, and the reader is still on
+   * that screen.
+   */
+  failed: boolean;
+}
 
 /** How far the search for a thread that the screen's list lacks came. */
 interface Search {
@@ -56,9 +69,12 @@ interface Search {
  * has no comments here. A read that fails for another reason runs again with
  * the next list. Once the thread showed open, a change of the screen or a
  * delete of the thread closes it, so the address never takes the reader back.
+ * A thread that opened without an index is searched for again when an index
+ * gives it another entry, unless the reader left that screen since then.
  */
 export function useOpenThread(input: OpenThreadInput): Thread | undefined {
   const { address, refused, list, pending, scope, screen } = input;
+  const failed = input.failed === true;
   const scopeKey = scope === undefined ? "" : JSON.stringify(scope);
   const id = address.thread;
   const ready = !pending && list?.status === "ready";
@@ -70,8 +86,7 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
   const held = screen === undefined ? undefined : found;
   const latest = useRef(input);
   latest.current = input;
-  /** The thread that showed open. */
-  const opened = useRef<string>(undefined);
+  const opened = useRef<Opened>(undefined);
   const search = useRef<Search>(undefined);
   const { drop } = address;
 
@@ -88,6 +103,11 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
   );
 
   useEffect(() => {
+    const last = opened.current;
+    if (last?.failed && last.thread.id === id && last.screen !== screen) {
+      opened.current = { ...last, failed: false };
+      search.current = undefined;
+    }
     if (pending) {
       search.current = undefined;
       return;
@@ -96,7 +116,7 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
     if (running?.id !== id || running?.scopeKey !== scopeKey)
       search.current = undefined;
     if (id === undefined || held !== undefined) {
-      opened.current = held?.id;
+      opened.current = held && { thread: held, screen, failed };
       search.current = undefined;
       return;
     }
@@ -117,7 +137,11 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
       if (home === now.screen) now.refresh();
       else now.selectScreen(home);
     };
-    if (opened.current === id) {
+    const shown = opened.current;
+    if (
+      shown?.thread.id === id &&
+      !(shown.failed && latest.current.home(shown.thread) !== screen)
+    ) {
       drop();
       return;
     }
@@ -151,6 +175,7 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
     found,
     list,
     pending,
+    failed,
     ready,
     refused,
     scope,

@@ -64,8 +64,11 @@ export class ShellFrameElementGeometry extends FrameGeometryController<ElementBo
         if (state.layers.positions.has(element)) listed.add(element);
     if (!listed.size) return [];
     try {
-      return await requestListedElements(registry, session, () =>
-        state.mounted.listElementBoundaries([...listed]),
+      return await requestListedElements(
+        registry,
+        session,
+        () => state.mounted.listElementBoundaries([...listed]),
+        current,
       );
     } catch (error) {
       if (!(error instanceof StaleElementList)) throw error;

@@ -3,7 +3,9 @@
  * the frame picks again after a new list of its layers succeeds, or the pick
  * ends once with `evidence`, or with `error` when the frame rejects the
  * restart.
- * An update during the pick's activation cancels the activation. The cases
+ * An update during the pick's activation cancels the activation. An update
+ * that replaces the frame ends a pick of either target once with `navigation`.
+ * The cases
  * of a restart that waits while another event comes are in
  * `element_pick_restart_waits.test.tsx`.
  */
@@ -12,9 +14,11 @@ import { test } from "node:test";
 
 import { act } from "@testing-library/react";
 
+import type { MountedFrame } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
 import { flush } from "./data_fakes.js";
+import { settle } from "./frame_element_page_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
 import {
   readyUpdate,
@@ -184,4 +188,62 @@ test("a ready usage update while the element pick activates cancels the activati
     "update",
   ]);
   assert.deepEqual(host.errors, []);
+});
+
+for (const target of ["element", "instance"] as const)
+  test(`a usage update that replaces a frame of an active ${target} pick ends the pick once with navigation in the run of the update`, async (t) => {
+    const { mounted } = recordingMount();
+    delete mounted.updateUsage;
+    const host = await usageUpdateHost(t, mounted);
+    await act(() => host.handle().startPick(target));
+    host.update(readyUpdate());
+    // The frame's removal ends nothing before a later microtask.
+    const atUpdate = [...host.picks];
+    await settle();
+    const ended = ["start", { reason: "navigation" }];
+    assert.deepEqual(
+      { atUpdate, settled: host.picks },
+      { atUpdate: ended, settled: ended },
+    );
+    assert.deepEqual(host.errors, []);
+  });
+
+test("a usage update that replaces a shown frame without element details ends the element pick once with navigation in the run of the update", async (t) => {
+  const desktop = recordingMount();
+  const mobile = recordingMount();
+  const plain: MountedFrame = mobile.mounted;
+  delete plain.updateUsage;
+  delete plain.listElements;
+  const host = await usageUpdateHost(t, desktop.mounted, {
+    mobile: { mounted: plain },
+  });
+  await act(() => host.handle().startPick("element"));
+  host.update(readyUpdate(), "mobile");
+  const atUpdate = [...host.picks];
+  await settle();
+  const ended = ["start", { reason: "navigation" }];
+  assert.deepEqual(
+    { atUpdate, settled: host.picks },
+    { atUpdate: ended, settled: ended },
+  );
+  assert.deepEqual(host.errors, []);
+});
+
+test("a usage update that replaces a frame that joined after the start keeps the element pick, and a click then selects", async (t) => {
+  const desktop = recordingMount();
+  const mobile = recordingMount();
+  delete mobile.mounted.updateUsage;
+  const host = await usageUpdateHost(t, desktop.mounted, { mobile });
+  host.mountMobile(0);
+  await act(() => host.handle().startPick("element"));
+  host.mountMobile(1);
+  await settle();
+  host.update(readyUpdate(), "mobile");
+  await settle();
+  assert.deepEqual(host.picks, ["start"]);
+  host.emit({ type: "click", key: null, boxes: [], element: 1 });
+  assert.deepEqual(host.picks, [
+    "start",
+    { reason: "selected", element: host.element },
+  ]);
 });

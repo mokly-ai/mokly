@@ -1,8 +1,9 @@
 /**
  * The frame mode of the highlight that shows, under the highlight rule of
- * the selection contract. While the Browse tab shows, every highlight only
- * draws its masks and its labels: its frames stay in mode `off`, so the page
- * keeps its clicks and its links, and hover and click report any component.
+ * the selection contract. While the Browse tab shows, or a host tab of an
+ * entry without Inspect, every highlight only draws its masks and its labels:
+ * its frames stay in mode `off`, so the page keeps its clicks and its links,
+ * and hover and click report any component.
  * In Inspect, Highlight components gives its frames mode `pick`, and a
  * host's instance highlight mode `highlight`. A change of the tab gives the
  * frames of the highlight that shows their new mode. A host pick keeps mode
@@ -60,8 +61,8 @@ export class ShellHighlightModes {
   }
 
   /**
-   * Hear whether the Browse tab shows. A change gives the frames of the
-   * highlight that shows the mode of the new tab.
+   * Hear whether the canvas follows the Browse tab's rules. A change gives
+   * the frames of the highlight that shows the mode of the new tab.
    */
   showBrowse(shown: boolean): void {
     if (this.browse === shown) return;

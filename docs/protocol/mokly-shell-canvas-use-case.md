@@ -18,6 +18,10 @@ for the section that holds a use case's steps.
   selection's saved viewport and scheme and not with a filter that it shares
   with the screens, because it then always opens the same way and leaves the
   reader's screen filter as they set it.
+- The filter also holds the
+  [Highlight components](./mokly-component-explorer.md#highlight-components)
+  switch, which highlights the outermost components of each shown step frame.
+  Its labels only draw, because a use case has no Inspect tab.
 - When no step's screen has a dark view, the Dark toggle is disabled and reads
   `Light only`. A step whose screen has no dark view follows the
   [light-only rule](./mokly-shell-preview-scheme.md#color-scheme).

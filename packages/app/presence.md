@@ -36,10 +36,10 @@ the viewer shows no people to them.
 - The tab sends its place on each change, its view and its pointer at most
   once for each animation frame and at most 30 times a second, and its
   selection at once. When a socket opens, it sends its place, view and
-  selection again. When the tab hides, it sends a null pointer. A hidden tab
-  keeps each new place, and the place and the view of a socket that opened
-  while it was hidden, until it shows. When the tab shows again, it sends
-  its place again.
+  selection again. When the tab hides, it sends a null pointer, on a timer,
+  because a hidden tab gets no animation frame. A hidden tab keeps each new
+  place, and the place and the view of a socket that opened while it was
+  hidden, until it shows. When the tab shows again, it sends its place again.
 - The bar shows a reconnect after a socket that had opened closes and the
   next one fails before it opens. Until a socket opens again, the people
   wait, faded and disabled, and the canvas draws no pointer and no selection.
@@ -61,8 +61,11 @@ the viewer shows no people to them.
   the reader's own view move or navigation, on Stop, and when the reader
   leaves the project's pages. It pauses while the socket is down or the list
   holds no tab of the person, and it stops after 30 seconds of an open socket
-  without one. While it pauses, the bar keeps whom the reader follows, by the
-  name that Follow kept, with Stop.
+  without one. A press on Follow before the first list of an open socket starts
+  it paused. While it pauses, the bar keeps whom the reader follows, by the
+  name that Follow kept, with Stop. While a page loads that Follow did not
+  open, a move of the person opens nothing. When that page then shows another
+  place, the reader moved, and Follow stops.
 - The people's menus, Account and More are the bar's menus, and one of them
   is open at most: opening one closes the one that is open. A menu's first
   row takes focus as it opens and as a row shows another menu in its place.
@@ -137,14 +140,16 @@ with a test clock: `fixture.ts` opens, drops and answers its socket, keeps
 what it sends with the time, and keeps each place that it opens and each
 view that it sets, with whether it asked for the view's frame.
 `store-send.test.ts`, `store-people.test.ts`, `store-order.test.ts`,
-`store-follow.test.ts`, `store-go-to.test.ts`, `store-start.test.ts` and
-`store-reconnect.test.ts` check the contract's rules through it.
+`store-follow.test.ts`, `store-follow-waits.test.ts`, `store-go-to.test.ts`,
+`store-start.test.ts` and `store-reconnect.test.ts` check the contract's
+rules through it.
 `scope.test.ts` renders the layout's scope over the project's pages, with
 `document-double.ts` in place of the document's registry. It checks that a
 page without a viewer keeps the reader present, that a reader without member
 access takes no part, and that leaving the pages ends Follow.
 `scope-open.test.ts` checks, on the viewer page, that Go to opens the same
-screens in place and that Follow keeps going while a view sandbox starts.
+screens in place, that Follow keeps going while a view sandbox starts, and
+that it opens nothing while a page of the reader's own loads.
 `src/_tests_/data/live-presence.test.ts` checks the live client's part,
 `src/_tests_/api/live-messages.test.ts` the parser, and
 `src/_tests_/viewer/presence-bar.test.ts` the bar's people as Node draws

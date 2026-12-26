@@ -10,6 +10,7 @@ mod bundle_repairs;
 mod bundle_style_roots;
 mod bundle_styles;
 mod bundle_watch;
+mod changed_layouts;
 mod context_retention;
 mod declarations;
 mod definition_handle;

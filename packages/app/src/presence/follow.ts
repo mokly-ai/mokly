@@ -22,7 +22,7 @@ export type Follow =
        * while the reader's list holds no tab of theirs.
        */
       name: string;
-      /** Whether the reader's socket reconnects, so nothing moves. */
+      /** Whether the reader's list is old, so nothing moves before the next one. */
       paused: boolean;
       /** Whether the reader's list holds no tab of the person, so nothing moves. */
       absent: boolean;
@@ -98,22 +98,42 @@ function catchUp(
   };
 }
 
-/** Follow a person: go to their place, then keep in step with them. */
-export function startFollow(leader: Person, reader: ReaderSide): FollowStep {
-  return catchUp(
-    {
-      kind: "on",
-      leader: leader.id,
-      name: leader.name,
-      paused: false,
-      absent: false,
-      opening: [],
-      queued: undefined,
-      waiting: false,
-    },
-    leader,
-    reader,
-  );
+/**
+ * Catch up, unless the reader's page resolves an address that Follow did not
+ * open. The reader can have opened that page, so the person's move waits until
+ * the page reports its place, and `readerMoved` then decides.
+ */
+function keepUp(
+  follow: Following,
+  leader: Person,
+  reader: ReaderSide,
+): FollowStep {
+  return reader.place === undefined && follow.opening.length === 0
+    ? unchanged(follow)
+    : catchUp(follow, leader, reader);
+}
+
+/**
+ * Follow a person: go to their place, then keep in step with them. While the
+ * reader's list is `old`, from before the open socket's first list, Follow
+ * starts paused, and that list moves the reader.
+ */
+export function startFollow(
+  leader: Person,
+  reader: ReaderSide,
+  old: boolean,
+): FollowStep {
+  const follow: Following = {
+    kind: "on",
+    leader: leader.id,
+    name: leader.name,
+    paused: old,
+    absent: false,
+    opening: [],
+    queued: undefined,
+    waiting: false,
+  };
+  return old ? unchanged(follow) : catchUp(follow, leader, reader);
 }
 
 /**
@@ -130,7 +150,7 @@ export function leaderMoved(
   if (follow.kind === "off" || follow.paused) return unchanged(follow);
   if (!leader) return unchanged({ ...follow, absent: true });
   const back = { ...follow, name: leader.name, absent: false };
-  return catchUp(back, leader, reader);
+  return keepUp(back, leader, reader);
 }
 
 /**
@@ -140,12 +160,14 @@ export function leaderMoved(
  * person made meanwhile. An earlier place that Follow opened is still on its
  * way, and so is a place that the page opens. Any other place, and a page
  * with no screens, is the reader's own navigation, such as a press on another
- * screen or Back, and stops following.
+ * screen or Back, and stops following. A page that resolved and `stays` at the
+ * reader's place, such as after a failed read, is no navigation.
  */
 export function readerMoved(
   follow: Follow,
   leader: Person | undefined,
   reader: ReaderSide,
+  stays: boolean,
 ): FollowStep {
   const page = reader.place;
   if (follow.kind === "off" || page === undefined) return unchanged(follow);
@@ -167,7 +189,9 @@ export function readerMoved(
     const ahead = page.kind === "pending" ? opened : opened + 1;
     if (opened >= 0)
       return unchanged({ ...follow, opening: follow.opening.slice(ahead) });
-    if (!theirs || !samePlace(place, theirs)) return unchanged(notFollowing);
+    const still = stays && last === undefined;
+    if (!still && (!theirs || !samePlace(place, theirs)))
+      return unchanged(notFollowing);
     if (page.kind === "pending") return unchanged(follow);
   }
   const arrived = { ...follow, opening: [] };
@@ -191,7 +215,7 @@ export function stageMoved(
   if (event.reader) return unchanged(notFollowing);
   if (!event.shows || !follow.waiting || follow.paused || !leader)
     return unchanged(follow);
-  return catchUp(follow, leader, reader);
+  return keepUp(follow, leader, reader);
 }
 
 /** The reader's socket closed: following pauses until it opens again. */
@@ -212,7 +236,7 @@ export function socketBack(
   if (follow.kind === "off" || !follow.paused) return unchanged(follow);
   const back = { ...follow, paused: false };
   if (!leader) return unchanged({ ...back, absent: true });
-  return catchUp({ ...back, name: leader.name, absent: false }, leader, reader);
+  return keepUp({ ...back, name: leader.name, absent: false }, leader, reader);
 }
 
 /**

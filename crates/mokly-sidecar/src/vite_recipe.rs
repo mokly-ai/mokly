@@ -36,6 +36,15 @@ pub struct ViteRecipe {
     )]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub storybook_setups: BTreeMap<String, Option<String>>,
+    /// The state at the end of the request of each workspace layout file that changed after a
+    /// lookup read it. The metadata inputs hold the state that the lookup read.
+    #[serde(
+        rename = "changedLayouts",
+        default,
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
+    pub changed_layouts: BTreeMap<String, Option<String>>,
     /// The links that each setup candidate passes, with their written targets, and the first
     /// missing path of a broken one, with none. A candidate without links has no entry.
     #[serde(

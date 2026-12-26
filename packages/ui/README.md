@@ -55,9 +55,9 @@ on every element that it renders, apart from the host slots, whose content
 stays the host's. The class gives the element border-box sizing and the
 reader's reduced motion, resets links and text blocks, and gives a focusable
 element the focus glow. Safari exposes a list without markers as a group, so
-each list that a component draws without markers is a `PlainList`, or an
-`EvidenceList` in the comparison evidence. Both state the list role. A list
-inside a navigation landmark needs neither, because Safari keeps it a list.
+each list that a component draws without markers is a `PlainList`, which states
+the list role. A list inside a navigation landmark does not need it, because
+Safari keeps it a list.
 No rule reaches the host page or host slot content. A
 host that renders a component outside a viewer root puts it inside an element
 with the viewer root class, or declares the tokens itself, as `design.css` of
@@ -1238,7 +1238,7 @@ override the desktop layout rules.
   between which a line may break
 - [`src/comparison-evidence/evidence-list.tsx`](./src/comparison-evidence/evidence-list.tsx)
   — `EvidenceList`: the files list, the excluded list and each selector
-  list, a list without markers that keeps its list role in every browser
+  list, each a `PlainList`
 - [`src/changes-section/changes-section.tsx`](./src/changes-section/changes-section.tsx)
   — `ChangesSection`: the Changes section's parts in their order under its
   heading, with the `changesStart` host slot, and `ComparisonDetails`: the

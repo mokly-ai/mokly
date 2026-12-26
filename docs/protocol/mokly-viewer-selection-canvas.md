@@ -1,6 +1,6 @@
 # Canvas Selection
 
-Status: A navigation that no click comes before can still restore the selection from before an earlier Inspect click, until the link record item (`plans/follow-ups/link-record-outlives-its-click.md`) ties the record to its click.
+Status: In Inspect, while a highlight limits which clicks a frame reports, a modified activation of a marked link outside the highlighted components can still take back the selection of the click before it, when the frame sent no other event between them. A change to the Browse tab between the click on a marked link and the navigation of that click keeps the selection of the click. Both stay until the silent link item (`plans/follow-ups/silent-link-undoes-the-click-before-it.md`) ties each navigation to its own click.
 
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
@@ -51,7 +51,7 @@ In the Browse tab, in Current, the canvas acts as the page:
   so the page keeps its clicks and its links. A click on a highlight label
   follows the
   [Highlight components](./mokly-component-explorer.md#highlight-components)
-  rules, because the label is a shell control over the frame.
+  rules, which say when the label is a shell control over the frame.
 - Escape ends Highlight components or a host pick first. Otherwise Escape
   clears a selected frame and ends the active frame.
 - A click on the empty canvas clears a selected frame and ends the active
