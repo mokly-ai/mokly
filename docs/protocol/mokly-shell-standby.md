@@ -104,6 +104,9 @@ A standby goes, with no message, when one of these happens:
 - an intent on the link of another screen,
 - 30 seconds after its intent with no switch to its screen,
 - a new deployment of the catalogue, or a revision without the screen,
+- a deployment check that finds another deployment,
+- a new frame adapter, base URL, or preview adapter of the host, because
+  the standby's page belongs to the old ones,
 - a switch to an entry other than the screen that waits,
 - its frame leaves the canvas,
 - a change of the shown schemes or viewports,
