@@ -108,18 +108,22 @@ async function read(
     main = loader.getInterpretedFile(base);
     if (!main) throw new Error("no main file found");
     selecting = true;
-    const evaluated = await evaluatedMain(main);
+    const { file, inputs: reads, lookups } = await evaluatedMain(main);
     selecting = false;
-    if (!inside(paths.sourceRoot, await fs.promises.realpath(evaluated.file)))
-      throw new Error("source is outside sourceRoot");
-    for (const file of evaluated.inputs) {
+    const root = paths.sourceRoot;
+    const refused = !inside(root, await fs.promises.realpath(file));
+    const recordMain = (input: string) => {
       try {
-        record(file);
+        record(input);
       } catch (error) {
-        unreadableMain = file;
+        unreadableMain = input;
         throw error;
       }
-    }
+    };
+    for (const lookup of refused ? [...reads, ...lookups] : lookups)
+      if (inside(root, lookup)) recordMain(lookup);
+    if (refused) throw new Error("source is outside sourceRoot");
+    reads.forEach(recordMain);
     const config: unknown = await loader.importModule(main);
     result =
       field === "stories"

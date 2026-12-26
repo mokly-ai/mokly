@@ -122,11 +122,11 @@ adds a new error.
 
 `main.*`, each other candidate name of `main.*`, and each local file that its
 load reads are inputs of a read before discovery and of a framework lookup
-that loads `main.*` itself. For a `main.*` folder, the entry file and the
-`package.json` of the folder are inputs too, also when that `package.json` is
-absent. When such a load reads a file through a link with
-Node's `fs` module, the link and its target inside the repository are both
-inputs. A file that such a load opens for reading with `fs.open`,
+that loads `main.*` itself. For a `main.*` folder, the `package.json` of the
+folder is an input too. So is each path that Node tries for the entry file, up
+to the file that it selects. These paths are inputs also when they are absent.
+When such a load reads a file through a link with Node's `fs` module, the link
+and its target inside the repository are both inputs. A file that such a load opens for reading with `fs.open`,
 `fs.openSync`, or `fs.promises.open` is an input. Its digest covers the whole
 file as it is when the load opens it, also when the load reads only part of
 it. An open for writing makes no input.
@@ -134,6 +134,14 @@ it. An open for writing makes no input.
 For the reads before discovery, each version that a load observes stays a
 version of that input, across reads and across Storybook folders. So a static
 build whose loads read two versions of one input fails its input check.
+
+An input can be a link whose target is outside the repository. For a link-only
+read, the build goes on, and its input check compares the content of the
+target. For the read of a root without `dir`, the build fails its input check.
+In both cases, only the name of the link is an input, never the path of the
+target. Serve watches the name, so it sees when a file replaces the link.
+Decision: a link-only read selects no source of the build, so a link to the
+outside does not stop a build that can render its stories.
 
 In Serve, an edit of such an input loads that folder's `main.*` again. An edit
 of an input of a read before discovery is a

@@ -21,7 +21,9 @@ The output and reservation directories are excluded by both logical and
 resolved paths. Unrelated repository files do not participate. Explicit
 inventoried inputs and reached closure files participate even beneath
 excluded directory names. A selected path resolves inside the real
-repository, and the fingerprint hashes the bytes of its target.
+repository, and the fingerprint hashes the bytes of its target. Only an input
+of a [link-only read](./mokly-storybook-main.md#inputs) of `main.*` can resolve
+outside it, because that read selects no source of the build.
 
 Installed stylesheets that Mokly resolves itself, their `url()` assets, the
 `package.json` files that this resolution reads, PostCSS plugin modules, and

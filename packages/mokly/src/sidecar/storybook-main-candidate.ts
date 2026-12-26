@@ -3,6 +3,10 @@ import { createRequire } from "node:module";
 import path from "node:path";
 
 import { fileDigest, missingFile } from "./file-digests.js";
+import { isRecord } from "./load-storybook-main.js";
+
+// The worker replaces the functions of `fs` to record the reads of the load.
+const { readFile } = fs;
 
 export type MainCandidate =
   | { kind: "readable"; digest: string }
@@ -24,23 +28,72 @@ export async function readMainCandidate(file: string): Promise<MainCandidate> {
   }
 }
 
+/** The file that Storybook evaluates for a selected `main.*`. */
+interface EvaluatedMain {
+  file: string;
+  /** The evaluated file, with the `package.json` that can name it. */
+  inputs: string[];
+  /** The paths that `require` tries for the entry file of a folder. */
+  lookups: string[];
+}
+
 /**
- * The file that Storybook evaluates for the `main.*` that it selected, with the
- * files that decide it. For a folder, that is the entry file that `require`
- * selects. A folder without one stays the file, so that its load fails with
- * Storybook's own message.
+ * For a folder, find the entry file that `require` selects. A folder without
+ * one stays the file, so that its load fails with Storybook's own message.
  */
-export async function evaluatedMain(
-  main: string,
-): Promise<{ file: string; inputs: string[] }> {
+export async function evaluatedMain(main: string): Promise<EvaluatedMain> {
   if (!(await fs.stat(main)).isDirectory())
-    return { file: main, inputs: [main] };
+    return { file: main, inputs: [main], lookups: [] };
   await fs.access(main, fs.constants.R_OK | fs.constants.X_OK);
   const manifest = path.join(main, "package.json");
+  const require = createRequire(main);
+  const lookups: string[] = [];
+  const unreadable: string[] = [];
+  for (const candidate of entryCandidates(
+    main,
+    await manifestMain(manifest),
+    Object.keys(require.extensions),
+  )) {
+    const { kind } = await readMainCandidate(candidate);
+    (kind === "unreadable" ? unreadable : lookups).push(candidate);
+    if (kind === "readable") break;
+  }
   try {
-    const file = createRequire(main).resolve(main);
-    return { file, inputs: [manifest, file] };
+    const file = require.resolve(main);
+    return { file, inputs: [manifest, file], lookups };
   } catch {
-    return { file: main, inputs: [manifest, path.join(main, "index.js")] };
+    // Serve cannot watch a path in another folder that Mokly cannot open.
+    const failed = unreadable.filter((file) => path.dirname(file) === main);
+    return { file: main, inputs: [manifest, main, ...failed], lookups };
+  }
+}
+
+/** The paths that `require` tries for the entry file of a folder, in its order. */
+function entryCandidates(
+  folder: string,
+  main: string | undefined,
+  extensions: string[],
+): string[] {
+  const extended = (file: string) =>
+    extensions.map((extension) => file + extension);
+  const index = extended(path.join(folder, "index"));
+  if (!main) return index;
+  const named = path.resolve(folder, main);
+  return [
+    named,
+    ...extended(named),
+    ...extended(path.join(named, "index")),
+    ...index,
+  ];
+}
+
+async function manifestMain(manifest: string): Promise<string | undefined> {
+  try {
+    const json: unknown = JSON.parse(await readFile(manifest, "utf8"));
+    return isRecord(json) && typeof json.main === "string"
+      ? json.main
+      : undefined;
+  } catch {
+    return undefined;
   }
 }

@@ -119,6 +119,72 @@ fn conflicting_storybook_folder_reads_stop_static_capture() {
     ));
 }
 
+#[test]
+fn only_a_link_only_read_accepts_a_target_outside_the_repository() {
+    let main = Path::new("/repo/.storybook/main.js");
+    let outside = Path::new("/elsewhere/main.js");
+    let edited = Arc::new(AtomicBool::new(false));
+    let edit = edited.clone();
+    let live = Arc::new(Unimock::new((
+        SourceTreeMock::project
+            .each_call(matching!(_))
+            .answers(&|_, path| {
+                let mut node = node(path);
+                if path == Path::new("/repo/.storybook/main.js") {
+                    node.identity = "/elsewhere/main.js".into();
+                }
+                Ok(Some(node))
+            }),
+        SourceTreeMock::children
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok(Vec::new())),
+        SourceTreeMock::digest
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                let changed = path == outside && edit.load(Ordering::Relaxed);
+                Ok(if changed { "edited" } else { "digest" }.into())
+            })),
+    )));
+    let expanded =
+        |dir: &str| {
+            let reader = Unimock::new(StorybookReaderMock::read.some_call(matching!(_)).returns(
+                Ok(StorybookStories {
+                    main: ".storybook/main.js".into(),
+                    entries: vec![StorybookEntry {
+                        directory: "specs".into(),
+                        files: "*.stories.tsx".into(),
+                        ..Default::default()
+                    }],
+                    inputs: storybook_inputs(".storybook/main.js", "digest", None),
+                    dependency_directories: Vec::new(),
+                }),
+            ));
+            let mut config = config();
+            config.input.storybook = Some(StorybookConfig::Options {
+                config: ".storybook".into(),
+                url: Some("https://example.com/".into()),
+            });
+            config.roots[0].input.dir = dir.into();
+            storybook_roots::expand(&mut config, live.as_ref(), &reader).unwrap();
+            config
+        };
+
+    let required = CapturedTree::new(live.clone());
+    assert!(matches!(
+        required.begin(&expanded(""), &[]),
+        Err(Error::InputsChanged { path }) if path == main
+    ));
+
+    let link_only = CapturedTree::new(live.clone());
+    link_only.begin(&expanded("specs"), &[]).unwrap();
+    link_only.verify().unwrap();
+    edited.store(true, Ordering::Relaxed);
+    assert!(matches!(
+        link_only.verify(),
+        Err(Error::InputsChanged { path }) if path == main
+    ));
+}
+
 fn storybook_inputs(path: &str, digest: &str, absent: Option<&str>) -> StorybookInputs {
     let mut inputs = StorybookInputs::default();
     inputs

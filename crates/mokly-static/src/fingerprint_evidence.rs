@@ -9,7 +9,7 @@ use mokly_source_interface::error::{self, SourceError};
 use mokly_source_interface::identity_evidence;
 use mokly_source_interface::range_evidence;
 use mokly_source_interface::read_evidence::ReadBaseline;
-use mokly_source_interface::tree::{FileKind, SourceTree};
+use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::error::{Error, Result};
 
@@ -27,6 +27,13 @@ impl Evidence {
         live: &dyn SourceTree,
     ) -> Result<BTreeSet<PathBuf>> {
         let inputs = config.storybook_evidence();
+        let discovery = config.storybook_discovery_inputs();
+        // A read that only gives link titles selects no source of the build, so
+        // its files can resolve outside the repository.
+        let accepted = |name: &str, node: &Node| {
+            node.kind == FileKind::File
+                && (!discovery.contains_key(name) || node.identity.starts_with(&config.repo_root))
+        };
         let mut absent = BTreeSet::new();
         for name in inputs.absent {
             let path = config.repo_root.join(name);
@@ -39,14 +46,9 @@ impl Evidence {
             absent.insert(path);
         }
         for name in inputs.unreadable {
-            let path = config.repo_root.join(name);
+            let path = config.repo_root.join(&name);
             let target = match captured.project(&path) {
-                Ok(Some(node))
-                    if node.kind == FileKind::File
-                        && node.identity.starts_with(&config.repo_root) =>
-                {
-                    node.identity
-                }
+                Ok(Some(node)) if accepted(&name, &node) => node.identity,
                 Err(_) => path.clone(),
                 _ => return Err(Error::InputsChanged { path }),
             };
@@ -55,12 +57,11 @@ impl Evidence {
             }
         }
         for (name, versions) in inputs.versions.inputs {
-            let path = config.repo_root.join(name);
-            if !captured.project(&path).is_ok_and(|node| {
-                node.is_some_and(|node| {
-                    node.kind == FileKind::File && node.identity.starts_with(&config.repo_root)
-                })
-            }) {
+            let path = config.repo_root.join(&name);
+            if !captured
+                .project(&path)
+                .is_ok_and(|node| node.is_some_and(|node| accepted(&name, &node)))
+            {
                 return Err(Error::InputsChanged { path });
             }
             for version in versions {
