@@ -9,7 +9,9 @@ use ts_rs::TS;
 use crate::methods::{Bundle, BundleCapture};
 use crate::results::Module;
 use crate::storybook::PreviewSelection;
-pub use crate::vite_recipe::{ViteExternalType, ViteFetchResult, ViteModuleFetch, ViteRecipe};
+pub use crate::vite_recipe::{
+    StorybookLinks, ViteExternalType, ViteFetchResult, ViteModuleFetch, ViteRecipe,
+};
 
 /// One physical filesystem observation used only to validate compilation reuse.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
@@ -17,6 +19,9 @@ pub use crate::vite_recipe::{ViteExternalType, ViteFetchResult, ViteModuleFetch,
 pub enum PhysicalInput {
     /// The candidate does not exist.
     Absent,
+    /// No regular file is at the path. It is absent, or it is a directory or a link that reaches
+    /// a directory or nothing.
+    NoFile,
     /// A canonical regular-file path, without a dependency on its content.
     FilePath,
     /// A regular file's SHA-256 content digest.
@@ -110,6 +115,7 @@ impl ReuseEvidence {
                     PhysicalInput::File { .. }
                         | PhysicalInput::FilePath
                         | PhysicalInput::Absent
+                        | PhysicalInput::NoFile
                         | PhysicalInput::Link { .. }
                 )
             })

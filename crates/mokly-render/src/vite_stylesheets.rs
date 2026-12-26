@@ -1,14 +1,14 @@
 //! Run native stylesheet transforms with the render side's selected installation.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
+use mokly_catalogue::config::relative;
 use mokly_catalogue::config_types::ResolvedConfig;
-use mokly_css::delivery_record::physical_path;
 use mokly_css::error::{CssError, InternalError, Result};
-use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
-use mokly_css::vite::{Stylesheet, Transform, css_module};
+use mokly_css::types::ViteStylesheetFolder;
+use mokly_css::vite::{Stylesheet, Transform};
 use mokly_sidecar::methods::{Bundle, Call};
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::vite_css::{TransformViteCss, ViteCssOwner};
@@ -21,6 +21,7 @@ use crate::dependency_usage::DependencyUsage;
 use crate::error::RenderError;
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
+use crate::storybook_links::FolderLinks;
 use crate::stylesheet_compiler::Compilation;
 
 pub(crate) struct ViteStylesheets {
@@ -30,9 +31,12 @@ pub(crate) struct ViteStylesheets {
     tree: Arc<dyn SourceTree>,
     side: SideInputs,
     setup: Bundle,
+    folder_links: Option<Arc<FolderLinks>>,
     /// Each transformed stylesheet, by the owner of its setup and by its path.
-    transformed: Mutex<BTreeMap<Option<ViteCssOwner>, BTreeMap<String, Transformed>>>,
+    transformed: Mutex<BTreeMap<Option<ViteCssOwner>, Transforms>>,
 }
+
+type Transforms = BTreeMap<String, Arc<Transformed>>;
 
 struct Transformed {
     stylesheet: Arc<Stylesheet>,
@@ -51,60 +55,23 @@ impl ViteStylesheets {
             tree: runtime.inventory_tree.clone(),
             side: side.clone(),
             setup: bundle_inputs::params(config, &[], side),
+            folder_links: runtime.folder_links.clone(),
             transformed: Mutex::default(),
         }
     }
 
-    /// Retain the selected transforms' environment, missing inputs, lookup directories, and
-    /// folder probes.
-    pub(crate) fn record_inputs(&self, root: &StylesheetRoot, compilation: &mut Compilation) {
-        let owner = owner(root.vite_folder.as_ref());
-        let transformed = self
-            .transformed
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        let results = root
-            .stylesheets
-            .iter()
-            .filter(|path| {
-                let physical = |path: &str| physical_path(self.tree.as_ref(), &self.root, path);
-                !root.excluded.holds(path, css_module(path), physical)
-            })
-            .filter_map(|path| transformed.get(&owner)?.get(path));
-        for result in results {
-            let stamp = &mut compilation.capture.stamp;
-            stamp.vite_env.extend(result.env.iter().cloned());
-            for (path, _) in result
-                .stylesheet
-                .metadata
-                .iter()
-                .filter(|(_, digest)| digest.is_none())
-            {
-                if let Some(current) = stamp.files.insert(self.root.join(path), None) {
-                    compilation.capture.consistent &= current.is_none();
-                }
-            }
-            for (path, names) in &result.directories {
-                let names = Some(names.iter().map(PathBuf::from).collect());
-                let current = stamp.memberships.get(&self.root.join(path));
-                compilation.capture.consistent &= current.is_none_or(|current| *current == names);
-                stamp.memberships.insert(self.root.join(path), names);
-            }
-            for (path, target) in &result.storybook_setups {
-                stamp.storybook_setups.insert(
-                    self.root.join(path),
-                    target.as_ref().map(|name| self.root.join(name)),
-                );
-                compilation.bundle.resolution_files.insert(path.clone());
-            }
-        }
-    }
-
-    /// The transform of the roots whose setup `folder` gives.
-    pub(crate) fn for_root(&self, folder: Option<&ViteStylesheetFolder>) -> RootStylesheets<'_> {
+    /// The transform of the roots whose setup `folder` gives. A `fresh` one runs each transform
+    /// again and takes no result of an earlier compile.
+    pub(crate) fn for_root(
+        &self,
+        folder: Option<&ViteStylesheetFolder>,
+        fresh: bool,
+    ) -> RootStylesheets<'_> {
         RootStylesheets {
             stylesheets: self,
             owner: owner(folder),
+            fresh,
+            used: Mutex::default(),
         }
     }
 }
@@ -121,9 +88,85 @@ fn owner(folder: Option<&ViteStylesheetFolder>) -> Option<ViteCssOwner> {
     }
 }
 
+/// The transforms of one compile of one root. Another root of the same owner can replace a
+/// shared transform at any time, so the compile keeps the results that its CSS holds.
 pub(crate) struct RootStylesheets<'a> {
     stylesheets: &'a ViteStylesheets,
     owner: Option<ViteCssOwner>,
+    fresh: bool,
+    used: Mutex<Vec<Arc<Transformed>>>,
+}
+
+impl RootStylesheets<'_> {
+    fn used(&self) -> MutexGuard<'_, Vec<Arc<Transformed>>> {
+        self.used.lock().unwrap_or_else(|error| error.into_inner())
+    }
+
+    /// The files that the finished transforms read or looked for.
+    pub(crate) fn inputs(&self) -> BTreeSet<String> {
+        let mut inputs = BTreeSet::new();
+        for result in self.used().iter() {
+            let stylesheet = &result.stylesheet;
+            let files = stylesheet.dependencies.keys();
+            let files = files.chain(stylesheet.metadata.keys());
+            inputs.extend(files.chain(result.storybook_setups.keys()).cloned());
+            if let Some(links) = &self.stylesheets.folder_links {
+                let root = &self.stylesheets.root;
+                let folders = result.storybook_setups.keys();
+                let folders: Vec<_> = folders.map(|folder| root.join(folder)).collect();
+                inputs.extend(
+                    links
+                        .paths(&folders)
+                        .iter()
+                        .map(|path| relative(path, root)),
+                );
+            }
+        }
+        inputs
+    }
+
+    /// Retain the environment, missing inputs, lookup directories, and folder probes of the
+    /// transforms. A directory that changed between two transforms gets no names, so the record
+    /// is stale until the build settles the directory. Return whether all transforms used the
+    /// same Storybook folders. The record of a root that mixes two folders serves no later build.
+    pub(crate) fn record_inputs(&self, compilation: &mut Compilation) -> bool {
+        let root = &self.stylesheets.root;
+        let mut same_folders = true;
+        for result in self.used().iter() {
+            let stamp = &mut compilation.capture.stamp;
+            stamp.vite_env.extend(result.env.iter().cloned());
+            for (path, _) in result
+                .stylesheet
+                .metadata
+                .iter()
+                .filter(|(_, digest)| digest.is_none())
+            {
+                if let Some(current) = stamp.files.insert(root.join(path), None) {
+                    compilation.capture.consistent &= current.is_none();
+                }
+            }
+            for (path, names) in &result.directories {
+                let names = Some(names.iter().map(PathBuf::from).collect());
+                let kept = stamp
+                    .memberships
+                    .entry(root.join(path))
+                    .or_insert_with(|| names.clone());
+                if *kept != names {
+                    *kept = None;
+                }
+            }
+            for (path, target) in &result.storybook_setups {
+                let target = target.as_ref().map(|name| root.join(name));
+                let current = stamp
+                    .storybook_setups
+                    .insert(root.join(path), target.clone());
+                same_folders &= current.is_none_or(|current| current == target);
+                compilation.bundle.resolution_files.insert(path.clone());
+            }
+        }
+        compilation.capture.consistent &= same_folders;
+        same_folders
+    }
 }
 
 impl Transform for RootStylesheets<'_> {
@@ -134,7 +177,10 @@ impl Transform for RootStylesheets<'_> {
             .lock()
             .unwrap_or_else(|error| error.into_inner());
         let transformed = transformed.entry(self.owner.clone()).or_default();
-        if let Some(result) = transformed.get(path) {
+        if !self.fresh
+            && let Some(result) = transformed.get(path)
+        {
+            self.used().push(result.clone());
             return Ok(result.stylesheet.clone());
         }
         let file = match input
@@ -169,6 +215,10 @@ impl Transform for RootStylesheets<'_> {
                 });
             }
         };
+        if let Some(links) = &input.folder_links {
+            let folders = result.storybook_setups.keys();
+            links.record(&input.root, folders, &result.storybook_links);
+        }
         for path in result.dependencies.keys() {
             input.usage.record(&input.side.dependency_aliases, path);
         }
@@ -181,15 +231,14 @@ impl Transform for RootStylesheets<'_> {
             imported_by: result.imported_by,
             metadata: result.metadata_inputs,
         });
-        transformed.insert(
-            path.into(),
-            Transformed {
-                stylesheet: stylesheet.clone(),
-                env: result.env_inputs.unwrap_or_default(),
-                storybook_setups: result.storybook_setups,
-                directories: result.metadata_directories,
-            },
-        );
+        let result = Arc::new(Transformed {
+            stylesheet: stylesheet.clone(),
+            env: result.env_inputs.unwrap_or_default(),
+            storybook_setups: result.storybook_setups,
+            directories: result.metadata_directories,
+        });
+        self.used().push(result.clone());
+        transformed.insert(path.into(), result);
         Ok(stylesheet)
     }
 }

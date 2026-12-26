@@ -6,7 +6,7 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::Path;
 
-use mokly_sidecar::compiled::PhysicalInput;
+use mokly_sidecar::compiled::{PhysicalEntryKind, PhysicalInput};
 
 use crate::physical_entries;
 use crate::physical_inputs::real_path;
@@ -17,9 +17,13 @@ pub(crate) fn matches(path: &Path, expected: &PhysicalInput, names: &[String]) -
     };
     let mut saved = BTreeMap::new();
     let mut folded = BTreeSet::new();
+    let mut unreached = BTreeSet::new();
     for entry in entries {
         if !entry.name.is_ascii() || !folded.insert(entry.name.to_ascii_lowercase()) {
             return Ok(false);
+        }
+        if entry.kind == PhysicalEntryKind::Link && entry.target.is_none() {
+            unreached.insert(entry.name.as_str());
         }
         if names
             .binary_search(&entry.name.to_ascii_lowercase())
@@ -36,6 +40,9 @@ pub(crate) fn matches(path: &Path, expected: &PhysicalInput, names: &[String]) -
         let name = utf8_name(&file_name)?;
         if !name.is_ascii() {
             return Ok(false);
+        }
+        if kind == PhysicalEntryKind::Link && target.is_none() && !unreached.contains(name) {
+            return Err(ErrorKind::NotFound.into());
         }
         if names.binary_search(&name.to_ascii_lowercase()).is_err() {
             continue;

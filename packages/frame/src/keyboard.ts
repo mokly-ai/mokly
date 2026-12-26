@@ -1,5 +1,13 @@
-import { closestToTarget, elementMethods, propertyOf } from "./dom_methods.js";
+import {
+  closestToTarget,
+  elementMethods,
+  isElement,
+  propertyOf,
+  tagOf,
+  windowOf,
+} from "./dom_methods.js";
 import type { CanvasKeyEvent } from "./frame_adapter.js";
+import type { PageNode } from "./page_types.js";
 import type { WireVersion } from "./probe/schema.js";
 
 /** The keyboard fields used to match a key name. */
@@ -170,17 +178,14 @@ type KeyEventPath = Pick<KeyboardEvent, "composedPath" | "target">;
 
 /** Whether the control where the keydown started owns typed text. */
 export function inTextField(event: KeyEventPath): boolean {
-  const field:
-    | (EventTarget & {
-        localName?: string;
-        type?: string;
-      })
-    | null = event.composedPath()[0] ?? event.target;
+  const field = (event.composedPath()[0] ??
+    event.target) as PageNode<HTMLElement> | null;
   if (!field) return false;
-  if (propertyOf(field as HTMLElement, "isContentEditable")) return true;
-  if (field.localName === "input")
-    return !NON_TEXT_INPUTS.has(field.type ?? "text");
-  return field.localName === "textarea" || field.localName === "select";
+  if (propertyOf(field, "isContentEditable")) return true;
+  const tag = tagOf(field);
+  if (tag === "input")
+    return !NON_TEXT_INPUTS.has((field as HTMLInputElement).type ?? "text");
+  return tag === "textarea" || tag === "select";
 }
 
 const ACTIVATION_CONTROLS = [
@@ -208,12 +213,9 @@ export function ownsActivationKey(event: KeyEventPath): boolean {
   const path = event.composedPath();
   if (path.length > 0)
     return (path as Node[]).some(
-      (node) =>
-        propertyOf(node, "nodeType") === 1 &&
-        elementMethods(propertyOf(node, "ownerDocument")!).matches.call(
-          node,
-          ACTIVATION_CONTROLS,
-        ),
+      (node: PageNode) =>
+        isElement(node) &&
+        elementMethods(windowOf(node)).matches.call(node, ACTIVATION_CONTROLS),
     );
   return !!closestToTarget(event, ACTIVATION_CONTROLS);
 }

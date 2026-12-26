@@ -6,6 +6,8 @@ import { act } from "@testing-library/react";
 import type { FrameAdapter } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+
 import { registerDom, renderInShell } from "./canvas_frame_fixture.js";
 import { liveFrames } from "./canvas_frame_kinds_fixture.js";
 import { flush } from "./data_fakes.js";
@@ -36,7 +38,7 @@ test("each live frame whose page an earlier Mokly built names the way on, withou
           "This preview was built with an older version of Mokly. Update Mokly in the project, then publish it again.",
           kind,
         );
-        assert.equal(status?.querySelector("button, a"), null, kind);
+        assertSameElement(status?.querySelector("button, a"), null, kind);
       } finally {
         frame.unmount();
       }

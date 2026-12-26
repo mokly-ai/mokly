@@ -2,12 +2,15 @@ import path from "node:path";
 
 import { canonicalCandidate } from "./resolution-inputs.js";
 import {
+  listVitePath,
   recordPackageRoots,
   recordVitePackage,
   recordVitePath,
   viteKeepsResult,
   viteLookupImporter,
 } from "./vite-lookup-paths.js";
+import { recordMissingVitePath } from "./vite-missing-paths.js";
+import type { VitePathOptions } from "./vite-missing-paths.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -23,15 +26,17 @@ export async function resolveViteStylesheet(
   importer: string | undefined,
   preferRelative: StylesheetResolve,
   resolvePackage: StylesheetResolve,
+  options: VitePathOptions,
 ): Promise<string | undefined> {
   const { paths } = lookup;
   source = await lookup.withOwnerAlias(source, importer);
   const from = viteLookupImporter(lookup.directory, importer);
   const target = await lookup.aliased(source, importer);
+  const local = await listVitePath(lookup, target, from, true);
   const preferred = await preferRelative(source, from);
   // A bare name also selects a local file, which wins over the package.
   const chosen = preferred && viteFile(preferred);
-  await recordVitePath(lookup, target, from, chosen);
+  await recordVitePath(lookup, local, chosen);
   if (preferred) {
     const file = viteFile(preferred);
     if (!file) return preferred;
@@ -55,4 +60,5 @@ export async function resolveViteStylesheet(
     await paths.dependencyUsage.resolved(source, path.dirname(from), confined);
     return confined + resolved.slice(file.length);
   }
+  recordMissingVitePath(lookup, target, from, options, true);
 }

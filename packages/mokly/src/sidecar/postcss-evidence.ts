@@ -141,23 +141,22 @@ export function observeBytes(
   reads.set(JSON.stringify(record), record);
 }
 
-/** Ranges retain their offsets and never become whole-file digests. */
+/** Ranges retain their request, infinite for the rest of the file, and never become whole-file digests. */
 export function observeRange(
   file: string,
   offset: number,
   bytes: Uint8Array,
-  eof = false,
+  requested: number,
   identity?: PostcssFileIdentity,
 ): void {
-  if (!Number.isSafeInteger(offset) || offset < 0 || (!bytes.length && !eof))
-    return;
+  if (!Number.isSafeInteger(offset) || offset < 0 || !requested) return;
   const record: PostcssRead = {
     kind: "byte-range",
     path: path.resolve(file),
     digest: createHash("sha256").update(bytes).digest("hex"),
     offset,
     length: bytes.length,
-    eof,
+    ...(Number.isFinite(requested) ? { requested } : {}),
     ...(identity ? { identity } : {}),
   };
   ranges.set(JSON.stringify(record), record);

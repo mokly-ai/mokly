@@ -1,5 +1,7 @@
 # Watch Denial Rules
 
+Status: After Serve attaches its watcher, it checks for changes that the watcher missed. That check can read the modification time of a linked file outside the watched folders and start a rebuild. The linked file time item (`plans/follow-ups/linked-file-time-read-leaves-watch-bounds.md`) decides which file the check reads.
+
 This page continues the [watched catalogue contract](./mokly-watch.md). It
 defines the directories that watch traversal prunes, the exact inputs that it
 keeps below them, and the resources that it discovers.

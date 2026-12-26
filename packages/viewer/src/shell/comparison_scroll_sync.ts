@@ -1,5 +1,7 @@
 /** Keep every version inside one comparison section at one scroll offset. */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 import {
   browserFrameScheduler,
   followPresentedDocument,
@@ -14,6 +16,7 @@ import {
 import { documentOffset, scrollDocument } from "./comparison_layer_document.js";
 import {
   listenToLayerDocument,
+  targetElement,
   type LayerDocumentListeners,
 } from "./comparison_layer_listeners.js";
 import {
@@ -31,6 +34,7 @@ import {
   type ScrollOffset,
 } from "./comparison_scroll_mirror.js";
 import { createScrollOwner } from "./comparison_scroll_owner.js";
+import { elementRect } from "./comparison_scroll_regions.js";
 import type {
   ComparisonLayerElements,
   ComparisonScrollEnvironment,
@@ -66,10 +70,6 @@ const browserEnvironment: ComparisonScrollEnvironment = {
 
 function same(first: ScrollOffset, second: ScrollOffset): boolean {
   return first.x === second.x && first.y === second.y;
-}
-
-function isElement(target: EventTarget | null): target is Element {
-  return (target as Partial<Node> | null)?.nodeType === 1;
 }
 
 /**
@@ -166,7 +166,10 @@ export function createComparisonScrollSync(
 
   /** Observe the root and body once the parser has created them. */
   function observe(layer: Layer, doc: Document): void {
-    for (const element of [doc.documentElement, doc.body])
+    for (const element of [
+      propertyOf(doc, "documentElement"),
+      propertyOf(doc, "body"),
+    ])
       if (element && !layer.observed.has(element)) {
         layer.observed.add(element);
         sizes().observe(element);
@@ -182,9 +185,9 @@ export function createComparisonScrollSync(
       parsed: () => observe(layer, doc),
       scrolled(target) {
         const version = shown(layer);
+        const element = targetElement(target);
         if (target === doc) adopt(layer);
-        else if (version && isElement(target))
-          regions.scrolled(version, target);
+        else if (version && element) regions.scrolled(version, element);
       },
     });
   }
@@ -252,8 +255,8 @@ export function createComparisonScrollSync(
       for (const region of enclosingRegions(target))
         regions.scrollTo(version, region, revealOffset(region, target));
       const at = documentOffset(layer.document);
-      const box = target.getBoundingClientRect();
-      const width = layer.document.documentElement.clientWidth;
+      const box = elementRect(target);
+      const width = propertyOf(layer.document, "documentElement").clientWidth;
       const from = mirror.offset(layer.elements.viewport);
       const left = box.left + at.x;
       mirror.moveTo(layer.elements.viewport, {

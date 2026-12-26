@@ -16,6 +16,7 @@ import {
 import { createElement } from "react";
 import type { ReactNode } from "react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import type { MessageContext } from "../../../viewer/agent/message-context";
 
 import { noContext } from "./context-fixture";
@@ -118,7 +119,7 @@ test("under a sent message the log shows the chip of its context with no Remove,
   const list = lists[0];
   assert.ok(list);
   assert.match(list.textContent, /button\.hero-action\s*in Home/);
-  assert.equal(within(list).queryByRole("button"), null);
+  assertSameElement(within(list).queryByRole("button"), null);
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   assert.deepEqual(resent, [
     [

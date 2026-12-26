@@ -3,7 +3,8 @@
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::error::Result;
 
@@ -17,6 +18,10 @@ impl FileState {
     /// The state from its native parts. `object` holds the device and the file.
     pub fn new(object: &str, length: u64, modified: i128) -> Self {
         Self(format!("{object}:{length}:{modified}"))
+    }
+
+    fn modified(&self) -> Option<i128> {
+        self.0.rsplit(':').next()?.parse().ok()
     }
 }
 
@@ -34,6 +39,14 @@ pub trait FileStates: Send + Sync {
     fn state(&self, path: &Path) -> Result<Option<FileState>>;
 }
 
+/// The links that a preparation followed to find a folder.
+#[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = FollowedLinksMock))]
+pub trait FollowedLinks: Send + Sync {
+    /// Whether the link at `path` has another written target now than when the preparation last
+    /// followed it. Another path and a failed read give no change.
+    fn moved(&self, path: &Path) -> bool;
+}
+
 /// What the reads of one path saw.
 enum Seen {
     State(Option<FileState>),
@@ -45,7 +58,9 @@ enum Seen {
 /// so a change after it gives another state, whatever its modification time says.
 pub struct ReadStates {
     files: Arc<dyn FileStates>,
+    started: SystemTime,
     seen: Mutex<HashMap<PathBuf, Seen>>,
+    links: OnceLock<Arc<dyn FollowedLinks>>,
 }
 
 impl ReadStates {
@@ -53,8 +68,16 @@ impl ReadStates {
     pub fn new(files: Arc<dyn FileStates>) -> Self {
         Self {
             files,
+            started: SystemTime::now(),
             seen: Mutex::default(),
+            links: OnceLock::new(),
         }
+    }
+
+    /// Compare each link that the preparation follows with the disk too. Only the first call
+    /// has an effect.
+    pub fn follow(&self, links: Arc<dyn FollowedLinks>) {
+        let _ = self.links.set(links);
     }
 
     /// Record the current state of `path`, unless an earlier read did. A failed read of the
@@ -94,9 +117,12 @@ impl ReadStates {
         self.lock().insert(path.into(), Seen::Several);
     }
 
-    /// Whether `path` does not have the recorded state now. A path without a record and a failed
-    /// read of the state give no change.
+    /// Whether `path` does not have the recorded state now, or is a followed link with another
+    /// target. A path without a record and a failed read of the state give no change.
     pub fn changed(&self, path: &Path) -> bool {
+        if self.links.get().is_some_and(|links| links.moved(path)) {
+            return true;
+        }
         let recorded = match self.lock().get(path) {
             Some(Seen::State(state)) => state.clone(),
             Some(Seen::Several) => return true,
@@ -105,6 +131,16 @@ impl ReadStates {
         self.files
             .state(path)
             .is_ok_and(|current| current != recorded)
+    }
+
+    /// Whether `path` holds a file that nothing wrote since this preparation started.
+    pub fn settled(&self, path: &Path) -> bool {
+        let started = self.started.duration_since(UNIX_EPOCH);
+        let started = started.map_or(0, |elapsed| elapsed.as_nanos() as i128);
+        let state = self.files.state(path).ok().flatten();
+        state
+            .and_then(|state| state.modified())
+            .is_some_and(|modified| modified < started)
     }
 
     fn record(&self, path: &Path, state: Option<FileState>) {

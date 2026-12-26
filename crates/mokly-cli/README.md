@@ -717,9 +717,12 @@ changed.
   [`src/serve_rebuild_action.rs`](./src/serve_rebuild_action.rs) runs one
   rebuild and returns its `Outcome`.
 - [`src/serve_watch_state.rs`](./src/serve_watch_state.rs) holds the `State` of
-  the active watch. After a failed stylesheet import, `Repairs` adds the paths
-  that [`src/import_lookups.rs`](./src/import_lookups.rs) finds in the
-  `BuildError`, until the next adopted candidate.
+  the active watch. After a failed bundle or stylesheet, `Repairs` adds the paths
+  that [`src/compile_lookups.rs`](./src/compile_lookups.rs) finds in the
+  `BuildError`, until the next adopted candidate. A configuration error gives the
+  path that it misses.
+  [`src/serve_watch_attempts.rs`](./src/serve_watch_attempts.rs) defines
+  `Attempts`, which stops a failed rebuild whose own writes start the next one.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the
@@ -869,6 +872,9 @@ changed.
   print, which [`src/unprinted.rs`](./src/unprinted.rs) adds. A `Recovery path:`
   line holds the text of the failure around each place that names its path in
   the same way.
+  The cause chain and the recovery output print the adapter failure or the typed
+  message of a catalogue diagnostic, so the crate tag of its producer stays in
+  place there too.
   `Message::printed_key` in
   [`src/redaction/printed_key.rs`](./src/redaction/printed_key.rs) gives an
   opaque key of the text that a message prints when no secret is hidden.

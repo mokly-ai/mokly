@@ -12,6 +12,7 @@ use crate::resolver::{ImportResolver, SourceResolver};
 
 use self::resolver_support::{resolver, resolver_with_files};
 
+mod folder_manifest_tests;
 mod resolver_error_tests;
 mod resolver_export_tests;
 mod resolver_manifest_tests;
@@ -19,23 +20,32 @@ mod resolver_support;
 
 #[test]
 fn workspace_style_exports_prefer_source_even_when_the_built_file_exists() {
-    let resolver = resolver_with_files(
+    let mut resolver = resolver_with_files(
         &[
             (
                 "packages/theme/package.json",
-                r#"{"name":"theme","exports":{"./colors":"./dist/skin.css"}}"#,
+                r#"{"name":"theme","exports":{"./colors":"./dist/skin.css","./folders/":"./dist/"}}"#,
             ),
             ("packages/theme/dist/skin.css", ".built {}"),
             ("packages/theme/src/skin.css", ".source {}"),
+            ("packages/theme/dist/dark/index.web.css", ".built {}"),
+            ("packages/theme/src/dark/index.web.css", ".source {}"),
         ],
         &[("node_modules/theme", "packages/theme")],
     );
-    assert_eq!(
-        resolver
-            .resolve("styles/entry.css", "theme/colors")
-            .unwrap(),
-        "packages/theme/src/skin.css"
-    );
+    resolver.settings.extensions = vec![".web.css".into(), ".css".into()];
+    for (request, source) in [
+        ("theme/colors", "packages/theme/src/skin.css"),
+        (
+            "theme/folders/dark",
+            "packages/theme/src/dark/index.web.css",
+        ),
+    ] {
+        assert_eq!(
+            resolver.resolve("styles/entry.css", request).unwrap(),
+            source
+        );
+    }
 }
 
 #[test]

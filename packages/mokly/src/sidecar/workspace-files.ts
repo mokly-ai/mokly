@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { missingFile } from "./file-digests.js";
+import type { LayoutFacts } from "./layout-facts.js";
 import { OutsideRootsError } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical, sourceFile } from "./path-scope.js";
@@ -26,20 +27,42 @@ type LocatedFile =
 
 type Located<Kind> = Extract<LocatedFile, { kind: Kind }>;
 
+/** What one check of a path of this side found. */
+export type FileProbe =
+  | { kind: "file"; real: string }
+  | { kind: "absent" }
+  /** `vacant` is a place of this side that holds no regular file, such as a folder. */
+  | { kind: "unavailable"; real: string | undefined; vacant?: boolean };
+
+interface InstalledRead {
+  layout?: LayoutFile;
+  digest: string | null;
+}
+
 /** Locate files of this side by their written path, also below `node_modules`. */
 export class WorkspaceFiles {
   /** The digest or the absence of each installation file that has a logical name. */
   readonly installed = new Map<string, string | null>();
   private readonly located = new Map<string, LocatedFile>();
-  private readonly contents = new Map<string, LayoutFile | undefined>();
+  private readonly contents = new Map<string, InstalledRead>();
+  /** The target of each path that decided a location, by the written path. */
+  private readonly links = new Map<string, Map<string, string | undefined>>();
 
   constructor(private readonly paths: ModulePaths) {}
 
   locate(file: string): LocatedFile {
     let located = this.located.get(file);
     if (!located) {
+      const links = new Map<string, string | undefined>();
+      this.links.set(file, links);
+      const follow = (path: string) => {
+        links.set(path, undefined);
+        const real = realPath(path);
+        links.set(path, real);
+        return real;
+      };
       try {
-        located = this.find(file);
+        located = this.find(file, follow);
       } catch {
         located = { kind: "outside", link: file };
       }
@@ -48,41 +71,54 @@ export class WorkspaceFiles {
     return located;
   }
 
+  /** Give a layout lookup the links that decided the location of a file. */
+  recordLinks(file: string, facts: LayoutFacts): void {
+    for (const [path, real] of this.links.get(file) ?? [])
+      facts.link(path, real);
+  }
+
   /** Read a file outside the repository sources, and record what can change it. */
   read(
     located: Exclude<LocatedFile, { kind: "source" }>,
     capture: PhysicalInputs,
+    facts: LayoutFacts,
   ): LayoutFile | undefined {
     if (located.kind === "outside") {
       if (located.link !== undefined) capture.canonicalFile(located.link);
       return undefined;
     }
     const { file } = located;
-    if (!this.contents.has(file))
-      this.contents.set(
-        file,
-        located.kind === "absent"
-          ? this.absent(located, capture)
-          : this.present(located, capture),
-      );
-    return this.contents.get(file);
+    let read = this.contents.get(file);
+    try {
+      if (!read) {
+        read =
+          located.kind === "absent"
+            ? this.absent(located, capture)
+            : this.present(located, capture);
+        this.contents.set(file, read);
+      }
+      return read.layout;
+    } finally {
+      facts.content(file, read?.digest);
+    }
   }
 
   private absent(
     { file, named }: Located<"absent">,
     capture: PhysicalInputs,
-  ): undefined {
+  ): InstalledRead {
     if (named) this.installed.set(file, null);
-    if (capture.file(file, true)?.kind !== "absent") capture.complete = false;
+    if (capture.file(file, true)?.kind === "file") capture.complete = false;
+    return { digest: null };
   }
 
   private present(
     { file, real, directory, named }: Located<"installed">,
     capture: PhysicalInputs,
-  ): LayoutFile | undefined {
+  ): InstalledRead {
     if (!fs.statSync(real).isFile()) {
       recordFolder(file, capture);
-      return undefined;
+      return { digest: null };
     }
     const observed = capture.file(file, true);
     const bytes = fs.readFileSync(real);
@@ -90,10 +126,13 @@ export class WorkspaceFiles {
     if (named) this.installed.set(file, digest);
     if (observed?.kind !== "file" || observed.digest !== digest)
       capture.complete = false;
-    return { directory, text: bytes.toString("utf8") };
+    return { layout: { directory, text: bytes.toString("utf8") }, digest };
   }
 
-  private find(written: string): LocatedFile {
+  private find(
+    written: string,
+    follow: (file: string) => string | undefined,
+  ): LocatedFile {
     const { sourceRoot, dependencyRoots } = this.paths;
     const file = inside(sourceRoot, written)
       ? written
@@ -106,16 +145,16 @@ export class WorkspaceFiles {
     )
       return { kind: "outside" };
 
-    const selected = this.selected(file);
+    const selected = this.selected(file, follow);
     const folder = packageFolder(selected);
-    const linked = this.source(realPath(folder));
+    const linked = this.source(follow(folder));
     if (linked !== undefined && folder !== selected)
       return {
         kind: "source",
         file: path.join(linked, path.relative(folder, selected)),
         selected,
       };
-    const real = realPath(selected);
+    const real = follow(selected);
     const source = this.source(real);
     if (source !== undefined) return { kind: "source", file: source, selected };
     const reached = real ?? reachedPath(selected);
@@ -134,12 +173,15 @@ export class WorkspaceFiles {
   }
 
   /** A tracked dependency file of a Git base wins over the selected installation. */
-  private selected(file: string): string {
+  private selected(
+    file: string,
+    follow: (file: string) => string | undefined,
+  ): string {
     const { sourceRoot, dependencyRoot } = this.paths;
     return dependencyRoot === undefined ||
       dependencyRoot === sourceRoot ||
       !inside(sourceRoot, file) ||
-      realPath(file) !== undefined
+      follow(file) !== undefined
       ? file
       : path.resolve(dependencyRoot, logical(sourceRoot, file));
   }

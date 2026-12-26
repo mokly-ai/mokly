@@ -1,5 +1,7 @@
 # Vite Adapter Setups
 
+Status: Some Vite configs load in Mokly but fail in Vite. Mokly can find a file that a config imports through the path settings of a `tsconfig.json` or `jsconfig.json`, and Vite's default loader does not use these settings. The config import mapping item (`plans/follow-ups/vite-config-tsconfig-mapping.md`) decides whether Mokly keeps this.
+
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the setup of each part, the app setup, and the command, the mode, and
 the Vite root of each setup. The
@@ -34,6 +36,12 @@ Every graph of a side uses one React runtime. The
 say how a setup selects it, and the
 [folder graph rules](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file)
 say which setup selects it when the parts have two or more setups.
+
+When the Storybook folder of a setup changes while Mokly transforms the files
+of one published stylesheet, Mokly transforms all of them once more, so that
+they use one setup. When the folder changes again during that second run, Mokly
+publishes the result, which can mix two setups, and the next build transforms
+the files again.
 
 Decision: each part has its own setup, so the stories of a part compile as its
 own Storybook compiles them, and the entries of a part without a Storybook

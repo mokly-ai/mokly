@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use unimock::{MockFn, Unimock, matching};
 
-use super::{FileState, FileStatesMock, ReadStates};
+use super::{FileState, FileStatesMock, FollowedLinksMock, ReadStates};
 use crate::error::SourceError;
 
 type Disk = Arc<Mutex<BTreeMap<PathBuf, FileState>>>;
@@ -52,6 +52,19 @@ fn a_state_has_the_text_that_the_sidecar_writes() {
         native,
         FileState::from("66306:7:12:1700000000123456700".to_owned())
     );
+}
+
+#[test]
+fn a_file_is_settled_until_something_writes_it_after_the_start() {
+    let (reads, disk) = record();
+    put(&disk, "before", state("1:1"));
+    put(
+        &disk,
+        "after",
+        FileState::new("1:2", 4, i128::from(i64::MAX)),
+    );
+    let settled = ["before", "after", "gone", "denied"].map(|path| reads.settled(Path::new(path)));
+    assert_eq!(settled, [true, false, false, false]);
 }
 
 #[test]
@@ -130,4 +143,15 @@ fn a_path_whose_bytes_a_compiler_did_not_read_changed() {
     reads.replaced(path);
     reads.observe(path);
     assert!(reads.changed(path));
+}
+
+#[test]
+fn a_followed_link_with_another_target_changed() {
+    let (reads, _) = record();
+    let moved = FollowedLinksMock::moved
+        .each_call(matching!(_))
+        .answers(&|_, path| path == Path::new("moved"));
+    reads.follow(Arc::new(Unimock::new(moved)));
+    assert!(reads.changed(Path::new("moved")));
+    assert!(!reads.changed(Path::new("kept")));
 }

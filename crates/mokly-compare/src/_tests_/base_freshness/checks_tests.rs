@@ -1,17 +1,12 @@
 //! A kept base is current only while each applicable proof still agrees.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_git::identity::ObjectId;
-use mokly_model::material::digest;
-use mokly_source_interface::read_evidence::ReadBaseline;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::base_freshness::{
-    Freshness, FreshnessChecks, FreshnessRequest, InstallInputsMock, LinkedReads, PreparationInputs,
-};
+use crate::base_freshness::{Freshness, FreshnessChecks, FreshnessRequest, InstallInputsMock};
 use crate::base_selection::PinnedBase;
 use crate::working_inputs::WorkingInputsMock;
 
@@ -107,74 +102,6 @@ fn working_install_freshness_checks_selection_records_modules_and_checkout() {
             ["equal", "base-only"].contains(&change),
             "{change}"
         );
-    }
-}
-
-#[test]
-fn a_base_that_read_repository_files_through_links_is_current_until_a_path_gives_other_bytes() {
-    let directory = tempfile::tempdir().unwrap();
-    let file = directory.path().join("data.txt");
-    let checks = FreshnessChecks {
-        installs: Arc::new(Unimock::new(())),
-        working: Arc::new(Unimock::new(
-            WorkingInputsMock::read
-                .each_call(matching!(_))
-                .answers(&|_, _, _, _| Ok(inputs(b"original lock"))),
-        )),
-    };
-    let mut recorded = checks
-        .record(checkout(), selection(), None, &catalogue(&[]))
-        .unwrap()
-        .unwrap();
-    let current = |recorded: &PreparationInputs| {
-        let request = FreshnessRequest {
-            selected: &pinned(checkout()),
-            head: &Unimock::new(()),
-            directories: &["node_modules".into()],
-            unmapped: &[],
-        };
-        checks.current(recorded, &request).unwrap()
-    };
-    fs::write(&file, "first").unwrap();
-    recorded.linked_reads.insert(&file, &whole(b"first"));
-    assert!(current(&recorded));
-    fs::write(&file, "second").unwrap();
-    assert!(!current(&recorded));
-    fs::remove_file(&file).unwrap();
-    assert!(!current(&recorded));
-
-    fs::write(&file, "second").unwrap();
-    recorded.linked_reads = LinkedReads::default();
-    let capture = recorded.linked_reads.clone();
-    capture.insert(&file, &range(1, b"eco", false));
-    assert!(current(&recorded), "a read after the record");
-    fs::write(&file, "-eco-").unwrap();
-    assert!(current(&recorded), "a change outside the range");
-    fs::write(&file, "-ecc-").unwrap();
-    assert!(!current(&recorded), "a change in the range");
-    fs::write(&file, "-e").unwrap();
-    assert!(!current(&recorded), "a shorter file");
-
-    fs::write(&file, "-eco-").unwrap();
-    capture.insert(&file, &range(5, b"", true));
-    assert!(current(&recorded), "the same end");
-    fs::write(&file, "-eco-more").unwrap();
-    assert!(!current(&recorded), "a later end");
-    capture.insert(&file, &whole(b"-eco-more"));
-    assert!(!current(&recorded), "reads that disagreed");
-}
-
-fn whole(bytes: &[u8]) -> ReadBaseline {
-    ReadBaseline::Late(digest(bytes))
-}
-
-fn range(offset: u64, bytes: &[u8], eof: bool) -> ReadBaseline {
-    ReadBaseline::ObservedRange {
-        offset,
-        length: bytes.len() as u64,
-        eof,
-        digest: digest(bytes),
-        identity: None,
     }
 }
 

@@ -8,6 +8,7 @@ import { canRetry, formError } from "../../api/form-error";
 import { writeFailure } from "../../components/write-failure";
 import type { AgentFollowWrite } from "../../data/agent-follow-state";
 import { stopAgentSessionTurn } from "../../data/agent-sessions";
+import { useAgentMessagesPaused } from "../../data/configuration-provider";
 import type { SettingsSection } from "../../settings/routes";
 import {
   alwaysSendable,
@@ -68,6 +69,7 @@ function OwnComposer({
   onReplace: () => void;
   field: Ref<TextInput> | undefined;
 }) {
+  const paused = useAgentMessagesPaused();
   const stop = useWrite(nothingToDo, alwaysSendable);
   const session = place.kind === "session" ? place.session : undefined;
   const sessionId = session?.id;
@@ -102,7 +104,7 @@ function OwnComposer({
   // Only the starter's own session gives credit facts, and a draft has none.
   const credit = session?.credits ? creditLine(session.credits) : undefined;
   const lines = composerLines({
-    paused: foot.paused && <PausedLine key="paused" held={foot.paused.held} />,
+    paused: paused ? <PausedLine key="paused" /> : undefined,
     skipped: skipped && (
       <SkippedLoginLine key="skipped" scope={skipped} onReplace={onReplace} />
     ),
@@ -139,7 +141,7 @@ function OwnComposer({
                 // and nothing goes while agent messages are paused.
                 held:
                   (place.kind === "branch-draft" && place.branch === "") ||
-                  foot.paused?.held === true,
+                  paused,
                 repeats: again !== undefined,
               }}
               stop={{ write: stop, onStop }}

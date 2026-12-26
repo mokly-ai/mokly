@@ -183,6 +183,9 @@ exactly once with `navigation`, cancels pending activation and clears
 inspection masks, labels and selection. On a variant set, a cleared instance
 leaves its frame selected, under
 [Selected Instance](./mokly-viewer-selection-presentation.md#selected-instance).
+A frame of an active pick that leaves without a replacement, such as at a load
+of a page outside the catalogue, also ends the pick once with `navigation`, for
+both targets.
 Changes that preserve the mounted views do not end picking. A live adoption
 or rendered prop edit can replace a frame. The same frame replacement rule
 applies, except that a prop edit

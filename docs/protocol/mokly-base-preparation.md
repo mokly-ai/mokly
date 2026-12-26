@@ -1,5 +1,7 @@
 # Base Source And Dependency Preparation
 
+Status: A stylesheet of the base that exists and that Mokly cannot read still counts as a missing import, so the build continues with Changes unavailable in place of a failure. The unreadable stylesheet item (`plans/follow-ups/unreadable-stylesheet-reads-as-missing-import.md`) decides how a build reports it.
+
 This page defines how Mokly prepares the sources and the dependencies of the
 base side. The [comparison contract](./mokly-comparison.md#sides) owns rendered
 sides. The [Git runtime](./mokly-git.md) owns history, blobs and extraction.
@@ -159,11 +161,11 @@ base:
   bundle both read has the same digest on both sides.
 - Each repository file that a `postcss` module of any base read through a link
   of the selected install, such as a file of a workspace package, has the same
-  bytes. When Mokly has only a witness of a partial read, that part has the
-  same bytes. The check opens the path of the read, or the resolved name when
-  the [read witness](./mokly-sidecar-postcss.md#read-evidence) keeps only
-  that. It covers the reads of the preparation, of the capture, and of later
-  base renders.
+  bytes. When Mokly has only a witness of a partial read, the same request
+  gives the same bytes. The check opens the path of the read, or the resolved
+  name when the [read witness](./mokly-sidecar-postcss.md#read-evidence) keeps
+  only that. It covers the reads of the preparation, of the capture, and of
+  later base renders.
 - Under the Vite adapter, each
   [working-tree env file](./mokly-vite-adapter-inputs.md#the-base-side) that
   the base setup reads is unchanged, present or absent. The working index
@@ -183,8 +185,6 @@ base. The checks do not see these changes:
   read witness.
 - A file that a `postcss` module looked for and did not find, and a new entry
   of a folder that it listed.
-- Bytes added to a linked file after a partial read got fewer bytes than it
-  asked for, when Mokly has only the witness of that read.
 - A Bun install, or a hand edit inside `node_modules`, while the entry lists
   stay equal and the current head bundle shows no change in a module that
   both bundles read.

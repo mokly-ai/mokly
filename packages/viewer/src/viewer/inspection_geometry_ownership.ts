@@ -1,5 +1,6 @@
 /** Public inspection ownership over the registry's shared geometry scheduler. */
 
+import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -8,11 +9,17 @@ import type {
 /** Supersede only geometry generations previously claimed by the public view. */
 export class ViewerInspectionGeometryOwnership {
   private sessions: readonly ShellFrameSession[] = [];
+  /** The claim of the instance highlight that owns the geometry. */
+  private claim: ShellInspectionClaim | undefined;
 
   constructor(private readonly registry: ShellFrameRegistry | undefined) {}
 
-  begin(sessions: readonly ShellFrameSession[]): void {
+  begin(
+    sessions: readonly ShellFrameSession[],
+    claim?: ShellInspectionClaim,
+  ): void {
     this.supersede(false);
+    this.claim = claim;
     this.sessions = [...new Set(sessions)];
   }
 
@@ -23,6 +30,18 @@ export class ViewerInspectionGeometryOwnership {
   clear(): void {
     this.supersede(true);
     this.sessions = [];
+    this.claim = undefined;
+  }
+
+  /**
+   * Give up the geometry without a new measurement, because a newer owner can
+   * draw from it, and return the claim. Its release ends the pending reads.
+   */
+  release(): ShellInspectionClaim | undefined {
+    const { claim } = this;
+    this.sessions = [];
+    this.claim = undefined;
+    return claim;
   }
 
   private supersede(refresh: boolean): void {

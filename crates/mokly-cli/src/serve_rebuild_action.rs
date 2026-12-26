@@ -10,7 +10,7 @@ use mokly_server::error::ServerError;
 use mokly_server::snapshot::RebuildInstall;
 use mokly_watch::event::Batch;
 
-use crate::import_lookups;
+use crate::compile_lookups;
 use crate::serve_rebuild::ManualRebuilds;
 use crate::serve_warnings::AttemptWarnings;
 
@@ -33,8 +33,9 @@ impl ManualRebuilds {
         error: &BuildError,
     ) -> Vec<BuildDiagnostic> {
         self.preparation.discard();
+        let diagnostics = self.reporter.catalogue_diagnostics(error);
         if let Some(watch) = &self.watching {
-            watch.failed(import_lookups::of(error));
+            watch.failed(compile_lookups::of(error).as_deref(), &diagnostics);
         }
         attempt.finish(&build_output::warning_records(error), true, &|warnings| {
             if let Some(watch) = &self.watching {
@@ -48,7 +49,7 @@ impl ManualRebuilds {
                 self.reporter.catalogue_failure(warnings, error);
             }
         });
-        self.reporter.catalogue_diagnostics(error)
+        diagnostics
     }
     /// Report a failed projection or adoption, and give its errors for the rebuild record.
     pub(super) fn failed_server(
@@ -59,8 +60,9 @@ impl ManualRebuilds {
         error: &ServerError,
     ) -> Vec<BuildDiagnostic> {
         self.preparation.discard();
+        let diagnostics = self.reporter.server_diagnostics(error);
         if let Some(watch) = &self.watching {
-            watch.failed(None);
+            watch.failed(None, &diagnostics);
         }
         attempt.finish(warnings, true, &|warnings| {
             if let Some(watch) = &self.watching {
@@ -74,7 +76,7 @@ impl ManualRebuilds {
                 self.reporter.server_failure(warnings, error);
             }
         });
-        self.reporter.server_diagnostics(error)
+        diagnostics
     }
     pub(super) fn rebuild(&self, batch: &Batch, attempt: Arc<dyn AttemptWarnings>) -> Outcome {
         if let Some(watch) = &self.watching {

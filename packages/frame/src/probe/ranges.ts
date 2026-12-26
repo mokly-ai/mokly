@@ -1,6 +1,14 @@
+import { isTemplate } from "../dom_methods.js";
+import type {
+  PageComment,
+  PageDocument,
+  PageNode,
+  PageRange,
+  PageTemplate,
+} from "../page_types.js";
+
 import {
   contentMarkers,
-  isTemplate,
   MARKER,
   markerOf,
   type MarkerComment,
@@ -8,7 +16,7 @@ import {
 import type { ProbeMetadata } from "./metadata.js";
 
 /** A marker, and the `template` whose content holds it. */
-type Marker = readonly [...MarkerComment, HTMLTemplateElement?];
+type Marker = readonly [...MarkerComment, PageTemplate?];
 
 /**
  * The markers of a document in tree order. The light tree gives the markers
@@ -18,27 +26,27 @@ type Marker = readonly [...MarkerComment, HTMLTemplateElement?];
  * template's content. The region ids run from `first` to `regions` - 1.
  */
 const documentMarkers = (
-  doc: Document,
+  doc: PageDocument,
   first: number,
   regions: number,
 ): readonly Marker[] => {
   const light: MarkerComment[] = [];
   const ids = new Set<string | undefined>();
-  const walker = doc.createTreeWalker(doc, 128);
-  for (let node: Node | null; (node = walker.nextNode());) {
-    const match = MARKER.exec((node as Comment).data);
+  const walker = doc.createTreeWalker(doc.getRootNode(), 128);
+  for (let node: PageNode | null; (node = walker.nextNode());) {
+    const match = MARKER.exec((node as PageComment).data);
     if (!match) continue;
-    light.push([match, node as Comment]);
+    light.push([match, node as PageComment]);
     ids.add(match[3]);
   }
   let lacks = false;
   for (let id = first; id < regions; id++) lacks ||= !ids.has(`${id}`);
   if (!lacks) return light;
   const markers: Marker[] = [];
-  const nodes = doc.createTreeWalker(doc, 129);
-  for (let node: Node | null; (node = nodes.nextNode());) {
+  const nodes = doc.createTreeWalker(doc.getRootNode(), 129);
+  for (let node: PageNode | null; (node = nodes.nextNode());) {
     if (isTemplate(node))
-      for (const [match, comment] of contentMarkers(node))
+      for (const [match, comment] of contentMarkers(doc, node))
         if (!ids.has(match[3])) markers.push([match, comment, node]);
     const marker = markerOf(node);
     if (marker) markers.push(marker);
@@ -54,16 +62,16 @@ const documentMarkers = (
  * `template` holds gets an empty range at the template.
  */
 export const documentRanges = (
-  doc: Document,
+  doc: PageDocument,
   metadata: ProbeMetadata,
-): Range[] => {
+): PageRange[] => {
   if (metadata.error) throw metadata.error;
   const stack: number[] = [],
-    ranges: Range[] = [],
+    ranges: PageRange[] = [],
     root = metadata.ranges[0]?.join() === "," ? 0 : null;
   let next = 0;
   if (root === 0)
-    (ranges[next++] = doc.createRange()).selectNodeContents(doc.body);
+    (ranges[next++] = doc.createRange()).selectNodeContents(doc.body!);
   for (const [match, node, template] of documentMarkers(
     doc,
     next,

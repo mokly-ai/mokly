@@ -6,8 +6,9 @@ import { build } from "esbuild";
 import type { PostcssDependencySource } from "../generated/sidecar/PostcssDependencySource.js";
 
 import { detail } from "./errors.js";
-import { importPath, resolveImport } from "./importer-resolution.js";
+import { importPath } from "./importer-resolution.js";
 import { MetafileEdges } from "./metafile-edges.js";
+import { resolveRecorded } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
 import { moduleContext } from "./postcss-context.js";
 import { postcssSource } from "./postcss-source.js";
@@ -55,7 +56,7 @@ export async function importPostcssModule(
           }));
           builder.onResolve({ filter: /.*/ }, async (args) => {
             if (args.pluginData === "resolved") return;
-            const resolved = await resolveImport(paths, builder, args.path, {
+            const resolved = await resolveRecorded(paths, builder, args.path, {
               resolveDir: args.resolveDir,
               kind: args.kind,
               pluginData: "resolved",

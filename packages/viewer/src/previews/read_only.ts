@@ -1,5 +1,7 @@
 /** Keep a viewer-owned snapshot document readable but inert. */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 import type { SnapshotPresentation } from "./presentation.js";
 import {
   browserFrameScheduler,
@@ -24,7 +26,7 @@ export interface PreviewReadOnlyOptions {
 }
 
 function scrollIntoView(target: Element): void {
-  target.scrollIntoView();
+  propertyOf(target, "scrollIntoView").call(target);
 }
 
 function accessible(frame: HTMLIFrameElement): Document | undefined {
@@ -41,7 +43,7 @@ function accessible(frame: HTMLIFrameElement): Document | undefined {
  * a link inside a declarative shadow root is still found.
  */
 function activated(event: Event, doc: Document): Element | undefined {
-  const view = doc.defaultView;
+  const view = propertyOf(doc, "defaultView");
   if (!view) return;
   return event
     .composedPath()
@@ -59,7 +61,7 @@ function fragmentName(link: Element, doc: Document, source: string) {
       link.getAttribute("href") ??
       link.getAttributeNS(XLINK_NAMESPACE, "href") ??
       "";
-    target = new URL(href, doc.baseURI);
+    target = new URL(href, propertyOf(doc, "baseURI"));
   } catch {
     return;
   }
@@ -83,8 +85,8 @@ function scrollToFragment(
   const name = fragmentName(link, doc, presentation.snapshotAddress);
   if (!name) return;
   const target =
-    doc.getElementById(name) ??
-    Array.from(doc.getElementsByName(name)).find(
+    propertyOf(doc, "getElementById").call(doc, name) ??
+    Array.from(propertyOf(doc, "getElementsByName").call(doc, name)).find(
       (candidate) => candidate.localName === "a",
     );
   if (target) reveal(target);
@@ -103,18 +105,16 @@ function guard(
     event.preventDefault();
     scrollToFragment(link, doc, presentation, reveal);
   };
-  doc.addEventListener("click", block, true);
-  doc.addEventListener("auxclick", block, true);
-  doc.addEventListener(
-    "keydown",
-    (event) => {
-      const view = doc.defaultView;
-      if (view && event instanceof view.KeyboardEvent && event.key === "Enter")
-        block(event);
-    },
-    true,
-  );
-  doc.addEventListener("submit", (event) => event.preventDefault(), true);
+  const entered = (event: Event): void => {
+    const view = propertyOf(doc, "defaultView");
+    if (view && event instanceof view.KeyboardEvent && event.key === "Enter")
+      block(event);
+  };
+  const listen = propertyOf(doc, "addEventListener");
+  listen.call(doc, "click", block, true);
+  listen.call(doc, "auxclick", block, true);
+  listen.call(doc, "keydown", entered, true);
+  listen.call(doc, "submit", (event) => event.preventDefault(), true);
 }
 
 /**
@@ -138,15 +138,16 @@ export function enforcePreviewReadOnly(
       }
       return;
     }
-    if (doc.URL === "about:srcdoc" && (!recorded || restoring)) {
+    const presented = propertyOf(doc, "URL") === "about:srcdoc";
+    if (presented && (!recorded || restoring)) {
       recorded = doc;
       restoring = false;
       guard(doc, presentation, reveal);
-      const view = doc.defaultView;
+      const view = propertyOf(doc, "defaultView");
       if (view && presentation.fonts)
         for (const { face, conditions } of presentation.fonts)
           if (conditions.every((condition) => condition(view)))
-            doc.fonts.add(face);
+            propertyOf(doc, "fonts").add(face);
       options.presented?.();
       return;
     }

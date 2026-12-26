@@ -12,6 +12,7 @@ import { act } from "@testing-library/react";
 
 import type { FrameAdapter, FrameEvent, FrameMount } from "@mokly/frame";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import { CanvasUseCaseStage } from "../src/shell/canvas_use_case.js";
 import { openingUseCaseChoice } from "../src/shell/canvas_use_case_frames.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
@@ -86,7 +87,7 @@ test("during a host's element pick, the outline of the element under the pointer
 
   emit(hover);
   await act(flush);
-  assert.equal(outline(), null);
+  assertSameElement(outline(), null);
 
   act(() => void shown.inspection.claim("pick"));
   const unwatch = shown.elements.watchPick(shown.values(), () => undefined);

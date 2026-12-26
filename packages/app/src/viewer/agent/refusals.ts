@@ -1,16 +1,19 @@
+import { useCallback } from "react";
+
 import { asApiError } from "../../api/errors";
 import type { ApiError } from "../../api/errors";
 import { canRetry } from "../../api/form-error";
+import { useReportPause } from "../../data/configuration-provider";
 
 import type { SendRefusal, Spent } from "./state";
 
 /**
  * The refusals of a send that the tab answers in its own way: a spent pool
- * shows the spent notice, whose fact the refusal writes into the viewer's
- * project read through `noteSpent`, the limit of two its
- * refusal with the rows of the running branches, and a message that no login
- * can run the no-login notice, with the facts of what is spent, and a pause
- * of agent messages the line over the composer. Every other
+ * shows the spent notice, the limit of two its refusal with the rows of the
+ * running branches, and a message that no login can run the no-login notice,
+ * with the facts of what is spent. A pause of agent messages shows nothing of
+ * its own: the page's pause fact draws its line, and only while it holds.
+ * `useNotedSend` reports the facts of a spent pool and of a pause. Every other
  * refusal is the composer's own write failure, with the shared copy of its
  * reason.
  */
@@ -26,21 +29,29 @@ export function sendRefusal(error: ApiError): SendRefusal | undefined {
 }
 
 /**
- * Send a message or a start, and write the fact of a spent refusal into the
- * viewer's project read, which is the one answer of the spent notice. The
- * refusal still fails the write.
+ * Send a message or a start, and report the fact of its refusal to the one
+ * holder of that fact: a spent pool to the viewer's project read, and a pause
+ * of agent messages to the page's configuration. The refusal still fails the
+ * write.
  */
-export async function noteSpent<T>(
-  work: Promise<T>,
+export function useNotedSend(
   onSpent: (spent: Spent) => void,
-): Promise<T> {
-  try {
-    return await work;
-  } catch (caught) {
-    const spent = asApiError(caught)?.dataFor("agent-minutes-spent");
-    if (spent) onSpent(spent);
-    throw caught;
-  }
+): <T>(work: Promise<T>) => Promise<T> {
+  const reportPause = useReportPause();
+  return useCallback(
+    async (work) => {
+      try {
+        return await work;
+      } catch (caught) {
+        const refused = asApiError(caught);
+        const spent = refused?.dataFor("agent-minutes-spent");
+        if (spent) onSpent(spent);
+        if (refused?.reason === "agent-messages-paused") reportPause();
+        throw caught;
+      }
+    },
+    [onSpent, reportPause],
+  );
 }
 
 /**

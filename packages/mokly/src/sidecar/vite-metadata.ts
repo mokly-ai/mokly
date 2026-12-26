@@ -1,11 +1,12 @@
 import fs from "node:fs/promises";
 
 import { metadataDigest } from "./file-digests.js";
-import { resolutionInputs } from "./resolution-inputs.js";
+import { resolutionDirectories } from "./resolution-inputs.js";
 import { recordPreviewInputs } from "./storybook-folders.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { recordStorybookInputs } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
+import { layoutInputs } from "./vite-layout-inputs.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { SetupSnapshot } from "./vite-setup-snapshot.js";
@@ -43,8 +44,7 @@ export async function viteMetadata(
     const file = peers[name];
     if (typeof file === "string") await record(file, await fs.readFile(file));
   }
-  const lookups = new Map<string, string>();
-  const directories = await resolutionInputs(
+  const directories = await resolutionDirectories(
     paths,
     [
       ...input.files.keys(),
@@ -54,7 +54,6 @@ export async function viteMetadata(
     ],
     inputs,
     metadataInputs,
-    lookups,
   );
   for (const [file, digest] of input.pluginInputs)
     metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
@@ -78,11 +77,13 @@ export async function viteMetadata(
     a.localeCompare(b),
   ))
     metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
-  const lookupDirectories = Object.fromEntries(
-    [...new Set(lookups.values())].map((directory) => [
-      paths.metadataName(directory),
-      directories.inputDirectories[directory]!,
-    ]),
-  );
-  return { inputs, metadataInputs, ...directories, lookupDirectories };
+  const layouts = layoutInputs(input, setup);
+  return {
+    inputs,
+    metadataInputs,
+    paths,
+    layouts,
+    modules: input.files,
+    ...directories,
+  };
 }
