@@ -25,7 +25,7 @@ import { resolutionMetadata } from "./postcss-resolution-evidence.js";
 import { observeStorybookInput } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { withStorybookIo } from "./storybook-load.js";
-import { readMainCandidate } from "./storybook-main-candidate.js";
+import { evaluatedMain } from "./storybook-main-candidate.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteLookup } from "./vite-resolution.js";
 
@@ -65,9 +65,11 @@ async function read(
   const inputs: StorybookInputs = new Map();
   const record = (file: string) =>
     observeStorybookInput(inputs, file, moduleDigest(file));
+  let selecting = false;
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       const result = next(specifier, context);
+      if (selecting) return result;
       if (result.url.startsWith("file:")) record(fileURLToPath(result.url));
       for (const file of resolutionMetadata(
         specifier,
@@ -105,18 +107,19 @@ async function read(
     );
     main = loader.getInterpretedFile(base);
     if (!main) throw new Error("no main file found");
-    if (!inside(paths.sourceRoot, await fs.promises.realpath(main)))
+    selecting = true;
+    const evaluated = await evaluatedMain(main);
+    selecting = false;
+    if (!inside(paths.sourceRoot, await fs.promises.realpath(evaluated.file)))
       throw new Error("source is outside sourceRoot");
-    const candidate = await readMainCandidate(main, moduleDigest);
-    if (candidate.kind === "unreadable") {
-      unreadableMain = main;
-      throw candidate.error;
+    for (const file of evaluated.inputs) {
+      try {
+        record(file);
+      } catch (error) {
+        unreadableMain = file;
+        throw error;
+      }
     }
-    observeStorybookInput(
-      inputs,
-      main,
-      candidate.kind === "readable" ? candidate.digest : null,
-    );
     const config: unknown = await loader.importModule(main);
     result =
       field === "stories"
