@@ -6,6 +6,7 @@ import type { DevEnvironment, Environment, Plugin, Rollup } from "vite";
 
 import { fileDigest, missingFile } from "./file-digests.js";
 import { LookupRecord, recordLookups } from "./resolution-lookups.js";
+import { ViteNestedTransforms } from "./vite-nested-transforms.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { candidateLocation } from "./vite-setup-input.js";
 import { viteFile } from "./vite-urls.js";
@@ -30,6 +31,7 @@ function hookReports(): HookReports {
 
 /** Retain the reports and lookups of each module while Vite can reuse its transform. */
 export class VitePluginReports {
+  readonly nested = new ViteNestedTransforms();
   private readonly skipped = new Set<string>();
   private readonly environments = new WeakMap<
     Environment,
@@ -44,8 +46,10 @@ export class VitePluginReports {
       configureServer: {
         order: "pre",
         handler: ({ environments }) => {
-          for (const environment of Object.values(environments))
+          for (const environment of Object.values(environments)) {
             this.keepLookups(environment);
+            this.nested.capture(environment);
+          }
         },
       },
       resolveId: {

@@ -175,6 +175,9 @@ export class ViteContext {
       !previous ||
       changed.metadata ||
       removedPublicFile(previous) ||
+      [...previous.pluginReports.nested.files(previous.stylesheetValues)].some(
+        (file) => events.has(file),
+      ) ||
       previous.state.stamp !==
         (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
@@ -253,10 +256,12 @@ export class ViteContext {
       invalidateViteModules(setup.server, undefined, changed, events);
     }
     if (entry !== undefined) {
+      const nested = setup.pluginReports.nested.files(setup.stylesheetValues);
       for (const [file, bytes] of setup.snapshot?.files ?? [])
         if (
-          setup.snapshot?.metadata[file] !== undefined &&
-          !setup.snapshot.reports.has(file)
+          nested.has(file) ||
+          (setup.snapshot?.metadata[file] !== undefined &&
+            !setup.snapshot.reports.has(file))
         )
           input.files.set(file, bytes);
     }
