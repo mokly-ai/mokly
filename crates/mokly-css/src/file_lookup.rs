@@ -33,7 +33,11 @@ impl FileLookup<'_> {
         if let Some(file) = self.first(self.named(path)) {
             return Some(file);
         }
-        let entries = folders.then(|| self.entries(path)).unwrap_or_default();
+        let entries = if folders {
+            self.entries(path)
+        } else {
+            Vec::new()
+        };
         let inside = entries
             .iter()
             .flat_map(|entry| self.named(entry).chain(self.indexes(entry)))
@@ -56,7 +60,11 @@ impl FileLookup<'_> {
     /// The package whose layout could give a source for a path that gave no file.
     pub(crate) fn override_hint(&self, path: &str, folders: bool) -> Option<String> {
         let (base, root) = self.workspace?;
-        let entries = folders.then(|| self.entries(path)).unwrap_or_default();
+        let entries = if folders {
+            self.entries(path)
+        } else {
+            Vec::new()
+        };
         entries
             .iter()
             .map(String::as_str)
