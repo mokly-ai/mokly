@@ -127,7 +127,7 @@ export class CapturedSelection {
         yield undefined;
         continue;
       }
-      if (!place.folder)
+      if (place.beside !== undefined)
         yield* besideCandidates({ ...place, ...selection }, this.orders);
       if (!place.exact) yield* this.inside(place.base, selection);
     }

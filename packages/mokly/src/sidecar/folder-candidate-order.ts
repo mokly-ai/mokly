@@ -132,7 +132,7 @@ export function* insideCandidates(
 ): Generator<string> {
   const extensions = targetExtensions({ base, kind }, orders);
   const target = (field: string) => {
-    const [value] = manifest?.values(field) ?? [];
+    const value = manifest?.first(field);
     return typeof value === "string" && value ? value : undefined;
   };
   if (

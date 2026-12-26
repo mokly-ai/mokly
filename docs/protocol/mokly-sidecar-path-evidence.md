@@ -53,6 +53,20 @@ file that esbuild takes. So the reuse ends when an earlier file of the lookup
 appears. The order depends on the kind of the import, so the sidecar follows the
 same name again for each kind.
 
+For an absent path, the evidence records that no file is there. A folder with
+that name can appear, because esbuild does not take it for a file. The files
+that esbuild tries in such a folder have their own records.
+
+A folder with `module` and no `main` has two results without configured main
+fields: the `module` file and the index file. esbuild uses the index file when
+another import loads the same file. So the sidecar follows both.
+
+esbuild uses an absolute import and an absolute `paths` target as written. For
+`/value/` it tries the files of `/value/value` and then opens the folder. For
+`/none/../value` it opens the folder only when `/none` is a folder, but not on
+Windows, which cleans the path first. The evidence records each folder that such
+a path leaves again.
+
 An entry that esbuild skips does not end the lookup. Examples are a link that
 reaches nothing and a folder with the name of the file. The evidence records
 such an entry under the [letter case](#letter-case) rule, so a change of the

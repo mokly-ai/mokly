@@ -21,12 +21,14 @@ import { afterEvidence } from "./sidecar_capture.js";
 export interface Lookup {
   name: string;
   /** The project, with an entry and without the `earlier` file. */
-  files: Record<string, string>;
+  files: Record<string, string> | ((root: string) => Record<string, string>);
   selected: string;
   /** Files that esbuild does not look for before `selected`. */
   unrelated: string[];
   /** The file that esbuild selects when it is present. */
   earlier: string;
+  /** The file that esbuild selects instead of `earlier` when `earlier` is present. */
+  fresh?: string;
   links?: Record<string, string>;
   resolution?: Partial<BundleParams["moduleResolution"]>;
 }
@@ -34,7 +36,10 @@ export interface Lookup {
 export const manifest = (value: object) => JSON.stringify(value);
 
 async function project(root: string, lookup: Lookup): Promise<BundleParams> {
-  for (const [file, text] of Object.entries(lookup.files))
+  const { files } = lookup;
+  for (const [file, text] of Object.entries(
+    typeof files === "function" ? files(root) : files,
+  ))
     await write(path.join(root, file), text);
   for (const [file, target] of Object.entries(lookup.links ?? {}))
     await link(
@@ -62,7 +67,7 @@ export function testReuse(lookup: Lookup): void {
     await write(path.join(root, lookup.earlier), "");
     assert.equal(await reused(), undefined);
     const fresh = moduleNames((await bundle(params, build)).result);
-    assert.ok(fresh.includes(lookup.earlier), fresh.join());
+    assert.ok(fresh.includes(lookup.fresh ?? lookup.earlier), fresh.join());
   });
 }
 

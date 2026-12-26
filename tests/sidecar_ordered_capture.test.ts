@@ -1,7 +1,20 @@
-import type { BundleParams } from "../packages/mokly/src/generated/sidecar/BundleParams.js";
+import assert from "node:assert/strict";
+import path from "node:path";
+import test from "node:test";
 
+import { build } from "esbuild";
+
+import type { BundleParams } from "../packages/mokly/src/generated/sidecar/BundleParams.js";
+import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
+
+import {
+  nativeParams,
+  nativeRoot,
+  write,
+} from "./helpers/native_resolution.js";
 import { manifest, testReuse, testWindow } from "./helpers/ordered_capture.js";
 import type { Lookup } from "./helpers/ordered_capture.js";
+import { planCapture } from "./helpers/plan_capture.js";
 
 const style = "a { color: red }";
 const styles = {
@@ -22,7 +35,11 @@ const lookups: Lookup[] = [
     name: "a file beside a stylesheet",
     files: { ...packageStyle, "styles/theme/other.style": style },
     selected: "node_modules/theme/variant.style",
-    unrelated: ["styles/theme/new.style"],
+    unrelated: [
+      "styles/theme/new.style",
+      "styles/theme/variant/new.style",
+      "styles/theme/variant.js/new.style",
+    ],
     earlier: "styles/theme/variant.style",
     resolution: styles,
   },
@@ -30,8 +47,8 @@ const lookups: Lookup[] = [
     name: "a stylesheet folder that is not there",
     files: packageStyle,
     selected: "node_modules/theme/variant.style",
-    unrelated: [],
-    earlier: "styles/theme/variant.style",
+    unrelated: ["styles/theme/variant/new.style"],
+    earlier: "styles/theme/variant/index.style",
     resolution: styles,
   },
   {
@@ -119,7 +136,56 @@ const lookups: Lookup[] = [
     earlier: "styles/theme/variant/index.style",
     resolution: styles,
   },
+  {
+    name: "the second result of a folder with a module field",
+    files: {
+      "entry.mjs": 'import "theme/main.style";',
+      "node_modules/theme/package.json": manifest({ name: "theme" }),
+      "node_modules/theme/main.style":
+        '@import "part/variant"; @import "./shared.style";',
+      "node_modules/theme/shared.style": style,
+      "node_modules/theme/part/variant/package.json": manifest({
+        module: "./module.style",
+      }),
+      "node_modules/theme/part/variant/module.style": style,
+    },
+    links: {
+      "node_modules/theme/part/variant/index.style":
+        "node_modules/theme/shared.style",
+    },
+    selected: "node_modules/theme/shared.style",
+    unrelated: ["node_modules/theme/part/variant/new.style"],
+    earlier: "node_modules/theme/part/variant/index.sheet",
+    fresh: "node_modules/theme/part/variant/module.style",
+    resolution: {
+      loaders: { ".style": "css", ".sheet": "css" },
+      resolveExtensions: [".sheet", ".style", ".js"],
+    },
+  },
 ];
 
 for (const lookup of lookups) testReuse(lookup);
 testWindow(lookups[0]!, "theme/variant");
+
+test("a captured plan names the files in a folder that a written slash names", async (context) => {
+  const root = await nativeRoot(context);
+  const value = path.join(root, "value");
+  await write(
+    path.join(root, "entry.mjs"),
+    `import ${JSON.stringify(value + path.sep)};`,
+  );
+  await write(path.join(value, "package.json"), '{"main":"./lib/main"}');
+  await write(path.join(value, "index.js"), "");
+  const { result } = await bundle(
+    nativeParams(root),
+    build,
+    undefined,
+    planCapture(root),
+  );
+  const { plan } = result;
+  assert.ok(plan);
+  const names = new Map(
+    plan.candidates?.map(([index, names]) => [plan.paths[index], names]),
+  );
+  assert.ok(names.get(value)?.includes("value.js"));
+});

@@ -52,6 +52,27 @@ fn canonical_file_records_reject_an_introduced_source_directory_link() {
 }
 
 #[test]
+fn a_no_file_record_matches_until_a_file_appears() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(directory.path()).unwrap();
+    let candidate = root.join("folder/value");
+    let missing = |record| SystemPhysicalInputs.matches(&candidate, &record).unwrap();
+    assert!(missing(PhysicalInput::NoFile));
+    fs::write(root.join("folder"), "").unwrap();
+    assert!(missing(PhysicalInput::NoFile));
+    fs::remove_file(root.join("folder")).unwrap();
+    fs::create_dir_all(candidate.join("nested")).unwrap();
+    assert!(missing(PhysicalInput::NoFile));
+    assert!(!missing(PhysicalInput::Absent));
+    fs::remove_dir_all(&candidate).unwrap();
+    link_directory(&root.join("first"), &candidate);
+    assert!(missing(PhysicalInput::NoFile));
+    unlink_directory(&candidate);
+    fs::write(&candidate, "").unwrap();
+    assert!(!missing(PhysicalInput::NoFile));
+}
+
+#[test]
 fn a_skipped_link_record_matches_until_the_link_reaches_a_file() {
     let directory = tempfile::tempdir().unwrap();
     let root = dunce::canonicalize(directory.path()).unwrap();

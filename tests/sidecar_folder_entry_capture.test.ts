@@ -136,6 +136,69 @@ const lookups: Lookup[] = [
     earlier: "value/lib/main.js",
   },
   {
+    name: "a folder with the name of a main file",
+    files: {
+      "entry.mjs": 'import "./value";',
+      "value/package.json": manifest({ main: "./lib/main" }),
+      "value/lib/main.js": "",
+    },
+    selected: "value/lib/main.js",
+    unrelated: ["value/lib/main/new.js", "value/lib/main.ts/new.js"],
+    earlier: "value/lib/main.tsx",
+  },
+  {
+    name: "a written path through a folder that is not there",
+    files: (root) => ({
+      ...folder("@value"),
+      "decoy/index.js": "",
+      "tsconfig.json": manifest({
+        compilerOptions: {
+          paths: { "@value": [`${root}/none/../decoy`, "./value"] },
+        },
+      }),
+    }),
+    // Windows cleans the path before it opens the folder.
+    ...(path.sep === "/"
+      ? {
+          selected: "value/index.js",
+          unrelated: besideMain,
+          earlier: "value/lib/main.js",
+        }
+      : {
+          selected: "decoy/index.js",
+          unrelated: ["value/lib/main.js"],
+          earlier: "decoy.js",
+        }),
+  },
+  {
+    name: "a written path that leaves a folder again",
+    files: (root) => ({
+      ...folder("@value"),
+      "decoy/index.js": "",
+      "tsconfig.json": manifest({
+        compilerOptions: {
+          paths: { "@value": [`${root}/value/lib/..`, "./decoy"] },
+        },
+      }),
+    }),
+    selected: "value/index.js",
+    unrelated: besideMain,
+    earlier: "value/lib/main.js",
+  },
+  {
+    name: "a repeated main field whose first value is no string",
+    files: {
+      ...folder("./value"),
+      "value/package.json":
+        '{"main":null,"main":"./lib/main","module":"./part/value"}',
+      "value/lib/main.js": "",
+      "value/part/other.js": "",
+    },
+    selected: "value/index.js",
+    unrelated: ["value/lib/main.ts"],
+    earlier: "value/part/value.js",
+  },
+  {
     name: "an unused folder of `paths`",
     files: {
       ...folder("@value"),
@@ -152,6 +215,36 @@ const lookups: Lookup[] = [
 
 for (const lookup of lookups) testReuse(lookup);
 testWindow(lookups[0]!, "./value");
+
+test("a listed file with two spellings ends the lookup", async (context) => {
+  const root = await nativeRoot(context);
+  const theme = path.join(root, "styles/theme");
+  await write(
+    path.join(root, "entry.mjs"),
+    'import "./styles/main.style"; import "./styles/theme/part";',
+  );
+  await write(path.join(root, "styles/main.style"), '@import "theme/variant";');
+  await write(path.join(theme, "part.js"), "");
+  await write(path.join(theme, "variant.style"), "");
+  await write(path.join(theme, "VARIANT.STYLE"), "");
+  const main = manifest({ main: "./lib/main" });
+  await write(path.join(root, "other/variant/package.json"), main);
+  await write(path.join(root, "other/variant/lib/new.style"), "");
+  await write(
+    path.join(root, "tsconfig.json"),
+    manifest({ compilerOptions: { paths: { "theme/*": ["./other/*"] } } }),
+  );
+  const params = nativeParams(
+    root,
+    {},
+    { loaders: { ".style": "css" }, resolveExtensions: [".style", ".js"] },
+  );
+  const { generation, result } = await bundle(params, build);
+  assert.equal(result.compiled.reuseEvidence.inputs[theme]?.kind, "directory");
+  assert.equal((await reuse([generation], params))?.id, generation.id);
+  await write(path.join(root, "other/variant/lib/main.style"), "");
+  assert.equal((await reuse([generation], params))?.id, generation.id);
+});
 
 test("a folder that hides the main file keeps the later files in the evidence", async (context) => {
   const root = await nativeRoot(context);

@@ -3,6 +3,7 @@ import path from "node:path";
 import type { ImportKind } from "esbuild";
 
 import type { ModuleResolution } from "../generated/sidecar/ModuleResolution.js";
+import type { PhysicalEntry } from "../generated/sidecar/PhysicalEntry.js";
 
 import { CapturedFiles } from "./captured-files.js";
 import {
@@ -38,20 +39,32 @@ export class OrderedInputs {
   }
 
   private place(place: ImportPlace, kind: ImportKind): boolean {
-    const target = { base: place.base, exact: place.exact, kind };
-    if (!place.folder && this.found(besideCandidates(target, this.orders)))
+    const { base, beside, exact } = place;
+    if (
+      beside !== undefined &&
+      this.found(besideCandidates({ base: beside, exact, kind }, this.orders))
+    )
       return true;
-    if (place.exact || this.absent(place.base)) return false;
-    const inside = { ...target, manifest: this.manifest(place.base) };
-    return this.found(
-      insideCandidates(inside, this.settings.mainFields, this.orders, "module"),
-    );
+    const opened = !exact && this.opened(place.left);
+    if (opened === false) return false;
+    const inside = { base, kind, manifest: this.manifest(base) };
+    const { mainFields } = this.settings;
+    const found = (first: "module" | "index") =>
+      this.found(insideCandidates(inside, mainFields, this.orders, first));
+    // An import can get either result of a `module` folder.
+    return found("module") && found("index") && opened === true;
   }
 
-  private absent(directory: string): boolean {
-    return this.listed(directory)
-      ? this.files.noFolder(directory)
-      : !this.physical.observe(directory);
+  /** Whether esbuild can open a written folder, or `undefined` when a link hides which one. */
+  private opened(left: readonly string[]): boolean | undefined {
+    let opened: boolean | undefined = true;
+    for (const directory of left) {
+      if (!this.physical.observe(directory, "absent")) return false;
+      const kind = this.physical.walkedKind(directory);
+      if (kind === "link") opened = undefined;
+      else if (kind !== "directory") return false;
+    }
+    return opened;
   }
 
   private manifest(directory: string): PackageJson | undefined {
@@ -66,20 +79,23 @@ export class OrderedInputs {
     return false;
   }
 
-  /** A path in a listed folder is in the evidence, but a plan needs its name. */
-  private listed(file: string): boolean {
-    this.candidates.path(file);
-    return this.physical.directories.has(path.dirname(file));
-  }
-
   /** Whether esbuild takes this file. It uses the last entry of a name, in any letter case. */
   private present(file: string): boolean {
-    if (this.listed(file)) return !!this.files.file(file);
-    const present = this.physical.observe(file);
+    // A path in a listed folder is in the evidence, but a plan needs its name.
+    this.candidates.path(file);
+    if (this.physical.directories.has(path.dirname(file))) {
+      const listed = this.files.file(file);
+      if (listed !== undefined) return !!listed;
+      return selectable(this.physical.sharedEntries(file)?.entries.at(-1));
+    }
+    const present = this.physical.observe(file, "noFile");
     const entry = this.physical.walkedEntries(file)?.entries.at(-1);
-    if (!entry) return present && this.physical.exactFile(file);
-    return (
-      entry.kind === "file" || (entry.kind === "link" && entry.target !== null)
-    );
+    return entry ? selectable(entry) : present && this.physical.exactFile(file);
   }
+}
+
+function selectable(entry: PhysicalEntry | undefined): boolean {
+  return (
+    entry?.kind === "file" || (entry?.kind === "link" && entry.target !== null)
+  );
 }

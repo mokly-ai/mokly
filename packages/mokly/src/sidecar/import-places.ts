@@ -27,10 +27,12 @@ const styleKinds: ReadonlySet<ImportKind> = new Set([
 
 /** One place where esbuild looks for an import: a file, and then a folder. */
 export interface ImportPlace extends FolderTarget {
-  /** esbuild skips the files beside a folder whose written path ends in a slash. */
-  folder: boolean;
+  /** The path whose files esbuild tries before the folder. An import that names a folder has none. */
+  beside: string | undefined;
   /** Whether esbuild uses the same path. It uses an absolute path as written. */
   clean: boolean;
+  /** The folders that a written path leaves again with `..`. All must exist to open it. */
+  left: readonly string[];
 }
 
 /** An import that ends in a slash or a dot segment names only the folder. */
@@ -39,17 +41,34 @@ function namesFolder(name: string): boolean {
 }
 
 function joined(base: string, folder = false): ImportPlace {
-  return { base, exact: false, folder, clean: true };
+  const beside = folder ? undefined : base;
+  return { base, exact: false, beside, clean: true, left: [] };
 }
 
+/**
+ * esbuild splits an absolute path as written, so it looks for `a/b/` as the file
+ * `b` in the folder `a/b`. It then opens the written folder. Windows cleans the
+ * path before it opens the folder, and other systems pass each written part.
+ */
 function written(file: string): ImportPlace {
   const base = path.resolve(file);
-  const name = file.replaceAll(path.sep, "/");
+  const parts = file.replaceAll(path.sep, "/").split("/");
+  if (base.replaceAll(path.sep, "/") === parts.join("/")) return joined(base);
+  const name = parts.findLast((part) => part) ?? "";
+  const directory = path.resolve(parts.slice(0, -1).join("/") + "/");
   return {
     base,
     exact: false,
-    folder: namesFolder(name),
-    clean: base.replaceAll(path.sep, "/") === name,
+    beside: namesFolder(name) ? undefined : path.join(directory, name),
+    clean: false,
+    left:
+      path.sep === "/"
+        ? parts.flatMap((part, index) =>
+            part === ".."
+              ? [path.resolve(parts.slice(0, index).join("/") + "/")]
+              : [],
+          )
+        : [],
   };
 }
 
@@ -96,7 +115,7 @@ export class ImportPlaces {
     const own = nearestPackage(this.inputs, directory, false, false, true);
     const ownExports = usedExports(own?.manifest);
     if (
-      own?.manifest.values("name")[0] === identifier &&
+      own?.manifest.first("name") === identifier &&
       ownExports !== undefined
     ) {
       yield* this.exported(own.directory, ownExports, subpath, kind);
@@ -131,6 +150,6 @@ export class ImportPlaces {
         kind,
       ).conditions,
     );
-    if (target) yield { ...target, folder: false, clean: true };
+    if (target) yield { ...target, beside: target.base, clean: true, left: [] };
   }
 }
