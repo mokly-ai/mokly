@@ -82,6 +82,7 @@ function atLink(t: TestContext, scope: StageSourceScope, screen?: string) {
     (input: {
       scope: StageSourceScope;
       read: ViewerCatalogue["state"]["read"]["status"];
+      screen?: string;
     }) => {
       const source = useStageSource("main", input.scope);
       const entries = useCommentEntries({
@@ -99,7 +100,7 @@ function atLink(t: TestContext, scope: StageSourceScope, screen?: string) {
           pullRequest: undefined,
         }),
         entries,
-        screen,
+        screen: input.screen ?? screen,
         pathname,
         current: false,
         selectScreen: (path) => selected.push(path),
@@ -176,4 +177,33 @@ test("a first index failure permits a path-only list and thread route", async (t
   assert.deepEqual(view.reads, ["tour", null]);
   assert.deepEqual(view.selected, [details]);
   assert.equal(window.location.search, query);
+});
+
+test("an index that recovers moves an open step thread to its use case", async (t) => {
+  const view = atLink(t, stored, details);
+  view.rerender({ scope: stored, read: "failed" });
+  await settle();
+  assert.equal(view.result.current.comments.thread?.id, id);
+  view.rerender({ scope: stored, read: "loading" });
+  view.install();
+  await settle();
+  assert.deepEqual(view.selected, ["tour"]);
+  assert.equal(window.location.search, query);
+  view.rerender({ scope: stored, read: "ready", screen: "tour" });
+  await settle();
+  assert.equal(view.result.current.comments.thread?.id, id);
+  assert.deepEqual(view.selected, ["tour"]);
+});
+
+test("an index that recovers takes no reader back to a thread that a change of the screen closed", async (t) => {
+  const view = atLink(t, stored, details);
+  view.rerender({ scope: stored, read: "failed" });
+  await settle();
+  assert.equal(view.result.current.comments.thread?.id, id);
+  const screen = "product/browse/home";
+  view.rerender({ scope: stored, read: "loading", screen });
+  view.install();
+  await settle();
+  assert.deepEqual(view.selected, []);
+  assert.equal(window.location.search, "?branch=main");
 });

@@ -36,7 +36,9 @@
 /* The compact bar's note of the branch's newest commit, in the look of the
    stage's note: centred between the canvas's insets, as its zoom pill is,
    above the dock of a phone and the canvas controls of a narrow window, so
-   it covers neither them nor a frame's label. Only the note takes a press. */
+   it covers neither them nor a frame's label. Only the note takes a press.
+   Where enlarged text fills its row, the words wrap and View latest takes the
+   next line, so the corners take a radius that also fits more than one line. */
 [data-color-scheme] .fo-latest-note-place {
   position: absolute;
   inset-inline: var(--mbk-canvas-inset-start, 0px)
@@ -48,10 +50,17 @@
   pointer-events: none;
 }
 [data-color-scheme] .fo-latest-note-place .fo-agent-stage-note {
+  flex-wrap: wrap;
+  justify-content: center;
   max-width: 100%;
+  border-radius: var(--mk-radius-xlarge);
   color: var(--mk-color-text-muted);
-  white-space: nowrap;
   pointer-events: auto;
+}
+[data-color-scheme] .fo-latest-note-place .fo-latest-status {
+  flex: 0 1 auto;
+  white-space: normal;
+  text-align: start;
 }
 
 /* While the change stepper shows, or on a phone the pill that names the

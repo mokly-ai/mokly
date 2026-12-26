@@ -35,7 +35,8 @@ const listReset: CSSProperties = {
  * somewhere is its link, which takes the option's role, id and selection and
  * keeps its address and presses, a row that chooses is its choice, which takes
  * the whole frame's press and the pointer as the button of `RowContent` does,
- * and the row the reader is on, which is neither, is its frame. The active
+ * and the row the reader is on, which is neither, is its frame. A flag beside
+ * a link stands outside the option, so it names the option too. The active
  * option draws the row focus on its item, around the item's own padding, and
  * the whole item scrolls into view, also when a read that updates the rows
  * moves it to another `place` in the listbox.
@@ -61,6 +62,7 @@ function OptionRow({
     if (active) item.current?.scrollIntoView({ block: "nearest" });
   }, [active, place]);
   const content = <RowItem row={row} size={size} />;
+  const flagId = row.flag && id + "-flag";
   return (
     <li ref={item} role="none" style={{ ...listReset, ...padding }}>
       {row.onChoose ? (
@@ -92,11 +94,15 @@ function OptionRow({
             href={row.href}
             onPress={row.onFollow}
             className="row-link"
-            option={{ id, selected: active }}
+            option={{
+              id,
+              selected: active,
+              labelledBy: flagId && id + " " + flagId,
+            }}
           >
             {content}
           </AppLink>
-          <RowEnd row={row} />
+          <RowEnd row={row} flagId={flagId} />
         </div>
       )}
     </li>

@@ -26,6 +26,7 @@ function opened(over: {
   read?: OpenThreadInput["read"];
   screen?: string;
   refused?: boolean;
+  failed?: boolean;
 }) {
   const did: string[] = [];
   const address: ThreadAddress = {
@@ -42,6 +43,7 @@ function opened(over: {
   ) => ({
     address,
     refused: over.refused === true,
+    failed: over.failed,
     list,
     scope: { ...threadScope, reference },
     screen,
@@ -154,12 +156,15 @@ test("a read that fails for a while keeps the address, and runs again with the n
   await waitFor(() => assert.deepEqual(did, ["refresh"]));
 });
 
-test("a delete of the open thread closes it", () => {
-  const { hook, did } = opened({
-    list: { status: "ready", value: [thread({ id })] },
-  });
-  hook.rerender({ screen: shownScreen, list: empty });
-  assert.deepEqual(did, ["drop"]);
+test("a delete of the open thread closes it, also without an index", () => {
+  for (const failed of [false, true]) {
+    const { hook, did } = opened({
+      list: { status: "ready", value: [thread({ id })] },
+      failed,
+    });
+    hook.rerender({ screen: shownScreen, list: empty });
+    assert.deepEqual(did, ["drop"], "failed: " + String(failed));
+  }
 });
 
 test("the catalogue's home selects the thread's screen from the list of the reference", () => {
