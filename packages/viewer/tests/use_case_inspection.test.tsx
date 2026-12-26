@@ -1,0 +1,69 @@
+/**
+ * Highlight components of a use case, whose first step's screen renders the
+ * registered Action and whose second step's screen renders no component.
+ */
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { act, fireEvent, within } from "@testing-library/react";
+
+import { flush } from "./data_fakes.js";
+import {
+  agentTab,
+  press,
+  renderHostedViewer,
+  tab,
+} from "./host_tab_fixture.js";
+
+const TOUR = { defaultSelection: { screenPath: "tour" } } as const;
+
+function highlightSwitch(container: HTMLElement): HTMLInputElement {
+  return within(container).getByRole<HTMLInputElement>("switch", {
+    hidden: true,
+    name: "Highlight components",
+  });
+}
+
+test("a use case's highlight leaves its frames to the page in a host tab too, because a use case has no Inspect", async (t) => {
+  const viewer = await renderHostedViewer(t, {
+    ...TOUR,
+    slots: { hostTabs: [agentTab] },
+  });
+  const toggle = highlightSwitch(viewer.container);
+  assert.equal(toggle.disabled, false);
+  await press(toggle);
+  await act(flush);
+  assert.equal(toggle.checked, true);
+  await press(tab(viewer.container, "Agent"));
+  await act(flush);
+  assert.equal(toggle.checked, true);
+  assert.deepEqual(
+    viewer.mounts.map(({ highlight }) => highlight),
+    [
+      { keys: [], mode: "off" },
+      { keys: [], mode: "off" },
+    ],
+  );
+});
+
+test("in the compact layout the switch follows the picked step, and a step without components ends the highlight and says why", async (t) => {
+  const viewer = await renderHostedViewer(t, TOUR, "compact");
+  const toggle = highlightSwitch(viewer.container);
+  await press(toggle);
+  await act(flush);
+  assert.equal(toggle.checked, true);
+  const picker = within(viewer.container).getByRole("combobox", {
+    name: "Frame",
+  });
+  await act(async () => {
+    fireEvent.change(picker, { target: { value: "step-1" } });
+    await flush();
+  });
+  await act(flush);
+  assert.equal(toggle.checked, false);
+  assert.equal(toggle.disabled, true);
+  within(viewer.container).getByText(
+    "No registered components are used in this view.",
+  );
+});

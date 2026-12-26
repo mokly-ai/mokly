@@ -62,17 +62,27 @@ export type HostProps = OmitEach<
   "baseUrl" | "detail" | "frameAdapter" | "index" | "live"
 >;
 
+/** A mounted frame, and the highlight that the shell last gave it. */
+interface RecordedMount {
+  frame: HTMLIFrameElement;
+  highlight?: { keys: readonly string[]; mode: string };
+  view: FrameMount;
+}
+
 /** An adapter that records each mounted frame and how it receives its events. */
 function recordingAdapter() {
   const receivers: ((event: FrameEvent) => void)[] = [];
-  const mounts: { frame: HTMLIFrameElement; view: FrameMount }[] = [];
+  const mounts: RecordedMount[] = [];
   const adapter: FrameAdapter = {
     async mount(frame, view) {
-      mounts.push({ frame, view });
+      const mount: RecordedMount = { frame, view };
+      mounts.push(mount);
       if (view.onEvent) receivers.push(view.onEvent);
       return {
         dispose: () => undefined,
-        highlight: async () => undefined,
+        highlight: async (keys, mode) => {
+          mount.highlight = { keys: [...keys], mode };
+        },
         listInstanceBoundaries: async () => [],
         scrollTo: async () => undefined,
         subscribe: () => () => undefined,

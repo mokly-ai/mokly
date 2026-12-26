@@ -4,8 +4,6 @@ import type { ReactNode, RefObject } from "react";
 
 import type { FrameEvent } from "@mokly/frame";
 
-import type { GeneratedComponentView } from "../components/views.js";
-
 import type { ShellFrameGeometryController } from "./frame_geometry_controller.js";
 import { ignoreFrameOperation } from "./frame_highlight_modes.js";
 import type { ShellInspectionClaim } from "./frame_inspection_types.js";
@@ -24,16 +22,16 @@ import {
   type HighlightCanvas,
   type HighlightFocus,
 } from "./highlight_focus.js";
-import type { WorkspaceData } from "./workspace_data.js";
+import type { InspectedEntry, InspectedView } from "./workspace_data.js";
 import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
 
 export const WAITING_REASON = "Waiting for the component preview.";
 
 export interface WorkspaceInspectionContext {
   comparisonActive: boolean;
-  data: WorkspaceData;
+  data: InspectedEntry;
   invalidSelection: boolean;
-  views: readonly GeneratedComponentView[];
+  views: readonly InspectedView[];
 }
 
 export interface WorkspaceInspectionInput extends WorkspaceInspectionContext {
