@@ -18,6 +18,13 @@ import type { PnpLocations } from "./pnp-locations.js";
 import type { LookupRequest } from "./resolution-request.js";
 import { bareSpecifier } from "./specifier.js";
 
+/** The edge of the metafile, with the specifier as written when esbuild dropped its suffix. */
+interface Edge {
+  kind: ImportKind;
+  original?: string;
+  written?: string;
+}
+
 /** The next path of a lookup, or `undefined` where the capture gives no order. */
 type Candidates = Generator<string | undefined, void>;
 
@@ -54,17 +61,30 @@ export class CapturedSelection {
   /** Whether a captured file precedes the selected module in the same lookup. */
   contradicts(
     request: LookupRequest,
-    kind: ImportKind,
+    { kind, original = "", written = original }: Edge,
     selected: string,
   ): boolean {
     const { name, directory } = request;
-    const lookup = [name, directory, kind, selected].join("\0");
+    const suffix = written.slice(original.length);
+    const lookup = [name, directory, kind, selected, suffix].join("\0");
     if (this.compared.has(lookup)) return false;
     this.compared.add(lookup);
+    if (suffix && this.possible({ name: name + suffix, directory }, kind))
+      return true;
     return (
       this.preceded(request, { kind, first: "module" }, selected) &&
       this.preceded(request, { kind, first: "index" }, selected)
     );
+  }
+
+  /** Whether esbuild can find the whole name, which it tries before it drops a suffix. */
+  private possible(request: Omit<LookupRequest, "kind">, kind: ImportKind) {
+    const lookup = { ...request, kind: "lookup" } as const;
+    for (const file of this.ordered(lookup, { kind, first: "module" })) {
+      const found = file === undefined ? undefined : this.files.file(file);
+      if (found !== null) return true;
+    }
+    return false;
   }
 
   private preceded(
@@ -108,10 +128,14 @@ export class CapturedSelection {
     request: LookupRequest,
     selection: Selection,
   ): Candidates {
+    if (!/[?#]/.test(request.name)) yield* this.ordered(request, selection);
+  }
+
+  private *ordered(request: LookupRequest, selection: Selection): Candidates {
     const { name, directory } = request;
-    if (/[?#%*]/.test(name)) return;
+    if (/[%*]/.test(name)) return yield undefined;
     const relative = /^\.\.?(?:\/|$)/.test(name);
-    if (relative && name.includes("\\")) return;
+    if (relative && name.includes("\\")) return yield undefined;
     if (
       !relative &&
       !path.isAbsolute(name) &&
@@ -119,9 +143,9 @@ export class CapturedSelection {
         /\\|\/(?:\.{0,2}\/|\.{1,2}$)/.test(name) ||
         importerDirectory(this.paths, name, directory) !== directory)
     )
-      return;
+      return yield undefined;
     const [config, variant] = relative ? [] : this.configs.scope(directory);
-    if (!relative && (!config || variant)) return;
+    if (!relative && (!config || variant)) return yield undefined;
     for (const place of this.places.of(request, selection.kind, config)) {
       if (!place.clean) {
         yield undefined;

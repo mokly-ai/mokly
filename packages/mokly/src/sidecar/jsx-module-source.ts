@@ -47,6 +47,9 @@ export function jsxModuleSource(
   const authored = edited
     ? "moklyStory.source(located(site))"
     : "located(site)";
+  const callSiteFile = edited
+    ? "runtime.callSiteFile(source.fileName)"
+    : "source.fileName";
   // Without story uses and a wrapped jsxDEV, only Mokly components read the call site.
   const componentSitesOnly =
     mode === "development" && !recordStoryUses && !original;
@@ -79,7 +82,7 @@ export function jsxModuleSource(
         ${original || mode === "production" ? `export * from ${runtime}; export default factory.default;` : ""}
         ${original && !recordStoryUses ? "" : "export const Fragment = factory.Fragment;"}
         function wrapper(type) { return type && type[Symbol.for("mokly.component")]; }
-        const locate = source => ({...source, fileName: resolve(${JSON.stringify(path.resolve(root, configurationDirectory))}, source.fileName)});
+        const locate = source => ({...source, fileName: resolve(${JSON.stringify(path.resolve(root, configurationDirectory))}, ${callSiteFile})});
         const located = source => source && typeof source.fileName === "string" ? locate(source) : undefined;
         ${
           recordStoryUses

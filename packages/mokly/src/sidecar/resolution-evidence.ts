@@ -291,7 +291,7 @@ export class ResolutionEvidence {
         const selection = edges.selection(edge.path);
         if (
           selection.kind === "physical" &&
-          captured.contradicts(request, edge.kind, selection.file)
+          captured.contradicts(request, edge, selection.file)
         )
           this.physical.complete = false;
       }
