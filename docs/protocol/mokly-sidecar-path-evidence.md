@@ -86,10 +86,12 @@ The PnP state can give more than one
 import. The sidecar follows the import in each of them, so an earlier file in a
 reachable package that esbuild did not select also ends the reuse. The sidecar
 also follows the import in the `node_modules` folders, because esbuild uses them
-for a file that the PnP state ignores or does not hold. It does not follow the
-import in a package whose location goes through a `.zip` archive or a virtual
-folder, such as `.yarn/__virtual__/`. Yarn shows these as folders only to a
-process that loads its file system.
+for a file that the PnP state ignores or does not hold.
+
+Yarn shows a `.zip` archive and a virtual folder, such as `.yarn/__virtual__/`,
+as folders, but only to a process that loads its file system. For a virtual
+package, the sidecar follows the import in the folder on disk that the location
+stands for. It does not follow an import in an archive.
 
 ## Yarn PnP State Files
 

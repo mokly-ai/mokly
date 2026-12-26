@@ -627,7 +627,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/mapped-paths.ts`](./mapped-paths.ts). Its `of` gives no package
   place with a PnP state file.
   [`src/sidecar/pnp-places.ts`](./pnp-places.ts) holds `PnpPlaces`, which then
-  gives the places of each reachable PnP root with a folder as one lookup each.
+  gives the places of each reachable PnP root with a folder on disk as one
+  lookup each. It reads the folder of a virtual package from its location.
   When a named folder has a manifest, it adds one lookup of the `node_modules`
   packages. Only the capture uses it.
   [`src/sidecar/ordered-inputs.ts`](./ordered-inputs.ts) holds
