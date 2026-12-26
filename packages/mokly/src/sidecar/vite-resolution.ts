@@ -12,6 +12,7 @@ import { LookupRecord, recordLookups } from "./resolution-lookups.js";
 import { bareSpecifier } from "./specifier.js";
 import { ViteConfiguredTargets } from "./vite-configured-targets.js";
 import {
+  listVitePath,
   recordViteImport,
   recordVitePackage,
   viteLookupImporters,
@@ -44,10 +45,7 @@ export class ViteLookup {
   root = "";
   dedupe: readonly string[] = [];
   ownerAliases: ViteOwnerAliases | undefined;
-  /**
-   * The lookups of the config modules. Node keeps those modules, so no later
-   * request repeats the lookups.
-   */
+  /** The lookups of the config modules, which Node keeps for later requests. */
   setupLookups = new LookupRecord();
   mockPackages: ReadonlySet<string> = new Set();
   mockFiles: ReadonlySet<string> = new Set();
@@ -109,6 +107,8 @@ export class ViteLookup {
     const selectedSource = await this.withOwnerAlias(source, importer);
     const target = await this.aliased(selectedSource, importer);
     const candidates = this.importers(target, importer);
+    const [from] = candidates.importers;
+    const local = await listVitePath(this, target, from!);
     for (const [index, candidate] of candidates.importers.entries()) {
       const request = { source: selectedSource, target, candidate, importer };
       let resolved = await dispatch(request);
@@ -130,7 +130,7 @@ export class ViteLookup {
       )
         continue;
       if (file && selected) {
-        await recordViteImport(this, target, candidates.importers[0]!, file);
+        await recordViteImport(this, target, from!, file, local);
         const confined = await this.resolveFile(
           file,
           target,

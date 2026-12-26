@@ -118,6 +118,15 @@ the lookup:
   that wins over the package. A package root counts only when the lookup gets
   to it.
 
+The names are those from before the first lookup in the directory. For a module
+that Vite keeps, they are those at the start of the request. So a file that
+appears later in the request fails no request, and the next check finds it. A
+plugin can write a new file into such a directory in each compile. So when the
+directory also changed during the last bundle, or the last request for the same
+stylesheet, the names are those at the end. Decision: Serve rebuilds once more
+after such a write and then stops. Rejected: a failed compile, because a file
+that lands at the start then ends Serve.
+
 These files are also lookup inputs, present or absent, because each can win the
 next lookup. A file that appears after the lookup counts as absent for the
 request, so it fails no request and the next check finds it:
@@ -129,7 +138,9 @@ request, so it fails no request and the next check finds it:
   the setup. The file is an input of the request, not of its setup. When a
   request finds a file that is newer than the setup, a new sidecar process
   answers the request, because Vite lists the public files only when a setup
-  loads. This also holds when no source file supplies the path.
+  loads. This also holds when no source file supplies the path, and when a
+  public file that an earlier request read is gone. Each public file that a
+  stylesheet imports is an input with each CSS transformer.
 
 A place that a link puts outside the allowed roots, or that cannot be read, is
 not a lookup input and fails no request. A package that a plugin loads during a

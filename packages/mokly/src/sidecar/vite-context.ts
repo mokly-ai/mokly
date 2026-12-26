@@ -1,8 +1,10 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { ModulePaths } from "./module-paths.js";
+import { inside } from "./path-scope.js";
 import type { ConsumerRequire } from "./paths.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteCssTransform } from "./vite-css-transform.js";
@@ -19,6 +21,7 @@ import type { loadVite } from "./vite-peers.js";
 import type { ViteCompileSettings, ViteInputs } from "./vite-plugin.js";
 import { captureReactPeers, type VitePeers } from "./vite-react-peers.js";
 import { ViteLookup } from "./vite-resolution.js";
+import { candidateLocation } from "./vite-setup-input.js";
 import { setupSnapshot } from "./vite-setup-snapshot.js";
 import { viteSetup } from "./vite-setup.js";
 import type { ViteGraphSetup } from "./vite-setups.js";
@@ -36,6 +39,8 @@ interface Setup extends Awaited<ReturnType<typeof viteSetup>> {
   stylesheets: Map<string, ViteStylesheetSnapshot>;
   observed: Map<string, string | null>;
   resolutions: ViteInputs["resolutions"];
+  /** Each public file that a request read since the setup loaded. */
+  publicFiles: Set<string>;
 }
 
 export type ViteChanges = Awaited<ReturnType<typeof changedViteInputs>>;
@@ -166,6 +171,7 @@ export class ViteContext {
     const reloadSetup =
       !previous ||
       changed.metadata ||
+      removedPublicFile(previous) ||
       previous.state.stamp !==
         (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
@@ -200,6 +206,7 @@ export class ViteContext {
         stylesheets: new Map(),
         observed: new Map(),
         resolutions: input.resolutions,
+        publicFiles: new Set(),
       };
     }
     const setup = this.setup;
@@ -253,4 +260,19 @@ export class ViteContext {
     if (setup)
       await withViteConfigResolution(setup.lookup, () => setup.server.close());
   }
+}
+
+/** Vite lists the public files once, so its next lookup still selects the file. */
+function removedPublicFile(setup: Setup): boolean {
+  const { publicFiles, snapshot, stylesheets } = setup;
+  const { publicDir } = setup.server.config;
+  if (!publicDir) return false;
+  const directory = candidateLocation(publicDir);
+  for (const files of [
+    snapshot?.files ?? [],
+    ...[...stylesheets.values()].map(({ dependencies }) => dependencies),
+  ])
+    for (const [file, read] of files)
+      if (read !== null && inside(directory, file)) publicFiles.add(file);
+  return [...publicFiles].some((file) => !fs.existsSync(file));
 }

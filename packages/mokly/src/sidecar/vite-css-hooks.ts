@@ -16,6 +16,7 @@ import type { ViteCssTransform } from "./vite-css-transform.js";
 import { recordVitePublicFile } from "./vite-lookup-paths.js";
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
+import { reportPublicImports } from "./vite-public-imports.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { resolveViteStylesheet } from "./vite-stylesheet-lookup.js";
 import { viteFile, viteModuleSuffix } from "./vite-urls.js";
@@ -112,6 +113,7 @@ export function hookViteCss(
   reports: VitePluginReports,
   input: () => ViteInputs,
 ): void {
+  hook(plugins, "vite:css", reportPublicImports);
   hook(
     plugins,
     "vite:css",
