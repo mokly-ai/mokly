@@ -14,6 +14,9 @@ use crate::types::OpaqueAsset;
 
 impl Preparation<'_> {
     fn confined_node(&self, path: &str) -> Option<Node> {
+        if path.contains(':') {
+            return None;
+        }
         confined_file(self.compiler.tree.as_ref(), &self.compiler.repo_root, path)
     }
 

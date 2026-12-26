@@ -108,7 +108,7 @@ impl FileLookup<'_> {
             .mains(self.settings)
             .iter()
             .filter_map(|entry| paths::inside(folder, entry))
-            .filter(|path| !path.contains([':', '\0']))
+            .filter(|path| portable_below(folder, path))
             .collect()
     }
 
@@ -177,7 +177,7 @@ pub(crate) fn confined_file(tree: &dyn SourceTree, repo_root: &Path, path: &str)
     let mut cursor = repo_root.to_owned();
     let mut file = None;
     for part in path.split('/') {
-        if matches!(part, "" | "." | "..") || part.contains(['\\', ':', '\0']) {
+        if matches!(part, "" | "." | "..") || part.contains(['\\', '\0']) {
             return None;
         }
         cursor.push(part);
@@ -193,6 +193,15 @@ pub(crate) fn confined_file(tree: &dyn SourceTree, repo_root: &Path, path: &str)
         file = Some(node);
     }
     file.filter(|node| node.kind == FileKind::File)
+}
+
+/// Whether the part of `path` that its folder does not give holds no character that Windows reads
+/// as path syntax.
+fn portable_below(folder: &str, path: &str) -> bool {
+    let mut folder = folder.split('/');
+    path.split('/')
+        .skip_while(|part| folder.next() == Some(*part))
+        .all(|part| !part.contains([':', '\0']))
 }
 
 /// The path of a file in a folder. The repository root is the empty folder.

@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use mokly_source_interface::tree::{FileKind, SourceTree};
+use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::error::{CssError, Result};
 use crate::file_lookup::{FileLookup, Names, Selected};
@@ -101,11 +101,9 @@ impl SourceResolver {
         } else {
             format!("./{}", parts[package_segments..].join("/"))
         };
-        let bases = lookup_roots::roots(&relative_source, &self.settings)
-            .into_iter()
-            .map(|root| format!("{root}/{package}"));
         let mut missing_package = None;
-        for base in bases {
+        for lookup_root in lookup_roots::roots(&relative_source, &self.settings) {
+            let base = format!("{lookup_root}/{package}");
             let workspace_root = self.workspace(&base);
             let manifest_root = workspace_root
                 .clone()
@@ -134,6 +132,7 @@ impl SourceResolver {
                 .and_then(|bytes| Package::parse(&bytes)?.exports());
             let Some(exports) = exports else {
                 if let Some(path) = paths::inside(&base, &subpath)
+                    && self.reaches(&lookup_root, &path)
                     && let Some(selected) = select(&path, Names::FileOrFolder)
                 {
                     return Ok(selected);
@@ -169,6 +168,12 @@ impl SourceResolver {
         }
     }
 
+    /// Whether a package path can name `path`. A path that leaves its lookup root names a file only
+    /// when that root is a folder, as in esbuild.
+    fn reaches(&self, lookup_root: &str, path: &str) -> bool {
+        Path::new(path).starts_with(lookup_root) || self.folder(lookup_root).is_some()
+    }
+
     fn alias(&self, specifier: &str) -> (String, bool) {
         if let Some((name, replacement)) = self
             .settings
@@ -187,10 +192,12 @@ impl SourceResolver {
         (specifier.into(), false)
     }
     fn workspace(&self, package: &str) -> Option<PathBuf> {
-        let node = self.tree.project(&self.repo_root.join(package)).ok()??;
-        (node.kind == FileKind::Directory
-            && workspace_sources::repository_path(&self.repo_root, &node.identity))
-        .then_some(node.identity)
+        let node = self.folder(package)?;
+        workspace_sources::repository_path(&self.repo_root, &node.identity).then_some(node.identity)
+    }
+    fn folder(&self, path: &str) -> Option<Node> {
+        let node = self.tree.project(&self.repo_root.join(path)).ok()??;
+        (node.kind == FileKind::Directory).then_some(node)
     }
 }
 

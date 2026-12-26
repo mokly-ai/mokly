@@ -28,6 +28,15 @@ fn a_folder_reads_the_entry_fields_of_its_own_manifest_before_its_index_files() 
                 r#"{"style":"./dark\\x/../index.web.css"}"#,
             ),
             ("styles/split/index.css", ""),
+            ("styles/colon/package.json", r#"{"style":"./e:f.css"}"#),
+            ("styles/colon/e:f.css", ""),
+            ("styles/colon/index.css", ""),
+            (
+                "node_modules/a:b/package.json",
+                r#"{"style":"c:d/../skin.css"}"#,
+            ),
+            ("node_modules/a:b/skin.css", ""),
+            ("node_modules/a:b/index.css", ""),
             ("styles/split/index.web.css", ""),
             ("node_modules/theme/dark/package.json", r#"{"main":"skin"}"#),
             ("node_modules/theme/dark/skin.css", ""),
@@ -68,6 +77,8 @@ fn a_folder_reads_the_entry_fields_of_its_own_manifest_before_its_index_files() 
         ("./gone", "styles/gone/index.css"),
         ("./split", "styles/split/index.css"),
         ("./link", "styles/link/index.css"),
+        ("a:b", "node_modules/a:b/skin.css"),
+        ("./colon", "styles/colon/index.css"),
         ("theme/dark", "node_modules/theme/dark/skin.css"),
         ("alias", "node_modules/theme/dark/skin.css"),
         ("map/folders/dark", "node_modules/map/dark/skin.css"),
@@ -125,6 +136,8 @@ fn an_index_file_that_the_extensions_leave_out_comes_after_every_other_path() {
             ("app/dark/index.css", ""),
             ("node_modules/theme/dark/index.web.css", ""),
             ("node_modules/dark/index.web.css", ""),
+            ("app/named/package.json", r#"{"style":"./sub"}"#),
+            ("app/named/sub/index.css", ""),
         ],
         &[],
     );
@@ -133,6 +146,7 @@ fn an_index_file_that_the_extensions_leave_out_comes_after_every_other_path() {
         ("theme/dark", "node_modules/theme/dark/index.web.css"),
         ("dark", "node_modules/dark/index.web.css"),
         ("./dark", "app/dark/index.css"),
+        ("./named", "app/named/sub/index.css"),
         ("theme/light", "app/node_modules/theme/light/index.css"),
     ] {
         assert_eq!(
@@ -161,4 +175,38 @@ fn a_package_folder_with_the_name_of_a_built_file_reads_its_own_manifest() {
         resolver.resolve("styles/entry.css", "theme.css").unwrap(),
         "node_modules/theme.css/main.css"
     );
+}
+
+#[test]
+fn a_package_path_leaves_only_a_lookup_root_that_is_a_folder() {
+    let files = [
+        ("node_modules/theme/index.css", ""),
+        ("index.css", ""),
+        ("src/app/index.css", ""),
+    ];
+    let nearer = [("src/app/node_modules/other/index.css", "")];
+    for (nearer, expected) in [(&[][..], "index.css"), (&nearer, "src/app/index.css")] {
+        let resolver = resolver_with_files(&[&files, nearer].concat(), &[]);
+        assert_eq!(
+            resolver
+                .resolve("src/app/entry.css", "theme/../../index.css")
+                .unwrap(),
+            expected
+        );
+    }
+}
+
+#[test]
+fn an_aliased_import_is_a_package_import_also_beside_a_folder_of_its_name() {
+    let files = [
+        ("css/dark/index.css", ""),
+        ("node_modules/theme/index.css", ""),
+    ];
+    let mut resolver = resolver_with_files(&files, &[]);
+    assert!(!resolver.package_import("css/base.css", "dark").unwrap());
+    resolver
+        .settings
+        .aliases
+        .insert("dark".into(), "theme".into());
+    assert!(resolver.package_import("css/base.css", "dark").unwrap());
 }
