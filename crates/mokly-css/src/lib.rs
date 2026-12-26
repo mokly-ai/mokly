@@ -6,7 +6,9 @@ pub mod compiler;
 pub mod delivery_record;
 pub mod dependencies;
 pub mod error;
+mod import_lookup;
 pub mod import_names;
+mod import_start;
 pub mod modules;
 pub mod names;
 pub mod paths;
@@ -24,6 +26,7 @@ mod module_checks;
 mod module_integrity;
 mod own_package;
 mod package;
+mod package_copy;
 mod package_exports;
 mod rename;
 mod rename_animations;
@@ -118,7 +121,6 @@ mod css_boundaries;
 mod selector_nesting;
 
 mod lookup_roots;
-mod relative_import;
 
 mod rename_rules;
 mod rule_walk;
