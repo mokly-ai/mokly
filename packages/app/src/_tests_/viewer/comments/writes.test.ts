@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { act, fireEvent, screen } from "@testing-library/react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import type { Thread } from "../../../data/comments";
 import type { CommentCalls } from "../../../viewer/comments/content";
 import { comment, thread } from "../../data/comment-fixtures";
@@ -81,7 +82,7 @@ test("a resolve that meets a version conflict shows the thread as it now is, wit
     resolve.answer().fail(refusal("version-conflict", 409)),
   );
   assert.deepEqual(did, ["read t"]);
-  assert.equal(screen.queryByRole("alert"), null);
+  assertSameElement(screen.queryByRole("alert"), null);
 });
 
 test("a comment without an author names its menu without one", async () => {

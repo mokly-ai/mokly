@@ -289,7 +289,7 @@ test("after a version failure, Screens names its own failure and offers Reload",
     // The version headline is the stage card's own, which keeps the
     // diagnostic in its Details. The tab names its own failure.
     screen.getByText("Screens couldn’t load");
-    assert.equal(screen.queryByText(/compatible viewer/), null);
+    assert.equal(screen.queryAllByText(/compatible viewer/).length, 0);
     const reload = seen.buttons.find((button) => button.label === "Reload");
     assert.ok(reload, "Reload is drawn");
     reload.onPress?.();
