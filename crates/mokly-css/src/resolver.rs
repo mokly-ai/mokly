@@ -131,6 +131,7 @@ impl SourceResolver {
                 if let Some(exports) = package.exports() {
                     match package_exports::select(&exports, &subpath, &self.settings) {
                         Selection::File { path, folder } => {
+                            let folder = folder && !self.has_mains(&manifest_root.join(&path));
                             if let Some(path) =
                                 paths::resolve(&format!("{base}/package.json"), &path)
                                 && let Some(selected) = file(&[path], folder)
@@ -159,6 +160,16 @@ impl SourceResolver {
             }
         }
         Err(failure(missing_package))
+    }
+
+    /// Whether the manifest of a folder names an entry file. esbuild tries it before the index
+    /// files. This lookup does not read it, so it cannot tell which index file comes first.
+    fn has_mains(&self, folder: &Path) -> bool {
+        self.tree
+            .read(&folder.join("package.json"))
+            .ok()
+            .and_then(|bytes| Package::parse(&bytes))
+            .is_some_and(|package| !package.mains(&self.settings).is_empty())
     }
 
     fn alias(&self, specifier: &str) -> (String, bool) {

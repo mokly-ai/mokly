@@ -116,6 +116,12 @@ fn a_folder_reads_its_index_file_with_the_configured_extensions() {
         ("node_modules/theme/both/index.css", ""),
         ("node_modules/theme/only/index.web.css", ""),
         ("node_modules/theme/script.min.js", ""),
+        ("node_modules/theme/own/index.web.css", ""),
+        ("node_modules/theme/own/index.css", ""),
+        (
+            "node_modules/theme/own/package.json",
+            r#"{"style":"./index.css"}"#,
+        ),
     ];
     for (extensions, manifest, request, expected) in [
         (
@@ -129,6 +135,18 @@ fn a_folder_reads_its_index_file_with_the_configured_extensions() {
             r#"{"exports":{"./prefix/":"./"}}"#,
             "theme/prefix/both",
             Some("both/index.web.css"),
+        ),
+        (
+            vec![".web.css", ".css"],
+            r#"{"exports":{"./prefix/":"./"}}"#,
+            "theme/prefix/own",
+            Some("own/index.css"),
+        ),
+        (
+            vec![".web.css", ".css"],
+            r#"{"exports":{"./x/":{"import":"./both","style":"./both/index.css"}}}"#,
+            "theme/x/",
+            Some("both/index.css"),
         ),
         (
             vec![".web.css"],
