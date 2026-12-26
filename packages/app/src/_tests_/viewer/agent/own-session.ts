@@ -2,24 +2,33 @@ import type { TestContext } from "node:test";
 
 import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import type { DetachedWindowAPI } from "happy-dom";
 import type { Middleware } from "openapi-fetch";
-import { createElement } from "react";
+import { createElement, useState } from "react";
 
 import { api, setCsrfToken } from "../../../api/client";
+import type { ApiReason } from "../../../api/reasons";
+import type { Configuration } from "../../../api/types";
 import type { AgentFollowState } from "../../../data/agent-follow-state";
 import type {
   AgentSession,
   AgentSessionEvent,
 } from "../../../data/agent-sessions";
+import { ConfigurationProvider } from "../../../data/configuration-provider";
+import { configurationRefreshMs } from "../../../data/configuration-refresh";
 import { agentView } from "../../../viewer/agent/state";
+import type { Spent } from "../../../viewer/agent/state";
 import { useAgentTab } from "../../../viewer/agent/use-agent-tab";
+import { apiFailure } from "../../api-responses";
 import {
   agentBranch,
   agentMessage,
+  agentSchedule,
   agentSession,
+  configuration,
 } from "../../data/agent-fixtures";
+import { carried } from "../../error-data-fixtures";
 import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
@@ -105,15 +114,35 @@ export function busy(): Response {
   );
 }
 
+/** Mokly refuses a message for `reason`, with the data that it carries. */
+export function refused(reason: ApiReason): Response {
+  const { status, body } = apiFailure(reason);
+  const { error } = JSON.parse(body) as { error: object };
+  const data = (carried as Partial<Record<ApiReason, unknown>>)[reason];
+  return Response.json({ error: { ...error, data } }, { status });
+}
+
+/** What changes around the tab after it drew, as the viewer hears it. */
+export interface OwnSession {
+  /** The operator pauses agent messages or not, and the page reads it. */
+  pause: (paused: boolean) => Promise<void>;
+  /** The project read finds sandbox time again. */
+  timeBack: () => void;
+  /** The settings close over the no-login notice, which forgets the refusal. */
+  settingsClosed: () => void;
+}
+
 /**
  * The Agent tab on the reader's own session, whose log holds the failed
  * turn or `events`, with the tab's own state and its one write, as the viewer
- * gives them.
+ * gives them. The page's configuration stands around it, whose reads reach no
+ * API: the first says that messages are on, and each later one fails until
+ * `pause` says what the operator set.
  */
 export async function drawOwnSession(
   activity: AgentSession["activity"] = "idle",
   events: AgentSessionEvent[] = failedTurn("agent_failed"),
-): Promise<void> {
+): Promise<OwnSession> {
   const { AgentPanel } = await import("../../../viewer/agent-panel");
   const own = agentSession({
     id: "own",
@@ -131,23 +160,37 @@ export async function drawOwnSession(
       state: { status: "ready", value: events },
     },
   };
-  const access = {
-    kind: "can-start",
-    owner: false,
-    signInRequired: false,
-    spent: null,
-  } as const;
   const nothing = () => undefined;
+  let answer: Configuration | undefined = configuration();
+  const browser = agentSchedule();
+  const around: OwnSession = {
+    pause: (paused) =>
+      act(async () => {
+        answer = configuration({ agentMessages: !paused });
+        browser.tick(configurationRefreshMs);
+      }),
+    timeBack: nothing,
+    settingsClosed: nothing,
+  };
   function Tab() {
+    const [spent, setSpent] = useState<Spent | null>(null);
+    const access = {
+      kind: "can-start",
+      owner: false,
+      signInRequired: false,
+      spent,
+    } as const;
     const tab = useAgentTab({
       projectId: project.id,
       branchName: "jo/london-1234",
       branchId: "made-branch",
       apply: nothing,
       onStarted: nothing,
-      onSpent: nothing,
+      onSpent: setSpent,
       context: noContext,
     });
+    around.timeBack = () => act(() => setSpent(null));
+    around.settingsClosed = () => act(() => tab.send.clearError());
     return createElement(AgentPanel, {
       project,
       readerId: reader.id,
@@ -159,7 +202,6 @@ export async function drawOwnSession(
         readerId: reader.id,
         choice: tab.choice,
         refusal: tab.refusal,
-        paused: false,
       }),
       follow,
       apply: nothing,
@@ -175,12 +217,24 @@ export async function drawOwnSession(
       },
     });
   }
+  const readAnswer = async () => {
+    if (!answer) throw new Error("The configuration read failed.");
+    return answer;
+  };
+  const schedule = { ...browser.schedule, now: () => 0 };
   render(
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
-      children: createElement(Tab),
+      children: createElement(ConfigurationProvider, {
+        readAnswer,
+        schedule,
+        children: createElement(Tab),
+      }),
     }),
   );
+  await act(async () => undefined);
+  answer = undefined;
+  return around;
 }
 
 /** The text of the composer's message field. */

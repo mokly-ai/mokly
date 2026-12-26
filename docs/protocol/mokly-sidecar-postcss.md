@@ -74,7 +74,11 @@ with the absolute child-side path and the SHA-256 digest of the raw delivered
 bytes. Its `modules` identify known module inputs, including files without
 an observed read. A declaration or a module path alone is not a read witness.
 Runtime builtins use runtime identity and have no invented file digest.
-Each byte range retains its offset, delivered length, and any observed end of file.
+Each byte range retains its offset, its delivered length, and the length that the
+read asked for. A read of the rest of the file has no such length. A check of a
+range repeats the same request and compares the bytes. So bytes that appear after
+the end of the file change the result of a read that asked for more than it got.
+When Mokly cannot tell what a read asked for, it uses the delivered length.
 Never compare a range digest with a whole-file digest or infer unread bytes.
 When available, each witness retains the native identity of the descriptor
 that supplied its bytes. Keep a resolved name only when its metadata matches
@@ -111,9 +115,21 @@ absent candidate.
 
 The core maps module evidence through the selected source and dependency roots
 for each side. Base source witnesses compare with the pinned Git bytes. They
-never use a head source baseline. Module evidence does not add installed
-packages to the catalogue or to plugin public-file protection. Unread
-declarations and directory matches remain declarations, not read records.
+never use a head source baseline. The base can also read a file of a workspace
+package through a link of the selected installation, such as the manifest that
+Node reads to resolve a computed `require`, or a data file that a plugin reads.
+The resolved name of that witness is a file of the installation's repository,
+not of the extracted base. The core keeps the witness, also when only the base
+reads the file, and checks it at the path of the read. When that path is not
+below the canonical root of a repository, it checks the resolved name instead,
+which does not see a changed link. So a change of the file or of the link during
+the build gives the input-change outcome, and a difference from the base copy
+does not. A kept base stylesheet that used such a data file is reused until the
+file or the link changes.
+
+Module evidence does not add installed packages to the catalogue or to plugin
+public-file protection. Unread declarations and directory matches remain
+declarations, not read records.
 
 Read evidence counts toward the 64 MiB PostCSS and stylesheet cache bounds and
 the frame bound. The stylesheet cache keeps one copy of a context's private

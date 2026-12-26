@@ -40,6 +40,13 @@ const cases: FolderCase[] = [
     preferred: "node_modules/other/sub/value.ts",
   },
   {
+    name: "internal bare remap to a package with null exports",
+    manifest: '{"name":"chosen","imports":{"#sub/":"other/sub/"}}',
+    request: "#sub/value",
+    original: "node_modules/other/sub/value/index.js",
+    preferred: "node_modules/other/sub/value.ts",
+  },
+  {
     name: "nested main candidate of a mapped folder",
     original: "lib/value/nested/choice/index.js",
     preferred: "lib/value/nested/choice.ts",
@@ -60,13 +67,20 @@ const cases: FolderCase[] = [
   },
 ];
 
+/** The `exports` field of the package that an internal remap names. */
+const otherExports: Partial<Record<string, string>> = {
+  "internal bare package folder remap": '{"./sub/":"./lib/"}',
+  "internal bare remap to a package with null exports": "null",
+};
+
 for (const row of cases)
   test(`marked package-folder reuse rejects ${row.name} after a candidate appears`, async (context) => {
     const fixture = await folderPackage(context, row);
-    if (row.name === "internal bare package folder remap")
+    const exports = otherExports[row.name];
+    if (exports !== undefined)
       await write(
         path.join(fixture.root, "node_modules/other/package.json"),
-        '{"name":"other","exports":{"./sub/":"./lib/"}}',
+        `{"name":"other","exports":${exports}}`,
       );
     const { params } = fixture;
     const first = await bundle(
@@ -164,9 +178,8 @@ for (const preferred of ["lib/value.ts", "lib/value/index.ts"])
     });
     const full = await bundle(fixture.params, build);
     assert.equal(
-      full.result.compiled.reuseEvidence.complete,
-      false,
-      "rich directory evidence already fails closed on a broken link",
+      (await reuse([full.generation], fixture.params))?.runtimeKey,
+      full.result.compiled.runtimeKey,
     );
     const first = await bundle(
       fixture.params,
@@ -183,6 +196,7 @@ for (const preferred of ["lib/value.ts", "lib/value/index.ts"])
       first.result.compiled.runtimeKey,
     );
     await fixture.addPreferred();
+    assert.equal(await reuse([full.generation], fixture.params), undefined);
     const native = await bundle(
       fixture.params,
       build,

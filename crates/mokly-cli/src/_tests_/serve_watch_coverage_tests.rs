@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
 
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_graph::resource_inputs::ResourceObserver;
@@ -94,7 +95,13 @@ fn adopted(first: impl Clause, extra: impl Clause) -> Adopted {
             })),
         extra,
     )));
-    let watch = watch(active.clone(), Unimock::new(()));
+    let files = Unimock::new(
+        ObserversMock::now
+            .each_call(matching!())
+            .returns(SystemTime::UNIX_EPOCH),
+    )
+    .no_verify_in_drop();
+    let watch = watch(active.clone(), files);
     let first = prepared("specs", Unimock::new(first));
     let candidate = watch.candidate(&first).unwrap();
     watch.clone().adopt(candidate, &first);
@@ -251,7 +258,7 @@ fn a_changed_plan_input_attaches_the_new_plan() {
 #[test]
 fn after_a_failed_rebuild_an_equal_candidate_attaches_again() {
     let adopted = adopted(adoptable(), ());
-    adopted.watch.failed();
+    adopted.watch.failed(None, &[]);
     adopted
         .watch
         .candidate(&prepared("specs", generation()))

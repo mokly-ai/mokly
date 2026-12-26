@@ -1,6 +1,6 @@
 # Imported Stylesheet Delivery
 
-Status: Under the Vite adapter, a local `@import` after a style rule does not fail yet with an older supported Vite such as 8.1.7. The late import item (`plans/follow-ups/vite-floor-accepts-late-css-import.md`) makes it fail there too.
+Status: Under the Vite adapter, a local `@import` after a style rule does not fail yet with an older supported Vite such as 8.1.7. The late import item (`plans/follow-ups/vite-floor-accepts-late-css-import.md`) makes it fail there too. Without the Vite adapter, a stylesheet `@import` can also select the file that a package exports only for the `import` condition, which the resolution rule of this page does not name. The import condition item (`plans/follow-ups/css-import-implicit-import-condition.md`) decides whether that stays. An export target that names one file, such as `./x`, can also select `x.css`, which esbuild refuses. The exact export target item (`plans/follow-ups/css-exact-export-target-tries-more-names.md`) decides whether that stays.
 
 ## Delivery
 
@@ -60,7 +60,7 @@ adapter, the configured stylesheets `design/base.scss` and
 `design/base.scss.css` thus share one route. Such a pair fails with the
 [route collision diagnostic](./mokly-imported-styles-errors.md#build-build-invalid).
 `styles` and `assets` are reserved as the
-first segment of document routes. Nothing is written into the repository:
+first segment of document routes. [No Writes](./mokly-runtime.md#no-writes) lists the files that commands write into the repository.
 Serve answers the routes through
 [generation delivery](./mokly-imported-styles-assets.md#validation-and-the-render-cache),
 `build` writes them into its
@@ -185,12 +185,13 @@ graph, under the
 [folder graph rule](./mokly-vite-adapter-styles.md#folder-graphs) of the
 adapter.
 
-`@import` resolution prepends `style` to the consumer's conditions and main
-fields, or to `main,module` when the consumer sets none, because the `style`
-export condition and the `style` main field are not selected by default.
-Every other module resolution setting, including aliases, package roots,
-extensions, and the symlink policy, is shared with the JavaScript graph. The
-stylesheet pass evaluates no consumer JavaScript.
+`@import` resolution prepends `style` to the consumer's [conditions](./mokly-configuration-module-resolution.md#conditions) and main
+fields, or to `main,module` when the consumer sets no main fields, because no default includes `style`.
+Package `exports` follow esbuild's key and path rules, and an import fails when its active target is `null` or not a path inside the package.
+When no export matches, or its path is malformed or absent, lookup goes on to outer package folders. A base with working-tree
+dependencies can need the outer copy after an upgrade. Rejected: esbuild's stop at the nearest package.
+Every other module resolution setting, including aliases, package roots, extensions, and
+the symlink policy, is shared with the JavaScript graph. As in esbuild, an `@import` tries no script, JSON, or text extension. In a folder, it tries the files that the main fields of the folder's own `package.json` name, then the `index` file, with the other extensions. When they leave out `.css`, `index.css` counts only when no other path of the whole lookup gives a file. For a folder that a package export selects, `index.css` is the only choice, unless the export key ends with a slash and has no `*`. The stylesheet pass evaluates no consumer JavaScript.
 HTML-only comparison uses working-tree package stylesheets on both sides
 and warns when dependency identities differ under the
 [HTML dependency policy](./mokly-comparison.md#html-package-styles).

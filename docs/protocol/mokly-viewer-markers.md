@@ -1,6 +1,6 @@
 # Viewer Markers And Multi-Instance Highlights
 
-Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. A value that `onPickEnd` throws during a highlight or a marker measurement can still become a viewer error, until the pick end callback item (`plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`) delivers the pick events after the viewer's work. A marker that waits for a boundary read still shows at the place of its old target, until the pending marker item (`plans/follow-ups/pending-marker-keeps-old-target-placement.md`) places it. `highlightInstances` still rejects an absent instance key with a plain error that has no `missing-instance` code, until the instance rejections item (`plans/follow-ups/instance-call-rejections-lack-missing-instance.md`) gives it the code.
+Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. A value that `onPickEnd` throws during a highlight or a marker measurement can still become a viewer error, until the pick end callback item (`plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`) delivers the pick events after the viewer's work. A marker that waits for a boundary read still shows at the place of its old target, until the pending marker item (`plans/follow-ups/pending-marker-keeps-old-target-placement.md`) places it. `highlightInstances` still rejects an absent instance key with a plain error that has no `missing-instance` code, until the instance rejections item (`plans/follow-ups/instance-call-rejections-lack-missing-instance.md`) gives it the code. When a frame leaves while the viewer applies a highlight again after a usage update, every mask and label clears. Outside the Browse tab, another frame can still report only the components of that highlight on hover and click. The departed frame item (`plans/follow-ups/departed-frame-during-restore-keeps-highlight-mode.md`) decides how that frame goes back to normal.
 
 ## Purpose And Boundary
 
@@ -177,9 +177,17 @@ settles, so an asynchronous stale snapshot cannot lose a geometry wake-up.
 Replacement or disposal cancels scheduled work and prevents late results,
 errors or callbacks from reaching the host.
 
-Highlight masks, workspace inspection labels, and host markers share one
-boundary read when they target the same session. Validated usage adoption
-supersedes unresolved work for the prior usage before the refresh. A late old success or failure cannot
+Highlight masks, workspace inspection labels, host markers, and the outlines
+of selected instances that take boundary boxes, those of other readers
+included, share one instance boundary read when they target the same session
+and answer the same change. A read that started before a `geometry`
+notification never answers it. The outline of a hovered Layers row keeps its
+own read. Decision: a pan, a zoom, an outer scroll, or a `markers` change
+does not measure a selection outline again, because none of them moves an
+instance in its frame.
+
+Validated usage adoption supersedes unresolved work for the prior usage before
+the refresh. A late old success or failure cannot
 delay, replace or report against the fresh snapshot.
 
 ## Multi-Instance Highlight

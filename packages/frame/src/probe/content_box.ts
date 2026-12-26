@@ -1,13 +1,15 @@
 import type { Box } from "../frame_adapter.js";
+import type { PageDocument } from "../page_types.js";
 
-import { boundedBox, combineEdges, edges, type Edges } from "./clipping.js";
+import { boundedBox } from "./clipping.js";
+import { combineEdges, edges, type Edges } from "./edges.js";
 import { nodeRects } from "./geometry.js";
 
 const SHOW_ELEMENT_AND_TEXT = 5;
 const FILTER_REJECT = 2;
 const FILTER_SKIP = 3;
 
-export function contentBox(doc: Document): Box | null {
+export function contentBox(doc: PageDocument): Box | null {
   let bounds: Edges | undefined;
   // The filter accepts no nodes, so this call visits the whole subtree.
   if (doc.body)

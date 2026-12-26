@@ -89,28 +89,12 @@ impl SideTree {
         )
     }
 
-    pub(crate) fn source_alias(&self, identity: &Path) -> Option<PathBuf> {
-        if self
-            .dependency_roots
-            .iter()
-            .any(|root| identity.starts_with(root))
-        {
-            return None;
-        }
-        if identity
-            .components()
-            .any(|part| part.as_os_str() == "node_modules")
-        {
-            return None;
-        }
-        self.repository_roots
-            .iter()
-            .find_map(|root| identity.strip_prefix(root).ok())
-            .map(|relative| self.root.join(relative))
-    }
     pub(crate) fn selected(&self, path: &Path) -> Result<(&dyn SourceTree, PathBuf, SourceOrigin)> {
         if let Some(source) = source_paths::repository_input(&self.root, path) {
             return Ok((self.sources.as_ref(), source, SourceOrigin::Repository));
+        }
+        if let Some(file) = self.linked(path) {
+            return Ok((self.dependencies.as_ref(), file, SourceOrigin::Dependency));
         }
         if let Some((source, _)) = self.source(path)? {
             return Ok((self.sources.as_ref(), source, SourceOrigin::Repository));
@@ -215,6 +199,9 @@ impl SourceTree for SideTree {
         Ok(bytes)
     }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
+        if let Some(file) = self.linked(path) {
+            return self.linked_node(&file, path);
+        }
         if let Some((_, mut node)) = self.source(path)? {
             node.identity = path.into();
             return Ok(Some(node));
@@ -253,6 +240,11 @@ impl SourceTree for SideTree {
     }
     fn physical(&self, path: &Path) -> Result<Option<PathBuf>> {
         self.physical_file(path)
+    }
+    /// The folder in the source tree itself, because the sidecar finds a Storybook folder
+    /// without the dependency roots.
+    fn directory(&self, path: &Path) -> Result<Option<PathBuf>> {
+        self.sources.directory(path)
     }
     fn children(&self, path: &Path) -> Result<Vec<Child>> {
         let (tree, physical, _) = self.selected(path)?;

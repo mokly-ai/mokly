@@ -92,7 +92,7 @@ fn worker(name: &'static str, events: Events, reply: fn() -> Result<MethodResult
                     .push(format!("{name}: {}", request.call));
                 match &request.call {
                     Call::PrepareContext(_) => reply(),
-                    Call::Bundle(_) => Ok(answer("seed", 0)),
+                    Call::Bundle(_) => Ok(answer("seed", true)),
                     _ => Ok(MethodResult::Empty),
                 }
             })),
@@ -186,6 +186,7 @@ fn each_prepare_context_failure_takes_the_recovery_of_its_error_kind() {
                 Err(Error::Remote {
                     code: RemoteCode::Request(RequestCode::SidecarProtocol),
                     message: "fixture protocol failure".into(),
+                    lookups: None,
                 })
             },
             events: &["first: prepareContext attempt", "first: kill"],
@@ -199,6 +200,7 @@ fn each_prepare_context_failure_takes_the_recovery_of_its_error_kind() {
                 Err(Error::Remote {
                     code: RemoteCode::Request(RequestCode::BundleFailed),
                     message: "fixture preparation failed".into(),
+                    lookups: None,
                 })
             },
             events: &[

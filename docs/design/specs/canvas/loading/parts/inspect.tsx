@@ -1,6 +1,8 @@
 import { SUBJECTS } from "../../../parts/subjects.js";
 import { ScreenBrowse } from "../../parts/browse_screen.js";
+import { EntryChanges, EntryModes } from "../../parts/changes.js";
 import { COMPONENT_IDENTITIES } from "../../parts/component_identity.js";
+import { WELCOME_MODES } from "../../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import { InspectFrames, InspectHead } from "../../parts/inspect.js";
 import { SubjectRows } from "../../parts/inspect_entries.js";
@@ -38,11 +40,12 @@ const ACTION_VARIANTS = [
  * that detail failed. The catalogue index gives the title, the status, the
  * Details rows, the variants, the frames, and the use case that shows
  * Welcome, so they show at once. The detail carries the description. The head
- * shows the detail's status in place of the description. After a failure, Try
- * again opens the loading stage.
- * The view's usage comes with the detail and no frame
- * mounts without it, so Highlight components waits for the component
- * preview in both states, as the shell's does.
+ * shows the detail's status in place of the description. The index also names
+ * the views that compare, so the Changes section offers the compare modes, and
+ * its comparison details wait for the detail. After a failure, Try again opens
+ * the loading stage. The view's usage comes with the detail, so Highlight
+ * components waits for the component preview in both states, as the shell's
+ * does.
  */
 export function StageStateBrowse({ details }: { details: PendingDetails }) {
   const subject = SUBJECTS.welcome;
@@ -54,6 +57,10 @@ export function StageStateBrowse({ details }: { details: PendingDetails }) {
         entry={CANVAS_ENTRIES.welcome}
         rows={<SubjectRows subject="welcome" />}
         source={subject.source}
+      />
+      <EntryChanges
+        details={null}
+        modes={<EntryModes mode="current" destinations={WELCOME_MODES} />}
       />
       <InspectVariants variants={WELCOME_VARIANTS} />
       <InspectFrames
@@ -71,8 +78,9 @@ export function StageStateBrowse({ details }: { details: PendingDetails }) {
  * catalogue index gives the head's title and Details rows, the variants, and
  * the eight frames, and the head holds the detail's state in place of the
  * description. Once it failed, the head's Try again opens the loading stage.
- * No frame mounts, so Highlight components waits for the component preview.
- * Used by waits for the detail too, which holds the Action's consumers.
+ * The usage comes with the detail, so Highlight components waits for the
+ * component preview, and Used by waits for the detail too, which holds the
+ * Action's consumers.
  */
 export function ActionStageStateBrowse({
   details,

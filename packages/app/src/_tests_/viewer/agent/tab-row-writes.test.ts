@@ -20,6 +20,7 @@ import { agentView } from "../../../viewer/agent/state";
 import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
 import type { AgentPanelProps } from "../../../viewer/agent-panel";
 import { agentBranch, agentSession } from "../../data/agent-fixtures";
+import { ConfiguredPage } from "../../data/configured-page";
 import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
@@ -120,7 +121,7 @@ function tabState(): AgentTabState {
     files: () => noFiles,
     sendFrom: nothing,
     sendAgain: nothing,
-    again: undefined,
+    rest: nothing,
     context: noContext,
     refusal: undefined,
     sentKey: undefined,
@@ -148,7 +149,6 @@ async function drawPanel(sessions = [hidden, shown]): Promise<void> {
       readerId: reader.id,
       choice: tab.choice,
       refusal: undefined,
-      paused: false,
     }),
     follow,
     apply: () => undefined,
@@ -163,12 +163,18 @@ async function drawPanel(sessions = [hidden, shown]): Promise<void> {
       recheckSpent: () => undefined,
     },
   };
-  render(
-    createElement(SharedUiThemeProvider, {
-      theme: paletteUiTheme("light"),
-      children: createElement(AgentPanel, props),
-    }),
-  );
+  await act(async () => {
+    render(
+      createElement(SharedUiThemeProvider, {
+        theme: paletteUiTheme("light"),
+        children: createElement(
+          ConfiguredPage,
+          null,
+          createElement(AgentPanel, props),
+        ),
+      }),
+    );
+  });
 }
 
 /** The parts of the refusal around the tab row, in document order. */
@@ -206,21 +212,23 @@ test("the shown tab's × works busy, refuses a second press, holds the session h
   ]);
 });
 
-/** One session of the history's list. */
-function historyEntry(session: AgentSession) {
-  return screen.getByRole("menuitem", {
-    name: new RegExp(session.title ?? ""),
-  });
+/**
+ * Open the session history and wait for one session of its list. The menu
+ * draws its list only after a timer measured the button that opens it.
+ */
+function openedHistoryEntry(session: AgentSession) {
+  fireEvent.click(screen.getByRole("button", { name: "Session history" }));
+  return screen.findByRole(
+    "menuitem",
+    { name: new RegExp(session.title ?? "") },
+    { timeout: 10_000 },
+  );
 }
 
 test("a refused show from the session history stands above the row", async (t) => {
   const held = heldApi(t);
   await drawPanel();
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Session history" }));
-    await setImmediate();
-  });
-  fireEvent.click(historyEntry(hidden));
+  fireEvent.click(await openedHistoryEntry(hidden));
   assert.equal(held.requests.length, 1);
   await held.refuse();
   assert.deepEqual(refusalAroundRow(), [
@@ -233,11 +241,7 @@ test("a refused show from the session history stands above the row", async (t) =
 test("while a show from the session history runs, the × waits disabled and a screen reader hears only the show", async (t) => {
   const held = heldApi(t);
   await drawPanel();
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Session history" }));
-    await setImmediate();
-  });
-  fireEvent.click(historyEntry(hidden));
+  fireEvent.click(await openedHistoryEntry(hidden));
   assert.equal(held.requests.length, 1);
   const close = screen.getByRole("button", { name: "Close Hero" });
   assert.deepEqual(
@@ -251,8 +255,9 @@ test("while a show from the session history runs, the × waits disabled and a sc
     "true",
   );
   assert.deepEqual(
+    // The tab's own status, which stands first, says nothing.
     screen.queryAllByRole("status").map((status) => status.textContent),
-    ["Showing the tab…"],
+    ["", "Showing the tab…"],
   );
 });
 

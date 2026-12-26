@@ -7,11 +7,11 @@ inside it, and so is a signed-out reader of a public project. One viewer
 serves standalone browsing and pull request links. The app hosts the
 workspace `@mokly/viewer` and fills its slots with workspace and project
 switching, branch and pull request selection,
-publication history, share, the account menu with Theme, Settings, Docs,
-Changelog and Sign out, and the Mokly check in the Changes tab; the package
-owns Browse, Changes, search, screen rendering, comparisons and viewports, and
-draws its interface in the scheme that Theme sets.
-There is no separate project or workspace page: the viewer's slots carry
+commit history, share, the account menu with Theme, Settings, Docs,
+Changelog and Sign out, and the Mokly check in the Browse tab's Changes
+section; the package owns Browse, Changes, search, screen rendering,
+comparisons and viewports, and draws its interface in the scheme that Theme
+sets. There is no separate project or workspace page: the viewer's slots carry
 workspace, project and publication switching, so a list page outside the
 viewer would duplicate them and take the reader out of the publication. See
 [Navigation](./product-navigation.md) and [Product mockups](./product-mockups.md).
@@ -87,11 +87,10 @@ fills, the cloud actions, the compact More menu, overlay ownership, focus
 handoff and publication context,
 [its account menu page](./viewer-chrome-account.md) defines the account
 menu and Theme, and [its check slot page](./viewer-chrome-check.md) defines
-the check in the Changes tab.
-The empty stage and a build card's plan refusal share its
-[workspace-role read rule](./viewer-chrome.md#workspace-role) through
-one function, `workspaceRole()`, so the two cannot disagree about who is an
-owner.
+the check in the Changes section. The empty stage and a build card's plan
+refusal share its [workspace-role read rule](./viewer-chrome.md#workspace-role)
+through one function, `workspaceRole()`, so the two cannot disagree about who
+is an owner.
 
 ## Address And History
 
@@ -101,10 +100,13 @@ history, including that an unavailable current-only screen list means unknown
 membership, never an empty catalogue.
 
 The switcher and Share follow API cursors in returned order through at most
-20 pages of 50 rows: 1,000 rows per list. Share uses all loaded screen items
-for its choices and screen-link validation. When a capped list does not
-contain the selected screen, Share keeps the publication-level link and leaves
-viewer selection unchanged. It adds no visible notice or new UI state.
+20 pages of 50 rows: 1,000 rows per list. A row that moves to a later page
+during the read is listed once, at its first place with its later state.
+Decision: the first place, because a project address takes the first branch as
+the default. Share uses all loaded screen items for its choices and screen-link
+validation. When a capped list does not contain the selected screen, Share
+keeps the publication-level link and leaves viewer selection unchanged. It adds
+no visible notice or new UI state.
 
 A failed publication opens as its own details, never as an absent catalogue:
 one heading naming the branch and one sentence of recovery chosen from the

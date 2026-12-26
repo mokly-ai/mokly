@@ -1,5 +1,6 @@
 //! Typed result payloads and diagnostic records.
 
+use crate::vite_recipe::StorybookLinks;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -91,16 +92,23 @@ pub struct Bundle {
     #[serde(skip)]
     #[ts(skip)]
     pub cache: Option<CacheOutcome>,
-    /// Compile events observed by the worker for this request. This count stays off the wire.
-    #[serde(skip)]
-    #[ts(skip)]
-    pub compile_count: u64,
     /// Immutable code for restoration and evaluation-only reuse.
     pub compiled: Arc<CompiledGeneration>,
     /// Content-addressed bundle id.
     pub generation: String,
     /// Complete module graph.
     pub modules: Arc<Vec<Module>>,
+    /// Whether the sidecar answered from an earlier compilation, so this request compiled nothing.
+    pub reused: bool,
+    /// The file state of each module that the compile or the reuse proof read, by its logical
+    /// name, taken before the read.
+    #[serde(
+        default,
+        rename = "readStates",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[ts(optional)]
+    pub read_states: Option<BTreeMap<String, String>>,
 }
 
 /// Rendered fragment and its declared resources.
@@ -169,10 +177,18 @@ pub struct ViteCss {
     pub imported_by: BTreeMap<String, String>,
     /// Setup and resolution inputs, including missing watch candidates.
     pub metadata_inputs: BTreeMap<String, Option<String>>,
-    /// Storybook setup candidates and the directories they selected for standalone CSS.
+    /// The file names in each directory where a new file can change a lookup.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, Vec<String>>>")]
+    pub metadata_directories: BTreeMap<String, Vec<String>>,
+    /// The Storybook folder candidates and the directories they select. A request that names a graph gets only the folder of that graph.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub storybook_setups: BTreeMap<String, Option<String>>,
+    /// The links that each of these candidates passes, with their written targets, and the first missing path of a broken one, with none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, StorybookLinks>>")]
+    pub storybook_links: BTreeMap<String, StorybookLinks>,
     /// Dotenv paths used for reuse validation, with their logical identity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

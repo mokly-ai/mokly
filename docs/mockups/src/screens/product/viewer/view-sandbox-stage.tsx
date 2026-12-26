@@ -2,9 +2,9 @@ import { AgentStartSteps } from "@mokly/ui/agent-start-steps";
 import "@mokly/ui/styles.css";
 
 import { viewSandboxCopy } from "../../../fixtures/view-sandbox";
-import { AgentGlyph } from "../agent-icons";
 import { Action, StateMessage } from "../page-parts";
 
+import { setupStepStates } from "./setup-step-states";
 import { StageCard } from "./stage-card";
 
 /**
@@ -15,13 +15,6 @@ import { StageCard } from "./stage-card";
  * line.
  */
 
-/** The package's glyph of each state of a setup step. */
-const stepGlyphs = {
-  done: <AgentGlyph name="done" size={13} />,
-  running: <AgentGlyph name="running" size={14} />,
-  waiting: <AgentGlyph name="next" size={13} />,
-};
-
 /**
  * The view sandbox starts: Opening live screens over its setup steps, done
  * up to the one that runs and waiting after it.
@@ -30,8 +23,8 @@ export function StageViewStarting({ running }: { running: number }) {
   return (
     <StageCard>
       <AgentStartSteps
+        {...setupStepStates}
         title={viewSandboxCopy.starting}
-        glyphs={stepGlyphs}
         steps={viewSandboxCopy.steps.map((label, index) => ({
           label,
           state:

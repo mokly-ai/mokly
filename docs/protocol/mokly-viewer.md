@@ -1,6 +1,6 @@
 # Embeddable Mokly Viewer
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) owns that fix. A press on a catalogue link that slot content draws through a portal still opens the entry in the viewer, which the follow-up item for portal links (`plans/follow-ups/host-portal-links-open-entries.md`) fixes. A viewer mounted inside another viewer's slot can still take the outer viewer's right panel width before it sets its own, which the follow-up item for a nested viewer (`plans/follow-ups/nested-viewer-inherits-panel-width.md`) fixes.
+Status: Some cleanup errors from removed host content can become catalogue failures. The host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) owns that fix. A viewer mounted inside another viewer's slot can still take the outer viewer's right panel width before it sets its own, which the follow-up item for a nested viewer (`plans/follow-ups/nested-viewer-inherits-panel-width.md`) fixes.
 
 ## Package And Props
 
@@ -62,10 +62,11 @@ second copy of the rules, and the two copies drift.
 For a source without `live`, `detail` supplies one detail file. The viewer
 calls it with the path of a current family's parent, or with a removed entry's
 path and its `snapshotId`, when it commits a selection whose file it does not
-hold. A current variant uses its parent's family file. The stage, Props, Used by
-and the text of the Browse tab's head that the details carry wait for all route
-details under the
-[route delivery rules](./mokly-shell-fences.md#fetch-and-fences).
+hold. A current variant uses its parent's family file. Props, Used by and the
+text of the Browse tab's head that the details carry wait for all route details
+under the [route delivery rules](./mokly-shell-fences.md#fetch-and-fences). The
+stage does not wait for them: it draws the section from the index and loads
+its frames beside the detail.
 The result is a detail object, a URL on
 the artifact origin root, or a promise of either. A URL is fetched under the
 fetch rules of the shell delivery contract: same origin, `credentials: "omit"`,
@@ -109,16 +110,16 @@ replaces the status. When the reader moved focus to another element in the
 meantime, focus stays there. An element that shows both the load and the
 content takes focus [as soon as it can](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 
-| Try again of                            | Status                                    | Content                                                       |
-| --------------------------------------- | ----------------------------------------- | ------------------------------------------------------------- |
-| The catalogue                           | `Loading catalogue…`                      | The main region                                               |
-| A preview frame                         | Its `<iframe>`, busy while it loads       | The same `<iframe>`                                           |
-| The comparison or a compared row        | The comparison stage, busy while it loads | The same stage                                                |
-| The routed stage                        | `Loading preview…`                        | The first preview frame                                       |
-| The previous version of a removed entry | `Loading previous version…`               | The first frame of its section                                |
-| Props                                   | `Loading props…`                          | The panel heading                                             |
-| Used by                                 | `Loading usage…`                          | The heading of Used by                                        |
-| The Browse tab's head                   | `Loading description…`                    | The description, or the entry's title when the entry has none |
+| Try again of                            | Status                                       | Content                                                       |
+| --------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
+| The catalogue                           | `Loading catalogue…`                         | The main region                                               |
+| A preview frame                         | Its `<iframe>`, busy while it loads          | The same `<iframe>`                                           |
+| The comparison or a compared row        | The comparison stage, busy while it loads    | The same stage                                                |
+| The routed stage                        | Its first preview frame, busy while it loads | The same frame                                                |
+| The previous version of a removed entry | `Loading previous version…`                  | The first frame of its section                                |
+| Props                                   | `Loading props…`                             | The panel heading                                             |
+| Used by                                 | `Loading usage…`                             | The heading of Used by                                        |
+| The Browse tab's head                   | `Loading description…`                       | The description, or the entry's title when the entry has none |
 
 Decision (2026-11-20): one rule covers each Try again of the shell, so a
 keyboard or screen-reader reader always finds the recovery. Focus that stays
@@ -152,11 +153,11 @@ Slots are optional React-owned content containers. The top bar places
 `topBarStart` after the Mokly mark, `topBarCenter` in its middle column, and
 `topBarEnd` after the end control, in the order of the [shell
 design](./mokly-shell-design.md#layout); `railStart` and `railEnd` adjoin the
-catalogue. `changesStart` adds host content to the Changes tab of the right
-panel, after the change stepper and before Compared, as the [Changes
-tab](./mokly-changes-controls.md#changes-tab) defines. `statusEnd` adds host
-content after the change status in the head that names the shown entry: the
-section's head on a wide canvas, and the entry bar of the compact layout.
+catalogue. `changesStart` adds host content to the [Changes
+section](./mokly-changes-controls.md#changes-section) of the Browse tab,
+directly below its heading, and shows only with that section. `statusEnd` adds
+host content after the change status in the head that names the shown entry:
+the section's head on a wide canvas, and the entry bar of the compact layout.
 `hostTabs` adds the host's own [host
 tabs](./mokly-viewer-api.md#host-tab) to the right panel. `sidePanel` adds a
 host-owned panel beside the stage with host-specified width; the host owns its

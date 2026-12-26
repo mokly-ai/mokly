@@ -94,7 +94,8 @@ export function* packageMapTargets(
     throw new Error("unsupported package exports");
 }
 
-function selectedKey(
+/** The key of an `exports` or `imports` map that a request selects. */
+export function selectedKey(
   entries: Array<[string, unknown]>,
   requested: string,
 ): string | undefined {
@@ -139,7 +140,7 @@ export function packageTarget(pkg: string, target: string): string {
 export function* packageMainTargets(
   pkg: string,
   manifest: PackageJson,
-  mainFields: string[],
+  mainFields: readonly string[],
 ): Generator<string> {
   const seen = new Set<string>();
   for (const field of new Set(["main", "module", ...mainFields]))

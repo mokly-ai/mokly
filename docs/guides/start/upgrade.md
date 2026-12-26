@@ -192,6 +192,10 @@ subpaths and exports:
 - `PreviewFrame`, `DocumentFrame`, `FramePlacement`, and `FrameViewport` of
   `@mokly/ui/preview-frame`. `PreviewIframe` stays.
 - `PreviewLoading` and `PreviewUnavailable` of `@mokly/ui/preview-state`.
+- `StageLoading` of `@mokly/ui/preview-state`. The stage shows the section
+  at once while the details load, and a slow frame shows its own `Loading…`
+  note through the `late` prop of `CanvasFrame` in `@mokly/ui/canvas-frame`.
+  `StageFailure` stays.
 - `IconSelect`, `IconSwitch`, and `IconSelectOption` of
   `@mokly/ui/icon-control`. `IconButton` stays.
 - `ComparisonStage`, `ComparisonSection`, and `ComparisonUnavailable` of
@@ -222,6 +226,11 @@ subpaths and exports:
   rationale.
 - `AgentPopoverStatus` of `@mokly/ui/agent-composer`, and the `popover` prop
   of `AgentComposer`. The attach clip opens the file picker of the host.
+- `AgentStartStep` and `AgentStepState` of `@mokly/ui/agent-start-steps`.
+  Import `Step` and `StepState` of `@mokly/ui/step-list` instead.
+  `AgentStartSteps` now needs `words`, the word of each state, such as
+  `{ done: "Done", running: "Running", waiting: "Waiting" }`. Assistive
+  technology reads the word after the step.
 - `SearchShortcut` and `TopBarHandle` of `@mokly/ui/top-bar`. The search now
   stands in the catalogue, so `TopBar` no longer takes `onSearch`, `query`,
   `ref`, `searchId`, `searchShortcut`, `searchKeys`, or `tagPicker`. Pass a `search` record to
@@ -233,8 +242,26 @@ it holds `direct` and `instances` in `use`. It no longer takes `views`.
 `UsageList` and `UsageStatus` draw their own section and heading, so show them
 outside a fold, at the end of the Browse tab.
 
-Handle the new value `"browse"` of `PanelTab` from `@mokly/ui/panel-tabs` in
-each `switch` or `Record` that covers every tab.
+`PanelTab` of `@mokly/ui/panel-tabs` and `CanvasDockTab` of
+`@mokly/ui/canvas-dock` are `"browse"` or `"inspect"`. Handle the new value
+`"browse"`, and remove `"changes"`, in each `switch` or `Record` that covers
+every tab.
+
+The comparison is a section of the Browse tab, and the change stepper stands on
+the canvas:
+
+- Use `ChangesSection` of `@mokly/ui/changes-section` in place of
+  `ChangesPanel` of `@mokly/ui/changes-panel`. It takes `slot`, `slotRef`,
+  `modes`, and `details`. Put the details in its `ComparisonDetails` fold.
+- Remove each import of `@mokly/ui/compared-rail`.
+- Render `ChangeStepper` of `@mokly/ui/change-stepper` over the canvas, and
+  remove its `keyHints` and each import of `ChangeStepperControl`.
+- Remove `comparable`, `frame`, `frames`, `frameHref`, and `onFrame` from
+  `CompareModes` of `@mokly/ui/compare-modes`, and each import of
+  `CompareFrame`. Render the modes only for an entry that offers a comparison.
+  Side by side shows a pair for every shown frame, so it needs no frame choice.
+- Remove `base` and `hidden` from `ComparisonEvidence` of
+  `@mokly/ui/comparison-evidence`. It draws no heading.
 
 ## Republish hosted catalogues
 
@@ -289,7 +316,7 @@ one field.
   highlight. The viewer opens the Browse tab first. In that tab, a host
   instance highlight only draws its masks and labels. Hover and click report
   any instance, and a click on a link in a highlighted instance follows the
-  link. In Inspect and Changes, a host instance highlight still limits hover
+  link. In Inspect, a host instance highlight still limits hover
   and click to the highlighted instances.
 - Replace each read of `view.fitted` with `view.placedBy === "fit"`.
   `CanvasView`, which `onViewChange` of `CanvasStage` gives and
@@ -322,6 +349,12 @@ before it compiles.
   frame of the shown entry that the reader's Frames filter hides.
 - Add `showMarker()` to the same objects, in the same way. The method moves the
   stage to the part of one of your markers, by the marker's id.
+
+`panelTab` and `onPanelTabChange` of `MoklyViewer` name a tab as `"browse"`,
+`"inspect"`, or the `id` of a host tab. Replace each `"changes"` with
+`"browse"`, because the Browse tab holds the comparison. Your `changesStart`
+content stands in the Changes section of that tab, which shows only for an
+entry with something to compare or to name.
 
 ## Update element references
 
@@ -368,6 +401,11 @@ then choose which shortcuts a frame forwards.
   `ready` for every later message, as `postMessageAdapter` does.
   [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says
   where each host gets the probe.
+- Press `g` to switch the catalogue between All and Changes. `c` no longer
+  opens Changes.
+- Move a key of your application from `g` to another key, such as `c`. The
+  viewer now keeps `g` for that switch and leaves out an entry of `hostKeys` that
+  names it.
 
 ## Update the Layers tree and the Selection section
 
@@ -384,8 +422,11 @@ before it compiles.
   removed, because the head draws no count line and no empty line.
 - Give a selected frame of `InspectSelection` its `entry` and its `frame`
   label, in place of its `variant` and its `scheme`.
-- Hold the shown tab in your state. Pass it as `tab`, change it in `onTab`,
-  and pass the content of Props for a selected frame as `frameProps`.
+- Hold the shown tab in your state. Pass it as `tab`, and change it in
+  `onTab`.
+- Pass the content of Props for a selected frame or instance as `props`. For
+  an instance, it replaces the list of its supplied props and slots, so leave
+  it out to keep that list.
 
 ## Upgrade to frame wire version 7
 

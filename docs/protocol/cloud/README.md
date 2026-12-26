@@ -174,8 +174,8 @@ The private repository holds the other cloud protocol pages and their index
   owns the avatar trigger, the account menu with Theme, Settings, Docs,
   Changelog and Sign out, and More's account rows,
   [cloud machine](./viewer-chrome-cloud.md) owns the cloud in the bar, the status
-  that it opens and the setup steps of a start,
-  [check slot](./viewer-chrome-check.md) owns the check in the Changes tab,
+  that it opens and the setup steps of a start, [check
+  slot](./viewer-chrome-check.md) owns the check in the Changes section,
   [switcher](./viewer-chrome-switcher.md) owns the search, the rows and the keys
   of the publication switcher, and [agents panel](./viewer-chrome-agent.md) the
   [+ beside the branch selector and the New branch dialog](./viewer-chrome-new-branch.md),
@@ -185,6 +185,8 @@ The private repository holds the other cloud protocol pages and their index
   [Viewer paths](./viewer-paths.md) gives the branch and the screen in the path.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
   comparison-backed screen projection and canonical sharing.
+  [Viewer history](./viewer-history.md) gives the commit list of each
+  reference, `listHistory` and the History tab.
 - [Screen comments](./screen-comments.md) — threads on a screen or a part: anchors, places, scope, read-only threads, access, deletes and retention.
   Its [routes](./screen-comments-routes.md) give the API contract, its
   [notices](./screen-comments-notices.md) the live notices and the reads that

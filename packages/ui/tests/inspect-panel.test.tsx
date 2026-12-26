@@ -15,6 +15,8 @@ import {
 import { InspectVariants } from "../src/inspect-panel/inspect-variants.js";
 import { MetadataPath } from "../src/metadata-row/metadata-row.js";
 
+import { assertSameElement } from "./dom-assertions.js";
+
 test("the head names the entry, its kind and its status, then its description and rows", () => {
   render(
     <InspectHead
@@ -95,10 +97,10 @@ test("when the text arrives after Loading description…, the description is a n
     {
       lineConnected: line.isConnected,
       sameElement: description === line,
-      status: screen.queryByRole("status"),
     },
-    { lineConnected: false, sameElement: false, status: null },
+    { lineConnected: false, sameElement: false },
   );
+  assertSameElement(screen.queryByRole("status"), null);
   assert.equal(content.length === 1 && content[0] === description, true);
 });
 
@@ -260,7 +262,10 @@ test("a changed variant carries the changed dot and its word, and an unchanged o
     />,
   );
   const [home, empty] = screen.getAllByRole("link");
-  assert.equal(home!.querySelector("[data-inspect-variant-changed]"), null);
+  assertSameElement(
+    home!.querySelector("[data-inspect-variant-changed]"),
+    null,
+  );
   assert.equal(home!.textContent, "Home");
   assert.ok(empty!.querySelector("[data-inspect-variant-changed]"));
   assert.equal(empty!.textContent, "EmptyChanged");

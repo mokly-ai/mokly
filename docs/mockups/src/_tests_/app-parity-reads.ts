@@ -2,17 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { outsideApps } from "../fixtures/api-keys";
-import { referenceHistory } from "../fixtures/build-history";
-import {
-  footerThread,
-  guessedThread,
-  pickedPart,
-} from "../fixtures/comment-places";
+import { guessedThread, pickedPart } from "../fixtures/comment-places";
 import {
   commentPeople,
   openThreads,
   resolvedThreads,
 } from "../fixtures/comments";
+import { commits, olderCommit } from "../fixtures/commit-history";
 import { manyPeople } from "../fixtures/presence";
 import { sample } from "../fixtures/product";
 import {
@@ -135,7 +131,7 @@ const presenceValues = [
  */
 const commentValues = [
   ...Object.values(commentPeople).map(({ name }) => name),
-  ...[...openThreads, ...resolvedThreads, guessedThread, footerThread]
+  ...[...openThreads, ...resolvedThreads, guessedThread]
     .map(({ part }) => part)
     .concat(pickedPart("desktop").instance)
     .flatMap((part) => (part.kind === "instance" ? [part.name] : [])),
@@ -179,7 +175,8 @@ const interpolated = [
   viewPullRequest.sha,
   viewBranch.sha,
   viewBranch.name,
-  ...referenceHistory.map((entry) => entry.sha),
+  ...commits.map((commit) => commit.sha),
+  olderCommit.sha,
   ...presenceValues,
   ...commentValues,
   ...onboarding.configPaths,

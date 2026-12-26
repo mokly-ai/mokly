@@ -4,9 +4,14 @@ import path from "node:path";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import type { ConsumerRequire } from "./paths.js";
+import type { DirectoryEntries } from "./resolution-lookups.js";
 import { ViteContext, viteModulePaths } from "./vite-context.js";
+import type { GraphCompile } from "./vite-graph-compile.js";
+import { settleLayouts } from "./vite-layout-inputs.js";
+import { settleDirectories } from "./vite-lookup-listings.js";
 import { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
+import type { ViteInputs } from "./vite-plugin.js";
 import type { VitePeers } from "./vite-react-peers.js";
 import type { ViteGraphSetup } from "./vite-setups.js";
 import type { ViteWatchEvent } from "./vite-watch-events.js";
@@ -21,6 +26,7 @@ export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;
 /** Keep server lifetimes and watched events together for one side. */
 export class ViteContexts {
   private readonly contexts = new Map<string, ViteContext>();
+  private changedDirectories: ReadonlySet<string> | undefined;
 
   constructor(private readonly diagnostic: (line: string) => void) {}
 
@@ -29,7 +35,8 @@ export class ViteContexts {
    * opened before, keyed by the name of the graph. The graph named `react`
    * opens first, so that its setup selects the one React runtime of every
    * graph. With two or more setups, the graphs share the owner aliases of
-   * their Storybook folders.
+   * their Storybook folders. `started` gets the inputs of each graph before
+   * its setup loads.
    */
   async open(
     vite: Awaited<ReturnType<typeof loadVite>>["api"],
@@ -37,6 +44,7 @@ export class ViteContexts {
     params: BundleParams,
     requests: GraphRequest[],
     react?: string,
+    started: ViteInputs[] = [],
   ): Promise<Map<string, OpenViteGraph>> {
     const requested = new Map(
       requests.map((request) => [request.setup.key, request]),
@@ -78,6 +86,7 @@ export class ViteContexts {
           runtimeKey,
           changed: changes.get(setup.key)!,
           events,
+          started,
         },
       );
       const { lookup } = graph.input;
@@ -94,6 +103,30 @@ export class ViteContexts {
     }
     for (const { input } of opened.values()) input.lookup.ownerAliases = owners;
     return opened;
+  }
+
+  /** Settle the directories and layout files of a bundle after its last graph compiled. */
+  async settle(
+    graphs: readonly { open: OpenViteGraph; compile: GraphCompile }[],
+  ): Promise<ReadonlyMap<string, DirectoryEntries>> {
+    const { entries, changed } = await settleDirectories(
+      graphs.map(({ compile }) => compile.metadata),
+      this.changedDirectories,
+    );
+    this.changedDirectories = changed;
+    for (const { compile } of graphs) settleLayouts(compile.metadata);
+    for (const { open, compile } of graphs)
+      for (const directory of compile.metadata.directories)
+        open.setup.snapshot?.directories.set(
+          directory,
+          entries.get(directory)!,
+        );
+    return entries;
+  }
+
+  /** Whether a lookup found a public file that a kept setup does not list. */
+  get stalePublicFiles(): boolean {
+    return [...this.contexts.values()].some(({ css }) => css.stalePublicFiles);
   }
 
   context(setup: ViteGraphSetup): ViteContext {

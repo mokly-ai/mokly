@@ -3,13 +3,18 @@
 import type { PhysicalEntry } from "./PhysicalEntry.js";
 
 // prettier-ignore
-export type PhysicalInput = { "kind": "absent" } | { "kind": "filePath" } | { "kind": "file",
+export type PhysicalInput = { "kind": "absent" } | { "kind": "noFile" } | { "kind": "filePath" } | { "kind": "file",
 /**
  * The regular file's SHA-256 content digest.
  */
 digest: string, } | { "kind": "directory",
 /**
  * Complete entries ordered by their UTF-8 names.
+ */
+entries: Array<PhysicalEntry>, } | { "kind": "spellings",
+/**
+ * The used entries and each other spelling of them, in filesystem order for each name.
+ * Empty for a directory that cannot be listed.
  */
 entries: Array<PhysicalEntry>, } | { "kind": "link",
 /**

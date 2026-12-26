@@ -143,7 +143,7 @@ response rendering or its server values.
 - [value_error.rs](./src/value_error.rs) — a refused domain value as the `validation-failed` reason.
 - [payload.rs](./src/payload.rs) — `Page`, the envelope for common cursor-paged lists with its required, nullable `nextCursor`.
 - [views/](./src/views/) — account, workspace, project, grant, API key, OAuth and publish-target response types. The types define the component names and required nullable fields.
-- [builds/](./src/builds/) — the build answers and enums, the tagged history entries with closed variant schemas, the build reference and the log window query.
+- [builds/](./src/builds/) — the build answers and enums, the `HistoryEntry` row of [Viewer history](../../docs/protocol/cloud/viewer-history.md#listhistory), the build reference and the log window query.
 - [viewer/](./src/viewer/) — viewer response types and publication failure codes. Viewer responses use the shared `PublicationState` from `mkc-domain`.
 - [comments/](./src/comments/) — screen comment requests, responses and filters. Its validators check the request form before the server checks the anchor against a publication.
 - [agent_sessions/](./src/agent_sessions/) — the agent branch, session, event, credit, screen grant and file diff answers, and the session inputs.

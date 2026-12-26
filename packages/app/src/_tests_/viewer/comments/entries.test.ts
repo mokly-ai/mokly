@@ -33,7 +33,7 @@ const details = "product/browse/details";
 
 function anchor(screenPath: string, stepIndex?: number): ThreadAnchor {
   return {
-    publicationId: "publication",
+    commit: "a".repeat(40),
     screenPath,
     ...(stepIndex === undefined ? {} : { stepIndex }),
     viewport: "desktop",
@@ -96,11 +96,11 @@ test("a comment on the screen names a view that the screen has", () => {
     { viewport: "desktop", colorScheme: "light" },
   ] as const;
   assert.deepEqual(
-    screenAnchor("publication", home, wanted, views),
+    screenAnchor("a".repeat(40), home, wanted, views),
     anchor(home),
   );
   assert.equal(
-    screenAnchor("publication", "guide", wanted, []).colorScheme,
+    screenAnchor("a".repeat(40), "guide", wanted, []).colorScheme,
     "dark",
   );
 });

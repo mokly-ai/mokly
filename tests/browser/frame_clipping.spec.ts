@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import type * as FrameUsage from "../../packages/frame/src/adapters/frame_usage.js";
+import type * as DomMethods from "../../packages/frame/src/dom_methods.js";
 import type * as Inspection from "../../packages/frame/src/probe/inspection.js";
 import type { BrowserUsage } from "../../packages/viewer/tests/browser_documents.js";
 
@@ -28,6 +29,11 @@ for (const transport of ["same-origin", "postMessage"] as const) {
     "fixed-text",
     "transformed",
     "inner-scroll",
+    "absolute-escape",
+    "body-overflow",
+    "body-below-scrolling-root",
+    "body-with-containment",
+    "inline-transform",
   ] as const) {
     test(`${transport} clips ${layout} against its real containing block`, async ({
       page,
@@ -47,6 +53,23 @@ for (const transport of ["same-origin", "postMessage"] as const) {
         const target = document.querySelector<HTMLElement>("#target")!;
         let clip: HTMLElement | undefined;
         if (layout === "fixed-text") target.textContent = "Fixed text";
+        if (layout === "absolute-escape") target.style.position = "absolute";
+        if (layout.startsWith("body-")) {
+          document.body.style.cssText = "height:30px;overflow:hidden";
+          outer.style.cssText = inner.style.cssText = "";
+          target.style.cssText =
+            "display:block;position:relative;top:10px;width:160px;height:40px";
+        }
+        if (layout === "body-below-scrolling-root") {
+          document.documentElement.style.overflow = "auto";
+          clip = document.body;
+        }
+        if (layout === "body-with-containment") {
+          document.body.style.contain = "layout";
+          clip = document.body;
+        }
+        if (layout === "inline-transform")
+          inner.style.cssText = "display:inline;transform:translateX(0)";
         if (layout === "transformed") {
           outer.style.cssText =
             "position:absolute;left:40px;top:60px;transform:translateX(20px);width:80px;height:60px;overflow:hidden";
@@ -88,12 +111,12 @@ for (const transport of ["same-origin", "postMessage"] as const) {
       if (transport === "same-origin") {
         const local = await page.evaluate(
           async ({ usageJson, key }) => {
-            const { inspection, frameUsage } = (await import(
+            const { inspection, frameUsage, pageDocument } = (await import(
               `${location.origin}/test-adapters.js`
-            )) as typeof Inspection & typeof FrameUsage;
+            )) as typeof Inspection & typeof FrameUsage & typeof DomMethods;
             const frame = document.querySelector<HTMLIFrameElement>("#frame")!;
             const reader = inspection(
-              frame.contentDocument!,
+              pageDocument(frame.contentDocument!),
               frameUsage(JSON.parse(usageJson) as BrowserUsage),
             );
             return reader

@@ -3,9 +3,16 @@ import { test } from "node:test";
 
 import { personColor } from "../../presence/colors";
 
-import { frame, place, presenceFixture, reader, tab, view } from "./fixture";
-
-const elsewhere = "publication-b";
+import {
+  commit,
+  frame,
+  otherCommit,
+  place,
+  presenceFixture,
+  reader,
+  tab,
+  view,
+} from "./fixture";
 
 function people(live: ReturnType<typeof presenceFixture>) {
   return live.presence
@@ -116,29 +123,39 @@ test("a join adds or replaces its tab in place, a leave removes one, and an unkn
   );
 });
 
-test("the canvas draws the pointers and selections of other people's tabs that name the reader's publication, and readers on their screen's row", () => {
+test("pointers, selections and catalogue readers match a commit across references", () => {
   const live = presenceFixture();
   live.at();
+  const branch = "other";
   live.open(
     tab("maya-1", "maya", {
-      location: place("specs/pricing"),
-      selection: { frame: frame("specs/pricing"), key: "a".repeat(64) },
+      location: place("specs/pricing", commit, { branch }),
+      selection: {
+        frame: frame("specs/pricing", commit, branch),
+        key: "a".repeat(64),
+      },
     }),
     tab("sam-1", "sam", {
-      location: place("specs/home", elsewhere),
-      selection: { frame: frame("specs/home", elsewhere) },
+      location: place("specs/home", otherCommit),
+      selection: { frame: frame("specs/home", otherCommit) },
     }),
     tab("own-2", reader, {
       location: place("specs/home"),
       selection: { frame: frame() },
     }),
   );
-  const pointer = { frame: frame(), x: 4, y: 5, dx: 6, dy: 7 };
+  const pointer = {
+    frame: frame("specs/home", commit, branch),
+    x: 4,
+    y: 5,
+    dx: 6,
+    dy: 7,
+  };
   live.hear({ type: "cursor", connection: "maya-1", cursor: pointer });
   live.hear({
     type: "cursor",
     connection: "sam-1",
-    cursor: { ...pointer, frame: frame("specs/home", elsewhere) },
+    cursor: { ...pointer, frame: frame("specs/home", otherCommit) },
   });
   live.hear({ type: "cursor", connection: "own-2", cursor: pointer });
 
@@ -170,6 +187,56 @@ test("the canvas draws the pointers and selections of other people's tabs that n
   assert.deepEqual(canvas.readers, [
     { person: maya, screenPath: "specs/pricing" },
   ]);
+});
+
+test("without a commit, presence draws on the same branch only", () => {
+  const live = presenceFixture();
+  live.at("specs/home", null);
+  const pointer = {
+    frame: frame("specs/home", null),
+    x: 1,
+    y: 2,
+    dx: 0,
+    dy: 0,
+  };
+  const peers = [
+    { id: "maya", where: place("specs/home", null) },
+    { id: "sam", where: place("specs/home", null, { branch: "other" }) },
+    { id: "noor", where: place("specs/home", commit) },
+  ];
+  live.open(
+    ...peers.map(({ id, where }) =>
+      tab(id, id, {
+        location: where,
+        selection: { frame: frame("specs/home", where.commit, where.branch) },
+      }),
+    ),
+  );
+  for (const { id, where } of peers) {
+    const frame = {
+      ...pointer.frame,
+      branch: where.branch,
+      commit: where.commit,
+    };
+    live.hear({
+      type: "cursor",
+      connection: id,
+      cursor: { ...pointer, frame },
+    });
+  }
+  const canvas = live.presence.canvas();
+  assert.deepEqual(
+    canvas.cursors.map(({ id }) => id),
+    ["maya"],
+  );
+  assert.deepEqual(
+    canvas.selections.map(({ id }) => id),
+    ["maya"],
+  );
+  assert.deepEqual(
+    canvas.readers.map(({ person }) => person.id),
+    ["maya"],
+  );
 });
 
 test("a new list drops every pointer until its next move, and a pointer that leaves the stage goes", () => {

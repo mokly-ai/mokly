@@ -12,6 +12,7 @@ export type ShellGeometryResult<Boundary> =
 
 export interface ShellGeometrySnapshot<Boundary = InstanceBoundary> {
   pending: boolean;
+  /** The cycle that measured `result`, also while a later cycle measures. */
   cycle: number;
   result?: ShellGeometryResult<Boundary>;
 }
@@ -29,7 +30,12 @@ interface GeometryEntry<Boundary> {
   session: ShellFrameSession;
   generation: number;
   requested: number;
+  /** The moment of the latest request, on the clock of the scheduler. */
+  since: number;
+  /** The cycle of the latest request. */
   cycle: number;
+  /** The cycle that measured `result`. */
+  resultCycle: number;
   dirty: boolean;
   running: boolean;
   pending: boolean;
@@ -38,6 +44,13 @@ interface GeometryEntry<Boundary> {
   waiters: Waiter[];
 }
 
+/**
+ * The latest cycle of every scheduler. A reader of a failure keeps the cycles
+ * that it reported when a new scheduler replaces its own, so no two
+ * schedulers share a number.
+ */
+let latestCycle = 0;
+
 /** One dirty-bit boundary reader per mounted registry session. */
 export class ShellFrameGeometry<Boundary> {
   private entries = new Map<ShellFrameSession, GeometryEntry<Boundary>>();
@@ -45,7 +58,6 @@ export class ShellFrameGeometry<Boundary> {
   private demand: () => readonly ShellFrameSession[] = () => [];
   private readonly resize: ResizeObserver;
   private resizeTargets = new Set<Element>();
-  private cycle = 0;
   private disposed = false;
   private readonly win: Window & typeof globalThis;
 
@@ -55,7 +67,9 @@ export class ShellFrameGeometry<Boundary> {
       session: ShellFrameSession,
       mounted: MountedFrame,
       current: () => boolean,
+      since: number,
     ) => Promise<readonly Boundary[] | undefined>,
+    private readonly now: () => number = () => 0,
   ) {
     this.win = root.ownerDocument.defaultView! as Window & typeof globalThis;
     this.resize = new this.win.ResizeObserver(() => this.invalidate());
@@ -80,10 +94,10 @@ export class ShellFrameGeometry<Boundary> {
     return entry
       ? {
           pending: entry.pending,
-          cycle: entry.cycle,
+          cycle: entry.resultCycle,
           ...(entry.result ? { result: entry.result } : {}),
         }
-      : { pending: false, cycle: this.cycle, result: { kind: "unavailable" } };
+      : { pending: false, cycle: latestCycle, result: { kind: "unavailable" } };
   }
 
   sync(sessions: readonly ShellFrameSession[]): void {
@@ -117,7 +131,7 @@ export class ShellFrameGeometry<Boundary> {
     sessions: readonly ShellFrameSession[] = this.demand(),
   ): Promise<void> {
     if (this.disposed) return Promise.reject(new Error("Geometry disposed."));
-    const cycle = ++this.cycle;
+    const cycle = ++latestCycle;
     const demanded = new Set(this.demand());
     const work = [...new Set(sessions)].flatMap((session) => {
       if (!demanded.has(session)) return [];
@@ -142,7 +156,9 @@ export class ShellFrameGeometry<Boundary> {
       session,
       generation: 0,
       requested: 0,
-      cycle: this.cycle,
+      since: 0,
+      cycle: latestCycle,
+      resultCycle: latestCycle,
       dirty: false,
       running: false,
       pending: false,
@@ -155,6 +171,7 @@ export class ShellFrameGeometry<Boundary> {
     cycle: number,
   ): Promise<void> {
     const target = ++entry.requested;
+    entry.since = this.now();
     entry.cycle = cycle;
     entry.dirty = true;
     entry.pending = true;
@@ -199,8 +216,11 @@ export class ShellFrameGeometry<Boundary> {
         this.schedule(entry);
         return;
       } else {
-        const boundaries = await this.measure(entry.session, mounted, () =>
-          this.current(entry, generation),
+        const boundaries = await this.measure(
+          entry.session,
+          mounted,
+          () => this.current(entry, generation),
+          entry.since,
         );
         result = boundaries
           ? { kind: "ready", boundaries }
@@ -218,6 +238,7 @@ export class ShellFrameGeometry<Boundary> {
     }
     entry.pending = false;
     entry.result = result;
+    entry.resultCycle = cycle;
     const waiters = entry.waiters;
     entry.waiters = [];
     for (const waiter of waiters) {

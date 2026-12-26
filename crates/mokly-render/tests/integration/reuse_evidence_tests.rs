@@ -1,6 +1,5 @@
 //! Physical-only metadata must invalidate the core's bundle shortcut.
 
-use std::collections::BTreeMap;
 use std::fs;
 
 use mokly_model::material::digest;
@@ -53,6 +52,27 @@ fn canonical_file_records_reject_an_introduced_source_directory_link() {
 }
 
 #[test]
+fn a_no_file_record_matches_until_a_file_appears() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(directory.path()).unwrap();
+    let candidate = root.join("folder/value");
+    let missing = |record| SystemPhysicalInputs.matches(&candidate, &record).unwrap();
+    assert!(missing(PhysicalInput::NoFile));
+    fs::write(root.join("folder"), "").unwrap();
+    assert!(missing(PhysicalInput::NoFile));
+    fs::remove_file(root.join("folder")).unwrap();
+    fs::create_dir_all(candidate.join("nested")).unwrap();
+    assert!(missing(PhysicalInput::NoFile));
+    assert!(!missing(PhysicalInput::Absent));
+    fs::remove_dir_all(&candidate).unwrap();
+    link_directory(&root.join("first"), &candidate);
+    assert!(missing(PhysicalInput::NoFile));
+    unlink_directory(&candidate);
+    fs::write(&candidate, "").unwrap();
+    assert!(!missing(PhysicalInput::NoFile));
+}
+
+#[test]
 fn a_skipped_link_record_matches_until_the_link_reaches_a_file() {
     let directory = tempfile::tempdir().unwrap();
     let root = dunce::canonicalize(directory.path()).unwrap();
@@ -79,6 +99,33 @@ fn a_skipped_link_record_matches_until_the_link_reaches_a_file() {
     #[cfg(windows)]
     std::os::windows::fs::symlink_file(&file, &candidate).unwrap();
     assert!(!skipped());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_directory_record_rejects_a_linked_folder_that_becomes_a_file() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(directory.path()).unwrap();
+    let target = root.join("target.ts");
+    fs::create_dir_all(root.join("listed")).unwrap();
+    fs::create_dir(&target).unwrap();
+    link_directory(&target, &root.join("listed/value.ts"));
+    let record = PhysicalInput::Directory {
+        entries: vec![PhysicalEntry {
+            name: "value.ts".into(),
+            kind: PhysicalEntryKind::DirectoryLink,
+            target: Some(target.to_str().unwrap().into()),
+        }],
+    };
+    let matches = || {
+        SystemPhysicalInputs
+            .matches(&root.join("listed"), &record)
+            .unwrap()
+    };
+    assert!(matches());
+    fs::remove_dir(&target).unwrap();
+    fs::write(&target, "export {};").unwrap();
+    assert!(!matches());
 }
 
 #[test]
@@ -128,7 +175,7 @@ fn incomplete_compilations_get_fresh_ids_and_descriptions() {
     let extension = fixture.root().join("extra-config.json");
     fixture.write(
         "tsconfig.json",
-        &serde_json::to_string(&BTreeMap::from([("extends", extension)])).unwrap(),
+        &serde_json::json!({ "extends": [extension, 1] }).to_string(),
     );
     let original = fixture.generation(fixture.prepare().unwrap());
     let describe_calls = || {

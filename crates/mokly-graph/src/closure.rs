@@ -46,15 +46,20 @@ pub struct Closure {
     pub edges: BTreeMap<String, Vec<String>>,
     /// Every resource reached by an entry or component owner, ignore regions included.
     pub evidence: Vec<ReachedResource>,
+    /// Files that a speculative hint inside a followed file names. They are no evidence, but
+    /// a move compares their addresses.
+    pub hints: Vec<ReachedResource>,
     /// Exact instance and referring edge for comparison-only implementation proof.
     pub references: Vec<ResourceReach>,
 }
 
 impl Closure {
-    /// Drop the evidence and the references inside each ignore region of `ignored`. The files
-    /// and edges stay, because delivery needs them.
+    /// Drop the evidence, the hints, and the references inside each ignore region of `ignored`.
+    /// The files and edges stay, because delivery needs them.
     pub fn without_ignored(mut self, ignored: &BTreeSet<String>) -> Self {
         self.evidence
+            .retain(|resource| resource.ignores.is_disjoint(ignored));
+        self.hints
             .retain(|resource| resource.ignores.is_disjoint(ignored));
         self.references
             .retain(|reference| reference.ignores.is_disjoint(ignored));

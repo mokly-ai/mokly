@@ -5,6 +5,7 @@ import { stripVTControlCharacters } from "node:util";
 
 import type { Plugin, ResolvedConfig } from "vite";
 
+import { recordLookups } from "./resolution-lookups.js";
 import {
   viteCssModule,
   viteCssPath,
@@ -12,7 +13,10 @@ import {
   viteStylesheetValue,
 } from "./vite-css-paths.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
+import { recordVitePublicFile } from "./vite-lookup-paths.js";
+import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
+import { reportPublicImports } from "./vite-public-imports.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { resolveViteStylesheet } from "./vite-stylesheet-lookup.js";
 import { viteFile, viteModuleSuffix } from "./vite-urls.js";
@@ -52,6 +56,7 @@ export function configureViteCss(
             },
     };
   }
+  const setupPaths = lookup.paths;
   const createResolver = config.createResolver.bind(config);
   const resolver: ResolvedConfig["createResolver"] = (options) => {
     const original = createResolver(options);
@@ -71,18 +76,30 @@ export function configureViteCss(
       };
     if (!options.mainFields?.includes("style")) return original;
     const packages = createResolver({ ...options, preferRelative: false });
+    // Vite's Sass and Less lookups never read the public directory.
+    const plain = options.extensions?.join() === ".css";
     return async (source, importer, aliasOnly, ssr) => {
       const { current } = css;
       if (!current || aliasOnly)
         return original(source, importer, aliasOnly, ssr);
       const file = source.startsWith("file:") ? fileURLToPath(source) : source;
-      const resolved = await resolveViteStylesheet(
-        lookup,
-        file,
-        importer,
-        (target, from) => original(target, from, aliasOnly, ssr),
-        (target, from) => packages(target, from, aliasOnly, ssr),
-      );
+      const resolved = await recordLookups(current.lookups, async () => {
+        // Vite lists the public files once, so a kept setup misses a new one.
+        if (
+          plain &&
+          recordVitePublicFile(lookup, source, config.publicDir) &&
+          lookup.paths !== setupPaths
+        )
+          css.stalePublicFiles = true;
+        return resolveViteStylesheet(
+          lookup,
+          file,
+          importer,
+          (target, from) => original(target, from, aliasOnly, ssr),
+          (target, from) => packages(target, from, aliasOnly, ssr),
+          options,
+        );
+      });
       if (resolved) await current.read(resolved, importer);
       return resolved;
     };
@@ -94,8 +111,10 @@ export function configureViteCss(
 export function hookViteCss(
   plugins: Plugin[],
   css: ViteCssTransform,
+  reports: VitePluginReports,
   input: () => ViteInputs,
 ): void {
+  hook(plugins, "vite:css", reportPublicImports);
   hook(
     plugins,
     "vite:css",
@@ -116,6 +135,7 @@ export function hookViteCss(
             id,
             this.environment.getTopLevelConfig(),
             input(),
+            reports.transformLookups(this.environment, id),
             async ({ urls, reported }) => {
               this.addWatchFile = (file) => {
                 if (urls.owns(file)) return;

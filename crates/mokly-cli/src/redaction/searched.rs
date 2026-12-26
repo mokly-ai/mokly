@@ -68,13 +68,20 @@ pub(super) fn spans(message: &Message) -> Vec<Span<'_>> {
 /// escaped form when the message holds one.
 pub(super) fn searched_texts(spans: &[Span<'_>]) -> Vec<Searched> {
     let mut texts = vec![Searched::new(spans, Form::Held)];
-    if spans
-        .iter()
-        .any(|span| matches!(span.part, Part::Escaped(..)))
-    {
+    if spans.iter().any(|span| escaped(span.part).is_some()) {
         texts.push(Searched::new(spans, Form::Printed));
     }
     texts
+}
+
+/// Return the raw value and the escape of a part that holds an escaped value,
+/// also when the part does not print.
+fn escaped(part: &Part) -> Option<(&str, Escape)> {
+    match part {
+        Part::Escaped(value, escape) => Some((value, *escape)),
+        Part::LeftOut(part) | Part::Cut(part) => escaped(part),
+        _ => None,
+    }
 }
 
 impl Searched {
@@ -90,12 +97,12 @@ impl Searched {
         let mut place = CutPlace::default();
         for span in spans {
             let start = searched.text.len();
-            match (form, span.part) {
-                (Form::Printed, Part::Escaped(value, escape)) => {
-                    searched.push_printed(value, *escape, span.range.start);
+            match (form, escaped(span.part)) {
+                (Form::Printed, Some((value, escape))) => {
+                    searched.push_printed(value, escape, span.range.start);
                 }
-                (_, part) => {
-                    searched.text.push_str(part.text());
+                _ => {
+                    searched.text.push_str(span.part.text());
                     searched.push(start..searched.text.len(), span.range.clone(), true);
                 }
             }

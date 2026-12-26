@@ -10,6 +10,7 @@ import "@mokly/ui/styles.css";
 import "../../../../styles/product/viewer-depiction.css";
 import { staticNoop } from "../../../components/static-controls";
 import { agentCopy } from "../../../fixtures/agent-copy";
+import { turnChange } from "../../../fixtures/agent-session";
 import { commentCopy } from "../../../fixtures/comment-copy";
 import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
@@ -20,6 +21,7 @@ import { CommentGlyph } from "../comment-icons";
 import { defaultReader, signedOut } from "./account-trigger";
 import type { DrawnAccount } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
+import { LatestNote } from "./latest-offer";
 import type { BarPresence } from "./presence-person";
 import {
   catalogueFilter,
@@ -37,8 +39,9 @@ import type {
   AgentAccess,
   AgentTab,
   CommentsView,
+  InspectTab,
 } from "./published-viewer-types";
-import { PublishedWorkspace, shownTab } from "./published-workspace";
+import { PublishedWorkspace } from "./published-workspace";
 
 /**
  * The catalogue's sheet of the compact layout, which every drawing leaves
@@ -91,21 +94,24 @@ const ids = {
  * appearance. The top bar takes no end control, because the cloud's bar has
  * no theme toggle.
  *
- * A branch's drawing opens the right panel on Browse, as a full page load
- * does, and its dock names Browse. A pull request's drawing opens the right
- * panel on Changes, whose tab holds the cloud's Mokly check in the
- * `changesStart` slot, as the app fills it, and its dock names Changes. A
- * phone keeps the catalogue's and the panel's sheets closed, as every drawing
+ * A drawing opens the right panel on Browse, as a full page load does, and
+ * its dock names Browse. In a pull request's drawing the Changes section of
+ * Browse holds the cloud's Mokly check in the `changesStart` slot, as the app
+ * fills it. A phone keeps the catalogue's and the panel's sheets closed, as every drawing
  * does.
  *
  * `access` says what the reader has of the agents panel: New branch's +
- * joined to the pill, and the cloud's Agent tab after Browse, Inspect,
- * Changes and Comments in the right panel, the panel's last host tab.
+ * joined to the pill, and the cloud's Agent tab after Browse, Inspect and
+ * Comments in the right panel, the panel's last host tab.
  * `agent` opens the panel on that tab: the right panel over the canvas's
  * edge on desktop, at the width that every tab shares, and its sheet on a
  * phone, whose dock then names the Agent tab with its glyph. The stage then
  * shows what the tab's branch gives it. A reader who is not signed in has
  * neither the + nor these two tabs.
+ *
+ * `inspect` opens the panel on Inspect with a part selected, its sheet on a
+ * phone, whose dock then names Inspect. The newest commit of `subject`
+ * draws its note over the canvas for the compact bar.
  *
  * `commentsTab` gives a member the Comments tab before Agent; by default a
  * reader with the Agent tab has it. `comments` opens the panel on that tab
@@ -123,8 +129,10 @@ export function PublishedViewer({
   presence,
   access = account === signedOut ? "none" : "start",
   agent,
+  inspect,
   comments,
   commentsTab = access !== "none",
+  addressedView,
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
@@ -139,13 +147,25 @@ export function PublishedViewer({
   access?: AgentAccess;
   /** The open agents panel on its tab, and the stage under it. */
   agent?: AgentTab;
+  /** The right panel on Inspect, and the stage under it. */
+  inspect?: InspectTab;
   /** The Comments tab, its pins, the canvas's view and the pick. */
   comments?: CommentsView;
   /** Whether the reader has the Comments tab: a reader with member access. */
   commentsTab?: boolean;
+  /** The view that the address names, such as `desktop-light`. */
+  addressedView?: string;
 }) {
   const { colorScheme } = useMockupRenderContext();
-  const tab = subject.check ? "changes" : "browse";
+  /** The panel that the drawing opens on a tab with its own stage. */
+  const opened = agent ?? inspect;
+  /** The change that the stage draws: the agent turn's, or a rendered edit. */
+  const change =
+    agent === undefined
+      ? inspect?.change
+      : agent.edited === true
+        ? turnChange
+        : undefined;
   const hostTab =
     agent !== undefined
       ? agentDockTab
@@ -164,7 +184,7 @@ export function PublishedViewer({
             onCatalogue={staticNoop}
             onFit={staticNoop}
             onTab={staticNoop}
-            tab={hostTab ?? shownTab(tab)}
+            tab={hostTab ?? (inspect === undefined ? "browse" : "inspect")}
           />
         }
         drawerOpen={false}
@@ -175,13 +195,20 @@ export function PublishedViewer({
             <PublishedWorkspace
               viewport={viewport}
               colorScheme={colorScheme}
+              commit={subject.meta.sha}
               overlay={agent?.cover}
-              tab={tab}
+              previewNote={
+                inspect?.status ??
+                (subject.latest === undefined ? undefined : (
+                  <LatestNote latest={subject.latest} viewport={viewport} />
+                ))
+              }
               {...(subject.check
                 ? { changesStart: <ChangesCheck pull={subject.check} /> }
                 : {})}
               commentsTab={commentsTab}
               agentTab={access !== "none"}
+              {...(addressedView === undefined ? {} : { addressedView })}
               {...(comments === undefined
                 ? {}
                 : {
@@ -189,12 +216,12 @@ export function PublishedViewer({
                     view: comments.view,
                     frames: comments.frames,
                   })}
-              {...(agent === undefined
+              {...(opened === undefined
                 ? {}
                 : {
-                    hostPanel: agent.panel,
-                    edited: agent.edited ?? false,
-                    selected: agent.selected,
+                    hostPanel: opened.panel,
+                    change,
+                    selected: opened.selected,
                   })}
             />
           </MainRegion>
@@ -241,7 +268,9 @@ export function PublishedViewer({
               viewport={viewport}
               account={account}
               cloud={subject.cloud}
-              layered={layered || hostTab !== undefined}
+              layered={
+                layered || hostTab !== undefined || inspect !== undefined
+              }
               {...(presence === undefined ? {} : { presence })}
               picking={comments?.pickCancelTo !== undefined}
             />

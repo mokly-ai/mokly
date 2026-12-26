@@ -2,11 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { browserSchedule, watchAgentBranchReader } from "../data/agent-reader";
 import { liveClient } from "../data/live-client";
+import type { LiveSubscription } from "../data/live-client";
 import type { PublicationRef } from "../data/publications";
 import {
   getViewSandbox,
+  prepareViewSandbox,
   reportViewSandboxReader,
   startViewSandbox,
+} from "../data/view-sandboxes";
+import type {
+  ViewSandbox,
+  ViewSandboxPreparation,
 } from "../data/view-sandboxes";
 
 import {
@@ -21,7 +27,7 @@ import type { ViewSandboxStage } from "./view-sandbox";
 export interface ViewSandboxVisit {
   projectId: string;
   reference: PublicationRef;
-  /** The pinned commit of an address at one commit, or null for the head. */
+  /** The pinned commit, or null when the visit has no known commit yet. */
   commit: string | null;
   /** A project whose repository is not connected shows the repository card. */
   repositoryConnected: boolean;
@@ -30,6 +36,13 @@ export interface ViewSandboxVisit {
    * follows the sandbox by its reads alone.
    */
   noticed: boolean;
+  /**
+   * Whether the reader's stored screens of the commit stay under the live
+   * screens, so that a serve that stops shows them again.
+   */
+  stored?: boolean;
+  /** Prepare the observed head behind stored screens without resuming it. */
+  background?: boolean;
 }
 
 const starting: ViewSandboxStage = { kind: "starting" };
@@ -39,30 +52,44 @@ const starting: ViewSandboxStage = { kind: "starting" };
  * on its live notices, and without a socket every 3 seconds while it starts
  * and every 60 seconds otherwise, from a visible tab. A paused sandbox is
  * resumed through the start route, and a lost one shows the failed card,
- * whose Try again starts it again. While the live screens show, a visible tab
- * reports a reader once a minute. A project whose repository is not
+ * whose Try again starts it again. A project whose repository is not
  * connected shows the repository card without a start.
  */
 export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
   stage: ViewSandboxStage;
   retry: () => void;
+  headSha?: string;
+  outcome?: ViewSandboxPreparation["outcome"];
 } {
   const [attempt, setAttempt] = useState(0);
   const [held, setHeld] = useState<{
     key: string;
     stage: ViewSandboxStage;
+    headSha?: string;
+    outcome?: ViewSandboxPreparation["outcome"];
   }>();
   const projectId = visit?.projectId;
   const ref = visit?.reference;
   const commit = visit?.commit ?? null;
   const connected = visit?.repositoryConnected ?? true;
   const noticed = visit?.noticed ?? false;
+  const stored = visit?.stored ?? false;
+  const background = visit?.background ?? false;
   const key =
     ref === undefined
       ? ""
-      : `${projectId}|${ref.kind === "branch" ? ref.name : ref.number}|${commit}|${attempt}`;
+      : JSON.stringify([
+          projectId,
+          ref.kind,
+          ref.kind === "branch" ? ref.name : ref.number,
+          commit,
+          attempt,
+          stored,
+          background,
+        ]);
   const reference = useRef(ref);
   reference.current = ref;
+  const notices = useRef<LiveSubscription>(undefined);
 
   useEffect(() => {
     const visited = reference.current;
@@ -71,6 +98,8 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
     const project: string = projectId;
     const shownRef: PublicationRef = visited;
     let shown: ViewSandboxStage = starting;
+    let headSha: string | undefined;
+    let outcome: ViewSandboxPreparation["outcome"] | undefined;
     let id: string | undefined;
     let stopped = false;
     let reading = false;
@@ -79,12 +108,17 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
     const visible = () => document.visibilityState === "visible";
     const show = (stage: ViewSandboxStage) => {
       shown = stage;
-      if (!stopped) setHeld({ key, stage });
+      if (!stopped) setHeld({ key, stage, headSha, outcome });
     };
 
     function schedule() {
       clearTimeout(timer);
-      if (stopped || reading || !visible() || id === undefined) return;
+      if (stopped || reading || !visible()) return;
+      if (id === undefined) {
+        if (outcome === "waiting" || outcome === "failed")
+          timer = setTimeout(() => void start(), 60_000);
+        return;
+      }
       if (shown.kind === "failed" || (socket && shown.kind === "live")) return;
       timer = setTimeout(() => void read(), readIntervalMs(shown));
     }
@@ -95,27 +129,45 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
      * answers paused waits for the next read rather than start again.
      */
     async function settle(
-      load: () => ReturnType<typeof startViewSandbox>,
+      load: () => Promise<ViewSandbox | ViewSandboxPreparation>,
       started: boolean,
     ) {
       reading = true;
       try {
         const answer = await load();
         if (stopped) return;
-        id = answer.id;
-        show(viewSandboxStage(answer, shown));
+        if ("outcome" in answer) {
+          outcome = answer.outcome;
+          if (answer.outcome !== "sandbox") {
+            show(starting);
+            return;
+          }
+        }
+        const record = "outcome" in answer ? answer.sandbox : answer;
+        id = record.id;
+        headSha = record.headSha ?? headSha;
+        show(viewSandboxStage(record, shown, stored));
       } catch (caught) {
         if (stopped) return;
-        if (id === undefined) show(refusedStage(caught));
+        if (id === undefined) {
+          if (background) outcome = "failed";
+          show(refusedStage(caught));
+        }
       } finally {
         reading = false;
-        if (!stopped && !started && needsResume(shown)) void start();
+        if (!stopped && !started && !background && needsResume(shown))
+          void start();
         else schedule();
       }
     }
 
     function start() {
-      return settle(() => startViewSandbox(project, shownRef, commit), true);
+      if (stopped || reading) return;
+      if (!background)
+        return settle(() => startViewSandbox(project, shownRef, commit), true);
+      if (commit === null || !visible()) return;
+      const head = commit;
+      return settle(() => prepareViewSandbox(project, shownRef, head), true);
     }
 
     function read() {
@@ -124,47 +176,71 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       return settle(() => getViewSandbox(project, viewSandboxId), false);
     }
 
-    const leave = noticed
-      ? liveClient.subscribe(project, {
-          kinds: ["view-sandbox", "connect-link"],
-          onNotice(notice) {
-            const link =
-              shown.kind === "live" || shown.kind === "starting"
-                ? shown.sandbox?.sandbox.link
-                : undefined;
-            if (
-              (notice.kind === "view-sandbox" && notice.id === id) ||
-              (notice.kind === "connect-link" &&
-                (!link || notice.id === link.id))
-            )
-              void read();
-          },
-          onResync: () => void read(),
-          onState(state) {
-            socket = state === "up";
-            schedule();
-          },
-        })
-      : undefined;
-    const visibilityChanged = () => (visible() ? void read() : undefined);
+    notices.current = {
+      kinds: ["view-sandbox", "connect-link"],
+      onNotice(notice) {
+        const link =
+          shown.kind === "live" || shown.kind === "starting"
+            ? shown.sandbox?.sandbox.link
+            : undefined;
+        if (
+          (notice.kind === "view-sandbox" && notice.id === id) ||
+          (notice.kind === "connect-link" && (!link || notice.id === link.id))
+        )
+          void read();
+      },
+      onResync: () => void read(),
+      onState(state) {
+        socket = state === "up";
+        schedule();
+      },
+    };
+    const visibilityChanged = () => {
+      if (!visible()) return;
+      if (id !== undefined) void read();
+      else if (background && outcome !== "ready" && outcome !== "stale")
+        void start();
+    };
     document.addEventListener("visibilitychange", visibilityChanged);
     void start();
     return () => {
       stopped = true;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", visibilityChanged);
-      leave?.();
+      notices.current = undefined;
     };
-  }, [key, projectId, connected, noticed, commit]);
+  }, [key, projectId, connected, commit, stored, background]);
+  useEffect(() => {
+    const subscription = notices.current;
+    if (!noticed || projectId === undefined || !subscription) return;
+    const leave = liveClient.subscribe(projectId, subscription);
+    return () => {
+      leave();
+      subscription.onState?.("down");
+    };
+  }, [key, projectId, connected, noticed]);
 
   const stage: ViewSandboxStage = !connected
     ? { kind: "repository" }
     : held?.key === key
       ? held.stage
       : starting;
-  const liveId = stage.kind === "live" ? stage.sandbox.id : undefined;
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+  return {
+    stage,
+    retry,
+    headSha: held?.key === key ? held.headSha : undefined,
+    outcome: held?.key === key ? held.outcome : undefined,
+  };
+}
+
+/** Report the installed sandbox, not a candidate or a background start. */
+export function useViewSandboxReader(
+  projectId: string,
+  liveId: string | undefined,
+): void {
   useEffect(() => {
-    if (projectId === undefined || liveId === undefined) return;
+    if (liveId === undefined) return;
     return watchAgentBranchReader({
       projectId,
       branchId: liveId,
@@ -172,7 +248,4 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       schedule: browserSchedule,
     });
   }, [projectId, liveId]);
-
-  const retry = useCallback(() => setAttempt((count) => count + 1), []);
-  return { stage, retry };
 }

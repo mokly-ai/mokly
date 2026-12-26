@@ -12,6 +12,8 @@ import {
 } from "../src/shell/frame_registry.js";
 
 import { adapter } from "./frame_inspection_fixture.js";
+import { animationFrames } from "./geometry_frames_fixture.js";
+
 test("workspace inspection and markers share one trailing geometry read", async () => {
   const frames = animationFrames();
   const first = deferred<readonly InstanceBoundary[]>();
@@ -232,55 +234,6 @@ function usage(): CatalogueUsage {
     ],
     ranges: [{ id: "r-0", target: { kind: "instance", instanceKey: key } }],
     slots: [],
-  };
-}
-
-function animationFrames(): {
-  flush(): void;
-  resizeDisconnects(): number;
-  resizeObservations(): number;
-  root: HTMLElement;
-} {
-  let sequence = 0;
-  let disconnects = 0;
-  let observations = 0;
-  const pending = new Map<number, FrameRequestCallback>();
-  class ResizeObserver {
-    disconnect() {
-      disconnects += 1;
-    }
-    observe() {
-      observations += 1;
-    }
-  }
-  const root = {
-    addEventListener() {},
-    ownerDocument: {
-      defaultView: {
-        addEventListener() {},
-        cancelAnimationFrame(id: number) {
-          pending.delete(id);
-        },
-        removeEventListener() {},
-        requestAnimationFrame(callback: FrameRequestCallback) {
-          const id = ++sequence;
-          pending.set(id, callback);
-          return id;
-        },
-        ResizeObserver,
-      },
-    },
-    removeEventListener() {},
-  } as unknown as HTMLElement;
-  return {
-    root,
-    flush() {
-      const callbacks = [...pending.values()];
-      pending.clear();
-      for (const callback of callbacks) callback(performance.now());
-    },
-    resizeDisconnects: () => disconnects,
-    resizeObservations: () => observations,
   };
 }
 

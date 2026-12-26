@@ -11,11 +11,12 @@ import { loadStorybookVite } from "./storybook-vite.js";
 import { loadOptionalViteConfig, loadViteConfig } from "./vite-config.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
-import type { ConfigReads } from "./vite-setup-input.js";
+import type { SetupRecord } from "./vite-setup-record.js";
 import { partStorybookFolders } from "./vite-setups.js";
 import type { ViteEnv } from "./vite-working-env.js";
 
-type StorybookSetupProbes = NonNullable<ViteRecipe["storybookSetups"]>;
+/** Each candidate Storybook folder with the directory that it selects, or `null`. */
+export type StorybookSetupProbes = NonNullable<ViteRecipe["storybookSetups"]>;
 
 /**
  * Select the Storybook folders of the parts that exist, in configuration
@@ -75,16 +76,16 @@ export async function loadViteProjectConfig(
   { storybook: folder, root }: SetupFolders,
   optional: string | undefined,
   lookup: ViteLookup,
-  reads: ConfigReads,
+  record: SetupRecord,
   env: ViteEnv,
 ) {
   const main = new Map<string, Promise<MainResults["framework"]>>();
   const app = async () =>
-    (await loadViteConfig(vite, root, lookup, reads)) ?? {};
+    (await loadViteConfig(vite, root, lookup, record)) ?? {};
   const storybook = async () => {
     if (folder === undefined)
       throw new Error("storybook() needs a Storybook folder.");
-    const loaded = await loadStorybookVite(vite, folder, lookup, reads, env);
+    const loaded = await loadStorybookVite(vite, folder, lookup, record, env);
     main.set(loaded.main, Promise.resolve(loaded.mainResult));
     return loaded.config;
   };
@@ -95,7 +96,7 @@ export async function loadViteProjectConfig(
           directory,
           path.resolve(lookup.paths.sourceRoot, optional),
           lookup,
-          reads,
+          record,
           {
             storybookFolder: folder,
             setupFolder: root,

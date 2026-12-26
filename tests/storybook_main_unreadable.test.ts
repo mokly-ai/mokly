@@ -9,6 +9,13 @@ import { build } from "./helpers/static_changes.js";
 const main = `export default { stories: [
   { directory: "../specs", titlePrefix: "Library" },
 ] };`;
+const configuration = JSON.stringify({
+  roots: [{ dir: "specs" }],
+  storybook: { config: ".storybook", url: "https://example.com/" },
+});
+const stories = `
+  export default { title: "Controls/Button", render: () => null };
+  export const Primary = {};`;
 const skip = process.getuid?.() === 0 && "root can read mode 000 files";
 const metaId = "controls-button--primary";
 const indexedId = "library-controls-button--primary";
@@ -27,14 +34,9 @@ for (const [order, name, candidates, initialId] of [
     { skip },
     async (context) => {
       const root = await consumer(context, {
-        "mokly.config.json": JSON.stringify({
-          roots: [{ dir: "specs" }],
-          storybook: { config: ".storybook", url: "https://example.com/" },
-        }),
+        "mokly.config.json": configuration,
         ...candidates,
-        "specs/button.stories.ts": `
-        export default { title: "Controls/Button", render: () => null };
-        export const Primary = {};`,
+        "specs/button.stories.ts": stories,
       });
       const unreadable = path.join(root, ".storybook", name);
       await fs.chmod(unreadable, 0o000);
@@ -65,3 +67,34 @@ for (const [order, name, candidates, initialId] of [
     },
   );
 }
+
+test(
+  "Serve starts when a main folder names a folder that Mokly cannot list",
+  { skip },
+  async (context) => {
+    const root = await consumer(context, {
+      "mokly.config.json": configuration,
+      ".storybook/main.js/package.json": '{"main":"lib"}',
+      ".storybook/main.js/index.js": main.replace(
+        "export default",
+        "module.exports =",
+      ),
+      ".storybook/main.js/lib/note.txt": "The entry is absent.",
+      "specs/button.stories.ts": stories,
+    });
+    const closed = path.join(root, ".storybook/main.js/lib");
+    await fs.chmod(closed, 0o311);
+    try {
+      const running = await serve(context, root, process.env, [], true);
+      const url = await running.ready();
+      const { index } = await completed(url, running.signal, "button");
+      assert.deepEqual(index.components[0]?.story, {
+        name: "Primary",
+        url: `https://example.com/?path=/story/${indexedId}`,
+      });
+      await running.close();
+    } finally {
+      await fs.chmod(closed, 0o755);
+    }
+  },
+);

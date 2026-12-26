@@ -1,5 +1,7 @@
 /** Follow the viewer-owned `srcdoc` document a frame presents. */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 /** Animation-frame scheduling a follower depends on. */
 export interface FrameScheduler {
   cancelFrame(handle: number): void;
@@ -25,7 +27,7 @@ export function presentedDocument(
   } catch {
     return;
   }
-  return doc?.URL === "about:srcdoc" ? doc : undefined;
+  return doc && propertyOf(doc, "URL") === "about:srcdoc" ? doc : undefined;
 }
 
 /**

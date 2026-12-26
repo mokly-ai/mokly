@@ -3,6 +3,7 @@ import type { StageView, StageViewEvent } from "@mokly/viewer";
 import type { PresenceLocation } from "../api/types";
 
 import { samePlace } from "./place";
+import type { ReaderPlace } from "./place";
 
 /** A Go to that keeps the reader's own zoom and pan at its place. */
 interface GoingTo {
@@ -39,11 +40,16 @@ export class GoToView {
     this.going = undefined;
   }
 
-  /** The page shows a place: one other than Go to's drops the view. */
-  placed(place: PresenceLocation | null | undefined) {
+  /**
+   * The page shows or opens a place: one other than Go to's, or no screens,
+   * drops the view. The view waits while the live screens of Go to's place
+   * start.
+   */
+  placed(page: ReaderPlace | undefined) {
     const going = this.going;
-    if (going === undefined || place === undefined) return;
-    if (place === null || !samePlace(place, going.place)) this.drop();
+    if (going === undefined || page === undefined) return;
+    if (page.kind === "absent" || !samePlace(page.place, going.place))
+      this.drop();
   }
 
   /**

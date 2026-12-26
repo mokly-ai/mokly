@@ -45,6 +45,8 @@ pub struct ProjectView {
     pub visibility: Visibility,
     pub require_approval: bool,
     pub can_admin: bool,
+    /// True when the caller has project member access. A bearer also needs `reviews:write`.
+    pub can_comment: bool,
     /// Whether this project's visibility and the owning workspace's current plan
     /// permit publications. Public projects always allow publishing. This project-scoped
     /// capability does not grant access to workspace or billing data.

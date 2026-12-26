@@ -8,11 +8,15 @@ use std::time::Duration;
 use mokly_catalogue::config::{ConfigLoader, Loader};
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_watch::backend::{NativeEvents, NotifyFactory, WatchFactory};
-use mokly_watch::event::{Action, Event};
+use mokly_watch::event::Action;
 use mokly_watch::native::NativeObserver;
 use mokly_watch::observer::Observer;
 use mokly_watch::plan::Plan;
 use tokio::sync::mpsc;
+
+use support::wait;
+
+mod support;
 
 struct CapturedEvents(mpsc::UnboundedSender<notify::Result<notify::Event>>);
 
@@ -59,22 +63,6 @@ async fn path_update_skips_a_vanished_directory_and_attaches_later_directories()
     .await
     .expect("the directory after the vanished path must deliver events");
     assert!(event.paths.contains(&source));
-}
-
-async fn wait(observer: &dyn Observer, suffix: &str) -> Event {
-    tokio::time::timeout(Duration::from_secs(15), async {
-        loop {
-            observer.changed().await;
-            for event in observer.take() {
-                let event = event.unwrap();
-                if event.path.ends_with(suffix) {
-                    return event;
-                }
-            }
-        }
-    })
-    .await
-    .unwrap()
 }
 
 #[tokio::test]

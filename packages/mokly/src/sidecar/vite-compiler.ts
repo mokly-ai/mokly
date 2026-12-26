@@ -9,6 +9,8 @@ import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
 import type { Bundled } from "./bundle.js";
 import { bundleResult, restore } from "./compiled.js";
+import { storybookLinks } from "./storybook-links.js";
+import type { StorybookLinks } from "./storybook-links.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { viteModulePaths } from "./vite-context.js";
 import { ViteContexts } from "./vite-contexts.js";
@@ -18,13 +20,16 @@ import {
   viteFailure,
   viteStylesheetFailure,
 } from "./vite-errors.js";
+import { viteLookups } from "./vite-failed-lookups.js";
 import { compileViteGraph } from "./vite-graph-compile.js";
 import { verifyOwnerAliasManifests } from "./vite-owner-aliases.js";
 import { loadVite, withVitePeers } from "./vite-peers.js";
+import type { ViteInputs } from "./vite-plugin.js";
 import {
   probeStorybookSetups,
   storybookSetupsCurrent,
 } from "./vite-project-config.js";
+import type { StorybookSetupProbes } from "./vite-project-config.js";
 import { viteRecipe } from "./vite-recipe.js";
 import type { CompiledViteGraph } from "./vite-recipe.js";
 import { verifySetup } from "./vite-setup-snapshot.js";
@@ -35,6 +40,29 @@ import {
   stylesheetSetup,
 } from "./vite-setups.js";
 import { viteToolchain } from "./vite-toolchain.js";
+
+/** The probe of the one folder that gives the setup of a graph. */
+function ownProbe(
+  probes: StorybookSetupProbes,
+  folder: string | undefined,
+): StorybookSetupProbes {
+  const probe = folder === undefined ? undefined : probes[folder];
+  return probe === undefined ? {} : { [folder!]: probe };
+}
+
+/**
+ * The links of the Storybook folders at the end of a request. The folders must
+ * still select the directories of its start after the links are read.
+ */
+async function settledLinks(
+  root: string,
+  probes: StorybookSetupProbes,
+): Promise<StorybookLinks> {
+  const links = await storybookLinks(root, Object.keys(probes));
+  if (!(await storybookSetupsCurrent(root, probes)))
+    throw new FreshViteWorker();
+  return links;
+}
 
 /** Each setup has its own server. Recipes outlive those servers. */
 export class ViteCompiler {
@@ -72,6 +100,7 @@ export class ViteCompiler {
     const paths = await viteModulePaths(params);
     params = { ...params, sourceRoot: paths.sourceRoot };
     let version: string | undefined;
+    const started: ViteInputs[] = [];
     try {
       const peerParams = { ...params, storybook: "deferred" as const };
       return await withVitePeers(peerParams, compile, async (require) => {
@@ -85,6 +114,7 @@ export class ViteCompiler {
           params,
           graphs.map(({ setup, entry }) => ({ setup, entry: entry.contents })),
           reactSetup(params, setups),
+          started,
         );
         const main = new Map(
           [...opened.values()].flatMap(({ setup }) => [...setup.main]),
@@ -102,30 +132,44 @@ export class ViteCompiler {
           compiledGraphs.push({ plan, open, compile });
         }
         const toolchain = await viteToolchain(version, vite.root);
-        if (!(await storybookSetupsCurrent(params.sourceRoot, probes)))
-          throw new FreshViteWorker();
+        const links = await settledLinks(params.sourceRoot, probes);
+        if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
         for (const { open } of compiledGraphs)
           await verifyOwnerAliasManifests(open.input.lookup);
         const { compiled, modules } = viteRecipe(
           params,
           compiledGraphs,
+          await this.contexts.settle(compiledGraphs),
           probe,
           require,
           capture,
           toolchain,
           probes,
+          links,
         );
         const generation = restore(params, compiled, modules);
-        return { generation, result: bundleResult(generation) };
+        const readStates: Record<string, string> = {};
+        for (const { open } of compiledGraphs)
+          for (const [file, state] of open.input.states ?? [])
+            readStates[open.input.paths.name(file)] = state;
+        return {
+          generation,
+          result: bundleResult(generation, { readStates, reused: false }),
+        };
       });
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
+      if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
+      const lookups = await viteLookups(started, params);
       await this.dispose();
-      throw viteFailure(
-        error,
-        paths,
-        path.resolve(paths.sourceRoot, params.configurationDirectory),
-        version,
+      throw Object.assign(
+        viteFailure(
+          error,
+          paths,
+          path.resolve(paths.sourceRoot, params.configurationDirectory),
+          version,
+        ),
+        { lookups },
       );
     }
   }
@@ -144,10 +188,6 @@ export class ViteCompiler {
         const { setups, probes } = await this.setups(params);
         const distinct = graphSetups(setups);
         const graphSetup = stylesheetSetup(request, setups);
-        const storybookSetups =
-          request.owner?.kind !== "graph" && Object.keys(probes).length > 1
-            ? probes
-            : undefined;
         const requested =
           distinct.length > 1 ? [...distinct, graphSetup] : [graphSetup];
         const opened = await this.contexts.open(
@@ -162,8 +202,9 @@ export class ViteCompiler {
           input.lookup,
           () => css.run(setup, input, request.stylesheet, request.file),
         );
+        if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
         for (const [candidate, graph] of opened) {
-          await verifySetup(graph.setup, graph.directory, graph.input.paths);
+          await verifySetup(graph.setup, graph.input.paths);
           if (candidate === graphSetup.key) continue;
           for (const { name, digest } of graph.setup.state.inputs)
             if (!Object.hasOwn(result.metadataInputs, name))
@@ -173,16 +214,17 @@ export class ViteCompiler {
             ...graph.setup.state.envInputs,
           ];
         }
-        if (
-          storybookSetups &&
-          !(await storybookSetupsCurrent(params.sourceRoot, storybookSetups))
-        )
-          throw new FreshViteWorker();
+        const storybookSetups =
+          request.owner?.kind === "graph"
+            ? ownProbe(probes, graphSetup.storybook)
+            : probes;
+        const links = await settledLinks(params.sourceRoot, storybookSetups);
         setup.stylesheets.set(request.file, snapshot);
-        return { ...result, ...(storybookSetups && { storybookSetups }) };
+        return { ...result, storybookSetups, storybookLinks: links };
       });
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
+      if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
       await this.dispose();
       throw viteStylesheetFailure(error, paths, request.stylesheet);
     }

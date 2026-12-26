@@ -38,6 +38,12 @@ export interface CanvasFrameSpec {
    * view, and its label names that fallback.
    */
   lightOnly?: boolean;
+  /**
+   * The frame's page is not ready one second after its load started: it
+   * keeps the earlier page that `content` holds, or, with no `content`, it
+   * has no earlier page.
+   */
+  late?: boolean;
 }
 
 /**
@@ -160,8 +166,7 @@ export function compareFrames(
 
 /**
  * A changed screen's frames in Side by side: each frame as a pair, the
- * version before beside the current version. The stage shows the pair of
- * the compared frame.
+ * version before beside the current version.
  */
 export function sideBySideFrames(render: VersionRender): CanvasFrameSpec[] {
   return frameAxes(["light", "dark"]).flatMap(({ scheme, viewport }) =>

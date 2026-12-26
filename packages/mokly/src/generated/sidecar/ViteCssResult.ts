@@ -33,9 +33,17 @@ importedBy: { [key in string]: string },
  */
 metadataInputs: { [key in string]: string | null },
 /**
- * Storybook setup candidates and the directories they selected for standalone CSS.
+ * The file names in each directory where a new file can change a lookup.
+ */
+metadataDirectories?: { [key in string]: Array<string> },
+/**
+ * The Storybook folder candidates and the directories they select. A request that names a graph gets only the folder of that graph.
  */
 storybookSetups?: { [key in string]: string | null },
+/**
+ * The links that each of these candidates passes, with their written targets, and the first missing path of a broken one, with none.
+ */
+storybookLinks?: { [key in string]: { [key in string]: string | null } },
 /**
  * Dotenv paths used for reuse validation, with their logical identity.
  */

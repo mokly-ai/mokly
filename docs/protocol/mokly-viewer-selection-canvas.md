@@ -14,8 +14,10 @@ shows what the reader selects on the canvas.
 
 The selected tab of the right panel sets what a click on the canvas does. The
 [inspector design](./mokly-component-inspector-design.md#right-panel) gives the
-tabs, Browse, Inspect, and Changes, and the tab that a page load or a
-navigation selects. In the
+tabs, Browse, Inspect, and those of a host, and the tab that a page load or a
+navigation selects. While the Browse tab is selected, the [compare
+mode](./mokly-changes-controls.md#changes-section) decides whether the canvas
+takes input as the page or [compares](#clicks-in-a-comparison). In the
 [compact layout](./mokly-shell-device-chrome.md#compact-layout), the dock
 names the selected tab.
 
@@ -32,7 +34,7 @@ intent removes the conflict between a click that selects and a click that
 follows a link. The rejected options kept one canvas mode and gave each click
 a link rule.
 
-In the Browse tab, the canvas acts as the page:
+In the Browse tab, in Current, the canvas acts as the page:
 
 - A click or a tap in a frame acts on the page, and a link follows under the
   [navigation contract](./mokly-navigation.md#enhanced-navigation-and-safe-degradation).
@@ -66,7 +68,7 @@ In Inspect, the canvas selects:
   pick is active, the click answers the pick instead, as in every tab.
 - While Inspect is selected, the viewer turns on the
   [Inspect state](./mokly-frame-adapter.md#inspect-state) of each current
-  frame. While the Browse tab or Changes is selected, it turns the state off.
+  frame. While the Browse tab is selected, it turns the state off.
 - On a mount with the Inspect state, an unmodified activation runs no default
   action, under the
   [press and click rules](./mokly-frame-inspect-state.md#presses-and-clicks).
@@ -117,7 +119,9 @@ through a replacement, because no input tells a new mount that Inspect is
 still selected; a first state that the mount and the handshake carry; a new
 mount that starts with the state of the mount that it replaces; and a
 replacement that loads in a second, hidden frame element, which holds two
-documents in each handoff.
+documents in each handoff. A switch between two screens does load the new page
+in a second frame element, behind a picture of the old page, under the
+[loading rule](./mokly-shell-device-chrome.md#canvas-frames).
 
 In every tab, the viewer also keeps the page of each frame on the canvas from
 taking input while the frame's mount loads, also when Try again loads it
@@ -143,20 +147,11 @@ Inspect was rejected, because the reader then loses their place. A recovery
 that moves to the first frame that takes input was rejected, because that can
 be a later frame.
 
-In Changes, a click on a frame or on a frame's label selects nothing, hover
-draws no outline outside a host's element pick, and the canvas draws no
-selection. The frames keep the compare mode, and a drag on the Swipe divider
-moves it under the [pane contract](./mokly-comparison-panes.md#layout).
-Decision: a click in Changes selects nothing, not an instance as in Inspect,
-because the selected tab sets what a click does and Changes compares. Its
-comparison documents have no inspection either.
-
-The canvas shows the chosen compare mode only while Changes is the selected
-tab. In the Browse tab and in Inspect, the frames show their current versions,
-and the chosen mode and its loaded comparison stay, so a return to Changes
-shows that mode without a new load. Decision of the element inspection
-orchestrator on 2026-12-02: the Browse tab and Inspect show the current frames,
-not the chosen compare mode, because only Changes compares, a click in Inspect
+The canvas shows the chosen compare mode only while the Browse tab is the
+selected tab. In Inspect and in each host tab, the frames show their current
+versions, and the chosen mode and its loaded comparison stay, so a return to
+the Browse tab shows that mode without a new load. Decision: Inspect shows the
+current frames, not the chosen compare mode, because a click in Inspect
 selects in a current frame, and comparison documents have no inspection.
 
 While any [host tab](./mokly-viewer-api.md#host-tab) is the selected tab, the
@@ -165,8 +160,8 @@ on a frame selects as in Inspect while that host tab stays the selected tab.
 Inspect shows that selection when the reader opens it. For an entry without
 Inspect, the canvas follows the rules of the Browse tab. Every host tab of a
 host follows these same rules. Decision: a click selects as in Inspect and
-keeps the host tab, rather than selecting nothing as in Changes, switching to
-Inspect, or following a rule that each host tab chooses, so that the reader
+keeps the host tab, rather than selecting nothing, switching to Inspect, or
+following a rule that each host tab chooses, so that the reader
 keeps the host's panel in view and still selects on the canvas.
 
 In every tab:
@@ -189,13 +184,31 @@ In every tab:
   on the canvas does.
 - At most one frame, instance, or element is selected at a time.
 - A component or element selection made in Inspect stays while the Browse tab
-  or Changes shows, and only Inspect, or a host tab that follows its rules,
+  shows, and only Inspect, or a host tab that follows its rules,
   draws it. A route change clears it.
 
 Decision of the element inspection orchestrator on 2026-12-02: in Inspect too,
 a modified or a middle click on a marked link selects nothing and follows the
 navigation contract, because that contract owns modified activation, and no
 selecting gesture uses a modifier.
+
+### Clicks In A Comparison
+
+While the Browse tab is selected in a compare mode other than Current, the
+canvas compares:
+
+- A click on a frame or on a frame's label selects nothing, and the canvas
+  draws no selection. A selection that the reader made before stays.
+- Hover draws no outline outside a host's element pick.
+- [Highlight components](./mokly-component-explorer.md#highlight-components)
+  is unavailable.
+- A drag on the Swipe divider moves it under the [pane
+  contract](./mokly-comparison-panes.md#layout).
+
+Decision: the compare mode, not a tab, decides that the canvas compares,
+because the compare modes stand in the Browse tab, whose clicks act on the page
+only in Current. A click selects nothing there, not an instance as in Inspect,
+because comparison documents have no inspection.
 
 ## Selected Instance
 

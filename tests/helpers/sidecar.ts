@@ -61,6 +61,7 @@ export function startSidecar(
       waiter.reject(
         Object.assign(new Error(value.error.message), {
           code: value.error.code,
+          lookups: value.error.lookups,
         }),
       );
     else waiter.resolve(value.result);
@@ -109,7 +110,6 @@ export function bundleParams(
     repositoryRoots: [],
     moduleResolution: {
       aliases: {},
-      conditions: [],
       loaders: {},
       mainFields: [],
       packageRoots: [path.resolve(".")],

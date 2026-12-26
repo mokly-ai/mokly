@@ -26,6 +26,7 @@ use mokly_render::runtime::Runtime;
 use mokly_server::publication::Publications;
 use mokly_sidecar::methods::BundleCapture;
 use mokly_sidecar::pool::SidecarPool;
+use mokly_source_interface::read_states::{FileStates, ReadStates};
 use mokly_source_interface::tree::SourceTree;
 use mokly_static::modules::preview_calls_mock;
 
@@ -157,6 +158,7 @@ impl ServeServices {
         let preparation = Arc::new(AttemptPreparation {
             eager: Some(eager.clone()),
             tree: tree.clone(),
+            states: Arc::new(WorkingTree),
             runtime: runtime.clone(),
             settings: ServeSettings::new(&config),
             head_published: head_published.clone(),
@@ -188,6 +190,7 @@ struct AttemptPreparation {
     eager: Option<Arc<dyn EagerStarts>>,
     settings: ServeSettings,
     tree: Arc<dyn SourceTree>,
+    states: Arc<dyn FileStates>,
     runtime: Arc<Runtime>,
     head_published: Arc<AtomicBool>,
 }
@@ -209,7 +212,9 @@ impl ServePreparation for AttemptPreparation {
     }
 
     fn prepare(&self, cwd: &Path, options: &Common) -> Result<PreparedServe, BuildError> {
-        let tree: Arc<dyn SourceTree> = Arc::new(SourceSnapshot::new(self.tree.clone()));
+        let states = Arc::new(ReadStates::new(self.states.clone()));
+        let tree: Arc<dyn SourceTree> =
+            Arc::new(SourceSnapshot::new(self.tree.clone()).recording(Some(states.clone())));
         let loader = Loader { tree: tree.clone() };
         let mut config = match loader.load(cwd, options.config.as_deref()) {
             Ok(config) => config,
@@ -223,7 +228,10 @@ impl ServePreparation for AttemptPreparation {
             self.discard();
             return Err(error);
         }
-        let mut runtime = self.runtime.with_tree(tree.clone());
+        let mut runtime = self
+            .runtime
+            .with_tree(tree.clone())
+            .with_read_states(states.clone());
         runtime.bundle_capture = if self.head_published.load(Ordering::Acquire) {
             BundleCapture::ServeEdit
         } else {
@@ -249,6 +257,9 @@ impl ServePreparation for AttemptPreparation {
             graphs: runtime,
         };
         let mut result = preparation.prepare(cwd, options);
+        if let Ok(prepared) = &mut result {
+            prepared.read_states = Some(states);
+        }
         if let (Ok(prepared), Some(previous)) = (&mut result, previous) {
             let old = &previous.catalogue().model.sources;
             let current = &prepared.generation.catalogue().model.sources;

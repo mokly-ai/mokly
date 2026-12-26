@@ -24,6 +24,7 @@ import { useViewerEvidenceRestoration } from "./host_bridge_evidence.js";
 import { registerHostBridgeFailureBarrier } from "./host_bridge_failure.js";
 import { useViewerHostHandle } from "./host_bridge_handle.js";
 import { useHostBridgeHighlight } from "./host_bridge_highlight.js";
+import { useInspectionFailure } from "./host_bridge_inspection_failure.js";
 import { useHostBridgeLifecycle } from "./host_bridge_lifecycle.js";
 import { ViewerPickClaim } from "./host_bridge_pick_claim.js";
 import { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
@@ -32,6 +33,8 @@ import {
   type ViewerInspectionPresentation,
 } from "./inspection_layer.js";
 import { Picking } from "./picking.js";
+import type { ViewerSource } from "./shown_source.js";
+import { useSourceSnapshot } from "./source_snapshot.js";
 
 interface HostBridgeProps {
   callbacks: RefObject<ViewerEvents>;
@@ -40,6 +43,7 @@ interface HostBridgeProps {
   navigationEnd: MutableRefObject<(() => void) | undefined>;
   replaced(): boolean;
   root: RefObject<HTMLElement | null>;
+  source?: ViewerSource;
 }
 
 /** Translate registry sessions into the stable public viewer contract. */
@@ -50,6 +54,7 @@ export function ViewerHostBridge({
   navigationEnd,
   replaced,
   root,
+  source,
 }: HostBridgeProps) {
   const registry = useOptionalShellFrameRegistry();
   const inspection = useOptionalShellInspectionController();
@@ -166,10 +171,7 @@ export function ViewerHostBridge({
     geometry.clear();
     publishPresentation(undefined);
   }, [clearInspection, geometry, publishPresentation]);
-  const reportFrameError = useCallback(
-    (error: unknown) => void report(error, "frame"),
-    [report],
-  );
+  const failInspection = useInspectionFailure(picking, clearInspection, report);
 
   const rematchElementHighlight = useElementHighlightRematch({
     active,
@@ -199,6 +201,7 @@ export function ViewerHostBridge({
     cancellation,
     clearInspection,
     elementPick,
+    failInspection,
     geometry,
     inspection,
     operation,
@@ -225,6 +228,9 @@ export function ViewerHostBridge({
     registry,
     replaced,
   });
+  useSourceSnapshot(source, callbacks, () =>
+    picking.end({ reason: "source-change" }),
+  );
 
   const highlightInstances = useHostBridgeHighlight({
     cancellation,
@@ -279,7 +285,7 @@ export function ViewerHostBridge({
   return (
     <ViewerInspectionLayer
       model={store.catalogue.publicModel}
-      onError={reportFrameError}
+      onError={failInspection}
       onRelisted={rematchElementHighlight}
       onUnavailable={clearElementHighlight}
       onSelect={(session, key, boxes) =>

@@ -1,8 +1,10 @@
 import type { ElementBoundary } from "../frame_adapter.js";
+import type { PageDocument, PageElement } from "../page_types.js";
 
 import { boxListBudget, checkBoxEntry } from "./box_budget.js";
 import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
 import { elementGeometry } from "./geometry.js";
+import { rectsOf } from "./reference_boxes.js";
 
 /**
  * The measurements of the elements that `find` resolves by session id: the
@@ -10,8 +12,8 @@ import { elementGeometry } from "./geometry.js";
  * `find` throws `missing-instance` for an element it does not hold.
  */
 export const elementRequests = (
-  doc: Document,
-  find: (element: number) => Element,
+  doc: PageDocument,
+  find: (element: number) => PageElement,
 ) => ({
   list(requested: readonly number[]): readonly ElementBoundary[] {
     if (requested.length > 1024) throw "limit";
@@ -30,6 +32,6 @@ export const elementRequests = (
   boxModel: (element: number) => measureBoxModel(find(element)),
   scroll(element: number): void {
     const node = find(element);
-    scrollFirstBox(doc, () => node.getClientRects()[0], node.parentElement);
+    scrollFirstBox(doc, () => rectsOf(node)[0], node);
   },
 });

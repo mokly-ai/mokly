@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { documentDouble } from "../../../tests/helpers/document_members.js";
+import { pageDocument } from "../src/dom_methods.js";
 import { elementInspection } from "../src/probe/elements.js";
 import { unavailableMetadata } from "../src/probe/metadata.js";
 
@@ -176,25 +178,47 @@ test("a layer list rejects with the usage error and a marker error", (t) => {
 
 test("a list holds at most 1,000,000 layers and rejects a larger list with limit", () => {
   const HTML = "http://www.w3.org/1999/xhtml";
-  const getAttribute = () => null;
-  // A body of empty `i` elements, with only the fields that a walk reads.
-  const element = (nextSibling: object | null) => ({
-    nodeType: 1,
-    namespaceURI: HTML,
-    localName: "i",
-    firstChild: null,
-    nextSibling,
-    getAttribute,
-  });
-  const last = element(null);
+  // A body of empty `i` elements, with only the members that a walk reads. As
+  // in the DOM, the prototype holds them.
+  class FakeElement {
+    constructor(
+      readonly name: string,
+      readonly child: FakeElement | null,
+      public next: FakeElement | null,
+    ) {}
+    get nodeType() {
+      return 1;
+    }
+    get namespaceURI() {
+      return HTML;
+    }
+    get localName() {
+      return this.name;
+    }
+    get firstChild() {
+      return this.child;
+    }
+    get nextSibling() {
+      return this.next;
+    }
+    getAttribute() {
+      return null;
+    }
+  }
+  const last = new FakeElement("i", null, null);
   let first = last;
-  for (let count = 1; count < 1_000_000; count++) first = element(first);
-  const body = { ...element(null), localName: "body", firstChild: first };
-  const html = { ...element(null), localName: "html", firstChild: body };
-  const doc = { body, firstChild: html };
-  const elements = elementInspection(doc as unknown as Document);
+  for (let count = 1; count < 1_000_000; count++)
+    first = new FakeElement("i", null, first);
+  const body = new FakeElement("body", first, null);
+  const doc = documentDouble({
+    getRootNode: () => doc,
+    body,
+    defaultView: { Element: FakeElement },
+    firstChild: new FakeElement("html", body, null),
+  });
+  const elements = elementInspection(pageDocument(doc));
   const list = () => elements.__layers({ ranges: [], links: [] }).layers;
   assert.equal(list().length, 1_000_000);
-  last.nextSibling = element(null);
+  last.next = new FakeElement("i", null, null);
   assert.throws(list, (error) => error === "limit");
 });

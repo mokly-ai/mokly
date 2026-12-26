@@ -6,6 +6,7 @@ import { collectFolderCandidates } from "./folder-candidates.js";
 import { mappedCandidates } from "./mapped-paths.js";
 import { mappedSelection } from "./mapped-selection.js";
 import type { ModulePaths } from "./module-paths.js";
+import { usedExports } from "./package-export-target.js";
 import { PackageFolderLocation } from "./package-folder-location.js";
 import {
   PackageFolderMaps,
@@ -34,7 +35,7 @@ export class PackageFolders {
     private readonly current = false,
     private readonly cachedScope?: (
       directory: string,
-    ) => PathSettings | undefined,
+    ) => PathSettings[] | undefined,
   ) {
     this.maps = new PackageFolderMaps(
       inputs,
@@ -78,20 +79,24 @@ export class PackageFolders {
     }
     let contained = false;
     if (selected !== undefined) {
-      const config = directory.split(path.sep).includes("node_modules")
-        ? {}
+      const configs = directory.split(path.sep).includes("node_modules")
+        ? [{}]
         : (this.cachedScope?.(directory) ?? this.configs.scope(directory));
       if (!this.inputs.complete) throw new Error("package folder input limit");
-      for (const base of mappedCandidates(config, name)) {
-        const kind = mappedSelection(
-          base,
-          selected,
-          this.paths.settings.resolveExtensions,
-        );
-        if (kind === "file" || kind === "directory")
-          return ordinaryFolderSelection();
-        contained ||= kind === "contained";
-      }
+      const mapped = configs.filter((config) => {
+        for (const base of mappedCandidates(config, name)) {
+          const kind = mappedSelection(
+            base,
+            selected,
+            this.paths.settings.resolveExtensions,
+          );
+          if (kind === "file" || kind === "directory") return true;
+          contained ||= kind === "contained";
+        }
+        return false;
+      });
+      if (mapped.length === configs.length) return ordinaryFolderSelection();
+      contained ||= mapped.length > 0;
     }
     let result: FolderSelection | undefined;
     let unplaced: FolderSelection | undefined;
@@ -121,7 +126,7 @@ export class PackageFolders {
         ? names[0] === identifier
         : names.includes(identifier);
     const ownRoot =
-      own && self && own.manifest.values("exports").length
+      own && self && usedExports(own.manifest) !== undefined
         ? own.directory
         : undefined;
     const ordinary =
@@ -208,7 +213,7 @@ export class PackageFolders {
     ordinary = false,
   ): FolderSelection | undefined {
     const subpath = name.slice(packageName(name).length);
-    if (location.manifest?.values("exports").length)
+    if (usedExports(location.manifest) !== undefined)
       return this.maps.describe(
         location,
         "exports",

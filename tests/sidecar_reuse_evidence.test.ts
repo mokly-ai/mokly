@@ -9,6 +9,8 @@ import type { BundleReply } from "../packages/mokly/src/generated/sidecar/Bundle
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
 
 import { bundleParams, startSidecar } from "./helpers/sidecar.js";
+import { unlistedCases } from "./helpers/sidecar_unlisted_inputs.js";
+import type { InputCase } from "./helpers/sidecar_unlisted_inputs.js";
 
 async function fixture(context: TestContext) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-reuse-inputs-"));
@@ -30,13 +32,6 @@ async function fixture(context: TestContext) {
   await sidecar.call("hello");
   return { root, write, params, sidecar };
 }
-
-type Fixture = Awaited<ReturnType<typeof fixture>>;
-type InputCase = {
-  name: string;
-  prepare(fixture: Fixture): Promise<() => Promise<void>>;
-  module?: string;
-};
 
 const cases: InputCase[] = [
   {
@@ -158,6 +153,7 @@ const cases: InputCase[] = [
         write("src/node_modules/chosen/index.js", "exports.value='near';");
     },
   },
+  ...unlistedCases,
   ...[false, true].map((packageLink): InputCase => ({
     name: packageLink
       ? "a pnpm package link with its old target retained"
@@ -185,37 +181,38 @@ const cases: InputCase[] = [
 ];
 
 for (const input of cases) {
-  test(`reuse recompiles after ${input.name} changes`, async (context) => {
-    const value = await fixture(context);
-    const change = await input.prepare(value);
-    const { sidecar, params } = value;
-    const original = await sidecar.call<BundleResult>("bundle", params);
-    const operations = () =>
-      sidecar.operations.filter((event) => event.operation === "esbuild")
-        .length;
-    const before = operations();
-    assert.ok(before > 0);
-    const unchanged = await sidecar.call<BundleResult>("bundle", params);
-    assert.equal(unchanged.compiled.runtimeKey, original.compiled.runtimeKey);
-    assert.equal(
-      operations(),
-      before,
-      "unchanged supported evidence must reuse",
-    );
-    await change();
-    const changed = await sidecar.call<BundleResult>("bundle", params);
-    assert.ok(operations() > before, `changed ${input.name} must compile`);
-    assert.deepEqual(
-      changed.modules.map((module) => module.path),
-      [
-        ...new Set([
-          ...params.entryFiles,
-          ...(input.module ? [input.module] : []),
-        ]),
-      ].sort(),
-    );
-    await sidecar.call("shutdown");
-  });
+  test(
+    `reuse recompiles after ${input.name} changes`,
+    { skip: input.skip ?? false },
+    async (context) => {
+      const value = await fixture(context);
+      const change = await input.prepare(value);
+      const { sidecar, params } = value;
+      const original = await sidecar.call<BundleResult>("bundle", params);
+      const operations = () =>
+        sidecar.operations.filter((event) => event.operation === "esbuild")
+          .length;
+      const before = operations();
+      assert.ok(before > 0);
+      const unchanged = await sidecar.call<BundleResult>("bundle", params);
+      assert.equal(unchanged.compiled.runtimeKey, original.compiled.runtimeKey);
+      assert.equal(
+        operations(),
+        before,
+        "unchanged supported evidence must reuse",
+      );
+      const module = (await change()) ?? input.module;
+      const changed = await sidecar.call<BundleResult>("bundle", params);
+      assert.ok(operations() > before, `changed ${input.name} must compile`);
+      assert.deepEqual(
+        changed.modules.map((module) => module.path),
+        [
+          ...new Set([...params.entryFiles, ...(module ? [module] : [])]),
+        ].sort(),
+      );
+      await sidecar.call("shutdown");
+    },
+  );
 }
 
 test("a fresh sidecar reuses an unchanged recipe and rejects foreign or incomplete evidence", async (context) => {
@@ -234,6 +231,7 @@ test("a fresh sidecar reuses an unchanged recipe and rejects foreign or incomple
   assert.deepEqual(await fresh.call<BundleReply>("bundle", params), {
     generation: original.generation,
     restoredGeneration: original.generation,
+    readStates: original.readStates,
   });
   const reused = await fresh.call<BundleResult>("bundle", params);
   assert.equal(reused.compiled.runtimeKey, original.compiled.runtimeKey);

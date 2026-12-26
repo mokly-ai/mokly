@@ -1,10 +1,11 @@
 # Viewer Chrome: Agents Panel
 
+Status: In rare cases, a screen reader misses "Working" or hears it twice. The working announcement item (`plans/follow-ups/working-announcement-misses-rare-orders.md`) decides whether and how the tab changes that.
+
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
-the + beside the branch selector, the New branch dialog, the agent branches of
-the branch selector, the Agent tab of the viewer's right panel, and the live
-stage. [Agent sessions](./agent-sessions.md) owns what the panel shows and
-does.
+the + beside the branch selector, the New branch dialog, the agent branches of the
+branch selector, the Agent tab of the viewer's right panel, and the live stage.
+[Agent sessions](./agent-sessions.md) owns what the panel shows and does.
 
 ## New Branch
 
@@ -30,7 +31,7 @@ beside the branch selector and the New branch dialog.
   the sessions in view. From any other tab, and on every other row, the new
   viewer opens on its own first tab.
 - Decision: only the Agent tab carries over, rather than every tab, because
-  Browse, Inspect and Changes keep the viewer's own rule for a new viewer.
+  Browse and Inspect keep the viewer's own rule for a new viewer.
 - The branch selector reads the agent branches only where the
   [configuration answer](./rest-api-surface.md#configuration-answer) says
   `branchSandboxes: true`. Its rows wait for that answer, so no agent branch
@@ -47,7 +48,7 @@ beside the branch selector and the New branch dialog.
 
 - The agents panel is the Agent tab of the viewer's right panel, a
   [host tab](../mokly-viewer-api.md#host-tab) that the strip lists last, after
-  Browse, Inspect, Changes and [Comments](./screen-comments-viewer.md#the-comments-tab).
+  Browse, Inspect and [Comments](./screen-comments-viewer.md#the-comments-tab).
 - A reader with member access and a connected GitHub account has the tab, on a
   project whose `repositoryConnected` is true, as
   [Roles](./agent-sessions.md#roles) says.
@@ -186,7 +187,8 @@ beside the branch selector and the New branch dialog.
 - The thread's line wraps a long description rather than shorten it.
   Reason: a phone shows no tooltip (call 2816).
 - While a message waits for its turn, as while the sandbox starts, the log ends
-  with "Working" and the time since that message, which goes on in the turn.
+  with "Working" and the time since that message, which goes on in the turn. A
+  screen reader hears "Working" once when that work starts, never the time.
   Decision: no steps of the start (Calum, 2026-12-22), rather than one start
   line or the message alone, so that the log looks the same until the reply.
 - The composer's field says "Message Claude", which names the field. While a

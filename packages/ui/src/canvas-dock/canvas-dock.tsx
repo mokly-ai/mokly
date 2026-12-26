@@ -3,7 +3,7 @@
  * that floats at the bottom centre of the canvas, with 44px targets.
  * Catalogue opens the catalogue sheet. The right panel's current tab, which
  * names what a tap on a frame does, opens the panel sheet: Browse with an
- * open eye, Inspect with a pointer, Changes with a split frame, or a host's
+ * open eye, Inspect with a pointer, or a host's
  * own tab, which the dock names by the host's glyph and label. Fit refits the
  * shown frame. The Keyboard shortcuts button ends the dock on a device whose
  * primary pointer is fine. The dock shows below the layout breakpoint only,
@@ -18,7 +18,7 @@ import type { KeyHints } from "../key-tooltip/key-tooltip.js";
 import { KeysButton } from "../keys-button/keys-button.js";
 
 /** A tab of the right panel, which the dock names and opens. */
-export type CanvasDockTab = "browse" | "changes" | "inspect";
+export type CanvasDockTab = "browse" | "inspect";
 
 /** A host's own tab of the right panel, as the dock names it. */
 export interface CanvasDockHostTab {
@@ -32,7 +32,6 @@ const TABS: Readonly<
   Record<CanvasDockTab, { icon: CanvasIconName; label: string }>
 > = {
   browse: { icon: "browse", label: "Browse" },
-  changes: { icon: "changes", label: "Changes" },
   inspect: { icon: "inspect", label: "Inspect" },
 };
 
@@ -113,7 +112,7 @@ export function CanvasDock({
   /** Receives each press of the tab. */
   onTab?: (() => void) | undefined;
   /**
-   * The right panel's current tab: Inspect, Changes, or a host's own tab.
+   * The right panel's current tab: Browse, Inspect, or a host's own tab.
    * Without it the dock holds no tab, as with nothing selected.
    */
   tab?: CanvasDockTab | CanvasDockHostTab | undefined;
@@ -125,6 +124,12 @@ export function CanvasDock({
     <>
       <CanvasIcon name="layers" size={19} />
       Catalogue
+    </>
+  );
+  const tabContent = shown && (
+    <>
+      {shown.glyph}
+      <span className="mbk-dock-label mbk-reset">{shown.label}</span>
     </>
   );
   const fit = <CanvasIcon name="fit" size={19} />;
@@ -161,13 +166,11 @@ export function CanvasDock({
               ref={tabRef}
               type="button"
             >
-              {shown.glyph}
-              {shown.label}
+              {tabContent}
             </button>
           ) : (
             <DockPicture control={shown.control} label={shown.label}>
-              {shown.glyph}
-              {shown.label}
+              {tabContent}
             </DockPicture>
           )}
         </>

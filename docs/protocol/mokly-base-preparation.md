@@ -1,5 +1,7 @@
 # Base Source And Dependency Preparation
 
+Status: A stylesheet of the base that exists and that Mokly cannot read still counts as a missing import, so the build continues with Changes unavailable in place of a failure. The unreadable stylesheet item (`plans/follow-ups/unreadable-stylesheet-reads-as-missing-import.md`) decides how a build reports it.
+
 This page defines how Mokly prepares the sources and the dependencies of the
 base side. The [comparison contract](./mokly-comparison.md#sides) owns rendered
 sides. The [Git runtime](./mokly-git.md) owns history, blobs and extraction.
@@ -157,6 +159,13 @@ base:
   A tier-2 base reads its own install.
 - For such a base, each installed module that the base bundle and the head
   bundle both read has the same digest on both sides.
+- Each repository file that a `postcss` module of any base read through a link
+  of the selected install, such as a file of a workspace package, has the same
+  bytes. When Mokly has only a witness of a partial read, the same request
+  gives the same bytes. The check opens the path of the read, or the resolved
+  name when the [read witness](./mokly-sidecar-postcss.md#read-evidence) keeps
+  only that. It covers the reads of the preparation, of the capture, and of
+  later base renders.
 - Under the Vite adapter, each
   [working-tree env file](./mokly-vite-adapter-inputs.md#the-base-side) that
   the base setup reads is unchanged, present or absent. The working index
@@ -170,6 +179,12 @@ base. The checks do not see these changes:
 
 - A change to a package stylesheet, an asset, or another installed file that
   only the base reads, while the install record and the entry list stay equal.
+  A linked repository file that a `postcss` module read is no such file.
+- A linked file that a PostCSS plugin of a
+  [Vite setup](./mokly-vite-adapter-styles.md) reads, because Vite gives no
+  read witness.
+- A file that a `postcss` module looked for and did not find, and a new entry
+  of a folder that it listed.
 - A Bun install, or a hand edit inside `node_modules`, while the entry lists
   stay equal and the current head bundle shows no change in a module that
   both bundles read.
@@ -183,10 +198,12 @@ the kept base.
 Decision: compare the installed-module digests of the two bundles, with the
 install records and the entry lists. Rejected: the input stamps of the base
 runtime, and a new digest of each installed file that the base read, because
-nobody measured their cost and the stamps still miss inputs. Decision:
-compare the checkout settings before each reuse. Rejected: keep the settings
-of the preparation, because a fresh preparation reads with the current
-settings.
+nobody measured their cost and the stamps still miss inputs. Decision: read
+each linked repository file of a `postcss` module again, because people edit
+these files while Serve runs. A read costs less than 0.05 ms for each small
+file. Decision: compare the checkout settings before each reuse. Rejected:
+keep the settings of the preparation, because a fresh preparation reads with
+the current settings.
 
 ### Cancellation
 

@@ -30,11 +30,12 @@ export const MENU_DOCUMENTS = {
 
 /**
  * The zooms that fit the Menu's variant set, whose widest frame holds the
- * error document, and the pair of Expanded · Light in Side by side.
+ * error document, and Side by side: the set with Expanded's pairs on a
+ * desktop, and one of those pairs on a phone.
  */
 export const MENU_FITS = {
   set: { zoom: 100, phoneSet: 44, phonePicked: 100 },
-  pair: { zoom: 100, phone: 48 },
+  pair: { zoom: 49, phone: 48 },
 } as const satisfies { set: SetFit; pair: { zoom: number; phone: number } };
 
 /**
@@ -138,10 +139,15 @@ export function expandedFrames(): CanvasFrameSpec[] {
 }
 
 /**
- * Expanded in Side by side: in each of its frames, its last render on the
- * branch point, with the list open, beside the error document. Both sides
- * share the frame's size, the larger of the two.
+ * The Menu's variant set in Side by side: Expanded's frames as pairs, its
+ * last render on the branch point, with the list open, beside the error
+ * document, and every other frame alone, because its row does not compare.
+ * Both sides of a pair share the frame's size, the larger of the two.
  */
-export function expandedSideFrames(): CanvasFrameSpec[] {
-  return sidePairs(expandedFrames(), () => <MenuExample open />);
+export function menuSideFrames(): CanvasFrameSpec[] {
+  return menuSetFrames().flatMap((frame) =>
+    frame.variant === MENU_STORIES.expanded.slug
+      ? sidePairs([frame], () => <MenuExample open />)
+      : [frame],
+  );
 }

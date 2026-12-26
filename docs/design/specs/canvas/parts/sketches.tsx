@@ -17,7 +17,7 @@ export const FITS = {
   welcome: 38,
   welcomeLight: 42,
   profile: 42,
-  sideBySide: 29,
+  sideBySide: 21,
   document: 100,
   phone: 72,
   phoneDesktop: 27,
@@ -51,8 +51,7 @@ export const SET_FITS = {
  * Welcome's four frames: its current version on the canonical branch, the
  * revised Welcome with its introduction, in each viewport and scheme. On a
  * Browse artboard, its links open the artboards of the screens that they
- * name, as the catalogue's rows do; on Inspect and on the Changes tab, they
- * stay inert. Edits of its components' props show on each frame.
+ * name, as the catalogue's rows do; on Inspect they stay inert. Edits of its components' props show on each frame.
  */
 export function welcomeFrames(edits?: MiniEdits) {
   return screenFrames((viewport) => (

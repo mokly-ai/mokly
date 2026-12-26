@@ -32,7 +32,7 @@ export function subscription(over: Partial<Subscription> = {}): Subscription {
     status: "active",
     trialEnd: null,
     currentPeriodEnd: "2030-10-15T12:00:00Z",
-    cancelAtPeriodEnd: false,
+    endsAt: null,
     paymentFailedAt: null,
     ...over,
   };

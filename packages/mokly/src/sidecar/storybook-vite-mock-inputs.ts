@@ -2,9 +2,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { missingFile } from "./file-digests.js";
-import { inside } from "./path-scope.js";
+import { recordLookupDirectory } from "./lookup-places.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
 import type { StorybookMockingUtils } from "./storybook-vite-mock-calls.js";
+import { viteLookupInput } from "./vite-lookup-paths.js";
 import type { ViteInputs } from "./vite-plugin.js";
 
 /** Apply Storybook's resolved-path classification to both selection and watching. */
@@ -56,8 +57,8 @@ async function recordPackageLookup(
   redirect: string | null,
 ): Promise<void> {
   const candidate = await canonicalCandidate(directory);
-  if (!admitted(input, candidate.file)) return;
-  input.paths.lookupDirectories.add(candidate.file);
+  if (!viteLookupInput(input.paths, candidate.file)) return;
+  recordLookupDirectory(input.paths, candidate.file);
   if (candidate.missing) {
     input.pluginInputs.set(candidate.file, null);
     return;
@@ -87,13 +88,6 @@ async function recordPackageLookup(
 
 async function recordAbsence(input: ViteInputs, file: string): Promise<void> {
   const candidate = await canonicalCandidate(file);
-  if (candidate.missing && admitted(input, candidate.file))
+  if (candidate.missing && viteLookupInput(input.paths, candidate.file))
     input.pluginInputs.set(candidate.file, null);
-}
-
-function admitted({ paths }: ViteInputs, file: string): boolean {
-  return (
-    inside(paths.sourceRoot, file) ||
-    paths.dependencyDirectory(file) !== undefined
-  );
 }

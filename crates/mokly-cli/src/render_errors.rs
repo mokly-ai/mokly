@@ -19,14 +19,15 @@ use mokly_css::error::CssError;
 use mokly_graph::error::GraphError;
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use crate::codes;
 use crate::html_errors::html;
-use crate::redaction::{LineFeeds, Message};
+use crate::redaction::{LineFeeds, Message, PrintedKey};
 use crate::tag_prefixes::without_leading_tag;
-use crate::unprinted::{Unprinted, leading_tag};
+use crate::unprinted::{before, leading_tag};
 
 /// One render diagnostic: its terminal category and its message.
 pub(crate) struct Diagnostic {
@@ -117,98 +118,105 @@ pub(crate) fn issue_text(issue: &Issue, outer: codes::Code) -> Message {
 
 pub(crate) fn diagnostics(error: &GraphError) -> Vec<Diagnostic> {
     let mut output = Vec::new();
-    let mut before = MessageText::new();
+    let mut before = Message::new();
     collect(error, "", &mut before, &mut BTreeSet::new(), &mut output);
     if let Some(last) = output.last_mut() {
-        let rest = MessageText::from(fixed!("\n")).append(before);
-        last.message = mem::take(&mut last.message).left_out_text(&rest);
+        last.message = mem::take(&mut last.message)
+            .left_out_message(fixed!("\n").into())
+            .append(before);
     }
     output
 }
 
-/// Add the diagnostic of each failure once for each subject. The key of a
-/// policy failure is its joined text without its leading route. No line
-/// prints the key. `before` is the text since the last diagnostic, which does
-/// not print: the tags of the failures around it, and a repeated failure.
+/// Add the diagnostic of each failure once for each subject, category, and
+/// printed text. The key of a policy failure is its joined text without its
+/// leading route. No line prints the key. `before` is the text since the last
+/// diagnostic, which does not print: the tags of the failures around it, and
+/// the diagnostic of a repeated failure.
 fn collect(
     error: &GraphError,
     entry: &str,
-    before: &mut MessageText,
-    seen: &mut BTreeSet<(String, Message)>,
+    before: &mut Message,
+    seen: &mut BTreeSet<(String, Fixed, PrintedKey)>,
     output: &mut Vec<Diagnostic>,
 ) {
     match error {
         GraphError::Attempt { failures, .. } => {
-            *before = mem::take(before).append(leading_tag(&error.text()));
+            *before = mem::take(before).left_out_text(&leading_tag(&error.text()));
             for failure in failures {
                 collect(failure, entry, before, seen, output);
             }
         }
         GraphError::Document { entry, source } => {
-            *before = mem::take(before).append(leading_tag(&error.text()));
+            *before = mem::take(before).left_out_text(&leading_tag(&error.text()));
             collect(source, entry, before, seen, output);
         }
         _ => {
-            let (subject, detail) = match error {
+            let message = presentation(error);
+            let (subject, key) = match error {
                 GraphError::Invalid { route, message, .. } => {
                     let message = message.joined();
+                    let detail = message.strip_prefix(route).unwrap_or(&message);
                     (
                         route
                             .rsplit_once("/index.")
                             .map_or(route.as_str(), |(entry, _)| entry),
-                        Message::new().input(message.strip_prefix(route).unwrap_or(&message)),
+                        Message::new().input(detail).printed_key(),
                     )
                 }
-                _ => (entry, presentation(error, Unprinted::Drop)),
+                _ => (entry, message.printed_key()),
             };
-            if seen.insert((subject.into(), detail)) {
-                let source = match error {
-                    GraphError::Runtime { source }
-                    | GraphError::Css {
-                        source: CssError::Runtime { source },
-                    } => Some(source),
-                    GraphError::Html { source } => source.runtime_diagnostic(),
-                    _ => None,
-                };
+            let source = match error {
+                GraphError::Runtime { source }
+                | GraphError::Css {
+                    source: CssError::Runtime { source },
+                } => Some(source),
+                GraphError::Html { source } => source.runtime_diagnostic(),
+                _ => None,
+            };
+            let code = source.map_or(codes::Code::BuildInvalid, runtime_code);
+            let (category, ..) = code.presentation();
+            if seen.insert((subject.into(), category, key)) {
                 output.push(Diagnostic {
-                    code: source.map_or(codes::Code::BuildInvalid, runtime_code),
-                    message: Message::new()
-                        .left_out_text(&mem::take(before))
-                        .append(presentation(error, Unprinted::Keep)),
+                    code,
+                    message: mem::take(before).append(message),
                 });
             } else {
-                *before = mem::take(before).input(error).fixed(fixed!("\n"));
+                *before = mem::take(before)
+                    .left_out_message(message)
+                    .left_out_message(fixed!("\n").into());
             }
         }
     }
 }
 
-fn presentation(error: &GraphError, unprinted: Unprinted) -> Message {
+fn presentation(error: &GraphError) -> Message {
     let text = error.text();
-    let before = |end: &MessageText| unprinted.before(&text, end);
+    let before = |end: &MessageText| Message::new().left_out_text(&before(&text, end));
     match error {
         GraphError::Attempt { .. } | GraphError::Document { .. } => Message::new(),
         GraphError::Invalid { message, .. } | GraphError::ResourceUnavailable { message, .. } => {
             before(message).text(message)
         }
         GraphError::Runtime { source } => before(&source.message).text(&source.message),
-        GraphError::Html { source } => before(&source.text()).append(html(source, unprinted)),
-        GraphError::Css { source } => before(&source.text()).append(css(source, unprinted)),
+        GraphError::Html { source } => before(&source.text()).append(html(source)),
+        GraphError::Css { source } => before(&source.text()).append(css(source)),
         GraphError::InputsChanged { path } => {
             let path = MessageText::new().input(path.display());
-            let words = fixed!("Source changed during delivery: ").into();
-            unprinted
-                .in_place_of(before(&path), &MessageText::new(), words)
+            let words = Message::from(fixed!("Source changed during delivery: "));
+            before(&path)
+                .in_place_of(&MessageText::new(), words)
                 .text(&path)
         }
         GraphError::Internal(source) => before(&source.text()).text(&source.text()),
     }
 }
 
-fn css(error: &CssError, unprinted: Unprinted) -> Message {
+fn css(error: &CssError) -> Message {
     let text = error.text();
-    let before = |end: &MessageText| unprinted.before(&text, end);
+    let before = |end: &MessageText| Message::new().left_out_text(&before(&text, end));
     match error {
+        CssError::Repairable { source, .. } => css(source),
         CssError::Internal(source) => before(&source.text()).text(&source.text()),
         CssError::Runtime { source } => before(&source.message).text(&source.message),
         CssError::Asset { message, .. } | CssError::Transform { message, .. } => {

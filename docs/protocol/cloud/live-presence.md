@@ -1,8 +1,8 @@
 # Live Presence
 
 Presence shows a reader the other people who have the same project open: the
-place of each person, which is the publication and the screen that the person
-reads, and their pointer, view and selection. It runs on the
+place of each person, which is the branch or the pull request, the commit and
+the screen that the person reads, and their pointer, view and selection. It runs on the
 [live channel](./live-channel.md) as four client event kinds and three server
 messages. Only a member's socket takes part, so an anonymous reader neither
 shows nor sees presence.
@@ -39,21 +39,27 @@ The reader's other tabs are participants with the reader's `user`.
 
 Each kind carries one field with the name of the kind, an object or null.
 
-| Kind        | The object                                                                      | Null                          | Kept | Coalesce key |
-| ----------- | ------------------------------------------------------------------------------- | ----------------------------- | ---- | ------------ |
-| `location`  | `publication`, `branch`, `pullRequest`, `screenPath`, `viewport`, `colorScheme` | The page shows no publication | Yes  | None         |
-| `cursor`    | `frame`, `x`, `y`, `dx`, `dy`                                                   | The pointer is off the stage  | No   | `cursor`     |
-| `view`      | `zoom`, `frame`, `x`, `y`                                                       | The canvas holds no section   | Yes  | `view`       |
-| `selection` | `frame`, and `key` for an instance                                              | Nothing is selected           | Yes  | None         |
+| Kind        | The object                                                                 | Null                                                                                       | Kept | Coalesce key |
+| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---- | ------------ |
+| `location`  | `branch`, `pullRequest`, `commit`, `screenPath`, `viewport`, `colorScheme` | The page shows no screens, or the live screens of a view sandbox whose commit is not known | Yes  | None         |
+| `cursor`    | `frame`, `x`, `y`, `dx`, `dy`                                              | The pointer is off the stage                                                               | No   | `cursor`     |
+| `view`      | `zoom`, `frame`, `x`, `y`                                                  | The canvas holds no section                                                                | Yes  | `view`       |
+| `selection` | `frame`, and `key` for an instance                                         | Nothing is selected                                                                        | Yes  | None         |
 
 The objects of `cursor`, `view` and `selection` follow the viewer's
 [stage pointer](../mokly-viewer-presence.md#stage-pointer),
 [stage view](../mokly-viewer-presence.md#stage-view) and
 [stage selection](../mokly-viewer-presence.md#stage-selection). Their `frame`
-is a frame anchor: the viewer's frame reference with the `publication` added.
-So a reader of another publication sees the person, but not the person's
-cursor or selection. In `location`, `pullRequest` names the pull request that
-the bar of the sender shows, or is null when that bar shows the branch.
+is a frame anchor: the viewer's frame reference with the `branch` and the
+`commit` of the place added. So a reader of other screens sees the person, but
+not the person's cursor or selection. In `location`, `pullRequest` names the
+pull request that the bar of the sender shows, or is null when that bar shows
+the branch. `commit` names the commit of the stored or the live screens that
+the stage shows. It is null on the live screens of an agent branch, because
+they have no commit of their own.
+
+Two places, or two frame anchors, show the **same screens** when they name
+the same commit, or when both name no commit and the same branch.
 
 The server keeps the last `location`, `view` and `selection` of each
 connection. It keeps no `cursor`, so a newcomer sees a cursor at its next
@@ -64,7 +70,7 @@ kinds whose fields break the rules below, as it ignores an unknown message.
 
 | Field                | Rule                                                                                                                         |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `publication`        | A UUID                                                                                                                       |
+| `commit`             | A full lowercase SHA of 40 or 64 hexadecimal characters, or null                                                             |
 | `branch`             | 1 to 255 UTF-8 bytes, with no control character                                                                              |
 | `pullRequest`        | A positive integer, or null                                                                                                  |
 | `screenPath`         | An entry path under the [path grammar](../mokly-paths.md), of at most 256 characters; in `location`, null for catalogue home |
@@ -75,7 +81,7 @@ kinds whose fields break the rules below, as it ignores an unknown message.
 | `zoom`               | From 0.08 to 4, the zoom range of the canvas                                                                                 |
 | `x`, `y`, `dx`, `dy` | Finite numbers from -1,000,000 to 1,000,000                                                                                  |
 
-A frame anchor holds `publication`, `screenPath` and `colorScheme`, and
+A frame anchor holds `branch`, `commit`, `screenPath` and `colorScheme`, and
 `viewport` and `stepIndex` where the frame has them. A path longer than 256
 characters goes as a null `screenPath` in `location`, and as a null object in
 the other kinds. Under these rules, each event stays far below the 4 KiB limit
@@ -137,7 +143,7 @@ canvas selection. It sends `cursor` when the viewer reports the stage pointer,
 and a null `cursor` when the tab hides. A touch screen sends no cursor. The app
 sends at most one `cursor` and one `view` for each animation frame, and at
 most 30 of each in a second, so the socket stays under the rate limit of the
-live channel. It adds its publication to each frame anchor.
+live channel. It adds its branch and its commit to each frame anchor.
 
 When a tab shows again, it sends its `location` again, so the tab that the
 reader looks at becomes their most recently active tab. A hidden tab keeps
@@ -171,29 +177,45 @@ would change the hub and the wire format.
   of the person, Go to and Follow use that tab. A null `cursor` does not
   count, because a tab sends one as it hides.
 - The catalogue shows each person on the row of the screen of their place,
-  while that place names the publication of the reader.
+  while that place shows the same screens as the reader's.
 - The canvas shows the cursor and the selection of each other connection whose
-  frame anchor names the publication of the reader.
+  frame anchor shows the same screens as the reader's.
 
 ### Go To And Follow
 
-- Go to opens the publication, the screen, the viewport and the colour scheme
-  of the place of the person once, and keeps the zoom and the pan of the
-  reader: when the reader's stage shows the frame of the reader's last stage
-  view at the place, the stage takes that view as it first shows a section
-  there, unless the reader moves the view first. Otherwise the canvas opens
-  the entry as for any navigation. Decision: the frame, not the layout of the
-  section, because a view on a frame lands exactly wherever that frame shows.
-  A person whose place names no publication offers no Go to and no Follow.
+- Go to opens the reference of the place at its commit, with the screen, the
+  viewport and the colour scheme of the place, once. A place with no commit
+  opens its branch. Decision: Go to pins the commit, as History does, because
+  the address of the reference alone can show another commit. The exception:
+  when the stage of the reader already shows the same screens on the same
+  branch or pull request, Go to opens the screen, the viewport and the colour
+  scheme there and keeps the address, so a later load of that address can
+  show a newer commit. Decision: in place, not pinned, because the stage
+  already shows that commit and stays, so the reader keeps the view, the prop
+  edits and the scroll. Go to keeps the zoom and the pan of the reader: when
+  the reader's stage shows the frame of the reader's last stage view at the
+  place, the stage takes that view as it first shows a section there, unless
+  the reader moves the view first. Otherwise the canvas opens the entry as for
+  any navigation. Decision: the frame, not the
+  layout of the section, because a view on a frame lands exactly wherever that
+  frame shows. Go to keeps that view while the live screens of the place
+  start. A person whose place shows no screens offers no Go to and no Follow.
 - Follow goes to the person, and then keeps the reader in step. It goes to
-  each new place of the person. It sets the view of the person on the stage of
-  the reader each time that view changes, and each time the stage of the
-  reader shows a section after Follow opens a place. The reader keeps their
-  own scroll inside each frame.
+  each new place of the person, as Go to opens a place. It sets the view of
+  the person on the stage of the reader each time that view changes, and each
+  time the stage of the reader shows a section after Follow opens a place. The
+  reader keeps their own scroll inside each frame.
+- Go to and Follow cancel a pending in-place
+  [View latest](./viewer-chrome-live-stage.md#the-newest-commit), even when
+  the person's place already matches the installed screens.
 - Follow stops when the reader moves: a change of the stage view that the
   viewer reports as the reader's own, or a navigation of the reader's own,
   such as a click on another screen, Back, or a move off the pages of the
-  project. The Stop control of the bar also stops it.
+  project. The Stop control of the bar also stops it. A page that starts the
+  live screens of a place that Follow opened is not a move of the reader. A
+  page that starts the live screens of another place is a move. Decision: the
+  place that a start opens decides, not the screens that the page shows
+  meanwhile, because a page with no screens is also a move of the reader.
 - While the list of the reader holds no connection of the person, Follow
   pauses, and the bar still shows whom the reader follows, with Stop. It
   resumes when a connection of the person appears, and it stops when none

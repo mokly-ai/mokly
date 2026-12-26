@@ -115,9 +115,11 @@ each import in this list before every plugin of the setup:
 The setup decides the parse and JSX settings of each module, such as
 `tsconfig.json` options. The esbuild
 [parsing policy](./mokly-sidecar-modules.md#authoring-and-evaluation) does not
-apply. The JSX development shim attaches
+apply. The JSX development shim attaches the authored
 [invocation source](./mokly-instances.md#optional-invocation-source) when the
-setup emits the development JSX runtime.
+setup emits the development JSX runtime. When a plugin of the setup moves the
+JSX, its source map gives the position. A use omits `source` when the position
+stays unknown, such as after a plugin that prints a module without a map.
 
 ## Module Graph
 
@@ -176,8 +178,8 @@ do not report the candidates that they probe. So, under the
 [reuse rules](./mokly-sidecar-recipes.md#reuse-and-identity), the
 [bundle cache](./mokly-base-cache.md#bundle-entries) never stores a Vite
 compile, and a `full` request never reuses it. A `serveEdit` request can reuse a
-marked one under the live checks, which include its preview link targets. A Vite
-compile emits the [operation event](./mokly-sidecar-recipes.md#operation-events)
+marked one under the live checks, which include its preview link targets and
+the files that its config lookups selected. A Vite compile emits the [operation event](./mokly-sidecar-recipes.md#operation-events)
 `vite`, as an esbuild call emits `esbuild`.
 
 ## Replaced Settings

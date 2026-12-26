@@ -122,7 +122,9 @@ impl From<&str> for InputOrigin {
 pub struct Bundle {
     /// Exact watch candidates, mapped to physical paths by the runtime before delivery.
     pub resolution_files: BTreeSet<String>,
-    /// Delivery-only admitting dependency folders for exact physical watch candidates.
+    /// Delivery-only file names in each physical directory where a new file can change a lookup.
+    pub resolution_directories: BTreeMap<String, BTreeSet<String>>,
+    /// Delivery-only admitting dependency folders for physical watch inputs.
     pub resolution_roots: BTreeMap<String, PathBuf>,
     /// Consumed-byte witnesses and explicitly incomplete late baselines.
     pub read_evidence: ReadEvidence,
@@ -200,4 +202,11 @@ impl CssProcessor for IdentityProcessor {
 pub trait StylesheetBundler: Send + Sync {
     /// Read, transform, scope, and bundle one root without file writes.
     fn bundle(&self, root: &StylesheetRoot) -> Result<Bundle>;
+
+    /// Settle the lookup directories that the roots of a build share, after its last root.
+    /// The result holds the file names of each one that changed during the build, by its
+    /// physical watch path. They replace the names that the bundles deliver.
+    fn settle(&self) -> Result<BTreeMap<String, BTreeSet<String>>> {
+        Ok(BTreeMap::new())
+    }
 }

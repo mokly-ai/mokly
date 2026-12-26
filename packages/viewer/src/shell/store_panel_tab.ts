@@ -1,7 +1,7 @@
 /**
  * The right panel's selected tab in the shell store. The reader chooses a
- * tab in the strip, and a shell rule selects one, such as Inspect for an
- * entry without Changes. A host that names the tab hears each choice of the
+ * tab in the strip, and a shell rule selects one, such as Browse for an
+ * entry without Inspect. A host that names the tab hears each choice of the
  * reader and keeps the tab, so a shell rule leaves it as it is. Otherwise
  * the store keeps the tab and tells the host of each change.
  */
@@ -74,9 +74,10 @@ export function panelTabActions(
     );
   return {
     choosePanelTab(tab: PanelStripTab) {
-      const named = control?.named;
-      if (named === undefined) keep(tab);
-      else if (tab !== named) control?.onChange(tab);
+      // A host can still take an earlier choice, so it also hears the reader
+      // come back to the tab that it names.
+      if (control?.named === undefined) keep(tab);
+      else control.onChange(tab);
     },
     setPanelTab(tab: PanelStripTab) {
       if (control?.named === undefined) keep(tab);

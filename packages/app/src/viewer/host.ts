@@ -15,8 +15,10 @@ import type {
   ViewerError,
   ViewerHostKey,
   ViewerHostTab,
+  ViewerLiveStart,
   ViewerLiveTransport,
   ViewerMarker,
+  ViewerSourceChange,
   ViewerTransport,
 } from "@mokly/viewer";
 
@@ -71,7 +73,7 @@ export interface ViewerSelection {
 
 /**
  * The cloud chrome the package renders: the controls of its top bar, and the
- * Mokly check in its Changes tab. An absent slot draws nothing.
+ * Mokly check in its Changes section. An absent slot draws nothing.
  */
 export interface ViewerSlots {
   /** The other people who have the project open, before the actions. */
@@ -88,13 +90,13 @@ export interface ViewerSlots {
   more?: ReactNode;
   /**
    * The Mokly check of a pull request's publication with a comparison, which
-   * the package's Changes tab shows after its change stepper. The cloud's own
-   * bar draws no Changes tab, so it never draws the check.
+   * the package's Changes section shows under its heading. The cloud's own
+   * bar draws no Changes section, so it never draws the check.
    */
   check?: ReactNode;
   /**
-   * The Comments tab, which the package's right panel lists after Browse,
-   * Inspect and Changes, before the Agent tab. The cloud's own bar has no
+   * The Comments tab, which the package's right panel lists after Browse
+   * and Inspect, before the Agent tab. The cloud's own bar has no
    * right panel, so it never draws it.
    */
   comments?: ViewerHostTab;
@@ -114,6 +116,11 @@ export interface ViewerSlots {
    * agent branch's stage shows its start branch's screens dimmed.
    */
   cover?: ReactNode;
+  /**
+   * The compact bar's note of the reference's newer commit, in the package's
+   * stage overlay, above the dock of a phone and the canvas controls.
+   */
+  note?: ReactNode;
 }
 
 /**
@@ -154,8 +161,8 @@ interface HostedLiveScreens {
   kind: "live";
   origin: string;
   transport: ViewerLiveTransport;
-  mountKey: number;
   onError: (error: ViewerError) => void;
+  onSourceFailure?: (error: ViewerError) => void;
 }
 
 /** The catalogue the package may mount after the stage confirms access. */
@@ -212,10 +219,18 @@ export interface ViewerHostProps {
   onMarkerChange?: (states: readonly MarkerState[]) => void;
   onPickStart?: () => void;
   onPickEnd?: (event: PickEnd) => void;
+  sourceTag?: object;
+  onSourceChange?: (event: ViewerSourceChange) => void;
+  onSourceClear?: () => void;
   /** Hears each view of the stage, beside the presence's report. */
   onStageView?: (event: StageViewEvent) => void;
   /** Hears each selection of the stage, beside the presence's report. */
   onStageSelection?: (selection: StageSelection | null) => void;
+  /**
+   * The start of the live screens of the stored screens' commit, which the
+   * package gets while it shows stored screens.
+   */
+  liveStart?: ViewerLiveStart;
 }
 
 /** The selection a route falls back to before any URL state is read. */

@@ -13,6 +13,7 @@ import {
   comparisonFrames,
   modeButton,
 } from "./comparison_ui.js";
+import { answerFirst } from "./page_clock.js";
 import { test } from "./serve_comparison_test.js";
 import {
   generationOf,
@@ -35,18 +36,15 @@ test("a failed comparison stays in the screen and retries explicitly", async ({
   const failing = `${SELECTED_ENDPOINT}?path=${encodeURIComponent(changed)}`;
   allowBrowserError(responseFailure(changes.url, failing, 503));
   // One capture that Serve cannot finish, with Serve's own failure body.
-  await page.route(
-    `**${failing}`,
-    (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: "application/json",
-        body: JSON.stringify({
-          code: "comparison-unavailable",
-          message: "The comparison is unavailable. Try again.",
-        }),
+  await answerFirst(page, `**${failing}`, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({
+        code: "comparison-unavailable",
+        message: "The comparison is unavailable. Try again.",
       }),
-    { times: 1 },
+    }),
   );
   const requests = selectedRequests(page);
   const frames = comparisonFrames(page);
@@ -57,7 +55,7 @@ test("a failed comparison stays in the screen and retries explicitly", async ({
   await expect(
     page.getByRole("button", { name: "Try again", exact: true }),
   ).toBeVisible();
-  // The entry's head still names the screen behind the Changes tab.
+  // The entry's head still names the screen.
   await expect(page.locator('[data-inspect-section="details"] h2')).toHaveText(
     "Changed screen",
   );

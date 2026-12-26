@@ -46,12 +46,13 @@ pub(super) fn process(
                 hook(&event)?;
                 Ok(match &request.call {
                     Call::Bundle(params) => MethodResult::Bundle(Box::new(results::Bundle {
+                        read_states: None,
                         plan: None,
                         generation: params.params.entry_files[0].clone(),
                         epoch: 0,
                         already_described: false,
                         cache: None,
-                        compile_count: 1,
+                        reused: false,
                         compiled: Arc::new(compiled(&params.params.entry_files[0])),
                         modules: Default::default(),
                         unmapped_dependency_directories: None,

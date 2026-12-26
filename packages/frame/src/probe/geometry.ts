@@ -1,31 +1,42 @@
-import type { Box } from "../frame_adapter.js";
-
 import {
-  boundedPixel,
-  combineEdges,
-  edges,
-  nodeClipper,
-  viewport,
-  type Edges,
-} from "./clipping.js";
-import { cutPieces, outermost, visible } from "./pieces.js";
-export const hasText = (text: Text): boolean => /[^\t\n\f\r ]/.test(text.data);
-export const nodeRects = (doc: Document, node: Node): DOMRectList => {
-  if (node.nodeType === 1) return (node as Element).getClientRects();
+  elementMethods,
+  isElement,
+  isText,
+  propertyOf,
+} from "../dom_methods.js";
+import type { Box } from "../frame_adapter.js";
+import type {
+  PageDocument,
+  PageElement,
+  PageNode,
+  PageRange,
+  PageText,
+} from "../page_types.js";
+
+import { boundedPixel, nodeClipper, viewport } from "./clipping.js";
+import { combineEdges, edges, type Edges } from "./edges.js";
+import { cutPieces, inside, outermost, visible } from "./pieces.js";
+import { rectsOf } from "./reference_boxes.js";
+
+export const hasText = (text: PageText): boolean =>
+  /[^\t\n\f\r ]/.test(text.data);
+export const nodeRects = (doc: PageDocument, node: PageNode): DOMRectList => {
+  if (!isText(node)) return rectsOf(node as PageElement);
   const range = doc.createRange();
   range.selectNodeContents(node);
   return range.getClientRects();
 };
 const GRID = 16;
 /** Read actual element/text rectangles, clipping each node's own ancestors. */
-const clippedGeometry = (doc: Document) => {
+const clippedGeometry = (doc: PageDocument) => {
+  const { contains, getClientRects } = elementMethods(doc.defaultView!);
   const frame = viewport(doc);
   frame.forEach((value) => boundedPixel(value));
-  const { clip: clipOf, hiddenByStyle } = nodeClipper(doc, frame);
+  const { clip: clipOf, paints } = nodeClipper(doc, frame);
   // Every box lies inside the viewport, so only a rectangle that meets the
   // viewport can cut one. A grid over the viewport finds the rectangles that
   // meet a box, in document order.
-  const occluders: (readonly [Element, Edges])[] = [];
+  const occluders: (readonly [PageElement, Edges])[] = [];
   const cells: number[][] = [];
   const span = (box: Edges, visit: (cell: number[]) => void) => {
     const [left, top, right, bottom] = box.map((value, axis) =>
@@ -35,9 +46,9 @@ const clippedGeometry = (doc: Document) => {
       for (let y = top; y <= bottom; y++) visit((cells[x * GRID + y] ||= []));
   };
   // One list reads the rectangles of each element once.
-  const read = new Map<Node, Edges[]>();
+  const read = new Map<PageNode, Edges[]>();
   for (const node of doc.querySelectorAll("body *")) {
-    const rects = [...node.getClientRects()].map(edges);
+    const rects = [...getClientRects.call(node)].map(edges);
     read.set(node, rects);
     for (const box of rects) {
       const shown = combineEdges(box, frame);
@@ -48,8 +59,8 @@ const clippedGeometry = (doc: Document) => {
   }
   // A node's boxes and the hit test of each cut do not depend on the range,
   // so nested ranges reuse them.
-  const measured = new Map<Node, Edges[]>();
-  const boxesOf = (node: Node) => {
+  const measured = new Map<PageNode, Edges[]>();
+  const boxesOf = (node: PageNode) => {
     let boxes = measured.get(node);
     if (!boxes) {
       const rects = read.get(node) ?? [...nodeRects(doc, node)].map(edges);
@@ -63,8 +74,14 @@ const clippedGeometry = (doc: Document) => {
     return boxes;
   };
   const hits = new Map<Edges, Map<number, boolean>>();
-  const stacks = new Map<string, readonly Element[]>();
-  const covers = (node: Node, box: Edges, index: number, cut: Edges) => {
+  const stacks = new Map<string, readonly PageElement[]>();
+  const covers = (
+    node: PageNode,
+    box: Edges,
+    index: number,
+    cut: Edges,
+    pieces: readonly Edges[],
+  ) => {
     const known = hits.get(box) ?? new Map<number, boolean>();
     hits.set(box, known);
     let hit = known.get(index);
@@ -74,13 +91,19 @@ const clippedGeometry = (doc: Document) => {
     const y = (cut[1] + cut[3]) / 2;
     const point = `${x},${y}`;
     let stack = stacks.get(point);
-    if (!stack) stacks.set(point, (stack = doc.elementsFromPoint(x, y)));
+    if (!stack) {
+      // A new hit stack costs the most here, so only a cut that can remove a
+      // part reads one. The parts depend on the range, so no answer is kept.
+      if (!pieces.some((piece) => visible(combineEdges(piece, cut))))
+        return false;
+      stacks.set(point, (stack = doc.elementsFromPoint(x, y)));
+    }
 
     const cover = occluders[index]![0];
     hit = false;
     for (const element of stack) {
-      if (element.contains(node) || node.contains(element)) break;
-      if (cover.contains(element) && !hiddenByStyle(element)) {
+      if (contains.call(element, node) || contains.call(node, element)) break;
+      if (contains.call(cover, element) && paints(element)) {
         hit = true;
         break;
       }
@@ -88,12 +111,18 @@ const clippedGeometry = (doc: Document) => {
     known.set(index, hit);
     return hit;
   };
+  // `merge` leaves out each box that an early part of the result holds. No part
+  // of such a box is outermost, so its covers need no search. The bound keeps
+  // the check cheap in a range with thousands of parts.
   return (
-    node: Node,
-    outside: (candidate: Element) => boolean,
+    node: PageNode,
+    outside: (candidate: PageElement) => boolean,
     result: Edges[],
+    merge?: boolean,
   ) => {
     for (const box of boxesOf(node)) {
+      if (merge && result.slice(0, 64).some((part) => inside(box, part)))
+        continue;
       const near = new Set<number>();
       span(box, (cell) => cell.forEach((index) => near.add(index)));
       let pieces = [box];
@@ -102,7 +131,7 @@ const clippedGeometry = (doc: Document) => {
         const overlap = combineEdges(box, rect);
         if (!visible(overlap) || !outside(candidate)) continue;
         const cut = combineEdges(overlap, clipOf(candidate));
-        if (visible(cut) && covers(node, box, index, cut))
+        if (visible(cut) && covers(node, box, index, cut, pieces))
           pieces = cutPieces(pieces, cut);
       }
       result.push(...pieces);
@@ -117,50 +146,62 @@ const boxFromEdges = ([x, y, right, bottom]: Edges): Box => ({
   height: bottom - y,
 });
 
-export const geometry = (doc: Document) => {
+/**
+ * The elements and texts of a range. They are one run in document order. The
+ * walk starts at the range start and stops at the first node after the range.
+ */
+export function* rangeNodes(
+  doc: PageDocument,
+  range: PageRange,
+): Generator<PageNode> {
+  const root = range.commonAncestorContainer;
+  const start = range.startContainer;
+  const walker = doc.createTreeWalker(root, 5);
+  const first =
+    (range.startOffset && propertyOf(start, "childNodes")[range.startOffset]) ||
+    start;
+  walker.currentNode = first;
+  for (
+    let node =
+      first !== root && (isElement(first) || isText(first))
+        ? first
+        : walker.nextNode();
+    node;
+    node = walker.nextNode()
+  ) {
+    const order = range.comparePoint(node, 0);
+    if (order > 0) return;
+    if (!order) yield node;
+  }
+}
+
+export const geometry = (doc: PageDocument) => {
   const measure = clippedGeometry(doc);
-  return (range: Range): Box[] => {
-    const root = range.commonAncestorContainer,
-      start = range.startContainer,
-      walker = doc.createTreeWalker(root, 5),
-      membership = new Map<Element, boolean>(),
-      result: Edges[] = [];
-    const outside = (candidate: Element) => {
+  return (range: PageRange): Box[] => {
+    const membership = new Map<PageElement, boolean>();
+    const result: Edges[] = [];
+    const outside = (candidate: PageElement) => {
       let away = membership.get(candidate);
       if (away === undefined)
         membership.set(candidate, (away = !range.intersectsNode(candidate)));
       return away;
     };
-    // The nodes of a range are one run in document order. The walk starts at
-    // the range start and stops at the first node after the range.
-    const first =
-      (range.startOffset && start.childNodes[range.startOffset]) || start;
-    walker.currentNode = first;
-    for (
-      let node =
-        first !== root && (first.nodeType === 1 || first.nodeType === 3)
-          ? first
-          : walker.nextNode();
-      node;
-      node = walker.nextNode()
-    ) {
-      const order = range.comparePoint(node, 0);
-      if (order > 0) break;
-      if (order) continue;
-      measure(node, outside, result);
-    }
+    for (const node of rangeNodes(doc, range))
+      measure(node, outside, result, true);
     return outermost(result).map(boxFromEdges);
   };
 };
 
-export const elementGeometry = (doc: Document) => {
+export const elementGeometry = (doc: PageDocument) => {
+  const { contains } = elementMethods(doc.defaultView!);
   const measure = clippedGeometry(doc);
-  return (element: Element): Box[] => {
+  return (element: PageElement): Box[] => {
     const result: Edges[] = [];
     measure(
       element,
       (candidate) =>
-        !element.contains(candidate) && !candidate.contains(element),
+        !contains.call(element, candidate) &&
+        !contains.call(candidate, element),
       result,
     );
     return result.map(boxFromEdges);

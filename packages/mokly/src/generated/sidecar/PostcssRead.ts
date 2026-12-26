@@ -33,9 +33,10 @@ offset: number,
  */
 length: number,
 /**
- * The read also observed the end of the file at or before its end position.
+ * Number of bytes that the read asked for. Absent when it asked for the rest of the
+ * file. It equals `length` when the sidecar could not follow the request.
  */
-eof: boolean,
+requested?: number,
 /**
  * Descriptor identity when the read boundary exposes it.
  */

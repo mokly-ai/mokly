@@ -14,7 +14,7 @@ use crate::config_compiler::CompilerName;
 use crate::config_inputs::ProjectedInput;
 use crate::config_paths::confined_to_repository;
 use crate::config_types::ResolvedConfig;
-use crate::config_validation::invalid;
+use crate::config_validation::{invalid, missing};
 use crate::error::{CatalogueError, Result};
 
 /// Check that each `postcss` value is a non-empty string before the schema
@@ -80,7 +80,8 @@ pub(crate) fn validate_part(
     }
     let node = match tree.project(&path) {
         Ok(Some(node)) => node,
-        _ => return Err(file_error(&setting, value)),
+        Ok(None) => return Err(missing(file_text(&setting, value), path)),
+        Err(_) => return Err(file_error(&setting, value)),
     };
     if !confined_to_repository(&config.repo_root, &[&node.identity]) {
         return Err(path_error(&setting, value));
@@ -129,14 +130,16 @@ fn path_error(setting: &MessageText, value: &str) -> CatalogueError {
 }
 
 fn file_error(setting: &MessageText, value: &str) -> CatalogueError {
-    invalid(
-        setting
-            .clone()
-            .fixed(fixed!(
-                " module must be an existing regular .ts, .mts, .js, .mjs or .cjs file inside repoRoot: "
-            ))
-            .input(value),
-    )
+    invalid(file_text(setting, value))
+}
+
+fn file_text(setting: &MessageText, value: &str) -> MessageText {
+    setting
+        .clone()
+        .fixed(fixed!(
+            " module must be an existing regular .ts, .mts, .js, .mjs or .cjs file inside repoRoot: "
+        ))
+        .input(value)
 }
 
 #[cfg(test)]

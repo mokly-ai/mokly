@@ -90,3 +90,13 @@ export const sampleScreen = {
   /** The number of cards beneath the hero, per viewport. */
   cards: { mobile: 2, desktop: 3 },
 } as const;
+
+/**
+ * What a recorded change makes of the sample's hero action: its tone, and
+ * whether it is wider. Each scenario that changes the screens holds its own
+ * change, so the drawn screens show that change and no other.
+ */
+export interface SampleChange {
+  tone: "neutral" | "accent";
+  wide: boolean;
+}

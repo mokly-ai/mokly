@@ -30,6 +30,7 @@ pub(super) fn bundle() -> Bundle {
         css: "a{color:red}".into(),
         assets: BTreeMap::new(),
         resolution_files: Default::default(),
+        resolution_directories: Default::default(),
         resolution_roots: Default::default(),
         css_module_named_exports: Default::default(),
         css_modules: BTreeMap::new(),
@@ -167,7 +168,7 @@ fn ranged_cache_results_keep_their_late_whole_file_stamp_and_original_ranges() {
             identity: None,
             offset: 7,
             length: 3,
-            eof: false,
+            requested: Some(3),
             digest: digest(b"old"),
         },
     );
@@ -223,7 +224,7 @@ fn ranges_without_a_whole_file_baseline_cannot_seed_cross_generation_reuse() {
             identity: None,
             offset: 0,
             length: 3,
-            eof: false,
+            requested: Some(3),
             digest: digest(b"old"),
         },
     );

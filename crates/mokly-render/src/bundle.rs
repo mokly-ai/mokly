@@ -12,8 +12,9 @@ use mokly_model::material::digest;
 use mokly_model::storybook::StorybookEntry;
 use mokly_sidecar::compiled::ReuseEvidence;
 use mokly_sidecar::definitions::Definitions;
-use mokly_sidecar::methods::{Bundle, BundleCapture, Call, CssModules, Describe};
+use mokly_sidecar::methods::{Bundle, BundleCapture, Call, CssModules};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
+use mokly_sidecar::results;
 
 use crate::bundle_styles::ModuleGraph;
 use crate::error::{RenderError, Result};
@@ -53,10 +54,12 @@ pub(crate) struct BundleState {
     pub(crate) reuse_evidence: Arc<ReuseEvidence>,
 }
 
+/// `bundled` keeps the result of the last bundle request, also when a later step fails.
 pub(crate) fn describe(
     runtime: &Runtime,
     config: &ResolvedConfig,
     files: &[SourceFile],
+    bundled: &mut Option<results::Bundle>,
 ) -> Result<(JavaScriptGeneration, Definitions)> {
     let side = runtime.side(config);
     let mut params = bundle_inputs::params(config, files, &side);
@@ -80,6 +83,7 @@ pub(crate) fn describe(
                 && state
                     .stamp
                     .vite_env_current(runtime.dependency_tree.as_ref())
+                && runtime.folder_links_current(&state.stamp)
                 && (physical_inputs::current(
                     &state.reuse_evidence,
                     runtime.physical_inputs.as_ref(),
@@ -123,8 +127,11 @@ pub(crate) fn describe(
             let existing = if existing.storybook_entries == storybook_entries {
                 existing.clone()
             } else {
-                let definitions =
-                    describe_generation(runtime, existing.lease.id(), &storybook_entries)?;
+                let definitions = bundle_attempt::describe_generation(
+                    runtime,
+                    existing.lease.id(),
+                    &storybook_entries,
+                )?;
                 let refreshed = Arc::new(BundleState {
                     storybook_entries,
                     definitions,
@@ -134,7 +141,7 @@ pub(crate) fn describe(
                 refreshed
             };
             bundle_attempt::served(runtime, &existing.lease.epoch);
-            return bundle_finish::finish(runtime, side, compiler, context, existing);
+            return bundle_finish::finish(runtime, side, compiler, context, existing, None);
         }
         prepared_maps = Some(maps);
     }
@@ -143,15 +150,16 @@ pub(crate) fn describe(
     params.evaluation = Some(evaluation(prepared_digest.as_deref().unwrap_or_default()));
     let preparation = attempt_preparation(runtime, config, compiler.as_ref(), context.as_ref());
     let live_leases = runtime.bundle_leases.live();
-    let (mut result, mut epoch) = bundle_attempt::request(runtime, &params, preparation)?;
-    bundle_attempt::record_usage(runtime, &side, &result);
-    let mut modules = bundle_attempt::modules(&result);
-    let mut folder_graphs = vite_folder_graphs::graphs(&result);
+    let (result, mut epoch) = bundle_attempt::request(runtime, &params, preparation)?;
+    let mut result = bundled.insert(result);
+    bundle_attempt::record_usage(runtime, &side, result);
+    let mut modules = bundle_attempt::modules(result);
+    let mut folder_graphs = vite_folder_graphs::graphs(result);
     let maps = match prepared_maps {
         Some(maps) => maps,
         None => {
             let names = GraphNames {
-                previews: &bundle_attempt::selected_previews(&result),
+                previews: &bundle_attempt::selected_previews(result),
                 roots: &result.compiled.root_modules,
                 graphs: &folder_graphs,
             };
@@ -169,17 +177,19 @@ pub(crate) fn describe(
     };
     if needs_evaluation {
         params.evaluation = Some(evaluation(&class_maps_digest));
-        (result, epoch) = bundle_attempt::request(runtime, &params, None)?;
-        bundle_attempt::record_usage(runtime, &side, &result);
-        modules = bundle_attempt::modules(&result);
-        folder_graphs = vite_folder_graphs::graphs(&result);
+        let evaluated;
+        (evaluated, epoch) = bundle_attempt::request(runtime, &params, None)?;
+        result = bundled.insert(evaluated);
+        bundle_attempt::record_usage(runtime, &side, result);
+        modules = bundle_attempt::modules(result);
+        folder_graphs = vite_folder_graphs::graphs(result);
     }
     vite_folder_graphs::include_styles(&mut folder_graphs, &maps);
     let folder_graphs = Arc::from(folder_graphs);
     let folder_maps = maps.folder_maps();
     let mut render = render_environment::derive(
         &params,
-        &result,
+        result,
         &maps.maps,
         &maps.named_exports,
         runtime
@@ -193,7 +203,7 @@ pub(crate) fn describe(
     );
     render.resolution_digests.extend(maps.inputs);
     render.preview_stylesheet_digests = maps.preview_inputs;
-    let stamp = bundle_attempt::stamp(&result, &config.repo_root);
+    let stamp = bundle_attempt::stamp(result, &config.repo_root);
     let module_digests = result
         .modules
         .iter()
@@ -229,7 +239,7 @@ pub(crate) fn describe(
     };
     let definitions = match bundle_attempt::existing(runtime, lease.id()) {
         Some(state) if state.storybook_entries == storybook_entries => state.definitions.clone(),
-        _ => describe_generation(runtime, lease.id(), &storybook_entries)?,
+        _ => bundle_attempt::describe_generation(runtime, lease.id(), &storybook_entries)?,
     };
     let state = Arc::new(BundleState {
         persistence_identity: persistent_identity::compilation(&result.compiled),
@@ -242,7 +252,7 @@ pub(crate) fn describe(
         value_imports: bundle_attempt::value_imports(&result.modules),
         root_modules: result.compiled.root_modules.clone(),
         folder_graphs,
-        plugin_sources: bundle_attempt::plugin_sources(&result),
+        plugin_sources: bundle_attempt::plugin_sources(result),
         package_imports,
         module_digests,
         imported_assets,
@@ -252,21 +262,14 @@ pub(crate) fn describe(
         reuse_evidence: result.compiled.reuse_evidence.clone(),
     });
     bundle_attempt::remember(runtime, &state);
-    bundle_finish::finish(runtime, side, compiler, context, state)
-}
-
-fn describe_generation(
-    runtime: &Runtime,
-    generation: &str,
-    storybook_entries: &BTreeMap<String, Arc<Vec<StorybookEntry>>>,
-) -> Result<Definitions> {
-    match runtime.pool.request(Call::Describe(Describe {
-        generation: generation.into(),
-        storybook_entries: storybook_entries.clone(),
-    })) {
-        Ok(result) => Ok(result.into_definitions()),
-        Err(source) => Err(RenderError::Sidecar { source }),
-    }
+    bundle_finish::finish(
+        runtime,
+        side,
+        compiler,
+        context,
+        state,
+        result.read_states.take(),
+    )
 }
 
 /// The PostCSS preparation of an attempt under the prepared context rules. A Serve base attempt

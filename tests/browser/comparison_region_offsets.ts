@@ -3,7 +3,9 @@
  * range of one region, waits until the versions settle, and the wheel over a
  * region. A region is named by a selector inside the pane documents, which
  * are same-origin `srcdoc` frames, so reads go through the parent page;
- * settling waits on animation frames, never on a sleep.
+ * settling waits on animation frames, never on a sleep. The reads take the
+ * members of a region from the element prototype, because a form control
+ * hides each member of its form that has the name of the control.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -19,7 +21,9 @@ export function regionOffset(
 ): Promise<Offset> {
   return frame.evaluate((element: HTMLIFrameElement, css) => {
     const node = element.contentDocument!.querySelector(css)!;
-    return { x: node.scrollLeft, y: node.scrollTop };
+    const read = (name: "scrollLeft" | "scrollTop"): number =>
+      Reflect.get(Element.prototype, name, node);
+    return { x: read("scrollLeft"), y: read("scrollTop") };
   }, selector);
 }
 
@@ -27,7 +31,9 @@ export function regionOffset(
 export function regionRange(frame: Locator, selector: string): Promise<number> {
   return frame.evaluate((element: HTMLIFrameElement, css) => {
     const node = element.contentDocument!.querySelector(css)!;
-    return node.scrollHeight - node.clientHeight;
+    const read = (name: "clientHeight" | "scrollHeight"): number =>
+      Reflect.get(Element.prototype, name, node);
+    return read("scrollHeight") - read("clientHeight");
   }, selector);
 }
 
@@ -36,14 +42,18 @@ export function regionOffsets(
   section: Locator,
   selector: string,
 ): Promise<Record<Side, Offset>> {
-  return section.evaluate((element, css) => {
+  return section.evaluateAll((figures, css) => {
     const read = (side: Side): Offset => {
-      const frame = element.querySelector<HTMLIFrameElement>(
-        `.mb-pane--${side} iframe`,
-      );
+      const frame = figures
+        .map((figure) =>
+          figure.querySelector<HTMLIFrameElement>(`.mb-pane--${side} iframe`),
+        )
+        .find((found) => found !== null);
       const region = frame?.contentDocument?.querySelector(css);
       if (!region) throw new Error(`No ${css} in the ${side} pane`);
-      return { x: region.scrollLeft, y: region.scrollTop };
+      const offset = (name: "scrollLeft" | "scrollTop"): number =>
+        Reflect.get(Element.prototype, name, region);
+      return { x: offset("scrollLeft"), y: offset("scrollTop") };
     };
     return { before: read("before"), after: read("after") };
   }, selector);

@@ -126,8 +126,11 @@ the direct Storybook renderer lookup's manifest candidates. Each absent preview
 candidate must stay absent and the selected candidate must resolve to the same real file,
 and it reads the digest of the selected preview through that file.
 A Vite stamp also includes the directory that each candidate Storybook folder
-selected, or its absence, and that selection must stay the same. The
-JavaScript watch list of Serve names each candidate folder.
+selected, or its absence, and that selection must stay the same. The check
+finds the real directory in the source tree, as the sidecar does, and not the
+written name that a projection keeps for a package. Serve
+watches each candidate folder and each link on the way to its directory. It
+uses a record again only while each of these links keeps its written target.
 A stamp keeps the logical name of each installed module. With physical watch
 mapping on, each delivery, also a reused bundle, maps the resolution files and
 the consumed-module directories to their current physical paths, by the same
@@ -235,6 +238,14 @@ only inside the repository or inside that folder. A failed projection or
 physical lookup skips only its candidate. A cancellation still fails the
 delivery. Every other runtime, such as one for a static build or a base
 preparation, maps no watch paths.
+A failed compile of a stylesheet has no delivery. When `CssError::repairable`
+says that a file can repair the failure, `CapturingCompiler` maps the captured
+paths into the `CompileLookups` of a `CssError::Repairable`, with the read states
+of the preparation. A failed PostCSS request adds the files that the sidecar
+gave, also when the memo repeats its failure. A failed bundle, and a bundle that
+a later step rejects, give the same `CompileLookups` through
+`RenderError::Repairable`. Serve watches them under the
+[rebuild rule](../../docs/protocol/mokly-watch-runtime.md#rebuilds).
 PostCSS read evidence retains observed whole-file and byte-range digests for
 one generation beside late baselines. Cache hits replay the validated result
 that belongs to their generation.
@@ -482,6 +493,10 @@ view after the edit and counts real process starts and hello calls.
   compares whole directories. It does not read the `durable` flag of the
   evidence. Its `matches_candidates` method defaults to the whole comparison
   for readers without a candidate implementation.
+- [`src/physical_entries.rs`](./src/physical_entries.rs) reads the kind and the
+  link target of a directory member. Its `spellings_match` checks the entries
+  that share a name with a part of an import path, under the
+  [path evidence rules](../../docs/protocol/mokly-sidecar-path-evidence.md).
 - [`src/plan_inputs.rs`](./src/plan_inputs.rs) holds `current`, the plan
   check that `bundle_attempt.rs` runs before a Serve edit. It selects
   candidate comparisons for the recorded directories that have candidate
@@ -501,9 +516,18 @@ view after the edit and counts real process starts and hello calls.
   the same entry or sets `false` for that package.
 - [`src/dependency_usage.rs`](./src/dependency_usage.rs) defines
   `DependencyUsage`, which records the dependency directories that renders
-  read.
+  read, and the repository files that the base read through a link of the
+  install.
 - [`src/error.rs`](./src/error.rs) defines `RenderError`, which keeps the
-  source of each subsystem failure. `RenderError::Renderer` is the
+  source of each subsystem failure. `RenderError::diagnostic` in
+  [`src/failures.rs`](./src/failures.rs) gives the catalogued text of an expected
+  failure, and takes the text of a stylesheet failure from
+  `CssError::diagnostic`. The describe step and the graph step keep the
+  stylesheet failure beside that text, so Serve can read its `CompileLookups`.
+  `RenderError::Repairable` adds `CompileLookups` to another failure and keeps
+  its text. `RenderError::lookups` finds them in both forms, and
+  `RenderError::sidecar_lookups` finds the files that a failed sidecar request
+  gave. `RenderError::Renderer` is the
   `bundle-failed` failure of a renderer copy that a document links and that did
   not compile in its folder graph.
 - [`src/graph.rs`](./src/graph.rs) resolves bindings before both sides use the
@@ -650,6 +674,12 @@ view after the edit and counts real process starts and hello calls.
   fails to load names the `postcss` setting of the first part with that
   module. [`src/postcss_imports.rs`](./src/postcss_imports.rs) gives the
   plugins the source path of each import that the workspace source rule maps.
+- [`src/postcss_root.rs`](./src/postcss_root.rs) defines `RootPostCss`, the
+  PostCSS transform of one stylesheet root. `PostCss::for_root` makes it. It
+  keeps the requests of the root in the `RootLookups` of
+  [`src/postcss_lookups.rs`](./src/postcss_lookups.rs), which gives a failed root
+  the files that its plugins read, reported, or did not find. It leaves out a file
+  that is not `settled`, which can be an output of a plugin.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a
   generation. The graph name of a renderer or a preview is the key of its
@@ -699,6 +729,13 @@ view after the edit and counts real process starts and hello calls.
   parallel preparation one record insertion and delivery path. It releases
   the kept closure compilation and its byte charge for the root key at
   commit. It replays record observations during delivery.
+- [`src/lookup_settlement.rs`](./src/lookup_settlement.rs) settles the lookup
+  directories that the stylesheets of a build share, after the last root. It
+  compares the names in each record with the disk. Each stylesheet with other
+  names compiles again one time. After that, the directory gives its current
+  names to every record, so a plugin that writes into it starts no rebuild loop.
+  A build that leaves the directory unchanged ends this. The shared stylesheet
+  store holds and charges this state. Only the watched side of Serve settles.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.
@@ -708,8 +745,9 @@ view after the edit and counts real process starts and hello calls.
   compiler, and returns a `Compilation`: the bundle and its `Capture`. For a
   root with a PostCSS module, it uses `PostCss::for_root` with that module,
   whose nested-import check reads through that root's tree and resolver. The
-  root still shares the PostCSS state of its attempt. `ViteRootCompiler` works the same way, but it bundles
-  the root through `mokly_css::vite::bundle` with the `Transform` of the
+  root still shares the PostCSS state of its attempt. `ViteRootCompiler` in
+  [`src/vite_root_compiler.rs`](./src/vite_root_compiler.rs) works the same way,
+  but it bundles the root through `mokly_css::vite::bundle` with the `Transform` of the
   owner of the root's setup: its folder graph or its owner part.
 - [`src/vite_base_env.rs`](./src/vite_base_env.rs) passes dotenv selection to
   the base setup. It validates the recorded physical read paths for bundle
@@ -723,9 +761,19 @@ view after the edit and counts real process starts and hello calls.
   [folder graph rules](../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
   A root of the one graph of a single setup names no owner. It caches each
   result and its dotenv inputs by that owner and stylesheet path.
-  `record_inputs` adds the dotenv inputs and the `storybook_setups` probes of
-  each result to the stamp of the compilation, and each probed folder to its
-  resolution files.
+  One compile of a root keeps the results that its CSS holds. Its
+  `record_inputs` adds the dotenv inputs, the file names in each lookup
+  directory, and the `storybook_setups` probes of each result to the stamp of
+  the compilation, and each probed folder to its resolution files. A directory
+  that changed between two transforms of one root gets no names there. When a
+  probe changed between them, `ViteRootCompiler` of
+  [`src/vite_root_compiler.rs`](./src/vite_root_compiler.rs) runs the
+  transforms of the root once more. When a probe changes again, no later build
+  uses the record.
+- [`src/storybook_links.rs`](./src/storybook_links.rs) defines `FolderLinks`,
+  the links that the last sidecar request followed to each candidate Storybook
+  folder. Only a runtime with stylesheet watching keeps them. `ReadStates` asks
+  it for the links that moved before Serve watched them.
 - [`src/stylesheet_capture.rs`](./src/stylesheet_capture.rs) defines
   `RecordingTree`, the source tree of one compilation, which keeps each read
   digest and projection. It also defines `Capture`, the stamp entries and the
@@ -733,17 +781,24 @@ view after the edit and counts real process starts and hello calls.
 - [`src/watch_mapping.rs`](./src/watch_mapping.rs) maps the logical
   paths that a stylesheet record or a bundle captured to the exact lexical,
   physical, and canonical paths that Serve watches on the current side. It returns `WatchInputs`,
-  which also holds the admitting folder of each dependency candidate.
+  which also holds the admitting folder of each dependency candidate. With
+  `Runtime::with_read_states`, it records the state of each mapped file, and
+  the state that the sidecar gave for a module that it read counts first. An
+  input below a link of `physical_inputs::moved_links` counts as replaced.
   `SideInputs::watch_candidates` lists the candidates of one path, and
   [`watch_candidate::optional`](./src/watch_candidate.rs) ignores a failed
   projection, but it still returns a cancellation. Each stylesheet delivery,
-  also a cache hit, reaches it through `CapturingCompiler::watch_files`. Without
-  watch mapping, that method returns no paths.
+  also a cache hit, reaches it through `CapturingCompiler::watch_files` and
+  `watch_directories`. Without watch mapping, these methods return no paths.
 - [`src/bundle_watch.rs`](./src/bundle_watch.rs) gives the resolution files
   and directories of each bundle delivery to that mapping. Without watch
   mapping, it keeps the logical names.
   [`ListedProjections`](./src/listed_projections.rs) answers its projections
   from one listing of each directory.
+- [`src/bundle_repairs.rs`](./src/bundle_repairs.rs) holds the `describe` that
+  callers use. After a failure in a Serve head, it maps the files of the failed
+  bundle request, or those of the bundle that a later step rejected, into the
+  `CompileLookups` of a `RenderError::Repairable`.
 - [`src/input_stamp.rs`](./src/input_stamp.rs) defines `InputStamp`, the
   recorded input results that `InputStamp::matches` checks again before a
   record is reused. It checks a preview selection as a file and a Storybook

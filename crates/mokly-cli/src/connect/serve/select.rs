@@ -1,5 +1,6 @@
 //! Choose the first compatible checkout CLI or use this binary.
 
+use std::future::pending;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
@@ -18,9 +19,17 @@ use super::process::{ChildProcess, Diagnostics};
 
 const PROBE_DEADLINE: Duration = Duration::from_secs(10);
 const PROBE_OUTPUT_BYTES: u64 = 64 * 1024;
+const INSTALL_CHECK: Duration = Duration::from_millis(250);
+const CLI_PATH: &str = "node_modules/.bin/mokly";
+
+/// The optional host-supplied path of the install completion marker.
+pub const INSTALL_DONE_VARIABLE: &str = "MOKLY_SERVE_INSTALL_DONE";
+
+/// The host variable that keeps Serve starting until the install selection ends.
+pub const WAIT_FOR_INSTALL_VARIABLE: &str = "MOKLY_SERVE_WAIT_FOR_INSTALL";
 
 /// The CLI to start and the value to report when it becomes ready.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SelectedCli {
     /// Path to the executable.
     pub executable: PathBuf,
@@ -43,12 +52,26 @@ pub trait CliProbe: Send + Sync {
         directory: &Path,
         reporter: Arc<Reporter>,
     ) -> Option<CliVersion>;
+    /// Wait for the install completion marker, or wait indefinitely when it is not configured.
+    async fn install_finished(&self) {
+        pending().await
+    }
+    /// Whether Serve readiness must wait for the selection after the install.
+    fn wait_for_install(&self) -> bool {
+        false
+    }
 }
 
 /// Probe the installed executable in its own child tree.
 pub struct SystemProbe {
     /// Process groups used for both probes.
     pub groups: Arc<dyn ProcessGroups>,
+    /// Configured package roots relative to the checkout, in authored order.
+    pub package_roots: Vec<String>,
+    /// Absolute path of the optional install completion marker.
+    pub install_done: Option<PathBuf>,
+    /// Whether the host asks Serve readiness to wait for the install.
+    pub wait_for_install: bool,
 }
 
 #[async_trait]
@@ -57,7 +80,12 @@ impl CliProbe for SystemProbe {
         directory
             .ancestors()
             .take_while(|path| path.starts_with(root))
-            .map(|path| path.join("node_modules/.bin/mokly"))
+            .map(|path| path.join(CLI_PATH))
+            .chain(
+                self.package_roots
+                    .iter()
+                    .map(|path| root.join(path).join(CLI_PATH)),
+            )
             .find(|path| path.is_file() && access(path, Access::EXEC_OK).is_ok())
     }
 
@@ -80,9 +108,28 @@ impl CliProbe for SystemProbe {
             .await?;
         help.lines().any(host_origin_option).then_some(version)
     }
+
+    async fn install_finished(&self) {
+        let Some(marker) = self.install_marker() else {
+            return pending().await;
+        };
+        while !marker.is_file() {
+            tokio::time::sleep(INSTALL_CHECK).await;
+        }
+    }
+
+    fn wait_for_install(&self) -> bool {
+        self.wait_for_install && self.install_marker().is_some()
+    }
 }
 
 impl SystemProbe {
+    fn install_marker(&self) -> Option<&Path> {
+        self.install_done
+            .as_deref()
+            .filter(|path| path.is_absolute())
+    }
+
     async fn output(
         &self,
         executable: &Path,

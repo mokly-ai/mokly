@@ -30,7 +30,7 @@ export type FloatingPanelProps = LibraryProps<typeof propSchema, typeof slots>;
 const catalogue = { side: "left", label: "Catalogue", sheet: false } as const;
 const body = (
   <p className="cv-float-sample">
-    The catalogue tree, or the selected entry&apos;s Inspect sections.
+    The catalogue tree, or the selected entry&apos;s sections.
   </p>
 );
 
@@ -70,13 +70,13 @@ export const floatingPanel = defineComponent({
           <panelTabs.Component
             tabs={[
               {
-                id: "inspect",
-                label: "Inspect",
+                id: "browse",
+                label: "Browse",
                 destination: CANVAS_PAGES.overview,
               },
-              { id: "changes", label: "Changes" },
+              { id: "inspect", label: "Inspect" },
             ]}
-            selected="inspect"
+            selected="browse"
           />
         ),
         children: body,

@@ -9,6 +9,7 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_css::names::ModuleNames;
 use mokly_css::types::StylesheetBundler;
+use mokly_css::watch_inputs::WatchInputs;
 use mokly_html::composition::Composer;
 use mokly_model::canonical::compare_utf16;
 use mokly_model::catalogue::EntryContent;
@@ -105,8 +106,7 @@ impl Graph {
         let mut plugin_inputs = BTreeMap::new();
         let mut directories = BTreeSet::new();
         let mut stylesheet_imports = BTreeMap::new();
-        let mut stylesheet_resolution_files = BTreeSet::new();
-        let mut stylesheet_resolution_roots = BTreeMap::new();
+        let mut stylesheet_resolution = WatchInputs::default();
         let mut stylesheet_text = StylesheetTexts::default();
         let roots = styles::roots(&config, &self.inputs);
         let configured: Vec<_> = styles::local_roots(&config, &BTreeMap::new())
@@ -125,15 +125,10 @@ impl Graph {
             .map(|root| root.path.clone())
             .collect();
         let bundles = self.workers.stylesheets(&roots, self)?;
+        let settled_directories = self.settled_directories()?;
         for (root, bundle) in roots.into_iter().zip(bundles) {
             comparison_input::stylesheet_imports(&mut stylesheet_imports, &root, &bundle);
-            stylesheet_resolution_files.extend(bundle.resolution_files.iter().cloned());
-            stylesheet_resolution_roots.extend(
-                bundle
-                    .resolution_roots
-                    .iter()
-                    .map(|(path, root)| (path.clone(), root.clone())),
-            );
+            stylesheet_resolution.stylesheet(&bundle);
             styles::register_modules(&config, &mut module_names, &bundle)?;
             names.insert(&bundle.route, false)?;
             let stylesheet_key = stylesheet_keys::input(&config_key, &root, &bundle);
@@ -206,6 +201,9 @@ impl Graph {
             plugin_inputs.extend(bundle.plugin_inputs);
             directories.extend(bundle.directories);
         }
+        stylesheet_resolution
+            .directories
+            .extend(settled_directories);
         imported_assets::register_imports(
             &self.inputs.imported_assets,
             &self.inputs.dependency_aliases,
@@ -286,8 +284,7 @@ impl Graph {
                 matchers,
                 directories: directories.into_iter().collect(),
                 stylesheet_imports,
-                stylesheet_resolution_files,
-                stylesheet_resolution_roots,
+                stylesheet_resolution,
                 stylesheet_text,
             },
         ))

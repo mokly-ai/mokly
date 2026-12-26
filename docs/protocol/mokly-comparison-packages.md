@@ -40,7 +40,8 @@ includes local stylesheets named in the configuration.
 
 1. The target must be a repository path outside `node_modules`. The nearest
    `package.json` above the target, within the repository, must have a
-   `name`. Its directory is the package root.
+   `name`, and the first value of a repeated `name` counts. Its directory is
+   the package root.
 2. Try the layouts of the package in the [layout order](#layout-order). A
    layout maps build folders to source folders inside the package root.
    Match the build folder against the target path that the package declares,
@@ -61,13 +62,23 @@ includes local stylesheets named in the configuration.
    target below a subfolder of the package root. An entry of `false`
    suppresses the hint when lookup reaches it.
 
-When lookup for a bundled JavaScript import fails, Mokly tries each target
-of the matched export key. For a package without `exports`, it tries the
-declared main fields for an import of the package root. It skips TypeScript
-declaration targets. The lookup succeeds when the layout order maps all
-remaining targets to the same source file. Otherwise Mokly keeps the native
-error. For requires loaded by Node, a native lookup invokes this recovery
-only after `MODULE_NOT_FOUND`.
+When lookup for a bundled JavaScript import fails, Mokly recovers the source
+of the one export target that esbuild selects. The target follows the order of
+the matched export key under the active conditions: `default`, `node`, `import`
+or `require` for the kind of the import, and the configured
+[conditions](./mokly-configuration-module-resolution.md#conditions), or
+`module` when that field is omitted. An active target that is `null` or invalid
+ends the walk, and an array skips such an entry. For a package without
+`exports`, Mokly tries the declared main fields for an import of the package
+root, and the layout order must map all of them to the same source file. Mokly
+never recovers a TypeScript declaration target. Without a source file, it keeps
+the native error. For a require that Node loads, the recovery starts only after
+`MODULE_NOT_FOUND`, and the layout order must map all declared targets of the
+matched export key to the same source file.
+
+Decision: the bundled recovery reads only the active target, so it loads no source that
+the package blocks for the import. Rejected: all declared targets must agree,
+because an inactive target, such as `types`, then stops a valid import.
 
 Under the [Vite adapter](./mokly-vite-adapter.md#replaced-settings), the
 project's Vite setup does the lookup. When the setup, or Mokly's bundle of
@@ -133,13 +144,43 @@ package. One entry for each package was rejected, because a pull request
 could then not correct a wrong entry of its base.
 
 The detected layout reads `outDir` and `rootDir` from the package root's
-`tsconfig.json` and its relative `extends` files in the repository outside
-`node_modules`. An unreadable reference makes both inherited folders unknown.
-Later references and local compiler options can supply them. When both are
-known and both stay inside the package root, `outDir` is the build folder and
-`rootDir` is its source folder. Otherwise `dist`, `lib`, `build` and `out`
-directly under the package root are build folders, each with the source
-folder `src`.
+`tsconfig.json` and the configurations that it extends. When both are known
+and both stay inside the package root, `outDir` is the build folder and
+`rootDir` is its source folder. Otherwise the convention applies: `dist`,
+`lib`, `build` and `out` directly under the package root are build folders,
+each with the source folder `src`.
+
+An `extends` value is a relative path, an absolute path, or a package name:
+
+- `.` and `..` name the `tsconfig.json` of that folder.
+- An absolute path inside a [supplied repository root](./mokly-sidecar-modules.md#source-and-dependency-files)
+  names the same relative path on the side being rendered.
+- A package name uses the [base file list](./mokly-sidecar-extends.md#base-files)
+  of the sidecar, up to the root of the side. A present file ends the lookup
+  when every reader selects it. An `exports` target does not end it, and
+  neither does the written path in a package with a `tsconfig` field.
+- A path below `node_modules` reads the selected installation of the side,
+  with the source precedence and the repository mapping of its packages. The
+  values of an installed file start from its real folder.
+
+An unreadable reference makes both inherited folders unknown. Later references
+and local compiler options can supply them. A reference is unreadable when the
+side does not hold its file, when a
+[rule of the sidecar](./mokly-sidecar-extends.md#unreadable-chains) makes it
+unreadable, or when its possible base files give different folders. A package
+name is unreadable while a Yarn PnP file exists on the side in a folder above
+the configuration that names it, or above the configuration directory.
+
+A shared reference is `.`, `..`, a value that starts with neither `./` nor
+`../`, or a value that leads into `node_modules` or outside the repository.
+When a chain with a shared reference gives no source file, Mokly tries the
+layout that the chain gives with every shared reference unreadable. This second
+read follows a value such as `.config/base` as a relative path.
+Decision: a shared configuration often serves only the type check, while a
+bundler builds `src` to `dist`. The shared folders alone were rejected, because
+such a package would then lose the source that the convention finds.
+Decision: possible base files with different folders are unreadable. A choice
+by lookup order was rejected, because a wrong choice can load another source.
 
 ## Ignored Modules
 

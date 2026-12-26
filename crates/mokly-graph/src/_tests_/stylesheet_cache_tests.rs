@@ -1,6 +1,6 @@
 //! Prepared and rebuilt stylesheets use each generation's cache identity.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -19,7 +19,7 @@ use crate::style_memo_tests::{catalogue, config};
 use crate::styles::Matchers;
 use crate::stylesheet_keys;
 use crate::stylesheet_text::StylesheetTexts;
-use crate::types::ResourcePlan;
+use crate::types::{RenderGeneration, ResourcePlan};
 
 const ROUTE: &str = "styles/a.css";
 const HEAD_CSS: &str = "p { color: red; }\n";
@@ -88,8 +88,7 @@ fn stylesheet_session(
         },
         SessionInput {
             stylesheet_imports: Default::default(),
-            stylesheet_resolution_files: Default::default(),
-            stylesheet_resolution_roots: Default::default(),
+            stylesheet_resolution: Default::default(),
             stylesheet_text,
             directories: Vec::new(),
             matchers: Matchers::new(&config).unwrap(),
@@ -188,7 +187,44 @@ fn a_rebuild_that_changes_the_output_identity_cannot_refill_the_cache() {
     assert_eq!(cache.stats().entries, 0);
 }
 
+#[test]
+fn a_settled_lookup_directory_replaces_the_names_of_its_stylesheets() {
+    let directory = |name: &str| BTreeMap::from([("shared".into(), BTreeSet::from([name.into()]))]);
+    let kept = Bundle {
+        resolution_directories: directory("kept.css"),
+        ..bundle(HEAD_CSS)
+    };
+    let stylesheets = Unimock::new((
+        StylesheetBundlerMock::bundle
+            .some_call(matching!((root) if root.path == "a.css"))
+            .returns(Ok(kept)),
+        StylesheetBundlerMock::settle
+            .some_call(matching!())
+            .returns(Ok(directory("settled.css"))),
+    ));
+    let cache = RenderCacheHandle::new(Arc::new(MemoryCache::new(8192, 0)));
+    let generation = prepare_with(Arc::new(stylesheets), "head", cache);
+    assert_eq!(
+        generation.stylesheet_resolution().directories,
+        directory("settled.css")
+    );
+}
+
 fn prepare_stylesheet(side: &str, css: &'static str, cache: RenderCacheHandle) -> Session {
+    let stylesheets = Arc::new(Unimock::new(
+        StylesheetBundlerMock::bundle
+            .each_call(matching!((root) if root.path == "a.css"))
+            .answers_arc(Arc::new(move |_, _| Ok(bundle(css))))
+            .n_times(2),
+    ));
+    prepare_with(stylesheets, side, cache)
+}
+
+fn prepare_with(
+    stylesheets: Arc<dyn StylesheetBundler>,
+    side: &str,
+    cache: RenderCacheHandle,
+) -> Session {
     let mut config = config();
     config.repo_root.push(side);
     config.file = config.repo_root.join("mokly.config.json");
@@ -220,12 +256,7 @@ fn prepare_stylesheet(side: &str, css: &'static str, cache: RenderCacheHandle) -
         },
         tree,
         composer: unused.clone(),
-        stylesheets: Arc::new(Unimock::new(
-            StylesheetBundlerMock::bundle
-                .each_call(matching!((root) if root.path == "a.css"))
-                .answers_arc(Arc::new(move |_, _| Ok(bundle(css))))
-                .n_times(2),
-        )),
+        stylesheets,
         cache,
         workers: unused,
         version: "test".into(),
@@ -236,6 +267,7 @@ fn prepare_stylesheet(side: &str, css: &'static str, cache: RenderCacheHandle) -
 fn bundle(css: &str) -> Bundle {
     Bundle {
         resolution_files: Default::default(),
+        resolution_directories: Default::default(),
         resolution_roots: Default::default(),
         read_evidence: Default::default(),
         route: ROUTE.into(),

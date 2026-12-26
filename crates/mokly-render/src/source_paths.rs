@@ -2,6 +2,7 @@
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use mokly_compare::ancestor_roots::dependency_directory;
@@ -14,6 +15,23 @@ pub(crate) const INSTALLED_INPUT_PREFIX: &str = "node_modules/.mokly-roots/insta
 /// Private witness names keep repository aliases separate from selected package roots.
 pub(crate) const SOURCE_INPUT_PREFIX: &str = "node_modules/.mokly-roots/source/";
 
+/// Private witness names of the paths at which the base read repository files of the
+/// installation. The index of the repository root and the path below it follow.
+const LINKED_INPUT_PREFIX: &str = "node_modules/.mokly-roots/linked";
+
+/// The index of the dependency root that an installed name selects, and the path below it.
+pub(crate) fn installed(path: &str) -> Option<(usize, &str)> {
+    if path == "node_modules" {
+        return Some((0, ""));
+    }
+    let rest = path.strip_prefix("node_modules/")?;
+    let Some(rest) = rest.strip_prefix(".mokly-roots/") else {
+        return Some((0, rest));
+    };
+    let (index, rest) = rest.split_once('/').unwrap_or((rest, ""));
+    Some((index.parse().ok()?, rest))
+}
+
 /// Decode a private repository witness name before package-root selection.
 pub(crate) fn repository_input(root: &Path, path: &Path) -> Option<PathBuf> {
     let relative = path
@@ -24,6 +42,34 @@ pub(crate) fn repository_input(root: &Path, path: &Path) -> Option<PathBuf> {
     relative
         .strip_prefix(SOURCE_INPUT_PREFIX)
         .map(|name| root.join(name))
+}
+
+/// The private name of a path below one of the repository roots. It keeps each native name.
+pub(crate) fn linked_name(repository_roots: &[PathBuf], path: &Path) -> Option<String> {
+    let (index, name) = repository_roots
+        .iter()
+        .enumerate()
+        .find_map(|(index, root)| Some((index, path.strip_prefix(root).ok()?)))?;
+    let names = name.iter().map(OsStr::to_string_lossy);
+    Some(
+        names.fold(format!("{LINKED_INPUT_PREFIX}/{index}"), |path, name| {
+            format!("{path}/{name}")
+        }),
+    )
+}
+
+/// Decode a name of [`linked_name`] to the path of the read.
+pub(crate) fn linked_input(
+    repository_roots: &[PathBuf],
+    root: &Path,
+    path: &Path,
+) -> Option<PathBuf> {
+    let mut rest = path
+        .strip_prefix(root.join(LINKED_INPUT_PREFIX))
+        .ok()?
+        .components();
+    let index = rest.next()?.as_os_str().to_str()?.parse::<usize>().ok()?;
+    Some(repository_roots.get(index)?.join(rest.as_path()))
 }
 
 /// Find an inventoried source for a logical dependency without changing its classification.

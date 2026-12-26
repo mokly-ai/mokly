@@ -10,7 +10,7 @@ import { splitBundleRequest } from "./bundle-request.js";
 import { bundle } from "./bundle.js";
 import type { Generation } from "./bundle.js";
 import { CaptureDurability } from "./capture-durability.js";
-import { bundleResult, restore, reuse } from "./compiled.js";
+import { bundleResult, restore, reuse, restoredResult } from "./compiled.js";
 import { describe } from "./describe.js";
 import { SidecarError, detail, handleLocation, protocol } from "./errors.js";
 import { HtmlInput } from "./html_input.js";
@@ -105,12 +105,14 @@ export class Session {
           splitBundleRequest(request.params);
         try {
           let source: Generation | undefined;
+          let readStates: Record<string, string> | undefined;
           const previous = await reuse(
             this.generations.values(),
             params,
             capture,
-            (candidate) => {
+            (candidate, states) => {
               source = candidate;
+              readStates = states;
             },
           );
           const evidence = previous?.compiled.reuseEvidence;
@@ -120,7 +122,7 @@ export class Session {
                 generation: previous,
                 result: bundleResult(
                   previous,
-                  undefined,
+                  { readStates, reused: true },
                   undefined,
                   this.checkSize,
                 ),
@@ -149,7 +151,7 @@ export class Session {
             this.restored.has(source) &&
             result.compiled.reuseEvidence === evidence &&
             result.plan === undefined
-              ? { generation: generation.id, restoredGeneration: source.id }
+              ? restoredResult(source, result)
               : result;
           this.generations.set(generation.id, generation);
           this.restored.delete(generation);

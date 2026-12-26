@@ -33,7 +33,7 @@ fn a_changed_disk_seed_and_each_valid_fast_path_revert_reach_the_store() {
                 WriteOutcome::Written
             })),
     ));
-    let pool = pool(store, worker(Arc::default(), "new", 1));
+    let pool = pool(store, worker(Arc::default(), "new", false));
     live(&pool, "old", 1, false, false);
     assert_eq!(bundle(&pool).cache, Some(CacheOutcome::StampMismatch));
     live(&pool, "old", 1, true, false);
@@ -66,7 +66,7 @@ fn incomplete_or_unverified_bundles_and_direct_serves_never_write() {
             WorkerMock::request
                 .some_call(matching!(_, _))
                 .answers_arc(Arc::new(move |_, _, _| {
-                    let mut result = answer("partial", 1);
+                    let mut result = answer("partial", false);
                     if let MethodResult::Bundle(bundle) = &mut result {
                         let compiled = Arc::make_mut(&mut bundle.compiled);
                         let evidence = Arc::make_mut(&mut compiled.reuse_evidence);
@@ -114,6 +114,7 @@ fn failed_bundle_requests_never_publish_the_unserved_live_recipe() {
                     Err(Error::Remote {
                         code: RemoteCode::Request(RequestCode::BundleFailed),
                         message: "invalid source".into(),
+                        lookups: None,
                     })
                 } else {
                     Ok(MethodResult::Empty)
@@ -186,7 +187,7 @@ fn edit_requests_never_offer_even_captured_results_and_full_requests_still_offer
                 WriteOutcome::Written
             })),
     );
-    let pool = pool(store, worker(Arc::default(), "captured", 1));
+    let pool = pool(store, worker(Arc::default(), "captured", false));
     live(&pool, "old", 1, true, false);
     let edited = pool
         .request(Call::Bundle(BundleRequest {

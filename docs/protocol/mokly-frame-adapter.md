@@ -1,6 +1,6 @@
 # Viewer Frame Adapter
 
-Status: During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until the frame mode clears item (`plans/follow-ups/frame-mode-clears-lack-one-owner.md`) gives the clears one owner. Frame boxes still ignore `clip-path`, until the clip path item (`plans/follow-ups/frame-clip-ignores-clip-path.md`) reads it. Frame boxes still ignore clip margins and clip at overflow ancestors that do not clip the box in CSS, until the containing blocks item (`plans/follow-ups/frame-clip-edges-follow-containing-blocks.md`) follows the CSS model. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. Frame boxes still miss three paint cases of CSS, such as a visible child of a hidden wrapper, until the paint rule item (`plans/follow-ups/frame-paint-rule-misses-css-cases.md`) applies them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint. A late box model request of a custom adapter of a replaced frame still holds the selection box and its tags of the next selection, until the box reader item (`plans/follow-ups/box-reader-waits-across-sessions.md`) ends that wait.
+Status: During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until the frame mode clears item (`plans/follow-ups/frame-mode-clears-lack-one-owner.md`) gives the clears one owner. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint. A late box model request of a custom adapter of a replaced frame still holds the selection box and its tags of the next selection, until the box reader item (`plans/follow-ups/box-reader-waits-across-sessions.md`) ends that wait.
 
 ## Public Interface
 
@@ -155,11 +155,11 @@ Every adapter follows the hover rule of the
 [selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use):
 `hover` names the instance that a `click` at the same point would report.
 While the latest `highlight` call holds mode `highlight` or `pick`, hover and
-click report only its keys; in mode `off`, they report any instance. Of nested
-reportable instances under the pointer, the innermost wins. A click without a
-pointer position, such as Enter or Space on a focused control, reports its
-target, not the point at the frame's top-left corner. A right-button
-`auxclick` is not a click. Subscriptions share one installation and return
+click report only its keys; in mode `off`, they report any instance. A failed measurement
+takes no click and keeps the mode, except at a limit [during an element pick](./mokly-frame-elements.md#element-pick). A `highlight` request that the frame refuses sets mode
+`off`. Of nested reportable instances under the pointer, the innermost wins. A click without a
+pointer position, such as Enter or Space on a focused control, reports its target, not the
+point at the frame's top-left corner. A right-button `auxclick` is not a click. Subscriptions share one installation and return
 idempotent cleanup. Disposal removes listeners, observers and scheduled work,
 rejects pending operations, and is idempotent. Host-side errors use the codes
 above; diagnostics are not extracted from consumer text.

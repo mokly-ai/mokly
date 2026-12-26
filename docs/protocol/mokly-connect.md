@@ -121,21 +121,43 @@ command sends a `branch` [status line](./mokly-connect-link.md#status-channel).
 
 ## Serve
 
-The command starts one serve for the checkout. It looks for the first
-`node_modules/.bin/mokly` from the folder of the configuration upward. When
-that CLI accepts a host origin, the command runs its serve, or else serve from
-its own binary. Decision: the CLI of the checkout serves when it can, to keep
-its pinned version. The fallback lets a checkout with no install show screens.
+The command starts one serve for the checkout. At each selection it looks
+for the first executable `node_modules/.bin/mokly` in the configuration
+folder and its ancestors up to the checkout root, then in the configured
+`moduleResolution.packageRoots` in order. When that CLI accepts a host origin,
+the command runs its serve, or else serve from its own binary. Decision: the
+CLI of the checkout serves when it can, to keep its pinned version. The
+fallback lets a checkout with no install show screens.
+
+A host that installs dependencies after starting the command can set
+`MOKLY_SERVE_INSTALL_DONE` to the absolute path of a marker file outside the
+checkout. The host starts with no marker and creates an empty regular file
+at that path after the install. The command selects the CLI again once when
+the marker exists. It keeps the current serve during selection and replaces
+it only when the selected path or version differs. When serve has exited,
+the marker lets it start again without the crash delay. The link and the
+agent runner stay up. An unset or relative path has no effect.
+
+When the host also sets `MOKLY_SERVE_WAIT_FOR_INSTALL=1`, the command reports
+`starting` until it selects the CLI after the install. Serve can start before
+then. If the selection keeps a ready Serve, the command reports `ready` at
+once. Otherwise it waits for the selected Serve to report ready. The variable
+has no effect without an absolute marker path. The host sets it only when
+readers need the final Serve and the host will run an install.
 
 The command passes the configuration, port 0, and the `hostOrigin` of the exchange as `--host-origin` to serve.
 Serve must [admit that origin](./mokly-serve-host.md): it answers the requests of that origin and lets that origin frame its pages.
 The command selects the [JSON reporter](./mokly-serve-host.md#json-reporter) of serve. It takes the loopback address of serve
-from the `listening` line. After the `ready` line, it reports serve as ready and sends screen requests to that address only.
+from the `listening` line. After the `ready` line, it sends screen requests to
+that address only and reports serve as ready when the host does not ask it to wait.
+If selection keeps Serve, the command still accepts a complete report line
+that arrived in parts during selection.
 The command gives serve a [lifeline](./mokly-serve-host.md#lifeline) and keeps the write end of its pipe until it exits.
 So serve and its sidecars end with the command. Decision: no lifeline probe, because each CLI that accepts `--host-origin` holds it.
 
-When serve exits, the command sends a `stopped` status line and starts serve
-again after a delay. The first delay is 1 second. Each exit doubles it, up to
+When serve exits, the command reports `stopped` unless readiness still waits
+for the install selection. It starts serve again after a delay. The first
+delay is 1 second. Each exit doubles it, up to
 30 seconds. The delay goes back to 1 second after serve stays ready for 60
 seconds. When the state of serve changes, the command sends the current state
 in a `serve` [status line](./mokly-connect-link.md#status-channel).

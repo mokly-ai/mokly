@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import path from "node:path";
 
 import type { PhysicalEntry } from "../generated/sidecar/PhysicalEntry.js";
 import type { PhysicalInput } from "../generated/sidecar/PhysicalInput.js";
@@ -10,6 +9,8 @@ import type { CaptureDurability } from "./capture-durability.js";
 import { captureKind } from "./capture-kind.js";
 import type { CaptureKind } from "./capture-kind.js";
 import { missingFile } from "./file-digests.js";
+import { currentSpellings } from "./path-spellings.js";
+import { ambiguousLink, physicalEntry, sameEntry } from "./physical-entry.js";
 
 export const EVIDENCE_LIMIT = 8 * 1024 * 1024;
 const METADATA_FILE_LIMIT = 1024 * 1024;
@@ -29,7 +30,7 @@ export function markedEvidence(evidence: ReuseEvidence): boolean {
     !evidence.complete &&
     !evidence.durable &&
     Object.values(evidence.inputs).every((value) =>
-      ["file", "filePath", "absent", "link"].includes(value.kind),
+      ["file", "filePath", "absent", "noFile", "link"].includes(value.kind),
     )
   );
 }
@@ -53,11 +54,12 @@ export class PhysicalInputReader {
   protected readMetadata(file: string, known?: CaptureKind): CapturedMetadata {
     let handle;
     try {
-      if (this.kind(file, known) === "absent")
-        return { input: { kind: "absent" } };
+      const kind = this.kind(file, known);
+      if (kind === "absent" || kind === "directory")
+        return { input: this.withoutFile(file, known) };
       handle = fs.openSync(file, "r");
     } catch (error) {
-      if (missingFile(error)) return { input: { kind: "absent" } };
+      if (missingFile(error)) return { input: this.withoutFile(file, known) };
       throw error;
     }
     try {
@@ -98,6 +100,18 @@ export class PhysicalInputReader {
       };
     } finally {
       fs.closeSync(handle);
+    }
+  }
+
+  /** A path without a file is absent, or its entry is a folder or a link that esbuild skips. */
+  protected withoutFile(file: string, known?: CaptureKind): PhysicalInput {
+    if (known) return { kind: known === "absent" ? "absent" : "noFile" };
+    try {
+      const entry = fs.lstatSync(file, { throwIfNoEntry: false });
+      return { kind: entry ? "noFile" : "absent" };
+    } catch (error) {
+      if (missingFile(error)) return { kind: "absent" };
+      throw error;
     }
   }
 
@@ -182,19 +196,9 @@ export class PhysicalInputReader {
       for (let entry = handle.readSync(); entry; entry = handle.readSync()) {
         if (entries.length >= entryLimit)
           throw new Error("directory membership changed");
-        const value: PhysicalEntry = {
-          name: entry.name,
-          kind: entry.isSymbolicLink()
-            ? "link"
-            : entry.isFile()
-              ? "file"
-              : entry.isDirectory()
-                ? "directory"
-                : "other",
-          target: entry.isSymbolicLink()
-            ? this.realPath(path.join(directory, entry.name))
-            : null,
-        };
+        const value = physicalEntry(directory, entry, (file) =>
+          this.realPath(file),
+        );
         bytes +=
           Buffer.byteLength(JSON.stringify(value)) + (entries.length ? 1 : 0);
         if (bytes > limit) throw new Error("directory evidence limit");
@@ -206,6 +210,7 @@ export class PhysicalInputReader {
     entries.sort((a, b) =>
       Buffer.compare(Buffer.from(a.name), Buffer.from(b.name)),
     );
+    if (ambiguousLink(entries)) throw new Error("directory order");
     return { kind: "directory", entries };
   }
 
@@ -234,6 +239,8 @@ export class PhysicalInputReader {
             } catch (error) {
               return missingFile(error);
             }
+          case "noFile":
+            return noFile(file);
           case "file": {
             if (this.realPath(file) !== file) return false;
             const actual = this.readMetadata(file).input;
@@ -245,6 +252,8 @@ export class PhysicalInputReader {
               fs.lstatSync(file).isSymbolicLink() &&
               this.realPath(file) === expected.target
             );
+          case "spellings":
+            return currentSpellings(file, expected.entries);
           case "directory": {
             const actual = this.readDirectory(
               file,
@@ -254,14 +263,9 @@ export class PhysicalInputReader {
             return (
               actual?.kind === "directory" &&
               actual.entries.length === expected.entries.length &&
-              actual.entries.every((entry, index) => {
-                const saved = expected.entries[index]!;
-                return (
-                  entry.name === saved.name &&
-                  entry.kind === saved.kind &&
-                  entry.target === saved.target
-                );
-              }) &&
+              actual.entries.every((entry, index) =>
+                sameEntry(entry, expected.entries[index]!),
+              ) &&
               this.realPath(file) === file
             );
           }
@@ -275,7 +279,11 @@ export class PhysicalInputReader {
 
 /** A link that esbuild does not select as a file, because it reaches a folder or nothing. */
 export function skippedLink(file: string): boolean {
-  if (!fs.lstatSync(file).isSymbolicLink()) return false;
+  return fs.lstatSync(file).isSymbolicLink() && noFile(file);
+}
+
+/** A path that esbuild does not select as a file, because it reaches a folder or nothing. */
+function noFile(file: string): boolean {
   try {
     return fs.statSync(file).isDirectory();
   } catch (error) {

@@ -143,7 +143,7 @@ test("a failed URL index source can retry", async ({
   ]);
 });
 
-test("another deployment keeps the stage loading until the host replaces the index", async ({
+test("another deployment keeps the shown frames until the host replaces the index", async ({
   page,
 }) => {
   const other = "1".repeat(64);
@@ -178,9 +178,9 @@ test("another deployment keeps the stage loading until the host replaces the ind
   };
   await expect.poll(errors).toEqual([changed]);
   const viewer = page.locator("#one");
-  await expect(
-    viewer.getByRole("status").filter({ hasText: "Loading preview…" }),
-  ).toBeVisible();
+  // The section stays, and it keeps the frames that it shows until the host
+  // replaces the index.
+  await expect(viewer.locator("iframe:visible").first()).toBeVisible();
   deploymentId = other;
   await page.evaluate((deploymentId) => {
     const host = window.viewerHarness.get("one");
@@ -249,7 +249,7 @@ test("frame failures end picking once and reject one handle with one safe error"
     ),
   );
   expect(result).toEqual([{ reason: "error" }]);
-  const failures = await awaitViewerWork(page, () =>
+  const failed = await awaitViewerWork(page, () =>
     window.holdViewerWork(
       (async () => {
         const host = window.viewerHarness.get("one");
@@ -266,21 +266,27 @@ test("frame failures end picking once and reject one handle with one safe error"
         };
         host.render();
         await attempt;
-        try {
-          await host.ref.current.startPick();
-        } catch {
-          /* The assertion below checks the one reported failure. */
-        }
-        return host.events
-          .filter((event) => event.name === "error")
-          .map((event) => event.value);
+        const outcome = await host.ref.current.startPick().then(
+          () => "fulfilled",
+          (error: unknown) => `rejected with ${error}`,
+        );
+        return {
+          errors: host.events
+            .filter((event) => event.name === "error")
+            .map((event) => event.value),
+          outcome,
+        };
       })(),
     ),
   );
-  expect(failures).toEqual([
-    {
-      code: "frame",
-      message: "This instance is unavailable in the current view.",
-    },
-  ]);
+  expect(failed).toEqual({
+    errors: [
+      {
+        code: "frame",
+        message: "This instance is unavailable in the current view.",
+      },
+    ],
+    outcome:
+      "rejected with Error: This instance is unavailable in the current view.",
+  });
 });

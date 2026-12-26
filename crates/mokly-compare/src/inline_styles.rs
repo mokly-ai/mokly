@@ -7,7 +7,6 @@ use mokly_graph::viewer_fonts;
 use mokly_html::tree::{Node, RegionKind};
 use mokly_model::namespace;
 
-use crate::css_documents::ROOT;
 use crate::css_documents::matching::DocumentCss;
 use crate::error::Result;
 
@@ -35,8 +34,8 @@ pub(crate) fn compare(
         return Ok(Vec::new());
     }
     let diff = css.memo.inline_diff(left.as_bytes(), right.as_bytes())?;
-    let matches = css.matching(ROOT, &diff);
-    let [before_tree, after_tree] = css.trees(ROOT);
+    let matches = css.matching(css.root(), &diff);
+    let [before_tree, after_tree] = css.trees(css.root());
     Ok(inline_attribution::observe(
         route,
         &matches,

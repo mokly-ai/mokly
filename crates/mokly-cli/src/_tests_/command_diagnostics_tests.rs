@@ -1,9 +1,11 @@
 //! Diagnostic output preserves each source and a supplied JavaScript stack,
 //! and hides a secret that a line break of a cause splits.
 
+use mokly_catalogue::error::CatalogueError;
 use mokly_cli::build::BuildError;
 use mokly_cli::publication::error::Error;
 use mokly_cli::redaction::Redactor;
+use mokly_css::error::CssError;
 use mokly_graph::error::GraphError;
 use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
@@ -224,4 +226,27 @@ fn a_secret_across_the_cut_text_before_a_nested_cause_is_hidden() {
             "{case}"
         );
     }
+}
+
+#[test]
+fn a_secret_that_spans_the_crate_tag_of_a_catalogue_diagnostic_is_hidden_in_its_cause() {
+    let failure = || CssError::Import {
+        stylesheet: "ui/a.css".into(),
+        specifier: "./gone.css".into(),
+    };
+    let error = BuildError::Catalogue {
+        source: CatalogueError::Runtime {
+            source: failure().diagnostic().unwrap(),
+            cause: Some(Box::new(failure())),
+        },
+    };
+    let words = "could not resolve CSS @import in ";
+    let end = ": ./gone.css; use an existing stylesheet inside repoRoot\n";
+    assert_eq!(
+        causes(&error, &Redactor::default()),
+        format!("Diagnostic causes:\n  catalogue preparation failed\n  {words}ui/a.css{end}")
+    );
+    let secret = format!("css/build-invalid] {words}ui/a");
+    let hidden = causes(&error, &Redactor::collect(&[], Some(&secret)));
+    assert!(!hidden.contains("ui/a"), "{hidden}");
 }

@@ -41,7 +41,8 @@ pub struct Plan {
 impl Plan {
     /// Resolution files and direct file membership of modules and stylesheets extend exact
     /// observation only. Each input retains only its own admitting dependency folder. One
-    /// operation on a membership directory or its ancestor can replace every name in it.
+    /// operation on a membership directory or its ancestor can replace every name in it. The
+    /// first names of a directory stay, so a later listing cannot hide a change after them.
     pub fn resolution(
         &mut self,
         files: &BTreeSet<String>,
@@ -67,7 +68,8 @@ impl Plan {
             if let Some((path, root)) = admission.admit(directory) {
                 self.strengthen(path.ancestors(), Action::Rebuild);
                 self.resolution_directories
-                    .insert(path.clone(), names.clone());
+                    .entry(path.clone())
+                    .or_insert_with(|| names.clone());
                 self.dependency_roots.extend(root.map(|root| (path, root)));
             }
         }
@@ -146,6 +148,12 @@ impl Plan {
         })
     }
 
+    /// Whether `path` is a required path or an ancestor of one. The other paths that `classify`
+    /// accepts only match a source root, a lookup directory, or a rule.
+    pub fn requires(&self, path: &Path) -> bool {
+        self.exact.contains_key(path) || self.ancestors.contains_key(path)
+    }
+
     /// Classify a descriptor after the native adapter resolves raw renames.
     pub fn classify(&self, event: &Event) -> Option<Action> {
         if let Some(action) = self.exact.get(&event.path) {
@@ -219,6 +227,11 @@ impl Plan {
             }
         }
         targets
+    }
+
+    /// Whether a root or a required path puts a watch on `directory`, or can put one there.
+    pub fn covers(&self, directory: &Path) -> bool {
+        self.ancestors.contains_key(directory) || self.scanned(directory, &mut HashMap::new())
     }
 
     /// Whether the scan of a root enters `directory`. `known` keeps each answer.

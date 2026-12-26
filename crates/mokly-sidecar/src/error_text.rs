@@ -48,7 +48,7 @@ impl Error {
     /// unavailable part or a timeout, uses it too.
     pub(crate) fn sentence(&self) -> MessageText {
         match self {
-            Self::Postcss { source } => source.text(),
+            Self::Postcss { source, .. } => source.text(),
             Self::RequestCrashed { call, .. } => {
                 MessageText::from(fixed!("sidecar exited twice during ")).append(call.text())
             }
@@ -66,7 +66,7 @@ impl Error {
                 .input(actual),
             Self::Protocol(source) => source.text(),
             Self::Crashed => MessageText::from(fixed!("sidecar exited during a request")),
-            Self::Remote { code, message } => MessageText::from(code.as_fixed())
+            Self::Remote { code, message, .. } => MessageText::from(code.as_fixed())
                 .fixed(fixed!(": "))
                 .input(message),
             Self::RequestTimeout {

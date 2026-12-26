@@ -8,6 +8,10 @@ import test from "node:test";
 
 import { act } from "@testing-library/react";
 
+import {
+  assertNotSameElement,
+  assertSameElement,
+} from "../../../tests/helpers/dom_assertions.js";
 import type { EmbeddedShellEnvironment } from "../src/shell/store_host.js";
 
 import {
@@ -24,7 +28,7 @@ import {
 } from "./canvas_shell_keys_fixture.js";
 import { flush } from "./data_fakes.js";
 
-test("Escape from inside a frame clears a selected frame in Inspect and in the Browse tab, and Highlight components, a host pick and Changes keep it", async (t) => {
+test("Escape from inside a frame clears a selected frame in Inspect and in the Browse tab, and Highlight components, a host pick and a compare mode keep it", async (t) => {
   const { escape, node, plan, seen, view } = selectionInShell(t);
   try {
     await act(flush);
@@ -39,10 +43,10 @@ test("Escape from inside a frame clears a selected frame in Inspect and in the B
       inspection.release(claim);
       assert.deepEqual(seen.selection!.state.selected, selected, kind);
     }
-    // Changes selects nothing, and its Escape keeps Inspect's selection.
-    view.rerender(node("changes"));
+    // A compare mode selects nothing, and its Escape keeps Inspect's selection.
+    view.rerender(node("compare"));
     escape();
-    assert.deepEqual(seen.selection!.state.selected, selected, "Changes");
+    assert.deepEqual(seen.selection!.state.selected, selected, "compare");
     view.rerender(node("inspect"));
     escape();
     assert.equal(seen.selection!.state.selected, undefined);
@@ -101,9 +105,9 @@ test("a search key from inside a frame moves focus to the search field, and Esca
     assert.ok(row);
     assert.ok(row.hasAttribute("hidden"));
     act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "escape" }));
-    assert.notEqual(document.activeElement, field);
+    assertNotSameElement(document.activeElement, field);
     act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "search" }));
-    assert.equal(document.activeElement, field);
+    assertSameElement(document.activeElement, field);
     assert.equal(row.hasAttribute("hidden"), false);
   } finally {
     view.unmount();
@@ -188,7 +192,7 @@ test("a host that takes the search keys hears them from the root and from inside
       );
       assert.equal(requests, before + 2);
     }
-    assert.notEqual(document.activeElement, field);
+    assertNotSameElement(document.activeElement, field);
     assert.ok(row.hasAttribute("hidden"));
 
     const slash = new KeyboardEvent("keydown", {

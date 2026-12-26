@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
 import {
@@ -41,6 +43,27 @@ test("the default .storybook folder selects its Vite setup", async (context) => 
     await renderStory(fixture.worker.sidecar, result),
     "<output>merged:DEVELOPMENT</output>",
   );
+});
+
+test("a main folder gives the Vite setup of its entry file only inside the source root", async (context) => {
+  const entry = `${folder}/main.js/index.js`;
+  const fixture = await storySidecar(context, { [entry]: storyMain("entry") });
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, await fixture.compile()),
+    "<output>entry:DEVELOPMENT</output>",
+  );
+  const linked = await storySidecar(context, {
+    [`${folder}/main.js/package.json`]: "{}",
+  });
+  await fs.symlink(
+    path.join(fixture.root, entry),
+    path.join(linked.root, entry),
+    "file",
+  );
+  await assert.rejects(linked.compile(), {
+    code: "bundle-failed",
+    message: /source is outside sourceRoot/,
+  });
 });
 
 test("React renderer setup runs before a plain preview's beforeAll", async (context) => {
@@ -236,6 +259,16 @@ for (const [name, options] of [
     await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
   });
 }
+
+test("a new Next.js config between a project and the source root replaces the setup", async (context) => {
+  const fixture = await storySidecar(context, {
+    "next.config.mjs": "export default {};",
+    [`${folder}/main.ts`]: storyMain("next", "@storybook/nextjs-vite"),
+  });
+  await fixture.compile();
+  await fixture.write("packages/next.config.mjs", "export default {};");
+  await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+});
 
 test("a Next.js story of the source root keeps the dotenv order of its own Storybook", async (context) => {
   const fixture = await storySidecar(

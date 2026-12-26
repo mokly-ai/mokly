@@ -8,19 +8,15 @@ order: 4
 ## Open the right panel
 
 While an entry is selected, the right panel floats at the right edge of the
-canvas. On a narrow screen, the dock opens it as a sheet. Its tabs are Browse,
-Inspect and Changes, each when the entry has it. The Browse tab describes the
-entry, and every entry has it. Inspect describes what you select on a frame.
-A page, a Markdown document, a flow and a removed screen's previous version
-have no Inspect tab. The Changes tab compares shown views with your base, as
-[Changes](/docs/catalogue/changes/) describes. It appears when Changes lists
-the entry or a shown view can compare. In a component's variant set, that
-view can be in any shown row.
+canvas. On a narrow screen, the dock opens it as a sheet. Its tabs are Browse
+and Inspect. The Browse tab describes the entry, and every entry has it.
+Inspect describes what you select on a frame. A page, a Markdown document, a
+flow and a removed screen's previous version have no Inspect tab.
 
 A full page load opens the Browse tab. A component's Used by link opens
 Inspect, with the component selected, and a link that asks for a comparison
-opens Changes. The tab you choose stays as you move to another entry that has
-it. Otherwise the Browse tab opens.
+opens the Browse tab in Side by side. The tab you choose stays as you move to
+another entry that has it. Otherwise the Browse tab opens.
 
 ## What the Browse tab holds
 
@@ -30,6 +26,9 @@ The Browse tab lists these parts from the top, each when the entry has it:
   its details: its path and source file, the address that a screen declares,
   the previous path when Changes paired a moved entry, and its tags as chips
   you can search from. Each folder of its path is a breadcrumb.
+- Changes: the compare modes and the comparison details of an entry that you
+  can compare with your base, as [Changes](/docs/catalogue/changes/) describes.
+  A flow lists its changed steps here, and a page its changed files.
 - Variants: the entry and its saved variants. Choose one to open it.
 - Frames: the toggles of the frames that the canvas shows, and the Highlight
   components switch.
@@ -105,7 +104,7 @@ every key. Click the empty canvas to clear the selection at once. In Inspect, a 
 control in the page selects too: the link does not follow, and the control
 does not change. A ⌘ or Ctrl click or a middle click on a link to another entry
 selects nothing and opens the link in a new browser tab. A click selects
-nothing while the Browse tab or Changes is the selected tab. Your selection
+nothing while the Browse tab is the selected tab. Your selection
 stays while you look at another tab, and Inspect shows it again when you
 return.
 
@@ -151,8 +150,9 @@ restores only the selected component. A prop without a
 
 ## Stylesheet evidence
 
-The comparison details hold the evidence behind a change. They follow the
-compare modes in the Changes tab, so an entry without a Changes tab has none.
+The comparison details hold the evidence behind a change. Open **Comparison
+details** below the compare modes in the Browse tab's Changes section. An entry
+without that section has none.
 
 When a stylesheet you link has changed, the comparison details name the
 changed styles that apply to this screen outside the components changed by
@@ -186,17 +186,19 @@ gives it no Affected screens. The comparison details name the stylesheet
 actually loaded, including a generated stylesheet when CSS comes from
 JavaScript. Private source files do not supply comparison evidence.
 
-A document page has no compare mode, but its comparison details carry the same
-evidence once Changes is ready, with “page” in each sentence, for example
-“Changed styles that apply to this page:”. Its status sits beside its title.
+A document page has no compare mode, but when it lists changed files, its
+comparison details carry the same evidence once Changes is ready, with “page”
+in each sentence, for example “Changed styles that apply to this page:”. Its
+status sits beside its title.
 
 ## Component props
 
 A component opens as its variant set. Choose a variant under Variants in the
 Browse tab, or click a frame's label, to select its frame. To see the props
 that a screen gives a component, select the component on one of the screen's
-frames. The viewer has no controls that edit props. To see other props, add a
-variant to the entry.
+frames. See [View and change props](/docs/catalogue/details/#view-and-change-props)
+to try other values in a live preview. Add a variant to the entry to save
+another set of props.
 
 Serve and exported shells can also show changed saved inputs as Before and
 Current props. Embedded viewers show current props only: their public catalogue

@@ -134,7 +134,6 @@ function compare(
         entryKind={props.entryKind ?? "screen"}
         frames={props.frames}
         plans={new Map([[PLAN.key, PLAN]])}
-        sideKey={undefined}
         {...(props.shown === undefined ? {} : { shown: props.shown })}
       >
         <Probe />

@@ -33,7 +33,10 @@ Removed screens expose only their read-only previous version, with no
 component picking, inspection, or comparison action.
 
 Defaults are home, All, Both, Light, empty search and no tags, overridden once
-by `defaultSelection`. `selection` supplies the complete controlled state;
+by `defaultSelection`. A [new source](./mokly-viewer-shell-state.md) that comes
+with a changed `defaultSelection` starts from these defaults again. A new
+source with an equal `defaultSelection` keeps the reader's selection, and a
+changed `defaultSelection` alone changes nothing. `selection` supplies the complete controlled state;
 when present, require `onSelectionChange` and do not also accept
 `defaultSelection`. A user action or imperative `select` merges a partial
 update into current state, validates it and emits a complete next state only
@@ -120,7 +123,7 @@ the [marker contract](./mokly-viewer-markers.md).
 
 Hover names the instance that a click at the same point would report. In
 every tab, a frame with an active instance pick reports only the pickable
-keys, for hover and for click. In Inspect and Changes, a frame with an
+keys, for hover and for click. In Inspect, a frame with an
 instance highlight reports only the highlighted keys. In the Browse tab, every
 highlight only draws its masks and its labels. It leaves the frames in mode
 `off` of the [frame adapter](./mokly-frame-adapter.md#public-interface), so
@@ -137,7 +140,7 @@ Decision by Cal on 2026-12-03: in the Browse tab, every highlight only draws,
 as an element highlight does, because the Browse tab then keeps the page's
 links with no frame change. A frame mode that keeps the links but limits hover
 and click was rejected, because it adds a frame change and a wire value. A
-host highlight that shows only in Inspect and Changes was rejected, because a
+host highlight that shows only in Inspect was rejected, because a
 full page load opens the Browse tab, where the reader would not see it.
 
 Inside the shell, the right panel's selected tab decides what a click on a
@@ -148,7 +151,17 @@ frame does, under the
 exact current views and reject missing or unavailable instances without
 navigation or replacement guessing; null and empty arguments clear.
 `startPick` starts only on an inspectable Current view, emits `onPickStart`
-after activation, and reuses the inspection visuals. The first accepted
+after activation, and reuses the inspection visuals. A frame mounts while the
+detail of its entry loads, and its usage is pending until the detail arrives.
+A pick that starts in that time waits until each shown frame that did not fail
+has its usage. The pick holds its inspection claim from its call on, so a
+cancel or another inspection owner also ends it during the wait, and the
+end clears an earlier highlight. A pick that starts while a switch waits for
+a [deployment check](./mokly-shell-fences.md#fetch-and-fences) waits for the frames of the
+destination. After another deployment replaced the catalogue, it does not
+wait, and a pick with no usable frame fails at once, also while a frame
+still loads its page. The first usage of a frame is not an evidence change, so it
+ends no pick. The first accepted
 instance click emits `onInstanceClick`, ends pick, then emits
 `onPickEnd({ reason: "selected", instance })`. Cancel, Escape, navigation,
 source replacement, evidence invalidation, another inspection owner and errors
@@ -173,6 +186,9 @@ exactly once with `navigation`, cancels pending activation and clears
 inspection masks, labels and selection. On a variant set, a cleared instance
 leaves its frame selected, under
 [Selected Instance](./mokly-viewer-selection-presentation.md#selected-instance).
+A frame of an active pick that leaves without a replacement, such as at a load
+of a page outside the catalogue, also ends the pick once with `navigation`, for
+both targets.
 Changes that preserve the mounted views do not end picking. A live adoption
 or rendered prop edit can replace a frame. The same frame replacement rule
 applies, except that a prop edit

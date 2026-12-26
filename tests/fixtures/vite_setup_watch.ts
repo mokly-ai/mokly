@@ -102,11 +102,14 @@ export async function withSetupWatch(
   check: (watch: {
     publish: (edit: () => Promise<void>) => Promise<void>;
     read: (route: string) => Promise<string>;
+    /** Wait until a published version of the route matches. */
+    reach: (route: string, expected: RegExp) => Promise<void>;
     write: (file: string, text: string) => Promise<void>;
     remove: (file: string) => Promise<void>;
   }) => Promise<void>,
+  sidecars = 1,
 ) {
-  const server = await serve(context, root, process.env, [], true);
+  const server = await serve(context, root, process.env, [], true, sidecars);
   const url = await server.ready();
   const signal = AbortSignal.any([context.signal, server.signal]);
   const events = await fetch(`${url}/mokly-viewer/events`, { signal });
@@ -117,6 +120,14 @@ export async function withSetupWatch(
     const response = await fetch(`${url}/mokly-viewer/index.json`, { signal });
     assert.equal(response.status, 200);
     return readCatalogueIndex(await response.json()).live?.generation;
+  };
+  const read = async (route: string) => {
+    const response = await fetch(`${url}/static/mokly-generated/${route}`, {
+      signal,
+    });
+    const text = await response.text();
+    assert.equal(response.status, 200, text);
+    return text;
   };
   try {
     await check({
@@ -132,13 +143,14 @@ export async function withSetupWatch(
           );
         }
       },
-      read: async (route) => {
-        const response = await fetch(`${url}/static/mokly-generated/${route}`, {
-          signal,
-        });
-        const text = await response.text();
-        assert.equal(response.status, 200, text);
-        return text;
+      read,
+      reach: async (route, expected) => {
+        while (!expected.test(await read(route)))
+          assert.equal(
+            (await updates.read()).done,
+            false,
+            server.output.stderr,
+          );
       },
       write: (file, text) => write(root, file, text),
       remove: (file) => fs.rm(path.join(root, file)),

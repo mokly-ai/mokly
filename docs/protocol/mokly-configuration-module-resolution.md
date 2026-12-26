@@ -16,7 +16,8 @@ configuration directory through Node's ancestor lookup, then the configured
 package roots.
 Conditions, package fields, and extensions are ordered,
 deduplicated lists: duplicate values are removed and the first occurrence
-keeps its position. Loader keys are extensions and values are supported JavaScript-safe
+keeps its position. The [conditions rule](#conditions) covers an omitted list.
+Loader keys are extensions and values are supported JavaScript-safe
 esbuild loader names. The `css` loader is rejected for every extension because
 it would emit an undelivered sibling stylesheet. React and React DOM resolve
 from the consumer through the sidecar's bundle, so these options cannot
@@ -35,6 +36,23 @@ and tries only extensions with a script suffix.
 
 The [Vite adapter](./mokly-vite-adapter.md#replaced-settings) names the
 settings of this section that the project's Vite setup replaces.
+
+## Conditions
+
+An omitted `conditions` field reaches esbuild as absent, so esbuild adds its
+own default `module` condition. An authored list reaches esbuild as written and
+replaces that default. An empty list therefore removes the `module` condition.
+The base side of a comparison and stylesheet `@import` lookups follow the same
+rule, and an omitted field and an empty list give different render keys.
+
+Node loads some packages itself: the React, Storybook, and Emotion modules that
+the sidecar calls, and the packages of a PostCSS module. The default `module`
+condition does not apply to their lookups, because Node does not select that
+target. Authored conditions apply where Mokly selects the file itself, such as
+a peer of the catalogue or a plugin that a PostCSS module imports or names in a
+record. A lookup that runs in Node, such as a computed `require`, uses only
+Node's conditions. Rejected: the default for these
+lookups too, because a `module` target can hold code that only a bundler loads.
 
 ## Source Packages
 

@@ -1,6 +1,6 @@
 # Vite Adapter Inputs
 
-Status: Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The Next.js env files item (`plans/follow-ups/nextjs-dotenv-other-node-env.md`) decides which env files are inputs. A stylesheet that no module imports does not record its candidate Storybook folder as an input when the parts have only one candidate folder, so Serve keeps its old CSS when that folder appears. The single folder probe item (`plans/follow-ups/standalone-css-misses-single-folder-probe.md`) records the folder in that case too.
+Status: Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The Next.js env files item (`plans/follow-ups/nextjs-dotenv-other-node-env.md`) decides which env files are inputs. The lookup directory rule does not cover two cases yet, so Serve can rebuild without end when plugins write a new file into such a directory in each compile. The shared directory item (`plans/follow-ups/module-hook-and-stylesheet-writes-loop-serve.md`) covers a directory that a module and a stylesheet share. The uncached stylesheet item (`plans/follow-ups/uncached-stylesheet-writes-loop-serve.md`) covers stylesheets that the stylesheet cache cannot keep. An edit of a `next.config.ts` file does not reload the setup yet when a plain Vite config creates the Next.js plugin. The Next.js config item (`plans/follow-ups/next-config-lookup-any-setup.md`) decides how the setup records that file.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the inputs of a Vite compile, how Serve rebuilds, and the setup of the
@@ -12,6 +12,14 @@ These files are inputs of a Vite compile, present or absent:
 
 - the Vite config file of each setup, the optional file, and the files that
   they import;
+- for each import of a file by these configs: each candidate that the lookup
+  tries before the file that it selects, and the links on the written path;
+- the `package.json`, `tsconfig.json`, and `jsconfig.json` files that decide
+  these lookups, or the module format of a config or of a file that it imports;
+- the `next.config.*` candidates in the configuration directory and in the root
+  of each setup, because a config can create the Next.js plugin itself. For a
+  Next.js project of a Storybook folder, also each candidate from the project's
+  directory up to the source root;
 - the Vite config candidates of the
   [app setup](./mokly-vite-adapter-setups.md#the-app-setup) of each part
   without a Storybook folder: each config file name that its lookup probes in
@@ -20,8 +28,8 @@ These files are inputs of a Vite compile, present or absent:
   `.env.development`, and `.env.development.local` in the `envDir` of the
   setup;
 - each candidate Storybook folder of the parts, also the default `.storybook`
-  in a part's base folder when it is absent: the directory that the candidate
-  selects, or its absence, and the `main.*` candidate names of an absent folder;
+  in a part's base folder when it is absent: the directory that it selects, or
+  its absence with its `main.*` candidate names, and each link on the way;
 - for each Storybook folder whose
   [Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup)
   Mokly loads: the `main.*` file and its other candidate names, the files that
@@ -76,10 +84,77 @@ stylesheet transform after a bundle with stories would then load the setup
 again.
 
 Each setup uses one snapshot of the bytes or absence of each dotenv candidate.
-The config record includes the file selection probes and the bytes consumed
-by the config bundle. A compile fails with the changed input's name
-if those observations differ from the final setup snapshot. Module digests
-also describe the bytes that their transforms used.
+The evidence of a setup describes what its loaders read, at each read: the bytes
+of a file, and the result of each lookup candidate. Mokly compares it with the
+files after the setup loads, at the end of each compile, and before it uses the
+setup again. A compile fails with the changed input's name when they differ.
+Exception: when an import of a config finds no file and a later import in the
+same load finds it, a new sidecar process loads the setup one more time, because
+a config can create such a file itself. A file whose read Mokly cannot see, such
+as a `rebuild` match, keeps its state from before the load instead. A new file
+that no lookup of the config can select does not reload the setup. Module
+digests also describe the bytes that their transforms used.
+
+When Vite reads a present dotenv file, or Storybook its `main.*`, in a way that
+Mokly does not see, the sidecar reports the file with a [`diagnostic`
+event](./mokly-sidecar.md#transport). An edit of that file while the setup loads
+can then stay unseen. It sends the same event for a config import through a
+TypeScript configuration whose `extends` chain it cannot read. A new file that
+takes over that import can then stay unseen.
+
+A `bundle` or `transformViteCss` request has as lookup inputs only the files
+and directories that the lookups of its own imports probe, and the lookups of
+its setup. A module that Vite keeps from an earlier request counts with the
+lookups of its transform. So the inputs of a request do not depend on the
+requests before it: an edit to a `package.json` that only JavaScript imports
+read does not transform a stylesheet again. A lookup directory is an input
+through the names of its files. It is each directory where a new file can win
+the lookup:
+
+- for a path that names no file exactly, such as `@/base` or a folder with an
+  index file, the directory that holds the path, and the directory at the path
+  when the file is not next to it;
+- for a stylesheet import of a package, the same directories of the local path
+  that wins over the package. A package root counts only when the lookup gets
+  to it.
+
+The names are from before the first lookup in the directory. For a module that
+Vite keeps, they are from the start of the request. So a file that appears later
+fails no request, and the next check finds it. A plugin can write a new file
+there in each compile. So when the directory also changed during the last
+bundle, or the last request for the same stylesheet, the names are from the end.
+The transforms of a build that share a directory follow this rule together: a
+change rebuilds each stylesheet that saw other names, once until a build changes
+none. Decision: Serve rebuilds once more after such a write. Rejected: a failed
+compile, because a file that lands at the start then ends Serve.
+
+These files are also lookup inputs, present or absent, because each can win the
+next lookup. A file that appears later counts as absent until the next check:
+
+- for a JavaScript or stylesheet import of a package, the `package.json` of the
+  package in each nearer `node_modules` directory that Vite searches;
+- for a CSS `@import` of a path from the root, such as `/theme.css`, that a
+  source file supplies, the file at exactly that path in the public directory of
+  the setup. The file is an input of the request, not of its setup. When a
+  request finds a file that is newer than the setup, a new sidecar process
+  answers the request, because Vite lists the public files only when a setup
+  loads. This also holds when no source file supplies the path, and when a
+  public file that an earlier request read is gone. Each public file that a
+  stylesheet imports is an input with each CSS transformer.
+
+A place that a link puts outside the allowed roots, or that cannot be read, is
+not a lookup input and fails no request. A package that a plugin loads during a
+request counts as a lookup of the setup, because the plugin can keep the package
+for later requests. Each file that decides the [source
+layout](./mokly-comparison-packages.md#workspace-package-sources) of an imported
+workspace package is a lookup input too, also when no layout matches, with its
+state at the end of the request. A plugin can write it in each compile.
+
+Decision: each request keeps its own lookup inputs. Rejected: one list for all
+requests of a setup, because an input of one request then renders the results
+of the others again, and the inputs depend on the request order. Rejected: no
+directories for a stylesheet, because Serve then keeps the old CSS after a new
+local file takes over a package import.
 
 Equal setup inputs use equal render identities on both sides. Their logical
 names and digests determine identity independently of the physical read paths.

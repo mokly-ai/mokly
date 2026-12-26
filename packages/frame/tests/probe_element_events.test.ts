@@ -3,6 +3,8 @@ import test, { type TestContext } from "node:test";
 import v8 from "node:v8";
 import vm from "node:vm";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
+
 import { inner, runtimeFixture } from "./probe_runtime_fixture.js";
 
 const buttonBox = { x: 10, y: 20, width: 40, height: 20 };
@@ -30,7 +32,7 @@ function elementEvents(t: TestContext) {
     node.getClientRects = () => Object.assign([rect], { item: () => rect });
     node.getBoundingClientRect = () => rect;
   }
-  doc.elementFromPoint = () => button;
+  withMembers(doc, { elementFromPoint: () => button });
   const pending: MutationRecord[] = [];
   t.mock.method(environment.MutationObserver.prototype, "takeRecords", () =>
     pending.splice(0),
@@ -129,12 +131,12 @@ function hoverRemovedElement(
   const banner = doc.createElement("aside");
   doc.body.append(banner);
   fixture.changed();
-  doc.elementFromPoint = () => banner;
+  withMembers(doc, { elementFromPoint: () => banner });
   fixture.point("pointermove");
   fixture.flush();
   banner.remove();
   fixture.changed();
-  doc.elementFromPoint = hitButton;
+  withMembers(doc, { elementFromPoint: hitButton });
   fixture.point("pointermove");
   fixture.flush();
   return new WeakRef(banner);

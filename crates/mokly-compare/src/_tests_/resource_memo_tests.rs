@@ -68,3 +68,39 @@ fn opaque_resources_compare_digest_facts_without_reading_or_retaining_bytes() {
     assert_eq!(memo.work().read_bytes, 0);
     assert_eq!(memo.work().retained_bytes, 0);
 }
+
+#[test]
+fn a_stylesheet_comparison_depends_only_on_the_aliases_that_it_names() {
+    let side = |folder: &str| {
+        let style = format!("p{{background:url({folder}/a.svg)}}");
+        Arc::new(Unimock::new(
+            RenderGenerationMock::resource_bytes
+                .each_call(matching!(_))
+                .answers_arc(Arc::new(move |_, _| Ok(Some(style.clone().into_bytes())))),
+        )) as Arc<dyn RenderGeneration>
+    };
+    let memo: &dyn ResourceMemo = &Memo::new(
+        side("old"),
+        side("new"),
+        Arc::new(MemoryParsedCss::new(4096)),
+        4096,
+    );
+    let aliases = |pairs: &[(&str, &str)]| -> BTreeMap<String, String> {
+        pairs
+            .iter()
+            .map(|(before, after)| ((*before).into(), (*after).into()))
+            .collect()
+    };
+    let image = ("static/old/a.svg", "static/new/a.svg");
+    let other = ("static/old/b.svg", "static/new/b.svg");
+    for (pairs, equal, comparisons) in [
+        (&[other][..], false, 1),
+        (&[image], true, 2),
+        (&[image, other], true, 2),
+        (&[("static/old/a.svg", "static/new/c.svg")], false, 3),
+    ] {
+        let result = memo.equal("static/x.css", "static/x.css", &aliases(pairs));
+        assert_eq!(result.unwrap(), equal, "{pairs:?}");
+        assert_eq!(memo.work().comparisons, comparisons, "{pairs:?}");
+    }
+}

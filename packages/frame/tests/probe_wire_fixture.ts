@@ -1,5 +1,7 @@
 import vm from "node:vm";
 
+import { documentDouble } from "../../../tests/helpers/document_members.js";
+
 export function probeHarness(bundle: string, query: string, hasMap = true) {
   const declaredHost =
     new URLSearchParams(query).get("mokly-host") ?? "https://app.test";
@@ -25,7 +27,8 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
       throw new Error("parent.location accessed");
     },
   });
-  const doc = {
+  const doc = documentDouble({
+    getRootNode: () => doc,
     querySelectorAll() {
       inspected++;
       if (!hasMap) return [];
@@ -61,7 +64,10 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
       documentListeners.delete(type);
     },
     fonts: { addEventListener() {} },
-  };
+    get defaultView() {
+      return win;
+    },
+  });
   class Observer {
     observe() {
       observed++;
@@ -69,8 +75,13 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     disconnect() {}
   }
   class Link {
-    ownerDocument = doc;
     constructor(readonly index: number) {}
+    get nodeType() {
+      return 1;
+    }
+    get ownerDocument() {
+      return doc;
+    }
     closest() {
       return this;
     }
@@ -110,6 +121,7 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     AbortController,
     ResizeObserver: Observer,
     MutationObserver: Observer,
+    Element: Link,
   };
   Object.defineProperty(win, "top", {
     get() {

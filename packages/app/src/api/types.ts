@@ -117,9 +117,9 @@ export type PresenceMessage = PresenceSignal | PresenceUpdate;
 export type PresenceEvent = Schemas["PresenceEvent"];
 /** One other socket of the project, with its last kept state. */
 export type Participant = Schemas["Participant"];
-/** Where a participant reads: a publication, a screen, a viewport, a scheme. */
+/** Where a participant reads: the reference and commit, screen, viewport and scheme. */
 export type PresenceLocation = Schemas["PresenceLocation"];
-/** One frame of one publication, which a pointer, view or selection names. */
+/** One frame of the shown screens, which a pointer, view or selection names. */
 export type PresenceFrame = Schemas["PresenceFrame"];
 /** A participant's pointer, by the frame nearest it. */
 export type PresenceCursor = Schemas["PresenceCursor"];

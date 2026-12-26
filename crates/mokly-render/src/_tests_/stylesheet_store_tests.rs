@@ -29,6 +29,7 @@ fn bundle(name: &str, module: &str) -> Bundle {
         css: "a{color:red}".into(),
         assets: BTreeMap::new(),
         resolution_files: Default::default(),
+        resolution_directories: Default::default(),
         resolution_roots: Default::default(),
         css_module_named_exports: Default::default(),
         css_modules: BTreeMap::new(),
@@ -274,4 +275,21 @@ fn a_record_that_fits_only_without_its_held_context_entry_stays_out() {
     assert!(store.record("a").is_some());
     assert!(store.record("b").is_none());
     assert_eq!(store.miss("b"), Miss::Evicted);
+}
+
+#[test]
+fn rebuilt_stylesheets_count_toward_the_store_bound() {
+    let first = record("a.css", MODULE, None);
+    let mut store = StylesheetCache::new(usize::MAX);
+    store.insert("a".into(), first);
+    let records = store.retained();
+    let digests = [digest(b"a")].into();
+    store.rebuilt.insert("/repo/shared".into(), digests);
+    store.limit = store.retained();
+    store.trim_rebuilt();
+    assert_eq!(store.rebuilt.len(), 1);
+    store.limit -= 1;
+    store.trim_rebuilt();
+    assert!(store.record("a").is_some());
+    assert_eq!(store.retained(), records);
 }

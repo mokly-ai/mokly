@@ -16,13 +16,12 @@ import type { Module } from "../generated/sidecar/Module.js";
 import { startCapture } from "./bundle-capture.js";
 import type { BundleCaptureState } from "./bundle-capture.js";
 import { entryModule } from "./bundle-entry.js";
-import { bundleDetail } from "./bundle-errors.js";
-import type { VirtualOrigin } from "./bundle-errors.js";
+import { bundleFailure } from "./bundle-errors.js";
+import type { BundleSources } from "./bundle-errors.js";
 import type { BundleExports, EvaluatedGraph } from "./bundle-exports.js";
 import { bundleOptions } from "./bundle-options.js";
 import { bundleRecipe } from "./bundle-recipe.js";
 import type { CaptureDurability } from "./capture-durability.js";
-import { SidecarError } from "./errors.js";
 import { unmeasured } from "./measurements.js";
 import type { Measurements } from "./measurements.js";
 import { ModulePaths } from "./module-paths.js";
@@ -169,14 +168,17 @@ async function bundleAttempt(
   capture: BundleCaptureState,
   completePlan = false,
 ): Promise<Bundled | NativeOutcome> {
-  const virtualOrigins = new Map<string, VirtualOrigin>();
-  let sources: ModulePaths | undefined;
+  const known: BundleSources = {
+    origins: new Map(),
+    edits: new Map(),
+    reads: capture.reads,
+  };
   try {
     if (!capture.evidence) await capture.durability?.prepare(params);
     const runtimeKey = `mokly:runtime:${randomBytes(24).toString("hex")}`;
     params = { ...params, sourceRoot: await fs.realpath(params.sourceRoot) };
     const paths = await ModulePaths.create(params);
-    sources = paths;
+    known.sources = paths;
     if (capture.mode === "full" && !capture.evidence) {
       const evidence = new ResolutionEvidence(
         params,
@@ -188,16 +190,17 @@ async function bundleAttempt(
     }
     const { evidence } = capture;
     if (capture.mode === "serveEdit")
-      capture.editImports ??= new ServeEditImports(params, paths);
-    const require = await consumerRequire(
-      params,
-      paths,
-      (capture.mains ??= new Map()),
-    );
+      capture.editImports ??= new ServeEditImports(
+        params,
+        paths,
+        capture.started,
+      );
     const inputs = {
+      edits: known.edits,
       files: new Map<string, Uint8Array>(),
       cssModules: new Set<string>(),
-      virtualOrigins,
+      states: capture.states,
+      virtualOrigins: known.origins,
     };
     const { contents, inputPaths, previews, previewProbe } = await entryModule(
       params,
@@ -214,12 +217,18 @@ async function bundleAttempt(
         : undefined;
     const editImports =
       relative && capture.mode === "serveEdit"
-        ? new ServeEditImports(params, paths)
+        ? new ServeEditImports(params, paths, capture.started)
         : capture.editImports;
     const retryPlanned = () =>
       bundleAttempt(params, compile, measurements, resolution, capture, true);
     const nativeRelatives =
       capture.mode === "serveEdit" && resolution.mode === "native";
+    const require = await consumerRequire(
+      params,
+      paths,
+      (capture.mains ??= new Map()),
+      [evidence, editImports].flatMap((observer) => observer?.plugin ?? []),
+    );
     const options = bundleOptions({
       params,
       paths,
@@ -281,9 +290,6 @@ async function bundleAttempt(
       measurements,
     );
   } catch (error) {
-    throw new SidecarError(
-      "bundle-failed",
-      bundleDetail(error, params.sourceRoot, virtualOrigins, sources),
-    );
+    throw bundleFailure(error, params.sourceRoot, known, capture.states);
   }
 }

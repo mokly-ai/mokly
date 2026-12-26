@@ -1,5 +1,6 @@
 import { RENDERS_PATH, RENDER_ID, currentDocumentRoute } from "@mokly/model";
 
+import { propertyOf } from "../dom_methods.js";
 import type { FrameMount } from "../frame_adapter.js";
 import { origin } from "../probe/values.js";
 
@@ -40,7 +41,7 @@ function needsSameOriginRemount(frame: HTMLIFrameElement, url: URL): boolean {
   if (mounts.has(frame)) return false;
   try {
     const doc = localFrameAccess(frame).document();
-    return doc !== null && sameFrameResource(doc.URL, url);
+    return doc !== null && sameFrameResource(propertyOf(doc, "URL"), url);
   } catch {
     return false;
   }

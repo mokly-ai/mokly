@@ -34,6 +34,19 @@ pub(crate) fn collect(input: ProofInput<'_>) -> Vec<InstanceProof> {
         if instance.render_changed {
             output.push(proof(EntryChangeReason::Implementation));
         }
+        for place in &input.resources.pairs.changes {
+            let key = Some(&instance.key);
+            if place.component.as_ref() == Some(&instance.component)
+                && place
+                    .instances
+                    .iter()
+                    .all(|instance| instance.as_ref() == key)
+            {
+                output.push(proof(EntryChangeReason::Dependency {
+                    path: place.after.clone(),
+                }));
+            }
+        }
         for evidence in input.evidence {
             if !matches!(&evidence.owner, EvidenceOwner::Component { path } if path == &instance.component)
             {
@@ -47,6 +60,7 @@ pub(crate) fn collect(input: ProofInput<'_>) -> Vec<InstanceProof> {
                     let path = if side == ReviewSide::Before {
                         input
                             .resources
+                            .pairs
                             .aliases
                             .get(&reference.path)
                             .unwrap_or(&reference.path)

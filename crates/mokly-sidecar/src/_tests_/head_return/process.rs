@@ -122,35 +122,36 @@ fn worker(
                 let event = Event::Request(id, label);
                 request_events.emit(event.clone());
                 request_hook(event);
-                let compile_count = match &request.call {
+                let reused = match &request.call {
                     Call::RestoreGeneration(recipe) => {
                         generations
                             .lock()
                             .unwrap()
                             .insert(recipe.generation.clone(), recipe.compiled.identity.clone());
-                        0
+                        false
                     }
                     Call::Dispose(generation) => {
                         generations.lock().unwrap().remove(&generation.generation);
-                        0
+                        false
                     }
                     Call::Bundle(params) => {
                         let identity = &params.params.entry_files[0];
                         let mut generations = generations.lock().unwrap();
-                        let count = u64::from(!generations.values().any(|value| value == identity));
+                        let held = generations.values().any(|value| value == identity);
                         generations.insert(identity.clone(), identity.clone());
-                        count
+                        held
                     }
-                    _ => 0,
+                    _ => false,
                 };
                 Ok(match &request.call {
                     Call::Bundle(params) => MethodResult::Bundle(Box::new(results::Bundle {
+                        read_states: None,
                         plan: None,
                         generation: params.params.entry_files[0].clone(),
                         epoch: 0,
                         already_described: false,
                         cache: None,
-                        compile_count,
+                        reused,
                         compiled: Arc::new(compiled(&params.params.entry_files[0])),
                         modules: Default::default(),
                         unmapped_dependency_directories: None,

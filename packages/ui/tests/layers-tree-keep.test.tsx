@@ -112,8 +112,9 @@ test("a mark made while the rows region has no box scrolls once the region gets 
   const { container, update } = renderTree(page());
   update(page(10));
   assert.equal(region(container).scrollTop, 0);
-  // The closed sheet opens.
+  // The closed sheet opens, and the region reports its old offsets first.
   Object.assign(view, { height: 96, width: 200 });
+  fireEvent.scroll(region(container));
   resize();
   assert.equal(region(container).scrollTop, ROW_10_IN_VIEW);
 });
@@ -158,6 +159,21 @@ test("a disclosure that the reader makes keeps the rows region still", (t) => {
   assert.equal(region(container).scrollTop, 0);
 });
 
+test("a new mark that comes with a disclosure while the rows region hides scrolls once the region shows", (t) => {
+  const view = { height: 96, width: 200 };
+  const resize = layOut(t, view);
+  const closed = page();
+  closed[0] = { ...closed[0]!, disclosure: "closed" };
+  const { container, update } = renderTree(closed);
+  fireEvent.click(container.querySelector("[data-layer-disclosure]")!);
+  // The sheet closes before the host opens the row, with a new mark.
+  Object.assign(view, { height: 0, width: 0 });
+  update([{ ...closed[0]!, disclosure: "open" }, ...page(10).slice(1)]);
+  Object.assign(view, { height: 96, width: 200 });
+  resize();
+  assert.equal(region(container).scrollTop, ROW_10_IN_VIEW);
+});
+
 test("a marked row that the reader scrolled away from stays where the reader left it", (t) => {
   const view = { height: 96, width: 200 };
   const resize = layOut(t, view);
@@ -173,6 +189,21 @@ test("a marked row that the reader scrolled away from stays where the reader lef
   assert.equal(rows.scrollTop, 0);
   // The same selection with the same rows and size does not scroll either.
   assert.equal(screen.getAllByRole("treeitem").length, 13);
+});
+
+test("a marked row that the reader scrolls back to its exact place is kept in view again", (t) => {
+  layOut(t, { height: 96, width: 200 });
+  const { container, update } = renderTree(page());
+  update(page(10));
+  const rows = region(container);
+  for (const top of [0, ROW_10_IN_VIEW]) {
+    rows.scrollTop = top;
+    fireEvent.scroll(rows);
+  }
+  // Four rows join above the marked row.
+  const joined = [20, 21, 22, 23].map((index) => element(index));
+  update([...joined, ...page(10)]);
+  assert.equal(rows.scrollTop, ROW_10_IN_VIEW + joined.length * 24);
 });
 
 test("a scroll event that reads the next height of a shrinking region still lets that size change keep the row's room", (t) => {

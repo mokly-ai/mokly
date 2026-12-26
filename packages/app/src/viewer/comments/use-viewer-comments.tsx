@@ -2,24 +2,20 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import type {
-  DetailSource,
   MarkerState,
   PickEnd,
   StageViewEvent,
   ViewerHostTab,
   ViewerMarker,
+  ViewerSourceSnapshot,
 } from "@mokly/viewer";
 
-import type {
-  Project,
-  Publication,
-  PullRequest,
-  Session,
-} from "../../api/types";
+import type { Project, PullRequest, Session } from "../../api/types";
 import { CommentGlyph } from "../../components/comment-icons";
 import { MountSignal, useStartOpen } from "../agent/start-open";
 import type { ViewerSelection } from "../host";
 import type { PanelOwner } from "../panel-owner";
+import type { ShownCommit } from "../shown-commit";
 
 import { threadHref } from "./address";
 import { useCommands } from "./commands";
@@ -27,25 +23,26 @@ import { CommentsContent } from "./content";
 import { commentCopy } from "./copy";
 import { useDiscardQuestion } from "./discard";
 import type { DraftGuard } from "./discard";
+import { commentDraftScope } from "./draft-scope";
 import { useDrafts, useNow } from "./drafts";
-import { screenAnchor, shownView } from "./entries";
-import type { CommentEntries } from "./entries";
+import { noCommentEntries, screenAnchor, shownView } from "./entries";
+import type { CommentEntriesRead } from "./entries";
 import type { ThreadFilter } from "./list";
 import { apiCalls, newThreadParts } from "./new-thread";
 import { commentPerson } from "./parts";
 import { PickPrompt, useCommentPick } from "./pick";
 import { commentMarkers } from "./pins";
 import { originalHref, placeNote } from "./place-note";
+import { commentsTabId } from "./tab-id";
 import { useCommentStage } from "./use-comment-stage";
-import { useCommentsReads, useReadOnlyState } from "./use-comments-reads";
-
-/** The Comments tab's name in the right panel's strip. */
-export const commentsTabId = "comments";
+import { useCommentPullState, useCommentsReads } from "./use-comments-reads";
 
 /** What the viewer screen passes on of the comments. */
 export interface ViewerComments {
   /** The Comments tab, for a reader who sees comments. */
   hostTab: ViewerHostTab | undefined;
+  /** Make the Comments tab current, for a reader who has it, as its `c` key does. */
+  showTab: (() => void) | undefined;
   /** Whether the Comments tab is the right panel's current tab. */
   current: boolean;
   /** The tab that the address's thread names to the package for one render. */
@@ -73,17 +70,17 @@ export function useViewerComments(input: {
   /** Absent for a reader who is not signed in. */
   session: Session | undefined;
   project: Project;
-  /** The publication that the stage shows, which is not live screens. */
-  publication: Publication | undefined;
-  agentStage: boolean;
-  /** The pull request of the shown publication, from `listPullRequests`. */
+  /** The reference of the address and the commit of the shown screens. */
+  shown: ShownCommit | null | undefined;
+  /** The pull request that the address names, from `listPullRequests`. */
   pullRequest: PullRequest | undefined;
   /** What the stage shows: its screen, view and scheme. */
   selection: ViewerSelection;
   /** The catalogue's entries, by their path. */
-  entries: CommentEntries;
-  /** The shown publication's entry details, for the picked instance. */
-  detail: DetailSource | undefined;
+  entries: CommentEntriesRead;
+  /** The shown screens' entry details, for the picked instance. */
+  detail: ViewerSourceSnapshot["readDetail"] | undefined;
+  ownsDetail?: () => boolean;
   /** Whether the bar draws its compact composition, as on a phone. */
   compact: boolean;
   pathname: string;
@@ -91,14 +88,22 @@ export function useViewerComments(input: {
   /** Show another screen, and keep the `thread` key. */
   selectScreen: (screen: string) => void;
   panel: PanelOwner;
-  /** The guard of the changes of the screen and of the publication. */
+  /** The guard of the changes of the screen and of the commit. */
   guard: DraftGuard;
 }): ViewerComments {
-  const { session, project, publication, selection, panel, entries } = input;
+  const { session, project, selection, panel } = input;
+  const entries =
+    input.entries.status === "ready" ? input.entries.entries : noCommentEntries;
   const { screen } = selection;
   const entry = screen === undefined ? undefined : entries.get(screen);
   const current = panel.tab === commentsTabId;
-  const { shown, address, watch, thread } = useCommentsReads({
+  const {
+    shown,
+    address,
+    watch,
+    thread,
+    scope: threadScope,
+  } = useCommentsReads({
     ...input,
     screen,
     current,
@@ -113,8 +118,14 @@ export function useViewerComments(input: {
     if (shown && address.thread !== undefined) request(address.thread);
   }, [shown, address.thread, request]);
 
-  const scope = [session?.user.id, publication?.id, screen].join("\n");
-  const drafts = useDrafts(scope);
+  const commit = input.shown?.commit ?? undefined;
+  const scope = commentDraftScope(
+    session?.user.id,
+    threadScope,
+    commit,
+    screen,
+  );
+  const drafts = useDrafts(scope, input.guard.cancelPending);
   const commands = useCommands(scope);
   const titles = useMemo(
     () => new Map([...entries].map(([path, { title }]) => [path, title])),
@@ -122,8 +133,9 @@ export function useViewerComments(input: {
   );
   const pick = useCommentPick({
     handle: panel.handle,
-    publicationId: publication?.id,
+    commit,
     detail: input.detail,
+    ownsDetail: input.ownsDetail,
     titles,
     scope,
   });
@@ -154,12 +166,14 @@ export function useViewerComments(input: {
     }),
     [input.pathname, input.search, address.open],
   );
-  const readOnly = useReadOnlyState({
+  const pullState = useCommentPullState({
     project,
-    publication,
+    reference: threadScope?.reference,
     pullRequest: input.pullRequest,
     shown,
   });
+  const readOnly =
+    pullState === "merged" || pullState === "closed" ? pullState : null;
   const reader = session && commentPerson(session.user.id, session.user.name);
 
   const markers =
@@ -179,64 +193,70 @@ export function useViewerComments(input: {
         })
       : [];
 
-  const hostTab: ViewerHostTab | undefined = shown
-    ? {
-        id: commentsTabId,
-        label: commentCopy.title,
-        icon: <CommentGlyph name="comment" size={16} />,
-        content: (
-          <MountSignal onMounted={mounted}>
-            <CommentsContent
-              projectId={project.id}
-              list={watch.state ?? { status: "loading" }}
-              watch={watch}
-              filter={filter}
-              onFilter={setFilter}
-              open={
-                thread === undefined
-                  ? undefined
-                  : {
-                      thread,
-                      onBack: address.toList,
-                      note: placeNote({
+  const hostTab: ViewerHostTab | undefined =
+    shown && threadScope !== undefined && commit !== undefined
+      ? {
+          id: commentsTabId,
+          label: commentCopy.title,
+          icon: <CommentGlyph name="comment" size={16} />,
+          content: (
+            <MountSignal onMounted={mounted}>
+              <CommentsContent
+                projectId={threadScope.projectId}
+                reference={threadScope.reference}
+                list={watch.state ?? { status: "loading" }}
+                watch={watch}
+                filter={filter}
+                onFilter={setFilter}
+                open={
+                  thread === undefined
+                    ? undefined
+                    : {
                         thread,
-                        place: stage.place(thread),
-                        onViewOriginal: () =>
-                          input.guard.follow(originalHref(project, thread)),
-                        onShowView: () => stage.showView(thread),
-                      }),
-                    }
-              }
-              places={stage.place}
-              row={row}
-              retry={watch.refresh}
-              now={now}
-              drafts={drafts}
-              commands={commands}
-              readOnly={readOnly}
-              canComment={publication?.canComment === true}
-              newThread={newThreadParts({
-                pick,
-                pickable: entry?.pickable === true,
-                screenTitle: entry?.title ?? screen ?? "",
-                screenAnchor: () =>
-                  screenAnchor(
-                    publication?.id ?? "",
-                    screen ?? "",
-                    shownView(selection, stage.view(), entry),
-                    entry?.views ?? [],
-                  ),
-              })}
-              calls={apiCalls}
-              asked={question.asked}
-            />
-          </MountSignal>
-        ),
-      }
-    : undefined;
+                        onBack: address.toList,
+                        note: placeNote({
+                          place: stage.place(thread),
+                          onViewOriginal: () =>
+                            input.guard.follow(originalHref(project, thread)),
+                          onShowView: () => stage.showView(thread),
+                        }),
+                      }
+                }
+                places={stage.place}
+                row={row}
+                retry={watch.refresh}
+                now={now}
+                drafts={drafts}
+                commands={commands}
+                readOnly={readOnly}
+                canComment={
+                  project.canComment &&
+                  (threadScope.reference.kind === "branch" ||
+                    pullState === "open")
+                }
+                newThread={newThreadParts({
+                  pick,
+                  pickable: entry?.pickable === true,
+                  screenTitle: entry?.title ?? screen ?? "",
+                  screenAnchor: () =>
+                    screenAnchor(
+                      commit,
+                      screen ?? "",
+                      shownView(selection, stage.view(), entry),
+                      entry?.views ?? [],
+                    ),
+                })}
+                calls={apiCalls}
+                asked={question.asked}
+              />
+            </MountSignal>
+          ),
+        }
+      : undefined;
 
   return {
     hostTab,
+    showTab: hostTab === undefined ? undefined : opening.show,
     current: current && hostTab !== undefined,
     named: opening.named ?? question.named,
     thread: thread?.id,

@@ -25,6 +25,7 @@ impl CachedStylesheets {
         shared: Option<&mut StylesheetCache>,
     ) -> Result<Bundle> {
         lock(&self.closure_compilations).take(&key);
+        lock(&self.compiled).insert(key.clone());
         let record = Arc::new(Record::new(
             self.tree.as_ref(),
             &self.root,
@@ -55,7 +56,7 @@ impl CachedStylesheets {
         }
         let mut bundle = record.complete();
         if let Some(env) = &self.vite_env {
-            env.deliver(&record.stamp, &mut bundle)?;
+            env.deliver(&self.root, &record.stamp, &mut bundle)?;
         }
         bundle
             .resolution_files
@@ -63,6 +64,12 @@ impl CachedStylesheets {
         let watched = self.inner.watch_files(&bundle.resolution_files)?;
         bundle.resolution_files = watched.files;
         bundle.resolution_roots = watched.dependency_roots;
+        let directories = record.stamp.directory_names(&self.root);
+        if !directories.is_empty() {
+            let watched = self.inner.watch_directories(directories)?;
+            bundle.resolution_directories = watched.directories;
+            bundle.resolution_roots.extend(watched.dependency_roots);
+        }
         Ok(bundle)
     }
 

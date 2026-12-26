@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import type { ViewerHostTab, ViewerPanelTab } from "../src/host/types.js";
 
 import {
@@ -22,7 +23,7 @@ const home = { screenPath: HOME, viewport: "desktop" } as const;
 const leftOut = (id: string) =>
   `Mokly viewer: the host tab "${id}" is left out, because an earlier tab of the right panel has this id.`;
 
-test("two host tabs follow Browse, Inspect and Changes in the host's order, and each body holds its own content in a hostTab slot", async (t) => {
+test("two host tabs follow Browse and Inspect in the host's order, and each body holds its own content in a hostTab slot", async (t) => {
   const viewer = await renderHostedViewer(t, {
     defaultSelection: home,
     onPanelTabChange: () => undefined,
@@ -30,13 +31,7 @@ test("two host tabs follow Browse, Inspect and Changes in the host's order, and 
     slots: { hostTabs: [reviewTab, agentTab] },
   });
   const shown = panel(viewer.container);
-  assert.deepEqual(shown.tabs, [
-    "Browse",
-    "Inspect",
-    "Changes",
-    "Review",
-    "Agent",
-  ]);
+  assert.deepEqual(shown.tabs, ["Browse", "Inspect", "Review", "Agent"]);
   assert.deepEqual(shown.selected, ["Review"]);
   // Each tab names its body, which its id names in return.
   const bodies = (["Review", "Agent"] as const).map((name) => {
@@ -101,7 +96,7 @@ test("two host tabs whose ids differ only in an unmatched UTF-16 code unit each 
     [],
   );
   const shown = panel(viewer.container);
-  assert.deepEqual(shown.tabs, ["Browse", "Inspect", "Changes", "High", "Low"]);
+  assert.deepEqual(shown.tabs, ["Browse", "Inspect", "High", "Low"]);
   assert.deepEqual(shown.selected, ["Low"]);
   const bodies = (["High", "Low"] as const).map((name) => {
     const control = tab(viewer.container, name);
@@ -130,17 +125,11 @@ test("panelTab names each host tab and each tab of the shell", async (t) => {
   });
   const viewer = await renderHostedViewer(t, props("browse"));
   const selected: string[] = [];
-  for (const value of ["agent", "changes", "review", "inspect", "browse"]) {
+  for (const value of ["agent", "review", "inspect", "browse"]) {
     await viewer.rerender(props(value));
     selected.push(...panel(viewer.container).selected.map(String));
   }
-  assert.deepEqual(selected, [
-    "Agent",
-    "Changes",
-    "Review",
-    "Inspect",
-    "Browse",
-  ]);
+  assert.deepEqual(selected, ["Agent", "Review", "Inspect", "Browse"]);
 });
 
 test("without panelTab, onPanelTabChange gives the id of each host tab that the reader chooses", async (t) => {
@@ -186,7 +175,7 @@ test("while the second host tab is current, a click on a frame selects the insta
   );
   assert.ok(selection);
   const action = { name: "Action", hidden: true };
-  assert.equal(within(selection).queryByRole("link", action), null);
+  assertSameElement(within(selection).queryByRole("link", action), null);
   await viewer.clickInstance();
   assert.equal(
     within(selection).getByRole("link", action).getAttribute("href"),
@@ -204,7 +193,7 @@ test("a host tab with a tab's id of the shell or an earlier host tab's id is lef
     { ...reviewTab, id: "agent", label: "Agent again" },
     reviewTab,
     { ...reviewTab, id: "agent", label: "Agent once more" },
-    { ...reviewTab, id: "changes", label: "Diff" },
+    { ...reviewTab, id: "browse", label: "Diff" },
   ];
   const props = (panelTab: ViewerPanelTab): HostProps => ({
     defaultSelection: home,
@@ -216,7 +205,6 @@ test("a host tab with a tab's id of the shell or an earlier host tab's id is lef
   assert.deepEqual(panel(viewer.container).tabs, [
     "Browse",
     "Inspect",
-    "Changes",
     "Agent",
     "Review",
   ]);
@@ -230,6 +218,6 @@ test("a host tab with a tab's id of the shell or an earlier host tab's id is lef
   });
   assert.deepEqual(
     warn.mock.calls.map((call) => call.arguments),
-    [[leftOut("inspect")], [leftOut("agent")], [leftOut("changes")]],
+    [[leftOut("inspect")], [leftOut("agent")], [leftOut("browse")]],
   );
 });

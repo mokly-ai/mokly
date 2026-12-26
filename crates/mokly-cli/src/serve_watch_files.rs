@@ -33,6 +33,9 @@ pub(super) trait Observers: Send + Sync {
     fn now(&self) -> SystemTime;
     /// The modification time of a regular file, or `None` for any other path.
     fn modified(&self, path: &Path) -> Option<SystemTime>;
+    /// The time of the last change at `path`: the later modification time of the path and of its
+    /// nearest folder, which a new, moved, or removed file changes too.
+    fn touched(&self, path: &Path) -> Option<SystemTime>;
     /// The path with every symbolic link resolved, or `None` for an absent path.
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>>;
     /// The names directly in the real directory `path`, without its folders, as the sidecar
@@ -58,6 +61,11 @@ impl Observers for NativeObservers {
         }
         metadata.modified().ok()
     }
+    fn touched(&self, path: &Path) -> Option<SystemTime> {
+        let modified = |path: &Path| fs::metadata(path).ok()?.modified().ok();
+        let folder = path.ancestors().skip(1).find_map(modified);
+        modified(path).max(folder)
+    }
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>> {
         Ok(self.0.project(path)?.map(|node| node.identity))
     }
@@ -79,9 +87,10 @@ pub(super) fn changed(
         .collect()
 }
 
-/// A file changed when its real path is not the mapped one, or when it is a regular file
-/// modified after `started`, up to now. An alias gives no event for a modification when its
-/// real file is observed or checked here too, and reports the change.
+/// A file changed when it does not have the state that the preparation read, when its real path
+/// is not the mapped one, or when it is a regular file modified after `started`, up to now. An
+/// alias gives no event for a modification when its real file is observed or checked here too,
+/// and reports the change.
 fn changed_files<'c>(
     coverage: &'c Coverage<'_>,
     started: SystemTime,
@@ -94,6 +103,9 @@ fn changed_files<'c>(
         .unobserved
         .iter()
         .filter(move |(path, mapped)| {
+            if coverage.reads.is_some_and(|reads| reads.changed(path)) {
+                return true;
+            }
             let modified = files
                 .modified(path)
                 .is_some_and(|time| earliest(started, time) <= time && time <= now);
@@ -151,7 +163,7 @@ fn changed_names<'c>(
 
 /// The earliest time of a change during a preparation that began at `started`. A time
 /// with no sub-second part may come from a file system that keeps whole seconds.
-fn earliest(started: SystemTime, time: SystemTime) -> SystemTime {
+pub(super) fn earliest(started: SystemTime, time: SystemTime) -> SystemTime {
     let whole = time
         .duration_since(SystemTime::UNIX_EPOCH)
         .is_ok_and(|elapsed| elapsed.subsec_nanos() == 0);

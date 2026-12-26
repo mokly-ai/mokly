@@ -1,11 +1,13 @@
 import fs from "node:fs/promises";
 
 import { metadataDigest } from "./file-digests.js";
-import { resolutionInputs } from "./resolution-inputs.js";
+import { resolutionDirectories } from "./resolution-inputs.js";
 import { recordPreviewInputs } from "./storybook-folders.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { recordStorybookInputs } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
+import { layoutInputs } from "./vite-layout-inputs.js";
+import { keepViteLookups } from "./vite-owner-aliases.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { SetupSnapshot } from "./vite-setup-snapshot.js";
 
@@ -18,6 +20,7 @@ export async function viteMetadata(
   previewProbe?: PreviewProbe,
 ) {
   const { params, paths, peers } = input;
+  keepViteLookups(paths, input.lookup.setupLookups);
   const inputs: Record<string, string | null> = {};
   const metadataInputs: Record<string, string | null> = {};
   const record = async (file: string, bytes?: Uint8Array) => {
@@ -41,7 +44,7 @@ export async function viteMetadata(
     const file = peers[name];
     if (typeof file === "string") await record(file, await fs.readFile(file));
   }
-  const directories = await resolutionInputs(
+  const directories = await resolutionDirectories(
     paths,
     [
       ...input.files.keys(),
@@ -58,10 +61,29 @@ export async function viteMetadata(
     metadataInputs[name] = digest;
     if (file) inputs[file] = digest;
   }
+  for (const { name, file, digest } of setup.settings.values())
+    if (file) metadataInputs[name] = inputs[file] = digest;
+  for (const [file, probe] of setup.probes) {
+    // A file at a candidate that reached none must start a new request.
+    const digest =
+      probe?.kind === "file"
+        ? setup.configuration.get(probe.real)?.digest
+        : null;
+    if (digest !== undefined && inputs[file] === undefined)
+      metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
+  }
   // The alias decision depends on this path and the state seen at lookup time.
-  for (const [file, digest] of [...input.lookup.ownerAliasManifests].sort(
-    ([a], [b]) => a.localeCompare(b),
+  for (const [file, digest] of [...paths.lookups.manifests].sort(([a], [b]) =>
+    a.localeCompare(b),
   ))
     metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
-  return { inputs, metadataInputs, ...directories };
+  const layouts = layoutInputs(input, setup);
+  return {
+    inputs,
+    metadataInputs,
+    paths,
+    layouts,
+    modules: input.files,
+    ...directories,
+  };
 }

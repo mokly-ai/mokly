@@ -10,6 +10,7 @@ import { DetailsStage } from "../loading/parts/stage_state.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { PaymentTermsBrowse } from "../parts/inspect_entries.js";
+import { lateFrames } from "../parts/late_frames.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS, paymentTermsFrames } from "../parts/sketches.js";
@@ -24,9 +25,10 @@ import {
 
 /**
  * The Payment terms document as one reading frame. A document has no
- * Inspect, so its panel shows Browse, and it moved under Account on the
- * canonical branch, so its panel also has Changes. The canvas holds the
- * document fixed, so it has no zoom pill and the dock has no Fit.
+ * Inspect, so its panel shows Browse alone, which has no Changes section,
+ * because a document offers no comparison. It moved under Account on the
+ * canonical branch, so the Changes filter lists it, and the change stepper
+ * shows. The canvas holds the document fixed, so it has no zoom pill and the dock has no Fit.
  */
 function Document({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.paymentTerms;
@@ -86,13 +88,14 @@ const PENDING = {
 } as const satisfies Record<PendingDetails["status"], PendingDetails>;
 
 /**
- * Payment terms while the route's details load, or after their load failed:
- * the canvas holds the shipped state in place of the reading frame, so it
- * holds no section to zoom or fit, and the compact entry bar names the
- * document, which has no frame picker. Browse holds the head alone: its
- * title and Details rows show at once, and the description's place holds
- * the state of the details. On a phone, the Browse sheet is open, so the
- * stage's state shows above it.
+ * Payment terms on a first page load while the route's details load, or
+ * after their load failed. While they load, the canvas holds the reading
+ * frame fixed, late with no earlier page. After a failure, it holds the
+ * shipped failure in place of the reading frame, and the compact entry bar
+ * names the document, which has no frame picker. Browse holds the head
+ * alone: its title and Details rows show at once, and the description's
+ * place holds the state of the details. On a phone, the Browse sheet is
+ * open.
  */
 function PendingDocument({
   details,
@@ -102,21 +105,31 @@ function PendingDocument({
   viewport: ArtboardViewport;
 }) {
   const entry = CANVAS_ENTRIES.paymentTerms;
+  const scheme = useRenderedAppearance();
+  const failed = details.status === "failed";
   return (
     <CanvasShell
       catalogue={{ filter: "all", activeKey: "payment-terms" }}
       design={
-        details.status === "failed"
-          ? CANVAS_PAGES.documentFailed
-          : CANVAS_PAGES.documentLoading
+        failed ? CANVAS_PAGES.documentFailed : CANVAS_PAGES.documentLoading
       }
       entry={entry}
+      fixed={!failed}
       panel={<PaymentTermsBrowse details={details} />}
       sheet="panel"
       tab="browse"
       viewport={viewport}
     >
-      <DetailsStage details={details} entry={entry} frames={[]} />
+      {details.status === "failed" ? (
+        <DetailsStage details={details} entry={entry} frames={[]} />
+      ) : (
+        <CanvasStage
+          entry={entry}
+          frames={lateFrames(paymentTermsFrames(scheme))}
+          fixed
+          zoom={FITS.document}
+        />
+      )}
     </CanvasShell>
   );
 }
@@ -145,7 +158,7 @@ export const canvasDocumentScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "Payment terms while its detail loads: the canvas holds Loading preview… in place of the reading frame, with no zoom controls. Browse's head shows the title and the Details rows at once, and Loading description… where the description stands. On a phone, the Browse sheet is open.",
+          "Payment terms on a first page load while its detail loads: the canvas holds the reading frame fixed, with its label, and the frame is late with no earlier page, so it holds Loading… alone. Browse's head shows the title and the Details rows at once, and Loading description… where the description stands. On a phone, the Browse sheet is open.",
         desktop: (
           <PendingDocument details={PENDING.loading} viewport="desktop" />
         ),

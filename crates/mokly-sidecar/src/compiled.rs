@@ -9,7 +9,9 @@ use ts_rs::TS;
 use crate::methods::{Bundle, BundleCapture};
 use crate::results::Module;
 use crate::storybook::PreviewSelection;
-pub use crate::vite_recipe::{ViteExternalType, ViteFetchResult, ViteModuleFetch, ViteRecipe};
+pub use crate::vite_recipe::{
+    StorybookLinks, ViteExternalType, ViteFetchResult, ViteModuleFetch, ViteRecipe,
+};
 
 /// One physical filesystem observation used only to validate compilation reuse.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
@@ -17,6 +19,9 @@ pub use crate::vite_recipe::{ViteExternalType, ViteFetchResult, ViteModuleFetch,
 pub enum PhysicalInput {
     /// The candidate does not exist.
     Absent,
+    /// No regular file is at the path. It is absent, or it is a directory or a link that reaches
+    /// a directory or nothing.
+    NoFile,
     /// A canonical regular-file path, without a dependency on its content.
     FilePath,
     /// A regular file's SHA-256 content digest.
@@ -27,6 +32,13 @@ pub enum PhysicalInput {
     /// Every entry of a searched directory, including directories and links.
     Directory {
         /// Complete entries ordered by their UTF-8 names.
+        entries: Vec<PhysicalEntry>,
+    },
+    /// The entries of a passed directory that esbuild can take for a part of a used path,
+    /// because it compares names without letter case.
+    Spellings {
+        /// The used entries and each other spelling of them, in filesystem order for each name.
+        /// Empty for a directory that cannot be listed.
         entries: Vec<PhysicalEntry>,
     },
     /// The canonical target of a lexical link in a candidate path.
@@ -44,8 +56,10 @@ pub enum PhysicalEntryKind {
     File,
     /// A directory.
     Directory,
-    /// A symbolic link or directory junction.
+    /// A symbolic link that reaches no directory.
     Link,
+    /// A symbolic link or junction that reaches a directory.
+    DirectoryLink,
     /// An entry which cannot supply a module.
     Other,
 }
@@ -55,9 +69,9 @@ pub enum PhysicalEntryKind {
 pub struct PhysicalEntry {
     /// The member's exact filesystem name.
     pub name: String,
-    /// Its filesystem kind without following links.
+    /// Its filesystem kind, which says for a link whether it reaches a directory.
     pub kind: PhysicalEntryKind,
-    /// The canonical target for a link, absent for other kinds.
+    /// The canonical target for a link, absent for other kinds and for a link without one.
     pub target: Option<String>,
 }
 
@@ -101,6 +115,7 @@ impl ReuseEvidence {
                     PhysicalInput::File { .. }
                         | PhysicalInput::FilePath
                         | PhysicalInput::Absent
+                        | PhysicalInput::NoFile
                         | PhysicalInput::Link { .. }
                 )
             })

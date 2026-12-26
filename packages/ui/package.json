@@ -124,17 +124,13 @@
       "types": "./dist/change-stepper/change-stepper.d.ts",
       "import": "./dist/change-stepper/change-stepper.js"
     },
-    "./changes-panel": {
-      "types": "./dist/changes-panel/changes-panel.d.ts",
-      "import": "./dist/changes-panel/changes-panel.js"
+    "./changes-section": {
+      "types": "./dist/changes-section/changes-section.d.ts",
+      "import": "./dist/changes-section/changes-section.js"
     },
     "./compare-modes": {
       "types": "./dist/compare-modes/compare-modes.d.ts",
       "import": "./dist/compare-modes/compare-modes.js"
-    },
-    "./compared-rail": {
-      "types": "./dist/compared-rail/compared-rail.d.ts",
-      "import": "./dist/compared-rail/compared-rail.js"
     },
     "./comparison-evidence": {
       "types": "./dist/comparison-evidence/comparison-evidence.d.ts",
@@ -183,6 +179,10 @@
     "./frames-filter": {
       "types": "./dist/frames-filter/frames-filter.d.ts",
       "import": "./dist/frames-filter/frames-filter.js"
+    },
+    "./held-reveal": {
+      "types": "./dist/held-reveal/held-reveal.d.ts",
+      "import": "./dist/held-reveal/held-reveal.js"
     },
     "./highlight-label": {
       "types": "./dist/highlight-label/highlight-label.d.ts",
@@ -271,6 +271,10 @@
     "./shell-layout": {
       "types": "./dist/shell-layout/shell-layout.d.ts",
       "import": "./dist/shell-layout/shell-layout.js"
+    },
+    "./step-list": {
+      "types": "./dist/step-list/step-list.d.ts",
+      "import": "./dist/step-list/step-list.js"
     },
     "./styles.css": "./dist/styles.css",
     "./swipe-divider": {

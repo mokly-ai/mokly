@@ -37,8 +37,8 @@ history filters, and last row's complete ordering key. Reject malformed,
 cross-operation, cross-project and mismatched-filter cursors. A cursor does
 not grant access or require the anchor row to still exist. Comparisons use the
 keys below, never a positional offset. Branch and screen strings use bytewise
-ordering. History timestamps are server admission times, not producer export
-times; UUIDs break timestamp ties.
+ordering. [Viewer history](./viewer-history.md#listhistory) defines commit
+ordering. Publication UUIDs break admission time ties.
 
 The collections are live, not snapshots across requests. Concurrent changes
 to a branch default or PR state/update time can move a row across the cursor;
@@ -60,8 +60,10 @@ branch of the newest ready, unexpired publication by admission time, then ID.
 The default is first if it occurs in the union, followed by name ascending;
 that pair is the cursor key.
 
-Each row retains `name`, nullable `latestPublicationId` and `updatedAt`.
-`latestPublicationId` is the branch's [ready target](#ready-target).
+Each row retains `name`, nullable `latestPublicationId`, nullable `headSha` and
+`updatedAt`. `latestPublicationId` is the branch's [ready target](#ready-target).
+`headSha` is the observed head commit of the branch, and null for a branch
+that only publications or builds name.
 `updatedAt` is the maximum provider observation time and publication admission
 time for the branch. Neither field is fabricated for
 provider-only or publication-only branches.
@@ -78,10 +80,11 @@ attempt failed.
 
 ### Ready Target
 
-A publication belongs to its commit, whichever branch or pull request uploaded
-it. Decision: the commit finds the publication, rather than the reference with
-the commit, so a published commit shows at once (Cal, 2026-12-22). The ready
-target of a reference is the newer of these ready, unexpired publications:
+A publication belongs to its commit, whichever reference uploaded it (Cal,
+2026-12-22). An `open` build for a commit other than the observed head when
+scheduled supplies only the commit address and History. It does not count as a
+reference's newest build or publication, or as its ready target, even after
+build retention. The ready target is the newer of these ready, unexpired publications:
 
 - The newest one whose upload named the reference, at its admission time.
 - The one of the reference's observed head commit, at the time when that
@@ -96,7 +99,8 @@ uploaded can have no comparison, or a comparison with another base.
 List the bound repository's observed pull requests; no binding means an empty
 list. Sort open first, then newest provider observation, then highest number.
 Rows retain number, title, author, branch, state (`merged` takes precedence
-over `closed`), canonical GitHub URL and nullable latest publication ID. Build
+over `closed`), canonical GitHub URL, nullable latest publication ID and
+nullable `headSha`, the observed head commit. Build
 the URL from the bound repository's canonical full name and positive PR number.
 The latest publication is the pull request's [ready target](#ready-target). Its
 own uploads are those with the stored upload PR number, not merely its branch.
@@ -121,9 +125,9 @@ The list's `fork` fact and the fork eligibility of builds never disagree.
 the publication); filters together mean intersection. Branch and share screen
 query values are limited to 2048 UTF-8 bytes. Order newest admission first, UUID
 breaking ties, and include all states, including failed and expired rows.
-Metadata-free admission failures appear only in unfiltered history. Every
-history read omits unfinished and failed uploads of a build, because the build
-represents them. Exact reads still return owned failed attempts. Publication
+Metadata-free admission failures appear only in unfiltered `listPublications`.
+The [commit history](./viewer-history.md#listhistory) omits unfinished and failed
+uploads of a build. Exact reads still return owned failed attempts. Publication
 reads and reference summaries include nullable `buildId`, the stored build
 association or null when none remains. Uploads with an API key or an OAuth
 access token start with `buildId: null`. Build retention also clears the link.
@@ -135,7 +139,7 @@ readable as details, without a catalogue. No catalogue URL is returned unless
 the row is ready and unexpired. Ready URLs use only the configured sandbox
 catalogue origin; publication content never uses the app/API origin.
 
-Both history and exact publication reads include required nullable `pullRequest`
+List and exact publication reads include required nullable `pullRequest`
 with `number`, `title`, nullable `author` login and canonical GitHub `url`.
 The context is the pull request whose number the upload envelope admitted,
 read through the project's stable repository binding; it is never inferred
@@ -143,7 +147,7 @@ from a branch or a current head. Reads never contact GitHub. Renames and newer h
 do not change the admitted PR identity. Details reflect the last stored
 provider observation, not a frozen upload-time snapshot. A missing admitted PR
 number, repository binding or observed PR gives null; an observation without
-an author keeps `author: null`. Expired history retains the same context,
+an author keeps `author: null`. Expired publications retain the same context,
 while exact expired reads remain not-found. Supplying an exact ID also requires
 an unexpired row; an absent ID retains expired history under the other filters.
 
@@ -154,10 +158,8 @@ are nullable because failed uploads can lack an authorized envelope. The Changes
 state distinguishes `no-comparison` from unavailable attempts. `headSha` accepts
 the upload contract's 40- or 64-character lowercase hex object IDs.
 `publishedAt` is the server's admission time in every lifecycle state.
-`reviewId` is null until approvals ship. `canComment` is true when the caller
-has member access, a bearer also holds `reviews:write`, the publication is ready
-and unexpired, and the stored state of its pull request is neither closed nor
-merged, as [Flags](./screen-comments-routes.md#flags) says.
+`reviewId` is null until approvals ship. A publication says nothing of
+comments: [Flags](./screen-comments-routes.md#flags) gives who can comment.
 
 Admission computes Changes from the catalogue index in the Plan archive with the
 same counting rule as [Changes check](./changes-check.md): the Changes count of
@@ -174,11 +176,10 @@ The [build API](./cloud-build-api.md#access) sets the access rules for build
 rows and summaries in these reads. `listBranches` also unions the branches of
 the project's builds in every state, and a branch's `updatedAt` also considers
 their creation times. Branch and pull request rows carry required nullable
-`newestBuild`. For every reader, `newestPublication` and history skip a build's
-own unfinished or failed attempts, because the build stands for them. The
-viewer's history panel reads `listHistory`, which interleaves publications with
-builds under the `listPublications` filters but, like `newestPublication`, skips
-[replay attempts](./cloud-build-api.md#listhistory). Build publications use the
+`newestBuild`. For every reader, `newestPublication` skips a build's own unfinished or
+failed attempts, because the build stands for them, and
+[replay attempts](./cloud-build-api.md#listhistory). The History tab reads
+[`listHistory`](./viewer-history.md#listhistory). Build publications use the
 same index projection of screens and current-path sharing identity as CI
 uploads.
 

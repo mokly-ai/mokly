@@ -4,8 +4,9 @@
 
 The Scroll together switch is a native `input type="checkbox"` with
 `role="switch"`. Its visible label, accessible name, and product copy are all
-**Scroll together**. The [Changes tab](./mokly-changes-controls.md#changes-tab)
-places it after the mode tiles and before Refresh in every compare mode other
+**Scroll together**. The [Changes
+section](./mokly-changes-controls.md#changes-section) places it below the
+compare modes and before Refresh in every compare mode other
 than Current, including loading or failure states. Current has no switch. The
 switch is on by default.
 

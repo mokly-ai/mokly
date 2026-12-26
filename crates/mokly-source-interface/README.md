@@ -30,7 +30,7 @@ no-op. `observe_pinned_input` compares historical witnesses with an immutable
 source digest without reading the matching working-tree path. [Read evidence](./src/read_evidence.rs) distinguishes observed whole-file
 versions, exact byte ranges, and late hashes. It keeps coverage incomplete.
 `observe_inputs` forwards all observations for one path together. The
-[range verifier](./src/range_evidence.rs) checks them in one streamed pass.
+[range verifier](./src/range_evidence.rs) repeats their requests in one streamed pass.
 It retains hashes and offsets without retaining another file payload.
 `file_object` supplies live native identity separately from a path projection.
 Observed file identities retain an optional verified resolved name. Historical
@@ -129,8 +129,13 @@ counts without using the disk.
   `ReadBaseline`, which keep each observed whole-file, byte-range, and late
   version of an input. `absent` keeps the module candidates that a lookup
   tried and that gave no file.
+- [`src/read_states.rs`](./src/read_states.rs) defines `FileState`, the
+  identity, length, and modification time of a file, and `FileStates`, the
+  boundary that reads it. `ReadStates` keeps the first state of each file that
+  one preparation read, and `changed` compares it with the disk.
 - [`src/range_evidence.rs`](./src/range_evidence.rs) provides `verify`, which
-  checks all observed byte ranges of one path in one streamed pass.
+  repeats the request of each observed byte range of one path in one streamed
+  pass and compares the digests.
 - [`src/identity_evidence.rs`](./src/identity_evidence.rs) provides `matches`,
   which compares an opened-file witness with the current file object.
 

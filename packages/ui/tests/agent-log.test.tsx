@@ -82,7 +82,7 @@ test("the reply reads its paragraphs and points in order, with each name in code
   );
 });
 
-test("Working announces its word alone and shows its time beside it, and a failed turn is an alert with the host's action and details", () => {
+test("Working shows its word and its time and announces neither, and a failed turn is an alert with the host's action and details", () => {
   render(
     <>
       <AgentWorking glyph={<svg />} label="Working" time="1m 12s" />
@@ -93,11 +93,11 @@ test("Working announces its word alone and shows its time beside it, and a faile
       />
     </>,
   );
-  // Only the word is announced; the time stays in the line, outside the status.
-  const status = screen.getByRole("status");
-  assert.equal(status.textContent, "Working");
-  assert.equal(status.parentElement?.textContent, "Working1m 12s");
-  assert.equal(status.parentElement?.getAttribute("aria-busy"), "true");
+  // The status of the tab's column announces the word, so the line does not.
+  assertSameElement(screen.queryByRole("status"), null);
+  const word = screen.getByText("Working");
+  assert.equal(word.parentElement?.textContent, "Working1m 12s");
+  assert.ok(!word.closest("[aria-live], [aria-busy]"));
   const failure = screen.getByRole("alert");
   assert.deepEqual(
     [...failure.children].map((part) => part.textContent),

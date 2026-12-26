@@ -1,7 +1,8 @@
 /**
  * The embedded top bar under the viewer contract: the host's centre slot in
  * the middle of the bar, the one row of the compact bar, and the two top-bar
- * insets with which a host clears its own window controls.
+ * insets with which a host clears its own window controls, also for the
+ * focused skip link over the bar.
  */
 
 import { expect, type Page } from "@playwright/test";
@@ -237,3 +238,34 @@ for (const [width, padding] of [
     expect(bar.right - end.right).toBe(padding);
   });
 }
+
+for (const direction of ["ltr", "rtl"] as const)
+  test(`the focused skip link starts after the host's window controls in a ${direction} page`, async ({
+    page,
+  }) => {
+    await startBar(page, 1440);
+    await page.evaluate((dir) => {
+      document.documentElement.dir = dir;
+    }, direction);
+    const viewer = page.locator("#one");
+    const skip = viewer.getByRole("link", { name: "Skip to content" });
+    /** The room between the bar's start edge and the link. */
+    const room = async () => {
+      const [bar, link] = await Promise.all(
+        [viewer.locator(".mbk-topbar"), skip].map((part) => part.boundingBox()),
+      );
+      if (!bar || !link) throw new Error("The bar or the link has no box");
+      return direction === "ltr"
+        ? link.x - bar.x
+        : bar.x + bar.width - (link.x + link.width);
+    };
+    await setInsets(page, "80px", "50px");
+    await viewer.getByRole("link", { name: "Mokly", exact: true }).focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    expect(await room()).toBeCloseTo(80, 0);
+    // An inset smaller than the link's own room keeps that room.
+    await setInsets(page, "5px", "5px");
+    expect(await room()).toBeCloseTo(12, 0);
+  });

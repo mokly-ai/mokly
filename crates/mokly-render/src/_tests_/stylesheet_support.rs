@@ -75,6 +75,7 @@ pub(super) fn bundle(root: &StylesheetRoot) -> Bundle {
         css: format!(".{} {{}}\n{}", root.path, "a{color:red}\n".repeat(12_000)),
         assets: BTreeMap::new(),
         resolution_files: Default::default(),
+        resolution_directories: Default::default(),
         resolution_roots: Default::default(),
         css_module_named_exports: Default::default(),
         css_modules: BTreeMap::new(),

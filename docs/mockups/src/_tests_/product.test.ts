@@ -99,7 +99,7 @@ test("every standard product screen owns canonical, empty, loading and error sta
   );
 });
 
-test("all 584 inventory pages render both widths and schemes with their stable identity", () => {
+test("all 588 inventory pages render both widths and schemes with their stable identity", () => {
   let rendered = 0;
   for (const { path: id, state } of inventoryPages())
     for (const view of ["mobile", "desktop"] as const)
@@ -113,7 +113,16 @@ test("all 584 inventory pages render both widths and schemes with their stable i
           (repeat) => repeat.screen + "/" + repeat.state === id,
         );
         if ((state === "loading" || state === "pending") && !repeats)
-          assert.ok(html.includes('aria-busy="true"'), id);
+          assert.ok(
+            html.includes(
+              // This page waits for a turn, not for its content, so the
+              // status of the tab says so.
+              id === "app/viewer/branch/agent/loading"
+                ? 'class="mbk-agent-hidden mbk-reset" role="status">Working<'
+                : 'aria-busy="true"',
+            ),
+            id,
+          );
         assert.equal(
           html.includes(exampleKey),
           id === "app/settings/project-keys/create/reveal" ||
@@ -131,7 +140,7 @@ test("all 584 inventory pages render both widths and schemes with their stable i
         );
         rendered += 1;
       }
-  assert.equal(rendered / 4, 584);
+  assert.equal(rendered / 4, 588);
 });
 
 test("a state child that repeats its canonical drawing says why", () => {

@@ -4,13 +4,17 @@ import type { TestContext } from "node:test";
 import { act, render } from "@testing-library/react";
 import { createRef } from "react";
 
+import type { EntryDetailV6 } from "@mokly/model";
+
 import type {
+  MarkerState,
   MoklyViewerHandle,
   MoklyViewerProps,
   SelectionProps,
   StagePointer,
   StageSelection,
   StageViewEvent,
+  ViewerMarker,
   ViewerSelection,
 } from "../src/index.js";
 import { MoklyViewer } from "../src/index.js";
@@ -95,11 +99,21 @@ export type PresenceProps = Pick<
   "readers" | "remoteCursors" | "remoteSelections"
 >;
 
+/**
+ * What a test adds to the viewer: other details of the entries, and the
+ * host's markers, whose states the test then reads.
+ */
+export interface StageViewerExtras {
+  detail?: (path: string) => EntryDetailV6;
+  markers?: readonly ViewerMarker[];
+}
+
 export async function stageViewer(
   t: TestContext,
   path: string,
   controlled = false,
   compact = false,
+  extras: StageViewerExtras = {},
 ) {
   let cleanup = () => {};
   t.after(() => cleanup());
@@ -107,6 +121,10 @@ export async function stageViewer(
   const room = compact
     ? { width: 420, height: 800 }
     : { width: 1800, height: 1100 };
+  // The viewer reads which part of a frame shows from the window's size and
+  // the computed visibility, which this DOM leaves empty without a stylesheet.
+  window.resizeTo(room.width, room.height);
+  document.documentElement.style.visibility = "visible";
   if (compact) {
     const matchMedia = window.matchMedia.bind(window);
     t.mock.method(window, "matchMedia", (query: string) => {
@@ -140,10 +158,13 @@ export async function stageViewer(
   const { adapter, mounts } = fakeAdapter();
   const index = rawIndexFixture();
   const detail = (screenPath: string, snapshotId?: string) =>
-    detailFileFixture({
-      path: screenPath,
-      ...(snapshotId ? { snapshotId } : {}),
-    });
+    extras.detail && snapshotId === undefined
+      ? extras.detail(screenPath)
+      : detailFileFixture({
+          path: screenPath,
+          ...(snapshotId ? { snapshotId } : {}),
+        });
+  const markers: (readonly MarkerState[])[] = [];
   const handle = createRef<MoklyViewerHandle>();
   const pointers: (StagePointer | null)[] = [];
   const views: StageViewEvent[] = [];
@@ -166,6 +187,13 @@ export async function stageViewer(
       detail={detail}
       frameAdapter={adapter}
       index={index}
+      {...(extras.markers
+        ? {
+            markers: extras.markers,
+            onMarkerChange: (states: readonly MarkerState[]) =>
+              markers.push(states),
+          }
+        : {})}
       onStagePointer={(pointer) => pointers.push(pointer)}
       onStageSelectionChange={(selected) => selections.push(selected)}
       onStageViewChange={(view) => views.push(view)}
@@ -198,6 +226,8 @@ export async function stageViewer(
     nextFrame,
     room,
     measureStage: resize.measure,
+    /** Each list of marker states that the viewer reported. */
+    markers,
     pointers,
     /** Pass other readers to the uncontrolled viewer. */
     present: (next: PresenceProps) => {

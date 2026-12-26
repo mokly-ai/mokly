@@ -10,17 +10,19 @@
  * the installation of a route that a press on a link in the panel
  * requested, such as a saved variant's row or a Used by link, which pans the
  * selection that the route names. A press outside the sheet, on the canvas
- * or in a frame, a sheet that closes, the wide layout, and the next request
- * drop a request that still waits, so a tap on the canvas never pans it.
+ * or in a frame, a sheet that closes, the wide layout, a switch to another
+ * entry, and the next request drop a request that still waits, so a tap on
+ * the canvas never pans it.
  */
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 import type { Box } from "@mokly/frame";
 
 import { useCanvasLayout } from "./canvas_layout.js";
 import type { CanvasSelected } from "./canvas_selection.js";
 import { measureSheetPan, sheetPanDistance } from "./canvas_sheet_pan.js";
+import { useOwnedState } from "./entry_owner.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import {
   useShellRoot,
@@ -54,11 +56,13 @@ export interface SheetPan {
 /**
  * The sheet pan of a workspace, from its drawn canvas selection, the drawn
  * box of a selected instance, and the selection that the shown route names.
+ * The request of an earlier `owner` goes with it.
  */
 export function useSheetPan(
   selected: CanvasSelected | undefined,
   box: Box | undefined,
   routeNamed: () => CanvasSelected | undefined,
+  owner: string | undefined,
 ): SheetPan {
   const store = useShellStore();
   const latest = useLatestShellStore(store);
@@ -70,19 +74,22 @@ export function useSheetPan(
   const root = shell?.element;
   const handle = useShownCanvas()?.handle;
   const registry = useOptionalShellFrameRegistry();
-  const [pending, setPending] = useState<PendingSheetPan>();
+  const [pending, setPending] = useOwnedState<PendingSheetPan | undefined>(
+    owner,
+    undefined,
+  );
   const next = useRef(0);
   const open = store.state.sheet === "panel";
   const drop = useCallback(
     (id: number) =>
       setPending((current) => (current?.id === id ? undefined : current)),
-    [],
+    [setPending],
   );
 
   // The read of a box after a page scroll, which the next request or the
   // workspace's end stops.
   const reading = useRef<BoxRead>(undefined);
-  useLayoutEffect(() => () => reading.current?.stop(), []);
+  useLayoutEffect(() => () => reading.current?.stop(), [owner]);
   const request = useCallback(
     (request: SheetPanRequest) => {
       if (wide) return;
@@ -111,7 +118,7 @@ export function useSheetPan(
           void reading.current.box.then(scrolled);
         });
     },
-    [latest, registry, wide],
+    [latest, registry, setPending, wide],
   );
 
   // A route that a press on a link in the panel requested selects in the
@@ -144,7 +151,7 @@ export function useSheetPan(
   );
 
   // A panel sheet that opens over a drawn selection, from any opener,
-  // requests its pan. Changes draws no selection, so it takes none.
+  // requests its pan. A compare mode draws no selection, so it takes none.
   const shown = useRef(selected);
   useLayoutEffect(() => {
     shown.current = selected;

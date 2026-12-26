@@ -55,11 +55,12 @@ fn prepared(context: &str) -> Call {
 
 fn bundled() -> MethodResult {
     MethodResult::Bundle(Box::new(results::Bundle {
+        read_states: None,
         generation: "prepared".into(),
         epoch: 0,
         already_described: false,
         cache: None,
-        compile_count: 1,
+        reused: false,
         modules: Default::default(),
         unmapped_dependency_directories: None,
         plan: None,

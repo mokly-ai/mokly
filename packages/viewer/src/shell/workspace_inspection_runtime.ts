@@ -56,6 +56,8 @@ export interface WorkspaceInspectionInput extends WorkspaceInspectionContext {
    * Inspect, each label only draws.
    */
   onLabel?: ((label: WorkspaceHighlightLabel) => void) | undefined;
+  /** The owner of the entry's state: another one ends the highlight. */
+  owner: string;
 }
 
 export interface WorkspaceInspectionResult {
@@ -81,16 +83,16 @@ interface PresentationInput {
   sessions: readonly ShellFrameSession[];
 }
 
-/**
- * Explain the exact reason the current visible workspace cannot inspect. A
- * compare mode other than Current gives no reason: it shows only in Changes,
- * and the Frames filter, whose switch would say the reason, hides meanwhile.
- */
+/** Explain the exact reason the current visible workspace cannot inspect. */
 export function inspectionAvailability(
   input: WorkspaceInspectionContext,
   sessions: readonly ShellFrameSession[],
 ): InspectionAvailability {
-  if (input.comparisonActive) return { available: false };
+  if (input.comparisonActive)
+    return {
+      available: false,
+      reason: "Choose Current to highlight components.",
+    };
   if (input.invalidSelection || input.data.removed)
     return { available: false, reason: "This preview is unavailable." };
   if (!input.views.length)
@@ -134,8 +136,8 @@ export function inspectionAvailability(
 }
 
 /**
- * An unavailable inspection ends the highlight, unless the preview is still
- * loading. A shown compare mode ends it too, although it gives no reason.
+ * An unavailable inspection, also in a shown compare mode, ends the
+ * highlight, unless the preview is still loading.
  */
 export function endsHighlight(availability: InspectionAvailability): boolean {
   return !availability.available && availability.reason !== WAITING_REASON;

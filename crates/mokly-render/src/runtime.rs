@@ -20,6 +20,7 @@ use mokly_graph::types::RenderGeneration;
 use mokly_graph::workers::RenderWorkers;
 use mokly_sidecar::methods::BundleCapture;
 use mokly_sidecar::pool::SidecarPool;
+use mokly_source_interface::read_states::ReadStates;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle::BundleState;
@@ -30,6 +31,7 @@ use crate::physical_inputs::PhysicalInputs;
 use crate::postcss_cache::CssCache;
 use crate::side;
 use crate::side::{BaseSide, SideInputs};
+use crate::storybook_links::FolderLinks;
 use crate::stylesheet_store::StylesheetCache;
 use crate::vite_base_env::WorkingEnvInputs;
 
@@ -81,6 +83,10 @@ pub struct Runtime {
     /// `for_base` made this base runtime from a Serve head.
     pub(crate) from_serve_head: bool,
     pub(crate) watch_stylesheets: bool,
+    /// The links of the Storybook folders that a watched Vite side follows.
+    pub(crate) folder_links: Option<Arc<FolderLinks>>,
+    /// The file states of one Serve preparation, which its watch compares with the disk.
+    pub(crate) read_states: Option<Arc<ReadStates>>,
     /// Serialize description attempts across runtime clones.
     pub(crate) describing: Arc<Mutex<()>>,
     pub(crate) css: Arc<Mutex<CssCache>>,
@@ -105,6 +111,7 @@ impl Runtime {
     pub fn with_stylesheet_watching(mut self) -> Self {
         if self.base.is_none() {
             self.watch_stylesheets = true;
+            self.folder_links = Some(Arc::new(FolderLinks::new(self.physical_inputs.clone())));
         }
         self
     }
@@ -125,6 +132,15 @@ impl Runtime {
         let mut runtime = self.clone();
         runtime.tree = tree;
         runtime
+    }
+
+    /// Record the state of each file that this attempt reads in `states`.
+    pub fn with_read_states(mut self, states: Arc<ReadStates>) -> Self {
+        if let Some(links) = &self.folder_links {
+            states.follow(links.clone());
+        }
+        self.read_states = Some(states);
+        self
     }
     pub(crate) fn base_warning(&self) -> Option<Warning> {
         self.base
@@ -195,6 +211,8 @@ impl Runtime {
             workers,
             version,
             watch_stylesheets: false,
+            folder_links: None,
+            read_states: None,
             head_styles: base.as_ref().map(|_| Weak::new()),
             from_serve_head: false,
             base,

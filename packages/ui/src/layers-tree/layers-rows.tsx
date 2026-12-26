@@ -12,6 +12,8 @@ import {
   type KeyboardEvent,
 } from "react";
 
+import { PlainList } from "../plain-list/plain-list.js";
+
 import { LayerRowContent, layerRowMarks, layerRowStyle } from "./layer-row.js";
 import { useKeptMarkedRow } from "./layers-keep.js";
 import { layersKeyAction, layersRelations } from "./layers-keys.js";
@@ -59,11 +61,11 @@ function StaticRow({ row }: { row: LayersTreeRow }) {
 export function StaticLayersRows({ rows }: { rows: readonly LayersTreeRow[] }) {
   return (
     <div className="mbk-layers-scroll mbk-reset">
-      <ul className="mbk-layers-rows mbk-reset">
+      <PlainList className="mbk-layers-rows">
         {rows.map((row) => (
           <StaticRow key={row.id} row={row} />
         ))}
-      </ul>
+      </PlainList>
     </div>
   );
 }

@@ -19,7 +19,7 @@ test("a copied comparison reload keeps its non-null generation URL and reads the
     page.locator(
       '[data-compare-mode="side"] iframe[data-mokly-comparison-frame]',
     ),
-  ).toHaveCount(2);
+  ).toHaveCount(4);
   const source = await page
     .locator("iframe[data-mokly-comparison-frame]")
     .evaluateAll((frames) =>
@@ -30,7 +30,7 @@ test("a copied comparison reload keeps its non-null generation URL and reads the
     page.locator(
       '[data-compare-mode="side"] iframe[data-mokly-comparison-frame]',
     ),
-  ).toHaveCount(2);
+  ).toHaveCount(4);
   await expect
     .poll(() =>
       page

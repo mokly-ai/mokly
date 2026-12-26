@@ -53,7 +53,9 @@ define the map format and the markers.
 The frame probe draws nothing in the preview document. It reports instance
 boundaries and geometry changes so the shell can draw masks, outlines, and
 labels with `@mokly/ui` components above the frame. Highlight requests set the
-keys and mode of the pick listeners. The press and click listeners are on the
+keys and mode of the pick listeners. A failed measurement keeps the mode and
+stops only the measurement of an idle frame until the next good list, so its
+error does not repeat at each change. The press and click listeners are on the
 window, in the capture phase, under the frame's
 [input listeners](../../../../docs/protocol/mokly-frame-canvas-input.md#input-listeners).
 Hover and click carry the session id of the innermost element with a layer
@@ -170,8 +172,27 @@ commands and the path of the built script.
 - [`content_box.ts`](./content_box.ts) measures the document's content box
   from the body children and the document origin.
 - [`clipping.ts`](./clipping.ts) holds the clipping rules that the same-origin
-  and cross-origin adapters share through the core. The shell also uses these
-  rules to clip the frame to its host ancestors.
+  and cross-origin adapters share through the core, and the paint rule for
+  targets and covers. The shell also uses these rules to clip the frame to its
+  host ancestors.
+- [`containing_blocks.ts`](./containing_blocks.ts) holds the CSS containing-block
+  chain. It decides which ancestors clip a box and which ones scroll to it.
+- [`clip_shapes.ts`](./clip_shapes.ts) gives the bounds of a `clip-path` and of
+  the legacy `clip`. [`reference_boxes.ts`](./reference_boxes.ts) gives the CSS
+  boxes that these shapes and clip margins start from.
+- [`edges.ts`](./edges.ts) holds the viewport rectangle that these files share.
+- [`dom_methods.ts`](../dom_methods.ts) gives the DOM methods and properties
+  that the frame code uses on the nodes of a page. It reads them from the
+  prototype, because a form control named after a member hides that member on
+  its form, and a named image, form or frame hides a member of its document.
+  `pageDocument` gives one object that the frame code uses in place of the
+  document. The functions after `isElement` hold the plain reads, each with the
+  reason that no name can change its result.
+- [`page_types.ts`](../page_types.ts) gives the types of the nodes, the window,
+  the ranges and the document of a page. They leave out each member that a name
+  can hide, so a new plain read does not compile. Only the constant
+  `ELEMENT_NODE` stays, as `unknown`, so that each DOM node has the type. The
+  frame code takes these types in place of `Document`, `Element` and `Node`.
 - [`links.ts`](./links.ts) holds `probeNavigation`, which turns a marked
   link activation into a logical navigation.
 - [`../../scripts/probe-bundle.mjs`](../../scripts/probe-bundle.mjs)

@@ -49,9 +49,9 @@ Invitations, grants and project counts are not limited on either plan.
 Publication retention does not depend on the plan.
 
 A live subscription is one whose status is `trialing`, `active` or
-`past_due`; one that is ending (`cancel_at_period_end`) stays live until its
-period ends. `subscription-active` is `failed-precondition` 400 with no data
-and is returned only by Checkout.
+`past_due`; one with a scheduled end stays live until Stripe ends it.
+`subscription-active` is `failed-precondition` 400 with no data and is returned
+only by Checkout.
 
 When an owner deletes a workspace with a live subscription, Mokly stops new
 overage. Stripe cancels the subscription immediately and creates a
@@ -83,7 +83,7 @@ with `upload-plan-required`, which the CLI reports through its existing 403
 category. The project's viewer stage and the Workspace pane name the
 situation, give an owner **Upgrade** and everyone else one sentence to ask an
 owner. Public projects are unaffected. The workspace keeps its Team
-agent pool until the end of the period that it paid for, and then the Free
+agent pool until the scheduled end of its subscription, and then the Free
 pool applies, as [Agent usage](./agent-usage.md#pools) defines.
 
 Related: [Billing](./billing.md),

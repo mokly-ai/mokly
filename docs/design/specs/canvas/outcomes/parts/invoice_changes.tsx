@@ -1,53 +1,47 @@
-import { useDesignInstance } from "../../../library/composition.js";
-import { changeStepper } from "../../../library/panels/change-stepper.js";
-import { compareModes } from "../../../library/panels/compare-modes.js";
 import { PREVIOUS_PATHS } from "../../../parts/entry_paths.js";
-import { CHANGED_COUNT } from "../../../parts/nav_data.js";
-import { ChangesCompared, ChangesEvidence } from "../../parts/changes.js";
-import { CANVAS_PAGES } from "../../parts/destinations.js";
-import { InspectSection } from "../../parts/inspect.js";
-import { changePosition } from "../../parts/nav_rows.js";
+import { reasonEvidence } from "../../../parts/reason_sentences.js";
+import {
+  EntryChanges,
+  EntryModes,
+  WorkspaceDetails,
+} from "../../parts/changes.js";
 
-import { OUTCOME_PAGES } from "./destinations.js";
+import { OUTCOME_PAGES as O } from "./destinations.js";
+
+/** The modes that an artboard shows of the moved Invoice. */
+export type InvoiceMode = "current" | "overlay";
+
+/** The artboard of the moved Invoice in each mode that one shows. */
+export const INVOICE_MODES = {
+  current: O.movedCurrent,
+  overlay: O.moved,
+} as const satisfies Record<InvoiceMode, string>;
 
 /**
- * The Changes tab of the moved Invoice, after Welcome, Details and the
- * Example tour, and before its own Overdue variant: the stepper, whose
- * Previous change opens the Example tour in Changes and whose Next change,
- * its Overdue variant, has no artboard; Compared; the compare modes in
- * Overlay, the one mode that an artboard shows; and the comparison details,
- * which list each compared frame's outcome, then name its previous path as
- * the earlier side before the sentence of its reason.
+ * The Changes section of the moved Invoice, whose edits compare with the
+ * version at its previous path: the compare modes in the shown mode, and the
+ * comparison details, which list each compared frame's outcome in a loaded
+ * comparison, then name its previous path as the earlier side before the
+ * sentence of its reason. The modes that no artboard shows are pictures.
  */
 export function InvoiceChanges({
+  mode,
   outcomes,
 }: {
+  mode: InvoiceMode;
   /** The outcome line of each frame that Overlay compares. */
-  outcomes: readonly string[];
+  outcomes?: readonly string[] | undefined;
 }) {
   return (
-    <>
-      <changeStepper.Component
-        moklyInstance={useDesignInstance("stepper")}
-        position={changePosition("invoice")}
-        total={CHANGED_COUNT}
-        previousDestination={CANVAS_PAGES.useCaseChanges}
-      />
-      <ChangesCompared />
-      <InspectSection title="Compare">
-        <compareModes.Component
-          moklyInstance={useDesignInstance("modes")}
-          mode="overlay"
-          comparable
-          scrollTogether
-          destinations={{ overlay: OUTCOME_PAGES.moved }}
+    <EntryChanges
+      modes={<EntryModes mode={mode} destinations={INVOICE_MODES} />}
+      details={
+        <WorkspaceDetails
+          outcomes={outcomes}
+          previousPath={PREVIOUS_PATHS.invoice}
+          reasons={reasonEvidence(["material"])}
         />
-      </InspectSection>
-      <ChangesEvidence
-        outcomes={outcomes}
-        previousPath={PREVIOUS_PATHS.invoice}
-        reasons={["material"]}
-      />
-    </>
+      }
+    />
   );
 }

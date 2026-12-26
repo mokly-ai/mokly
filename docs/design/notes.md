@@ -65,8 +65,8 @@ notes outside the rendered screens.
   picker, and the closed state keeps the sheet open.
 - One Appearance selector sits in the top bar on both wide and narrow
   artboards.
-- The Changes tab holds the five compare modes: Current, Side by side, Overlay,
-  Difference, and Swipe. Viewport and scheme selections stay in the Frames
+- The Changes section of the Browse tab holds the five compare modes: Current,
+  Side by side, Overlay, Difference, and Swipe. Viewport and scheme selections stay in the Frames
   filter and the top bar. Every entry starts in Current, and diff snapshots
   load only after a click. The compare modes are shell controls in both
   development and published catalogues, independent of the design pictures
@@ -76,12 +76,12 @@ notes outside the rendered screens.
   presents them, while paired inner regions follow the
   [scrolling contract](../protocol/mokly-comparison-scrolling.md). Each
   version has its own opaque screen background, and the frame itself never
-  blends. Swipe splits each frame at one divider, and Side by side shows the
-  compared frame's two versions next to each other. The Welcome sketch inside
+  blends. Swipe splits each frame at one divider, and Side by side shows each
+  frame's two versions next to each other. The Welcome sketch inside
   any depicted comparison carries its link as inert text, because links inside
   a comparison do nothing.
 - In a diff mode, the compare modes draw the Scroll together switch, on, and
-  Refresh after the mode tiles. The switch is a native checkbox that toggles
+  Refresh after the row of modes. The switch is a native checkbox that toggles
   in place and opens no artboard.
 - The Keyboard shortcuts folder draws the key sheet over the overview, and
   the key hints of the zoom pill, the Keyboard shortcuts button and the

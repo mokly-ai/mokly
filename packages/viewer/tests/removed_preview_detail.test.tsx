@@ -4,6 +4,7 @@ import test from "node:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act, fireEvent, render } from "@testing-library/react";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import type { ViewerRead, ViewerTransport } from "../src/host/types.js";
 import {
   previewMetadataPath,
@@ -109,7 +110,7 @@ test("a rejected removed detail shows no preview and Try again requests the rout
     view.container.querySelector("h2")?.textContent,
     "Previous version unavailable",
   );
-  assert.equal(view.container.querySelector("iframe"), null);
+  assertSameElement(view.container.querySelector("iframe"), null);
   assert.deepEqual(source.detailFailures, [request]);
   assert.deepEqual([...requests], []);
   fireEvent.click(view.getByRole("button", { name: "Try again" }));
