@@ -180,10 +180,11 @@ test("a kept row with no render gives way to its commit's row in a later page", 
 test("a pull request keeps its History page when its title arrives or changes", async (t) => {
   let held = Promise.resolve();
   const answering: Middleware = {
-    async onRequest() {
+    async onRequest({ request }) {
+      const number = new URL(request.url).searchParams.get("pullRequest");
       await held;
       return Response.json({
-        items: [historyEntry({ publicationId: "p-1" })],
+        items: [historyEntry({ publicationId: "p-of-" + number })],
         nextCursor: null,
       });
     },
@@ -193,8 +194,8 @@ test("a pull request keeps its History page when its title arrives or changes", 
 
   /** The rows that the open palette lists. */
   let rows: string[] = [];
-  function Palette({ pull }: { pull?: PullRequest }) {
-    const publicationRef: PublicationRef = { kind: "pull-request", number: 4 };
+  function Palette({ pull, number }: { pull?: PullRequest; number: number }) {
+    const publicationRef: PublicationRef = { kind: "pull-request", number };
     const { label } = chromeSubject({
       entry: { kind: "publication", publication: publication() },
       publicationRef,
@@ -211,19 +212,26 @@ test("a pull request keeps its History page when its title arrives or changes", 
     return null;
   }
   /** The project's pages, with a palette of its own for each `opening`. */
-  const pages = (opening: number, pull?: PullRequest) =>
+  const pages = (opening: number, pull?: PullRequest, number = 4) =>
     createElement(KeptPaletteReadsScope, {
       reader: "reader",
-      children: createElement(Palette, { key: opening, pull }),
+      children: createElement(Palette, { key: opening, pull, number }),
     });
   const view = render(pages(1));
   t.after(view.unmount);
-  await waitFor(() => assert.deepEqual(rows, ["p-1"]));
+  await waitFor(() => assert.deepEqual(rows, ["p-of-4"]));
   held = new Promise(() => {});
   view.rerender(pages(2));
-  assert.deepEqual(rows, ["p-1"]);
+  assert.deepEqual(rows, ["p-of-4"]);
   view.rerender(pages(3, pullRequest()));
-  assert.deepEqual(rows, ["p-1"]);
+  assert.deepEqual(rows, ["p-of-4"]);
   view.rerender(pages(4, pullRequest({ title: "Host the viewer again" })));
-  assert.deepEqual(rows, ["p-1"]);
+  assert.deepEqual(rows, ["p-of-4"]);
+  // Another pull request lists its own page only.
+  let release = () => {};
+  held = new Promise((done) => (release = done));
+  view.rerender(pages(5, undefined, 5));
+  assert.deepEqual(rows, []);
+  release();
+  await waitFor(() => assert.deepEqual(rows, ["p-of-5"]));
 });

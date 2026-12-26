@@ -111,11 +111,13 @@ Each item is one row:
   and the keys start on it. It is no link once the address names that commit.
   The accessible name of the row's option ends with Current, also while the row
   is a link. Of several uploads of that commit, only the one on the stage says
-  Current. In a linked project, the one row of the commit says Current,
-  whichever render of the commit is on the stage.
+  Current.
 - When the page does not hold the commit on the stage, or holds only other
   uploads of it, History reads its row with `commit` and lists it first,
   pinned, with its date. If that read fails, History shows its page alone.
+- When no row is the upload on the stage, the first row of its commit says
+  Current. A linked project always needs this for an older render, because its
+  one row of a commit names the newest render.
 - A reference with no earlier commit offers Choose another branch, which
   opens Branches.
 - The live screens of an agent branch have no commit, so they have no row.
