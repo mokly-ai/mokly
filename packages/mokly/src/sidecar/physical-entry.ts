@@ -12,9 +12,14 @@ export function physicalEntry(
 ): PhysicalEntry {
   if (entry.isSymbolicLink()) {
     const file = path.join(directory, entry.name);
-    const target = realPath(file);
-    const kind = fs.statSync(file).isDirectory() ? "directoryLink" : "link";
-    return { name: entry.name, kind, target };
+    try {
+      const target = realPath(file);
+      const kind = fs.statSync(file).isDirectory() ? "directoryLink" : "link";
+      return { name: entry.name, kind, target };
+    } catch {
+      // A link that reaches nothing keeps its place, without a target.
+      return { name: entry.name, kind: "link", target: null };
+    }
   }
   const kind = entry.isFile()
     ? "file"
@@ -26,4 +31,13 @@ export function physicalEntry(
 
 export function sameEntry(a: PhysicalEntry, b: PhysicalEntry): boolean {
   return a.name === b.name && a.kind === b.kind && a.target === b.target;
+}
+
+/** A link that reaches a folder. A check that follows the link cannot see that a file replaces it. */
+export function folderLink(file: string): boolean {
+  const options = { throwIfNoEntry: false } as const;
+  return (
+    !!fs.lstatSync(file, options)?.isSymbolicLink() &&
+    !!fs.statSync(file, options)?.isDirectory()
+  );
 }

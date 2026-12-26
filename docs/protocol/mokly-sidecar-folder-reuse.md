@@ -48,8 +48,8 @@ For each such import, the reuse evidence of a marked compilation records each
 file that can change the selection: the manifest that defines the mapping, the
 `package.json` candidate of each path that esbuild tries before the selection,
 and each PnP state file that esbuild checks. Each entry records a canonical
-regular-file path (`filePath`), a file digest, an absent file, or a link with
-its target.
+regular-file path (`filePath`), a file digest, an absent file, a path without a
+file (`noFile`), or a link with its target.
 
 When esbuild looks for a file, it skips a link that reaches a folder or
 nothing. The evidence also records each such link that comes before the

@@ -827,7 +827,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `registry` reports a removed matching root. `markedFileEvidence` in
   [`src/sidecar/marked-file-evidence.ts`](./marked-file-evidence.ts) turns the
   folder files into the private evidence of the marked compilation: file,
-  absent, and link entries beside the `uncaptured: "serveEdit"` marker.
+  absent, `noFile`, and link entries beside the `uncaptured: "serveEdit"` marker.
   `finish` returns no evidence when the table passes `EVIDENCE_LIMIT`, holds
   another kind, or fails a fresh read. Otherwise it adds the candidate
   folders to the live lookup directories.
@@ -891,7 +891,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/physical-input-reader.ts`](./physical-input-reader.ts),
   which uses bounded reads and `realpathSync.native` for canonical paths. Its
   `currentEvidence` reads the evidence again for a reuse check, through a new
-  `PhysicalInputReader` with no capture cache and no saved kind.
+  `PhysicalInputReader` with no capture cache and no saved kind. Its
+  `withoutFile` tells an absent path from an entry that esbuild skips, which
+  becomes a `noFile` input. So `PhysicalInputs.file` gives `noFile` for a folder
+  or a link that reaches nothing. Without `PathSpellings` it fails for a link to
+  a folder, which `folderLink` finds.
   `physicalEntry` in [`src/sidecar/physical-entry.ts`](./physical-entry.ts)
   gives the facts of a folder member. `PathSpellings` in
   [`src/sidecar/path-spellings.ts`](./path-spellings.ts) records the entries

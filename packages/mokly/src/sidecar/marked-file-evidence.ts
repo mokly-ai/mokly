@@ -19,7 +19,8 @@ export function markedFileEvidence(
       const canonical = reader.canonicalFile(file);
       if (!canonical) return undefined;
       selected.set(canonical, value);
-    } else if (value.kind === "absent") selected.set(file, value);
+    } else if (value.kind === "absent" || value.kind === "noFile")
+      selected.set(file, value);
     else return undefined;
     for (let current = file; ; current = path.dirname(current)) {
       const link = reader.inputs.get(current);

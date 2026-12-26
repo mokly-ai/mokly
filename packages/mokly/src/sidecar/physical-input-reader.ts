@@ -30,7 +30,7 @@ export function markedEvidence(evidence: ReuseEvidence): boolean {
     !evidence.complete &&
     !evidence.durable &&
     Object.values(evidence.inputs).every((value) =>
-      ["file", "filePath", "absent", "link"].includes(value.kind),
+      ["file", "filePath", "absent", "noFile", "link"].includes(value.kind),
     )
   );
 }
@@ -54,11 +54,12 @@ export class PhysicalInputReader {
   protected readMetadata(file: string, known?: CaptureKind): CapturedMetadata {
     let handle;
     try {
-      if (this.kind(file, known) === "absent")
-        return { input: { kind: "absent" } };
+      const kind = this.kind(file, known);
+      if (kind === "absent" || kind === "directory")
+        return { input: this.withoutFile(file, known) };
       handle = fs.openSync(file, "r");
     } catch (error) {
-      if (missingFile(error)) return { input: { kind: "absent" } };
+      if (missingFile(error)) return { input: this.withoutFile(file, known) };
       throw error;
     }
     try {
@@ -99,6 +100,18 @@ export class PhysicalInputReader {
       };
     } finally {
       fs.closeSync(handle);
+    }
+  }
+
+  /** A path without a file is absent, or its entry is a folder or a link that esbuild skips. */
+  protected withoutFile(file: string, known?: CaptureKind): PhysicalInput {
+    if (known) return { kind: known === "absent" ? "absent" : "noFile" };
+    try {
+      const entry = fs.lstatSync(file, { throwIfNoEntry: false });
+      return { kind: entry ? "noFile" : "absent" };
+    } catch (error) {
+      if (missingFile(error)) return { kind: "absent" };
+      throw error;
     }
   }
 

@@ -9,18 +9,19 @@ use mokly_sidecar::compiled::{PhysicalEntry, PhysicalEntryKind};
 
 use crate::physical_inputs::real_path;
 
-/// The kind of a member and the real target of a link.
+/// The kind of a member and the real target of a link. A link that reaches nothing keeps its place
+/// without a target.
 pub(crate) fn facts(entry: &DirEntry) -> io::Result<(PhysicalEntryKind, Option<String>)> {
     let kind = entry.file_type()?;
     if kind.is_symlink() {
         let path = entry.path();
-        let target = real_path(&path)?;
-        let kind = if fs::metadata(&path)?.is_dir() {
-            PhysicalEntryKind::DirectoryLink
-        } else {
-            PhysicalEntryKind::Link
-        };
-        return Ok((kind, Some(target)));
+        return Ok(match (real_path(&path), fs::metadata(&path)) {
+            (Ok(target), Ok(reached)) if reached.is_dir() => {
+                (PhysicalEntryKind::DirectoryLink, Some(target))
+            }
+            (Ok(target), Ok(_)) => (PhysicalEntryKind::Link, Some(target)),
+            _ => (PhysicalEntryKind::Link, None),
+        });
     }
     let kind = if kind.is_file() {
         PhysicalEntryKind::File
@@ -76,10 +77,7 @@ pub(crate) fn spellings_match(path: &Path, expected: &[PhysicalEntry]) -> io::Re
         let Some(entries) = saved.get_mut(&folded(&name)) else {
             continue;
         };
-        let (kind, target) = match facts(&entry) {
-            Err(_) if entry.file_type()?.is_symlink() => (PhysicalEntryKind::Link, None),
-            facts => facts?,
-        };
+        let (kind, target) = facts(&entry)?;
         let matched = entries.pop().is_some_and(|saved| {
             saved.name == name && saved.kind == kind && saved.target == target
         });

@@ -99,9 +99,7 @@ export class OrderedInputs {
 
   private manifest(directory: string): PackageJson | undefined {
     const file = path.join(directory, "package.json");
-    // Another letter case of the name can be the file that `present` finds.
-    if (!this.present(file) || !this.physical.canonicalFile(file, false))
-      return undefined;
+    if (!this.present(file)) return undefined;
     this.physical.file(file);
     return this.physical.capturedPackage(file) ?? undefined;
   }

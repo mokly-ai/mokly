@@ -113,6 +113,7 @@ impl ReuseEvidence {
                     PhysicalInput::File { .. }
                         | PhysicalInput::FilePath
                         | PhysicalInput::Absent
+                        | PhysicalInput::NoFile
                         | PhysicalInput::Link { .. }
                 )
             })

@@ -93,6 +93,19 @@ as folders, but only to a process that loads its file system. For a virtual
 package, the sidecar follows the import in the folder on disk that the location
 stands for. It does not follow an import in an archive.
 
+## Skipped Configuration Files
+
+esbuild skips a `package.json`, `tsconfig.json`, or `jsconfig.json` that is a
+folder or a link that reaches no file, as if the file were absent. The evidence
+records that no file is at the path. So the reuse continues while esbuild skips
+the entry, and it ends when the entry becomes a file or reaches one. A whole
+listing also records a link that reaches nothing, without a target.
+
+Decision: a Serve edit compilation with such a link to a folder carries no
+[marker](./mokly-sidecar-recipes.md#capture-modes), so the next request compiles
+again. Its live checks follow the link, so they do not see a file in the place
+of the link.
+
 ## Yarn PnP State Files
 
 esbuild skips a `.pnp.data.json`, `.pnp.cjs`, or `.pnp.js` that is a folder or a
