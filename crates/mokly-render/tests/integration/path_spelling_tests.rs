@@ -65,3 +65,31 @@ fn a_spellings_record_keeps_a_link_that_reaches_nothing_and_a_folder_without_a_l
     // The superuser can list each folder.
     assert_eq!(matches(), fs::read_dir(&kit).is_err());
 }
+
+#[test]
+fn a_directory_record_keeps_a_link_that_reaches_nothing_until_it_reaches_a_file() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(directory.path()).unwrap();
+    let listed = root.join("listed");
+    let target = root.join("later.json");
+    fs::create_dir(&listed).unwrap();
+    symlink(&target, listed.join("package.json")).unwrap();
+    let record = PhysicalInput::Directory {
+        entries: vec![PhysicalEntry {
+            name: "package.json".into(),
+            kind: PhysicalEntryKind::Link,
+            target: None,
+        }],
+    };
+    let names = ["package.json".to_owned()];
+    let matches = || {
+        let reader = SystemPhysicalInputs;
+        (
+            reader.matches(&listed, &record).unwrap(),
+            reader.matches_candidates(&listed, &record, &names).unwrap(),
+        )
+    };
+    assert_eq!(matches(), (true, true));
+    fs::write(&target, "{}").unwrap();
+    assert_eq!(matches(), (false, false));
+}

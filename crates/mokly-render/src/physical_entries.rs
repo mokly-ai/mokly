@@ -9,18 +9,25 @@ use mokly_sidecar::compiled::{PhysicalEntry, PhysicalEntryKind};
 
 use crate::physical_inputs::real_path;
 
-/// The kind of a member and the real target of a link.
+/// The kind of a member and the real target of a link. A link that reaches nothing keeps its place
+/// without a target.
 pub(crate) fn facts(entry: &DirEntry) -> io::Result<(PhysicalEntryKind, Option<String>)> {
     let kind = entry.file_type()?;
     if kind.is_symlink() {
         let path = entry.path();
-        let target = real_path(&path)?;
-        let kind = if fs::metadata(&path)?.is_dir() {
-            PhysicalEntryKind::DirectoryLink
-        } else {
-            PhysicalEntryKind::Link
+        let reached = real_path(&path).and_then(|target| Ok((target, fs::metadata(&path)?)));
+        return match reached {
+            Ok((target, reached)) if reached.is_dir() => {
+                Ok((PhysicalEntryKind::DirectoryLink, Some(target)))
+            }
+            Ok((target, _)) => Ok((PhysicalEntryKind::Link, Some(target))),
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) =>
+            {
+                Ok((PhysicalEntryKind::Link, None))
+            }
+            Err(error) => Err(error),
         };
-        return Ok((kind, Some(target)));
     }
     let kind = if kind.is_file() {
         PhysicalEntryKind::File

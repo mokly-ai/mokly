@@ -193,8 +193,9 @@ non-ASCII entry in the current directory makes the record unusable.
 For each compared entry, the presence, the exact name, the kind, and the real
 target of a link must match the recorded listing. The real path of the
 directory must still equal its recorded path. Any other entry can appear,
-change, or leave, and the directory still matches. A read error, or an entry
-name that is not valid Unicode, makes the record unusable.
+change, or leave, and the directory still matches. A read error, an entry name
+that is not valid Unicode, or a link that now reaches nothing makes the record
+unusable. A link that already reached nothing at the record does not.
 Decision: names match without ASCII letter case. Non-ASCII names keep whole
 comparisons, because esbuild folds letter case differently from Rust and
 JavaScript. Exact-case matching was rejected, because a new case variant of
