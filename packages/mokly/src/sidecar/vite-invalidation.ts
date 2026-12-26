@@ -56,7 +56,7 @@ export function snapshotViteInputs(
     reports: new Set(input.pluginInputs.keys()),
     ownerAliasManifests,
     layouts: paths.lookups.layouts,
-    layoutFiles: metadata.layouts,
+    layoutFiles: new Set(metadata.layouts.keys()),
     metadata: Object.fromEntries(
       Object.entries(inputs).filter(
         ([file]) =>

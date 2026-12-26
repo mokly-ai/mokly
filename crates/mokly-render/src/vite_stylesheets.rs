@@ -17,6 +17,7 @@ use mokly_sidecar::wire::MethodResult;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle_inputs;
+use crate::changed_layouts::{self, ChangedLayouts, Digests, LayoutRequest};
 use crate::dependency_usage::DependencyUsage;
 use crate::error::RenderError;
 use crate::runtime::Runtime;
@@ -31,9 +32,13 @@ pub(crate) struct ViteStylesheets {
     tree: Arc<dyn SourceTree>,
     side: SideInputs,
     setup: Bundle,
+    /// None when no rebuild follows.
+    changed_layouts: Option<Arc<ChangedLayouts>>,
     folder_links: Option<Arc<FolderLinks>>,
     /// Each transformed stylesheet, by the owner of its setup and by its path.
     transformed: Mutex<BTreeMap<Option<ViteCssOwner>, Transforms>>,
+    /// The layout files that changed after a transform read them, and that start a rebuild.
+    replaced: Mutex<BTreeSet<String>>,
 }
 
 type Transforms = BTreeMap<String, Arc<Transformed>>;
@@ -44,6 +49,9 @@ struct Transformed {
     storybook_setups: BTreeMap<String, Option<String>>,
     /// The names in each directory where a new file can change a lookup.
     directories: BTreeMap<String, Vec<String>>,
+    /// The digest to compare with the disk, for each layout file that changed during the
+    /// transform. Empty when no rebuild follows.
+    changed_layouts: Digests,
 }
 
 impl ViteStylesheets {
@@ -55,9 +63,23 @@ impl ViteStylesheets {
             tree: runtime.inventory_tree.clone(),
             side: side.clone(),
             setup: bundle_inputs::params(config, &[], side),
+            changed_layouts: runtime.changed_layouts.clone(),
             folder_links: runtime.folder_links.clone(),
             transformed: Mutex::default(),
+            replaced: Mutex::default(),
         }
+    }
+
+    fn replacing(&self) -> MutexGuard<'_, BTreeSet<String>> {
+        self.replaced
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+    }
+
+    /// The layout files that changed after a finished transform read them, and that start a
+    /// rebuild.
+    pub(crate) fn replaced(&self) -> BTreeSet<String> {
+        self.replacing().clone()
     }
 
     /// The transform of the roots whose setup `folder` gives. A `fresh` one runs each transform
@@ -132,9 +154,15 @@ impl RootStylesheets<'_> {
     pub(crate) fn record_inputs(&self, compilation: &mut Compilation) -> bool {
         let root = &self.stylesheets.root;
         let mut same_folders = true;
+        let mut layouts = BTreeMap::new();
         for result in self.used().iter() {
             let stamp = &mut compilation.capture.stamp;
             stamp.vite_env.extend(result.env.iter().cloned());
+            for (path, digest) in &result.changed_layouts {
+                let other = layouts.insert(path, digest);
+                compilation.capture.consistent &= other.is_none_or(|other| other == digest);
+                stamp.files.insert(root.join(path), digest.clone());
+            }
             for (path, _) in result
                 .stylesheet
                 .metadata
@@ -201,7 +229,7 @@ impl Transform for RootStylesheets<'_> {
             stylesheet: path.into(),
             file: file.to_string_lossy().into_owned(),
         });
-        let result = match input.pool.request(request) {
+        let mut result = match input.pool.request(request) {
             Ok(MethodResult::ViteCss(result)) => result,
             Ok(_) => return Err(protocol_error()),
             Err(source) => {
@@ -222,6 +250,14 @@ impl Transform for RootStylesheets<'_> {
         for path in result.dependencies.keys() {
             input.usage.record(&input.side.dependency_aliases, path);
         }
+        let layouts = input.changed_layouts.as_deref();
+        let request = LayoutRequest::Stylesheet {
+            owner: self.owner.clone(),
+            path: path.into(),
+        };
+        let (changed_layouts, replaced) =
+            changed_layouts::settle_stylesheet(layouts, request, &mut result);
+        input.replacing().extend(replaced);
         let stylesheet = Arc::new(Stylesheet {
             text: result.text,
             class_map: result.class_map,
@@ -236,6 +272,7 @@ impl Transform for RootStylesheets<'_> {
             env: result.env_inputs.unwrap_or_default(),
             storybook_setups: result.storybook_setups,
             directories: result.metadata_directories,
+            changed_layouts,
         });
         self.used().push(result.clone());
         transformed.insert(path.into(), result);

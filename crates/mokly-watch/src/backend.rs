@@ -9,6 +9,7 @@ use mokly_source_interface::tree::{FileKind, SourceTree};
 use notify::{PathOp, RecommendedWatcher, UpdatePathsError, Watcher};
 
 use crate::error::{Error, Result};
+use crate::shared_watch::{SharedEvents, SharedPaths, SharedWatch};
 
 /// Receives platform events without filesystem access on the native callback.
 pub trait NativeEvents: Send + Sync {
@@ -51,35 +52,55 @@ struct NotifyWatch {
     watcher: Box<dyn PathUpdates>,
     attached: BTreeSet<PathBuf>,
     tree: Arc<dyn SourceTree>,
-    /// Whether the platform keeps one watch for each real path, under its last path.
-    one_per_real_path: bool,
+    /// Whether each watch covers the directories below it. FSEvents reports a whole tree for each
+    /// path, and it fails above about a tenth of the files that a process may open. `notify` gives
+    /// it only the paths that no other watch covers.
+    recursive: bool,
 }
 
 #[cfg_attr(test, unimock::unimock(api = PathUpdatesMock))]
 trait PathUpdates: Send {
     fn apply(&mut self, operations: Vec<PathOp>) -> std::result::Result<(), Box<UpdatePathsError>>;
-    /// The path under which each watch reports its events.
-    fn reported(&self) -> notify::Result<BTreeSet<PathBuf>>;
 }
 
 impl PathUpdates for RecommendedWatcher {
     fn apply(&mut self, operations: Vec<PathOp>) -> std::result::Result<(), Box<UpdatePathsError>> {
         Ok(self.update_paths(operations)?)
     }
-    fn reported(&self) -> notify::Result<BTreeSet<PathBuf>> {
-        let watched = self.watched_paths()?;
-        Ok(watched.iter().map(|watch| watch.path.clone()).collect())
-    }
 }
 
 impl WatchFactory for NotifyFactory {
     fn create(&self, events: Arc<dyn NativeEvents>) -> Result<Box<dyn DirectoryWatch>> {
+        if !cfg!(target_os = "macos") {
+            return self.handle(events, false);
+        }
+        let paths = Arc::new(SharedPaths::default());
+        let shared = SharedEvents {
+            paths: paths.clone(),
+            events,
+        };
+        Ok(Box::new(SharedWatch {
+            watch: self.handle(Arc::new(shared), true)?,
+            paths,
+            targets: BTreeMap::new(),
+            registered: BTreeSet::new(),
+            tree: self.tree.clone(),
+        }))
+    }
+}
+
+impl NotifyFactory {
+    fn handle(
+        &self,
+        events: Arc<dyn NativeEvents>,
+        recursive: bool,
+    ) -> Result<Box<dyn DirectoryWatch>> {
         match notify::recommended_watcher(move |event| events.send(event)) {
             Ok(watcher) => Ok(Box::new(NotifyWatch {
                 watcher: Box::new(watcher),
                 attached: BTreeSet::new(),
                 tree: self.tree.clone(),
-                one_per_real_path: cfg!(target_os = "macos"),
+                recursive,
             })),
             Err(source) => Err(Error::Observer { source }),
         }
@@ -88,8 +109,17 @@ impl WatchFactory for NotifyFactory {
 
 impl DirectoryWatch for NotifyWatch {
     fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment {
-        let mut operations = self.removals(remove);
+        let mut operations = Vec::new();
         let mut outcome = Outcome::default();
+        for path in remove {
+            if self.attached.contains(path) {
+                operations.push(Operation::Remove(path.clone()));
+            }
+        }
+        if self.recursive {
+            // The removal of a tree first would give each path below it to the platform.
+            operations.reverse();
+        }
         for path in add {
             if self.attached.contains(path) && !remove.contains(path) {
                 outcome.attached.insert(path.clone());
@@ -128,60 +158,24 @@ struct Outcome {
 enum Operation {
     Add(PathBuf),
     Remove(PathBuf),
-    /// The watch of the first path reports under the second path again.
-    GiveBack(PathBuf, PathBuf),
-}
-
-impl Operation {
-    fn path_op(&self) -> PathOp {
-        match self {
-            Self::Add(path) | Self::GiveBack(_, path) => PathOp::watch_non_recursive(path.clone()),
-            Self::Remove(path) => PathOp::unwatch(path.clone()),
-        }
-    }
 }
 
 impl NotifyWatch {
-    /// The operations that end the watches of `remove`. When paths share one watch, a path that
-    /// lost its watch to another path needs none. A link that has the watch of a directory which
-    /// stays attached gives it back to a path of that directory, because a removal would end it.
-    fn removals(&mut self, remove: &BTreeSet<PathBuf>) -> Vec<Operation> {
-        let mut removed = remove & &self.attached;
-        if !self.one_per_real_path || removed.is_empty() {
-            return removed.into_iter().map(Operation::Remove).collect();
+    fn path_op(&self, operation: &Operation) -> PathOp {
+        match operation {
+            Operation::Add(path) if self.recursive => PathOp::watch_recursive(path.clone()),
+            Operation::Add(path) => PathOp::watch_non_recursive(path.clone()),
+            Operation::Remove(path) => PathOp::unwatch(path.clone()),
         }
-        if let Ok(reported) = self.watcher.reported() {
-            let lost = &removed - &reported;
-            self.attached.retain(|path| !lost.contains(path));
-            removed.retain(|path| reported.contains(path));
-        }
-        let real = |path: &Path| Some(self.tree.project(path).ok()??.identity);
-        let links: BTreeMap<_, _> = removed
-            .iter()
-            .filter_map(|path| Some((path.clone(), real(path)?)))
-            .filter(|(path, identity)| path != identity)
-            .collect();
-        let mut kept = BTreeMap::new();
-        if !links.is_empty() {
-            for path in &self.attached - remove {
-                kept.extend(real(&path).map(|identity| (identity, path)));
-            }
-        }
-        removed
-            .into_iter()
-            .map(
-                |path| match links.get(&path).and_then(|identity| kept.get(identity)) {
-                    Some(kept) => Operation::GiveBack(path, kept.clone()),
-                    None => Operation::Remove(path),
-                },
-            )
-            .collect()
     }
 
     /// Send the operations, and go on after each one that fails.
     fn apply(&mut self, mut operations: Vec<Operation>, outcome: &mut Outcome) {
         while !operations.is_empty() {
-            let batch = operations.iter().map(Operation::path_op).collect();
+            let batch = operations
+                .iter()
+                .map(|operation| self.path_op(operation))
+                .collect();
             match self.watcher.apply(batch) {
                 Ok(()) => {
                     for operation in operations.drain(..) {
@@ -212,7 +206,7 @@ impl NotifyWatch {
                 self.attached.insert(path.clone());
                 outcome.attached.insert(path);
             }
-            Operation::Remove(path) | Operation::GiveBack(path, _) => {
+            Operation::Remove(path) => {
                 self.attached.remove(&path);
             }
         }
