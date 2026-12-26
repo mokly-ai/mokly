@@ -60,13 +60,17 @@ const settle = () => act(async () => new Promise((done) => setImmediate(done)));
 function atLink(t: TestContext, scope: StageSourceScope, screen?: string) {
   const reads: (string | null)[] = [];
   const selected: string[] = [];
+  let kept = [step];
+  /** Holds the answers for every thread of the reference. */
+  let held = Promise.resolve();
   const http: Middleware = {
-    onRequest({ request }) {
+    async onRequest({ request }) {
       const url = new URL(request.url);
       assert.match(url.pathname, /\/threads$/);
       const path = url.searchParams.get("screenPath");
       reads.push(path);
-      const items = path === null || path === details ? [step] : [];
+      const items = path === null || path === details ? kept : [];
+      if (path === null) await held;
       return Response.json({ items, nextCursor: null });
     },
   };
@@ -124,7 +128,15 @@ function atLink(t: TestContext, scope: StageSourceScope, screen?: string) {
       }),
     );
   }
-  return { ...hook, install, reads, selected };
+  const remove = () => {
+    kept = [];
+  };
+  function holdReference() {
+    let release = () => {};
+    held = new Promise((done) => (release = done));
+    return release;
+  }
+  return { ...hook, install, remove, holdReference, reads, selected };
 }
 
 test("a stored home link waits for the index before it routes a thread to its use case", async (t) => {
@@ -195,16 +207,59 @@ test("an index that recovers moves an open step thread to its use case", async (
   assert.deepEqual(view.selected, ["tour"]);
 });
 
-test("an index that recovers takes no reader back to a thread that a change of the screen closed", async (t) => {
+/** A link whose thread opened under its screen, because the index failed. */
+async function openedWithoutIndex(t: TestContext) {
   const view = atLink(t, stored, details);
   view.rerender({ scope: stored, read: "failed" });
   await settle();
   assert.equal(view.result.current.comments.thread?.id, id);
-  // The reader moves on after the index answers, and before the list does.
-  view.rerender({ scope: stored, read: "loading" });
+  const stage = (read: "loading" | "ready", screen = details) =>
+    view.rerender({ scope: stored, read, screen });
+  return { ...view, stage };
+}
+
+const elsewhere = "product/browse/home";
+
+test("an index that recovers takes no reader back to a screen that they left", async (t) => {
+  const left = await openedWithoutIndex(t);
+  left.stage("loading");
+  left.install();
+  left.stage("ready", elsewhere);
+  await settle();
+  assert.deepEqual(left.selected, []);
+  assert.equal(window.location.search, "?branch=main");
+});
+
+test("an index that recovers moves no reader who left the screen and came back", async (t) => {
+  const back = await openedWithoutIndex(t);
+  back.stage("loading");
+  back.install();
+  back.stage("ready", elsewhere);
+  back.stage("ready");
+  await settle();
+  assert.deepEqual(back.selected, []);
+  assert.equal(window.location.search, "?branch=main");
+});
+
+test("an index that recovers moves no reader to a deleted thread", async (t) => {
+  const view = await openedWithoutIndex(t);
+  view.stage("loading");
+  view.remove();
   view.install();
-  const screen = "product/browse/home";
-  view.rerender({ scope: stored, read: "ready", screen });
+  await settle();
+  assert.deepEqual(view.selected, []);
+  assert.equal(window.location.search, "?branch=main");
+});
+
+test("an index that recovers moves no reader who leaves while the thread is searched for", async (t) => {
+  const view = await openedWithoutIndex(t);
+  const release = view.holdReference();
+  view.stage("loading");
+  view.install();
+  await settle();
+  assert.equal(view.reads.at(-1), null);
+  view.stage("ready", elsewhere);
+  release();
   await settle();
   assert.deepEqual(view.selected, []);
   assert.equal(window.location.search, "?branch=main");
