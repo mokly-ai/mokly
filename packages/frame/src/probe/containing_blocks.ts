@@ -1,5 +1,7 @@
 /** The CSS containing-block chain that clipping and scrolling follow. */
 
+import { elementMethods } from "../dom_methods.js";
+
 /** The position of a box decides which ancestors hold it: 0 in flow, 1 absolute, 2 fixed. */
 export type Escape = 0 | 1 | 2;
 
@@ -44,11 +46,7 @@ export const inTopLayer = (
   if (!escapeOf(style)) return false;
   const overlay = style.getPropertyValue("overlay");
   if (overlay) return overlay === "auto";
-  // The control of a form can hide a method of the form behind its name.
-  const { prototype } = (
-    element.ownerDocument.defaultView as Window & typeof globalThis
-  ).Element;
-  return prototype.matches.call(
+  return elementMethods(element.ownerDocument).matches.call(
     element,
     ":is(:modal,:popover-open,:fullscreen)",
   );

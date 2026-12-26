@@ -1,20 +1,6 @@
 //! A stylesheet that moved frames split or merge lists only the rules of its own frame.
 
-use mokly_compare::comparison_types::ComparisonResult;
-use mokly_model::evidence::RuleStatus;
-
-use super::engine_support::entry;
-use super::moved_screen::{base, declared, frame, relocated};
-
-/// The stylesheet and the selector of each rule that matches in a view.
-fn matched(result: &ComparisonResult) -> Vec<(&str, &str)> {
-    entry(result, "new").views[0]
-        .rules
-        .iter()
-        .filter(|rule| rule.status != RuleStatus::Excluded)
-        .map(|rule| (rule.stylesheet.as_str(), rule.selector.as_str()))
-        .collect()
-}
+use super::moved_screen::{assert_pure_move, base, declared, frame, matched, relocated};
 
 #[test]
 fn a_rule_of_one_split_stylesheet_never_matches_in_the_other_frame() {
@@ -140,6 +126,56 @@ fn a_rule_of_an_inline_frame_never_matches_in_the_view_around_it() {
         ],
         &page("old"),
         &page("new"),
+    );
+    assert!(matched(&result).is_empty());
+}
+
+#[test]
+fn a_stylesheet_address_that_two_frames_reuse_gives_a_move_no_reason() {
+    let page = r#"<link rel="stylesheet" href="x.css"><p>Text</p>"#;
+    let outer = r#"<iframe src="one/f.html"></iframe><iframe src="two/f.html"></iframe>"#;
+    let mut files = Vec::new();
+    for folder in ["old", "new"] {
+        for (inner, image) in [("one", "a"), ("two", "b")] {
+            files.push((format!("{folder}/{inner}/f.html"), page.to_owned()));
+            files.push((
+                format!("{folder}/{inner}/x.css"),
+                format!("p{{background:url(../{image}.svg)}}"),
+            ));
+        }
+        files.push((format!("{folder}/outer.html"), outer.to_owned()));
+        files.push((format!("{folder}/a.svg"), "copy".into()));
+        files.push((format!("{folder}/b.svg"), "copy".into()));
+    }
+    let files: Vec<_> = files
+        .iter()
+        .map(|(path, text)| (path.as_str(), text.as_str()))
+        .collect();
+    for declaration in ["", "movedFrom: old\n"] {
+        let fixture = base(&files, &frame("old/outer.html"));
+        let result = relocated(&fixture, declaration, &frame("new/outer.html"));
+        assert_pure_move(&result, declaration);
+    }
+}
+
+#[test]
+fn a_rule_of_an_authored_frame_never_matches_in_an_inline_frame_beside_it() {
+    let page = r#"<link rel="stylesheet" href="x.css"><q>Quote</q>"#;
+    let view = |folder: &str| {
+        format!(
+            "{}<iframe srcdoc='<p>Text</p>'></iframe>",
+            frame(&format!("{folder}/frame.html"))
+        )
+    };
+    let result = declared(
+        &[
+            ("old/frame.html", page),
+            ("old/x.css", "p{color:red}"),
+            ("new/frame.html", page),
+            ("new/x.css", "p{color:blue}"),
+        ],
+        &view("old"),
+        &view("new"),
     );
     assert!(matched(&result).is_empty());
 }

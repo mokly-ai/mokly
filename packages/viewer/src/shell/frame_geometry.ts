@@ -30,6 +30,8 @@ interface GeometryEntry<Boundary> {
   session: ShellFrameSession;
   generation: number;
   requested: number;
+  /** The moment of the latest request, on the clock of the scheduler. */
+  since: number;
   /** The cycle of the latest request. */
   cycle: number;
   /** The cycle that measured `result`. */
@@ -59,7 +61,9 @@ export class ShellFrameGeometry<Boundary> {
       session: ShellFrameSession,
       mounted: MountedFrame,
       current: () => boolean,
+      since: number,
     ) => Promise<readonly Boundary[] | undefined>,
+    private readonly now: () => number = () => 0,
   ) {
     this.win = root.ownerDocument.defaultView! as Window & typeof globalThis;
     this.resize = new this.win.ResizeObserver(() => this.invalidate());
@@ -146,6 +150,7 @@ export class ShellFrameGeometry<Boundary> {
       session,
       generation: 0,
       requested: 0,
+      since: 0,
       cycle: this.cycle,
       resultCycle: this.cycle,
       dirty: false,
@@ -160,6 +165,7 @@ export class ShellFrameGeometry<Boundary> {
     cycle: number,
   ): Promise<void> {
     const target = ++entry.requested;
+    entry.since = this.now();
     entry.cycle = cycle;
     entry.dirty = true;
     entry.pending = true;
@@ -204,8 +210,11 @@ export class ShellFrameGeometry<Boundary> {
         this.schedule(entry);
         return;
       } else {
-        const boundaries = await this.measure(entry.session, mounted, () =>
-          this.current(entry, generation),
+        const boundaries = await this.measure(
+          entry.session,
+          mounted,
+          () => this.current(entry, generation),
+          entry.since,
         );
         result = boundaries
           ? { kind: "ready", boundaries }

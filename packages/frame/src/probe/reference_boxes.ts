@@ -1,13 +1,15 @@
+import { elementMethods } from "../dom_methods.js";
+
 import { inlineBox } from "./containing_blocks.js";
 import { edges, type Edges } from "./edges.js";
 
 export type BoxScale = readonly [x: number, y: number];
 
-/** The control of a form can hide a method of the form behind its name. */
 export const boundsOf = (element: Element): DOMRect =>
-  (
-    element.ownerDocument.defaultView as Window & typeof globalThis
-  ).Element.prototype.getBoundingClientRect.call(element);
+  elementMethods(element.ownerDocument).getBoundingClientRect.call(element);
+
+export const rectsOf = (element: Element): DOMRectList =>
+  elementMethods(element.ownerDocument).getClientRects.call(element);
 
 /** The factors from an element's own pixels to viewport pixels. */
 export function boxScale(element: Element, rect: DOMRect): BoxScale {
@@ -26,8 +28,7 @@ export function boxEdges(
   const bounds = boundsOf(element);
   const scale = boxScale(element, bounds);
   // The boxes of a wrapped inline start from its first line.
-  const rect =
-    (inlineBox(element, style) && element.getClientRects()[0]) || bounds;
+  const rect = (inlineBox(element, style) && rectsOf(element)[0]) || bounds;
   const width = (property: string) =>
     parseFloat(style.getPropertyValue(property)) || 0;
   return edges(rect).map((edge, axis) => {

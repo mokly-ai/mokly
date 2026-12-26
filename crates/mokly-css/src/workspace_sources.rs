@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use mokly_source_interface::tree::{FileKind, SourceTree};
-use serde::Deserialize;
 
+use crate::package::Package;
 use crate::resolution::Resolution;
 use crate::workspace_tsconfig::{self, Follow};
 
@@ -109,11 +109,6 @@ fn source_file(
         })
 }
 
-#[derive(Deserialize)]
-struct PackageName {
-    name: String,
-}
-
 /// Read the nearest repository package name for a target on this side.
 pub fn workspace_package_name(
     tree: &dyn SourceTree,
@@ -153,10 +148,8 @@ fn package_root<'a>(
         .take_while(|directory| directory.starts_with(repo_root))
     {
         if let Some(manifest) = regular_file(tree, repo_root, &directory.join("package.json")) {
-            let bytes = tree.read(&manifest).ok()?;
-            let text = str::from_utf8(&bytes).ok()?.trim_start_matches('\u{feff}');
-            let package: PackageName = serde_json::from_str(text).ok()?;
-            return (!package.name.is_empty()).then_some((directory, package.name));
+            let package = Package::parse(&tree.read(&manifest).ok()?)?;
+            return Some((directory, package.name()?));
         }
     }
     None

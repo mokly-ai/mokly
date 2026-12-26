@@ -101,6 +101,7 @@ impl PostCss {
                 text: names.restore(path, processed.text)?,
                 ..processed
             }),
+            Err(RenderError::Css { source }) => Err(source),
             Err(source) => match source.diagnostic() {
                 Some(source) => Err(CssError::Runtime { source }),
                 None => Err(CssError::Internal(InternalError::Provider {

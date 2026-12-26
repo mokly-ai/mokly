@@ -13,6 +13,8 @@ use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::RuntimeDiagnostic;
 use thiserror::Error;
 
+use crate::import_lookups::ImportLookups;
+
 /// CSS operation result.
 pub type Result<T> = result::Result<T, CssError>;
 
@@ -40,6 +42,8 @@ pub enum CssError {
         stylesheet: String,
         /// Authored import specifier.
         specifier: String,
+        /// The paths whose change can repair the import, when a watch asked for them.
+        lookups: Option<Box<ImportLookups>>,
     },
     /// A package import lacks a target in a subfolder and can use a source layout.
     WorkspaceImport {
@@ -49,6 +53,8 @@ pub enum CssError {
         specifier: String,
         /// Name of the package that holds the target.
         package: String,
+        /// The paths whose change can repair the import, when a watch asked for them.
+        lookups: Option<Box<ImportLookups>>,
     },
     /// An asset violates a normative delivery rule.
     Asset {
@@ -113,6 +119,29 @@ pub enum InternalError {
 }
 
 impl CssError {
+    /// Whether an import of a local stylesheet found no file.
+    pub fn unresolved_import(&self) -> bool {
+        matches!(self, Self::Import { .. } | Self::WorkspaceImport { .. })
+    }
+
+    /// The paths whose change can repair the failed import.
+    pub fn lookups(&self) -> Option<&ImportLookups> {
+        match self {
+            Self::Import { lookups, .. } | Self::WorkspaceImport { lookups, .. } => {
+                lookups.as_deref()
+            }
+            _ => None,
+        }
+    }
+
+    /// Keep the paths whose change can repair the import. Another failure keeps none.
+    pub fn with_lookups(mut self, found: ImportLookups) -> Self {
+        if let Self::Import { lookups, .. } | Self::WorkspaceImport { lookups, .. } = &mut self {
+            *lookups = Some(Box::new(found));
+        }
+        self
+    }
+
     /// The text of the error, as `Display` writes it: the crate tag and
     /// Mokly's words are fixed, and each path, stylesheet, specifier,
     /// package, and module is input. The message of an asset or a transform
@@ -135,12 +164,14 @@ impl CssError {
             Self::Import {
                 stylesheet,
                 specifier,
+                ..
             } => unresolved_import(stylesheet, specifier)
                 .fixed(fixed!("; use an existing stylesheet inside repoRoot")),
             Self::WorkspaceImport {
                 stylesheet,
                 specifier,
                 package,
+                ..
             } => unresolved_import(stylesheet, specifier)
                 .fixed(fixed!("; set moduleResolution.sourcePackages for "))
                 .input(package),

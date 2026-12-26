@@ -99,7 +99,7 @@ function tabState(error: ApiError | undefined): AgentTabState {
     files: () => noFiles,
     sendFrom: nothing,
     sendAgain: nothing,
-    again: undefined,
+    rest: nothing,
     context: noContext,
     refusal: refused && { key: "own", refusal: refused },
     sentKey: error ? "own" : undefined,
