@@ -134,7 +134,10 @@ export class VitePluginReports {
     return this.module(environment, id).transform.lookups;
   }
 
-  /** The hooks of a module and of each module that its hooks loaded. */
+  /**
+   * The hooks of a module and of each module that its hooks loaded. A module whose
+   * last load failed has no hooks of its earlier transform.
+   */
   private *reachable(
     environment: Environment,
     id: string,
@@ -144,11 +147,12 @@ export class VitePluginReports {
     for (const module of reachable) {
       const reports = modules?.get(module);
       if (!reports) continue;
-      for (const hook of [
-        reports.load,
-        reports.transform,
-        reports.pendingLoad,
-      ]) {
+      const { pendingLoad, load, transform } = reports;
+      const hooks =
+        module === id && pendingLoad
+          ? [pendingLoad]
+          : [load, transform, pendingLoad];
+      for (const hook of hooks) {
         if (!hook) continue;
         yield hook;
         for (const loaded of hook.loads) reachable.add(loaded);

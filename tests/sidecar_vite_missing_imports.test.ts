@@ -165,6 +165,51 @@ testViteVersions(
   },
 );
 
+testViteVersions(
+  "a failed load of a stylesheet names no file of its earlier transform",
+  async (context, vite) => {
+    const { root, params } = await viteFixture(context, vite);
+    for (const [file, text] of Object.entries({
+      "vite.config.ts": `import fs from "node:fs";
+        const file = (name) => import.meta.dirname + "/data/" + name;
+        let loads = 0;
+        export default { plugins: [{
+          name: "data",
+          enforce: "pre",
+          load(id) {
+            if (!id.includes("view.css") || (loads += 1) === 1) return;
+            fs.writeFileSync(file("color.txt"), "new");
+            this.addWatchFile(file("color.txt"));
+            throw new Error("rejected");
+          },
+          transform(code, id) {
+            if (!id.includes("view.css")) return;
+            this.addWatchFile(file("color.txt"));
+            this.addWatchFile(file("earlier.txt"));
+          },
+        }] };`,
+      "data/color.txt": "old",
+      "data/earlier.txt": "",
+      "src/view.css": ".card { color: teal }",
+    }))
+      await write(path.join(root, file), text);
+    const sidecar = startSidecar(context);
+    await sidecar.call("hello");
+    const transform = () =>
+      sidecar.call("transformViteCss", {
+        setup: params,
+        stylesheet: "src/view.css",
+        file: path.join(root, "src/view.css"),
+      });
+    await transform();
+    const { message, lookups } = await failure(transform());
+    assert.match(message, /rejected/);
+    const reported = "data/color.txt";
+    assert.equal(lookups[reported], fileState(path.join(root, reported)));
+    assert.ok(!("data/earlier.txt" in lookups));
+  },
+);
+
 for (const [name, rule, folder, type] of [
   ["a folder", '@use "../lib/card"', "lib/card", "scss"],
   [
