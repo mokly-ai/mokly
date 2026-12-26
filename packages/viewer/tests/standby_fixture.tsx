@@ -4,8 +4,10 @@
  * with which it mounted, the usage updates, its listeners and its disposal,
  * and the test can send its events. An `opening` makes the adapter open
  * each frame as an adapter of another origin does, and `updateUsage: false`
- * gives mounts without that method. As the built-in adapters do, a mount
- * that still waits rejects with `disposed` when its signal aborts.
+ * gives mounts without that method. Each mount records the canvas input
+ * that it asked for and the canvas settings that result from its later
+ * `canvasScroll` and `canvasKeys` calls. As the built-in adapters do, a
+ * mount that still waits rejects with `disposed` when its signal aborts.
  */
 
 import assert from "node:assert/strict";
@@ -39,6 +41,10 @@ export interface StandbyMount {
   /** The mount's own receiver, as the adapter calls it for each event. */
   send(event: FrameEvent): void;
   updates: CatalogueUsage[];
+  /** Whether the mount asked for canvas input. */
+  canvasInput: boolean;
+  /** The canvas settings of the mount, after each later change. */
+  canvas: { canvasScroll?: boolean; canvasKeys?: readonly string[] };
   /** The names of the mounted document's methods that the shell called. */
   calls: string[];
   listeners: number;
@@ -76,6 +82,15 @@ export function standbyAdapter(
           usage: view.usage,
           send: (event) => view.onEvent?.(event),
           updates: [],
+          canvasInput: view.canvasInput ?? false,
+          canvas: {
+            ...(view.canvasScroll === undefined
+              ? {}
+              : { canvasScroll: view.canvasScroll }),
+            ...(view.canvasKeys === undefined
+              ? {}
+              : { canvasKeys: view.canvasKeys }),
+          },
           calls: [],
           listeners: 0,
           disposed: false,
@@ -98,6 +113,14 @@ export function standbyAdapter(
                 return { layers: [], places: [] };
               },
               pickElements: async () => void mount.calls.push("pickElements"),
+              canvasScroll: async (forward) => {
+                mount.calls.push("canvasScroll");
+                mount.canvas = { ...mount.canvas, canvasScroll: forward };
+              },
+              canvasKeys: async (keys) => {
+                mount.calls.push("canvasKeys");
+                mount.canvas = { ...mount.canvas, canvasKeys: keys };
+              },
               subscribe: (listener) => {
                 // The mount's own receiver is adopted, not added again.
                 if (listener !== view.onEvent) mount.listeners += 1;

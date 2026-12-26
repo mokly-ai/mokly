@@ -9,12 +9,16 @@
  */
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
+
+import { fireEvent, within } from "@testing-library/react";
 
 import { assertSameList } from "../../../tests/helpers/dom_assertions.js";
+import { SINGLE_KEYS_STORAGE_KEY } from "../src/shell/shell_key_sheet.js";
 
 import { detailFileFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
+import { press } from "./shell_command_fixture.js";
 import {
   isStandby,
   page,
@@ -23,10 +27,40 @@ import {
 } from "./standby_fixture.js";
 
 const DETAILS = "product/browse/details";
+const HOME = "product/browse/home";
 
-test("a press loads the next screen's page behind the live page, and the click shows that element with no new load and no picture once it has painted", async (t) => {
+/** Turn the Single-key shortcuts switch off in the key sheet, as a reader does. */
+async function singleKeysOff(
+  t: TestContext,
+  step: (run: () => void) => Promise<void>,
+) {
+  const storage = window.localStorage;
+  t.after(() => storage.removeItem(SINGLE_KEYS_STORAGE_KEY));
+  await step(() => {
+    press("?", { shiftKey: true, code: "Slash" });
+  });
+  await step(() => {
+    fireEvent.click(
+      within(document.body).getByRole("switch", {
+        name: "Single-key shortcuts",
+      }),
+    );
+  });
+  const sheet = document.querySelector("dialog");
+  assert.ok(sheet);
+  await step(() => {
+    fireEvent(sheet, new Event("cancel"));
+  });
+}
+
+test("a press loads the next screen's page behind the live page, and the click shows that element with no new load and no picture once it has painted, with the frame's canvas settings at the switch", async (t) => {
   const shell = await standbyShell(t, { withheld: [DETAILS] });
   const home = shell.frame()!;
+  // A press in home's page makes its frame the active one, which keeps the
+  // wheel in its page.
+  const homeMount = shell.mountOf(HOME);
+  await shell.step(() => homeMount.send({ type: "canvas-press" }));
+  assert.equal(homeMount.canvas.canvasScroll, false);
   await shell.press(DETAILS);
   const [live, standby, ...rest] = shell.elements();
   assert.equal(rest.length, 0);
@@ -37,6 +71,10 @@ test("a press loads the next screen's page behind the live page, and the click s
   const mount = shell.mountOf(DETAILS);
   assert.equal(mount.frame, standby);
   assert.deepEqual(mount.usage, { status: "pending" });
+  assert.equal(mount.canvasInput, true);
+  assert.equal(mount.canvas.canvasScroll, false);
+  const keys = mount.canvas.canvasKeys;
+  assert.deepEqual(keys, homeMount.canvas.canvasKeys);
   // The hidden mobile frame loads no standby, and no detail loads on intent.
   assert.equal(
     shell.mounts.some(({ url }) => url === page(DETAILS, "mobile")),
@@ -47,6 +85,12 @@ test("a press loads the next screen's page behind the live page, and the click s
     false,
   );
   await shell.paint(DETAILS);
+  // The Single-key shortcuts switch goes off while the standby waits. Only
+  // the live page hears of the new keys.
+  await singleKeysOff(t, shell.step);
+  assert.notDeepEqual(homeMount.canvas.canvasKeys, keys);
+  assert.deepEqual(mount.canvas.canvasKeys, keys);
+  assert.deepEqual(mount.calls, []);
 
   const count = shell.loads(DETAILS);
   await shell.go(`/view/${DETAILS}/`);
@@ -55,6 +99,12 @@ test("a press loads the next screen's page behind the live page, and the click s
   assertSameList(shell.elements(), [standby]);
   assert.equal(shell.loads(DETAILS), count);
   assert.equal(mount.disposed, false);
+  // No frame is active after the move to another entry, so the page
+  // forwards the wheel, and it has the keys of the switch.
+  assert.deepEqual(mount.canvas, {
+    canvasScroll: true,
+    canvasKeys: homeMount.canvas.canvasKeys,
+  });
   assert.equal(mount.listeners, 0);
   assert.equal(standby.getAttribute("aria-hidden"), null);
   assert.equal(standby.hasAttribute("title"), true);
