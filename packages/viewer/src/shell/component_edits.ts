@@ -40,6 +40,7 @@ interface TargetEdit extends TargetOverrides {
 /** The edits of one scope: one shown entry, with or without a compare mode. */
 export interface ComponentEdits {
   scope: string;
+  deploymentId: string | undefined;
   targets: ReadonlyMap<string, TargetEdit>;
   /**
    * The values that the shown view gave each instance's edited props before
@@ -71,9 +72,10 @@ export interface ComponentEditorState {
 const NO_FIELDS: ReadonlySet<string> = new Set();
 
 /** The start of a scope: every target shows its saved props. */
-export function noEdits(scope: string): ComponentEdits {
+export function noEdits(scope: string, deploymentId?: string): ComponentEdits {
   return {
     scope,
+    deploymentId,
     targets: new Map(),
     saved: new Map(),
     rendered: new Map(),
@@ -268,6 +270,15 @@ export function withoutPreviews(edits: ComponentEdits): ComponentEdits {
     rendered,
     saved: keptValues(edits, rendered),
   };
+}
+
+export function onDeployment(
+  edits: ComponentEdits,
+  deploymentId: string | undefined,
+): ComponentEdits {
+  return edits.deploymentId === deploymentId
+    ? edits
+    : { ...withoutPreviews(edits), deploymentId, notice: undefined };
 }
 
 /** The kept values that a shown or an entered edit still hides. */

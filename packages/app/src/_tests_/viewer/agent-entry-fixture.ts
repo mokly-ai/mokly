@@ -27,6 +27,7 @@ export function agentEntryFixture(
   options: {
     olderPages?: number;
     firstReadFails?: boolean;
+    ordinary?: boolean;
     /** Open the project's address, which shows the first ready branch. */
     atProject?: boolean;
   } = {},
@@ -42,6 +43,7 @@ export function agentEntryFixture(
     build: undefined as Build | undefined,
     branchReads: 0,
     referenceReads: 0,
+    observedHead: null as string | null,
     exactPublicationReads: 0,
     publicationReads: [] as Array<[string | null, number]>,
     closed: 0,
@@ -68,7 +70,9 @@ export function agentEntryFixture(
       const offset = Number(query.get("cursor"));
       switch (schemaPath) {
         case "/v1/configuration":
-          return Response.json(configuration());
+          return Response.json(
+            configuration({ branchSandboxes: !options.ordinary }),
+          );
         case "/v1/projects/{projectId}/agent-sessions":
           return page([agentSession(branch, "session")]);
         case "/v1/projects/{projectId}/agent-branches/{branchId}":
@@ -102,6 +106,7 @@ export function agentEntryFixture(
           return page(
             [branch.name, branch.startBranch].map((name) =>
               branchRow(name, {
+                headSha: state.observedHead,
                 latestPublicationId: saved.get(name)?.id ?? null,
                 newestBuild:
                   name === branch.name ? (state.build ?? null) : null,
@@ -149,6 +154,8 @@ export function agentEntryFixture(
           return Response.json(state.build);
         case "/v1/projects/{projectId}/builds/{buildId}/log":
           return Response.json(logWindow([], { complete: true }));
+        case "/v1/projects/{projectId}/threads":
+          return page([]);
         default:
           assert.fail("Unexpected API read " + schemaPath);
       }
@@ -167,12 +174,13 @@ export function agentEntryFixture(
   return {
     state,
     sockets,
-    save(id: string, name = branch.name) {
+    save(id: string, name = branch.name, headSha?: string) {
       const row = publication({
         id,
         branch: name,
         projectId: branch.projectId,
         catalogueUrl: `https://p-${id}.catalogues.example`,
+        ...(headSha === undefined ? {} : { headSha }),
       });
       saved.set(name, row);
       return row;
@@ -184,7 +192,14 @@ export function agentEntryFixture(
     async mount(discovery: DiscoveryAnswer = agentsOn()) {
       const hook = renderHook(
         ({ answer }: { answer: DiscoveryAnswer }) => {
-          const viewer = useViewerEntry(address, answer, undefined, true, true);
+          const viewer = useViewerEntry(
+            address,
+            answer,
+            undefined,
+            true,
+            true,
+            false,
+          );
           const build = useViewerBuild(
             address.projectId,
             viewer.entry,

@@ -7,6 +7,7 @@ import { denseViewerChrome } from "../../../fixtures/product-states";
 
 import { addressReader, namedReader } from "./account-trigger";
 import { HistoryHovered } from "./bar-actions";
+import { PropsEditLink } from "./props-edit-screens";
 import {
   StageFailed,
   StageWorkspaceUnreadable,
@@ -24,7 +25,12 @@ import {
 } from "./unpublished-stage";
 
 export function ViewerStandaloneScreen({ viewport }: { viewport: Viewport }) {
-  return <StandalonePage viewport={viewport} state="default" />;
+  return (
+    <>
+      <StandalonePage viewport={viewport} state="default" />
+      <PropsEditLink />
+    </>
+  );
 }
 
 /**
@@ -131,27 +137,6 @@ export function ViewerStandaloneFailedScreen({
       screen="app/viewer/branch/failed"
       publicationMeta={failedMeta}
       stage={<StageFailed />}
-    />
-  );
-}
-
-/**
- * A newer publication has arrived on the branch the reader is inside. They stay
- * where they are until they say otherwise, because moving a reader off the
- * publication they are studying loses their place in it, so the chrome offers
- * the way there and nothing moves on its own.
- */
-export function ViewerStandaloneLatestScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <StandalonePage
-      viewport={viewport}
-      state="default"
-      screen="app/viewer/branch/latest"
-      latest
     />
   );
 }

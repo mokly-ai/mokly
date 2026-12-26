@@ -2,8 +2,10 @@
 
 This is the live stage sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage): what
-the stage and the publication pill show on an agent branch, and on a
-reference that shows a [view sandbox](./view-sandboxes.md).
+the stage and the publication pill show on an agent branch, on a reference
+that shows a [view sandbox](./view-sandboxes.md), on
+[stored screens that a prop edit makes live](#live-screens-over-stored-screens),
+and while [the newest commit](#the-newest-commit) gets ready.
 
 ## The Stage And The Pill
 
@@ -13,9 +15,10 @@ reference that shows a [view sandbox](./view-sandboxes.md).
 - The stage confirms the screen cookie before it mounts the live viewer. The
   app's [host transport](./viewer-host.md#live-screens) carries the live reads.
 - When the branch opens without live screens, or live screens stop for a
-  reason other than an offline link, the stage chooses the newest ready
-  publication of the agent branch, then of its start branch. For each branch, it uses the first ready row with a catalogue URL
-  from that branch's publication history, across all pages.
+  reason other than an offline link, the stage uses the branch row's
+  [ready target](./viewer-read-model.md#ready-target), then its start branch
+  row's ready target. An upload from a different reference can be the target.
+  Publication history does not supply a fallback.
 - If neither branch has a ready publication, use the agent branch's
   [Viewer builds order](./viewer-builds.md#references-without-a-ready-publication).
   So a queued or running build of the agent branch shows its build card only
@@ -26,9 +29,8 @@ reference that shows a [view sandbox](./view-sandboxes.md).
   notice socket is down or live screens are absent. Resolve the publication
   candidates when live screens are absent. If a poll, notice, or resync
   finds a newer publication, keep the current publication and selection
-  and offer **View latest**, as
-  [Viewer address state](./viewer-address-state.md#panels-settings-and-history)
-  says. **View latest** resolves the stage again at the branch address and
+  and offer **View latest**. On an agent branch, **View latest** resolves
+  the stage again at the branch address and
   keeps the selection. A card switches when a publication is ready. Live
   screens replace the current stage as soon as they are ready.
 - A failed background read keeps the last good stage and its notice
@@ -70,17 +72,19 @@ the agent reads serve's errors through its Mokly MCP server
   with none, shows a project reader its [view sandbox](./view-sandboxes.md)
   where the
   [Viewer builds order](./viewer-builds.md#references-without-a-ready-publication)
-  chooses it. When the stage chooses it, the app starts the view sandbox, or
-  resumes it, through the start route, with the address's commit or null. A
-  reader with no credential of a public project starts it too.
+  chooses it. The app starts or resumes it with the address's commit, or the
+  resolved reference's observed head when the address has no commit. Only
+  when neither is known does the viewer start with null. A reader with no
+  credential of a public project starts it too.
 - While the sandbox starts, the stage shows the card "Opening live screens"
   over the [setup steps](./viewer-chrome-cloud.md#setup-steps) of its start,
   with the current step from the read.
 - When the sandbox runs, its link is online and serve is ready, the stage
   confirms the screen cookie of the view sandbox's session host and shows the
   live screens, with no tag, as the [tag row](#tag-row) says. The pill names
-  the reference and the short SHA of the read's `headSha`, and no SHA while
-  `headSha` is null.
+  the reference and the short SHA of the installed screens: the pinned
+  commit, or the checked-out head for a start without a pin. If that head is
+  still unknown, the pill names no SHA.
 - While the sandbox is paused, the app resumes it through the start route.
   The stage shows the start's card until serve is ready again.
 - When the sandbox is `lost` after a start, the stage shows "The live screens
@@ -92,9 +96,99 @@ the agent reads serve's errors through its Mokly MCP server
   installation, then try again." and **Try again**. The app does not call the
   start route for a project whose repository is not connected.
 - While the stage shows the view sandbox, the app reports a reader once a
-  minute from a visible tab, and reads the view sandbox as
+  minute from a visible tab, also while a new commit prepares. It reads the view sandbox as
   [Live notices](./view-sandboxes.md#live-notices) says.
-- When a publication of the reference is ready, the stage resolves again and
-  shows it, so a published reference shows no view sandbox. A view sandbox
-  with a pinned commit keeps its address, which resolves to a publication of
-  that commit only when the reader opens it again.
+- While the stage shows an opening, failed, minutes or repository card, a
+  ready publication of the card's exact commit replaces the card. The card
+  uses the pinned commit, or the checked-out head of a sandbox without a pin.
+  Once the stage shows live screens, it stays
+  live until the reader opens another commit or loads the page again. A build
+  that publishes moves nobody from live screens to stored screens, because the
+  two show the same commit and a change would drop the reader's prop edits.
+  The next open of the address shows the publication.
+
+## Live Screens Over Stored Screens
+
+- On the stored screens of a commit, the first prop edit starts the view
+  sandbox of the reference pinned to that commit, through the start route.
+  The app never starts it when the page opens. The address stays. Every
+  project reader can do it; the Agent tab stays with members. Decision: the
+  first prop edit starts live screens, with no separate press, and a pinned
+  commit, so that a push never changes the screens under the edit.
+- A reader who can have no view sandbox gets read-only props, with no start:
+  in a deployment without `branchSandboxes`, on a pull request from a fork or
+  a closed one, and in a project whose `repositoryConnected` or
+  `publishingAllowed` is false.
+- While the sandbox starts, the stored screens stay in view, clear and not
+  dimmed. The package shows "Updating preview…" at the top of the canvas,
+  where it puts each edit whose render waits, and the bar's
+  [cloud](./viewer-chrome-cloud.md) starts. Later edits wait too.
+- When the sandbox is `running` after its install and serve is ready, the
+  stage shows the live screens of the same commit in place, in the same viewer, as
+  [Viewer host](./viewer-host.md#one-viewer-for-each-address) says, and the
+  waiting edits render.
+- A start that fails or ends `lost` keeps the stored screens. Props keeps the
+  edits and says "Editing could not start." with Try again, which calls the
+  start route again. A start refused with `agent-minutes-spent` makes Props
+  show the saved props, read-only, with "Live screens resume on {date}".
+- While the live screens show, they stay while serve starts again or the
+  link is offline. When serve stops or the sandbox stops running, the stage
+  shows the stored screens of that commit again, keeps the prop edits, and
+  Props offers Try again.
+- Decision: the live screens wait for `running` and a ready Serve. The
+  sandbox can run before [Connect selects the CLI after the install](../mokly-connect.md#serve).
+  Until that selection ends, Connect reports `starting`. On an older
+  template that does not replace Serve after the install, its first `ready`
+  is final.
+
+## The Newest Commit
+
+- At an alias or a project address, when the head of the reference, its
+  `headSha`, has no ready publication and an earlier commit has one, the stage
+  shows that [ready target](./viewer-read-model.md#ready-target) at once, and
+  the pill names its short SHA. An agent branch follows
+  [The Stage And The Pill](#the-stage-and-the-pill) instead.
+- The app polls the shown reference every 60 seconds in a visible tab. A push
+  does not change the live screens of a pinned view sandbox, even after a
+  resume. The viewer prepares and offers the new commit instead.
+- A visible viewer that finds a head with no ready publication asks the
+  [background start route](./view-sandboxes.md#routes) about that exact
+  commit. It waits for a build or follows the sandbox record that the route
+  returns. Each viewer asks when it mounts and finds the head. It keeps
+  following a returned sandbox when that sandbox's `open` build begins.
+  It reports no reader. A paused sandbox stays paused and its reads wait
+  60 seconds between polls.
+- Beside the pill, the full bar says "{short SHA} getting ready" with a
+  turning glyph, as a polite status. The compact bar has no room, so a small
+  note says the same above the dock of a phone and above the canvas controls
+  of a narrow window. It stands above the
+  [change stepper](../mokly-changes-controls.md#change-stepper) and the pill
+  that names the selection, so it covers neither.
+- When the head is ready, because its publication is ready or its view
+  sandbox has live screens ready after install, the words become View latest.
+  A paused record also offers View latest.
+- When its build fails, its view sandbox cannot start, or the reader can have
+  no view sandbox, the bar and the note say "{short SHA} couldn’t get ready"
+  with View latest.
+- When the alias's ready target shows the offered commit, View latest
+  resolves the alias or project address again, with the selection and
+  without its snapshot. At one commit, it opens the alias.
+- During an in-place change of commit, the installed screens, pill, comment
+  scope and presence place stay on the old commit. The bar or note says
+  "{short SHA} getting ready" until the new screens install. An unsent draft,
+  a changed comment edit, Go to, Follow or navigation to another screen cancels
+  the pending change. The viewer keeps the installed screens and offers View
+  latest again. The next press asks before it discards an unsent draft or edit.
+  A failed candidate also leaves the installed screens and the offer. These
+  rules do not apply to opening live screens of the same commit.
+- Otherwise, View latest opens the offered commit's address. This includes
+  a ready publication when the alias still points to another commit,
+  a head that only its view sandbox gets ready, and a head that couldn’t
+  get ready. The commit's stage
+  shows the running view sandbox of the head, or the stage that the
+  [reference order](./viewer-builds.md#references-without-a-ready-publication)
+  chooses, which says why. Decision: the address of the commit, because it
+  opens the same pinned sandbox that got the head ready.
+- A pinned visit does not move the reader without a press. Decision: show the stored commit
+  at once and get the head ready behind it (Cal, 2026-12-23), with the offer
+  beside the branch name and in a note on a phone (Cal, 2026-12-24).

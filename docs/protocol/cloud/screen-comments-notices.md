@@ -21,8 +21,8 @@ a kind for each comment, because a thread read holds its comments.
 
 The thread read takes some fields from other records: `authorId` and
 `authorName` from the accounts, the flags from the roles, the grants and the
-scopes, `readOnly` from the stored pull request, and `originExpired` from the
-origin publication. A change of those sends no notice. A reader sees it at
+scopes, and `readOnly` from the stored pull request. A change of those sends
+no notice. A reader sees it at
 the next read, as the [live channel](./live-channel.md#notices) says.
 
 ## Reads
@@ -32,17 +32,14 @@ chooses which rows show. On a `thread` notice, the app reads that thread with
 `getThread`:
 
 - When the read returns `not-found`, the app removes the thread.
-- When the thread's `branch` differs from the `branch` of the shown
-  publication, the app ignores the thread and its later notices.
+- When the thread's `branch` and `pullRequest` are not the scope of the
+  reference that the address names, the app ignores the thread and its later
+  notices.
 - When the app holds the thread, it replaces it. The filter and its counts
   follow the new `state`.
 - Otherwise the app reads the list again. When the list then does not hold
   the thread, the app ignores the thread and its later notices, because a
   thread never changes its [scope](./screen-comments.md#scope).
-
-Decision: the app compares only the branch, and lets the list read decide the
-pull request. Reason: a publication read gives no pull request number when
-its pull request has no stored record.
 
 On each socket open and on each [resync](./live-channel.md#resync), the app
 reads the list again. The list holds the open thread too, because the open
@@ -66,10 +63,10 @@ open thread by its UUID. Opening a thread pushes one entry, as opening a panel
 does. Moving to another thread replaces that entry. The way back of the thread
 removes it. An address that names a thread opens the viewer on the Comments tab.
 When the address names a thread that the list of the shown screen does not hold,
-the app reads the list of the whole publication. Only when that list holds the
+the app reads the list of the whole reference. Only when that list holds the
 thread does the app select its screen, or the use case that has the step of the
 thread. The answer moves nothing once the reader left the viewer or the
-publication. When the list does not hold it, or when the API refuses the reader the
+reference. When the list does not hold it, or when the API refuses the reader the
 comments, the app removes `thread` with a correction that keeps every other
 key. While a thread shows open, Share adds its `thread` to the
 [link](./viewer-address-state.md#sharing) that the app copies.

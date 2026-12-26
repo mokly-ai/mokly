@@ -27,12 +27,16 @@ so the thread opens after Sign in.
 The comments are a [host tab](../mokly-viewer-api.md#host-tab) of the viewer's
 right panel, named Comments. It stands after Inspect and before the [Agent
 tab](./viewer-chrome-agent.md#the-agent-tab). The bars hold no control for
-comments, and `sidePanel` stays empty. The tab shows on each ready publication,
-because a thread needs an origin publication.
+comments, and `sidePanel` stays empty. The tab shows where the stage names the
+commit of its screens, on stored screens and on the live screens of a view
+sandbox, because a thread needs a commit. The own address of an agent branch,
+with no commit, has no tab, also over stored screens. Decision: that stage
+changes between live and stored screens, so a tab would come and go and an
+unsent draft would lose its scope. The tab holds the threads of the address's
+reference.
 
-The tab holds [the list](#the-list) or, in its place, one [open
-thread](#the-open-thread). In the compact layout, the viewer's panel sheet
-holds the tab, as it holds each tab.
+The tab holds [the list](#the-list) or one [open thread](#the-open-thread). In
+the compact layout, the viewer's panel sheet holds it, as it holds each tab.
 
 The pins show while the tab is current. In the compact layout, they show also
 while the sheet is closed. Another tab hides them. A change of the tab keeps the
@@ -68,11 +72,8 @@ gives these words, each beside the view of the thread, such as "Mobile · Light"
 
 - A guess: the row says "May have moved", and the open thread says "This part
   may have moved."
-- Not in this publication: the row and the open thread say "Not in this
-  publication". The open thread offers View original.
-- Not in this publication, after the origin publication expired
-  (`originExpired`): the open thread says "The original publication has
-  expired." and offers no control.
+- Not on this screen: the row and the open thread say "Not on this
+  screen". The open thread offers View original.
 - A hidden view: the row has an eye-off mark beside the view name, named "hidden
   view" for screen readers, and no other word. The open thread says "This view is
   hidden." with Show it, which shows that view with `showFrame`. The stage then
@@ -86,8 +87,8 @@ Decision by Cal on 2026-12-22: the app says that a part is not in the
 publication only when the viewer reports it as absent. A hidden view never
 moves its pin to another view.
 
-View original opens the origin publication of the thread at its screen and
-view, after the question about an [unsent draft](#writes).
+View original opens the reference of the thread at its commit, with its
+screen and view, after the question about an [unsent draft](#writes).
 
 ## The List
 
@@ -100,7 +101,12 @@ The list holds the threads of the entry that the stage shows, in the chosen
 state. This page calls each entry a screen. A component shows its whole variant
 set, so its list holds the threads of each row. A use case holds the threads on
 its steps. A thread on a step shows in the list of its screen only when no use
-case of the publication has that step. The list keeps the order of the read: newest first.
+case of the shown catalogue has that step. The list keeps the order of the read: newest first.
+
+Before the first index answers, the viewer starts no comment read or member
+probe and does not move or remove a thread link. A change of source keeps
+using the installed index until the new one installs. If the first index
+fails, or access is refused or blocked, the list uses screen paths alone.
 
 Each row is one link, which opens its thread. A row shows the avatar, the name
 and the age of the thread author, the first comment on two lines at most, the
@@ -121,7 +127,7 @@ can still post.
 ## The Open Thread
 
 A row or a pin opens its thread in place of the list. When the stage shows the
-view of the thread and the shown publication places the part, opening the thread
+view of the thread and the shown screens place the part, opening the thread
 moves the stage to the part, with
 [`showMarker`](../mokly-viewer-markers.md#show-a-marker), also when the part is
 clipped or outside the stage. In the compact layout the part stands above the
@@ -141,8 +147,7 @@ and the button Reply.
 
 A read-only thread offers no Resolve, Reopen, Reply or Edit. Delete stays on
 each comment with `canDelete`. On a read-only thread, and on the list of a
-publication without `canComment` whose pull request is closed or merged, one
-line replaces the composer:
+pull request that is closed or merged, one line replaces the composer:
 
 - "This pull request was merged. It takes no new comments."
 - "This pull request is closed. It takes no new comments.", when the pull
@@ -150,15 +155,15 @@ line replaces the composer:
 
 A thread takes the line from its `readOnly`. The list takes it from the row in
 [`listPullRequests`](./viewer-read-model.md#pull-requests--listpullrequests)
-of the pull request that the publication names. The address can name another
-pull request, whose state closes nothing here.
+of the pull request that the address names.
 The list and the pins of a read-only pull request stay. Pick a part does not
 show there.
 
 ## A New Thread
 
 The composer of a new thread holds the field, Pick a part and Post comment. It
-shows when `canComment` is true. Without a pick, the field says "Comment on"
+shows when the project's `canComment` is true, except at a closed or merged
+pull request. Without a pick, the field says "Comment on"
 with the title of the screen, such as "Comment on Home", and Post comment starts
 a thread on the screen. Its view is the one that the stage shows in the compact
 layout and on a use case. Elsewhere it is the selected view, and Desktop when
@@ -220,15 +225,15 @@ until the reader saves or cancels it, also over a visit to the list.
 A resolve, a reopen or a delete that conflicts shows the thread as it now is,
 and does not write again.
 
-The composer keeps an unsent draft for its target, a thread or a new thread,
-while the screen stays. Leaving a thread keeps its draft. When the reader
-changes the screen or the publication while a draft is unsent, also with Go to
-or Follow of another reader, the app first asks "Discard this draft?" above the composer, with Keep writing and Discard.
-Discard drops the draft and makes the change. Keep writing keeps the draft, the
-screen and the publication. Back and Forward ask the same question, and the
-browser's own prompt covers a reload, as [Web product
-shell](./web-product-shell.md#settings) says for each draft. A changed text of
-an edit is a draft too, also when the reader emptied it.
+The draft and picked part follow the reader, project, reference, installed
+commit and screen across stored and live delivery. A changed edit, even an
+empty one, is a draft. A new draft cancels pending in-place
+[View latest](./viewer-chrome-live-stage.md#the-newest-commit).
+Leaving a thread keeps its draft. Before a change of screen or commit with an
+unsent draft, the app asks "Discard this draft?" above the composer. Keep
+writing keeps the draft, screen and commit. Discard drops the draft and makes
+the change. Go to, Follow, Back and Forward use the same question. A reload
+uses the [browser prompt](./web-product-shell.md#settings).
 
 ## Keyboard And Names
 

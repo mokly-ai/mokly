@@ -6,7 +6,7 @@ import type { CatalogueReadModel } from "@mokly/model";
 import type { DetailSource, IndexSource } from "../catalogue/sources.js";
 
 import type { ViewerKeyProps } from "./keys.js";
-import type { ViewerLiveSource } from "./live_source.js";
+import type { ViewerLiveSource, ViewerLiveStart } from "./live_source.js";
 import type {
   CatalogueReader,
   FrameRef,
@@ -16,6 +16,7 @@ import type {
   StageView,
   StageViewOptions,
 } from "./presence.js";
+import type { ViewerSourceChange } from "./source_change.js";
 import type {
   ElementRef,
   InstanceRef,
@@ -189,6 +190,7 @@ export interface ViewerEvents extends StagePresenceEvents {
    * Slash follows the Single-key shortcuts switch.
    */
   onSearchKey?: () => void;
+  onSourceChange?: (event: ViewerSourceChange) => void;
   onError?: (error: ViewerError) => void;
 }
 export type SelectionProps =
@@ -275,10 +277,15 @@ type ViewerCommonProps = SelectionProps &
     readers?: readonly CatalogueReader[];
     slots?: ViewerSlots;
     ref?: Ref<MoklyViewerHandle>;
+    liveStart?: ViewerLiveStart;
+    /** An opaque host tag, captured when this source loads. */
+    sourceTag?: object;
   };
 
 export type MoklyViewerProps = SourceProps &
-  ViewerCommonProps & { transport?: ViewerTransport };
+  ViewerCommonProps & {
+    transport?: ViewerTransport;
+  };
 
 export type MoklyLiveViewerProps = ViewerCommonProps & {
   index: Exclude<IndexSource, CatalogueReadModel>;

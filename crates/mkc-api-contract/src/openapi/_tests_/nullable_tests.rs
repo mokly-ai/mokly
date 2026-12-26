@@ -6,14 +6,16 @@ use chrono::{TimeZone, Utc};
 use mkc_domain::ids::{OrganizationId, ProjectId, PublicationId};
 use mkc_domain::publication::PublicationState;
 use mkc_domain::values::{Plan, Role};
+use mkc_mokly_contract::index_values::{ColorScheme, Viewport};
 use serde_json::{json, to_value};
 use utoipa::OpenApi;
 use uuid::Uuid;
 
-use crate::comments::views::Comment;
+use crate::comments::anchor::{Anchor, AnchorPart};
+use crate::comments::views::{Comment, Thread, ThreadState};
 use crate::openapi::document::ApiDoc;
 use crate::payload::Page;
-use crate::viewer::views::{Changes, ChangesState, Publication};
+use crate::viewer::views::{Branch, Changes, ChangesState, Publication, PullRequest, PullState};
 use crate::views::workspaces::{InstallationState, WorkspaceView};
 
 use super::support::validator;
@@ -67,7 +69,6 @@ fn publication_nullable_fields_accept_null_and_reject_omission() {
             changed: None,
             removed: None,
         },
-        can_comment: false,
         pull_request: None,
     };
     let value = to_value(publication).unwrap();
@@ -86,6 +87,84 @@ fn publication_nullable_fields_accept_null_and_reject_omission() {
         absent.as_object_mut().unwrap().remove(name);
         assert!(!validator.is_valid(&absent), "{name}");
     }
+}
+
+#[test]
+fn reference_heads_accept_null_and_reject_omission() {
+    let branch = Branch {
+        name: "main".into(),
+        head_sha: None,
+        latest_publication_id: None,
+        newest_publication: None,
+        newest_build: None,
+        updated_at: Utc.timestamp_opt(0, 0).unwrap(),
+    };
+    let pull = PullRequest {
+        number: 1,
+        title: "A pull request".into(),
+        author: None,
+        branch: "topic".into(),
+        head_sha: None,
+        fork: false,
+        state: PullState::Open,
+        url: "https://github.com/example/project/pull/1".into(),
+        latest_publication_id: None,
+        newest_publication: None,
+        newest_build: None,
+    };
+    for (mut value, validator) in [
+        (to_value(branch).unwrap(), validator::<Branch>()),
+        (to_value(pull).unwrap(), validator::<PullRequest>()),
+    ] {
+        assert_eq!(value.get("headSha"), Some(&json!(null)));
+        assert!(validator.is_valid(&value), "{value}");
+        value.as_object_mut().unwrap().remove("headSha");
+        assert!(!validator.is_valid(&value));
+    }
+}
+
+#[test]
+fn a_branch_thread_serializes_its_null_pull_request_and_commit() {
+    let now = Utc.timestamp_opt(0, 0).unwrap();
+    let thread = Thread {
+        id: Uuid::nil(),
+        branch: "main".into(),
+        pull_request: None,
+        anchor: Anchor {
+            commit: "a".repeat(40),
+            screen_path: "app/home".parse().unwrap(),
+            step_index: None,
+            viewport: Viewport::Desktop,
+            color_scheme: ColorScheme::Light,
+            part: AnchorPart::Screen {},
+        },
+        state: ThreadState::Open,
+        read_only: None,
+        version: 1,
+        author_id: None,
+        author_name: None,
+        comments: vec![Comment {
+            id: Uuid::nil(),
+            author_id: None,
+            author_name: None,
+            body: "Looks good".into(),
+            created_at: now,
+            updated_at: now,
+            deleted: false,
+            version: 1,
+            can_edit: false,
+            can_delete: false,
+        }],
+        can_reply: false,
+        can_resolve: false,
+    };
+    let mut value = to_value(thread).unwrap();
+    let validator = validator::<Thread>();
+    assert_eq!(value.get("pullRequest"), Some(&json!(null)));
+    assert_eq!(value["anchor"]["commit"], json!("a".repeat(40)));
+    assert!(validator.is_valid(&value), "{value}");
+    value.as_object_mut().unwrap().remove("pullRequest");
+    assert!(!validator.is_valid(&value));
 }
 
 #[test]

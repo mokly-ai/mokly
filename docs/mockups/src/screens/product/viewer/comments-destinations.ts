@@ -16,6 +16,3 @@ export const hiddenPath = commentsPath + "/hidden";
 export const closedPath = commentsPath + "/closed";
 export const newPath = commentsPath + "/new";
 export const mergedPath = "app/viewer/pull-request/comments";
-
-/** The ready viewer that View original's publication leads back from. */
-export const viewerPath = "app/viewer/branch";

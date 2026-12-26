@@ -19,6 +19,7 @@ import type {
   AgentAccess,
   AgentTab,
   CommentsView,
+  InspectTab,
 } from "./published-viewer-types";
 import { StageCard } from "./stage-card";
 
@@ -49,10 +50,14 @@ type ViewerChromeProps = {
       access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
+      /** The right panel on Inspect, with a part selected. */
+      inspect?: InspectTab;
       /** The right panel on the Comments tab, with its pins. */
       comments?: CommentsView;
       /** Whether the reader has the Comments tab, a reader with member access. */
       commentsTab?: boolean;
+      /** The view that the address names, such as `desktop-light`. */
+      addressedView?: string;
       publication?: never;
       cloud?: never;
       waiting?: never;
@@ -63,8 +68,10 @@ type ViewerChromeProps = {
       presence?: never;
       access?: never;
       agent?: never;
+      inspect?: never;
       comments?: never;
       commentsTab?: never;
+      addressedView?: never;
       publication: ReactNode;
       /** What the cloud machine behind the reference does, where it has one. */
       cloud?: CloudState;
@@ -105,8 +112,10 @@ export function ViewerChrome({
   presence,
   access,
   agent,
+  inspect,
   comments,
   commentsTab,
+  addressedView,
 }: ViewerChromeProps) {
   if (waiting !== undefined)
     return (
@@ -149,8 +158,10 @@ export function ViewerChrome({
           {...(presence === undefined ? {} : { presence })}
           {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
+          {...(inspect === undefined ? {} : { inspect })}
           {...(comments === undefined ? {} : { comments })}
           {...(commentsTab === undefined ? {} : { commentsTab })}
+          {...(addressedView === undefined ? {} : { addressedView })}
         />
       ) : (
         <ViewerStage

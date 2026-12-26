@@ -98,7 +98,7 @@ test("a rejected, failed or newer-format detail does not install", async () => {
   const failed = scripted([indexFixture()], () => new Error("offline"));
   assert.deepEqual(
     await loadFencedDetail(failed.source, indexFixture(), request, signal),
-    { kind: "failed" },
+    { kind: "failed", detailTransport: true },
   );
   const version = new MoklyVersionError("detail", 7, 6);
   const newer = scripted([indexFixture()], () => version);
