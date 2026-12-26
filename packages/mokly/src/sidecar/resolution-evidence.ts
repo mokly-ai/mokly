@@ -7,7 +7,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { CaptureDurability } from "./capture-durability.js";
 import { CapturedSelection } from "./captured-selection.js";
 import { ConfigInputs } from "./config-inputs.js";
-import { ImportPlaces, besideStyle } from "./import-places.js";
+import { besideStyle } from "./import-places.js";
 import { mappedPaths } from "./mapped-paths.js";
 import { MetafileEdges } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -37,7 +37,6 @@ export class ResolutionEvidence {
   readonly candidates: PlanCandidates;
   private readonly configs: ConfigInputs;
   private readonly ordered: OrderedInputs;
-  private readonly places: ImportPlaces;
   private readonly packages = new Set<string>();
   private readonly aliases: Array<[string, string]>;
   private readonly aliasDirectory: string;
@@ -71,9 +70,9 @@ export class ResolutionEvidence {
     this.ordered = new OrderedInputs(
       this.physical,
       this.candidates,
-      paths.settings,
+      paths,
+      this.pnp.locations,
     );
-    this.places = new ImportPlaces(this.physical, paths, this.pnp.locations);
   }
 
   readonly plugin: Plugin = {
@@ -146,16 +145,17 @@ export class ResolutionEvidence {
     }
     return this.physical.request(name, directory, kind, () => {
       const entries = this.capture(name, directory);
-      if (entries || (bareSpecifier(name) && besideStyle(name, kind)))
-        this.order(request, kind);
+      const single = !!this.pnp.locations.file || besideStyle(name, kind);
+      if (entries || (single && bareSpecifier(name)))
+        this.order(request, kind, entries);
     });
   }
 
   /** Each possible configuration of a folder has its own order. */
-  private order(request: LookupRequest, kind: ImportKind): void {
+  private order(request: LookupRequest, kind: ImportKind, entries: boolean) {
     const configs = this.configs.scope(request.directory);
     for (const config of configs.length ? configs : [undefined])
-      this.ordered.record(this.places.of(request, kind, config), kind);
+      this.ordered.record(request, kind, config, entries);
   }
 
   private candidate(base: string): void {

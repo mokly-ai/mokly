@@ -8,6 +8,7 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_css::compiler::compiled_module;
 use mokly_css::types::StylesheetRoot;
 use mokly_css::vite;
+use mokly_source_interface::tree::SourceTree;
 
 use crate::leases::ContextLease;
 use crate::postcss::PostCss;
@@ -107,6 +108,12 @@ pub(crate) fn attempt(
         })
     });
     let context = postcss.as_ref().map(|postcss| postcss.lease.clone());
+    let current_tree = runtime.watch_stylesheets.then(|| {
+        let mut current = (*tree).clone();
+        current.sources = runtime.inventory_tree.clone();
+        current.dependencies = runtime.inventory_tree.clone();
+        Arc::new(current) as Arc<dyn SourceTree>
+    });
     let base = CapturingCompiler {
         tree: tree.clone(),
         root: config.repo_root.clone(),
@@ -134,6 +141,7 @@ pub(crate) fn attempt(
         settings,
         runtime.styles.clone(),
     )
+    .with_current_tree(current_tree)
     .with_head(runtime.head_styles.clone().unwrap_or_default());
     let compiler = Arc::new(if vite {
         compiler.with_vite_env(runtime)

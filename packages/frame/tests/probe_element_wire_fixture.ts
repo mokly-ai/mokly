@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 import { Window as BrowserWindow } from "happy-dom";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import {
   encodeMessage,
   WIRE_VERSION,
@@ -12,7 +13,6 @@ import {
   type MessageBody,
 } from "../dist/probe/schema.js";
 
-import { withMembers } from "./document_members.js";
 import { followOwnMethods } from "./own_methods.js";
 
 const bundle = readFileSync(

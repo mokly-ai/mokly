@@ -228,6 +228,7 @@ also fails when that exception no longer differs.
   and a CSS Module by the path of its class map.
 - [`src/types.rs`](./src/types.rs) defines the `StylesheetBundler` and
   `CssProcessor` boundaries and the `StylesheetRoot` and `Bundle` records.
+  `StylesheetBundler::settle` runs after the last root of a build.
   `StylesheetRoot::postcss` names the PostCSS module of the owner part of a
   root.
   `ViteStylesheetFolder` names the owner of the Vite setup that transforms a

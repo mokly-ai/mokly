@@ -129,3 +129,82 @@ for (const sidecars of [1, 3])
       sidecars,
     );
   });
+
+for (const sidecars of [1, 3])
+  test(`Serve does not loop when stylesheets write into a lookup directory that they share, with ${sidecars} sidecars`, async (context) => {
+    const sheets = ["first", "second", "third", "fourth"];
+    const root = await consumer(context, {
+      "mokly.config.json": stylesheetConfig([
+        "src/first.css",
+        "src/second.css",
+      ]),
+      "vite.config.ts": `import fs from "node:fs";
+        const directory = new URL("./shared/", import.meta.url);
+        export default { css: { postcss: { plugins: [{ postcssPlugin: "writer", OnceExit(root) {
+          const sheet = /(\\w+)\\.css/u.exec(root.source.input.file)[1];
+          fs.appendFileSync(new URL("./compiles.log", import.meta.url), \`\${sheet}\\n\`);
+          for (const name of fs.readdirSync(directory))
+            if (name.startsWith("out-")) fs.rmSync(new URL(name, directory), { force: true });
+          const output = \`out-\${process.pid}-\${performance.now()}.txt\`;
+          fs.writeFileSync(new URL(output, directory), "written");
+        } }] } } };`,
+      "compiles.log": "",
+      [card]: component(
+        'import "./third.css"; import "./fourth.css";',
+        "<p>card</p>",
+      ),
+      "src/note.screen.html": note(0),
+      "shared/value.css": ".value { color: teal }",
+      ...Object.fromEntries(
+        sheets.map((sheet) => [
+          `src/${sheet}.css`,
+          `@import "../shared/value"; .${sheet} { color: navy }`,
+        ]),
+      ),
+    });
+    await withSetupWatch(
+      context,
+      root,
+      async ({ reach, write }) => {
+        for (const edit of [1, 2, 3, 4]) {
+          await write("src/note.screen.html", note(edit));
+          await reach(
+            "note/index.mobile.html",
+            new RegExp(`note ${edit}`, "u"),
+          );
+        }
+        const log = await fs.readFile(path.join(root, "compiles.log"), "utf8");
+        assert.deepEqual(
+          log.trim().split("\n").sort(),
+          [...sheets, ...sheets].sort(),
+        );
+      },
+      sidecars,
+    );
+  });
+
+for (const directory of ["src/shared", "shared"])
+  test(`Serve publishes a file in ${directory} that wins an import of the first stylesheet while the second one compiles`, async (context) => {
+    const source = `@import "${directory === "shared" ? "../shared" : "./shared"}/value";`;
+    const root = await consumer(context, {
+      "mokly.config.json": stylesheetConfig([
+        "src/first.css",
+        "src/second.css",
+      ]),
+      "vite.config.ts": `import fs from "node:fs";
+        const winner = new URL("./${directory}/value", import.meta.url);
+        let compiles = 0;
+        export default { css: { postcss: { plugins: [{ postcssPlugin: "writer", OnceExit() {
+          compiles += 1;
+          if (compiles === 2) fs.writeFileSync(winner, ".new { color: navy }");
+        } }] } } };`,
+      "src/home.screen.html": htmlScreen,
+      "src/first.css": source,
+      "src/second.css": source,
+      [`${directory}/value.css`]: ".old { color: teal }",
+    });
+    await withSetupWatch(context, root, async ({ reach }) => {
+      await reach("styles/src/first.css", /\.new/u);
+      await reach("styles/src/second.css", /\.new/u);
+    });
+  });

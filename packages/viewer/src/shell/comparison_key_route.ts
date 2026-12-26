@@ -51,8 +51,12 @@ export function keyStart(
   doc: Document,
   pointer: Element | undefined,
 ): Element | undefined {
-  const focused = doc.activeElement;
-  if (focused && focused !== doc.documentElement && focused !== doc.body)
+  const focused = propertyOf(doc, "activeElement");
+  if (
+    focused &&
+    focused !== propertyOf(doc, "documentElement") &&
+    focused !== propertyOf(doc, "body")
+  )
     return focused;
   return pointer &&
     propertyOf(pointer, "isConnected") &&

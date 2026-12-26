@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
+
+import { propertyOf } from "@mokly/frame/internal";
 
 import { serveLiveSource } from "../src/index.js";
 import { snapshotViewPath } from "../src/navigation/routes.js";
@@ -26,6 +28,27 @@ class BinaryFontFace {
   async load() {
     return this;
   }
+}
+
+/** Hide the font set of each pane, as an image with the name `fonts` does. */
+function nameImagesAfterFonts(t: TestContext): void {
+  const prototype = HTMLIFrameElement.prototype;
+  const { get } = Object.getOwnPropertyDescriptor(
+    prototype,
+    "contentDocument",
+  )!;
+  t.mock.getter(
+    prototype,
+    "contentDocument",
+    function (this: HTMLIFrameElement) {
+      const doc = get!.call(this) as Document | null;
+      if (doc && !Object.hasOwn(doc, "fonts"))
+        Object.defineProperty(doc, "fonts", {
+          value: doc.createElement("img"),
+        });
+      return doc;
+    },
+  );
 }
 
 const sheet = '<link rel="stylesheet" href="/face.css"';
@@ -208,6 +231,7 @@ test("each embedded live pane registers its version's transported fonts before i
     value: BinaryFontFace,
   });
   t.after(() => Reflect.deleteProperty(globalThis, "FontFace"));
+  nameImagesAfterFonts(t);
   await act(async () => {
     fireEvent.click(
       within(view.container).getByRole("button", { name: "Side by side" }),
@@ -238,7 +262,8 @@ test("each embedded live pane registers its version's transported fonts before i
       srcdoc.includes(`Version ${side}`),
     );
     assert.ok(pane?.contentDocument);
-    const [face, ...others] = pane.contentDocument.fonts.values();
+    const fonts = propertyOf(pane.contentDocument, "fonts");
+    const [face, ...others] = fonts.values();
     assert.ok(face instanceof BinaryFontFace);
     assert.deepEqual(others, []);
     assert.equal(pane.getAttribute("aria-busy"), null);
