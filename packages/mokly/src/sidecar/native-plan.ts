@@ -7,6 +7,7 @@ import type { PlannedImportKind } from "../generated/sidecar/PlannedImportKind.j
 import type { ResolutionPlan } from "../generated/sidecar/ResolutionPlan.js";
 
 import { detail, protocol } from "./errors.js";
+import { ModuleFallback } from "./module-fallback.js";
 import type { ModulePaths } from "./module-paths.js";
 import { nativeImport, nativeResolveFilter } from "./native-resolution.js";
 import { PackageScope } from "./package-scope.js";
@@ -54,6 +55,7 @@ export async function planNative(
   candidates?: PlanCandidates,
 ): Promise<NativePlan> {
   const scope = new PackageScope();
+  const fallback = new ModuleFallback(paths, scope);
   const options = {
     ...resolutionOptions(paths.sourceRoot, paths.settings),
     absWorkingDir: paths.configurationDirectory,
@@ -128,16 +130,18 @@ export async function planNative(
   }
   const builder = new PlanBuilder();
   const usage: Array<() => Promise<void>> = [];
-  const automaticMain = paths.settings.mainFields.length === 0;
   for (const edge of edges) {
     const resolved = await edge.target;
     if (!resolved || resolved.distinct) exact = false;
     if (
       !resolved ||
       (resolved.path !== edge.file && paths.repositoryOwned(resolved.path)) ||
-      (automaticMain &&
-        edge.kind !== "require-call" &&
-        (await scope.moduleFallback(edge.file)))
+      (await fallback.possible(
+        edge.specifier,
+        edge.directory,
+        edge.kind,
+        edge.file,
+      ))
     ) {
       exact = false;
       continue;

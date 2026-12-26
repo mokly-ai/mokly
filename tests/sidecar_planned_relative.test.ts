@@ -13,6 +13,7 @@ import {
   countedCompile,
   editFingerprint,
   fullPathError,
+  linkedIndex,
   moduleNames,
   nativeParams,
   nativeRoot,
@@ -208,4 +209,40 @@ test("new strings keep the full callback and a safe string from a new importer i
   assert.equal(counted.counts.compilations, 1);
   assert.equal(counted.consumerCallbacks("./nested/new.mjs"), 2);
   assert.equal(counted.consumerCallbacks("./value.mjs"), 0);
+});
+
+test("a new importer of a folder whose index file is a link retries the complete plan", async (context) => {
+  matureMetadata(context);
+  const root = await nativeRoot(context);
+  const entry = path.join(root, "entry.mjs");
+  await write(
+    entry,
+    'export { value } from "./dual"; export { added } from "./nested/new.mjs";',
+  );
+  await write(path.join(root, "dual.js"), 'export const value = "value";');
+  const nested = path.join(root, "nested");
+  await write(
+    path.join(nested, "new.mjs"),
+    'import added from "./dual"; import "./use.cjs"; export { added };',
+  );
+  await write(
+    path.join(nested, "use.cjs"),
+    'module.exports = require("./dual");',
+  );
+  await linkedIndex(path.join(nested, "dual"));
+  const params = nativeParams(root);
+  const planned = await bundle(
+    params,
+    build,
+    undefined,
+    undefined,
+    "serveEdit",
+    {
+      paths: [entry, path.join(root, "dual.js")],
+      imports: [[0, "./dual", "import-statement", 1, true]],
+    },
+  );
+  const full = await bundle(params, build, undefined, undefined, "serveEdit");
+  assert.ok(moduleNames(full.result).includes("nested/dual/module.mjs"));
+  assert.deepEqual(moduleNames(planned.result), moduleNames(full.result));
 });
