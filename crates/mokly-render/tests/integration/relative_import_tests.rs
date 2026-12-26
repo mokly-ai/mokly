@@ -88,6 +88,26 @@ fn an_import_that_leaves_a_dependency_root_starts_from_the_folder_of_the_root() 
     watched(&consumer, &["stamp-mismatch"], ".app");
 }
 
+/// Worktrees of a repository can share one installation outside of them.
+#[test]
+fn a_package_in_a_dependency_root_outside_the_repository_imports_its_own_file() {
+    let outside = tempfile::tempdir().unwrap();
+    let consumer = consumer("");
+    fs::create_dir(outside.path().join("shade")).unwrap();
+    for (file, text) in [
+        ("package.json", r#"{"name":"shade"}"#),
+        ("entry.css", "@import './x.css';"),
+        ("x.css", ".outside { color: blue }"),
+    ] {
+        fs::write(outside.path().join("shade").join(file), text).unwrap();
+    }
+    fs::remove_dir_all(consumer.root().join("app/node_modules")).unwrap();
+    link_directory(outside.path(), &consumer.root().join("app/node_modules"));
+    consumer.write("node_modules/shade/x.css", ".repository { color: red }");
+    consumer.write("app/theme.css", "@import 'shade/entry.css';");
+    watched(&consumer, &["no-record"], ".outside");
+}
+
 /// Mokly names a dependency of a workspace package only by the real folder of the package.
 #[test]
 fn a_linked_package_imports_a_file_of_its_own_dependency() {

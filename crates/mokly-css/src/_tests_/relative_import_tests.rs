@@ -1,5 +1,6 @@
 //! An import beside a linked stylesheet starts from the real path of the stylesheet.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -24,6 +25,7 @@ fn an_import_that_leaves_a_linked_folder_starts_from_its_real_path() {
             ("packages/plain.css", ""),
             ("libs/shared/package.json", r#"{"style":"x.css"}"#),
             ("libs/shared/x.css", ""),
+            ("libs/other/x.css", ""),
             ("packages/both.css", ""),
             ("node_modules/both.css", ""),
             ("node_modules/installed.css", ""),
@@ -34,6 +36,8 @@ fn an_import_that_leaves_a_linked_folder_starts_from_its_real_path() {
             ("shared/entry.css", ""),
             ("shared/x.css", ""),
             ("node_modules/files/x.css", ""),
+            ("libs/group/deep/entry.css", ""),
+            ("libs/shared/linked.css", ""),
         ],
         &[
             ("node_modules/ui", "packages/ui"),
@@ -50,6 +54,13 @@ fn an_import_that_leaves_a_linked_folder_starts_from_its_real_path() {
             ("node_modules/plain.css", "packages/plain.css"),
             ("node_modules/shared", "libs/shared"),
             ("packages/shared", "libs/shared"),
+            ("node_modules/files/plain.css", "packages/plain.css"),
+            ("node_modules/other", "libs/other"),
+            ("packages/other", "libs/shared"),
+            ("node_modules/twice.css", "libs/shared/x.css"),
+            ("packages/twice.css", "libs/shared/x.css"),
+            ("node_modules/deep", "libs/group/deep"),
+            ("shared/linked.css", "libs/shared/linked.css"),
         ],
     );
     for (importer, request, expected) in [
@@ -115,6 +126,24 @@ fn an_import_that_leaves_a_linked_folder_starts_from_its_real_path() {
             "../shared",
             Some("node_modules/shared/x.css"),
         ),
+        // Only one of the two names of the file can be read.
+        (
+            "node_modules/ui/entry.css",
+            "../twice",
+            Some("node_modules/twice.css"),
+        ),
+        (
+            "node_modules/deep/entry.css",
+            "../../shared/linked",
+            Some("libs/shared/linked.css"),
+        ),
+        // The link `packages/other` gives no file. A bare import then goes on to the packages.
+        ("node_modules/ui/entry.css", "../other/x.css", None),
+        (
+            "node_modules/files/plain.css",
+            "other/x.css",
+            Some("node_modules/other/x.css"),
+        ),
         (
             "node_modules/ui/entry.css",
             "../../packages/ui/x.css",
@@ -125,6 +154,89 @@ fn an_import_that_leaves_a_linked_folder_starts_from_its_real_path() {
             resolver.resolve(importer, request).ok().as_deref(),
             expected,
             "{request} in {importer}"
+        );
+    }
+}
+
+/// `node_modules` of the application has the logical name `node_modules`, and the one of the
+/// repository has the name `node_modules/.mokly-roots/1`.
+#[test]
+fn an_import_in_a_root_outside_the_repository_stays_in_that_root() {
+    let mut resolver = resolver_with_files(
+        &[
+            ("base.css", ""),
+            ("app/base.css", ""),
+            ("node_modules/ui/package.json", r#"{"style":"x.css"}"#),
+            ("node_modules/ui/entry.css", ""),
+            ("node_modules/ui/x.css", ""),
+            (
+                "node_modules/.mokly-roots/1/ui/package.json",
+                r#"{"style":"x.css"}"#,
+            ),
+            ("node_modules/.mokly-roots/1/ui/entry.css", ""),
+            ("node_modules/.mokly-roots/1/ui/x.css", ""),
+            (
+                "node_modules/.pnpm/theme@1/node_modules/theme/entry.css",
+                "",
+            ),
+            ("node_modules/.pnpm/theme@1/node_modules/theme/x.css", ""),
+            ("node_modules/.pnpm/theme@1/node_modules/tokens/x.css", ""),
+        ],
+        &[(
+            "node_modules/theme",
+            "node_modules/.pnpm/theme@1/node_modules/theme",
+        )],
+    );
+    resolver.settings.dependency_roots =
+        vec!["node_modules".into(), "node_modules/.mokly-roots/1".into()];
+    resolver.settings.dependency_aliases = BTreeMap::from([
+        ("app/node_modules".into(), "node_modules".into()),
+        ("node_modules".into(), "node_modules/.mokly-roots/1".into()),
+    ]);
+    for inside in [&[][..], &["node_modules/.mokly-roots/1"], &["node_modules"]] {
+        let folders = [
+            ("node_modules", "app/node_modules"),
+            ("node_modules/.mokly-roots/1", "node_modules"),
+        ];
+        resolver.settings.dependency_folders = folders
+            .into_iter()
+            .filter(|(root, _)| inside.contains(root))
+            .map(|(root, folder)| (root.into(), folder.into()))
+            .collect();
+        for folder in ["node_modules/ui", "node_modules/.mokly-roots/1/ui"] {
+            for request in ["./x.css", "x.css", "../ui/x", "../ui"] {
+                assert_eq!(
+                    resolver
+                        .resolve(&format!("{folder}/entry.css"), request)
+                        .unwrap(),
+                    format!("{folder}/x.css"),
+                    "{request} with the roots {inside:?} inside"
+                );
+            }
+        }
+        for (request, expected) in [
+            ("./x.css", "node_modules/theme/x.css"),
+            (
+                "../tokens/x.css",
+                "node_modules/.pnpm/theme@1/node_modules/tokens/x.css",
+            ),
+        ] {
+            assert_eq!(
+                resolver
+                    .resolve("node_modules/theme/entry.css", request)
+                    .unwrap(),
+                expected,
+                "{request} with the roots {inside:?} inside"
+            );
+        }
+        // Nothing of the repository lies above a root outside it.
+        assert_eq!(
+            resolver
+                .resolve("node_modules/ui/entry.css", "../../base.css")
+                .ok()
+                .as_deref(),
+            inside.contains(&"node_modules").then_some("app/base.css"),
+            "the roots {inside:?} inside"
         );
     }
 }

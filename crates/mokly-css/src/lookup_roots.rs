@@ -94,7 +94,7 @@ pub(crate) fn enclosing(file: &str, settings: &Resolution) -> Vec<String> {
 }
 
 /// The innermost dependency root that holds a logical name.
-fn root<'a>(file: &str, settings: &'a Resolution) -> Option<&'a String> {
+pub(crate) fn root<'a>(file: &str, settings: &'a Resolution) -> Option<&'a String> {
     settings
         .dependency_roots
         .iter()
@@ -130,13 +130,17 @@ pub(crate) fn authored(path: &str, settings: &Resolution) -> String {
     )
 }
 
-/// The repository path of a logical name in a dependency root, by the real folder of the root.
-pub(crate) fn real_path(path: &str, settings: &Resolution) -> String {
-    let folder = root(path, settings).and_then(|root| {
-        let folder = settings.dependency_folders.get(root)?;
-        Some((root.as_str(), folder.as_str()))
-    });
-    renamed(path, folder.into_iter())
+/// The repository path of a file, by the real folder of its dependency root. A root outside the
+/// repository gives none.
+pub(crate) fn repository_path(file: &str, settings: &Resolution) -> Option<String> {
+    let Some(root) = root(file, settings) else {
+        return Some(file.into());
+    };
+    let folder = settings.dependency_folders.get(root)?;
+    Some(renamed(
+        file,
+        std::iter::once((root.as_str(), folder.as_str())),
+    ))
 }
 
 /// The logical name of a repository path in the real or an authored folder of a dependency root.
