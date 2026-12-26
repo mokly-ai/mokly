@@ -94,7 +94,7 @@ export function observeDescriptors(
         const meta =
           name === "readvSync"
             ? vectorArguments(args[1], vectors)
-            : readArguments(args);
+            : readArguments(args, "sync");
         if (!meta) {
           invalidate(fd);
           return Reflect.apply(original, fs, [fd, ...args]);
@@ -126,7 +126,7 @@ export function observeDescriptors(
         const meta =
           name === "readv"
             ? vectorArguments(inputs[1], vectors)
-            : readArguments(inputs);
+            : readArguments(inputs, "callback");
         if (!meta || typeof done !== "function") {
           invalidate(fd);
           return Reflect.apply(original, fs, [fd, ...args]);
