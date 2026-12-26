@@ -215,12 +215,7 @@ export class ViteCssTransform {
         setup,
         new Set([stylesheet, ...Object.keys(dependencies)]),
       );
-      const nested = await recordNestedInputs(
-        setup,
-        input,
-        active.id,
-        dependencyDigests,
-      );
+      await recordNestedInputs(setup, input, active.id, dependencyDigests);
       const metadata = await viteMetadata(
         input,
         setup.state,
@@ -245,7 +240,7 @@ export class ViteCssTransform {
         this.changedDirectories.get(stylesheet),
       );
       this.changedDirectories.set(stylesheet, changed);
-      const layouts = { ...endStates(settleLayouts([metadata])), ...nested };
+      const changedLayouts = settleLayouts([metadata]);
       return {
         snapshot: {
           file,
@@ -261,7 +256,9 @@ export class ViteCssTransform {
           dependencies,
           importedBy,
           metadataInputs: metadata.metadataInputs,
-          ...(Object.keys(layouts).length && { changedLayouts: layouts }),
+          ...(changedLayouts.length && {
+            changedLayouts: endStates(changedLayouts),
+          }),
           metadataDirectories: Object.fromEntries(
             [...metadata.lookups].map((directory) => [
               input.paths.metadataName(directory),

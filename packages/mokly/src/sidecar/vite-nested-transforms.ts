@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import path from "node:path";
 
 import type { DevEnvironment } from "vite";
 
@@ -13,6 +14,8 @@ export class ViteNestedTransforms {
   /** The modules whose hooks run now, from the outer to the inner one. */
   private readonly hook = new AsyncLocalStorage<readonly string[]>();
   private readonly ids = new Set<string>();
+  /** The state of each file that a stylesheet request reported, after the last one. */
+  readonly reported = new Map<string, string | null>();
   /** The modules that the hooks of a module ever transformed, by its id. */
   private readonly requested = new Map<string, Set<string>>();
 
@@ -48,7 +51,8 @@ export class ViteNestedTransforms {
     const files = new Set<string>();
     for (const id of ids)
       for (const file of [viteFile(id), ...values.files(id)])
-        if (file) files.add(file);
+        // A module id has forward slashes on Windows, unlike the path of a read.
+        if (file) files.add(path.normalize(file));
     return files;
   }
 

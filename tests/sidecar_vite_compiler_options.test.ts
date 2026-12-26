@@ -62,6 +62,11 @@ for (const [name, before, after] of [
     options(true, { outDir: "./one" }),
     options(true, { outDir: "./two" }),
   ],
+  [
+    "changes only the order of its options",
+    options(true, { strict: true }),
+    '{"compilerOptions":{"strict":true,"useDefineForClassFields":true}}',
+  ],
   ["removes a file without options", folders("other"), undefined],
 ] as const)
   test(`an edit of an extended configuration that ${name} keeps the Vite worker`, async (context) => {

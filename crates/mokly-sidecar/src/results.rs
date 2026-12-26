@@ -178,8 +178,7 @@ pub struct ViteCss {
     /// Setup and resolution inputs, including missing watch candidates.
     pub metadata_inputs: BTreeMap<String, Option<String>>,
     /// The state at the end of the request of each workspace layout file that changed after a
-    /// lookup read it, and of each file that a plugin transforms with `transformRequest` and
-    /// that changed after the sidecar read it.
+    /// lookup read it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub changed_layouts: BTreeMap<String, Option<String>>,

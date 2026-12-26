@@ -77,6 +77,11 @@ async function site(
 const nestedText =
   'if (id.includes("/site.css")) return code + " ." + (await nested()) + " { color: red }";';
 
+const twoStylesheets = {
+  "mokly.config.json": stylesheetConfig(["src/site.css", "src/two/site.css"]),
+  "src/two/site.css": ".two { color: teal }",
+};
+
 test("Serve shows an edit of a compiler option that a workspace package extends", async (context) => {
   const root = await site(context, "", optionPackage);
   await withSetupWatch(context, root, async ({ read, publish, write }) => {
@@ -119,6 +124,20 @@ for (const [name, compiled, files, compiles, edit] of [
      ${nestedText}`,
     {},
     /^s$/u,
+    [
+      "src/site.css",
+      ".site { color: teal } .edited { color: navy }",
+      stylesheet,
+      /edited/u,
+    ],
+  ],
+  [
+    "a file that the hooks of two stylesheets transform",
+    `if (id.includes("/site.css"))
+       fs.writeFileSync(at("${helper}"), 'export default "text-' + compile + '";');
+     ${nestedText}`,
+    twoStylesheets,
+    /^s{2,6}$/u,
     [
       "src/site.css",
       ".site { color: teal } .edited { color: navy }",

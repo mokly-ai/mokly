@@ -90,7 +90,9 @@ function compilerSettings(text: string): CompilerSettings {
   if (!jsonObject(json)) return { text, options: true };
   const compilerOptions = Object.entries(
     jsonObject(json.compilerOptions) ? json.compilerOptions : {},
-  ).filter(([name]) => !layoutOptions.has(name));
+  )
+    .filter(([name]) => !layoutOptions.has(name))
+    .sort(([left], [right]) => (left < right ? -1 : 1));
   const options = compilerOptions.length > 0;
   return {
     text: JSON.stringify({

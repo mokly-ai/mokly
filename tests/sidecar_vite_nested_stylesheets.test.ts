@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
@@ -51,7 +50,6 @@ async function nestedStylesheets(
   return {
     write: fixture.write,
     replaceWorker: fixture.replaceWorker,
-    readHelper: () => fs.readFile(path.join(fixture.root, helper), "utf8"),
     bundle: () => fixture.sidecar.call<BundleResult>("bundle", fixture.params),
     transform: (file = site) =>
       fixture.sidecar.call<ViteCssResult>("transformViteCss", {
@@ -103,17 +101,20 @@ for (const [name, hook, prepare] of [
     await shutdown();
   });
 
-test("a stylesheet hook that writes the file of its nested transform keeps the worker", async (context) => {
-  const { readHelper, transform, shutdown } = await nestedStylesheets(
-    context,
-    `fs.writeFileSync(helper, 'export default "text-call-' + ++calls + '";');
-     text = await nested();`,
-  );
-  assert.match((await transform()).text, /text-call-1/u);
-  const { changedLayouts, metadataInputs } = await transform();
-  assert.match(await readHelper(), /call-2/u);
-  assert.equal(changedLayouts?.[helper], metadataInputs[helper]);
-  await transform();
-  assert.match(await readHelper(), /call-3/u);
+const writer = `fs.writeFileSync(helper, 'export default "text-' + ++calls + '";');
+  text = await nested();`;
+
+test("a stylesheet request does not report a kept helper that its hook writes, and keeps the worker", async (context) => {
+  const { transform, shutdown } = await nestedStylesheets(context, writer);
+  assert.match((await transform()).text, /text-1/u);
+  for (let request = 0; request < 2; request += 1)
+    assert.ok(!(helper in (await transform()).metadataInputs));
+  await shutdown();
+});
+
+test("two stylesheets whose hooks write one helper keep the worker", async (context) => {
+  const { transform, shutdown } = await nestedStylesheets(context, writer);
+  for (const file of [site, "src/other.css", site, site, "src/other.css"])
+    assert.match((await transform(file)).text, /text-1/u);
   await shutdown();
 });

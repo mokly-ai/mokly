@@ -18,6 +18,7 @@ import {
 } from "./vite-invalidation.js";
 import type { ViteSnapshot } from "./vite-invalidation.js";
 import { ViteJsxSources } from "./vite-jsx-sources.js";
+import { nestedInputsChanged } from "./vite-nested-inputs.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteCompileSettings, ViteInputs } from "./vite-plugin.js";
 import { captureReactPeers, type VitePeers } from "./vite-react-peers.js";
@@ -178,9 +179,7 @@ export class ViteContext {
       changed.metadata ||
       previous.compilerOptions.changed ||
       removedPublicFile(previous) ||
-      [...previous.pluginReports.nested.files(previous.stylesheetValues)].some(
-        (file) => events.has(file),
-      ) ||
+      (await nestedInputsChanged(previous, events)) ||
       previous.state.stamp !==
         (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
