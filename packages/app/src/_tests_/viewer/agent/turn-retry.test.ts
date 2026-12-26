@@ -149,7 +149,7 @@ for (const [stop, reason, goOn] of [
     "the operator paused agent messages and opened them again",
     "agent-messages-paused",
     async (around) => {
-      await around.pause(true);
+      // The read after the refusal failed, so the refusal alone holds Send.
       assert.equal(composerSend().disabled, true, "while messages are paused");
       await around.pause(false);
     },

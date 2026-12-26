@@ -9,6 +9,7 @@ import { createElement, useState } from "react";
 
 import { api, setCsrfToken } from "../../../api/client";
 import type { ApiReason } from "../../../api/reasons";
+import type { Configuration } from "../../../api/types";
 import type { AgentFollowState } from "../../../data/agent-follow-state";
 import type {
   AgentSession,
@@ -135,7 +136,8 @@ export interface OwnSession {
  * The Agent tab on the reader's own session, whose log holds the failed
  * turn or `events`, with the tab's own state and its one write, as the viewer
  * gives them. The page's configuration stands around it, whose reads reach no
- * API and say what the operator set last.
+ * API: the first says that messages are on, and each later one fails until
+ * `pause` says what the operator set.
  */
 export async function drawOwnSession(
   activity: AgentSession["activity"] = "idle",
@@ -159,12 +161,12 @@ export async function drawOwnSession(
     },
   };
   const nothing = () => undefined;
-  const operator = { agentMessages: true };
+  let answer: Configuration | undefined = configuration();
   const browser = agentSchedule();
   const around: OwnSession = {
     pause: (paused) =>
       act(async () => {
-        operator.agentMessages = !paused;
+        answer = configuration({ agentMessages: !paused });
         browser.tick(configurationRefreshMs);
       }),
     timeBack: nothing,
@@ -215,7 +217,10 @@ export async function drawOwnSession(
       },
     });
   }
-  const readAnswer = async () => configuration(operator);
+  const readAnswer = async () => {
+    if (!answer) throw new Error("The configuration read failed.");
+    return answer;
+  };
   const schedule = { ...browser.schedule, now: () => 0 };
   render(
     createElement(SharedUiThemeProvider, {
@@ -228,6 +233,7 @@ export async function drawOwnSession(
     }),
   );
   await act(async () => undefined);
+  answer = undefined;
   return around;
 }
 
