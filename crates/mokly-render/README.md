@@ -736,6 +736,15 @@ view after the edit and counts real process starts and hello calls.
   names to every record, so a plugin that writes into it starts no rebuild loop.
   A build that leaves the directory unchanged ends this. The shared stylesheet
   store holds and charges this state. Only the watched side of Serve settles.
+- [`src/changed_layouts.rs`](./src/changed_layouts.rs) settles the workspace
+  layout files that a Vite request changes after a lookup read them. It keeps
+  the names of the last bundle and of the last request for each stylesheet on
+  the `Runtime`, because each request can run in a new worker. A file that the
+  last request did not change keeps the digest of the lookup, so Serve builds
+  again one time. A file that it also changed takes its digest at the end of the
+  request. A folder graph that read the file as another input keeps its digest.
+  `Runtime::with_layout_rebuilds` turns this on for a watched Serve. Each other
+  side takes the digest at the end at once.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.

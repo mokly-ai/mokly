@@ -86,6 +86,7 @@ impl ServeServices {
         cancellation: Arc<dyn Cancellation>,
         cache: Arc<dyn RenderCache>,
         output: ServeOutput,
+        watch: bool,
     ) -> Result<Self, BuildError> {
         let diagnostics: Arc<dyn DiagnosticRouting> = Arc::new(RootDiagnostics::new(diagnostics));
         let cache_announced = Arc::new(AtomicBool::new(false));
@@ -151,6 +152,9 @@ impl ServeServices {
             .with_serve_edit_plans()
             .with_document_store(documents.clone())
             .with_stylesheet_watching();
+        if watch {
+            runtime = runtime.with_layout_rebuilds();
+        }
         runtime.pool = pool.clone();
         let runtime = Arc::new(runtime);
         let head_published = Arc::new(AtomicBool::new(false));

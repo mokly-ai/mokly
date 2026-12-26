@@ -39,6 +39,10 @@ pub struct ViteFolderGraph {
     pub setup_digest: String,
     /// Logical extra inputs of this graph.
     pub metadata_inputs: BTreeMap<String, Option<String>>,
+    /// The workspace layout files that changed after a lookup of this graph read them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub changed_layouts: Vec<String>,
 }
 
 /// The prefix of the `folder` of an app setup graph.
