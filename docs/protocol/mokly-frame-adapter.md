@@ -156,7 +156,7 @@ Every adapter follows the hover rule of the
 `hover` names the instance that a `click` at the same point would report.
 While the latest `highlight` call holds mode `highlight` or `pick`, hover and
 click report only its keys; in mode `off`, they report any instance. A failed measurement
-takes no click and keeps the mode. A `highlight` request that the frame refuses sets mode
+takes no click and keeps the mode, except at a limit [during an element pick](./mokly-frame-elements.md#element-pick). A `highlight` request that the frame refuses sets mode
 `off`. Of nested reportable instances under the pointer, the innermost wins. A click without a
 pointer position, such as Enter or Space on a focused control, reports its target, not the
 point at the frame's top-left corner. A right-button `auxclick` is not a click. Subscriptions share one installation and return
