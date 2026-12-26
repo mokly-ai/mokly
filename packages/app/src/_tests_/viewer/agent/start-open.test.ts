@@ -32,8 +32,11 @@ import { usePanelOwner } from "../../../viewer/panel-owner";
 
 /** What the stage shows at one step of a test. */
 interface Stage {
-  /** The branch that the viewer shows. */
-  branch: string;
+  /**
+   * The branch that the viewer shows, or nothing, as for the Comments tab
+   * while no thread is open.
+   */
+  branch: string | undefined;
   /** The branch of the start whose answer the viewer took, if any. */
   started?: string;
   /**
@@ -232,16 +235,15 @@ test("a request with no sheet names the Agent tab once and opens no sheet", () =
   );
 });
 
-test("the Agent tab's key beside an entry names the tab and then opens the sheet, at each press", () => {
-  const shown = {
-    branch: "main",
-    viewer: { mount: 1, handle: true },
-    entry: true,
-  };
-  assert.deepEqual(
-    steps([shown, { ...shown, pressed: 1 }, { ...shown, pressed: 2 }]),
-    [[], opened, opened],
-  );
+test("a host tab's key beside an entry names the tab and then opens the sheet, at each press, with or without a branch", () => {
+  for (const branch of ["main", undefined]) {
+    const shown = { branch, viewer: { mount: 1, handle: true }, entry: true };
+    assert.deepEqual(
+      steps([shown, { ...shown, pressed: 1 }, { ...shown, pressed: 2 }]),
+      [[], opened, opened],
+      `branch ${branch}`,
+    );
+  }
 });
 
 test("the Agent tab's key does nothing while no entry or no handle shows, also once they show later", () => {

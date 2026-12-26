@@ -156,7 +156,7 @@ test("a workspace whose detail is not held shows the mockup's inspection waiting
   );
 });
 
-test("a shown compare mode makes highlighting unavailable without a reason, and ends it", () => {
+test("a shown compare mode makes highlighting unavailable with its reason, and ends it", () => {
   const { catalogue, model } = holding(COMPONENT);
   const entry = catalogue.byPath.get("components/action");
   assert.ok(entry?.kind === "component");
@@ -170,7 +170,10 @@ test("a shown compare mode makes highlighting unavailable without a reason, and 
     },
     [],
   );
-  assert.deepEqual(comparing, { available: false });
+  assert.deepEqual(comparing, {
+    available: false,
+    reason: "Choose Current to highlight components.",
+  });
   assert.equal(endsHighlight(comparing), true);
 });
 

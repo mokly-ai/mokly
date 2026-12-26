@@ -36,15 +36,11 @@ function Probe() {
 }
 
 /** The right panel of one entry, with the tabs that it has besides Browse. */
-function panel(
-  tabs: { changes?: boolean; inspect?: boolean },
-  settled = true,
-): ReactNode {
+function panel(tabs: { inspect?: boolean }, settled = true): ReactNode {
   return (
     <>
       <EntryRightPanel
         browse={<p>Entry</p>}
-        changes={tabs.changes ? <p>Comparison</p> : undefined}
         inspect={tabs.inspect ? <p>Selection</p> : undefined}
         settled={settled}
       />
@@ -79,17 +75,17 @@ function choose(container: HTMLElement, name: string) {
   });
 }
 
-test("the panel opens on Browse, with Browse, Inspect, and Changes in that order, and tells the store which tab it shows", (t) => {
+test("the panel opens on Browse, with Browse and then Inspect, and tells the store which tab it shows", (t) => {
   registerDom(t);
   const { adapter } = fakeAdapter();
   const view = renderInShell(
     adapter,
     "product/browse/home",
-    panel({ changes: true, inspect: true }),
+    panel({ inspect: true }),
   );
   assert.deepEqual(shown(view.container), {
     selected: ["Browse"],
-    tabs: ["Browse", "Inspect", "Changes"],
+    tabs: ["Browse", "Inspect"],
     visible: ["Entry"],
   });
   assert.deepEqual(stored, { selected: "browse", shown: "browse" });
@@ -99,15 +95,13 @@ test("the panel opens on Browse, with Browse, Inspect, and Changes in that order
   view.unmount();
 });
 
-test("in the Browse tab of an entry without a workspace, a host's highlight leaves its frames in mode off, and Changes gives them mode highlight", async (t) => {
+test("in the Browse tab, a host's highlight leaves its frames in mode off, and Inspect gives them mode highlight", async (t) => {
   registerDom(t);
   const { adapter } = fakeAdapter();
-  // A page's panel: Browse and Changes, and no workspace that could tell the
-  // registry which tab shows.
   const view = renderInShell(
     adapter,
     "product/browse/home",
-    panel({ changes: true }),
+    panel({ inspect: true }),
   );
   let session!: ReturnType<typeof sessionFixture>;
   act(() => {
@@ -119,8 +113,8 @@ test("in the Browse tab of an entry without a workspace, a host's highlight leav
   const off = { keys: [], mode: "off" };
   const highlighted = { keys: [instanceKey("page")], mode: "highlight" };
   assert.deepEqual(session.presentations.at(-1), off, "Browse");
-  choose(view.container, "Changes");
-  assert.deepEqual(session.presentations.at(-1), highlighted, "Changes");
+  choose(view.container, "Inspect");
+  assert.deepEqual(session.presentations.at(-1), highlighted, "Inspect");
   choose(view.container, "Browse");
   assert.deepEqual(session.presentations.at(-1), off, "Browse again");
   // Without a panel no tab shows, so the highlight keeps its own mode.
@@ -129,7 +123,7 @@ test("in the Browse tab of an entry without a workspace, a host's highlight leav
   view.unmount();
 });
 
-test("an entry without inspection shows Browse, with Changes where it has it", (t) => {
+test("an entry without inspection has Browse alone", (t) => {
   registerDom(t);
   const { adapter } = fakeAdapter();
   const view = renderInShell(adapter, "product/browse/home", panel({}));
@@ -138,8 +132,6 @@ test("an entry without inspection shows Browse, with Changes where it has it", (
     tabs: ["Browse"],
     visible: ["Entry"],
   });
-  view.rerender(panel({ changes: true }));
-  assert.deepEqual(shown(view.container).tabs, ["Browse", "Changes"]);
   view.unmount();
 });
 
@@ -149,34 +141,28 @@ test("the selected tab survives while the shell does not know an entry's tabs, a
   const view = renderInShell(
     adapter,
     "product/browse/home",
-    panel({ changes: true, inspect: true }),
+    panel({ inspect: true }),
   );
-  choose(view.container, "Changes");
-  assert.deepEqual(shown(view.container).visible, ["Comparison"]);
+  choose(view.container, "Inspect");
+  assert.deepEqual(shown(view.container).visible, ["Selection"]);
 
-  // Until the shell knows, an entry without Changes shows Browse and keeps
-  // the stored tab, so an entry with Changes opens on Changes again. The
+  // Until the shell knows, an entry without Inspect shows Browse and keeps
+  // the stored tab, so an entry with Inspect opens on Inspect again. The
   // store names the shown tab for the dock meanwhile.
-  view.rerender(panel({ inspect: true }, false));
+  view.rerender(panel({}, false));
   assert.deepEqual(shown(view.container), {
     selected: ["Browse"],
-    tabs: ["Browse", "Inspect"],
+    tabs: ["Browse"],
     visible: ["Entry"],
   });
-  assert.deepEqual(stored, { selected: "changes", shown: "browse" });
-  view.rerender(panel({ changes: true, inspect: true }));
-  assert.deepEqual(shown(view.container).selected, ["Changes"]);
+  assert.deepEqual(stored, { selected: "inspect", shown: "browse" });
+  view.rerender(panel({ inspect: true }));
+  assert.deepEqual(shown(view.container).selected, ["Inspect"]);
 
   // Once the shell knows that the entry has none, Browse is selected.
-  await act(async () => view.rerender(panel({ inspect: true })));
-  assert.equal(stored?.selected, "browse");
-  view.rerender(panel({ changes: true, inspect: true }));
-  assert.deepEqual(shown(view.container).selected, ["Browse"]);
-
-  // A kept Inspect gives way to Browse on an entry without inspection too.
-  choose(view.container, "Inspect");
-  await act(async () => view.rerender(panel({ changes: true })));
-  assert.deepEqual(shown(view.container).selected, ["Browse"]);
+  await act(async () => view.rerender(panel({})));
   assert.deepEqual(stored, { selected: "browse", shown: "browse" });
+  view.rerender(panel({ inspect: true }));
+  assert.deepEqual(shown(view.container).selected, ["Browse"]);
   view.unmount();
 });

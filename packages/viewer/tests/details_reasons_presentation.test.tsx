@@ -34,7 +34,8 @@ const ACTION = "components/action";
 const MATERIAL = '<p class="mbk-reset">Rendered content changed.</p>';
 const IMPLEMENTATION =
   '<p class="mbk-reset">Rendered content changed where this component is used.</p>';
-const HEADING = '<h3 class="mbk-reset">Comparison details</h3>';
+const HEADING =
+  'Comparison details</summary><section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence="">';
 const RETIRED_PATH = "product/browse/home/retired";
 const RETIRED =
   "9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e";
@@ -82,7 +83,7 @@ test("Details show the detail's reasons before a comparison loads", () => {
   const markup = renderToStaticMarkup(<WorkspaceEvidence data={data} />);
   assert.match(
     markup,
-    /^<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence=""><h3 class="mbk-reset">Comparison details<\/h3><p class="mbk-reset">Rendered content changed\.<\/p>/,
+    /^<details [^>]*data-changes-details=""><summary[^>]*>.*Comparison details<\/summary><section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence=""><p class="mbk-reset">Rendered content changed\.<\/p>/,
   );
   assert.equal(count(markup, MATERIAL), 1);
 });
@@ -153,10 +154,7 @@ test("a loaded comparison and Current keep each reason once", () => {
     <WorkspaceEvidence compared data={data} />,
   );
   assert.equal(count(loaded, MATERIAL), 1);
-  assert.equal(
-    count(loaded, '<h3 class="mbk-reset">Comparison details</h3>'),
-    1,
-  );
+  assert.equal(count(loaded, HEADING), 1);
   assert.equal(loaded, current);
 });
 

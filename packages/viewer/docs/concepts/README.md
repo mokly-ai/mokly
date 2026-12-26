@@ -140,8 +140,8 @@ The viewer owns catalogue presentation, navigation, comparison, and inspection.
 The host owns the surrounding product experience and connects it through:
 
 - **Slots** — add React content to the top bar, the navigation rail, the
-  Changes tab, a tab of your own in the right panel, a side panel, the preview
-  stage overlay, or the catalogue home.
+  Changes section of the Browse tab, a tab of your own in the right panel, a
+  side panel, the preview stage overlay, or the catalogue home.
 - **Events** — observe selection, the right panel's tab, screen navigation,
   hover and click with instance and element references, picking, marker
   visibility, and safe viewer errors.

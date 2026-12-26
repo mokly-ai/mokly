@@ -77,6 +77,7 @@ function HighlightWorkspace({
   });
   seen.picks = picks;
   const views = useWorkspaceSelection({
+    comparing: false,
     owner: "entry",
     data,
     frames: plans,

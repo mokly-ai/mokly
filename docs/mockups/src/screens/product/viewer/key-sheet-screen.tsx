@@ -25,8 +25,8 @@ const closeDestination = "app/viewer/branch";
  * key sheet over the inert viewer, with the Single-key shortcuts switch on,
  * as by default, and every key by group in two columns, one in a bottom
  * sheet below the package's layout breakpoint. The keys of the embedded
- * shell come first, and the cloud's own keys, Agent, Switch branch and
- * History, end the sheet in the Project group, which the app gives the
+ * shell come first, and the cloud's own keys, Comments, Agent, Switch branch
+ * and History, end the sheet in the Project group, which the app gives the
  * viewer. Close returns to the viewer. The package's document root gives
  * the sheet its own palette in the drawing's scheme. The sheet's title is
  * the package's second-level heading, so the page's heading stays beneath

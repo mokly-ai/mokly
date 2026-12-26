@@ -65,7 +65,7 @@ of the pill, as
 The layout also holds the catalogue navigation and the
 workspace on the canvas. A desktop drawing's canvas shows the current screen's
 section with its frames, Desktop beside Mobile and Light above Dark, the zoom
-pill, and the right panel with Browse, Inspect, Changes and, for a reader who
+pill, and the right panel with Browse, Inspect and, for a reader who
 has it, the Agent tab. A branch drawing shows the Browse tab, which a
 [full page load](../mokly-component-inspector-design.md#right-panel) opens. A
 phone drawing shows the compact layout: the entry bar, the one frame of the
@@ -127,8 +127,8 @@ Canvas, on the Members pane that its rail opens, because the menu's Settings
 opens the index, which shows no pane. The phone shows the same pane in the
 settings layer.
 
-The drawing of `app/viewer/pull-request` opens the right panel on Changes,
-whose check slot holds the cloud's Mokly check, as [Viewer chrome: check
+The drawing of `app/viewer/pull-request` opens the right panel on Browse,
+whose Changes section holds the cloud's Mokly check in its host slot, as [Viewer chrome: check
 slot](./viewer-chrome-check.md) places it. The check card says the check
 succeeded, gives the changed, added and removed counts of the drawing's
 catalogue, and links the pull request's checks on GitHub. The phone drawing
@@ -226,7 +226,7 @@ The drawing and the app use the same version-failure card.
 
 ## Keyboard Shortcuts
 
-`app/viewer/branch/keys` draws the [key sheet](../mokly-shell-key-sheet.md) that `?` opens over the ready viewer, as a screen beside `app/viewer/branch`. The sheet lists every key of the embedded viewer by group, with the Single-key shortcuts switch on, as by default. The cloud's [host keys](../mokly-viewer-api-host-keys.md) end the sheet in the Project group: Agent (`a`), Switch branch (Shift+B) and History (Shift+H). Shift+B and Shift+H open the Branches and History tabs of the [command palette](./viewer-chrome-palette.md#opening). The account menu sets the theme, so the sheet omits the Appearance row. A phone draws the sheet as a bottom sheet with one column. `app/viewer/branch/history-hint`, another screen beside `app/viewer/branch`, draws the pointer on History, whose key tooltip names History and Shift+H. A phone has no hover, so its drawing is the bar at rest.
+`app/viewer/branch/keys` draws the [key sheet](../mokly-shell-key-sheet.md) that `?` opens over the ready viewer, as a screen beside `app/viewer/branch`. The sheet lists every key of the embedded viewer by group, with the Single-key shortcuts switch on, as by default. The cloud's [host keys](../mokly-viewer-api-host-keys.md) end the sheet in the Project group: Comments (`c`), Agent (`a`), Switch branch (Shift+B) and History (Shift+H). Shift+B and Shift+H open the Branches and History tabs of the [command palette](./viewer-chrome-palette.md#opening). The account menu sets the theme, so the sheet omits the Appearance row. A phone draws the sheet as a bottom sheet with one column. `app/viewer/branch/history-hint`, another screen beside `app/viewer/branch`, draws the pointer on History, whose key tooltip names History and Shift+H. A phone has no hover, so its drawing is the bar at rest.
 
 ## Builds
 

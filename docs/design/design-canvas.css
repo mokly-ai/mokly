@@ -207,9 +207,9 @@
 /* A screen's frame takes its cell by its viewport and its scheme, so the
    Frames filter keeps one row per scheme, Light above Dark, when it hides a
    viewport. With one viewport or one scheme hidden, the other takes the
-   first column or row. Side by side places its pair itself. */
-.cv-frames[data-cv-kind="screen"]:not([data-cv-compare="side-by-side"])
-  .cv-frame {
+   first column or row. Side by side gives its pairs their columns in
+   design-canvas-changes.css, and keeps these rows. */
+.cv-frames[data-cv-kind="screen"] .cv-frame {
   grid-column: 1;
   grid-row: 1;
 }
@@ -219,8 +219,7 @@
   grid-column: 2;
 }
 
-.cv-frames[data-cv-kind="screen"]:not([data-cv-compare="side-by-side"])
-  .cv-frame[data-cv-scheme="dark"] {
+.cv-frames[data-cv-kind="screen"] .cv-frame[data-cv-scheme="dark"] {
   grid-row: 2;
 }
 
@@ -231,7 +230,7 @@
 }
 
 .cv:has([data-cv-frames="light"]:not(:checked))
-  .cv-frames[data-cv-kind="screen"]:not([data-cv-compare="side-by-side"])
+  .cv-frames[data-cv-kind="screen"]
   .cv-frame[data-cv-scheme="dark"] {
   grid-row: 1;
 }
@@ -268,12 +267,13 @@
   grid-column: 1;
 }
 
-.cv-frames[data-cv-kind="component"] .cv-frame[data-cv-scheme="dark"] {
+.cv-frames[data-cv-kind="component"]:not([data-cv-compare="side-by-side"])
+  .cv-frame[data-cv-scheme="dark"] {
   grid-column: 2;
 }
 
 .cv:has([data-cv-frames="light"]:not(:checked))
-  .cv-frames[data-cv-kind="component"]
+  .cv-frames[data-cv-kind="component"]:not([data-cv-compare="side-by-side"])
   .cv-frame[data-cv-scheme="dark"] {
   grid-column: 1;
 }

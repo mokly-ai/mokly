@@ -1,12 +1,10 @@
 /**
  * Details in an embedded viewer over the copied comparison output, under the
  * CSS evidence shell contract. The host supplies a public index without
- * `base`, so the Compared rail names the branch point alone. One journey
- * checks this wiring at the desktop inspector size: a variant set's full
- * Details in Changes, then a screen without Changes, which the reader reaches
- * by navigation and which shows no comparison details. Unit tests of `@mokly/ui` and of the
- * viewer cover the heading, the rail, and a named base for each kind of
- * entry.
+ * `base`. One journey checks this wiring at the desktop inspector size: a
+ * variant set's full comparison details, then a screen without a comparison,
+ * which the reader reaches by navigation and which has no Changes section.
+ * Unit tests of `@mokly/ui` and of the viewer cover each kind of entry.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -39,23 +37,23 @@ test.afterAll(async () => {
 });
 
 /**
- * Mount the viewer over an index without `base` and open the Changes tab of
- * `entry`, whose Compared rail names the branch point alone.
+ * Mount the viewer over an index without `base` and open the
+ * comparison details of `entry`.
  */
 async function embeddedChanges(page: Page, entry: string): Promise<Locator> {
   await page.goto(
     `${host.url}/viewer.html?adapter=same-origin&base=none&responsive=1&entry=${entry}`,
   );
-  return openChangesEvidence(page, false);
+  return openChangesEvidence(page);
 }
 
 test.describe("desktop embedded Details", () => {
   test.use({ viewport: DESKTOP_INSPECTOR });
 
-  test("an embedded screen without Changes, reached by navigation, shows no comparison details", async ({
+  test("an embedded screen without a comparison, reached by navigation, shows no comparison details", async ({
     page,
   }) => {
-    // The unchanged variant set's Changes Details: its excluded stylesheet,
+    // The unchanged variant set's comparison details: its excluded stylesheet,
     // then its own status line.
     await expectExcludedOnly(
       await embeddedChanges(page, comparisonPaths.quietParent),

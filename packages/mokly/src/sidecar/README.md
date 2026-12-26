@@ -1228,7 +1228,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ViteJsxSources`. In the module runner, the fetch of `vite-fetch.ts` calls
   `resolveViteLibrary` and then `resolveViteJsxSource`, which gives the JSX
   shim of such an import. The `transform` hook of `moklyVitePlugin` runs
-  `transformSource` and `followJsx`, and its `load` hook serves the JSX shims.
+  `transformSource` and `placeJsx`, and its `load` hook serves the JSX shims.
   [`vite-resolve-dispatch.ts`](./vite-resolve-dispatch.ts) runs that lookup
   with the active hook's `this.resolve` and its request options, or with
   Vite's own skip history when no hook is active. It also serves the virtual modules and
@@ -1674,7 +1674,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   message of the error always fits its frame.
   [`src/sidecar/missing-imports.ts`](./missing-imports.ts) holds
   `MissingImports`, which lists each path that can give a failed import a target.
-  `resolveRecorded` fills it for the imports of an esbuild bundle.
+  `resolveRecorded` fills it for the imports of an esbuild bundle, and
+  `recordMissingVitePath` in
+  [`src/sidecar/vite-missing-paths.ts`](./vite-missing-paths.ts) for each path
+  that no Vite resolver finds, with the options of that resolver. `missingTarget`
+  there does the same for a file that Vite selects and that does not exist.
   [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
   `postcssLookups`, the files of a failed PostCSS request, and
   [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds
@@ -1831,24 +1835,35 @@ and its location in development JSX.
   positions of the JSX tags that moved before their compiler read them. A
   module registers its tags with `add` before its first statement, and `source`
   gives the authored form of a call site. A call site of a registered module
-  that has no authored position gives none.
+  that has no authored position gives none. Under Vite, the call sites of a
+  query variant that registers nothing name the file without the query.
 - [`src/sidecar/vite-moved-jsx.ts`](./vite-moved-jsx.ts) finds the authored
-  positions again when a Vite plugin moves the JSX after the source transform.
-  `reportJsxMoves` wraps the `transform` hook of each plugin of an environment,
-  and `followJsx` starts a module at the source transform. Each later change
-  keeps its code and its own source map. Vite's combined map cannot serve here,
-  because Vite skips a plugin that returns no map, and the later entries then
-  lead to wrong lines. When a plugin compiles JSX that moved, the wrapper
-  registers the new positions in front of the first statement, where they win
-  over those of the source transform. A wrapped hook stays on its own object,
-  and a hook that returns its result at once still does. A read-only hook stays
-  as it is, and its change then counts as one without a map.
+  positions again when a Vite plugin moves the JSX before or after the source
+  transform. The `mokly-jsx` plugin calls it. `reportJsxMoves` wraps the
+  `transform` hook of each plugin of an environment. `followJsx` starts a module
+  in a hook with `order: "pre"` that runs before those of the project, so it gets
+  the authored code. Each change keeps its code and its own source map. The
+  source transform gives its tags with `placeJsx` in place of a map. Vite's
+  combined map cannot serve here, because Vite skips a plugin that returns no
+  map, and the later entries then lead to wrong lines. When a plugin compiles
+  JSX that moved, the wrapper registers the new positions in front of the first
+  statement, where they win over those of the source transform. A wrapped hook
+  stays on its own object, and a hook that returns its result at once still does.
+  A read-only hook stays as it is, and its change then counts as one without a
+  map.
 - [`src/sidecar/compiled-jsx.ts`](./compiled-jsx.ts) holds `compiledTags`,
   which finds the JSX tag of each development call that a plugin compiled. The
   compiler of Vite, `vite:oxc`, names positions in its input. Another plugin can
   move the JSX and compile it in one hook, as `@vitejs/plugin-react` does with
   its `compiler` option, so there only the source map leads a call to its tag.
-  `siteRegistration` gives the statement for the new positions.
+  `siteInsertions` gives the statement for the new positions. The statement
+  imports the JSX runtime of the calls, so a project needs no other runtime, and
+  it does nothing for a runtime that Mokly does not wrap. A compiler can
+  name the file in another way, such as without the query of a variant, and the
+  variants of one file can have different positions. So it also adds the full
+  Vite id of the module, as `moklyModule`, to each call that names something
+  else. It changes no other value of the module, and it finds the calls through
+  the import of the JSX runtime.
 - [`src/sidecar/moved-positions.ts`](./moved-positions.ts) holds `originalTags`,
   which leads the JSX tags of a module through one change of its code. A tag
   takes the position of its own map entry. Without an own entry, it must be part

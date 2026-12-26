@@ -36,19 +36,19 @@ A mounted viewer keeps this shell state:
   the compact frame picker, replaces the query of the current history entry.
   Decision: the address names the viewport, not the shell's memory alone, so
   a copied address opens the shown viewport.
-- **Panel** is the right panel's selected tab: Browse, Inspect, or Changes, as
+- **Panel** is the right panel's selected tab: Browse or Inspect, as
   the [inspector design](./mokly-component-inspector-design.md#right-panel)
   gives them, or one of the [host tabs](./mokly-viewer-api.md#host-tab) that a
   host adds. A full page load selects the Browse tab, or Inspect when its
-  route names an instance, or Changes when it honours a comparison intent of
-  the [Changes screen controls](./mokly-changes-controls.md#screen-controls).
-  In-shell navigation selects Changes when the destination honours a
-  comparison intent, and Inspect when the destination's route names an
-  instance. Otherwise it keeps the selected tab when the destination has that
-  tab. When the destination does not have the kept tab, navigation selects
-  the Browse tab. The inspector design records the decisions of these rules.
-  The tab is shell state: no field of the public selection and no address
-  query names it. A host names any tab, Browse, Inspect, Changes, or one of
+  route names an instance. In-shell navigation selects Inspect when the
+  destination's route names an instance. A load or a navigation that honours a
+  comparison intent of the [Changes screen
+  controls](./mokly-changes-controls.md#screen-controls) selects the Browse
+  tab, in Side by side. Otherwise navigation keeps the selected tab when the
+  destination has that tab. When the destination does not have the kept tab,
+  navigation selects the Browse tab. The inspector design records the decisions
+  of these rules. The tab is shell state: no field of the public selection and
+  no address query names it. A host names any tab, Browse, Inspect, or one of
   its own, through `panelTab`, hears it through `onPanelTabChange`, and adds
   its own tabs, under the [host tab](./mokly-viewer-api.md#host-tab) rules.
   The rules above do not change a tab that the host names, and they move the

@@ -1,7 +1,6 @@
 import { defineScreen } from "@mokly/mokly";
 
 import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
-import { REMOVED_SCREENS } from "../../parts/nav_data.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { WelcomeBrowse } from "../parts/inspect_welcome.js";
@@ -12,23 +11,15 @@ import { CanvasStage } from "../parts/stage.js";
 
 /**
  * The catalogue in the Changes filter with Welcome selected on Browse. A row
- * keeps the right panel's tab, so the rows of the Example tour, the moved
- * Invoice and the removed Farewell open theirs on Browse. On a phone, the
+ * keeps the right panel's tab, so each row opens its entry on Browse. On a
+ * phone, the
  * catalogue sheet is open over the Welcome frame.
  */
 function Catalogue({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.welcome;
   return (
     <CanvasShell
-      catalogue={{
-        filter: "changes",
-        activeKey: "welcome",
-        targets: {
-          "example/tour": CANVAS_PAGES.useCase,
-          invoice: CANVAS_PAGES.movedInspect,
-          [REMOVED_SCREENS.farewell.key]: CANVAS_PAGES.removedInspect,
-        },
-      }}
+      catalogue={{ filter: "changes", activeKey: "welcome" }}
       compactZoom={FITS.phone}
       design={CANVAS_PAGES.catalogue}
       entry={entry}

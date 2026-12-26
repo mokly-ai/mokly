@@ -3,12 +3,17 @@ import type { Plugin, Rollup } from "vite";
 import { insertedMap, type CodeChange } from "./change-maps.js";
 import {
   compiledTags,
-  siteRegistration,
+  siteInsertions,
   type CompiledTag,
 } from "./compiled-jsx.js";
 import type { ModuleForm } from "./module-edits.js";
-import { jsxTags, originalTags, type Tag } from "./moved-positions.js";
-import type { EditedModule, StorySite } from "./story-body-edits.js";
+import {
+  jsxTags,
+  originalTags,
+  swapsTags,
+  type Tag,
+} from "./moved-positions.js";
+import { StoryBodyEdits, type StorySite } from "./story-body-edits.js";
 import { TextLines } from "./text-lines.js";
 
 type Transform = Exclude<
@@ -17,14 +22,14 @@ type Transform = Exclude<
 >;
 type TransformResult = Awaited<ReturnType<Transform>>;
 
-/** A module between the source transform and the compiler of its JSX. */
+/** A module between its first transform hook and the compiler of its JSX. */
 interface FollowedModule {
   form: ModuleForm;
-  /** The code that the source transform gave to the later plugins. */
+  /** The authored code, before every transform hook. */
   code: string;
-  /** The JSX tags in `code`, when the source transform moved them. */
-  sites: readonly StorySite[] | undefined;
   changes: CodeChange[];
+  /** The JSX tags in the result of the running hook, when that is the source transform. */
+  sites?: readonly StorySite[] | undefined;
   /** A hook can call the hook of another plugin. Only the outer one changes the module. */
   running: boolean;
 }
@@ -33,16 +38,23 @@ interface FollowedModule {
 const modules = new WeakMap<object, FollowedModule>();
 const following = new WeakSet<Transform>();
 
-/** Follow the JSX of a module through the plugins that run after the source transform. */
+/** Follow the JSX of a module through its transform hooks. */
 export function followJsx(
   context: Rollup.TransformPluginContext,
   form: ModuleForm,
-  source: string,
-  edited: EditedModule | undefined,
+  code: string,
 ): void {
-  if (!form.jsx) return;
-  const { code, sites } = edited ?? { code: source, sites: undefined };
-  modules.set(context, { form, code, sites, changes: [], running: false });
+  if (form.jsx)
+    modules.set(context, { form, code, changes: [], running: false });
+}
+
+/** Give the JSX tags that the running hook of the source transform moved. */
+export function placeJsx(
+  context: Rollup.TransformPluginContext,
+  sites: readonly StorySite[],
+): void {
+  const module = modules.get(context);
+  if (module) module.sites = sites;
 }
 
 /** Let the transform hook of each plugin report how it changes a followed module. */
@@ -93,42 +105,47 @@ function followed(
   result: TransformResult,
   viteCompiler: boolean,
 ): TransformResult {
-  const { changes, form } = module;
+  const { changes, form, sites: transformed } = module;
+  delete module.sites;
   const known = changes.at(-1)?.after ?? module.code;
   const { code: output, map } =
     typeof result === "string" ? { code: result } : (result ?? {});
   const after = output?.toString() ?? before;
   let sites: StorySite[] = [];
+  let namesModule = false;
   const missed = { before: known, after: before };
   if (before === known || !compiledTags(missed, form, false)) {
     if (before !== known) changes.push(missed);
-    if (after === before) return result;
-    const change = { before, after, map };
+    const change = { before, after, map, sites: transformed };
+    if (after === before && !(map && swapsTags(change, form.file)))
+      return result;
     const compiled = compiledTags(change, form, viteCompiler);
     if (!compiled) {
       changes.push(change);
       return result;
     }
-    if (!compiled.moved && !changes.length) {
+    // The source transform registers the tags that only it moved.
+    if (!compiled.moved && changes.every(({ sites }) => sites)) {
       modules.delete(context);
       return result;
     }
     sites = authoredSites(module, before, compiled.tags);
+    namesModule = viteCompiler;
   }
   modules.delete(context);
-  const registration = siteRegistration(after, form, sites);
-  if (!registration) return result;
-  const { start, text } = registration;
-  const code = `${after.slice(0, start)}${text}${after.slice(start)}`;
+  const insertions = siteInsertions(after, form, sites, namesModule);
+  if (!insertions) return result;
+  const text = new StoryBodyEdits(after, []);
+  for (const { start, text: added } of insertions) text.insert(start, added);
+  const { code, edits } = text.finish();
   if (!result || typeof result === "string") return code;
   if (!map) return { ...result, code };
-  const position = new TextLines(after).position(start);
-  return { ...result, code, map: insertedMap(map, position, text.length) };
+  return { ...result, code, map: insertedMap(map, after, edits) };
 }
 
 /** The authored positions of the compiled tags that have a proven place in the authored code. */
 function authoredSites(
-  { form, code, sites, changes }: FollowedModule,
+  { form, code, changes }: FollowedModule,
   compiled: string,
   named: readonly CompiledTag[],
 ): StorySite[] {
@@ -141,9 +158,6 @@ function authoredSites(
     tags.map(({ offset }, index) => [offset, origins[index]?.offset]),
   );
   const lines = new TextLines(code);
-  const authored =
-    sites &&
-    new Map(sites.map((site) => [`${site[0]}:${site[1]}`, site] as const));
   const found = new Map<string, StorySite | undefined>();
   for (const { line, column, tag } of named) {
     const key = `${line}:${column}`;
@@ -151,10 +165,7 @@ function authoredSites(
     let site: StorySite | undefined;
     if (offset !== undefined) {
       const [atLine, atColumn] = lines.position(offset);
-      const place = authored
-        ? authored.get(`${atLine + 1}:${atColumn + 1}`)
-        : ([atLine + 1, atColumn + 1, atColumn + 1] satisfies StorySite);
-      if (place) site = [line, column, place[2], place[0]];
+      site = [line, column, atColumn + 1, atLine + 1];
     }
     const other = found.get(key);
     // Two tags with one name have no single authored position.

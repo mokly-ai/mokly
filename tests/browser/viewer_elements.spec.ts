@@ -9,6 +9,7 @@ import type {
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { changeStepper } from "./changes_section_ui.js";
 import type {} from "./viewer_harness.js";
 import { awaitViewerWork } from "./viewer_work.js";
 import { canvasFrame } from "./workspace_actions.js";
@@ -46,7 +47,7 @@ async function hoveredElement(
   return event.element!;
 }
 
-test("Changes reports element descriptions and an element pick keeps a frame link on the current page", async ({
+test("a screen that Changes lists reports element descriptions and an element pick keeps a frame link on the current page", async ({
   page,
 }) => {
   const fixture = await viewerFixture({
@@ -75,15 +76,12 @@ test("Changes reports element descriptions and an element pick keeps a frame lin
       host.props.index = catalogue;
       host.render();
     });
-    const changes = page.getByRole("tab", { name: "Changes" });
-    await changes.click();
-    await expect(changes).toHaveAttribute("aria-selected", "true");
+    await expect(changeStepper(page)).toBeVisible();
     await page.evaluate(() =>
       window.viewerHarness
         .get("one")
         .ref.current.select({ viewport: "desktop" }),
     );
-    await expect(changes).toHaveAttribute("aria-selected", "true");
     const frame = page.frameLocator(`#one ${canvasFrame("desktop")}`);
     const button = frame.getByRole("button", { name: "Visible" });
     const link = frame.getByRole("link", { name: "Open Action" });
