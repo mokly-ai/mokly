@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 
+import { build } from "esbuild";
+
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
+import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
 import { restore } from "../packages/mokly/src/sidecar/compiled.js";
 
 import {
   link,
+  moduleNames,
   nativeParams,
   nativeRoot,
   write,
@@ -87,6 +91,43 @@ test("a clean head and an installed base resolve workspace JavaScript and CSS so
     );
   }
   await sidecar.call("shutdown");
+});
+
+test("a top-level null exports field counts as absent", async (context) => {
+  const root = await nativeRoot(context);
+  const head = path.join(root, "head");
+  const base = path.join(root, "base");
+  const installed = path.join(root, "installed-base");
+  for (const directory of [head, base, installed]) {
+    const pkg = path.join(directory, "packages/local");
+    await write(
+      path.join(pkg, "package.json"),
+      '{"name":"workspace-local","main":"./dist/value.js","exports":null}',
+    );
+    await write(path.join(pkg, "src/value.ts"), "export const value = 1;");
+    await write(path.join(pkg, "part.ts"), "export const part = 1;");
+    await write(
+      path.join(directory, "entry.mjs"),
+      'export {value} from "workspace-local"; export {part} from "workspace-local/part";',
+    );
+    if (directory !== base)
+      await link(pkg, path.join(directory, "node_modules/workspace-local"));
+  }
+  for (const params of [
+    nativeParams(head),
+    nativeParams(
+      base,
+      { repositoryRoots: [head, installed] },
+      { dependencyRoot: installed, packageRoots: [installed] },
+    ),
+  ]) {
+    const { result } = await bundle(params, build);
+    assert.deepEqual(moduleNames(result).sort(), [
+      "entry.mjs",
+      "packages/local/part.ts",
+      "packages/local/src/value.ts",
+    ]);
+  }
 });
 
 test("a missing workspace build keeps the native error when main fields select different sources", async (context) => {

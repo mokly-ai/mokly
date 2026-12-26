@@ -25,6 +25,7 @@ interface Manifest {
  */
 export class PackageScope {
   private readonly manifests = new Map<string, Promise<Manifest | undefined>>();
+  private readonly indexes = new Map<string, Promise<ReadonlySet<string>>>();
   private readonly configurations = new Map<string, Promise<boolean>>();
   private readonly configurationFiles = new Map<string, string | undefined>();
   private readonly matchers = new Map<
@@ -48,18 +49,31 @@ export class PackageScope {
    * file, and keeps the package's index file as a fallback. It switches the
    * import to that index file when another import loads it. A resolve
    * callback result has no fallback, so a native import that ends at such an
-   * index file may differ from the full path.
+   * index file may differ from the full path. The index file can be a link, so
+   * the folder is the one that the import names.
    */
-  async moduleFallback(file: string): Promise<boolean> {
-    if (!path.basename(file).startsWith("index.")) return false;
-    const manifest = await this.manifest(path.dirname(file));
+  async moduleFallback(
+    file: string,
+    folder = path.dirname(file),
+  ): Promise<boolean> {
+    const manifest = await this.manifest(folder);
     // esbuild reads a main field only when it is a non-empty string.
     const field = (value: unknown) => typeof value === "string" && value !== "";
     return (
-      manifest?.directory === path.dirname(file) &&
+      manifest?.directory === folder &&
       field(manifest.module) &&
-      !field(manifest.main)
+      !field(manifest.main) &&
+      (await this.indexFiles(folder)).has(file)
     );
+  }
+
+  private indexFiles(folder: string): Promise<ReadonlySet<string>> {
+    let files = this.indexes.get(folder);
+    if (!files) {
+      files = realIndexFiles(folder);
+      this.indexes.set(folder, files);
+    }
+    return files;
   }
 
   /** esbuild parses this file with a module type or TypeScript settings. */
@@ -250,6 +264,19 @@ function globExpression(glob: string): RegExp | undefined {
     } else source += character;
   }
   return wildcard ? new RegExp(`${source}$`) : undefined;
+}
+
+/** The real path of each index file of a folder. A link that reaches nothing has none. */
+async function realIndexFiles(folder: string): Promise<ReadonlySet<string>> {
+  const names = (await fs.readdir(folder)).filter((name) =>
+    name.toLowerCase().startsWith("index."),
+  );
+  const files = await Promise.allSettled(
+    names.map((name) => fs.realpath(path.join(folder, name))),
+  );
+  return new Set(
+    files.flatMap((file) => (file.status === "fulfilled" ? file.value : [])),
+  );
 }
 
 async function regularFile(file: string): Promise<boolean> {
