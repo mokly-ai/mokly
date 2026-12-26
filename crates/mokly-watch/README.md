@@ -68,10 +68,11 @@ each skipped directory again, and adds it one more time when it is back. For
 any other failure, the handle keeps the first error and returns it after the
 rest of the batch, together with the additions that have a watch and the
 removals that still have one. A failure outside the repository is only a
-warning, so the observer keeps those directories. When `notify` names no failed operation, the handle cannot tell
-which operations of that call succeeded. It then tries none of them again and
-keeps its attachment state from before that call. It returns the first error,
-and a later update can try those operations again.
+warning, so the observer keeps those directories. When `notify` names no
+failed operation, the handle cannot tell which operations of that call
+succeeded. It then tries none of them again and keeps its attachment state
+from before that call. It returns the first error, and a later update can try
+those operations again.
 
 Unspecified directory writes are discarded before classification. Unknown
 platform create and remove kinds use node lookup. An event with the rescan
