@@ -267,12 +267,11 @@ async fn another_failure_a_manual_rebuild_and_a_save_start_the_count_again() {
     }
 }
 
-/// The named file, the text, and the output of a failed rebuild with an index.
-type Failure = fn(usize) -> [String; 3];
+type NamedTextAndOutput = fn(usize) -> [String; 3];
 
 #[tokio::test]
 async fn failures_that_differ_each_time_stop_after_ten_and_a_save_starts_ten_more() {
-    let cases: [(&str, Failure); 2] = [
+    let cases: [(&str, NamedTextAndOutput); 2] = [
         ("another text", |run| {
             [NAMED, &run.to_string(), OUTPUT].map(Into::into)
         }),
