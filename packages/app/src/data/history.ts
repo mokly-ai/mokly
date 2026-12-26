@@ -42,27 +42,32 @@ export interface ShownCommit {
   publicationId?: string;
 }
 
-/** History's page, and the row of the commit on the stage when the page lacks it. */
+/** History's page, and the row of what the stage shows when the page lacks it. */
 export interface HistoryPage {
   items: HistoryEntry[];
-  /** The row of the commit on the stage, read on its own: History lists it first. */
+  /** The row of what the stage shows, read on its own: History lists it first. */
   pinned?: HistoryEntry;
 }
 
 /**
- * The row of the commit on the stage, read through the commit filter: the
- * upload on the stage when the commit has several, else its first row. The
- * page still answers when this read fails, so History draws its page alone.
+ * The row to pin for the commit on the stage, read through the commit filter:
+ * the upload on the stage, else the commit's first row unless the page already
+ * lists the commit, as `listed` says. A linked project has one row for a
+ * commit, which names its newest render, so an older render on the stage has
+ * no row of its own. The page still answers when this read fails, so History
+ * draws its page alone.
  */
 async function readPinned(
   projectId: string,
   ref: PublicationRef,
   shown: ShownCommit & { commit: string },
+  listed: boolean,
 ): Promise<HistoryEntry | undefined> {
   try {
     const rows = await listHistory(projectId, ref, shown.commit);
     return (
-      rows.find((row) => row.publicationId === shown.publicationId) ?? rows[0]
+      rows.find((row) => row.publicationId === shown.publicationId) ??
+      (listed ? undefined : rows[0])
     );
   } catch {
     return undefined;
@@ -70,9 +75,10 @@ async function readPinned(
 }
 
 /**
- * History's one page, newest first, and the commit on the stage. An old link
- * can open a commit older than every row of the page; then that commit's row
- * is read on its own, so History always lists what the stage shows.
+ * History's one page, newest first, and what the stage shows. An old link can
+ * open a commit older than every row of the page, or an upload whose commit
+ * has only another upload there; then its row is read on its own, so History
+ * always lists what the stage shows.
  */
 export async function readHistory(
   projectId: string,
@@ -81,9 +87,16 @@ export async function readHistory(
 ): Promise<HistoryPage> {
   if (!ref) return { items: [] };
   const items = await listHistory(projectId, ref);
-  const { commit } = shown;
-  if (commit === undefined || items.some((row) => row.sha === commit))
+  const { commit, publicationId } = shown;
+  if (commit === undefined) return { items };
+  const ofCommit = items.filter((row) => row.sha === commit);
+  const listed = ofCommit.length > 0;
+  if (
+    listed &&
+    (publicationId === undefined ||
+      ofCommit.some((row) => row.publicationId === publicationId))
+  )
     return { items };
-  const pinned = await readPinned(projectId, ref, { ...shown, commit });
+  const pinned = await readPinned(projectId, ref, { ...shown, commit }, listed);
   return pinned === undefined ? { items } : { items, pinned };
 }

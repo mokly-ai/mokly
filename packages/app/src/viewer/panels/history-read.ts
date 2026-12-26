@@ -6,11 +6,16 @@ import { useResource } from "../../data/use-resource";
 import { historyGroups } from "./history-rows";
 import type { HistoryPlace } from "./history-rows";
 import { keptHistory, useKeptPaletteReads } from "./kept-reads";
+import { refRowId } from "./ref-rows";
 import type { ListGroup } from "./search-list";
 
 /** Whose history the palette reads, and where its rows lead. */
 export interface HistoryInput extends HistoryPlace {
   projectId: string;
+  /**
+   * What the History tab calls the reference. It can hold the title of a pull
+   * request, which arrives late and changes, so no key uses it.
+   */
   refLabel?: string;
   onFollow: (href: string) => void;
 }
@@ -27,9 +32,7 @@ export interface HistoryInput extends HistoryPlace {
 export function useHistoryRead(input: HistoryInput, enabled = true) {
   const { projectId, publicationRef, shownCommit, publicationId } = input;
   const reads = useKeptPaletteReads();
-  const key = publicationRef
-    ? publicationRef.kind + ":" + input.refLabel
-    : "everything";
+  const key = publicationRef ? refRowId(publicationRef) : "everything";
   // The shown commit only adds the pinned row, so the kept page is the
   // reference's, whatever the stage shows.
   const reference = ["viewer-history", projectId, key].join(":");
