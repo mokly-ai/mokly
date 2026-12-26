@@ -18,7 +18,7 @@ pub struct WatchInputs {
 
 impl WatchInputs {
     /// Add the inputs of one stylesheet. Two listings of a directory differ only when it
-    /// changed between them, and the watcher compares the kept listing with the directory.
+    /// changed between them, and `StylesheetBundler::settle` then gives the listing to keep.
     pub fn stylesheet(&mut self, bundle: &Bundle) {
         self.files.extend(bundle.resolution_files.iter().cloned());
         for (directory, names) in &bundle.resolution_directories {

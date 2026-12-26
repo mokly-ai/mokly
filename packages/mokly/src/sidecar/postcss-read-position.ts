@@ -4,6 +4,7 @@ import type { PostcssFileIdentity } from "../generated/sidecar/PostcssFileIdenti
 
 import { observeRange } from "./postcss-evidence.js";
 import { fileIdentity } from "./postcss-file-identity.js";
+import { nativeBytes } from "./postcss-read-arguments.js";
 
 type Descriptor = {
   path: string;
@@ -69,6 +70,25 @@ export function closed(fd: number): void {
   descriptors.delete(fd);
 }
 
+/**
+ * A synchronous whole read asks its descriptor only for the size that the file
+ * has. So the end gets an own record when observed reads delivered exactly the
+ * returned bytes.
+ */
+export function readToEnd(fd: number, read: () => unknown): unknown {
+  const state = descriptors.get(fd);
+  const start = state?.offset;
+  const result = read();
+  if (
+    start !== undefined &&
+    descriptors.get(fd) === state &&
+    ArrayBuffer.isView(result) &&
+    state?.offset === start + nativeBytes(result).length
+  )
+    finish(begin(fd, null), new Uint8Array(), Infinity);
+  return result;
+}
+
 /** Unobserved offset changes cannot supply a guessed sequential position. */
 export function invalidate(fd: number): void {
   const state = descriptors.get(fd);
@@ -121,11 +141,15 @@ export function begin(fd: number, position: unknown): Ticket | undefined {
   return ticket;
 }
 
-/** Completion hashes delivered bytes before the callback or promise returns them. */
+/**
+ * Completion hashes delivered bytes before the callback or promise returns
+ * them. `requested` is infinite for a read of the rest of the file. Without
+ * it, the read counts as complete.
+ */
 export function finish(
   ticket: Ticket | undefined,
   bytes?: Uint8Array,
-  eof = false,
+  requested?: number,
 ): void {
   if (!ticket) return;
   const state = ticket.descriptor;
@@ -135,7 +159,9 @@ export function finish(
     return;
   }
   if (!ticket.valid || ticket.offset === undefined) return;
-  if (!ticket.suppressed)
-    observeRange(state.path, ticket.offset, bytes, eof, ticket.identity);
+  if (!ticket.suppressed) {
+    const asked = Math.max(requested ?? 0, bytes.length);
+    observeRange(state.path, ticket.offset, bytes, asked, ticket.identity);
+  }
   if (ticket.sequential) state.offset = ticket.offset + bytes.length;
 }
