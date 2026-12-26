@@ -149,6 +149,10 @@ async fn a_file_that_a_failed_vite_build_reads_publishes_without_another_edit() 
                 fix: ("lib/syntax.ts", "export const label = 'fixed';"),
             },
             Repair {
+                edit: (SCREEN, labelled("../lib/new/gone")),
+                fix: ("lib/new/gone.ts", "export const label = 'fixed';"),
+            },
+            Repair {
                 edit: (
                     "specs/view.module.css",
                     "@import '../theme/new.css'; .card { color: red }".into(),
