@@ -51,7 +51,7 @@ In the Browse tab, in Current, the canvas acts as the page:
   so the page keeps its clicks and its links. A click on a highlight label
   follows the
   [Highlight components](./mokly-component-explorer.md#highlight-components)
-  rules, because the label is a shell control over the frame.
+  rules, which say when the label is a shell control over the frame.
 - Escape ends Highlight components or a host pick first. Otherwise Escape
   clears a selected frame and ends the active frame.
 - A click on the empty canvas clears a selected frame and ends the active
