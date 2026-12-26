@@ -51,6 +51,8 @@ struct NotifyWatch {
     watcher: Box<dyn PathUpdates>,
     attached: BTreeSet<PathBuf>,
     tree: Arc<dyn SourceTree>,
+    /// Whether the platform keeps one watch for each real path, under its last path.
+    one_per_real_path: bool,
 }
 
 #[cfg_attr(test, unimock::unimock(api = PathUpdatesMock))]
@@ -71,6 +73,7 @@ impl WatchFactory for NotifyFactory {
                 watcher: Box::new(watcher),
                 attached: BTreeSet::new(),
                 tree: self.tree.clone(),
+                one_per_real_path: cfg!(target_os = "macos"),
             })),
             Err(source) => Err(Error::Observer { source }),
         }
@@ -138,11 +141,11 @@ impl Operation {
 
 impl NotifyWatch {
     /// The removals that lead through a link to a directory that stays attached, each with a
-    /// path of that directory. FSEvents keeps one watch for each real path, under its last path.
-    /// So another addition gives the watch its path back, and a removal would end it.
+    /// path of that directory. Another addition of that path gives the watch its path back, and a
+    /// removal would end the watch.
     fn shared(&self, remove: &BTreeSet<PathBuf>) -> BTreeMap<PathBuf, PathBuf> {
         let mut shared = BTreeMap::new();
-        if !cfg!(target_os = "macos") {
+        if !self.one_per_real_path {
             return shared;
         }
         let real = |path: &Path| Some(self.tree.project(path).ok()??.identity);

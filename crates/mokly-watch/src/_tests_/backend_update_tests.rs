@@ -48,6 +48,7 @@ fn an_unknown_applied_prefix_keeps_previous_attachment_state_for_retry() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
+        one_per_real_path: false,
         attached: paths(&["/repo/old"]),
         tree: Arc::new(Unimock::new(())),
     };
@@ -78,6 +79,7 @@ fn missing_removals_and_vanished_additions_do_not_stop_the_remaining_batch() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
+        one_per_real_path: false,
         attached: paths(&["/repo/old-a", "/repo/old-b"]),
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
@@ -123,6 +125,7 @@ fn a_directory_that_returns_during_the_batch_is_tried_one_more_time() {
         ));
         let mut watcher = NotifyWatch {
             watcher: Box::new(native),
+            one_per_real_path: false,
             attached: BTreeSet::new(),
             tree: Arc::new(Unimock::new(
                 SourceTreeMock::project
@@ -171,6 +174,7 @@ fn other_failures_keep_the_first_error_and_still_apply_later_operations() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
+        one_per_real_path: false,
         attached: paths(&["/repo/old-a", "/repo/old-b"]),
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
@@ -196,4 +200,46 @@ fn other_failures_keep_the_first_error_and_still_apply_later_operations() {
         watcher.attached,
         paths(&["/repo/a", "/repo/c", "/repo/old-a"])
     );
+}
+
+/// `/repo/link` leads to `/repo/real`, and `/repo/alias` to `/repo/other`, which has no watch.
+#[test]
+fn a_removed_link_gives_the_watch_of_one_real_path_back_to_the_other_path() {
+    let native = Unimock::new(
+        PathUpdatesMock::apply
+            .next_call(matching!(_))
+            .answers(&|_, operations| {
+                assert!(matches!(
+                    &operations[..],
+                    [PathOp::Unwatch(alone), PathOp::Watch(kept, _)]
+                        if alone == &PathBuf::from("/repo/alias") && kept == &PathBuf::from("/repo/real")
+                ));
+                Ok(())
+            }),
+    );
+    let mut watcher = NotifyWatch {
+        watcher: Box::new(native),
+        one_per_real_path: true,
+        attached: paths(&["/repo/alias", "/repo/link", "/repo/real"]),
+        tree: Arc::new(Unimock::new(
+            SourceTreeMock::project
+                .each_call(matching!(_))
+                .answers(&|_, path| {
+                    let identity = match path.to_str() {
+                        Some("/repo/link") => "/repo/real".into(),
+                        Some("/repo/alias") => "/repo/other".into(),
+                        _ => path.into(),
+                    };
+                    Ok(Some(Node {
+                        identity,
+                        kind: FileKind::Directory,
+                        lexical_kind: FileKind::Directory,
+                    }))
+                }),
+        )),
+    };
+    watcher
+        .update(&BTreeSet::new(), &paths(&["/repo/alias", "/repo/link"]))
+        .unwrap();
+    assert_eq!(watcher.attached, paths(&["/repo/real"]));
 }
