@@ -66,7 +66,8 @@ export class ShellFrameGeometry<Boundary> {
     private readonly measure: (
       session: ShellFrameSession,
       mounted: MountedFrame,
-      current: () => boolean,
+      /** Whether a consumer still needs the answer of this read. */
+      held: () => boolean,
       since: number,
     ) => Promise<readonly Boundary[] | undefined>,
     private readonly now: () => number = () => 0,
@@ -219,7 +220,9 @@ export class ShellFrameGeometry<Boundary> {
         const boundaries = await this.measure(
           entry.session,
           mounted,
-          () => this.current(entry, generation),
+          () =>
+            this.current(entry, generation) &&
+            this.demand().includes(entry.session),
           entry.since,
         );
         result = boundaries
