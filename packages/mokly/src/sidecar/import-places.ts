@@ -83,7 +83,11 @@ export class ImportPlaces {
   constructor(
     private readonly inputs: PhysicalInputs,
     private readonly paths: ModulePaths,
-    private readonly pnp: PnpLocations,
+    private readonly pnp: Partial<Pick<PnpLocations, "file">>,
+    private readonly manifest: (
+      file: string,
+    ) => PackageJson | null | undefined = (file) =>
+      inputs.capturedPackage(file),
   ) {}
 
   *of(
@@ -124,9 +128,7 @@ export class ImportPlaces {
       return;
     }
     for (const pkg of packageDirectories(this.paths, name, directory)) {
-      const manifest = this.inputs.capturedPackage(
-        path.join(pkg, "package.json"),
-      );
+      const manifest = this.manifest(path.join(pkg, "package.json"));
       const exports = usedExports(manifest ?? undefined);
       if (exports !== undefined) {
         yield* this.exported(pkg, exports, subpath, kind);

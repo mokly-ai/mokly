@@ -79,10 +79,10 @@ export class OrderedInputs {
     if (opened === false) return false;
     const inside = { base, kind, manifest: this.manifest(base) };
     const { mainFields } = this.settings;
-    const found = (first: "module" | "index") =>
-      this.found(insideCandidates(inside, mainFields, this.orders, first));
-    // An import can get either result of a `module` folder.
-    return found("module") && found("index") && opened === true;
+    return (
+      this.found(insideCandidates(inside, mainFields, this.orders, "module")) &&
+      opened === true
+    );
   }
 
   /** Whether esbuild can open a written folder, or `undefined` when a link hides which one. */

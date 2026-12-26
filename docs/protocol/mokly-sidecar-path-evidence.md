@@ -62,8 +62,10 @@ that name can appear, because esbuild does not take it for a file. The files
 that esbuild tries in such a folder have their own records.
 
 A folder with `module` and no `main` has two results without configured main
-fields: the `module` file and the index file. esbuild uses the index file when
-another import loads the same file. So the sidecar follows both.
+fields: the `module` file and the index file. The
+[planned attempt](./mokly-sidecar-plans.md#native-and-planned-attempts) keeps
+the `module` file for an `import`. So the sidecar stops at that file, and a new
+index file keeps the reuse.
 
 esbuild uses an absolute import and an absolute `paths` target as written. For
 `/value/` it tries the files of `/value/value` and then opens the folder. For

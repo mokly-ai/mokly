@@ -5,6 +5,7 @@ import type { Metafile } from "esbuild";
 import type { PlannedImport } from "../generated/sidecar/PlannedImport.js";
 
 import { MetadataProof, metadataRuntime } from "./metadata-proof.js";
+import { ModuleFallback } from "./module-fallback.js";
 import type { ModulePaths } from "./module-paths.js";
 import { classifyNativeTarget } from "./native-plan.js";
 import { importCallbackKey } from "./native-resolution.js";
@@ -76,6 +77,7 @@ export class PlannedRelative {
     const observed: string[] = [];
     const targets = new Map<string, ReturnType<typeof classifyNativeTarget>>();
     const directories = new Set<string>();
+    const fallback = new ModuleFallback(paths, this.scope);
     for (const [importer, input] of Object.entries(metafile.inputs)) {
       if (!path.isAbsolute(importer)) continue;
       for (const edge of input.imports) {
@@ -107,9 +109,13 @@ export class PlannedRelative {
             !resolved ||
             resolved.distinct ||
             (planned && resolved.sideEffects !== planned[4]) ||
-            (paths.settings.mainFields.length === 0 &&
-              edge.kind !== "require-call" &&
-              (await this.scope.moduleFallback(edge.path)))
+            (await fallback.possible(
+              edge.original,
+              path.dirname(importer),
+              edge.kind,
+              edge.path,
+              (file) => this.metadata.usePath(file),
+            ))
           )
             return false;
         }
