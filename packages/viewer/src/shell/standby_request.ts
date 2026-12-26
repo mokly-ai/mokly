@@ -8,6 +8,7 @@
 import type { ShellCatalogueScreen } from "../catalogue/scoped_types.js";
 
 import type { Catalogue } from "./catalogue.js";
+import { branchPoints } from "./catalogue_branch_point.js";
 import type { ShellRoute } from "./routes.js";
 import type { StandbyRequest, StandbyRevision } from "./standby_owner.js";
 
@@ -43,10 +44,15 @@ export function screenFamily(
 ): { detailId: string | undefined } | undefined {
   const screen = currentScreen(catalogue, path);
   if (!screen) return;
-  const parent =
-    "variantOf" in screen ? currentScreen(catalogue, screen.variantOf) : screen;
+  const parent = branchPoints(catalogue).parentOf(screen);
+  const family =
+    parent === undefined
+      ? screen
+      : parent.source === "current"
+        ? parent.entry
+        : undefined;
   return {
-    detailId: parent && "detailId" in parent ? parent.detailId : undefined,
+    detailId: family && "detailId" in family ? family.detailId : undefined,
   };
 }
 
