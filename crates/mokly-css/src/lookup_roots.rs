@@ -94,7 +94,7 @@ pub(crate) fn enclosing(file: &str, settings: &Resolution) -> Vec<String> {
 }
 
 /// The innermost dependency root that holds a logical name.
-fn root<'a>(file: &str, settings: &'a Resolution) -> Option<&'a String> {
+pub(crate) fn root<'a>(file: &str, settings: &'a Resolution) -> Option<&'a String> {
     settings
         .dependency_roots
         .iter()

@@ -5,7 +5,6 @@ use std::path::Path;
 
 use mokly_source_interface::tree::FileKind;
 
-use crate::delivery_record::physical_path;
 use crate::file_lookup::{FileLookup, Names};
 use crate::{lookup_roots, paths};
 
@@ -66,13 +65,14 @@ fn beside(file: &str, specifier: &str) -> Option<String> {
 /// reads no stylesheet through a link outside `node_modules`, so another path is the real one.
 fn beside_real(files: &FileLookup<'_>, importer: &str, specifier: &str) -> Option<String> {
     let file = if importer.split('/').any(|part| part == "node_modules") {
-        physical_path(files.tree, files.repo_root, importer)
+        files.physical(importer)
     } else {
         importer.into()
     };
     let Some(repository) = lookup_roots::repository_path(&file, files.settings) else {
-        // In a root outside the repository, the logical name is the only one.
-        return beside(&file, specifier);
+        // A root outside the repository has only its logical name, and nothing above it.
+        let root = |path: &str| lookup_roots::root(path, files.settings).cloned();
+        return beside(&file, specifier).filter(|path| root(path) == root(&file));
     };
     let path = beside(&repository, specifier)?;
     Some(lookup_roots::logical_name(&path, files.settings))
@@ -80,10 +80,7 @@ fn beside_real(files: &FileLookup<'_>, importer: &str, specifier: &str) -> Optio
 
 /// Whether two paths reach one folder or file, and have the same names below it.
 fn same_place(files: &FileLookup<'_>, written: &str, real: &str) -> bool {
-    let physical = |path: &Path| {
-        let path = path.to_string_lossy();
-        physical_path(files.tree, files.repo_root, &path)
-    };
+    let physical = |path: &Path| files.physical(&path.to_string_lossy());
     let (mut written, mut real) = (Path::new(written), Path::new(real));
     loop {
         if physical(written) == physical(real) || unfollowed(files, real) {

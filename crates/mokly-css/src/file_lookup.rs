@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
+use crate::delivery_record::physical_path;
 use crate::package::Package;
 use crate::resolution::Resolution;
 use crate::{paths, workspace_sources};
@@ -86,6 +87,16 @@ impl FileLookup<'_> {
                 let target = root.join(relative);
                 workspace_sources::override_hint(self.tree, self.repo_root, &target, self.settings)
             })
+    }
+
+    /// The path of the physical file that `path` reaches.
+    pub(crate) fn physical(&self, path: &str) -> String {
+        physical_path(self.tree, self.repo_root, path)
+    }
+
+    /// Whether Mokly can read `path`, because no link outside `node_modules` is on it.
+    pub(crate) fn confined(&self, path: &str) -> bool {
+        confined_file(self.tree, self.repo_root, path).is_some()
     }
 
     /// The paths that the entry fields of a folder's own manifest name, in the lookup order.
