@@ -2,6 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
+use mokly_catalogue::error::CatalogueError;
+use mokly_css::error::CssError;
 use mokly_static::error::Error;
 
 use crate::build::BuildError;
@@ -192,4 +194,38 @@ fn path_display_keeps_outside_paths_absolute_and_escapes_before_printing() {
         path(&cwd.join("to\tken/site"), &cwd, &control),
         "[redacted]/site"
     );
+}
+
+#[test]
+fn a_secret_that_spans_the_crate_tag_of_a_catalogue_diagnostic_is_hidden_beside_a_shutdown() {
+    let source = CssError::RootRoute {
+        path: "my cards/a.tsx".into(),
+    };
+    let error = BuildError::Shutdown {
+        primary: Box::new(BuildError::Catalogue {
+            source: CatalogueError::Runtime {
+                source: source.diagnostic().unwrap(),
+                cause: None,
+            },
+        }),
+        shutdown: Box::new(BuildError::Viewer),
+    };
+    let style = Style {
+        mode: Mode::Plain,
+        color: false,
+        ascii: true,
+        columns: 80,
+    };
+    let words = "cannot deliver imported CSS for my cards/a.tsx: the module path";
+    let output = failure(&style, &error, &Redactor::default(), &root());
+    assert!(output.contains(words), "{output}");
+    assert!(!output.contains("[mokly-"), "{output}");
+    let secret = "css/build-invalid] cannot deliver imported CSS for my";
+    let hidden = failure(
+        &style,
+        &error,
+        &Redactor::collect(&[], Some(secret)),
+        &root(),
+    );
+    assert!(!hidden.contains("my cards"), "{hidden}");
 }

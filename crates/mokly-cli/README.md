@@ -869,6 +869,9 @@ changed.
   print, which [`src/unprinted.rs`](./src/unprinted.rs) adds. A `Recovery path:`
   line holds the text of the failure around each place that names its path in
   the same way.
+  The cause chain and the recovery output print the adapter failure or the typed
+  message of a catalogue diagnostic, so the crate tag of its producer stays in
+  place there too.
   `Message::printed_key` in
   [`src/redaction/printed_key.rs`](./src/redaction/printed_key.rs) gives an
   opaque key of the text that a message prints when no secret is hidden.

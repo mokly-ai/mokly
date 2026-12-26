@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use mokly_catalogue::error::CatalogueError;
 use mokly_model::fixed;
 use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 use mokly_static::error::Error;
@@ -10,7 +11,7 @@ use crate::build::{BuildError, CLEANUP_FAILED, SHUTDOWN_FAILED, TAG, VIEWER_UNAV
 use crate::output::{Mode, Style, warning_line};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::static_errors::detail;
-use crate::tag_prefixes::untagged;
+use crate::tag_prefixes::{untagged, without_prefixes};
 use crate::unprinted::left_out;
 
 /// Display a path relative to the invocation directory only when it is inside it.
@@ -115,6 +116,11 @@ pub(crate) fn cause(error: &BuildError) -> Message {
         }
         BuildError::Cancelled => Message::from(BUILD_CANCELLED),
         BuildError::Viewer => Message::from(VIEWER_UNAVAILABLE),
+        BuildError::Catalogue {
+            source: CatalogueError::Runtime { source, .. },
+        } => {
+            return Message::new().text_with(&without_prefixes(&source.message), LineFeeds::Keep);
+        }
         _ => return Message::new().text_with(&untagged(&error.to_string()), LineFeeds::Keep),
     };
     tagged(cause)

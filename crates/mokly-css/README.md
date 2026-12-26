@@ -248,6 +248,8 @@ also fails when that exception no longer differs.
   folder of an app setup with one empty segment, becomes `x~`.
 - [`src/resolver.rs`](./src/resolver.rs) defines `ImportResolver` and
   `SourceResolver`, which resolve imports through the injected source tree.
+  `Resolution::stylesheet_extensions` gives the extensions that an import without
+  an extension tries, as esbuild does.
   `ImportResolver::workspace_source` names the source that replaces a built
   file of a workspace package.
 - [`src/package.rs`](./src/package.rs) defines `Package`, the reader of a

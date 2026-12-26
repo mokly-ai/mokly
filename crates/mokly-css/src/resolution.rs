@@ -71,20 +71,21 @@ impl Resolution {
         let local = paths::resolve(importer, specifier);
         let suffix = local.as_deref().and_then(|path| target.strip_prefix(path));
         !suffix.is_some_and(|suffix| {
+            let extension = suffix.strip_prefix("/index").unwrap_or(suffix);
             suffix.is_empty()
                 || suffix == "/index.css"
-                || self.extension_order().any(|extension| extension == suffix)
+                || self.extension_order().any(|known| known == extension)
         })
     }
 
     /// Extensions that an `@import` tries, in the consumer's lookup order. As esbuild, it
-    /// leaves out each extension that names a script, JSON, or text by default.
+    /// leaves out each extension that ends in one of a script, JSON, or text.
     pub(crate) fn stylesheet_extensions(&self) -> impl Iterator<Item = &str> {
         const OTHER: [&str; 10] = [
             ".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx", ".json", ".txt",
         ];
         self.extension_order()
-            .filter(|extension| !OTHER.contains(extension))
+            .filter(|extension| !OTHER.iter().any(|other| extension.ends_with(other)))
     }
 
     /// Extensions in the consumer's lookup order.

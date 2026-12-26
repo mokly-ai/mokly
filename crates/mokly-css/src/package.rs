@@ -162,7 +162,8 @@ fn ordered<'de, A: MapAccess<'de>, V: Deserialize<'de>>(
 }
 
 /// A key of an object. JSON allows an escape of half a character, such as `\ud800`, which no
-/// `String` holds. Such a key names no field, so it must not reject the manifest.
+/// `String` holds. Such a key must not reject the manifest, and it names nothing that a
+/// stylesheet can request. It ends in a NUL, which the text of a stylesheet cannot hold.
 struct Key(String);
 
 impl<'de> Deserialize<'de> for Key {
@@ -181,6 +182,9 @@ impl Visitor<'_> for KeyVisitor {
     }
 
     fn visit_bytes<E>(self, bytes: &[u8]) -> Result<Key, E> {
-        Ok(Key(String::from_utf8_lossy(bytes).into_owned()))
+        Ok(Key(match str::from_utf8(bytes) {
+            Ok(key) => key.into(),
+            Err(_) => String::from_utf8_lossy(bytes).into_owned() + "\0",
+        }))
     }
 }
